@@ -247,8 +247,8 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
   }
 
   if (input.lifeProfile.enableWakeAlarm !== false) {
-    const wakeMin = input.dailyRhythmPlan.wakeMin;
-    const suhoorMin = input.dailyRhythmPlan.isFastingToday ? input.dailyRhythmPlan.suhoorStartMin : null;
+    const wakeMin = input.dailyRhythmPlan.dayStartMin;
+    const suhoorMin = input.dailyRhythmPlan.isFastingToday ? wakeMin : null;
     const wakeTriggerAtMs = msForMinuteToday(wakeMin);
     if (wakeTriggerAtMs > nowMs + 1_000 && !isMutedByQuietModeAt(wakeTriggerAtMs)) {
       const isCombinedSuhoor = suhoorMin !== null && suhoorMin === wakeMin;

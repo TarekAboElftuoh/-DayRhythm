@@ -66,6 +66,8 @@ export interface DailyRhythmPlan {
   hydrationSlots: HydrationScheduleSlot[];
   bedtimeMin: number;
   wakeMin: number;
+  /** Today's wake-up (active day start); wakeMin is tonight's sleep end. */
+  dayStartMin: number;
   sunriseMin: number;
   maghribMin: number;
   suhoorStartMin: number | null;

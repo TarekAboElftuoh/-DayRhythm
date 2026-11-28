@@ -221,7 +221,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   placedBlocks.sort((a, b) => a.startMin - b.startMin);
 
   return {
-    wakeMin: plan.wakeMin,
+    wakeMin: plan.dayStartMin,
     bedtimeMin: plan.bedtimeMin,
     windDownStartMin,
     lockedBlocks,

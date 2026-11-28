@@ -58,6 +58,13 @@ function estimateSeasonalNoonUv(): number {
   return 4;
 }
 
+/** Total cloud % alone over-flags; require heavy cover, or moderate cover with weak UV. */
+export function isSunBlockedByCloud(cloudCover: number, uvIndex: number, session: SunlightSessionId): boolean {
+  if (cloudCover >= 85) return true;
+  if (cloudCover < 60) return false;
+  return session === 'noon' ? uvIndex > 0 && uvIndex < 3 : true;
+}
+
 function isOvercastOrRainCode(weatherCode: number | undefined): boolean {
   if (typeof weatherCode !== 'number') return false;
   return weatherCode === 3 || (weatherCode >= 51 && weatherCode <= 99);
@@ -174,7 +181,7 @@ export function computeDailySunlightSessions(
 
     const endMinutes = def.startMinutes + durationMinutes;
     const alertMinutes = Math.max(0, def.startMinutes - leadMinutes);
-    const isCloudBlocked = hourPoint ? cloudCover >= 60 : false;
+    const isCloudBlocked = hourPoint ? isSunBlockedByCloud(cloudCover, hourPoint.uvIndex, def.id) : false;
     const cloudNoteAr = isCloudBlocked ? '☁️ غيوم كثيفة — لا توجد أشعة الآن' : null;
     const canSnooze = nowMinutes + 5 + durationMinutes <= def.windowEndMinutes;
 

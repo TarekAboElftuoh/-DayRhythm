@@ -4,7 +4,7 @@ import {
   type SunlightSettings,
   type WeatherHydrationInfo,
 } from '../types/dayrhythm';
-import { computeDailySunlightSessions, type ComputedSunlightSession } from '../engines/sunlightEngine';
+import { computeDailySunlightSessions, isSunBlockedByCloud, type ComputedSunlightSession } from '../engines/sunlightEngine';
 import type { PrayerTimeEntry } from './buildExactAlarms';
 
 export const SUNLIGHT_SETTINGS_STORAGE_KEY = 'dayrhythm_sunlight_settings_v1';
@@ -79,7 +79,9 @@ export function computeSunlightSessionsWithCloud(
       hourlyList.find((h) => h.hour === targetHour) ??
       hourlyList.find((h) => Math.abs(h.hour - targetHour) <= 1) ??
       null;
-    const isCloudBlocked = matchedHourly ? matchedHourly.cloudCover >= 60 : false;
+    const isCloudBlocked = matchedHourly
+      ? isSunBlockedByCloud(matchedHourly.cloudCover, matchedHourly.uvIndex, s.id)
+      : false;
     const cloudNoteAr = isCloudBlocked
       ? nowTickMin >= startMinutes && nowTickMin < endMinutes
         ? '☁️ غيوم كثيفة — لا توجد أشعة الآن'
