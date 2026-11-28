@@ -239,7 +239,7 @@ export function useTimelineModel({
     [finishedTodayBlocks, remainingTodayBlocks, timelineFilter]
   );
 
-  const dayTimelineModel = useMemo(
+  const rawDayTimelineModel = useMemo(
     () =>
       buildDayTimelineModel({
         prayers, plan: dailyRhythmPlan, profile: lifeProfile, habits, medications,
@@ -248,6 +248,34 @@ export function useTimelineModel({
       }),
     [prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, googleTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone]
   );
+
+  const dayTimelineModel = useMemo(() => {
+    const model = rawDayTimelineModel;
+    if (timelineFilter !== 'today' && timelineFilter !== 'done') return model;
+    const isLBDone = (b: { startMin: number; durationMin: number }) => {
+      if (nowMinutes < wakeMin) return false;
+      const eff = b.startMin < wakeMin ? b.startMin + 1440 : b.startMin;
+      return eff + Math.max(1, b.durationMin) <= nowMinutes;
+    };
+    const isPBDone = (p: { startMin: number; durationMin: number; completed?: boolean }) => {
+      if (p.completed) return true;
+      if (nowMinutes < wakeMin) return false;
+      const eff = p.startMin < wakeMin ? p.startMin + 1440 : p.startMin;
+      return eff + Math.max(1, p.durationMin) <= nowMinutes;
+    };
+    if (timelineFilter === 'done') {
+      return {
+        ...model,
+        lockedBlocks: model.lockedBlocks.filter(isLBDone),
+        placedBlocks: model.placedBlocks.filter(isPBDone),
+      };
+    }
+    return {
+      ...model,
+      lockedBlocks: model.lockedBlocks.filter((b) => !isLBDone(b)),
+      placedBlocks: model.placedBlocks.filter((p) => !isPBDone(p)),
+    };
+  }, [rawDayTimelineModel, timelineFilter, nowMinutes, wakeMin]);
 
   return {
     activeBlocks, deletedBlocks, liveNowMs, liveClockParts, nowMinutes, remainingTodayBlocks,
