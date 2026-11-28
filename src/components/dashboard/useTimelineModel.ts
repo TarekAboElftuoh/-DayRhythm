@@ -82,13 +82,33 @@ export function useTimelineModel({
 
   const isBlockFinishedOrPassed = (b: ScheduleBlock): boolean => {
     if (b.isAllDay) return false;
+    if (b.dateIso && b.dateIso > todayCairoIso) return false;
+    if (b.dateIso && b.dateIso < todayCairoIso) return true;
     return b.startMin + Math.max(1, b.durationMin) <= nowMinutes;
   };
 
+  const effectiveBlocksForTimeline = useMemo(
+    () =>
+      blocks.map((b) => {
+        if (unplacedLocalBlockIds[b.id]) return { ...b, startMin: dailyRhythmPlan.bedtimeMin };
+        const nextStart = autoPlacedBlockStarts[b.id];
+        const nextDur = autoPlacedBlockDurations[b.id];
+        if (typeof nextStart !== 'number' && typeof nextDur !== 'number') return b;
+        return {
+          ...b,
+          ...(typeof nextStart === 'number' ? { startMin: nextStart } : {}),
+          ...(typeof nextDur === 'number' ? { durationMin: nextDur } : {}),
+        };
+      }),
+    [blocks, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, dailyRhythmPlan.bedtimeMin]
+  );
+
+  const effectiveActiveBlocks = useMemo(() => effectiveBlocksForTimeline.filter((b) => !b.deleted), [effectiveBlocksForTimeline]);
+
   const remainingTodayBlocks = useMemo(
-    () => activeBlocks.filter((b) => !isBlockFinishedOrPassed(b)),
+    () => effectiveActiveBlocks.filter((b) => !isBlockFinishedOrPassed(b)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeBlocks, nowMinutes]
+    [effectiveActiveBlocks, nowMinutes, todayCairoIso]
   );
 
   const formatDurationLabel = (totalMin: number): string => {
@@ -176,30 +196,14 @@ export function useTimelineModel({
   }, [calendarEvents, todayCairoIso]);
 
   const finishedTodayBlocks = useMemo(
-    () => activeBlocks.filter((b) => isBlockFinishedOrPassed(b)),
+    () => effectiveActiveBlocks.filter((b) => isBlockFinishedOrPassed(b)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeBlocks, nowMinutes]
+    [effectiveActiveBlocks, nowMinutes, todayCairoIso]
   );
 
   const filteredBlocks = useMemo(
     () => (timelineFilter === 'done' ? finishedTodayBlocks : remainingTodayBlocks),
     [finishedTodayBlocks, remainingTodayBlocks, timelineFilter]
-  );
-
-  const effectiveBlocksForTimeline = useMemo(
-    () =>
-      blocks.map((b) => {
-        if (unplacedLocalBlockIds[b.id]) return { ...b, startMin: dailyRhythmPlan.bedtimeMin };
-        const nextStart = autoPlacedBlockStarts[b.id];
-        const nextDur = autoPlacedBlockDurations[b.id];
-        if (typeof nextStart !== 'number' && typeof nextDur !== 'number') return b;
-        return {
-          ...b,
-          ...(typeof nextStart === 'number' ? { startMin: nextStart } : {}),
-          ...(typeof nextDur === 'number' ? { durationMin: nextDur } : {}),
-        };
-      }),
-    [blocks, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, dailyRhythmPlan.bedtimeMin]
   );
 
   const dayTimelineModel = useMemo(
