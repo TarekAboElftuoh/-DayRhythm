@@ -80,11 +80,18 @@ export function useTimelineModel({
 
   const nowMinutes = liveClockParts.nowMinutes;
 
+  // Post-midnight guard: a block whose startMin < wakeMin is a late-night block belonging to
+  // the biological next day — shift its effective start by +1440 so it is never marked
+  // "passed" during daytime before wakeMin.
+  const effectiveStartMin = (b: ScheduleBlock): number =>
+    b.startMin < wakeMin ? b.startMin + 1440 : b.startMin;
+
   const isBlockFinishedOrPassed = (b: ScheduleBlock): boolean => {
     if (b.isAllDay) return false;
     if (b.dateIso && b.dateIso > todayCairoIso) return false;
     if (b.dateIso && b.dateIso < todayCairoIso) return true;
-    return b.startMin + Math.max(1, b.durationMin) <= nowMinutes;
+    const eStart = effectiveStartMin(b);
+    return eStart + Math.max(1, b.durationMin) <= nowMinutes;
   };
 
   const effectiveBlocksForTimeline = useMemo(
@@ -112,10 +119,20 @@ export function useTimelineModel({
     [effectiveActiveBlocks, wakeMin]
   );
 
-  const remainingTodayBlocks = useMemo(
-    () => dayWindowBlocks.filter((b) => !isBlockFinishedOrPassed(b)),
+  const finishedTodayBlocks = useMemo(
+    () => (nowMinutes < wakeMin ? [] : dayWindowBlocks.filter((b) => isBlockFinishedOrPassed(b))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dayWindowBlocks, nowMinutes, todayCairoIso]
+    [dayWindowBlocks, nowMinutes, wakeMin, todayCairoIso]
+  );
+
+  const remainingTodayBlocks = useMemo(
+    () => {
+      if (nowMinutes < wakeMin) return dayWindowBlocks;
+      const finishedSet = new Set(finishedTodayBlocks);
+      return dayWindowBlocks.filter((b) => !finishedSet.has(b));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dayWindowBlocks, finishedTodayBlocks, nowMinutes, wakeMin]
   );
 
   const formatDurationLabel = (totalMin: number): string => {
@@ -207,12 +224,6 @@ export function useTimelineModel({
       .sort((a, b) => a.start.localeCompare(b.start));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calendarEvents, todayCairoIso, isRoutineEvent]);
-
-  const finishedTodayBlocks = useMemo(
-    () => (nowMinutes < wakeMin ? [] : dayWindowBlocks.filter((b) => isBlockFinishedOrPassed(b))),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dayWindowBlocks, nowMinutes, wakeMin, todayCairoIso]
-  );
 
   const filteredBlocks = useMemo(
     () => (timelineFilter === 'done' ? finishedTodayBlocks : remainingTodayBlocks),
