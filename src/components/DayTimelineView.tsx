@@ -23,6 +23,15 @@ import { TimelineSheets } from './timeline/TimelineSheets';
 
 export type { DayTimelineViewProps };
 
+const getStoredShowSystemEvents = (): boolean => {
+  try {
+    const stored = localStorage.getItem('dayrhythm_show_system_events');
+    return stored === null ? true : stored === 'true';
+  } catch {
+    return true;
+  }
+};
+
 export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
   const {
     model, prayers, plan, profile, todayIso, language, nowMinutes,
@@ -30,7 +39,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
     onConfirmAutoPlace, onCommitHabitMove, onCommitItemMove,
   } = props;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
-  const [showBackgroundEvents, setShowBackgroundEvents] = useState(true);
+  const [showBackgroundEvents, setShowBackgroundEvents] = useState(getStoredShowSystemEvents());
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);
   const [placementTarget, setPlacementTarget] = useState<PlacementTarget | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMoveConfirmation | null>(null);
@@ -61,6 +70,16 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
     () => model.unplacedBlocks.filter((item) => item.suggestedSlot !== null),
     [model.unplacedBlocks]
   );
+
+  const handleToggleShowBackground = useCallback(() => {
+    setShowBackgroundEvents((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('dayrhythm_show_system_events', String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
 
   const handleToggleMovable = useCallback((item: DayTimelinePlacedItem) => {
     if (item.kind === 'habit' && item.habitId) { onToggleHabitToday?.(item.habitId); return; }
@@ -136,7 +155,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
             <button
               type="button"
               aria-pressed={showBackgroundEvents}
-              onClick={() => setShowBackgroundEvents((prev) => !prev)}
+              onClick={handleToggleShowBackground}
               className={`glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                 showBackgroundEvents ? 'text-[#7FFFD4]' : ''
               }`}
@@ -191,7 +210,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
         <TimeGrid
           model={model} language={language} nowMinutes={nowMinutes}
           showBackgroundEvents={showBackgroundEvents}
-          onToggleBackgroundEvents={() => setShowBackgroundEvents((prev) => !prev)}
+          onToggleBackgroundEvents={handleToggleShowBackground}
           onSelectActiveItem={setEditingItem}
           onCommitDragOrResize={(item, next) => handleCommitBlockChange(item, { ...next, scope: 'today' })}
         />
