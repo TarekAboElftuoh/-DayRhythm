@@ -48,14 +48,14 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
     const merged: TimelineRenderNode[] = [
       ...model.lockedBlocks
         .filter((b) => showBackgroundEvents || !isBackgroundLockedBlock(b))
-        .map((b) => ({ kind: 'locked' as const, sortMin: b.startMin, data: b })),
+        .map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - model.wakeMin + 1440) % 1440, data: b })),
       ...model.placedBlocks
         .filter((p) => showBackgroundEvents || !isBackgroundTimelineItem(p))
-        .map((p) => ({ kind: 'placed' as const, sortMin: p.startMin, data: p })),
+        .map((p) => ({ kind: 'placed' as const, sortMin: (p.startMin - model.wakeMin + 1440) % 1440, data: p })),
     ];
     merged.sort((a, b) => a.sortMin - b.sortMin);
     return merged;
-  }, [model.lockedBlocks, model.placedBlocks, showBackgroundEvents]);
+  }, [model.lockedBlocks, model.placedBlocks, model.wakeMin, showBackgroundEvents]);
 
   const placeableItems = useMemo(
     () => model.unplacedBlocks.filter((item) => item.suggestedSlot !== null),
@@ -157,7 +157,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
           <div role="group" className="glass-pill inline-flex items-center p-0.5 text-[11px] font-semibold">
             {([
               ['list', List, language === 'ar' ? 'عرض القائمة' : 'Today List'],
-              ['grid', LayoutGrid, language === 'ar' ? 'تعديل بالشبكة' : 'Edit in Grid'],
+              ['grid', LayoutGrid, language === 'ar' ? 'الشبكة' : 'Edit in Grid'],
             ] as const).map(([mode, Icon, label]) => (
               <button
                 key={mode}

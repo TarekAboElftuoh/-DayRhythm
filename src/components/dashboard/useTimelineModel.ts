@@ -105,10 +105,17 @@ export function useTimelineModel({
 
   const effectiveActiveBlocks = useMemo(() => effectiveBlocksForTimeline.filter((b) => !b.deleted), [effectiveBlocksForTimeline]);
 
+  // Biological day: starts at Wake-Up (not midnight). Pre-wake items belong to last night.
+  const wakeMin = dailyRhythmPlan.wakeMin;
+  const dayWindowBlocks = useMemo(
+    () => effectiveActiveBlocks.filter((b) => b.isAllDay || b.startMin >= wakeMin),
+    [effectiveActiveBlocks, wakeMin]
+  );
+
   const remainingTodayBlocks = useMemo(
-    () => effectiveActiveBlocks.filter((b) => !isBlockFinishedOrPassed(b)),
+    () => dayWindowBlocks.filter((b) => !isBlockFinishedOrPassed(b)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [effectiveActiveBlocks, nowMinutes, todayCairoIso]
+    [dayWindowBlocks, nowMinutes, todayCairoIso]
   );
 
   const formatDurationLabel = (totalMin: number): string => {
@@ -155,13 +162,7 @@ export function useTimelineModel({
     return base.toISOString().slice(0, 10);
   }, [todayCairoIso]);
 
-  const tomorrowEvents = useMemo(
-    () => calendarEvents.filter((ev) => getEventCairoDateIso(ev.start) === tomorrowCairoIso).sort((a, b) => a.start.localeCompare(b.start)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [calendarEvents, tomorrowCairoIso]
-  );
-
-  const nonRoutineUpcomingEvents = useMemo(() => {
+  const isRoutineEvent = useMemo(() => {
     const routineKeywords =
       /(نوم|استيقاظ|الصلوات|صلاة|صلاه|الفجر|الظهر|العصر|المغرب|العشاء|الوتر|وتر|الضحى|قيام|تراويح|الجمعة|سنن|أذكار|اذكار|قرآن|قران|ورد|شرب|ماء|ماية|مياه|ترطيب|فطار|إفطار|افطار|غداء|عشاء|سحور|وجبة|تنظيف|ترتيب|الأوضة|الاوضة|اوضة|أوضة|الغرفة|الغرفه|غرفة|غرفه|مذاكرة|مراجعة|جيم|تمرين|رياضة|مشي|روتين|قيلولة|استحمام|دش|مكمل|فيتامين|بذور اليقطين|دواء|علاج|قهوة|شاي)/i;
     const signatureDays = new Map<string, Set<string>>();
@@ -176,6 +177,22 @@ export function useTimelineModel({
       if (!signatureDays.has(sig)) signatureDays.set(sig, new Set());
       signatureDays.get(sig)!.add(dayIso);
     }
+    return (ev: GoogleCalendarEventItem): boolean => {
+      if (ev.isRecurring || ev.recurringEventId) return true;
+      const sig = normalizeSig(ev);
+      if ((signatureDays.get(sig)?.size ?? 1) >= 2) return true;
+      return routineKeywords.test(sig);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calendarEvents, activeTimeZone, language]);
+
+  const tomorrowEvents = useMemo(
+    () => calendarEvents.filter((ev) => getEventCairoDateIso(ev.start) === tomorrowCairoIso && !isRoutineEvent(ev)).sort((a, b) => a.start.localeCompare(b.start)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [calendarEvents, tomorrowCairoIso, isRoutineEvent]
+  );
+
+  const nonRoutineUpcomingEvents = useMemo(() => {
     const nowMs = Date.now();
     return calendarEvents
       .filter((ev) => {
@@ -185,20 +202,16 @@ export function useTimelineModel({
           const endMs = new Date(ev.end).getTime();
           if (!Number.isNaN(endMs) && endMs <= nowMs) return false;
         }
-        if (ev.isRecurring || ev.recurringEventId) return false;
-        const sig = normalizeSig(ev);
-        if ((signatureDays.get(sig)?.size ?? 1) >= 2) return false;
-        if (routineKeywords.test(sig)) return false;
-        return true;
+        return !isRoutineEvent(ev);
       })
       .sort((a, b) => a.start.localeCompare(b.start));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [calendarEvents, todayCairoIso]);
+  }, [calendarEvents, todayCairoIso, isRoutineEvent]);
 
   const finishedTodayBlocks = useMemo(
-    () => effectiveActiveBlocks.filter((b) => isBlockFinishedOrPassed(b)),
+    () => (nowMinutes < wakeMin ? [] : dayWindowBlocks.filter((b) => isBlockFinishedOrPassed(b))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [effectiveActiveBlocks, nowMinutes, todayCairoIso]
+    [dayWindowBlocks, nowMinutes, wakeMin, todayCairoIso]
   );
 
   const filteredBlocks = useMemo(

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import {
@@ -51,7 +51,23 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   onCommitDragOrResize,
 }) => {
   const [internalShowBg, setInternalShowBg] = useState(false);
-  const [focusedPeriod, setFocusedPeriod] = useState<FreeWindow | null>(null);
+  const [focusedPeriod, setFocusedPeriodRaw] = useState<FreeWindow | null>(null);
+  // Swapping the 24h grid for a short period view collapses page height; keep the card pinned
+  // at the same viewport offset so the browser doesn't clamp-scroll down to the next section.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const anchorTopRef = useRef<number | null>(null);
+  const setFocusedPeriod = (next: FreeWindow | null) => {
+    anchorTopRef.current = rootRef.current?.getBoundingClientRect().top ?? null;
+    setFocusedPeriodRaw(next);
+  };
+  useLayoutEffect(() => {
+    const anchor = anchorTopRef.current;
+    anchorTopRef.current = null;
+    const el = rootRef.current;
+    if (anchor === null || !el) return;
+    const delta = el.getBoundingClientRect().top - anchor;
+    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
+  }, [focusedPeriod]);
   const showBackgroundEvents = controlledShowBg ?? internalShowBg;
   const toggleBg = onToggleBackgroundEvents ?? (() => setInternalShowBg((prev) => !prev));
   const [optimisticOverrides, setOptimisticOverrides] = useState<
@@ -122,6 +138,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
   if (focusedPeriod) {
     return (
+      <div ref={rootRef}>
       <PeriodFocusView
         period={focusedPeriod} language={language} nowMinutes={nowMinutes}
         showBackgroundEvents={showBackgroundEvents} onToggleBackgroundEvents={toggleBg}
@@ -130,11 +147,13 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         optimisticOverrides={optimisticOverrides} onBack={() => setFocusedPeriod(null)}
         onSelectActiveItem={onSelectActiveItem} onCommitDrag={handleCommitDrag}
       />
+      </div>
     );
   }
 
   return (
     <section
+      ref={rootRef}
       dir="rtl"
       aria-label={language === 'ar' ? 'الشبكة الزمنية ٢٤ ساعة' : '24h Time Grid'}
       className="rounded-2xl border border-white/10 bg-[#000000] overflow-hidden"

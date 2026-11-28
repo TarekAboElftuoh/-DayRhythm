@@ -10,7 +10,7 @@ import type { DashboardController } from './useDashboardController';
 
 export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, onOpenCatchUp, hasUndoSnapshot, onUndoReflow, calendarConnected, calendarEvents, googleTaskLists, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, selectedTaskListId, setSelectedTaskListId, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, finishedTodayBlocks, tomorrowEvents, nonRoutineUpcomingEvents, dayTimelineModel, visibleTasks, openTasksCount,
+    language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, onOpenCatchUp, hasUndoSnapshot, onUndoReflow, calendarConnected, calendarEvents, googleTaskLists, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, selectedTaskListId, setSelectedTaskListId, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, nonRoutineUpcomingEvents, dayTimelineModel, visibleTasks, openTasksCount,
   } = d;
   return (
     <>
@@ -186,10 +186,10 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
             <div className="mt-3 flex items-center p-1 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-x-auto max-w-full w-fit">
               {(
                 [
-                  { id: 'today', label: 'اليوم', count: dayTimelineModel.placedBlocks.length },
-                  { id: 'tomorrow', label: 'غداً', count: tomorrowEvents.length },
+                  { id: 'today', label: 'اليوم' },
+                  { id: 'tomorrow', label: 'غداً' },
                   { id: 'special', label: 'المميزة', count: nonRoutineUpcomingEvents.length },
-                  { id: 'done', label: 'المنتهي', count: finishedTodayBlocks.length },
+                  { id: 'done', label: 'المنتهي' },
                 ] as const
               ).map((tab) => {
                 const active = timelineFilter === tab.id;
@@ -210,9 +210,11 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                       />
                     )}
                     <span className="relative z-10">{tab.label}</span>
-                    <span className="relative z-10 font-mono-tabular text-[11px] opacity-75">
-                      {tab.count}
-                    </span>
+                    {'count' in tab && (
+                      <span className="relative z-10 font-mono-tabular text-[11px] opacity-75">
+                        {tab.count}
+                      </span>
+                    )}
                     {tab.id === 'today' && dayTimelineModel.unplacedBlocks.length > 0 && (
                       <span
                         aria-label={`${dayTimelineModel.unplacedBlocks.length} عناصر تحتاج توظيف`}
