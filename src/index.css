@@ -7,43 +7,38 @@
     --font-en: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-    /* AMOLED theme (default): #000000 canvas -> #040908 surface -> #060E0C Obsidian-Aquamarine card */
+    /* Smoked-aquamarine AMOLED: #000 canvas, smoked glass cards, aqua hairlines, cool text */
     --bg-canvas: #000000;
-    --bg-surface: #040908;
-    --bg-card: #060e0c;
-    --bg-card-elevated: #091512;
-    --bg-locked: rgba(6, 14, 12, 0.52);
-    --border-subtle: rgba(127, 255, 212, 0.12);
-    --border-active: rgba(127, 255, 212, 0.28);
-    --border-locked: rgba(127, 255, 212, 0.08);
-    --text-primary: #f4f4f5;
-    --text-muted: #a1a1aa;
+    --bg-surface: rgba(0, 0, 0, 0.75);
+    --bg-card: rgba(5, 20, 20, 0.65);
+    --bg-card-elevated: rgba(5, 20, 20, 0.82);
+    --bg-locked: rgba(5, 20, 20, 0.5);
+    --border-subtle: rgba(127, 255, 212, 0.18);
+    --border-active: rgba(127, 255, 212, 0.38);
+    --border-locked: rgba(127, 255, 212, 0.1);
+    --text-primary: #ffffff;
+    --text-muted: #8fb0ab;
     --accent-primary: #7fffd4;
+    --accent-secondary: #2dd4bf;
     --status-success: #4ade80;
     --status-warning: #fbbf24;
     --status-danger: #fb7185;
+    /* cool-tinted neutrals replace Tailwind's gray zinc ramp */
+    --color-zinc-50: #f4fbfa;
+    --color-zinc-100: #eaf6f4;
+    --color-zinc-200: #d3e6e3;
+    --color-zinc-300: #b4cfcb;
+    --color-zinc-400: #8fb0ab;
+    --color-zinc-500: #6b8a86;
+    --color-zinc-600: #3f5552;
+    --color-zinc-700: #243634;
+    --color-zinc-800: #12201f;
+    --color-zinc-900: #071110;
+    --color-zinc-950: #020605;
   }
 
   .app-root {
     transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .app-root:not(.bg-black) {
-    /* Dark (Obsidian) theme */
-    --bg-canvas: #08090c;
-    --bg-surface: #0e1015;
-    --bg-card: #151820;
-    --bg-card-elevated: #1a1f2a;
-    --bg-locked: rgba(14, 16, 21, 0.72);
-    --border-subtle: rgba(255, 255, 255, 0.07);
-    --border-active: rgba(127, 255, 212, 0.24);
-    --border-locked: rgba(255, 255, 255, 0.06);
-    --text-primary: #f4f4f5;
-    --text-muted: #a1a1aa;
-    --accent-primary: #7fffd4;
-    --status-success: #4ade80;
-    --status-warning: #fbbf24;
-    --status-danger: #fb7185;
   }
 
   html {
@@ -91,7 +86,7 @@
   /* Subtle dark scrollbars */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+    scrollbar-color: rgba(127, 255, 212, 0.22) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -104,7 +99,7 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: rgba(255, 255, 255, 0.14);
+    background-color: rgba(127, 255, 212, 0.22);
     border-radius: 999px;
   }
 
