@@ -129,16 +129,26 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         }
     }
 
+    /** Set when a primary alarm notification is posted; the Live Alert capsule stays out of its way. */
+    public static volatile long lastPrimaryAlertPostedMs = 0L;
+
+    // One key per event for BOTH fire paths (scheduled AlarmManager + live JS trigger):
+    // normalized title only — alarmId/kind differ between the two paths.
+    private static String fireDedupeKey(String title) {
+        String t = title != null ? title.replaceAll("\\s+", " ").trim() : "";
+        return t.isEmpty() ? "" : "fire:" + t;
+    }
+
     private static boolean isRecentlyFired(String key) {
         if (key == null || key.isEmpty()) return false;
         long now = System.currentTimeMillis();
         Long prev = RECENT_FIRED_KEYS.get(key);
-        if (prev != null && (now - prev) < 10_000L) {
+        if (prev != null && (now - prev) < 90_000L) {
             return true;
         }
         RECENT_FIRED_KEYS.put(key, now);
         if (RECENT_FIRED_KEYS.size() > 40) {
-            RECENT_FIRED_KEYS.entrySet().removeIf(entry -> (now - entry.getValue()) > 10_000L);
+            RECENT_FIRED_KEYS.entrySet().removeIf(entry -> (now - entry.getValue()) > 90_000L);
         }
         return false;
     }
@@ -336,7 +346,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     }
 
     public static void stopRinging() {
-        RECENT_FIRED_KEYS.clear();
+        // Do NOT clear RECENT_FIRED_KEYS here: playNativeAlarmSound() calls stopRinging() on every
+        // fire, which wiped the dedupe map and let the scheduled + live JS paths both post.
         mainHandler.removeCallbacks(autoStopRingtoneRunnable);
         if (pulseRunnable != null) {
             mainHandler.removeCallbacks(pulseRunnable);
@@ -501,8 +512,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             int snoozeMinutes
     ) {
         if (context == null) return;
-        String dedupeKey = (title != null ? title : "") + ":" + (kind != null ? kind : "");
-        if (isRecentlyFired(dedupeKey)) return;
+        if (isRecentlyFired(fireDedupeKey(title))) return;
 
         boolean fullScreen = shouldShowFullScreenAlert(context);
         if (fullScreen) {
@@ -631,7 +641,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         }
 
         if (ACTION_FIRE_ALARM.equals(action)) {
-            String dedupeKey = (alarmId != null && !alarmId.isEmpty() ? alarmId : (title != null ? title : "")) + ":" + (kind != null ? kind : "");
+            String dedupeKey = fireDedupeKey(title);
+            if (dedupeKey.isEmpty()) dedupeKey = (alarmId != null ? alarmId : "") + ":" + (kind != null ? kind : "");
             if (isRecentlyFired(dedupeKey)) return;
 
             boolean fullScreen = shouldShowFullScreenAlert(context);
@@ -1116,6 +1127,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             // Its own id, never the service's 1001: the service rewrites 1001 with the countdown
             // every few seconds, which wiped this alert (and its تم / تأجيل buttons) right away.
             nm.notify(notifId, builder.build());
+            lastPrimaryAlertPostedMs = System.currentTimeMillis();
             trackActiveNotifId(context, notifId);
         } catch (SecurityException ignored) {
         }

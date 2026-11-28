@@ -104,19 +104,18 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
       const hasActiveEveningSunlight =
         input.sunlightSettings.enabled && input.sunlightSessions.some((s) => s.id === 'evening' && s.enabled);
       if (p.id === 'maghrib' && !hasActiveEveningSunlight && !input.lowEnergyActive) {
-        const redSunMin = (p as PrayerTimeEntry & { redSunMinutes?: number }).redSunMinutes;
-        if (typeof redSunMin === 'number') {
-          const rsTriggerAtMs = msForMinuteToday(redSunMin);
-          if (rsTriggerAtMs > nowMs + 1_000 && !isMutedByQuietModeAt(rsTriggerAtMs)) {
-            alarms.push({
-              id: `solar_redsun_${input.todayCairoIso}`,
-              kind: 'prayer',
-              title: '🌇 ☀️ الشمس الحمراء',
-              body: `الساعة الذهبية المسائية — الغروب بعد ~6 دقائق (${formatMinutes12h(redSunMin, 'ar')})`,
-              triggerAtMs: rsTriggerAtMs,
-              snoozeMinutes,
-            });
-          }
+        // Evening sunlight window start — Maghrib − 30, same as sunlightEngine.ts (old redSunMinutes collided with Maghrib).
+        const redSunMin = p.adhanMinutes - 30;
+        const rsTriggerAtMs = msForMinuteToday(redSunMin);
+        if (rsTriggerAtMs > nowMs + 1_000 && !isMutedByQuietModeAt(rsTriggerAtMs)) {
+          alarms.push({
+            id: `solar_redsun_${input.todayCairoIso}`,
+            kind: 'prayer',
+            title: '🌇 ☀️ الشمس الحمراء',
+            body: `نافذة شمس المساء — الغروب بعد ~30 دقيقة (${formatMinutes12h(redSunMin, 'ar')})`,
+            triggerAtMs: rsTriggerAtMs,
+            snoozeMinutes,
+          });
         }
         const magTrigger = msForMinuteToday(p.adhanMinutes);
         if (magTrigger > nowMs + 1_000 && !isMutedByQuietModeAt(magTrigger)) {
