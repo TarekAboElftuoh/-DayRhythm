@@ -106,7 +106,7 @@ export function useTimelineModel({
   const effectiveActiveBlocks = useMemo(() => effectiveBlocksForTimeline.filter((b) => !b.deleted), [effectiveBlocksForTimeline]);
 
   // Biological day: starts at Wake-Up (not midnight). Pre-wake items belong to last night.
-  const wakeMin = dailyRhythmPlan.wakeMin;
+  const wakeMin = dailyRhythmPlan.dayStartMin;
   const dayWindowBlocks = useMemo(
     () => effectiveActiveBlocks.filter((b) => b.isAllDay || b.startMin >= wakeMin),
     [effectiveActiveBlocks, wakeMin]

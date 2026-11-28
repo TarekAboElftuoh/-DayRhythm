@@ -154,6 +154,13 @@ export function computeDailyRhythmPlan(
   let bedtimeMin = solvedSleep.bedtimeMin;
   const wakeMin = solvedSleep.wakeTimeMin;
   const suhoorStartMin = isFastingTomorrow ? wakeMin : null;
+  // Today's own wake (start of the active day): fasting-today lead vs normal lead.
+  const dayStartMin = wrap1440(
+    fajr -
+      (isFastingToday
+        ? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN
+        : SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN)
+  );
   const qailulahStartMin = solvedSleep.postDhuhrNapStartMin;
   const qailulahDurationMin = solvedSleep.postDhuhrNapDurationMin;
   const postFajrStartMin = solvedSleep.postFajrStartMin;
@@ -274,6 +281,7 @@ export function computeDailyRhythmPlan(
     hydrationSlots,
     bedtimeMin,
     wakeMin,
+    dayStartMin,
     sunriseMin: sunrise,
     maghribMin: maghrib,
     suhoorStartMin,

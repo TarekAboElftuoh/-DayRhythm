@@ -188,7 +188,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                 [
                   { id: 'today', label: 'اليوم' },
                   { id: 'tomorrow', label: 'غداً' },
-                  { id: 'special', label: 'المميزة', count: nonRoutineUpcomingEvents.length },
+                  { id: 'special', label: 'المميز', count: nonRoutineUpcomingEvents.length },
                   { id: 'done', label: 'المنتهي' },
                 ] as const
               ).map((tab) => {
@@ -210,7 +210,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                       />
                     )}
                     <span className="relative z-10">{tab.label}</span>
-                    {'count' in tab && (
+                    {'count' in tab && tab.count > 0 && (
                       <span className="relative z-10 font-mono-tabular text-[11px] opacity-75">
                         {tab.count}
                       </span>
