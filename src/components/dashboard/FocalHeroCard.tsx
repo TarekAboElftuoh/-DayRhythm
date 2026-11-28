@@ -16,7 +16,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
     <>
       {/* 3. FOCAL HERO COMMAND CENTER — Swiss-Watch Hero + Ultra-Thin Progress + 5 Prayers */}
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
-      <section className={`rounded-2xl border p-5 sm:p-6 space-y-5 ${cardSurface}`}>
+      <section className={`rounded-2xl border p-5 sm:p-6 space-y-5 backdrop-blur-md border-[var(--border-active)]! ${cardSurface}`}>
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-center">
           {/* Primary Focus: Current / Next Event + Oversized Tabular Countdown */}
           <div className="md:col-span-6 flex flex-col justify-between gap-4 min-w-0">
@@ -38,7 +38,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   </span>
                   {nextAlarmBlock?.isAnchor && (
                     <>
-                      <span className="text-zinc-700">·</span>
+                      <span className="text-zinc-600">·</span>
                       <span className="text-zinc-400">{t(language, 'adhanLeadTag')}</span>
                     </>
                   )}
@@ -103,7 +103,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
 
             {/* Ultra-Thin Swiss-Watch Progress Bar */}
             <div
-              className="h-[2px] w-full rounded-full bg-white/[0.06] overflow-hidden"
+              className="h-[2px] w-full rounded-full bg-[#7FFFD4]/10 overflow-hidden"
               role="progressbar"
               aria-valuenow={heroProgressPct}
               aria-valuemin={0}
@@ -136,7 +136,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
               <button
                 type="button"
                 onClick={onOpenPomodoro}
-                className="min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-white/[0.02] text-zinc-300 hover:border-white/20 hover:text-white text-[11.5px] sm:text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap font-mono-tabular transition-colors"
+                className="min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[#7FFFD4]/[0.03] text-zinc-300 hover:border-[#7FFFD4]/40 hover:text-white text-[11.5px] sm:text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap font-mono-tabular transition-colors"
               >
                 <Timer className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                 <span>
@@ -151,7 +151,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 onClick={onOpenAssistant}
                 className={`min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-[11.5px] sm:text-xs md:text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                   nextAlarmBlock
-                    ? 'border border-[var(--border-subtle)] bg-white/[0.02] text-zinc-300 hover:border-white/20 hover:text-white font-medium'
+                    ? 'border border-[var(--border-subtle)] bg-[#7FFFD4]/[0.03] text-zinc-300 hover:border-[#7FFFD4]/40 hover:text-white font-medium'
                     : 'bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2]'
                 }`}
               >
@@ -177,7 +177,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       className={`rounded-xl border py-2.5 px-0.5 sm:px-2 min-w-0 transition-colors ${
                         isNextPrayer
                           ? 'border-[#7FFFD4]/40 bg-[#7FFFD4]/[0.07]'
-                          : 'border-[var(--border-subtle)] bg-white/[0.02]'
+                          : 'border-[var(--border-subtle)] bg-[#7FFFD4]/[0.03]'
                       } ${isPassed ? 'opacity-40' : ''}`}
                     >
                       <div className="text-xs sm:text-sm leading-none">{p.emojiPair.split(' ')[1]}</div>
