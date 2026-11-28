@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { AlertTriangle, LayoutGrid, List } from 'lucide-react';
 import { formatMinutes12h, formatMinutes24h } from '../engines/prayerEngine';
 import {
@@ -60,11 +60,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
     [model.unplacedBlocks]
   );
 
-  const handleToggleMovable = (item: DayTimelinePlacedItem) => {
+  const handleToggleMovable = useCallback((item: DayTimelinePlacedItem) => {
     if (item.kind === 'habit' && item.habitId) { onToggleHabitToday?.(item.habitId); return; }
     if (item.kind === 'task') { onCompleteTask?.(item); return; }
     if (item.scheduleBlockId) onToggleBlockComplete(item.scheduleBlockId);
-  };
+  }, [onToggleHabitToday, onCompleteTask, onToggleBlockComplete]);
 
   const handleApplyAutoPlace = async () => {
     if (placeableItems.length === 0 || isSyncingAutoPlace) return;
