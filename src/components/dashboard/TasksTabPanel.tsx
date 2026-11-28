@@ -95,7 +95,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                         <button
                           type="submit"
                           disabled={!newTaskTitle.trim() || creatingTaskNow}
-                          className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
+                          className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>{creatingTaskNow ? '...' : 'إضافة'}</span>
@@ -233,11 +233,11 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                   title: tk.title,
                                 })
                               }
-                              className="min-h-[38px] min-w-[38px] flex items-center justify-center text-zinc-500 hover:text-[#4ADE80] cursor-pointer shrink-0"
+                              className="min-h-[38px] min-w-[38px] flex items-center justify-center text-zinc-500 hover:text-[#7FFFD4] cursor-pointer shrink-0"
                               title={done ? 'إعادة الفتح' : 'إتمام'}
                             >
                               {done ? (
-                                <CheckCircle2 className="w-5 h-5 text-[#4ADE80]" />
+                                <CheckCircle2 className="w-5 h-5 text-[#7FFFD4]" />
                               ) : (
                                 <Circle className="w-5 h-5" />
                               )}

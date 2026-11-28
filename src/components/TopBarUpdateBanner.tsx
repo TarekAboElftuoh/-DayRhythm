@@ -29,7 +29,7 @@ export const TopBarUpdateBanner: React.FC<{
           href={availableUpdate.downloadUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="min-h-[32px] px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2] transition-colors inline-flex items-center gap-1.5"
+          className="min-h-[32px] px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold hover:bg-[#5EEAD4] transition-colors inline-flex items-center gap-1.5"
         >
           <Download className="w-3.5 h-3.5" />
           <span>

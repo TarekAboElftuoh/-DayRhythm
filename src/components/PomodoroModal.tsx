@@ -41,7 +41,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
   const isMobile = useIsMobileViewport();
 
   const isFocus = state.phase === 'focus';
-  const accentHex = isFocus ? '#7FFFD4' : '#4ADE80';
+  const accentHex = isFocus ? '#7FFFD4' : '#7FFFD4';
   const mins = Math.floor(state.remainingSeconds / 60);
   const secs = state.remainingSeconds % 60;
   const progress =
@@ -182,7 +182,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         <button
           type="button"
           onClick={onFastForwardTest}
-          className="min-h-[44px] px-3.5 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:text-[#4ADE80] hover:border-[#4ADE80]/40 text-xs font-mono-tabular flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="min-h-[44px] px-3.5 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:text-[#7FFFD4] hover:border-[#7FFFD4]/40 text-xs font-mono-tabular flex items-center gap-1.5 cursor-pointer transition-colors"
           title="اختبار الانتقال التلقائي للاستراحة خلال 3 ثوانٍ"
         >
           <FastForward className="w-3.5 h-3.5" />

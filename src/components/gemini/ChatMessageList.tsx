@@ -186,7 +186,7 @@ export const ChatMessageList: React.FC<{
             {m.executionLinks && m.executionLinks.length > 0 && (
               <div className="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap gap-2">
                 {m.executionLinks.map((lnk, i) => (
-                  <a key={i} href={lnk.htmlLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[11px] text-[#4ADE80] hover:underline">
+                  <a key={i} href={lnk.htmlLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[11px] text-[#7FFFD4] hover:underline">
                     <span>فتح «{lnk.title}» في Google Calendar</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>

@@ -169,8 +169,8 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = ({
   const pendingTasks = useMemo(() => googleTasks.filter((t) => t.status !== 'completed'), [googleTasks]);
   const visibleMessages = useMemo(() => sortChatMessagesChronologically(messages.filter((m) => m.mode === mode)), [messages, mode]);
   const statusText = conn.geminiStatus.status === 'checking' ? 'جارٍ فحص اتصال Gemini...' : conn.geminiStatus.connected ? 'متصل بـ Gemini ✓' : 'تعذر الاتصال بـ Gemini';
-  const statusDotClass = conn.geminiStatus.status === 'checking' ? 'bg-amber-400 animate-pulse' : conn.geminiStatus.connected ? 'bg-[#4ADE80]' : 'bg-rose-500';
-  const statusTextColor = conn.geminiStatus.status === 'checking' ? 'text-amber-300' : conn.geminiStatus.connected ? 'text-[#4ADE80]' : 'text-rose-400';
+  const statusDotClass = conn.geminiStatus.status === 'checking' ? 'bg-amber-400 animate-pulse' : conn.geminiStatus.connected ? 'bg-[#7FFFD4]' : 'bg-rose-500';
+  const statusTextColor = conn.geminiStatus.status === 'checking' ? 'text-amber-300' : conn.geminiStatus.connected ? 'text-[#7FFFD4]' : 'text-rose-400';
 
   const sidebarProps = {
     sidebarTab, setSidebarTab, memories, calendarEvents, googleTasks, pendingTasks,

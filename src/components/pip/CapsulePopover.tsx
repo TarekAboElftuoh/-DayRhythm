@@ -181,7 +181,7 @@ export const CapsulePopover: React.FC<{
                 item.isUrgent
                   ? 'text-[#FF6B6B]'
                   : item.isNow
-                    ? 'text-[#4ADE80]'
+                    ? 'text-[#7FFFD4]'
                     : item.emoji === '💧'
                       ? 'text-sky-300'
                       : 'text-[#7FFFD4]'

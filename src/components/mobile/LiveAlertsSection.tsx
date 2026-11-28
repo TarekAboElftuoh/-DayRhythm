@@ -116,8 +116,8 @@ export const LiveAlertsSection: React.FC<{
         )}
 
         {isAndroid && promotedGranted === true && deviceSettings.liveAlertsEnabled && (
-          <div className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-3.5 py-2.5 flex items-center justify-between gap-3">
-            <span className="text-xs text-[#4ADE80] font-semibold flex items-center gap-1.5">
+          <div className="rounded-xl border border-[#7FFFD4]/25 bg-[#7FFFD4]/8 px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <span className="text-xs text-[#7FFFD4] font-semibold flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>إذن Live Alerts مفعّل في النظام ✓</span>
             </span>

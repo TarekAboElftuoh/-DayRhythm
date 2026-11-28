@@ -127,7 +127,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <button
                   type="button"
                   onClick={() => setConfirmHeroCompleteId(nextAlarmBlock.id)}
-                  className="min-h-[44px] sm:min-h-[38px] px-2 sm:px-4 py-1.5 rounded-xl bg-[#7FFFD4] text-black text-[11.5px] sm:text-xs md:text-sm font-bold hover:bg-[#66eec2] transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap flex items-center justify-center"
+                  className="min-h-[44px] sm:min-h-[38px] px-2 sm:px-4 py-1.5 rounded-xl bg-[#7FFFD4] text-black text-[11.5px] sm:text-xs md:text-sm font-bold hover:bg-[#5EEAD4] transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap flex items-center justify-center"
                 >
                   ✓ تم الإنجاز
                 </button>
@@ -152,7 +152,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 className={`min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-[11.5px] sm:text-xs md:text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                   nextAlarmBlock
                     ? 'border border-[var(--border-subtle)] bg-[#7FFFD4]/[0.03] text-zinc-300 hover:border-[#7FFFD4]/40 hover:text-white font-medium'
-                    : 'bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2]'
+                    : 'bg-[#7FFFD4] text-black font-bold hover:bg-[#5EEAD4]'
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5 shrink-0" />

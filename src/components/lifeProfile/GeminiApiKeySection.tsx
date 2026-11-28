@@ -116,7 +116,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
             type="button"
             onClick={() => void handleSaveGeminiKey()}
             disabled={isTestingKey}
-            className="px-4 py-2 rounded-lg bg-[#7FFFD4] text-black font-bold text-xs hover:bg-[#66eec2] cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="px-4 py-2 rounded-lg bg-[#7FFFD4] text-black font-bold text-xs hover:bg-[#5EEAD4] cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             {isTestingKey ? 'جارٍ الحفظ...' : 'حفظ المفتاح'}
           </button>

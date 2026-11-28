@@ -51,14 +51,14 @@ export const WeeklyHydrationTooltip: React.FC<{ pt: ChartPoint | null }> = ({ pt
 
       <div className="flex items-center justify-between gap-3 font-mono-tabular">
         <span className="text-zinc-400">الاستهلاك:</span>
-        <span className={pt.metTarget ? 'text-[#4ADE80] font-bold' : 'text-[#7FFFD4] font-semibold'}>
+        <span className={pt.metTarget ? 'text-[#7FFFD4] font-bold' : 'text-[#7FFFD4] font-semibold'}>
           {pt.cups} / {pt.target} كوب ({pt.ml} مل)
         </span>
       </div>
 
       <div className="flex items-center justify-between gap-3 font-mono-tabular">
         <span className="text-zinc-400">الالتزام بالهدف:</span>
-        <span className={pt.metTarget ? 'text-[#4ADE80] font-bold' : 'text-zinc-200'}>
+        <span className={pt.metTarget ? 'text-[#7FFFD4] font-bold' : 'text-zinc-200'}>
           {pt.pct}% {pt.metTarget ? '✓' : ''}
         </span>
       </div>
