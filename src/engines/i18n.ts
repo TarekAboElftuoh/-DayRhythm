@@ -12,7 +12,7 @@ export const UI_STRINGS = {
     adhanLeadTag: 'تنبيه قبل الأذان بـ 3 دقائق',
     rhythmTag: 'إيقاع اليوم',
     dualStreaksTitle: 'سلاسل الالتزام الثنائية',
-    hydrationTitle: 'محرك الترطيب اليومي',
+    hydrationTitle: 'الترطيب اليومي',
     logCupBtn: '+1 كوب ماء',
     timelineTitle: 'الجدول الزمني للإيقاع اليومي',
     timelineSubtitle: 'عناوين بأزواج الإيموجي · مراسي الجمعة · المزامنة الرباعية · مكنسة الـ 14 يوماً',
