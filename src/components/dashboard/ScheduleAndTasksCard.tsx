@@ -16,8 +16,8 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
     <>
           {/* 1. Today's Schedule + Google Tasks (Segmented Switch) */}
           <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
-          <section className={`rounded-2xl border p-4 sm:p-5 flex-1 ${cardSurface}`}>
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-[var(--border-subtle)]">
+          <section className={`rounded-2xl border p-3.5 sm:p-4 flex-1 ${cardSurface}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h2 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
                   {scheduleCardMode === 'schedule' ? (
@@ -183,7 +183,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
             {scheduleCardMode === 'schedule' ? (
               <>
             {/* Clean Segmented Filter */}
-            <div className="mt-3 flex items-center p-1 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-x-auto max-w-full w-fit">
+            <div className="mt-2.5 flex items-center p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-x-auto max-w-full w-fit">
               {(
                 [
                   { id: 'today', label: 'اليوم' },

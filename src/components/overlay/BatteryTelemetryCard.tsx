@@ -15,31 +15,32 @@ export const BatteryTelemetryCard: React.FC<{
   return (
     <>
         {/* Card 2: Live Phone Battery & Charging ETA */}
-        <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <BatteryCharging
-                  className={`w-4 h-4 ${
-                    batteryAtLimit
-                      ? 'text-[#4ADE80]'
-                      : batteryFresh && phoneBattery?.charging
-                        ? 'text-amber-300'
-                        : 'text-zinc-400'
-                  }`}
-                />
-                <span>بطارية الهاتف المباشرة</span>
-              </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                {phoneBattery?.deviceLabel
-                  ? `متصل مع ${phoneBattery.deviceLabel}`
-                  : 'تظهر النسبة ووقت الشحن المتبقي تلقائياً عند توصيل الهاتف بالشاحن'}
-              </p>
+        <section className="rounded-2xl border border-[#7FFFD4]/10 bg-[var(--bg-card)] p-4 space-y-3">
+          {/* Header row */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <BatteryCharging
+                className={`w-4 h-4 shrink-0 ${
+                  batteryAtLimit
+                    ? 'text-[#4ADE80]'
+                    : batteryFresh && phoneBattery?.charging
+                      ? 'text-amber-300'
+                      : 'text-[#7FFFD4]/60'
+                }`}
+              />
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-white leading-tight">بطارية الهاتف</h2>
+                <p className="text-[11px] text-zinc-500 leading-tight truncate">
+                  {phoneBattery?.deviceLabel
+                    ? phoneBattery.deviceLabel
+                    : 'مباشر عبر التطبيق'}
+                </p>
+              </div>
             </div>
             {batteryFresh && phoneBattery && (
-              <div className="text-left">
+              <div className="text-left shrink-0">
                 <div
-                  className={`font-mono-tabular text-2xl font-extrabold leading-none ${
+                  className={`font-mono-tabular text-2xl font-extrabold leading-none tabular-nums ${
                     batteryAtLimit
                       ? 'text-[#4ADE80]'
                       : phoneBattery.charging
@@ -49,27 +50,30 @@ export const BatteryTelemetryCard: React.FC<{
                 >
                   {phoneBattery.levelPct}%
                 </div>
-                <div className="font-mono-tabular text-[11px] text-zinc-400 mt-1">
+                <div className="font-mono-tabular text-[10px] text-zinc-500 mt-0.5 text-left">
                   {phoneBattery.charging
-                    ? batteryEtaLabel || 'قيد الشحن الآن'
-                    : 'غير موصول بالشاحن'}
+                    ? batteryEtaLabel || 'يشحن الآن'
+                    : 'غير متصل'}
                 </div>
               </div>
             )}
           </div>
 
           {batteryFresh && phoneBattery ? (
-            <div className="space-y-3">
-              <div className="h-2 rounded-full bg-white/[0.08] overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
+            <div className="space-y-2.5">
+              {/* Progress bar */}
+              <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                <motion.div
+                  className={`h-full rounded-full ${
                     batteryAtLimit
                       ? 'bg-[#4ADE80]'
                       : phoneBattery.charging
                         ? 'bg-amber-400'
                         : 'bg-[#7FFFD4]'
                   }`}
-                  style={{ width: `${Math.min(100, Math.max(2, phoneBattery.levelPct))}%` }}
+                  initial={false}
+                  animate={{ width: `${Math.min(100, Math.max(2, phoneBattery.levelPct))}%` }}
+                  transition={{ duration: 0.5, ease: 'easeOut' }}
                 />
               </div>
 
@@ -80,23 +84,23 @@ export const BatteryTelemetryCard: React.FC<{
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.2 }}
-                    className="rounded-xl border border-[#4ADE80]/30 bg-[#4ADE80]/10 px-3 py-2 text-xs text-[#4ADE80] font-semibold font-mono-tabular"
+                    className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-3 py-2 text-xs text-[#4ADE80] font-semibold"
                   >
-                    وصل الهاتف إلى الحد المحدد ({phoneBattery.chargeLimitPct}%) — يمكنك فصله من الشاحن.
+                    وصل إلى الحد المحدد ({phoneBattery.chargeLimitPct}%) — افصل الشاحن.
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
           ) : (
-            <div className="rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3.5 py-3 text-xs text-zinc-400 leading-relaxed">
-              افتح التطبيق على هاتفك مرة واحدة بحساب Google نفسه — وستصل نسبة الشحن والوقت المتبقي هنا وفي الكبسولة تلقائياً.
+            <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2.5 text-[11px] text-zinc-500 leading-relaxed">
+              افتح التطبيق على هاتفك بحساب Google نفسه لعرض الشحن هنا.
             </div>
           )}
 
           {onChangeChargeLimit && (
-            <div className="space-y-1.5 pt-3 border-t border-white/[0.06]">
-              <div className="text-xs text-zinc-400">تنبيه اكتمال الشحن عند</div>
-              <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
+            <div className="space-y-1.5 pt-2 border-t border-white/[0.05]">
+              <div className="text-[11px] text-zinc-500">تنبيه عند</div>
+              <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-black/40 border border-white/[0.05]">
                 {[80, 85, 90, 95].map((pct) => {
                   const active = (phoneBattery?.chargeLimitPct ?? 90) === pct;
                   return (
@@ -104,15 +108,15 @@ export const BatteryTelemetryCard: React.FC<{
                       key={pct}
                       type="button"
                       onClick={() => onChangeChargeLimit(pct)}
-                      className={`relative min-h-[44px] rounded-xl font-mono-tabular text-xs font-bold transition-colors cursor-pointer select-none ${
-                        active ? 'text-[#7FFFD4]' : 'text-zinc-300 hover:text-white'
+                      className={`relative min-h-[40px] rounded-lg font-mono-tabular text-xs font-bold transition-colors cursor-pointer select-none ${
+                        active ? 'text-[#7FFFD4]' : 'text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
                       {active && (
                         <motion.span
                           layoutId="overlay-charge-limit"
                           transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                          className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
+                          className="absolute inset-0 rounded-lg bg-[#7FFFD4]/10 border border-[#7FFFD4]/20"
                         />
                       )}
                       <span className="relative z-10">{pct}%</span>
