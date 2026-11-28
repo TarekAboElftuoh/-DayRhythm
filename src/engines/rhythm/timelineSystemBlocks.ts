@@ -18,17 +18,22 @@ export function buildSystemBackgroundBlocks(
   const items: DayTimelineLockedBlock[] = [];
   const sunrise = prayers.find((p) => p.id === 'sunrise');
   if (sunrise) {
-    items.push({
-      id: 'sunrise_daily',
-      kind: 'system',
-      titleAr: sunrise.nameAr || 'الشروق',
-      emoji: sunrise.emojiPair || '🌅',
-      startMin: sunrise.adhanMinutes,
-      endMin: sunrise.adhanMinutes + 15,
-      durationMin: 15,
-      isLocked: true,
-      subtitleAr: formatMinutes12h(sunrise.adhanMinutes, 'ar'),
-    });
+    const hasSunlightAtSunrise = blocks.some(
+      (b) => !b.deleted && b.id.startsWith('sunlight_') && b.startMin === sunrise.adhanMinutes
+    );
+    if (!hasSunlightAtSunrise) {
+      items.push({
+        id: 'sunrise_daily',
+        kind: 'system',
+        titleAr: sunrise.nameAr || 'الشروق',
+        emoji: sunrise.emojiPair || '🌅',
+        startMin: sunrise.adhanMinutes,
+        endMin: sunrise.adhanMinutes + 15,
+        durationMin: 15,
+        isLocked: true,
+        subtitleAr: formatMinutes12h(sunrise.adhanMinutes, 'ar'),
+      });
+    }
   }
   for (const blk of blocks) {
     if (blk.deleted || !blk.id.startsWith('sunlight_')) continue;
