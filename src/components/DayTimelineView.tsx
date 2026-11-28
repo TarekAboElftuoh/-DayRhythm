@@ -28,7 +28,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
     onConfirmAutoPlace, onCommitHabitMove, onCommitItemMove,
   } = props;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
-  const [showBackgroundEvents, setShowBackgroundEvents] = useState(false);
+  const [showBackgroundEvents, setShowBackgroundEvents] = useState(true);
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);
   const [placementTarget, setPlacementTarget] = useState<PlacementTarget | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMoveConfirmation | null>(null);

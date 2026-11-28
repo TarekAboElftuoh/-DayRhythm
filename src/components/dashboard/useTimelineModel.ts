@@ -81,7 +81,6 @@ export function useTimelineModel({
   const nowMinutes = liveClockParts.nowMinutes;
 
   const isBlockFinishedOrPassed = (b: ScheduleBlock): boolean => {
-    if (b.completed) return true;
     if (b.isAllDay) return false;
     return b.startMin + Math.max(1, b.durationMin) <= nowMinutes;
   };

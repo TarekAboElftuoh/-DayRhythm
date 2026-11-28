@@ -53,7 +53,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       {nextAlarmBlock
                         ? nextAlarmDisplay.title
                         : calendarConnected
-                          ? 'أنجزت مهام اليوم ✓'
+                          ? 'أنجزت مهام اليوم'
                           : guestNextPrayer
                             ? language === 'ar'
                               ? `أذان ${guestNextPrayer.prayer.nameAr}`

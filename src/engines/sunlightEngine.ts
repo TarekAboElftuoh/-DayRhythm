@@ -111,7 +111,7 @@ export function computeDailySunlightSessions(
   const sunriseMin = sunrise?.adhanMinutes ?? 6 * 60;
   const dhuhrMin = dhuhr?.adhanMinutes ?? 12 * 60;
   const maghribMin = maghrib?.adhanMinutes ?? 18 * 60;
-  const redSunMin = maghrib?.redSunMinutes ?? maghribMin - 35;
+  const redSunMin = maghribMin - 30;
 
   const leadMinutes = Math.max(0, Math.round(settings.leadMinutes ?? 2));
   const fallbackTemp = weatherInfo?.currentTempC ?? 24;
@@ -136,7 +136,7 @@ export function computeDailySunlightSessions(
     {
       id: 'evening',
       startMinutes: redSunMin,
-      windowEndMinutes: maghribMin,
+      windowEndMinutes: maghribMin - 5,
       capAtMaghrib: true,
     },
   ];
@@ -168,7 +168,7 @@ export function computeDailySunlightSessions(
     }
 
     if (def.capAtMaghrib) {
-      const maxBeforeMaghrib = Math.max(1, maghribMin - def.startMinutes);
+      const maxBeforeMaghrib = Math.max(1, maghribMin - 5 - def.startMinutes);
       durationMinutes = Math.min(durationMinutes, maxBeforeMaghrib);
     }
 
