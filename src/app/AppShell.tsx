@@ -8,7 +8,7 @@ import type { AppControllerModel } from './useAppController';
 
 export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
-    surfaceTheme, themeWaveDirection, activeTab, handleSelectTab, setIsCatchUpModalOpen,
+    themeWaveDirection, activeTab, handleSelectTab, setIsCatchUpModalOpen,
     language, setLanguage, activeBrandLogo, handleCheckAppUpdates, isCheckingUpdates,
     availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage,
     authUser, needsAuth, workspaceTokenExpired, permanentLinkActive, permanentLinkHintDismissed,
@@ -38,9 +38,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   return (
     <ErrorBoundary>
     <div
-      className={`app-root min-h-[100dvh] overflow-x-clip transition-colors ${
-        surfaceTheme === 'amoled' ? 'bg-black' : 'bg-[#070A0F]'
-      } text-zinc-100 pb-16`}
+      className="app-root min-h-[100dvh] overflow-x-clip transition-colors bg-black text-zinc-100 pb-16"
     >
       {themeWaveDirection && (
         <div
@@ -68,7 +66,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       />
 
       {toastMessage && (
-        <div className="fixed top-[calc(env(safe-area-inset-top)+4rem)] inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:max-w-lg z-50 rounded-xl border border-[#7FFFD4]/50 bg-black/95 px-4 py-2.5 text-xs font-semibold text-[#7FFFD4] text-center shadow-2xl break-words">
+        <div className="fixed top-[calc(env(safe-area-inset-top)+4rem)] inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:max-w-lg z-50 rounded-xl border glass-elevated px-4 py-2.5 text-xs font-semibold text-[#7FFFD4] text-center break-words">
           {toastMessage}
         </div>
       )}

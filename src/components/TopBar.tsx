@@ -109,7 +109,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-40 border-b glass-elevated pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6 h-[60px]">
           {/* Zone 1: Brand Lockup */}
           <div className="flex items-center gap-2 shrink-0 min-w-0">
@@ -161,8 +161,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                   {active && (
                     <motion.div
                       layoutId="topbar-desktop-active-pill"
-                      transition={{ type: 'spring', stiffness: 520, damping: 36 }}
-                      className="absolute inset-0 rounded-xl bg-[#7FFFD4]/[0.1] border border-[#7FFFD4]/20"
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 rounded-xl glass-pill-active"
                     />
                   )}
                   <span className="relative z-10">{item.label}</span>
@@ -252,7 +252,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       {/* Mobile Bottom Thumb-Zone Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 backdrop-blur-xl px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t glass-elevated px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         <div className="grid grid-cols-3 gap-1">
           {navItems.map((item) => {
@@ -271,8 +271,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                 {active && (
                   <motion.div
                     layoutId="topbar-mobile-active-pill"
-                    transition={{ type: 'spring', stiffness: 520, damping: 36 }}
-                    className="absolute inset-0 rounded-xl bg-[#7FFFD4]/[0.1] border border-[#7FFFD4]/20"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 rounded-xl glass-pill-active"
                   />
                 )}
                 <Icon className="relative z-10 w-[19px] h-[19px] shrink-0" />

@@ -21,7 +21,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
             if (e.target === e.currentTarget) setConfirmHeroCompleteId(null);
           }}
         >
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[#7FFFD4]/40 bg-[var(--bg-card)] p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[#7FFFD4]/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4">
             <h3 className="text-sm md:text-base font-bold text-[#7FFFD4] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>تأكيد إنجاز المهمة الحالية؟</span>
@@ -66,7 +66,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       {/* Explicit Confirmation Modal: Delete Event from Google Calendar */}
       {confirmDeleteGoogleEv && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4">
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-rose-500/40 bg-[var(--bg-card)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3 shadow-2xl">
+          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-rose-500/40 glass-elevated p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3">
             <h3 className="text-sm font-bold text-rose-300">
               تأكيد حذف الحدث من Google Calendar
             </h3>
@@ -97,7 +97,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       {/* Explicit Confirmation Modal: Mutate Google Task */}
       {pendingTaskConfirmation && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4">
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--border-active)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4">
             <h3 className="text-sm font-bold text-[#7FFFD4]">
               تأكيد تعديل مهمة في Google Tasks
             </h3>
@@ -145,7 +145,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       {/* Explicit Confirmation Modal: Add Gmail-Extracted Event to Google Calendar */}
       {pendingGmailEventConfirm && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4">
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--border-active)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4">
             <h3 className="text-sm font-bold text-[#7FFFD4] flex items-center gap-2">
               <Mail className="w-4 h-4" />
               <span>تأكيد إضافة موعد من Gmail إلى Google Calendar</span>
@@ -187,7 +187,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       {/* Explicit Confirmation Modal: Schedule Creative Activity in Free Slot on Google Calendar */}
       {pendingCreativeCalendarConfirm && pendingCreativeCalendarConfirm.suggestedSlot && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4">
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--border-active)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4">
             <h3 className="text-sm font-bold text-[#7FFFD4] flex items-center gap-2">
               <Palette className="w-4 h-4" />
               <span>تأكيد تثبيت النشاط الإبداعي في Google Calendar</span>

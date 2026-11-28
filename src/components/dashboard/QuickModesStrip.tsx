@@ -37,7 +37,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController }> = ({ d }) => 
                       initial={{ opacity: 0, scale: 0.94 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.94 }}
-                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                       className="absolute inset-0 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/35"
                     />
                   )}
@@ -77,7 +77,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController }> = ({ d }) => 
                         initial={{ opacity: 0, scale: 0.94 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.94 }}
-                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                         className="absolute inset-0 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/35"
                       />
                     )}
@@ -155,7 +155,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController }> = ({ d }) => 
                       initial={{ opacity: 0, scale: 0.94 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.94 }}
-                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                       className="absolute inset-0 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/35"
                     />
                   )}

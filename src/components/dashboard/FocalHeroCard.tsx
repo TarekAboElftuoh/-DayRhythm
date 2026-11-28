@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Timer, Volume2, MessageSquare } from 'lucide-react';
 import { SunlightCard } from '../SunlightCard';
@@ -8,7 +8,12 @@ import { t } from '../../engines/i18n';
 import { LiveSecClock, formatDurationLabel } from './DashboardShared';
 import type { DashboardController } from './useDashboardController';
 
+// shared spring feel for hero actions
+const PRESS = { whileTap: { scale: 0.965 }, whileHover: { y: -1 }, transition: { type: 'spring', stiffness: 380, damping: 30 } } as const;
+
 export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
+  // rect cached on enter so pointermove only writes CSS vars (no layout reads per frame)
+  const heroRect = useRef<DOMRect | null>(null);
   const {
     language, adhanOverrideSilent, onToggleAdhanOverrideSilent, onTestAdhanChime, prayers, pomodoro, onOpenPomodoro, calendarConnected, prayersReady, locationResolutionState, onOpenAssistant, activeTimeZone, sunlightSessions = [], sunlightEnabled = false, onSnoozeSunlight, onSunlightSessionEnd, cardSurface, setConfirmHeroCompleteId, liveNowMs, nowMinutes, formatDurationLabel, nextAlarmBlock, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay, guestNextPrayer, countdownMeta, heroProgressPct,
   } = d;
@@ -16,7 +21,16 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
     <>
       {/* 3. FOCAL HERO COMMAND CENTER — Swiss-Watch Hero + Ultra-Thin Progress + 5 Prayers */}
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
-      <section className={`rounded-2xl border p-5 sm:p-6 space-y-5 backdrop-blur-md border-[var(--border-active)]! ${cardSurface}`}>
+      <section
+        className="glass-elevated glass-spotlight rounded-2xl border p-5 sm:p-6 space-y-5"
+        onPointerEnter={(e) => { heroRect.current = e.currentTarget.getBoundingClientRect(); }}
+        onPointerMove={(e) => {
+          const r = heroRect.current ?? (heroRect.current = e.currentTarget.getBoundingClientRect());
+          e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+          e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+        }}
+        onPointerLeave={() => { heroRect.current = null; }}
+      >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-center">
           {/* Primary Focus: Current / Next Event + Oversized Tabular Countdown */}
           <div className="md:col-span-6 flex flex-col justify-between gap-4 min-w-0">
@@ -124,19 +138,21 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
               } sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2`}
             >
               {nextAlarmBlock && (
-                <button
+                <motion.button
+                  {...PRESS}
                   type="button"
                   onClick={() => setConfirmHeroCompleteId(nextAlarmBlock.id)}
-                  className="min-h-[44px] sm:min-h-[38px] px-2 sm:px-4 py-1.5 rounded-xl bg-[#7FFFD4] text-black text-[11.5px] sm:text-xs md:text-sm font-bold hover:bg-[#66eec2] transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap flex items-center justify-center"
+                  className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[38px] px-2 sm:px-4 py-1.5 rounded-xl text-[11.5px] sm:text-xs md:text-sm font-bold cursor-pointer whitespace-nowrap flex items-center justify-center"
                 >
                   ✓ تم الإنجاز
-                </button>
+                </motion.button>
               )}
 
-              <button
+              <motion.button
+                {...PRESS}
                 type="button"
                 onClick={onOpenPomodoro}
-                className="min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[#7FFFD4]/[0.03] text-zinc-300 hover:border-[#7FFFD4]/40 hover:text-white text-[11.5px] sm:text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap font-mono-tabular transition-colors"
+                className="glass-btn min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-[11.5px] sm:text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap font-mono-tabular"
               >
                 <Timer className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                 <span>
@@ -144,21 +160,20 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                     ? `${Math.floor(pomodoro.remainingSeconds / 60)}:${String(pomodoro.remainingSeconds % 60).padStart(2, '0')}`
                     : 'بومودورو'}
                 </span>
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
+                {...PRESS}
                 type="button"
                 onClick={onOpenAssistant}
-                className={`min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-[11.5px] sm:text-xs md:text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                  nextAlarmBlock
-                    ? 'border border-[var(--border-subtle)] bg-[#7FFFD4]/[0.03] text-zinc-300 hover:border-[#7FFFD4]/40 hover:text-white font-medium'
-                    : 'bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2]'
+                className={`glass-btn min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-[11.5px] sm:text-xs md:text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                  nextAlarmBlock ? 'font-medium' : 'glass-btn--primary font-bold'
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5 shrink-0" />
                 <span className="sm:hidden">Gemini</span>
                 <span className="hidden sm:inline">شات Gemini</span>
-              </button>
+              </motion.button>
             </div>
           </div>
 
@@ -174,12 +189,15 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   return (
                     <div
                       key={p.id}
-                      className={`rounded-xl border py-2.5 px-0.5 sm:px-2 min-w-0 transition-colors ${
-                        isNextPrayer
-                          ? 'border-[#7FFFD4]/40 bg-[#7FFFD4]/[0.07]'
-                          : 'border-[var(--border-subtle)] bg-[#7FFFD4]/[0.03]'
-                      } ${isPassed ? 'opacity-40' : ''}`}
+                      className={`relative isolate rounded-xl border py-2.5 px-0.5 sm:px-2 min-w-0 glass-card ${isPassed ? 'opacity-40' : ''}`}
                     >
+                      {isNextPrayer && (
+                        <motion.div
+                          layoutId="hero-next-prayer"
+                          transition={PRESS.transition}
+                          className="absolute -inset-px -z-10 rounded-xl glass-pill-active pointer-events-none"
+                        />
+                      )}
                       <div className="text-xs sm:text-sm leading-none">{p.emojiPair.split(' ')[1]}</div>
                       <div
                         className={`text-[11px] md:text-xs mt-1.5 truncate ${

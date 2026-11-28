@@ -31,7 +31,7 @@ export const GeminiKeyModal: React.FC<{
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-5 sm:p-6 text-zinc-100 shadow-2xl space-y-4">
+      <div className="w-full max-w-lg rounded-2xl border glass-elevated p-5 sm:p-6 text-zinc-100 space-y-4">
         <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] pb-3">
           <div className="flex items-center gap-2">
             <Key className="w-5 h-5 text-[#7FFFD4]" />

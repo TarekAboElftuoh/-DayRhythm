@@ -18,7 +18,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           aria-modal="true"
           aria-label="تأكيد حذف العلاج على مرحلتين"
         >
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-rose-500/40 bg-[#0A0C10] p-4 sm:p-5 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-rose-500/40 glass-elevated p-4 sm:p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-rose-400 flex items-center gap-2">

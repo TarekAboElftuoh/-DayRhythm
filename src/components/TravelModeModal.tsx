@@ -233,7 +233,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
             dir="rtl"
             aria-describedby={undefined}
             aria-label="وضع السفر"
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border-t border-x border-white/[0.08] bg-[var(--bg-card)] text-zinc-100 shadow-2xl outline-none"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border-t border-x glass-elevated text-zinc-100 outline-none"
           >
             <div className="pt-3 pb-1 flex justify-center shrink-0">
               <Drawer.Handle className="h-1.5 w-11 rounded-full bg-white/20" />
@@ -262,7 +262,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-5 text-zinc-100 shadow-2xl">
+      <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border glass-elevated p-5 text-zinc-100">
         {renderBody(<h2 className="text-lg font-bold text-white">وضع السفر</h2>)}
       </div>
     </div>

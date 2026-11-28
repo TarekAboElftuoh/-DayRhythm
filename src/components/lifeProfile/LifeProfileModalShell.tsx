@@ -56,7 +56,7 @@ export const LifeProfileModalShell: React.FC<{
             dir="rtl"
             aria-describedby={undefined}
             aria-label="الدستور الشخصي وذاكرة Gemini الدائمة"
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border-t border-x border-white/[0.08] bg-[var(--bg-card)] text-zinc-100 shadow-2xl outline-none"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border-t border-x glass-elevated text-zinc-100 outline-none"
           >
             <div className="pt-3 pb-1 flex justify-center shrink-0">
               <Drawer.Handle className="h-1.5 w-11 rounded-full bg-white/20" />
