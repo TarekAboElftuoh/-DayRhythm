@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { useDashboardController } from './dashboard/useDashboardController';
 import type { DashboardViewProps } from './dashboard/types';
 import { ContextBar } from './dashboard/ContextBar';
@@ -12,10 +12,10 @@ import { CreativeAndGmailSection } from './dashboard/CreativeAndGmailSection';
 import { HydrationCard } from './dashboard/HydrationCard';
 import { MedicationsCard } from './dashboard/MedicationsCard';
 import { SleepAndWeeklyReportCard } from './dashboard/SleepAndWeeklyReportCard';
-import { CreateEventModal } from './dashboard/CreateEventModal';
-import { ConfirmActionModals } from './dashboard/ConfirmActionModals';
-import { DeleteMedModal } from './dashboard/DeleteMedModal';
-import { HabitFormModal } from './dashboard/HabitFormModal';
+const CreateEventModal = lazy(() => import('./dashboard/CreateEventModal').then((m) => ({ default: m.CreateEventModal })));
+const ConfirmActionModals = lazy(() => import('./dashboard/ConfirmActionModals').then((m) => ({ default: m.ConfirmActionModals })));
+const DeleteMedModal = lazy(() => import('./dashboard/DeleteMedModal').then((m) => ({ default: m.DeleteMedModal })));
+const HabitFormModal = lazy(() => import('./dashboard/HabitFormModal').then((m) => ({ default: m.HabitFormModal })));
 
 export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const d = useDashboardController(props);
@@ -41,10 +41,10 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         </div>
       </div>
 
-      <CreateEventModal d={d} />
-      <ConfirmActionModals d={d} />
-      <DeleteMedModal d={d} />
-      <HabitFormModal d={d} />
+      <Suspense fallback={null}><CreateEventModal d={d} /></Suspense>
+      <Suspense fallback={null}><ConfirmActionModals d={d} /></Suspense>
+      <Suspense fallback={null}><DeleteMedModal d={d} /></Suspense>
+      <Suspense fallback={null}><HabitFormModal d={d} /></Suspense>
     </div>
   );
 };

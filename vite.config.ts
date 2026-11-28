@@ -148,6 +148,17 @@ export default defineConfig(() => {
     ],
     build: {
       rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) return undefined;
+            if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor-react';
+            if (/node_modules\/(@?firebase)\//.test(id)) return 'vendor-firebase';
+            if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return 'vendor-motion';
+            if (id.includes('node_modules/lucide-react')) return 'vendor-icons';
+            if (id.includes('node_modules/@google/genai')) return 'vendor-ai';
+            return undefined;
+          },
+        },
         // capsule.html = the Windows desktop capsule (rendered by DesktopCapsuleForm.cs in WebView2)
         input: {
           main: path.resolve(rootDir, 'index.html'),
