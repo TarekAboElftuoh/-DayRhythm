@@ -160,7 +160,7 @@ export const AndroidPermissionsCard: React.FC = () => {
           <button
             type="button"
             onClick={requestEssentialAndroidPermissions}
-            className="px-3 py-1.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] cursor-pointer transition shrink-0"
+            className="px-3 py-1.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] cursor-pointer transition shrink-0"
           >
             طلب الأساسية
           </button>

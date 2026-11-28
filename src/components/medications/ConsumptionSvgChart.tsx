@@ -57,7 +57,7 @@ export const ConsumptionSvgChart: React.FC<{
                   const fill = !isActive
                     ? 'rgba(255,255,255,0.10)'
                     : fullHit
-                      ? '#7FFFD4'
+                      ? '#4ADE80'
                       : '#7FFFD4';
                   const opacity = !isActive ? 1 : entry.isToday ? 1 : 0.78;
                   const showLabel = idx % 3 === 0 || idx === series.length - 1;

@@ -110,7 +110,7 @@ export const GeminiKeyModal: React.FC<{
               type="button"
               onClick={onSaveApiKey}
               disabled={isProbingKey}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#7FFFD4] text-black font-bold text-xs hover:bg-[#5EEAD4] cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#7FFFD4] text-black font-bold text-xs hover:bg-[#66eec2] cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
             >
               {isProbingKey ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               <span>حفظ في المتصفح</span>

@@ -56,7 +56,7 @@ export const UnplacedTray: React.FC<{
               type="button"
               onClick={onOpenAutoPlaceSheet}
               disabled={isSyncingAutoPlace}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
             >
               <Sparkles className="w-4 h-4 shrink-0" />
               <span>وزّعها تلقائياً</span>

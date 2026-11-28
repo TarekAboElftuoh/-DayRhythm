@@ -225,7 +225,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
                   transition={{ duration: 0.18 }}
                   type="button"
                   onClick={onDismissTwoWay}
-                  className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#7FFFD4] text-black hover:bg-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                  className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#4ADE80] text-black hover:bg-emerald-300 text-xs font-bold transition-colors cursor-pointer"
                 >
                   إيقاف على الجهازين الآن
                 </motion.button>

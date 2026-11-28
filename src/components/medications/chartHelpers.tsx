@@ -120,7 +120,7 @@ export const ConsumptionTooltip: React.FC<{ point: DayConsumptionPoint | null }>
       </div>
       <div className="flex items-center justify-between gap-4 font-mono-tabular">
         <span className="text-zinc-400">الجرعات المأخوذة:</span>
-        <span className={point.taken > 0 ? 'text-[#7FFFD4] font-bold' : 'text-zinc-400'}>
+        <span className={point.taken > 0 ? 'text-[#4ADE80] font-bold' : 'text-zinc-400'}>
           {point.taken}
           {point.scheduled > 0 ? ` / ${point.scheduled}` : ''}
         </span>

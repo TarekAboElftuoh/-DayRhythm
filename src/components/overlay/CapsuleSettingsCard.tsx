@@ -30,7 +30,7 @@ export const CapsuleSettingsCard: React.FC<{
                     // ignore
                   }
                 }}
-                className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <PictureInPicture2 className="w-3.5 h-3.5" />
                 <span>إظهار الآن</span>

@@ -129,16 +129,16 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.2 }}
-            className="rounded-2xl border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 p-4 flex flex-wrap items-center justify-between gap-4"
+            className="rounded-2xl border border-[#4ADE80]/35 bg-[#4ADE80]/10 p-4 flex flex-wrap items-center justify-between gap-4"
           >
-            <div className="flex items-center gap-2.5 text-sm font-bold text-[#7FFFD4]">
+            <div className="flex items-center gap-2.5 text-sm font-bold text-[#4ADE80]">
               <BellRing className="w-4 h-4" />
               <span>يوجد تنبيه نشط الآن</span>
             </div>
             <button
               type="button"
               onClick={onDismissTwoWay}
-              className="min-h-[44px] px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-emerald-300 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-[#4ADE80] text-black text-xs font-bold hover:bg-emerald-300 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>إيقاف التنبيه على الهاتف والكمبيوتر معاً</span>

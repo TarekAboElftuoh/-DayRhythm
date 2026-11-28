@@ -65,7 +65,7 @@ export const WeeklyHydrationSvg: React.FC<{
               const cx = plotLeft + step * idx + step / 2;
               const barW = Math.min(26, step * 0.54);
               const barH = Math.max(2, (entry.cups / Math.max(1, maxCupsAxis)) * 142);
-              const fill = entry.metTarget ? '#7FFFD4' : entry.heatExceeded ? '#FB923C' : '#7FFFD4';
+              const fill = entry.metTarget ? '#4ADE80' : entry.heatExceeded ? '#FB923C' : '#7FFFD4';
               const opacity = entry.isToday ? 1 : 0.78;
               return (
                 <g
@@ -99,7 +99,7 @@ export const WeeklyHydrationSvg: React.FC<{
             {data.length > 1 && (
               <polyline
                 fill="none"
-                stroke="#7FFFD4"
+                stroke="#FBBF24"
                 strokeWidth={1.75}
                 strokeDasharray="4 3"
                 points={data
@@ -120,7 +120,7 @@ export const WeeklyHydrationSvg: React.FC<{
               const step = (plotRight - plotLeft) / Math.max(1, data.length);
               const cx = plotLeft + step * idx + step / 2;
               const cy = 160 - (entry.target / Math.max(1, maxCupsAxis)) * 142;
-              return <circle key={`tgt-${entry.dateKey}`} cx={cx} cy={cy} r={2.4} fill="#7FFFD4" />;
+              return <circle key={`tgt-${entry.dateKey}`} cx={cx} cy={cy} r={2.4} fill="#FBBF24" />;
             })}
 
             {/* Daily Max Temperature Curve */}

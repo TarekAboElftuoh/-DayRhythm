@@ -96,7 +96,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 className="min-h-[36px] min-w-[36px] -ms-1 flex items-center justify-center rounded-lg cursor-pointer shrink-0 transition-colors hover:bg-white/[0.04]"
                               >
                                 {completedToday ? (
-                                  <CheckCircle2 className="w-4 h-4 text-[#7FFFD4]" />
+                                  <CheckCircle2 className="w-4 h-4 text-[#4ADE80]" />
                                 ) : (
                                   <Circle className="w-4 h-4 text-zinc-500 hover:text-[#7FFFD4]" />
                                 )}

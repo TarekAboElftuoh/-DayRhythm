@@ -161,7 +161,7 @@ export const GpsAndHardwareSection: React.FC<{
               aria-pressed={smartChargeAlertEnabled}
               className={`w-full min-h-[44px] px-3.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 smartChargeAlertEnabled
-                  ? 'border-[#7FFFD4]/45 bg-[#7FFFD4]/12 text-[#7FFFD4]'
+                  ? 'border-[#4ADE80]/45 bg-[#4ADE80]/12 text-[#4ADE80]'
                   : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-400 hover:border-white/20'
               }`}
             >
@@ -193,7 +193,7 @@ export const GpsAndHardwareSection: React.FC<{
                     aria-pressed={batteryGuard.bypassChargingLimitPct !== null}
                     className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-xl border text-[11px] font-bold transition-colors cursor-pointer ${
                       batteryGuard.bypassChargingLimitPct !== null
-                        ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4]'
+                        ? 'border-[#4ADE80]/50 bg-[#4ADE80]/15 text-[#4ADE80]'
                         : 'border-white/[0.06] bg-[var(--bg-card)] text-zinc-400 hover:border-white/20'
                     }`}
                   >
@@ -270,7 +270,7 @@ export const GpsAndHardwareSection: React.FC<{
               <button
                 type="button"
                 onClick={onDismissTwoWay}
-                className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#7FFFD4] text-black hover:bg-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#4ADE80] text-black hover:bg-emerald-300 text-xs font-bold transition-colors cursor-pointer"
               >
                 إيقاف على الجهازين الآن
               </button>

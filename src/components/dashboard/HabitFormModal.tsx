@@ -180,7 +180,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                   }
                   setHabitModalOpen(false);
                 }}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] disabled:opacity-40 cursor-pointer"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-40 cursor-pointer"
               >
                 {editingHabitId ? 'حفظ التعديل' : 'حفظ العادة'}
               </button>

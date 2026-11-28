@@ -34,7 +34,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   {totalMl} / {targetMl} مل
                 </span>
                 <span className="text-zinc-500">·</span>
-                <span className={waterPct >= 100 ? 'text-[#7FFFD4] font-bold' : 'text-zinc-300'}>
+                <span className={waterPct >= 100 ? 'text-[#4ADE80] font-bold' : 'text-zinc-300'}>
                   {waterPct}%
                 </span>
               </div>
@@ -58,7 +58,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                     title={`كوب ${idx + 1} · ${formatMinutes12h(slotPlan.timeMinutes, language)}`}
                     className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:flex-1 sm:h-9 sm:min-h-[36px] rounded-xl sm:rounded-lg font-mono-tabular text-xs sm:text-[11px] font-bold flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none ${
                       filled
-                        ? 'bg-[#7FFFD4] text-black hover:bg-[#5EEAD4]'
+                        ? 'bg-[#7FFFD4] text-black hover:bg-[#66eec2]'
                         : 'bg-white/[0.04] border border-[var(--border-subtle)] text-zinc-400 hover:bg-white/[0.1] hover:text-white'
                     }`}
                   >
@@ -84,7 +84,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                     </strong>
                   </span>
                 ) : (
-                  <span className="text-[#7FFFD4] font-semibold">أتممت هدف اليوم ✓</span>
+                  <span className="text-[#4ADE80] font-semibold">أتممت هدف اليوم ✓</span>
                 )}
               </div>
 
@@ -94,7 +94,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   onClick={onToggleWaterReminders}
                   className={`min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
                     waterRemindersEnabled
-                      ? 'border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4]'
+                      ? 'border-[#4ADE80]/35 bg-[#4ADE80]/10 text-[#4ADE80]'
                       : 'border-white/10 text-zinc-500 hover:text-zinc-200'
                   }`}
                 >
@@ -147,7 +147,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                         title={`${day.labelAr}: ${day.cupsLogged} من ${day.targetCups} كوب`}
                         className={`min-w-0 rounded-lg border px-0.5 sm:px-1 py-1.5 text-center transition-colors ${
                           hitGoal
-                            ? 'border-[#7FFFD4]/35 bg-[#7FFFD4]/10'
+                            ? 'border-[#4ADE80]/35 bg-[#4ADE80]/10'
                             : isTodayCell
                               ? 'border-[#7FFFD4]/35 bg-[#7FFFD4]/[0.07]'
                               : 'border-white/[0.06] bg-white/[0.02]'
@@ -163,7 +163,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                         <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden my-1">
                           <div
                             className={`h-full rounded-full transition-all ${
-                              hitGoal ? 'bg-[#7FFFD4]' : 'bg-[#7FFFD4]'
+                              hitGoal ? 'bg-[#4ADE80]' : 'bg-[#7FFFD4]'
                             }`}
                             style={{ width: `${Math.round(ratio * 100)}%` }}
                           />
@@ -171,7 +171,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                         <div
                           className={`font-mono-tabular text-[11px] font-bold ${
                             hitGoal
-                              ? 'text-[#7FFFD4]'
+                              ? 'text-[#4ADE80]'
                               : day.cupsLogged > 0
                                 ? 'text-zinc-200'
                                 : 'text-zinc-500'
@@ -227,7 +227,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       onClick={() => onToggleWaterSlot(idx)}
                       className={`rounded-lg border px-2.5 py-2 text-right text-[11px] transition-colors cursor-pointer ${
                         done
-                          ? 'border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4]'
+                          ? 'border-[#4ADE80]/35 bg-[#4ADE80]/10 text-[#4ADE80]'
                           : 'border-white/[0.07] bg-white/[0.02] text-zinc-300 hover:border-[#7FFFD4]/40'
                       }`}
                     >

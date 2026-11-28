@@ -145,7 +145,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
           )}
 
           {justSaved && !hasChanges && (
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#7FFFD4]">
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#4ADE80]">
               <Check className="w-3 h-3" />
               <span>تم الحفظ</span>
             </span>
@@ -235,7 +235,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               onMouseDown={(e) => e.preventDefault()}
               disabled={!canSave}
               onClick={handleSave}
-              className="px-2.5 py-1 rounded-md bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#5EEAD4] disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-opacity"
+              className="px-2.5 py-1 rounded-md bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#66eec2] disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-opacity"
             >
               <Save className="w-3 h-3" />
               <span>حفظ</span>

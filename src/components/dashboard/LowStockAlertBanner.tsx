@@ -50,7 +50,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           onRefillMedication(med.id, defaultPackSize, med.refillAlertDays ?? 3);
                           if (purchaseMedId === med.id) setPurchaseMedId(null);
                         }}
-                        className="px-2.5 py-1 rounded-lg border border-[#7FFFD4]/40 bg-[#7FFFD4]/10 text-[#7FFFD4] text-[11px] font-semibold hover:bg-[#7FFFD4]/20 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-[#4ADE80]/40 bg-[#4ADE80]/10 text-[#4ADE80] text-[11px] font-semibold hover:bg-[#4ADE80]/20 cursor-pointer"
                         title={`تعبئة عبوة جديدة (${defaultPackSize} جرعة)`}
                       >
                         عبوة جديدة ({defaultPackSize})
@@ -58,7 +58,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                       <button
                         type="button"
                         onClick={() => openPurchaseRestockForm(med)}
-                        className="px-2.5 py-1 rounded-lg bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#5EEAD4] flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#66eec2] flex items-center gap-1 cursor-pointer"
                       >
                         <ShoppingBag className="w-3 h-3" />
                         <span>شراء</span>
@@ -120,7 +120,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                             تعيين إجمالي
                           </button>
                         </div>
-                        <span className="font-mono-tabular text-[11px] text-[#7FFFD4]">
+                        <span className="font-mono-tabular text-[11px] text-[#4ADE80]">
                           الرصيد: {previewTotal} (~{previewDays} ي)
                         </span>
                       </div>
@@ -158,7 +158,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                               onRefillMedication(med.id, previewTotal, purchaseAlertDays);
                               setPurchaseMedId(null);
                             }}
-                            className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold hover:bg-emerald-300 disabled:opacity-40 cursor-pointer"
+                            className="px-3 py-1 rounded-lg bg-[#4ADE80] text-black font-bold hover:bg-emerald-300 disabled:opacity-40 cursor-pointer"
                           >
                             حفظ ✓
                           </button>

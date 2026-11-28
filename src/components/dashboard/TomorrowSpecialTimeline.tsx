@@ -77,7 +77,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 href={ev.htmlLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-[#7FFFD4] hover:bg-white/10"
+                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-[#4ADE80] hover:bg-white/10"
                                 title="فتح في Google Calendar"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
@@ -160,7 +160,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 href={ev.htmlLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-[#7FFFD4] hover:bg-white/10"
+                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-[#4ADE80] hover:bg-white/10"
                                 title="فتح في Google Calendar"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
