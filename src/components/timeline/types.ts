@@ -76,7 +76,7 @@ export type TimelineRenderNode =
   | { kind: 'placed'; sortMin: number; data: DayTimelinePlacedItem }
   | { kind: 'ghost'; sortMin: number; data: DayTimelineGhostSlot };
 
-export const SPRING_SNAPPY = { type: 'spring', stiffness: 460, damping: 34 } as const;
+export const SPRING_SNAPPY = { type: 'spring', stiffness: 380, damping: 30 } as const;
 
 export function toPlacementTargetFromPlaced(item: DayTimelinePlacedItem): PlacementTarget {
   return {

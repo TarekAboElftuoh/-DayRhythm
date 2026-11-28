@@ -244,7 +244,7 @@ export function useDashboardController(props: DashboardViewProps) {
     try { await props.onScheduleCreativeInCalendar(pendingCreativeCalendarConfirm); setPendingCreativeCalendarConfirm(null); } finally { setSyncLoading(false); }
   };
 
-  const cardSurface = 'bg-[var(--bg-card)] border-[var(--border-subtle)] transition-colors duration-200 focus-within:border-[var(--border-active)]';
+  const cardSurface = 'glass-card transition-colors duration-200 focus-within:border-[var(--border-active)]';
 
   return {
     ...props,

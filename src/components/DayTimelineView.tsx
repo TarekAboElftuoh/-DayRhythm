@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { AlertTriangle, LayoutGrid, List } from 'lucide-react';
 import { formatMinutes12h, formatMinutes24h } from '../engines/prayerEngine';
 import {
@@ -12,6 +13,7 @@ import {
   type PendingMoveConfirmation,
   type PlacementTarget,
   type TimelineRenderNode,
+  SPRING_SNAPPY,
 } from './timeline/types';
 import { BlockEditorSheet } from './timeline/BlockEditorSheet';
 import { UnplacedTray } from './timeline/UnplacedTray';
@@ -115,7 +117,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
 
   return (
     <div className="mt-3.5 space-y-4" dir="rtl">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border glass-card px-3.5 py-2.5 text-xs">
         <div className="flex items-center gap-3 flex-wrap">
           <span className="inline-flex items-center gap-1.5 text-zinc-300">
             <span aria-hidden="true">☀️</span>
@@ -135,10 +137,8 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
               type="button"
               aria-pressed={showBackgroundEvents}
               onClick={() => setShowBackgroundEvents((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                showBackgroundEvents
-                  ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4]'
-                  : 'border-[var(--border-subtle)] bg-black text-zinc-400 hover:text-zinc-200'
+              className={`glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+                showBackgroundEvents ? 'text-[#7FFFD4]' : ''
               }`}
             >
               <span>{language === 'ar' ? 'إظهار مواعيد النظام المخفية' : 'System items'}</span>
@@ -154,23 +154,28 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
               <span className="font-mono-tabular">· {model.unplacedBlocks.length}</span>
             </span>
           )}
-          <button
-            type="button"
-            onClick={() => setViewMode((m) => (m === 'list' ? 'grid' : 'list'))}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 px-2.5 py-1 text-[11px] font-semibold text-[#7FFFD4] hover:bg-[#7FFFD4]/20 transition-colors cursor-pointer"
-          >
-            {viewMode === 'list' ? (
-              <>
-                <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-                <span>{language === 'ar' ? 'تعديل بالشبكة' : 'Edit in Grid'}</span>
-              </>
-            ) : (
-              <>
-                <List className="w-3.5 h-3.5 shrink-0" />
-                <span>{language === 'ar' ? 'عرض القائمة' : 'Today List'}</span>
-              </>
-            )}
-          </button>
+          <div role="group" className="glass-pill inline-flex items-center p-0.5 text-[11px] font-semibold">
+            {([
+              ['list', List, language === 'ar' ? 'عرض القائمة' : 'Today List'],
+              ['grid', LayoutGrid, language === 'ar' ? 'تعديل بالشبكة' : 'Edit in Grid'],
+            ] as const).map(([mode, Icon, label]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={viewMode === mode}
+                onClick={() => setViewMode(mode)}
+                className={`relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 cursor-pointer transition-colors ${
+                  viewMode === mode ? 'text-[#7FFFD4]' : 'text-[#94B8B2] hover:text-white'
+                }`}
+              >
+                {viewMode === mode && (
+                  <motion.span layoutId="timeline-view-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full glass-pill-active" />
+                )}
+                <Icon className="relative w-3.5 h-3.5 shrink-0" />
+                <span className="relative">{label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

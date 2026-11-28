@@ -53,7 +53,7 @@ export const TimelineSheets: React.FC<{
             exit={{ y: 28, opacity: 0, scale: 0.98 }}
             transition={SPRING_SNAPPY}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-[var(--border-active)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4"
           >
             <div className="w-10 h-1 rounded-full bg-white/20 mx-auto sm:hidden" aria-hidden="true" />
 
@@ -162,7 +162,7 @@ export const TimelineSheets: React.FC<{
             exit={{ y: 28, opacity: 0, scale: 0.98 }}
             transition={SPRING_SNAPPY}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--border-active)] bg-[var(--bg-card)] p-4 sm:p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4"
           >
             <div className="w-10 h-1 rounded-full bg-white/20 mx-auto sm:hidden" aria-hidden="true" />
 

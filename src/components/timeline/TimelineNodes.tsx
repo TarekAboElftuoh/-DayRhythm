@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { CheckCircle2, Circle, ExternalLink } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -6,7 +7,7 @@ import {
   formatDurationAr,
   type DayTimelinePlacedItem,
 } from '../../engines/lifeRhythmEngine';
-import type { TimelineRenderNode } from './types';
+import { SPRING_SNAPPY, type TimelineRenderNode } from './types';
 import { TimelineLockedNode } from './TimelineStaticNodes';
 
 const PlacedRow = React.memo<{
@@ -28,12 +29,14 @@ const PlacedRow = React.memo<{
       />
 
       <div
-        className={`relative flex-1 rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
-          isNow
-            ? 'border-[var(--border-active)] bg-[#031210] ring-1 ring-[#7FFFD4]/20'
-            : 'border-[var(--border-subtle)] bg-black'
-        } ${item.completed ? 'opacity-55' : ''}`}
+        className={`relative isolate flex-1 rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2 glass-card ${
+          item.completed ? 'opacity-55' : ''
+        }`}
       >
+        {isNow && (
+          // glides to the next row when "now" advances; no blur on scrolling rows
+          <motion.div layoutId="timeline-now-highlight" transition={SPRING_SNAPPY} className="absolute -inset-px -z-10 rounded-2xl glass-pill-active pointer-events-none" />
+        )}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
           <button
             type="button"
