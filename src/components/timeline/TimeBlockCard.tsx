@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Check, Lock, Moon } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -7,7 +8,8 @@ import {
   type DayTimelineLockedBlock,
   type DayTimelinePlacedItem,
 } from '../../engines/lifeRhythmEngine';
-import type { BackgroundGridItem } from './types';
+import { SPRING_SNAPPY, type BackgroundGridItem } from './types';
+import { columnStyle, type ColumnSlot } from './timelineColumns';
 
 type TimeBlockCardProps =
   | {
@@ -20,6 +22,7 @@ type TimeBlockCardProps =
     }
   | {
       variant: 'background';
+      slot?: ColumnSlot;
       item: BackgroundGridItem;
       topPx: number;
       heightPx: number;
@@ -28,6 +31,7 @@ type TimeBlockCardProps =
     }
   | {
       variant: 'active';
+      slot?: ColumnSlot;
       item: DayTimelinePlacedItem;
       topPx: number;
       heightPx: number;
@@ -118,11 +122,14 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
     const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
 
     return (
-      <div
-        style={{ top: `${topPx}px`, height: `${heightPx}px`, maxHeight: `${heightPx}px` }}
+      <motion.div
+        layout="position"
+        layoutDependency={`${props.slot?.col}/${props.slot?.cols}`}
+        transition={SPRING_SNAPPY}
+        style={{ top: `${topPx}px`, height: `${heightPx}px`, maxHeight: `${heightPx}px`, ...columnStyle(props.slot) }}
         aria-label={`${item.title} (${rangeText})`}
-        className={`pointer-events-none select-none absolute inset-x-1 z-10 flex flex-col justify-center rounded-xl border border-dashed bg-white/[0.02] px-2.5 overflow-hidden opacity-65 ${
-          isNow ? 'border-[#7FFFD4]/30' : 'border-white/10'
+        className={`pointer-events-none select-none absolute z-10 flex flex-col justify-center rounded-xl border border-dashed bg-gradient-to-b from-white/[0.04] to-white/[0.01] px-2.5 overflow-hidden opacity-70 ${
+          isNow ? 'border-teal-300/35' : 'border-teal-900/70'
         }`}
       >
         <div className="flex items-center justify-between gap-2 min-w-0">
@@ -139,7 +146,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
             {formatMinutes12h(item.startMin, language)}
           </span>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
@@ -147,7 +154,10 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
 
   return (
-    <div
+    <motion.div
+      layout="position"
+      layoutDependency={`${props.slot?.col}/${props.slot?.cols}`}
+      transition={SPRING_SNAPPY}
       role="button"
       tabIndex={0}
       onClick={() => onSelect?.(item)}
@@ -161,15 +171,15 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
-      style={{ top: `${topPx}px`, height: `${heightPx}px`, maxHeight: `${heightPx}px` }}
+      style={{ top: `${topPx}px`, height: `${heightPx}px`, maxHeight: `${heightPx}px`, ...columnStyle(props.slot) }}
       aria-label={`${item.title} (${rangeText})`}
-      className={`group absolute inset-x-1 z-30 flex flex-col justify-center rounded-xl border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] px-2.5 text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
+      className={`group absolute z-30 flex flex-col justify-center rounded-xl border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isTiny ? 'px-2' : 'px-2.5'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
         isNow
           ? 'border-[#7FFFD4]/60 shadow-[0_0_16px_rgba(127,255,212,0.16)]'
           : 'border-[#7FFFD4]/25'
       } ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
     >
-      <div className="flex items-center justify-between gap-2 min-w-0 w-full">
+      <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${isTiny ? 'h-full' : ''}`}>
         <div className="flex items-center gap-1 min-w-0">
           <div
             role="button"
@@ -182,11 +192,11 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
             onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
             onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
             onClick={(e) => e.stopPropagation()}
-            className="touch-none cursor-grab active:cursor-grabbing shrink-0 -mr-2 min-w-[28px] min-h-[32px] flex items-center justify-center"
+            className={`touch-none cursor-grab active:cursor-grabbing shrink-0 -mr-2 min-w-[28px] ${isTiny ? 'self-stretch' : 'min-h-[32px]'} flex items-center justify-center`}
           >
             <span
               aria-hidden="true"
-              className={`w-[3px] h-4 rounded-full transition-all ${
+              className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-all ${
                 isDragging
                   ? 'bg-[#7FFFD4] shadow-[0_0_8px_#7FFFD4]'
                   : 'bg-zinc-500/45 group-hover:bg-[#7FFFD4]/70'
@@ -208,7 +218,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
           )}
         </div>
 
-        <span className="shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 px-2 py-0.5 font-mono-tabular text-[10px] font-semibold text-[#7FFFD4]">
+        <span className="shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 px-2 py-px font-mono-tabular text-[10px] leading-4 font-semibold text-[#7FFFD4]">
           {formatDurationAr(item.durationMin)}
         </span>
       </div>
@@ -231,10 +241,10 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
         onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
         onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-x-2 bottom-0 h-2.5 cursor-ns-resize touch-none flex items-end justify-center pb-0.5"
+        className={`absolute inset-x-2 bottom-0 ${isTiny ? 'h-1.5' : 'h-2.5'} cursor-ns-resize touch-none flex items-end justify-center pb-0.5`}
       >
         <span className="h-0.5 w-8 rounded-full bg-[#7FFFD4]/30 group-hover:bg-[#7FFFD4]/80 transition-colors" />
       </div>
-    </div>
+    </motion.div>
   );
 };

@@ -11,6 +11,7 @@ import { FreeGapSlot } from './FreeGapSlot';
 import { PeriodFocusView } from './PeriodFocusView';
 import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
+import { assignColumns } from './timelineColumns';
 import { createDayYMapper } from './dayYMapper';
 import {
   formatHourRulerLabel,
@@ -110,6 +111,10 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       }),
     [model.placedBlocks, optimisticOverrides, lockedBounds, gridHeightPx, yMap]
   );
+  const columnSlots = useMemo(
+    () => assignColumns([...bgSlices, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
+    [bgSlices, activeSlices]
+  );
   const gapSlices = useMemo(
     () => yMap.mapSlices(model.freeWindows.map((gap, idx) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}-${idx}`, data: gap })), 24),
     [model.freeWindows, yMap]
@@ -199,14 +204,14 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             />
           ))}
           {bgSlices.map((slice) => (
-            <TimeBlockCard key={slice.key} variant="background" item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
+            <TimeBlockCard key={slice.key} variant="background" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
           ))}
           {lockedSlices.map((slice) => (
             <TimeBlockCard key={slice.key} variant="locked" block={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
           ))}
           {activeSlices.map((slice) => (
             <TimeBlockCard
-              key={slice.key} variant="active" item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language}
+              key={slice.key} variant="active" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language}
               isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
               isDragging={Boolean(dragState?.hasMoved && dragState.item.id === slice.data.id)}
               onSelect={(item) => { if (consumeClickAllowed()) onSelectActiveItem?.(item); }}
