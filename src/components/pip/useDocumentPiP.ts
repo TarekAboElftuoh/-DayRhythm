@@ -77,9 +77,9 @@ export function useDocumentPiP({
     if (taskWrapEl && taskClockEl) {
       if (hasDualTimers && activeTask) {
         taskWrapEl.style.display = 'inline-flex';
-        taskWrapEl.style.borderRight = isVertical ? 'none' : '1px solid rgba(255,255,255,0.12)';
+        taskWrapEl.style.borderRight = isVertical ? 'none' : '1px solid rgba(127,255,212,0.16)';
         taskWrapEl.style.paddingRight = isVertical ? '0' : '9px';
-        taskWrapEl.style.borderTop = isVertical ? '1px solid rgba(255,255,255,0.12)' : 'none';
+        taskWrapEl.style.borderTop = isVertical ? '1px solid rgba(127,255,212,0.16)' : 'none';
         taskWrapEl.style.paddingTop = isVertical ? '5px' : '0';
         if (taskEmojiEl) {
           taskEmojiEl.textContent = activeTask.emoji;
@@ -174,13 +174,14 @@ export function useDocumentPiP({
       const styleEl = pipDoc.createElement('style');
       styleEl.textContent = [
         '* { box-sizing: border-box; margin: 0; padding: 0; }',
-        'body { background: #000000; color: #F4F4F5; font-family: "Cairo", "Segoe UI", system-ui, sans-serif; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 4px; overflow: hidden; user-select: none; }',
-        `#dr-pip-shell { width: 100%; height: 100%; border-radius: ${isVertical ? '16px' : '999px'}; background: linear-gradient(180deg, #10151E 0%, #07080B 100%); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); padding: 6px 12px; display: flex; flex-direction: ${isVertical ? 'column' : 'row'}; align-items: center; justify-content: center; gap: ${isVertical ? '6px' : '10px'}; }`,
+        'html { background: #000000; color-scheme: dark; }',
+        'body { background: #000000; color: #FFFFFF; font-family: "Cairo", "Segoe UI", system-ui, sans-serif; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 4px; overflow: hidden; user-select: none; }',
+        `#dr-pip-shell { width: 100%; height: 100%; border-radius: ${isVertical ? '16px' : '999px'}; background: linear-gradient(180deg, #000000 0%, rgba(5, 14, 14, 0.92) 100%); border: 1px solid rgba(127, 255, 212, 0.16); border-top-color: rgba(127, 255, 212, 0.32); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); padding: 6px 12px; display: flex; flex-direction: ${isVertical ? 'column' : 'row'}; align-items: center; justify-content: center; gap: ${isVertical ? '6px' : '10px'}; }`,
         '.seg { display: inline-flex; align-items: center; gap: 6px; }',
         `#dr-pip-emoji, #dr-pip-task-emoji { font-size: ${emojiPx}px; line-height: 1; }`,
         `#dr-pip-clock, #dr-pip-task-clock { font-family: "JetBrains Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace; font-variant-numeric: tabular-nums; direction: ltr; font-size: ${clockPx}px; font-weight: 700; }`,
         `#dr-pip-clock { color: ${pAccent}; }`,
-        `#dr-pip-task-wrap { ${isVertical ? 'border-top: 1px solid rgba(255,255,255,0.12); padding-top: 5px;' : 'border-right: 1px solid rgba(255,255,255,0.12); padding-right: 9px;'} }`,
+        `#dr-pip-task-wrap { ${isVertical ? 'border-top: 1px solid rgba(127,255,212,0.16); padding-top: 5px;' : 'border-right: 1px solid rgba(127,255,212,0.16); padding-right: 9px;'} }`,
         '#dr-pip-bat { font-family: "JetBrains Mono", "Consolas", ui-monospace, monospace; font-variant-numeric: tabular-nums; direction: ltr; font-size: 11px; font-weight: 700; }',
       ].join('\n');
       pipDoc.head.appendChild(styleEl);

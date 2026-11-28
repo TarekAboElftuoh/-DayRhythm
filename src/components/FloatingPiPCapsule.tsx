@@ -215,14 +215,14 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
       className="hidden md:block fixed bottom-5 left-5 z-40 select-none touch-none"
     >
       <div
-        className={`flex ${isVertical ? 'flex-col items-center rounded-2xl' : 'flex-row items-center rounded-full'} ${sizeTokens.shellGap} ${sizeTokens.shellPad} border border-white/[0.14] bg-gradient-to-b from-[#10151E]/95 to-[#07080B]/95 shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] hover:border-[#7FFFD4]/40 transition-colors cursor-grab active:cursor-grabbing`}
+        className={`flex ${isVertical ? 'flex-col items-center rounded-2xl' : 'flex-row items-center rounded-full'} ${sizeTokens.shellGap} ${sizeTokens.shellPad} border border-[#7FFFD4]/[0.16] border-t-[#7FFFD4]/[0.32] bg-gradient-to-b from-black to-[rgba(5,14,14,0.92)] shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] hover:border-[#7FFFD4]/40 transition-colors cursor-grab active:cursor-grabbing`}
         title={
           hasDualTimers && activeTask
             ? `${activePrimary.title} (${activePrimaryClock}) · ${activeTask.title} (${activeTaskClock})`
             : `${activePrimary.title} · ${activePrimary.statusLabel ?? statusLabel}`
         }
       >
-        <GripHorizontal className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
+        <GripHorizontal className="w-3.5 h-3.5 text-[#94B8B2] shrink-0" />
         <div className="flex items-center gap-1.5" title={`${activePrimary.title}${activePrimary.clockLabel ? ` (${activePrimary.clockLabel})` : ''} · ${activePrimary.statusLabel ?? statusLabel}`}>
           <span className={sizeTokens.emojiCls}>{activePrimary.emoji}</span>
           <span dir="ltr" className={`${sizeTokens.clockCls} ${activePrimaryUrgent ? 'text-[#FF6B6B]' : activePrimary.isNow ? 'text-[#4ADE80]' : 'text-[#7FFFD4]'}`}>
