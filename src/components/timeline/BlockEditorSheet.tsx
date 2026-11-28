@@ -94,7 +94,7 @@ export const BlockEditorSheet: React.FC<{
                   <button
                     type="button" onClick={() => { onToggleComplete(item); onClose(); }}
                     className={`min-h-[40px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 cursor-pointer ${
-                      item.completed ? 'border-[#7FFFD4]/40 bg-[#7FFFD4]/15 text-[#7FFFD4]' : 'border-white/10 text-zinc-300 hover:border-[#7FFFD4]/40'
+                      item.completed ? 'border-[#4ADE80]/40 bg-[#4ADE80]/15 text-[#4ADE80]' : 'border-white/10 text-zinc-300 hover:border-[#7FFFD4]/40'
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
@@ -195,7 +195,7 @@ export const BlockEditorSheet: React.FC<{
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'today' })}
-                  className="min-h-[46px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#5EEAD4] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="min-h-[46px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#66eec2] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <CalendarClock className="w-4 h-4" />
                   <span>{isSaving ? 'جارٍ الحفظ...' : 'تطبيق لليوم فقط'}</span>
@@ -211,7 +211,7 @@ export const BlockEditorSheet: React.FC<{
             ) : (
               <button
                 type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'today' })}
-                className="w-full min-h-[46px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#5EEAD4] cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[46px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#66eec2] cursor-pointer disabled:opacity-50"
               >
                 {isSaving ? 'جارٍ الحفظ...' : 'حفظ ومزامنة'}
               </button>

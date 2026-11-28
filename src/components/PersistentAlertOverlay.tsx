@@ -272,7 +272,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
             onClick={onDismiss}
             className={`min-h-[46px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
               alert.isContinuous
-                ? 'bg-[#7FFFD4] text-black hover:bg-[#5EEAD4]'
+                ? 'bg-[#7FFFD4] text-black hover:bg-[#66eec2]'
                 : 'border border-white/15 bg-white/[0.06] text-zinc-100 hover:bg-white/15'
             }`}
           >

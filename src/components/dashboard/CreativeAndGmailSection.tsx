@@ -72,7 +72,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                               onClick={() => onToggleCreativeToday(activity.id)}
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
                                 doneToday
-                                  ? 'border border-[#7FFFD4]/40 bg-[#7FFFD4]/12 text-[#7FFFD4]'
+                                  ? 'border border-[#4ADE80]/40 bg-[#4ADE80]/12 text-[#4ADE80]'
                                   : 'border border-white/10 text-zinc-200 hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4]'
                               }`}
                             >
@@ -101,7 +101,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                         <div className="h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all ${
-                              doneToday ? 'bg-[#7FFFD4]' : 'bg-[#7FFFD4]/80'
+                              doneToday ? 'bg-[#4ADE80]' : 'bg-[#7FFFD4]/80'
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -246,8 +246,8 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                                 onClick={() => setPendingGmailEventConfirm(item)}
                                 className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 cursor-pointer transition-colors ${
                                   alreadyAdded
-                                    ? 'border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4] cursor-default'
-                                    : 'bg-[#7FFFD4] text-black hover:bg-[#5EEAD4]'
+                                    ? 'border border-[#4ADE80]/35 bg-[#4ADE80]/10 text-[#4ADE80] cursor-default'
+                                    : 'bg-[#7FFFD4] text-black hover:bg-[#66eec2]'
                                 }`}
                               >
                                 {alreadyAdded ? 'أُضيف ✓' : 'إضافة للتقويم'}

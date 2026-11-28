@@ -22,7 +22,7 @@ export const BatteryTelemetryCard: React.FC<{
                 <BatteryCharging
                   className={`w-4 h-4 ${
                     batteryAtLimit
-                      ? 'text-[#7FFFD4]'
+                      ? 'text-[#4ADE80]'
                       : batteryFresh && phoneBattery?.charging
                         ? 'text-amber-300'
                         : 'text-zinc-400'
@@ -41,7 +41,7 @@ export const BatteryTelemetryCard: React.FC<{
                 <div
                   className={`font-mono-tabular text-2xl font-extrabold leading-none ${
                     batteryAtLimit
-                      ? 'text-[#7FFFD4]'
+                      ? 'text-[#4ADE80]'
                       : phoneBattery.charging
                         ? 'text-amber-300'
                         : 'text-white'
@@ -64,7 +64,7 @@ export const BatteryTelemetryCard: React.FC<{
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${
                     batteryAtLimit
-                      ? 'bg-[#7FFFD4]'
+                      ? 'bg-[#4ADE80]'
                       : phoneBattery.charging
                         ? 'bg-amber-400'
                         : 'bg-[#7FFFD4]'
@@ -80,7 +80,7 @@ export const BatteryTelemetryCard: React.FC<{
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.2 }}
-                    className="rounded-xl border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 px-3 py-2 text-xs text-[#7FFFD4] font-semibold font-mono-tabular"
+                    className="rounded-xl border border-[#4ADE80]/30 bg-[#4ADE80]/10 px-3 py-2 text-xs text-[#4ADE80] font-semibold font-mono-tabular"
                   >
                     وصل الهاتف إلى الحد المحدد ({phoneBattery.chargeLimitPct}%) — يمكنك فصله من الشاحن.
                   </motion.div>

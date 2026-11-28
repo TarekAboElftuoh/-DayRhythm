@@ -131,7 +131,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                                   setNewEvPeriod
                                 )
                               }
-                              className="px-2.5 py-1 rounded-lg bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#5EEAD4] cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#66eec2] cursor-pointer"
                             >
                               تطبيق {newEventConflict.suggestedTime12Ar}
                             </button>
@@ -166,7 +166,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                             void handleConfirmCreateGoogleEvent();
                           }
                         }}
-                        className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[#7FFFD4] text-black font-bold hover:bg-[#5EEAD4] disabled:opacity-40 cursor-pointer"
+                        className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2] disabled:opacity-40 cursor-pointer"
                       >
                         {syncLoading
                           ? 'جارٍ الإضافة...'
@@ -199,7 +199,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                       type="button"
                       disabled={syncLoading}
                       onClick={handleConfirmCreateGoogleEvent}
-                      className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[#7FFFD4] text-black font-bold hover:bg-[#5EEAD4] disabled:opacity-50 cursor-pointer"
+                      className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2] disabled:opacity-50 cursor-pointer"
                     >
                       {syncLoading ? 'جارٍ الإضافة...' : 'تأكيد الإضافة'}
                     </button>

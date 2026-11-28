@@ -111,7 +111,7 @@ function liveClock(targetEpochMs: number, fallback: string, baseUrgent: boolean,
 }
 
 const accentClass = (urgent: boolean, now: boolean) =>
-  urgent ? 'text-[#FF6B6B]' : now ? 'text-[#7FFFD4]' : 'text-[#7FFFD4]';
+  urgent ? 'text-[#FF6B6B]' : now ? 'text-[#4ADE80]' : 'text-[#7FFFD4]';
 
 export const DesktopCapsule: React.FC = () => {
   const [state, setState] = useState<CapsuleState>(() => {
@@ -273,7 +273,7 @@ export const DesktopCapsule: React.FC = () => {
           <span
             className={`rounded-full px-2 py-0.5 font-semibold ${tokens.chip} ${
               batteryFull
-                ? 'bg-[#7FFFD4]/15 text-[#7FFFD4]'
+                ? 'bg-[#4ADE80]/15 text-[#4ADE80]'
                 : 'bg-[#7FFFD4]/10 text-[#7FFFD4]'
             }`}
           >

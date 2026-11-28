@@ -250,7 +250,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController }> = ({ d }) => 
                     </span>
                   )}
                 {phoneBattery.levelPct >= phoneBattery.chargeLimitPct && (
-                  <span className="text-[#7FFFD4] font-semibold">
+                  <span className="text-[#4ADE80] font-semibold">
                     · وصل حد الشحن ({phoneBattery.chargeLimitPct}%) ✓
                   </span>
                 )}
@@ -259,7 +259,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController }> = ({ d }) => 
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${
                     phoneBattery.levelPct >= phoneBattery.chargeLimitPct
-                      ? 'bg-[#7FFFD4]'
+                      ? 'bg-[#4ADE80]'
                       : 'bg-[#7FFFD4]'
                   }`}
                   style={{ width: `${Math.min(100, Math.max(0, phoneBattery.levelPct))}%` }}

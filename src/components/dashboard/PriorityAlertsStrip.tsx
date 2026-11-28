@@ -38,7 +38,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                     onLogWaterCup();
                     onAcknowledgeAudioAlert();
                   }}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] active:scale-95 transition-transform cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] active:scale-95 transition-transform cursor-pointer"
                 >
                   💧 شربت فعلاً ✓
                 </button>
@@ -57,7 +57,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold active:scale-95 transition-transform cursor-pointer ${
                   activeAudioAlert.isContinuous
                     ? 'bg-amber-400 text-black hover:bg-amber-300'
-                    : 'bg-[#7FFFD4] text-black hover:bg-[#5EEAD4]'
+                    : 'bg-[#7FFFD4] text-black hover:bg-[#66eec2]'
                 }`}
               >
                 {activeAudioAlert.isContinuous ? 'إيقاف ✓' : '✓ تم'}
@@ -72,9 +72,9 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           phoneBattery.charging &&
           phoneBattery.levelPct >= phoneBattery.chargeLimitPct &&
           !phoneChargeAlertDismissed)) && (
-        <div className="rounded-xl border border-[#7FFFD4]/45 bg-[#7FFFD4]/10 px-4 py-2.5 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl border border-[#4ADE80]/45 bg-[#4ADE80]/10 px-4 py-2.5 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <BatteryCharging className="w-4 h-4 text-[#7FFFD4] shrink-0" />
+            <BatteryCharging className="w-4 h-4 text-[#4ADE80] shrink-0" />
             <span className="font-medium text-white">
               اكتمال الشحن ({phoneBattery?.levelPct ?? phoneChargeLimitPct}%) · افصل الشاحن عن{' '}
               {phoneBattery?.deviceLabel || 'الهاتف'}
@@ -83,7 +83,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           <button
             type="button"
             onClick={onDismissPhoneChargeAlert}
-            className="px-3 py-1.5 rounded-lg bg-[#7FFFD4] text-black font-bold text-xs hover:bg-emerald-300 flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="px-3 py-1.5 rounded-lg bg-[#4ADE80] text-black font-bold text-xs hover:bg-emerald-300 flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <BellOff className="w-3.5 h-3.5" />
             <span>إيقاف التنبيه</span>
@@ -111,7 +111,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             <button
               type="button"
               onClick={() => void onUndoWorkspaceDelete()}
-              className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold hover:bg-[#5EEAD4] cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2] cursor-pointer"
             >
               استعادة
             </button>
@@ -138,7 +138,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           <button
             type="button"
             onClick={onTriggerShakeUndo}
-            className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold hover:bg-[#5EEAD4] cursor-pointer"
+            className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2] cursor-pointer"
           >
             تراجع
           </button>

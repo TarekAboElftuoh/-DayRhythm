@@ -47,7 +47,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                   setConfirmHeroCompleteId(null);
                   onToggleComplete(id);
                 }}
-                className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs md:text-sm font-bold hover:bg-[#5EEAD4] cursor-pointer transition-colors"
+                className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs md:text-sm font-bold hover:bg-[#66eec2] cursor-pointer transition-colors"
               >
                 نعم، تم الإنجاز ✓
               </button>
@@ -125,7 +125,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${
                   pendingTaskConfirmation.operation === 'delete'
                     ? 'bg-rose-500 text-white hover:bg-rose-600'
-                    : 'bg-[#7FFFD4] text-black hover:bg-[#5EEAD4]'
+                    : 'bg-[#7FFFD4] text-black hover:bg-[#66eec2]'
                 }`}
               >
                 {syncLoading ? 'جارٍ التنفيذ...' : 'تأكيد وتنفيذ في Google Tasks'}
@@ -168,7 +168,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 type="button"
                 disabled={syncLoading}
                 onClick={handleConfirmAddGmailEvent}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] cursor-pointer disabled:opacity-50"
               >
                 {syncLoading ? 'جارٍ الإضافة...' : 'تأكيد الإضافة إلى التقويم'}
               </button>
@@ -212,7 +212,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 type="button"
                 disabled={syncLoading}
                 onClick={() => void handleConfirmScheduleCreative()}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] cursor-pointer disabled:opacity-50"
               >
                 {syncLoading ? 'جارٍ التثبيت...' : 'تأكيد التثبيت في التقويم'}
               </button>

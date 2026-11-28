@@ -58,7 +58,7 @@ export function useDocumentPiP({
     const taskClockEl = doc.getElementById('dr-pip-task-clock');
     const batEl = doc.getElementById('dr-pip-bat');
 
-    const accent = activePrimaryUrgent ? '#FF6B6B' : activePrimary.isNow ? '#7FFFD4' : '#7FFFD4';
+    const accent = activePrimaryUrgent ? '#FF6B6B' : activePrimary.isNow ? '#4ADE80' : '#7FFFD4';
 
     if (shellEl) {
       shellEl.style.flexDirection = isVertical ? 'column' : 'row';
@@ -90,7 +90,7 @@ export function useDocumentPiP({
         taskClockEl.style.color = activeTaskUrgent
           ? '#FF6B6B'
           : activeTask.isNow
-            ? '#7FFFD4'
+            ? '#4ADE80'
             : activeTask.emoji === '💧'
               ? '#38BDF8'
               : '#FCD34D';
@@ -102,7 +102,7 @@ export function useDocumentPiP({
       if (phoneBatteryBadge) {
         batEl.style.display = 'inline';
         batEl.textContent = phoneBatteryBadge;
-        batEl.style.color = phoneReachedLimit ? '#7FFFD4' : '#FCD34D';
+        batEl.style.color = phoneReachedLimit ? '#4ADE80' : '#FCD34D';
       } else {
         batEl.style.display = 'none';
       }
@@ -215,7 +215,7 @@ export function useDocumentPiP({
       const batEl = pipDoc.createElement('span');
       batEl.id = 'dr-pip-bat';
       batEl.style.display = phoneBatteryBadge ? 'inline' : 'none';
-      batEl.style.color = phoneReachedLimit ? '#7FFFD4' : '#FCD34D';
+      batEl.style.color = phoneReachedLimit ? '#4ADE80' : '#FCD34D';
       batEl.textContent = phoneBatteryBadge;
 
       shellEl.append(primarySeg, taskWrapEl, batEl);

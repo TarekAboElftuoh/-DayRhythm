@@ -20,7 +20,7 @@ const PlacedRow = React.memo<{
         aria-hidden="true"
         className={`relative z-10 mt-4 -mr-[19px] sm:-mr-[21px] h-2.5 w-2.5 rounded-full border shrink-0 transition-colors ${
           item.completed
-            ? 'bg-[#7FFFD4] border-[#7FFFD4]'
+            ? 'bg-[#4ADE80] border-[#4ADE80]'
             : isNow
               ? 'bg-[#7FFFD4] border-[#7FFFD4] shadow-[0_0_10px_rgba(127,255,212,0.55)]'
               : 'bg-black border-[#7FFFD4]/45'
@@ -42,7 +42,7 @@ const PlacedRow = React.memo<{
             className="min-h-[40px] min-w-[40px] -ms-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
           >
             {item.completed ? (
-              <CheckCircle2 className="w-5 h-5 text-[#7FFFD4]" />
+              <CheckCircle2 className="w-5 h-5 text-[#4ADE80]" />
             ) : (
               <Circle className="w-5 h-5" />
             )}
@@ -62,7 +62,7 @@ const PlacedRow = React.memo<{
                 {item.title}
               </span>
               {isNow && (
-                <span className="text-[11px] font-bold text-[#7FFFD4]">· الآن</span>
+                <span className="text-[11px] font-bold text-[#4ADE80]">· الآن</span>
               )}
               {item.isTodayOverride && (
                 <span className="rounded-md bg-[#7FFFD4]/12 border border-[#7FFFD4]/25 px-1.5 py-0.2 text-[10px] text-[#7FFFD4]">
@@ -86,7 +86,7 @@ const PlacedRow = React.memo<{
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`فتح ${item.title} في Google Calendar`}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/[0.06] transition-colors shrink-0"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#4ADE80] hover:bg-[#7FFFD4]/[0.06] transition-colors shrink-0"
             title="فتح في Google Calendar"
           >
             <ExternalLink className="w-4 h-4" />

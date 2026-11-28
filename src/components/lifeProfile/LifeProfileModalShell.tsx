@@ -32,7 +32,7 @@ export const LifeProfileModalFooter: React.FC<{
       </button>
       <button
         type="submit"
-        className="min-h-[44px] px-5 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] flex items-center gap-1.5 cursor-pointer"
+        className="min-h-[44px] px-5 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] flex items-center gap-1.5 cursor-pointer"
       >
         <Check className="w-4 h-4" />
         <span>حفظ الثوابت ومزامنتها</span>
