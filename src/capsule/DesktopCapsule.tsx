@@ -248,7 +248,7 @@ export const DesktopCapsule: React.FC = () => {
         e.preventDefault();
         post({ type: 'capsule-menu' });
       }}
-      className={`inline-flex ${vertical ? 'flex-col items-stretch rounded-2xl' : 'flex-row items-center rounded-full'} ${tokens.pad} ${tokens.gap} bg-[#0B0E14] border border-white/[0.08] cursor-grab active:cursor-grabbing whitespace-nowrap`}
+      className={`inline-flex ${vertical ? 'flex-col items-stretch rounded-2xl' : 'flex-row items-center rounded-full'} ${tokens.pad} ${tokens.gap} bg-black border border-[#7FFFD4]/20 border-t-[#7FFFD4]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] cursor-grab active:cursor-grabbing whitespace-nowrap`}
     >
       <div className="inline-flex items-center gap-1.5">
         <span className={`${tokens.emoji} leading-none`}>{activePrimary.emoji}</span>
