@@ -1942,7 +1942,10 @@ public class DayRhythmSyncService extends Service {
         boolean isChargingNow = lastBroadcastCharging && lastBroadcastBatteryLevel >= 0;
         boolean chargePromote = liveAlertsEnabled && liveAlertsShowCharging && isChargingNow;
 
-        if (!inLeadWindow && !chargePromote) {
+        // A promoted Live Alert posted while the primary alarm notification is up steals its
+        // heads-up slot on OxygenOS — stand down for that alert's 60s active window.
+        boolean primaryAlertActive = nowMs - ReminderAlarmReceiver.lastPrimaryAlertPostedMs < 60_000L;
+        if ((!inLeadWindow && !chargePromote) || primaryAlertActive) {
             if (liveIslandCurrentlyShown || !lastLiveAlertStateKey.isEmpty()) {
                 cancelLiveAlertCapsule();
             }
@@ -1990,12 +1993,13 @@ public class DayRhythmSyncService extends Service {
                 .setSmallIcon(getSmallIconForKind(iconKind))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                .setGroup("dayrhythm_live_alert_group")
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setContentIntent(pi)
+                // Emoji + countdown only: no text/subtext/style/actions/progress → nothing to expand.
                 .setContentTitle(compactPill)
-                .setContentText("")
+                .setContentText(null)
                 .setSubText(null)
+                .setStyle(null)
                 .setShowWhen(inLeadWindow && remainingMs > 0L)
                 .setColor(accentColor)
                 .setCategory(inLeadWindow ? Notification.CATEGORY_EVENT : Notification.CATEGORY_PROGRESS);
