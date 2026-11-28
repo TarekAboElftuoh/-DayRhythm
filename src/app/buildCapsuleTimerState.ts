@@ -192,7 +192,7 @@ export function buildCapsuleTimerState(args: {
     title: 'أنجزت مهام اليوم',
     statusLabel: 'يوم هادئ ومكتمل',
     sourceKind: 'none' as const,
-    countdownText: '✓',
+    countdownText: '',
     isNow: false,
     isUrgent: false,
     progressRatio: 0,
