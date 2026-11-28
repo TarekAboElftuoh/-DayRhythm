@@ -51,7 +51,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                           className="flex items-center gap-2 cursor-pointer text-right min-w-0 flex-1"
                           title={med.doseNote || undefined}
                         >
-                          <span className={`font-semibold truncate ${takenToday ? 'text-[#4ADE80]' : 'text-zinc-100'}`}>
+                          <span className={`font-semibold truncate ${takenToday ? 'text-[#7FFFD4]' : 'text-zinc-100'}`}>
                             {med.name}
                           </span>
                           {doseTimes.length === 1 && resolvedMed.doses.length === 0 && resolvedMed.skippedCount > 0 && (
@@ -87,7 +87,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             aria-pressed={takenToday}
                             className={`min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer select-none ${
                               takenToday
-                                ? 'border-[#4ADE80] bg-[#4ADE80] text-black'
+                                ? 'border-[#7FFFD4] bg-[#7FFFD4] text-black'
                                 : 'border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4] hover:bg-[#7FFFD4] hover:text-black'
                             }`}
                           >

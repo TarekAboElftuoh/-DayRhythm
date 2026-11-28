@@ -41,7 +41,7 @@ export const ProposalActionLists: React.FC<{
                 💊 {mAct.name}
                 {daysLabel ? <span className="text-[11px] text-zinc-400 mr-1">({daysLabel})</span> : null}
               </span>
-              <span className={`font-mono-tabular shrink-0 text-[11px] ${mAct.operation === 'remove' ? 'text-rose-400 font-bold' : 'text-[#4ADE80]'}`}>
+              <span className={`font-mono-tabular shrink-0 text-[11px] ${mAct.operation === 'remove' ? 'text-rose-400 font-bold' : 'text-[#7FFFD4]'}`}>
                 {mAct.operation === 'remove'
                   ? 'حذف نهائي'
                   : mAct.operation === 'mark_taken'

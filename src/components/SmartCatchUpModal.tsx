@@ -235,7 +235,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
             onCommitReflow(reflowPreview.reflowedBlocks);
             onClose();
           }}
-          className="min-h-[46px] px-6 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] transition-colors cursor-pointer"
+          className="min-h-[46px] px-6 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] transition-colors cursor-pointer"
         >
           اعتماد لليوم فقط
         </button>

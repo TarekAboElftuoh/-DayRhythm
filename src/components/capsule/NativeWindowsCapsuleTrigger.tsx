@@ -18,7 +18,7 @@ export const NativeWindowsCapsuleTrigger: React.FC<{
           <button
             type="button"
             onClick={() => { showNative(); setMenuOpen(false); }}
-            className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#7FFFD4] text-black py-2 text-xs font-bold hover:bg-[#66eec2] transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#7FFFD4] text-black py-2 text-xs font-bold hover:bg-[#5EEAD4] transition-colors cursor-pointer"
           >
             <PictureInPicture2 className="w-3.5 h-3.5" />
             <span>إظهار الكبسولة على سطح المكتب</span>

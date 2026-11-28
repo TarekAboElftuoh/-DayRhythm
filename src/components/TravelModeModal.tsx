@@ -162,7 +162,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
           <button
             type="button"
             onClick={handleReturnNow}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#4ADE80] text-black text-xs font-bold hover:bg-[#3ccf71] transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#3ccf71] transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             <span>رجعت من السفر</span>
@@ -210,7 +210,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
         <button
           type="button"
           onClick={handleConfirm}
-          className="min-h-[44px] px-6 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] transition-colors cursor-pointer"
+          className="min-h-[44px] px-6 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] transition-colors cursor-pointer"
         >
           {travelState.active ? 'حفظ التعديلات' : 'تفعيل وضع السفر'}
         </button>

@@ -28,7 +28,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
                       className={
                         medAdherenceSummary.takenTodayCount >= medAdherenceSummary.dueTodayCount &&
                         medAdherenceSummary.dueTodayCount > 0
-                          ? 'text-[#4ADE80] font-bold'
+                          ? 'text-[#7FFFD4] font-bold'
                           : 'text-amber-300 font-semibold'
                       }
                     >

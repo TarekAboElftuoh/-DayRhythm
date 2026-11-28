@@ -79,7 +79,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
                 {dailyRhythmPlan.qailulahStartMin !== null ? (
                   <>
                     <div className="text-[11px] md:text-xs text-zinc-400">القيلولة</div>
-                    <div className="font-mono-tabular text-xs md:text-sm font-bold text-[#4ADE80] mt-0.5 whitespace-nowrap">
+                    <div className="font-mono-tabular text-xs md:text-sm font-bold text-[#7FFFD4] mt-0.5 whitespace-nowrap">
                       {formatMinutes12h(dailyRhythmPlan.qailulahStartMin, language)}
                     </div>
                     <div className="text-[11px] md:text-xs text-zinc-500 mt-0.5 whitespace-nowrap">
@@ -89,11 +89,11 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
                 ) : (
                   <div className="grid grid-cols-2 xl:grid-cols-1 gap-2 xl:gap-1 items-center">
                     <div className="flex items-center justify-between gap-1.5 text-[11px] md:text-xs min-w-0">
-                      <span className="inline-flex items-center gap-1 text-[#FBBF24] shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[#7FFFD4] shrink-0">
                         <Sunrise className="w-3 h-3 shrink-0" />
                         <span>الشروق</span>
                       </span>
-                      <span className="font-mono-tabular font-bold text-[#FDE68A] whitespace-nowrap shrink-0">
+                      <span className="font-mono-tabular font-bold text-[#B8FFE9] whitespace-nowrap shrink-0">
                         {formatMinutes12h(dailyRhythmPlan.sunriseMin, language)}
                       </span>
                     </div>
@@ -127,10 +127,10 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
 
             {dailyRhythmPlan.qailulahStartMin !== null && (
               <div className="flex items-center justify-between gap-3 px-1 text-[11px] text-zinc-400">
-                <span className="inline-flex items-center gap-1 text-[#FBBF24]">
+                <span className="inline-flex items-center gap-1 text-[#7FFFD4]">
                   <Sunrise className="w-3 h-3 shrink-0" />
                   <span>الشروق</span>
-                  <span className="font-mono-tabular font-bold text-[#FDE68A]">
+                  <span className="font-mono-tabular font-bold text-[#B8FFE9]">
                     {formatMinutes12h(dailyRhythmPlan.sunriseMin, language)}
                   </span>
                 </span>
@@ -167,14 +167,14 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
                   <button
                     type="button"
                     onClick={() => onLogSleepQuality('good')}
-                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#7FFFD4] text-black font-bold text-[11px] hover:bg-[#66eec2] cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#7FFFD4] text-black font-bold text-[11px] hover:bg-[#5EEAD4] cursor-pointer"
                   >
                     نمت كويس (-{Math.max(dailyRhythmPlan.nightlyRecoveryMin, 30)}د)
                   </button>
                   <button
                     type="button"
                     onClick={() => onLogSleepQuality('reset')}
-                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg border border-[#4ADE80]/35 bg-[#4ADE80]/10 text-[#4ADE80] font-semibold text-[11px] hover:bg-[#4ADE80]/20 cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4] font-semibold text-[11px] hover:bg-[#7FFFD4]/20 cursor-pointer"
                   >
                     تصفير ✓
                   </button>
@@ -202,7 +202,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
               </div>
             ) : lifeProfile.sleepDebtLogDateKey === todayCairoIso && !showSleepCheckinEdit ? (
               <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2 text-[11px]">
-                <span className="text-[#4ADE80]">✓ نومك متوازن اليوم</span>
+                <span className="text-[#7FFFD4]">✓ نومك متوازن اليوم</span>
                 <button
                   type="button"
                   onClick={() => setShowSleepCheckinEdit(true)}
@@ -221,7 +221,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
                       onLogSleepQuality('good');
                       setShowSleepCheckinEdit(false);
                     }}
-                    className="min-h-[42px] sm:min-h-0 py-1.5 px-2 rounded-lg border border-[#4ADE80]/30 bg-[#4ADE80]/[0.07] text-[#4ADE80] font-semibold text-[11px] hover:bg-[#4ADE80]/15 cursor-pointer"
+                    className="min-h-[42px] sm:min-h-0 py-1.5 px-2 rounded-lg border border-[#7FFFD4]/30 bg-[#7FFFD4]/[0.07] text-[#7FFFD4] font-semibold text-[11px] hover:bg-[#7FFFD4]/15 cursor-pointer"
                   >
                     ممتاز ✓
                   </button>

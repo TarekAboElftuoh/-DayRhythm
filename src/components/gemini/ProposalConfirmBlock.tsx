@@ -89,7 +89,7 @@ export const ProposalConfirmBlock: React.FC<{
         <span
           className={`text-[11px] font-medium ${
             proposal.status === 'confirmed'
-              ? 'text-[#4ADE80]'
+              ? 'text-[#7FFFD4]'
               : proposal.status === 'cancelled'
                 ? 'text-zinc-500'
                 : 'text-zinc-400'
@@ -176,7 +176,7 @@ export const ProposalConfirmBlock: React.FC<{
                 proposal.habitActions ?? []
               )
             }
-            className="flex-1 min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[#66eec2] cursor-pointer disabled:opacity-50 transition-colors"
+            className="flex-1 min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[#5EEAD4] cursor-pointer disabled:opacity-50 transition-colors"
           >
             {executingProposalId === msgId ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
             <span>

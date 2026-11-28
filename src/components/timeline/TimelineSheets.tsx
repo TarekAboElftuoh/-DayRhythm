@@ -104,7 +104,7 @@ export const TimelineSheets: React.FC<{
                   className="w-full min-h-[52px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-active)] px-4 py-2.5 text-right flex items-center justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <Repeat className="w-4 h-4 text-[#4ADE80] shrink-0" />
+                    <Repeat className="w-4 h-4 text-[#7FFFD4] shrink-0" />
                     <div className="min-w-0">
                       <div className="text-xs sm:text-sm font-bold text-white">
                         تعديل دائم ديناميكي
@@ -123,7 +123,7 @@ export const TimelineSheets: React.FC<{
                 type="button"
                 onClick={() => void onCommitPendingMove('today')}
                 disabled={isApplyingMove}
-                className="w-full min-h-[44px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#66eec2] cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[44px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#5EEAD4] cursor-pointer disabled:opacity-50"
               >
                 {isApplyingMove ? 'جارٍ الحفظ...' : 'تأكيد النقل'}
               </button>
@@ -216,7 +216,7 @@ export const TimelineSheets: React.FC<{
                 type="button"
                 onClick={() => void onApplyAutoPlace()}
                 disabled={isSyncingAutoPlace}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#66eec2] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#5EEAD4] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
               >
                 {isSyncingAutoPlace ? 'جارٍ التوزيع...' : 'تأكيد التوزيع'}
               </button>

@@ -38,7 +38,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                                 onClick={() => onToggleMedicationDate(med.id, day.dateIso)}
                                 className={`h-5 min-w-[22px] px-1 rounded border text-[10px] font-bold flex items-center justify-center cursor-pointer transition-colors ${
                                   wasTaken
-                                    ? 'border-[#4ADE80]/40 bg-[#4ADE80]/15 text-[#4ADE80]'
+                                    ? 'border-[#7FFFD4]/40 bg-[#7FFFD4]/15 text-[#7FFFD4]'
                                     : day.isToday
                                       ? 'border-amber-400/40 bg-amber-400/12 text-amber-200'
                                       : 'border-rose-500/30 bg-rose-500/[0.08] text-rose-300/85 hover:border-rose-400'

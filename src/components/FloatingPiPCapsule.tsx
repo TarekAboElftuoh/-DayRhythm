@@ -225,7 +225,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
         <GripHorizontal className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
         <div className="flex items-center gap-1.5" title={`${activePrimary.title}${activePrimary.clockLabel ? ` (${activePrimary.clockLabel})` : ''} · ${activePrimary.statusLabel ?? statusLabel}`}>
           <span className={sizeTokens.emojiCls}>{activePrimary.emoji}</span>
-          <span dir="ltr" className={`${sizeTokens.clockCls} ${activePrimaryUrgent ? 'text-[#FF6B6B]' : activePrimary.isNow ? 'text-[#4ADE80]' : 'text-[#7FFFD4]'}`}>
+          <span dir="ltr" className={`${sizeTokens.clockCls} ${activePrimaryUrgent ? 'text-[#FF6B6B]' : activePrimary.isNow ? 'text-[#7FFFD4]' : 'text-[#7FFFD4]'}`}>
             {activePrimaryClock}
           </span>
         </div>
@@ -235,7 +235,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
             <span className={isVertical ? 'w-full h-px bg-white/[0.08] shrink-0' : 'h-3.5 w-px bg-white/[0.12] shrink-0'} />
             <div className="flex items-center gap-1.5" title={`${activeTask.title}${activeTask.clockLabel ? ` — الساعة ${activeTask.clockLabel}` : ''} · ${activeTask.statusLabel ?? ''}`}>
               <span className={sizeTokens.emojiCls}>{activeTask.emoji}</span>
-              <span dir="ltr" className={`${sizeTokens.clockCls} ${activeTaskUrgent ? 'text-[#FF6B6B]' : activeTask.isNow ? 'text-[#4ADE80]' : activeTask.emoji === '💧' ? 'text-sky-300' : 'text-amber-300'}`}>
+              <span dir="ltr" className={`${sizeTokens.clockCls} ${activeTaskUrgent ? 'text-[#FF6B6B]' : activeTask.isNow ? 'text-[#7FFFD4]' : activeTask.emoji === '💧' ? 'text-sky-300' : 'text-amber-300'}`}>
                 {activeTaskClock}
               </span>
             </div>
@@ -244,7 +244,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
 
         {phoneBatteryFresh && phoneBattery && (
           <span
-            className={`flex items-center gap-1 font-digits text-[11px] font-bold ${isVertical ? 'border-t border-white/[0.08] pt-1.5' : 'border-r border-white/[0.12] pr-2'} ${phoneReachedLimit ? 'text-[#4ADE80]' : 'text-amber-300'}`}
+            className={`flex items-center gap-1 font-digits text-[11px] font-bold ${isVertical ? 'border-t border-white/[0.08] pt-1.5' : 'border-r border-white/[0.12] pr-2'} ${phoneReachedLimit ? 'text-[#7FFFD4]' : 'text-amber-300'}`}
             title={`بطارية ${phoneBattery.deviceLabel}: ${phoneBattery.levelPct}%${phoneEtaShort ? ` · متبقي ${phoneEtaShort}` : ''} (الحد ${phoneBattery.chargeLimitPct}%)`}
           >
             <Zap className="w-3 h-3 shrink-0" />

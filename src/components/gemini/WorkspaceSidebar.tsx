@@ -189,7 +189,7 @@ export const WorkspaceSidebar: React.FC<{
                 type="submit"
                 disabled={!newMemoryRule.trim()}
                 aria-label="حفظ في الذاكرة"
-                className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#5EEAD4] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>حفظ</span>
@@ -244,7 +244,7 @@ export const WorkspaceSidebar: React.FC<{
           ) : (
             <>
               <div className="flex items-center justify-between gap-2 text-[11px] pb-2 border-b border-white/[0.06]">
-                <span className="text-[#4ADE80] truncate">{authUser?.email ?? 'حساب Google متصل'}</span>
+                <span className="text-[#7FFFD4] truncate">{authUser?.email ?? 'حساب Google متصل'}</span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button type="button" onClick={() => void onRefreshWorkspace()} className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer" title="تحديث التقويم والمهام" aria-label="تحديث التقويم والمهام">
                     <RefreshCw className={`w-3.5 h-3.5 ${loadingEvents || loadingTasks ? 'animate-spin' : ''}`} />

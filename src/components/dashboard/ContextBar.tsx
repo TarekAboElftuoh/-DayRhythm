@@ -87,7 +87,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <span
                   className={`inline-flex items-center gap-1 font-mono-tabular ${
                     phoneBattery.charging && phoneBattery.levelPct >= phoneBattery.chargeLimitPct
-                      ? 'text-[#4ADE80] font-semibold'
+                      ? 'text-[#7FFFD4] font-semibold'
                       : phoneBattery.charging
                         ? 'text-[#7FFFD4]'
                         : 'text-zinc-400'

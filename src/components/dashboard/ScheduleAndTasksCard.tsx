@@ -137,7 +137,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                         setNewEvMinute('');
                         setNewEventModalOpen(true);
                       }}
-                      className="min-h-[44px] sm:min-h-[34px] px-3.5 sm:px-3 py-1 rounded-xl bg-[#7FFFD4] text-black text-xs md:text-sm font-bold hover:bg-[#66eec2] flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+                      className="min-h-[44px] sm:min-h-[34px] px-3.5 sm:px-3 py-1 rounded-xl bg-[#7FFFD4] text-black text-xs md:text-sm font-bold hover:bg-[#5EEAD4] flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>حدث</span>

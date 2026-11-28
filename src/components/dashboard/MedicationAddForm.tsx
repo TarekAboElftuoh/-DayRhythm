@@ -183,7 +183,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                               setNewMedTimes24([newMedConflict.suggestedTime24!]);
                             }
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#66eec2] cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#5EEAD4] cursor-pointer"
                         >
                           تطبيق {newMedConflict.suggestedTime12Ar}
                         </button>
