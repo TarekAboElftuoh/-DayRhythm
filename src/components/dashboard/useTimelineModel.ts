@@ -114,19 +114,10 @@ export function useTimelineModel({
 
   // Biological day: starts at Wake-Up (not midnight). Pre-wake items belong to last night.
   const wakeMin = dailyRhythmPlan.dayStartMin;
-  const dayWindowBlocks = useMemo(() => {
-    const filtered = effectiveActiveBlocks.filter((b) => b.isAllDay || b.startMin >= wakeMin);
-    const hasWakeBlock = filtered.some((b) => b.startMin === wakeMin);
-    if (hasWakeBlock) return filtered;
-    const wakeBlock: ScheduleBlock = {
-      id: '__system_wakeup__',
-      title: '☀️ الاستيقاظ',
-      startMin: wakeMin,
-      durationMin: 5,
-      isSystem: true,
-    } as unknown as ScheduleBlock;
-    return [wakeBlock, ...filtered];
-  }, [effectiveActiveBlocks, wakeMin]);
+  const dayWindowBlocks = useMemo(
+    () => effectiveActiveBlocks.filter((b) => b.isAllDay || b.startMin >= wakeMin),
+    [effectiveActiveBlocks, wakeMin]
+  );
 
   const finishedTodayBlocks = useMemo(
     () => (nowMinutes < wakeMin ? [] : dayWindowBlocks.filter((b) => isBlockFinishedOrPassed(b))),
@@ -258,8 +249,8 @@ export function useTimelineModel({
       return eff + Math.max(1, b.durationMin) <= nowMinutes;
     };
     const isPBDone = (p: { startMin: number; durationMin: number; completed?: boolean }) => {
-      if (p.completed) return true;
       if (nowMinutes < wakeMin) return false;
+      if (p.completed) return true;
       const eff = p.startMin < wakeMin ? p.startMin + 1440 : p.startMin;
       return eff + Math.max(1, p.durationMin) <= nowMinutes;
     };
@@ -268,6 +259,7 @@ export function useTimelineModel({
         ...model,
         lockedBlocks: model.lockedBlocks.filter(isLBDone),
         placedBlocks: model.placedBlocks.filter(isPBDone),
+        unplacedBlocks: [],
       };
     }
     return {

@@ -16,10 +16,29 @@ export function buildSystemBackgroundBlocks(
   weekday: number | null
 ): DayTimelineLockedBlock[] {
   const items: DayTimelineLockedBlock[] = [];
+  const hasWakeBlock = blocks.some((b) => !b.deleted && b.startMin === plan.dayStartMin);
+  if (!hasWakeBlock) {
+    items.push({
+      id: 'wakeup_daily',
+      kind: 'system',
+      titleAr: 'الاستيقاظ',
+      emoji: '☀️',
+      startMin: plan.dayStartMin,
+      endMin: plan.dayStartMin + 5,
+      durationMin: 5,
+      isLocked: true,
+      subtitleAr: formatMinutes12h(plan.dayStartMin, 'ar'),
+    });
+  }
   const sunrise = prayers.find((p) => p.id === 'sunrise');
   if (sunrise) {
     const hasSunlightAtSunrise = blocks.some(
-      (b) => !b.deleted && b.id.startsWith('sunlight_') && b.startMin === sunrise.adhanMinutes
+      (b) =>
+        !b.deleted &&
+        b.id.startsWith('sunlight_') &&
+        (Math.abs(b.startMin - sunrise.adhanMinutes) <= 45 ||
+          b.id.includes('sunrise') ||
+          Boolean(b.categoryAr && b.categoryAr.includes('الشروق')))
     );
     if (!hasSunlightAtSunrise) {
       items.push({
