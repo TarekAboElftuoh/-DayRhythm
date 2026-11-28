@@ -21,20 +21,20 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const d = useDashboardController(props);
 
   return (
-    <div className="mx-auto max-w-[1380px] px-3.5 sm:px-6 py-4 sm:py-6 pb-24 md:pb-8 space-y-4 overflow-x-hidden text-sm md:text-[15px]">
+    <div className="mx-auto max-w-[1380px] px-3 sm:px-5 py-3 sm:py-5 pb-24 md:pb-6 space-y-3 overflow-x-hidden text-sm md:text-[15px]">
       <ContextBar d={d} />
       <QuickModesStrip d={d} />
       <PriorityAlertsStrip d={d} />
       <LowStockAlertBanner d={d} />
       <FocalHeroCard d={d} />
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        <div className="md:col-span-7 space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+        <div className="md:col-span-7 space-y-3">
           <ScheduleAndTasksCard d={d} />
           <HabitsSection d={d} />
           <CreativeAndGmailSection d={d} />
         </div>
-        <div className="md:col-span-5 space-y-4">
+        <div className="md:col-span-5 space-y-3">
           <HydrationCard d={d} />
           <MedicationsCard d={d} />
           <SleepAndWeeklyReportCard d={d} />

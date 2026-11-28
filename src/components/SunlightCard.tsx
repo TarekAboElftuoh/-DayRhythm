@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BellOff, Cloud, Clock } from 'lucide-react';
+import { Cloud, Clock } from 'lucide-react';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import type { SunlightSessionId } from '../types/dayrhythm';
 import { getNowMinutesInTimeZone } from '../engines/prayerEngine';
@@ -94,33 +94,38 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
     <section
       dir="rtl"
       aria-label="الأشعة المفيدة"
-      className={`rounded-2xl border p-4 sm:p-5 space-y-3 transition-colors ${cardSurface}`}
+      className={`rounded-2xl border px-3.5 py-3 transition-colors ${cardSurface}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5 min-w-0">
-          <span className="text-xl leading-none select-none mt-0.5" aria-hidden="true">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-base leading-none select-none shrink-0" aria-hidden="true">
             {currentSession.emoji}
           </span>
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm font-bold text-white truncate">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h2 className="text-sm font-bold text-white truncate leading-tight">
                 {currentSession.labelAr}
               </h2>
               {isActive && !currentSession.isCloudBlocked && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-400/12 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                <span className="inline-flex items-center rounded-full border border-emerald-400/35 bg-emerald-400/12 px-1.5 py-px text-[10px] font-semibold text-emerald-300 leading-tight">
                   الآن
                 </span>
               )}
             </div>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              {currentSession.descAr}
-            </p>
+            {currentSession.isCloudBlocked ? (
+              <div className="flex items-center gap-1 mt-0.5 text-[11px] text-zinc-500">
+                <Cloud className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>{isActive ? 'غيوم كثيفة' : 'توقع غيوم'}</span>
+              </div>
+            ) : (
+              <p className="text-[11px] text-zinc-500 mt-0.5 truncate">{currentSession.descAr}</p>
+            )}
           </div>
         </div>
 
         <div className="shrink-0 text-left">
           <div
-            className={`font-mono-tabular text-lg font-bold tracking-tight flex items-center gap-1.5 ${
+            className={`font-mono-tabular text-base font-bold tracking-tight flex items-center gap-1 ${
               currentSession.isCloudBlocked
                 ? 'text-zinc-500'
                 : isActive
@@ -129,38 +134,14 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
             }`}
             aria-label={isActive ? 'الوقت المتبقي للجلسة' : 'الوقت المتبقي لبداية الجلسة'}
           >
-            <Clock className="w-3.5 h-3.5 opacity-75" aria-hidden="true" />
+            <Clock className="w-3 h-3 opacity-60" aria-hidden="true" />
             <span>{formatCountdown(remainingSec)}</span>
           </div>
-          <div className="text-[10px] text-zinc-500 font-mono-tabular text-left">
-            {isActive ? 'متبقي للانتهاء' : 'يبدأ خلال'}
+          <div className="text-[10px] text-zinc-600 font-mono-tabular text-left leading-tight">
+            {isActive ? 'للانتهاء' : 'يبدأ خلال'}
           </div>
         </div>
       </div>
-
-      {currentSession.isCloudBlocked ? (
-        <div className="flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-xs text-zinc-400">
-          <Cloud className="w-3.5 h-3.5 text-zinc-400 shrink-0" aria-hidden="true" />
-          <span>
-            {isActive
-              ? '☁️ غيوم كثيفة — لا توجد أشعة الآن'
-              : '☁️ توقع غيوم كثيفة في وقت الجلسة'}
-          </span>
-        </div>
-      ) : (
-        currentSession.canSnooze && (
-          <div className="flex items-center justify-end pt-0.5">
-            <button
-              type="button"
-              onClick={() => onSnooze(currentSession.id)}
-              className="min-h-[36px] px-3 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/20 text-xs font-medium text-zinc-300 hover:text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <BellOff className="w-3.5 h-3.5 text-amber-300/80" aria-hidden="true" />
-              <span>تأجيل 5 د</span>
-            </button>
-          </div>
-        )
-      )}
     </section>
   );
 };
