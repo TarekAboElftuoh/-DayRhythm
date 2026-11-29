@@ -44,7 +44,7 @@ export const FreeGapSlot: React.FC<FreeGapSlotProps> = ({
       </span>
       <span
         className={`truncate font-mono-tabular font-medium text-zinc-500 group-hover:text-zinc-300 ${
-          isMicro ? 'text-[9px]' : 'text-[10px]'
+          isMicro ? 'text-xs' : 'text-xs'
         }`}
       >
         {rangeText}

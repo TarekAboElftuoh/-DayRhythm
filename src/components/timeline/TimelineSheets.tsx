@@ -90,7 +90,7 @@ export const TimelineSheets: React.FC<{
                     <CalendarClock className="w-4 h-4 text-[#7FFFD4] shrink-0" />
                     <div className="min-w-0">
                       <div className="text-xs sm:text-sm font-bold text-white">اليوم فقط</div>
-                      <div className="text-[11px] text-zinc-400 truncate">
+                      <div className="text-xs text-zinc-400 truncate">
                         تعديل استثنائي لليوم مع بقاء المرتكز الدائم كما هو
                       </div>
                     </div>
@@ -109,7 +109,7 @@ export const TimelineSheets: React.FC<{
                       <div className="text-xs sm:text-sm font-bold text-white">
                         تعديل دائم ديناميكي
                       </div>
-                      <div className="text-[11px] text-zinc-400 truncate">
+                      <div className="text-xs text-zinc-400 truncate">
                         تغيير المرتكز إلى «
                         {DYNAMIC_HABIT_ANCHOR_LABELS[pendingMove.suggestedAnchor].labelAr}» ليتكيّف
                         عبر الفصول
@@ -203,7 +203,7 @@ export const TimelineSheets: React.FC<{
                     )}
                   </div>
                   {item.suggestedSlot && (
-                    <div className="text-[11px] text-zinc-400">
+                    <div className="text-xs text-zinc-400">
                       {item.suggestedSlot.scientificNoteAr}
                     </div>
                   )}

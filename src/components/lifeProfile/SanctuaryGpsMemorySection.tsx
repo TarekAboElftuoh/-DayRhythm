@@ -42,7 +42,7 @@ export const SanctuaryGpsMemorySection: React.FC<{
             <Brain className="w-4 h-4 text-[#7FFFD4]" />
             <span>ذاكرة Gemini الدائمة ({memories.length} قواعد محفوظة)</span>
           </h3>
-          <span className="text-[11px] text-zinc-400">يقرؤها Gemini في كل محادثة ويضيف إليها ما تعلّمه له</span>
+          <span className="text-xs text-zinc-400">يقرؤها Gemini في كل محادثة ويضيف إليها ما تعلّمه له</span>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">

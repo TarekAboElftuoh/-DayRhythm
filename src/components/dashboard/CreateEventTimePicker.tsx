@@ -89,7 +89,7 @@ const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void }
           e.preventDefault();
           setDuration(clampDuration(value + (e.key === 'ArrowRight' ? STEP : -STEP)));
         }}
-        className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-[11px] font-bold text-[var(--dr-aqua)] focus:outline-none focus-visible:bg-white/5"
+        className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] focus:outline-none focus-visible:bg-white/5"
       >
         {formatDuration(value)}
       </div>
@@ -254,7 +254,7 @@ export const CreateEventTimePicker: React.FC<{
             {HOURS.map((h) => (
               <div key={h} className="absolute top-0 bottom-0" style={{ left: h * 60 * PX_PER_MIN }}>
                 <div className="absolute top-0 bottom-0 w-px bg-white/45" />
-                <span className="absolute top-1 left-1 whitespace-nowrap text-[9px] font-mono-tabular text-zinc-400">
+                <span className="absolute top-1 left-1 whitespace-nowrap text-xs font-mono-tabular text-zinc-400">
                   {formatTime24To12h(`${String(h).padStart(2, '0')}:00`, 'ar')}
                 </span>
               </div>
@@ -280,7 +280,7 @@ export const CreateEventTimePicker: React.FC<{
             key={opt.value}
             type="button"
             onClick={() => setNewEvDuration(opt.value)}
-            className={`flex flex-1 items-center justify-center rounded-lg border min-h-[34px] text-[11px] font-semibold cursor-pointer transition-colors ${
+            className={`flex flex-1 items-center justify-center rounded-lg border min-h-[34px] text-xs font-semibold cursor-pointer transition-colors ${
               newEvDuration === opt.value
                 ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                 : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white'

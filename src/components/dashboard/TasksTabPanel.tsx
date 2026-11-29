@@ -80,7 +80,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                           title="تحديد موعد سريع (اختياري)"
                         >
                           <Clock className="w-3.5 h-3.5" />
-                          <span className="font-mono-tabular text-[11px] hidden sm:inline">
+                          <span className="font-mono-tabular text-xs hidden sm:inline">
                             {newTaskTime24
                               ? formatTime24To12h(newTaskTime24, language)
                               : newTaskDueIso
@@ -157,7 +157,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 key={chip.label}
                                 type="button"
                                 onClick={chip.onClick}
-                                className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                                className={`px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
                                   chip.active
                                     ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                                     : 'border-white/[0.08] bg-white/[0.02] text-zinc-300 hover:border-[var(--dr-aqua)]/40 hover:text-white'
@@ -173,7 +173,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                   setNewTaskDueIso('');
                                   setNewTaskTime24('');
                                 }}
-                                className="px-2 py-1 rounded-lg text-[11px] text-zinc-500 hover:text-rose-300 cursor-pointer"
+                                className="px-2 py-1 rounded-lg text-xs text-zinc-500 hover:text-rose-300 cursor-pointer"
                               >
                                 مسح
                               </button>
@@ -185,7 +185,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                               type="date"
                               value={newTaskDueIso}
                               onChange={(e) => setNewTaskDueIso(e.target.value)}
-                              className="flex-1 min-w-0 rounded-lg border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-[11px] font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
+                              className="flex-1 min-w-0 rounded-lg border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
                               title="التاريخ"
                             />
                             <input
@@ -197,7 +197,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                   setNewTaskDueIso(todayCairoIso);
                                 }
                               }}
-                              className="w-28 rounded-lg border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-[11px] font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
+                              className="w-28 rounded-lg border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
                               title="الوقت"
                             />
                           </div>
@@ -247,7 +247,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 {tk.title}
                               </div>
                               {(tk.due || googleTaskLists.length > 1) && (
-                                <div className="text-[11px] text-zinc-500 flex items-center gap-2 mt-0.5">
+                                <div className="text-xs text-zinc-500 flex items-center gap-2 mt-0.5">
                                   {googleTaskLists.length > 1 && <span>{tk.taskListTitle}</span>}
                                   {tk.due && (
                                     <span className="font-mono-tabular text-[var(--dr-aqua)]">

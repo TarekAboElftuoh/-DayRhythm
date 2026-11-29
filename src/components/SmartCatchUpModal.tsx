@@ -148,7 +148,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
                           {cleanTitle}
                         </div>
                       )}
-                      <div className="font-mono-tabular text-[11px] text-zinc-500">
+                      <div className="font-mono-tabular text-xs text-zinc-500">
                         كان {formatMinutes12h(task.startMin, 'ar')} · {task.durationMin} د
                       </div>
                     </div>
@@ -159,7 +159,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setDecision(task.id, 'start_now')}
-                    className={`min-h-[44px] px-2 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer ${
+                    className={`min-h-[44px] px-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                       currentDecision === 'start_now'
                         ? 'bg-[#7FFFD4] text-black'
                         : 'bg-[var(--bg-card)] border border-white/[0.06] text-zinc-300 hover:bg-white/[0.06]'
@@ -171,7 +171,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
                     type="button"
                     disabled={!task.canShiftEvening}
                     onClick={() => task.canShiftEvening && setDecision(task.id, 'shift_evening')}
-                    className={`min-h-[44px] px-2 rounded-xl text-[11px] font-semibold transition-colors ${
+                    className={`min-h-[44px] px-2 rounded-xl text-xs font-semibold transition-colors ${
                       !task.canShiftEvening
                         ? 'bg-white/[0.02] border border-white/[0.04] text-zinc-600 cursor-not-allowed'
                         : currentDecision === 'shift_evening'
@@ -184,7 +184,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setDecision(task.id, 'skip_today')}
-                    className={`min-h-[44px] px-2 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer ${
+                    className={`min-h-[44px] px-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                       currentDecision === 'skip_today'
                         ? 'bg-zinc-700 text-white'
                         : 'bg-[var(--bg-card)] border border-white/[0.06] text-zinc-300 hover:bg-white/[0.06]'
@@ -224,7 +224,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
             <span>استعادة الجدول الأصلي</span>
           </button>
         ) : (
-          <span className="text-[11px] text-zinc-500">
+          <span className="text-xs text-zinc-500">
             يمكنك التراجع عن التغيير لاحقاً بضغطة واحدة
           </span>
         )}

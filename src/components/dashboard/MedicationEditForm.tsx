@@ -89,7 +89,7 @@ export const MedicationEditForm: React.FC<{ d: DashboardController; med: Medicat
           <div className="space-y-1">
             <StockPill value={editMedRemainingDoses} onChange={setEditMedRemainingDoses} />
             {courseEnd && (
-              <p className="text-center text-[10px] font-mono-tabular text-zinc-500">ينتهي تقريباً {courseEnd}</p>
+              <p className="text-center text-xs font-mono-tabular text-zinc-500">ينتهي تقريباً {courseEnd}</p>
             )}
           </div>
 

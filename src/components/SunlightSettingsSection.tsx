@@ -85,7 +85,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                       type="button"
                       aria-pressed={active}
                       onClick={() => onChange({ ...settings, skinTone: opt.value })}
-                      className={`py-1.5 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                      className={`py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
                         active
                           ? 'border-[#7FFFD4]/55 bg-[#7FFFD4]/15 text-[#7FFFD4]'
                           : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
@@ -109,7 +109,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                       type="button"
                       aria-pressed={active}
                       onClick={() => onChange({ ...settings, exposureMode: opt.value })}
-                      className={`py-1.5 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                      className={`py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
                         active
                           ? 'border-[#7FFFD4]/55 bg-[#7FFFD4]/15 text-[#7FFFD4]'
                           : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
@@ -145,7 +145,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         <div className="font-semibold text-white truncate">
                           {cfg.labelAr}
                         </div>
-                        <div className="text-[11px] text-zinc-400 truncate">
+                        <div className="text-xs text-zinc-400 truncate">
                           {cfg.descAr}
                         </div>
                       </div>
@@ -157,7 +157,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         onClick={() => playSunlightChime(id)}
                         aria-label={`تجربة صوت ${cfg.labelAr}`}
                         title="تجربة الصوت"
-                        className="px-2 py-1 rounded-lg border border-white/10 bg-white/[0.02] text-zinc-300 hover:text-[#7FFFD4] hover:border-[#7FFFD4]/40 text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-2 py-1 rounded-lg border border-white/10 bg-white/[0.02] text-zinc-300 hover:text-[#7FFFD4] hover:border-[#7FFFD4]/40 text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Volume2 className="w-3 h-3" aria-hidden="true" />
                         <span>تجربة</span>
@@ -182,7 +182,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         aria-pressed={cfg.autoDuration}
                         disabled={!cfg.enabled}
                         onClick={() => updateSession(id, { autoDuration: !cfg.autoDuration })}
-                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors disabled:opacity-40 ${
+                        className={`px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors disabled:opacity-40 ${
                           cfg.autoDuration
                             ? 'border-emerald-400/45 bg-emerald-400/12 text-emerald-300'
                             : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
@@ -196,7 +196,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         role="switch"
                         aria-checked={cfg.enabled}
                         onClick={() => updateSession(id, { enabled: !cfg.enabled })}
-                        className={`px-2.5 py-1 rounded-lg border font-mono-tabular text-[11px] font-semibold cursor-pointer transition-colors ${
+                        className={`px-2.5 py-1 rounded-lg border font-mono-tabular text-xs font-semibold cursor-pointer transition-colors ${
                           cfg.enabled
                             ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4]'
                             : 'border-white/10 bg-white/[0.02] text-zinc-500 hover:text-zinc-300'
@@ -228,7 +228,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
 
                   {cfg.enabled && !cfg.autoDuration && (
                     <div className="space-y-1.5 pt-1">
-                      <div className="flex items-center justify-between text-[11px]">
+                      <div className="flex items-center justify-between text-xs">
                         <span className="text-zinc-400">المدة المخصصة</span>
                         <span className="font-mono-tabular font-semibold text-[#7FFFD4]">
                           {clampedCustom} دقيقة
@@ -267,7 +267,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         />
                       </div>
 
-                      <div className="flex items-center justify-between text-[10px] font-mono-tabular text-zinc-500">
+                      <div className="flex items-center justify-between text-xs font-mono-tabular text-zinc-500">
                         <span className="text-amber-300/75">أدنى {zones.minUseful}د</span>
                         <span className="text-emerald-300/80">مثالي {zones.optimal}د</span>
                         <span className="text-sky-300/75">أقصى مفيد {zones.maxUseful}د</span>

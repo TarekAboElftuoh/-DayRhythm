@@ -162,7 +162,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
               <FluentEmoji emoji={alert.emoji} size={28} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span className={`inline-flex items-center gap-1 font-bold ${isWater ? 'text-sky-300' : 'text-[#7FFFD4]'}`}>
                   {isWater ? <Droplets className="w-3 h-3" /> : <Bell className="w-3 h-3" />}
                   <span>{alert.sourceLabel}</span>
@@ -178,7 +178,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
                   </>
                 )}
                 {typeof alert.queuedCount === 'number' && alert.queuedCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#7FFFD4]/15 border border-[#7FFFD4]/35 text-[#7FFFD4] font-bold text-[10px]">
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#7FFFD4]/15 border border-[#7FFFD4]/35 text-[#7FFFD4] font-bold text-xs">
                     +{alert.queuedCount} في الانتظار
                   </span>
                 )}

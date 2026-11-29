@@ -244,7 +244,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             return (
               <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end pl-2">
                 {showLabel && (
-                  <span className="-translate-y-2 font-mono-tabular text-[10px] font-medium text-zinc-500">
+                  <span className="-translate-y-2 font-mono-tabular text-xs font-medium text-zinc-500">
                     {formatHourRulerLabel(hour, language)}
                   </span>
                 )}
@@ -253,7 +253,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           })}
           {activeTicks.filter((t) => t.labeled).map((t) => (
             <div key={`gl-${t.min}`} style={{ top: `${yMap.minToY(t.min)}px` }} className="absolute inset-x-0 flex items-start justify-end pl-2">
-              <span className="-translate-y-2 font-mono-tabular text-[9px] text-[#7FFFD4]/70">
+              <span className="-translate-y-2 font-mono-tabular text-xs text-[#7FFFD4]/70">
                 {formatMinutes12h(t.min, language)}
               </span>
             </div>
@@ -342,7 +342,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 <div
                   className={`absolute right-2 ${
                     dragState.startMin < 45 ? 'top-full mt-1.5' : '-top-8'
-                  } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-[11px] font-bold text-[#7FFFD4] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.8),0_0_12px_-4px_rgba(127,255,212,0.35)] whitespace-nowrap`}
+                  } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-xs font-bold text-[#7FFFD4] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.8),0_0_12px_-4px_rgba(127,255,212,0.35)] whitespace-nowrap`}
                 >
                   <span>
                     {formatMinutes12h(dragState.startMin, language)} –{' '}
@@ -351,7 +351,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                   <span className="text-zinc-400">·</span>
                   <span className="text-white">{formatDurationAr(dragState.durationMin)}</span>
                   {dragState.skippedLocked && (
-                    <span className="text-[10px] text-amber-300">⚡ تخطي مقفل</span>
+                    <span className="text-xs text-amber-300">⚡ تخطي مقفل</span>
                   )}
                 </div>
               </div>
@@ -365,7 +365,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           >
             <span className="h-2.5 w-2.5 -mr-[5px] rounded-full bg-[#7FFFD4] shadow-[0_0_10px_#7FFFD4]" />
             <div className="h-[1.5px] flex-1 bg-[#7FFFD4]/80 shadow-[0_0_8px_rgba(127,255,212,0.6)]" />
-            <span className="mr-1.5 rounded-full bg-[#7FFFD4] px-1.5 py-0.5 font-mono-tabular text-[9px] font-bold text-black">
+            <span className="mr-1.5 rounded-full bg-[#7FFFD4] px-1.5 py-0.5 font-mono-tabular text-xs font-bold text-black">
               {formatMinutes12h(clampedNow, language)}
             </span>
           </div>

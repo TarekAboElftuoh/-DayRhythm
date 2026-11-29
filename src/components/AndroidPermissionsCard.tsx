@@ -141,7 +141,7 @@ export const AndroidPermissionsCard: React.FC = () => {
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               صلاحيات أندرويد الحساسة
               <span
-                className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                className={`text-xs font-mono-tabular px-2 py-0.5 rounded-full border ${
                   allGranted
                     ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
                     : 'border-amber-500/30 bg-amber-500/10 text-amber-400'
@@ -150,7 +150,7 @@ export const AndroidPermissionsCard: React.FC = () => {
                 {grantedCount} / {items.length} مفعلة
               </span>
             </h3>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-xs text-zinc-400">
               صلاحيات النظام الحقيقية لضمان عمل المنبه والكبسولة في الخلفية دون انقطاع
             </p>
           </div>
@@ -195,18 +195,18 @@ export const AndroidPermissionsCard: React.FC = () => {
                       {item.title}
                     </span>
                     {item.granted ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-medium">
+                      <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-medium">
                         <CheckCircle2 className="w-3 h-3" />
                         مفعل
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] text-amber-400 font-medium">
+                      <span className="inline-flex items-center gap-1 text-xs text-amber-400 font-medium">
                         <AlertTriangle className="w-3 h-3" />
                         غير مفعل
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-zinc-400 leading-snug">
+                  <p className="text-xs text-zinc-400 leading-snug">
                     {item.desc}
                   </p>
                 </div>
@@ -228,7 +228,7 @@ export const AndroidPermissionsCard: React.FC = () => {
       </div>
 
       <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
-        <span className="text-[11px] text-zinc-400">
+        <span className="text-xs text-zinc-400">
           لهواتف OnePlus و Xiaomi: تأكد من تفعيل Auto-Launch والسماح بالنشاط في الخلفية
         </span>
         <button

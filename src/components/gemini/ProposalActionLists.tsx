@@ -15,7 +15,7 @@ export const ProposalActionLists: React.FC<{
         {proposal.actions.map((act, idx) => (
           <li key={`cal-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
             <span className="text-white font-medium">📅 {act.title}</span>
-            <span className="font-mono-tabular text-[#7FFFD4] shrink-0 text-[11px]">
+            <span className="font-mono-tabular text-[#7FFFD4] shrink-0 text-xs">
               {act.operation === 'delete'
                 ? 'حذف من التقويم'
                 : act.operation === 'update' || act.operation === 'shift'
@@ -39,9 +39,9 @@ export const ProposalActionLists: React.FC<{
             <li key={`med-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
               <span className="text-white font-medium">
                 💊 {mAct.name}
-                {daysLabel ? <span className="text-[11px] text-zinc-400 mr-1">({daysLabel})</span> : null}
+                {daysLabel ? <span className="text-xs text-zinc-400 mr-1">({daysLabel})</span> : null}
               </span>
-              <span className={`font-mono-tabular shrink-0 text-[11px] ${mAct.operation === 'remove' ? 'text-rose-400 font-bold' : 'text-[#4ADE80]'}`}>
+              <span className={`font-mono-tabular shrink-0 text-xs ${mAct.operation === 'remove' ? 'text-rose-400 font-bold' : 'text-[#4ADE80]'}`}>
                 {mAct.operation === 'remove'
                   ? 'حذف نهائي'
                   : mAct.operation === 'mark_taken'
@@ -61,7 +61,7 @@ export const ProposalActionLists: React.FC<{
         {proposal.creativeActions.map((cAct, idx) => (
           <li key={`cr-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
             <span className="text-white font-medium">{cAct.emoji ?? '🎨'} {cAct.name}</span>
-            <span className="font-mono-tabular text-cyan-300 shrink-0 text-[11px]">
+            <span className="font-mono-tabular text-cyan-300 shrink-0 text-xs">
               {cAct.operation === 'remove' ? 'حذف نشاط' : `${cAct.goalCount ?? cAct.weeklyGoalSessions ?? 3}× · ${cAct.sessionMinutes ?? 30} د`}
             </span>
           </li>
@@ -93,7 +93,7 @@ export const ProposalActionLists: React.FC<{
                 {anchorMeta?.emoji ?? '✨'} {hAct.title}
                 {anchorMeta ? <span className="text-zinc-400 font-normal"> · {anchorMeta.labelAr}</span> : null}
               </span>
-              <span className="font-mono-tabular text-[#7FFFD4] shrink-0 text-[11px]">
+              <span className="font-mono-tabular text-[#7FFFD4] shrink-0 text-xs">
                 {opLabel}{hAct.durationMin ? ` · ${hAct.durationMin} د` : ''}
               </span>
             </li>
@@ -107,7 +107,7 @@ export const ProposalActionLists: React.FC<{
         {proposal.taskActions.map((tAct, idx) => (
           <li key={`task-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
             <span className="text-white font-medium">☑️ {tAct.title}</span>
-            <span className="font-mono-tabular text-indigo-300 shrink-0 text-[11px]">
+            <span className="font-mono-tabular text-indigo-300 shrink-0 text-xs">
               {tAct.operation === 'delete' ? 'حذف مهمة' : tAct.operation === 'complete' ? 'تحديد كمكتملة' : tAct.operation === 'reopen' ? 'إعادة فتح' : tAct.operation === 'update' ? 'تعديل مهمة' : 'إضافة مهمة'}
             </span>
           </li>
@@ -119,7 +119,7 @@ export const ProposalActionLists: React.FC<{
       <ul className="divide-y divide-white/10 text-xs">
         {proposal.memoryActions.map((memAct, idx) => (
           <li key={`mem-${idx}`} className="py-1.5 space-y-0.5">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-purple-300">
                 {memAct.operation === 'remove' ? 'حذف من الذاكرة الدائمة' : 'حفظ في الذاكرة الدائمة'}
               </span>

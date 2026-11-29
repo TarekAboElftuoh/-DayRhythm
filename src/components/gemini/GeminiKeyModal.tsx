@@ -59,7 +59,7 @@ export const GeminiKeyModal: React.FC<{
             <button
               type="button"
               onClick={() => setShowApiKeyPlain((v) => !v)}
-              className="text-[11px] text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer"
             >
               {showApiKeyPlain ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
               <span>{showApiKeyPlain ? 'إخفاء' : 'إظهار'}</span>
@@ -71,7 +71,7 @@ export const GeminiKeyModal: React.FC<{
             value={apiKeyDraft}
             onChange={(e) => setApiKeyDraft(e.target.value)}
             placeholder="AQ... أو AIza..."
-            className="w-full min-h-[44px] rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-[#7FFFD4] focus:outline-none font-mono"
+            className="w-full min-h-[44px] rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-[#7FFFD4] focus:outline-none font-mono-tabular"
           />
         </div>
 

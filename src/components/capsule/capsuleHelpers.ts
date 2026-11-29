@@ -8,7 +8,7 @@ export function getCapsuleSizeTokens(size: CapsuleSize, isVertical: boolean) {
       shellPad: isVertical ? 'px-2.5 py-2' : 'px-3 py-1.5',
       shellGap: isVertical ? 'gap-1.5' : 'gap-2',
       emojiCls: 'text-sm leading-none shrink-0',
-      clockCls: 'font-digits text-[11px] font-bold tracking-tight shrink-0',
+      clockCls: 'font-digits text-xs font-bold tracking-tight shrink-0',
     };
   }
   if (size === 'lg') {

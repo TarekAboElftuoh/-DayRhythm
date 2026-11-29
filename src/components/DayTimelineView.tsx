@@ -170,7 +170,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     <div className="mt-3.5 space-y-4" dir="rtl">
       <div className="flex items-center justify-between gap-2 rounded-xl border glass-card px-3.5 py-2.5 text-xs">
         {!listOnly && (
-        <div role="group" className="glass-pill inline-flex items-center p-0.5 text-[11px] font-semibold">
+        <div role="group" className="glass-pill inline-flex items-center p-0.5 text-xs font-semibold">
           {([
             ['list', List, language === 'ar' ? 'عرض القائمة' : 'Today List'],
             ['grid', LayoutGrid, language === 'ar' ? 'الشبكة' : 'Edit in Grid'],
@@ -199,7 +199,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
               type="button"
               aria-pressed={showBackgroundEvents}
               onClick={handleToggleShowBackground}
-              className={`glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+              className={`glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium cursor-pointer ${
                 showBackgroundEvents ? 'text-[#7FFFD4]' : ''
               }`}
             >
@@ -207,7 +207,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
             </button>
           )}
           {model.unplacedBlocks.length > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-300">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span>تحتاج توظيف</span>
               <span className="font-mono-tabular">· {model.unplacedBlocks.length}</span>

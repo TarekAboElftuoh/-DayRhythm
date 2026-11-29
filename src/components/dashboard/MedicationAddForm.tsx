@@ -95,12 +95,12 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                 />
 
                 {newMedConflict.hasConflict && (
-                  <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-2.5 space-y-2 text-[11px] text-amber-100">
+                  <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-2.5 space-y-2 text-xs text-amber-100">
                     <div className="flex items-start gap-1.5 font-semibold text-amber-200">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-300" />
                       <span>تعارض محتمل مع جدولك:</span>
                     </div>
-                    <ul className="space-y-0.5 pr-4 list-disc text-[11px] text-amber-100/90">
+                    <ul className="space-y-0.5 pr-4 list-disc text-xs text-amber-100/90">
                       {newMedConflict.warnings.map((w, idx) => (
                         <li key={idx}>{w}</li>
                       ))}
@@ -120,7 +120,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                               setNewMedTimes24([newMedConflict.suggestedTime24!]);
                             }
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[var(--dr-aqua)] text-black text-[11px] font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
                         >
                           تطبيق {newMedConflict.suggestedTime12Ar}
                         </button>
@@ -135,7 +135,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                             `عاوز أضيف «${medLabel}»${newMedNote.trim() ? ` (${newMedNote.trim()})` : ''} الساعة ${pickedLabel}، بس النظام نبّهني إن فيه تعارض: ${conflictList}. ناقشني واقترح أنسب ميعاد علمي متوافق مع الصلاة والنوم والصيام والتقويم، ولما أوافق احجزه في التقويم.`
                           );
                         }}
-                        className="px-2.5 py-1 rounded-lg border border-amber-300/45 bg-black/50 text-amber-200 hover:text-white text-[11px] font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-amber-300/45 bg-black/50 text-amber-200 hover:text-white text-xs font-semibold cursor-pointer"
                       >
                         ناقش مع Gemini
                       </button>
@@ -146,7 +146,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                 <div className="space-y-1">
                   <StockPill value={newMedRemainingDoses} onChange={setNewMedRemainingDoses} />
                   {courseEnd && (
-                    <p className="text-center text-[10px] font-mono-tabular text-zinc-500">ينتهي تقريباً {courseEnd}</p>
+                    <p className="text-center text-xs font-mono-tabular text-zinc-500">ينتهي تقريباً {courseEnd}</p>
                   )}
                 </div>
 
@@ -157,7 +157,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                   type="button"
                   onClick={() => setShowMedAdvanced((v) => !v)}
                   aria-expanded={showMedAdvanced}
-                  className="text-[11px] text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+                  className="text-xs text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <span>خيارات إضافية {showMedAdvanced ? '▴' : '▾'}</span>
                 </button>

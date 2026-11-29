@@ -112,19 +112,19 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
                 {block.emoji}
               </span>
             )}
-            <span className="truncate text-[11px] font-medium text-zinc-200">
+            <span className="truncate text-xs font-medium text-zinc-200">
               {block.titleAr}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             {isTiny && (
-              <span className="font-mono-tabular text-[10px] text-zinc-500">
+              <span className="font-mono-tabular text-xs text-zinc-500">
                 {formatMinutes12h(block.startMin, language)}
               </span>
             )}
             {!isLane && (
-              <span className="rounded-full bg-white/[0.06] px-1.5 py-0.5 font-mono-tabular text-[9px] text-zinc-400">
+              <span className="rounded-full bg-white/[0.06] px-1.5 py-0.5 font-mono-tabular text-xs text-zinc-400">
                 {formatDurationAr(block.durationMin)}
               </span>
             )}
@@ -132,7 +132,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
         </div>
 
         {!isTiny && !isLane && (
-          <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] text-zinc-500">
+          <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-zinc-500">
             <span className="font-mono-tabular truncate">{rangeText}</span>
             {!isCompact && block.subtitleAr && (
               <span className="truncate text-zinc-600">{block.subtitleAr}</span>
@@ -160,14 +160,14 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
         <div className="flex w-full items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
             <Lock className="h-2.5 w-2.5 shrink-0 text-zinc-500" aria-hidden="true" />
-            <span className="text-[11px] leading-none shrink-0" aria-hidden="true">
+            <span className="text-xs leading-none shrink-0" aria-hidden="true">
               {item.emoji}
             </span>
-            <span className="truncate text-[10px] font-medium text-zinc-400">
+            <span className="truncate text-xs font-medium text-zinc-400">
               {item.title}
             </span>
           </div>
-          <span className="shrink-0 font-mono-tabular text-[9px] text-zinc-500">
+          <span className="shrink-0 font-mono-tabular text-xs text-zinc-500">
             {formatMinutes12h(item.startMin, language)}
           </span>
         </div>
@@ -241,7 +241,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
                 {item.emoji}
               </span>
               <span
-                className={`truncate ${isMicro ? 'text-[10px]' : 'text-xs'} font-semibold ${
+                className={`truncate ${isMicro ? 'text-xs' : 'text-xs'} font-semibold ${
                   item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
                 }`}
               >
@@ -256,14 +256,14 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
 
         {/* Micro mode (very short slices): single row keeps the start time, drops the range line. */}
         {isTiny && !isMicro && (
-          <span className="shrink-0 font-mono-tabular text-[9px] leading-none text-zinc-400">
+          <span className="shrink-0 font-mono-tabular text-xs leading-none text-zinc-400">
             {formatMinutes12h(item.startMin, language)}
           </span>
         )}
         {showText && (
           <span
             className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-semibold text-[#7FFFD4] ${
-              isMicro ? 'px-1 text-[8px] leading-3' : isTiny ? 'px-1.5 text-[9px] leading-3' : 'px-2 py-px text-[10px] leading-4'
+              isMicro ? 'px-1 text-xs leading-3' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
             }`}
           >
             {formatDurationAr(item.durationMin)}
@@ -272,7 +272,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
       </div>
 
       {!isCompact && (
-        <div className="mt-0.5 flex items-center justify-between gap-2 w-full text-[10px] text-zinc-400">
+        <div className="mt-0.5 flex items-center justify-between gap-2 w-full text-xs text-zinc-400">
           <span className="font-mono-tabular truncate">{rangeText}</span>
           {!isCompact && item.subtitleAr && (
             <span className="truncate text-[#7FFFD4]/70">{item.subtitleAr}</span>
@@ -313,10 +313,10 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
             d.isNow ? 'border-teal-300/35' : 'border-teal-900/70'
           }`}
         >
-          <span className="text-[11px] leading-none shrink-0" aria-hidden="true">
+          <span className="text-xs leading-none shrink-0" aria-hidden="true">
             {d.item.emoji}
           </span>
-          <span className="font-mono-tabular text-[9px] leading-none text-zinc-400 truncate">
+          <span className="font-mono-tabular text-xs leading-none text-zinc-400 truncate">
             {formatMinutes12h(d.item.startMin, language)}
           </span>
         </div>

@@ -161,7 +161,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             <button
               type="button"
               onClick={() => onSetQuietMode('normal', 0)}
-              className="px-3 py-1 rounded-lg bg-amber-400 text-black font-bold text-[11px] cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-amber-400 text-black font-bold text-xs cursor-pointer"
             >
               إنهاء
             </button>
@@ -172,13 +172,13 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                 <button
                   type="button"
                   onClick={() => setConfirmCancelSanctuary(true)}
-                  className="px-3 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-100 font-semibold text-[11px] cursor-pointer transition-colors"
+                  className="px-3 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-100 font-semibold text-xs cursor-pointer transition-colors"
                 >
                   إنهاء الصمت مبكراً
                 </button>
               ) : (
                 <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/40 bg-black/40 px-2.5 py-1.5">
-                  <span className="text-[11px] text-amber-100">
+                  <span className="text-xs text-amber-100">
                     هل أنت متأكد أنك تريد إلغاء الصمت المؤقت الآن؟
                   </span>
                   <button
@@ -187,14 +187,14 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                       setConfirmCancelSanctuary(false);
                       onCancelActiveSanctuaryEarly?.();
                     }}
-                    className="px-2.5 py-1 rounded-md bg-amber-400 text-black font-bold text-[11px] cursor-pointer"
+                    className="px-2.5 py-1 rounded-md bg-amber-400 text-black font-bold text-xs cursor-pointer"
                   >
                     نعم، إلغاء الصمت
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmCancelSanctuary(false)}
-                    className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/15 text-slate-200 text-[11px] cursor-pointer"
+                    className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/15 text-slate-200 text-xs cursor-pointer"
                   >
                     تراجع
                   </button>
@@ -217,7 +217,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                 onClearSilentNotifications();
                 setShowSilentInbox(false);
               }}
-              className="text-[11px] text-[var(--dr-aqua)] hover:underline cursor-pointer"
+              className="text-xs text-[var(--dr-aqua)] hover:underline cursor-pointer"
             >
               مسح الكل
             </button>
@@ -236,14 +236,14 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold text-zinc-100 truncate">{cleanTitle}</div>
                       {shortDesc && (
-                        <div className="text-[11px] md:text-xs text-zinc-400 line-clamp-1 mt-0.5">
+                        <div className="text-xs md:text-xs text-zinc-400 line-clamp-1 mt-0.5">
                           {shortDesc}
                           {sn.description && sn.reasonAr ? ` · ${sn.reasonAr}` : ''}
                         </div>
                       )}
                     </div>
                   </div>
-                  <span className="font-mono-tabular text-[11px] text-zinc-500 shrink-0 whitespace-nowrap mt-0.5">
+                  <span className="font-mono-tabular text-xs text-zinc-500 shrink-0 whitespace-nowrap mt-0.5">
                     {sn.time12h}
                   </span>
                 </div>

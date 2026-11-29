@@ -97,7 +97,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
           <button
             type="button"
             onClick={() => setShowApiKeyPlain((v) => !v)}
-            className="text-[11px] text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-xs text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer"
           >
             {showApiKeyPlain ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
             <span>{showApiKeyPlain ? 'إخفاء' : 'إظهار'}</span>
@@ -110,7 +110,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
             value={apiKeyInput}
             onChange={(e) => setApiKeyInput(e.target.value)}
             placeholder="AQ... أو AIza..."
-            className="w-full rounded-lg border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-[#7FFFD4]"
+            className="w-full rounded-lg border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular text-xs focus:outline-none focus:border-[#7FFFD4]"
           />
           <button
             type="button"
@@ -140,7 +140,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
           type="button"
           onClick={() => void handleResetGeminiKey()}
           disabled={isTestingKey}
-          className="text-zinc-400 hover:text-white cursor-pointer underline text-[11px]"
+          className="text-zinc-400 hover:text-white cursor-pointer underline text-xs"
         >
           استعادة المفتاح الافتراضي الجاهز
         </button>

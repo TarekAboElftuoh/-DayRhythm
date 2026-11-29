@@ -131,7 +131,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                     key={dPreset.label}
                     type="button"
                     onClick={() => setNewEvDate(dPreset.iso)}
-                    className={`py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
+                    className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
                       newEvDate === dPreset.iso
                         ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                         : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white'
@@ -154,7 +154,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                   Hidden while dragging; the message appears on release. */}
               <div className="h-[78px]">
                 {!scrubbing && newEventConflict.hasConflict && (
-                  <div className="flex h-full flex-col justify-between rounded-xl border border-amber-400/45 bg-amber-400/10 p-2.5 text-[11px] text-amber-100">
+                  <div className="flex h-full flex-col justify-between rounded-xl border border-amber-400/45 bg-amber-400/10 p-2.5 text-xs text-amber-100">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-300" />
                       <span className="truncate">تعارض: {newEventConflict.warnings.join('، ')}</span>
@@ -171,7 +171,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                               setNewEvPeriod
                             )
                           }
-                          className="px-2.5 py-1 rounded-lg bg-[var(--dr-aqua)] text-black text-[11px] font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
                         >
                           تطبيق {newEventConflict.suggestedTime12Ar}
                         </button>
@@ -187,7 +187,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                             `عاوز أضيف حدث «${titleLabel}» يوم ${newEvDate} الساعة ${pickedLabel}${newEvDuration === 0 ? ' بدون مدة' : ` لمدة ${newEvDuration} دقيقة`}، بس النظام نبّهني إن فيه تعارض: ${conflictList}. اقترح عليّ أنسب وقت فاضي بدون تضارب مع الصلاة والنوم وأحداثي.`
                           );
                         }}
-                        className="px-2.5 py-1 rounded-lg border border-white/15 bg-black/50 text-zinc-200 hover:text-white text-[11px] font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-white/15 bg-black/50 text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer"
                       >
                         💬 رتّبه بـ Gemini
                       </button>

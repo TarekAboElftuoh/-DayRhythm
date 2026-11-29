@@ -56,7 +56,7 @@ export const CreateEventDatePicker: React.FC<{
           if (!open) setView({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) });
           setOpen((o) => !o);
         }}
-        className="flex h-full w-full items-center justify-center gap-1 rounded-lg border border-white/12 bg-black/65 py-1.5 text-[11px] font-mono-tabular text-zinc-200 cursor-pointer hover:border-[var(--dr-aqua)]/60 focus-visible:border-[var(--dr-aqua)] focus-visible:outline-none"
+        className="flex h-full w-full items-center justify-center gap-1 rounded-lg border border-white/12 bg-black/65 py-1.5 text-xs font-mono-tabular text-zinc-200 cursor-pointer hover:border-[var(--dr-aqua)]/60 focus-visible:border-[var(--dr-aqua)] focus-visible:outline-none"
       >
         <Calendar className="w-3 h-3 text-[var(--dr-aqua)]" />
         <span>{value.slice(5)}</span>
@@ -72,12 +72,12 @@ export const CreateEventDatePicker: React.FC<{
             <button type="button" aria-label="الشهر السابق" onClick={() => shift(-1)} className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
               <ChevronRight className="w-4 h-4" />
             </button>
-            <span className="text-[11px] font-bold text-white">{title}</span>
+            <span className="text-xs font-bold text-white">{title}</span>
             <button type="button" aria-label="الشهر التالي" onClick={() => shift(1)} className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
               <ChevronLeft className="w-4 h-4" />
             </button>
           </div>
-          <div className="mb-1 grid grid-cols-7 gap-0.5 text-center text-[9px] text-zinc-500">
+          <div className="mb-1 grid grid-cols-7 gap-0.5 text-center text-xs text-zinc-500">
             {WEEKDAYS.map((w) => (
               <span key={w}>{w}</span>
             ))}
@@ -96,7 +96,7 @@ export const CreateEventDatePicker: React.FC<{
                     onPick(iso);
                     setOpen(false);
                   }}
-                  className={`h-7 rounded-md text-[11px] font-mono-tabular cursor-pointer transition-colors ${
+                  className={`h-7 rounded-md text-xs font-mono-tabular cursor-pointer transition-colors ${
                     selected
                       ? 'bg-[var(--dr-aqua)] font-bold text-black'
                       : isToday

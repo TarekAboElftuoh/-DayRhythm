@@ -76,14 +76,14 @@ export const TravelSections: React.FC<{
             <PlayCircle className="w-4 h-4" />
             <span>مستمر في السفر</span>
           </h3>
-          <span className="text-[11px] text-zinc-400">اضغط على أي عنصر لتأجيله</span>
+          <span className="text-xs text-zinc-400">اضغط على أي عنصر لتأجيله</span>
         </div>
 
         <div className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-3 space-y-2">
           {/* Immutable Prayers badge */}
           <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
             <span className="text-emerald-200 font-medium">🕌 الصلوات الخمس</span>
-            <span className="text-[11px] text-emerald-300">مستمرة دائماً</span>
+            <span className="text-xs text-emerald-300">مستمرة دائماً</span>
           </div>
 
           {activeCategories.map(({ id, labelAr, descAr, Icon }) => (
@@ -97,10 +97,10 @@ export const TravelSections: React.FC<{
                 <Icon className="w-4 h-4 text-[#7FFFD4] shrink-0" />
                 <span>
                   <span className="block text-xs font-medium text-white">{labelAr}</span>
-                  <span className="block text-[11px] text-zinc-400">{descAr}</span>
+                  <span className="block text-xs text-zinc-400">{descAr}</span>
                 </span>
               </span>
-              <span className="text-[11px] text-amber-300 shrink-0">تأجيل مؤقت</span>
+              <span className="text-xs text-amber-300 shrink-0">تأجيل مؤقت</span>
             </button>
           ))}
 
@@ -116,11 +116,11 @@ export const TravelSections: React.FC<{
                 <span>
                   <span className="block text-xs font-medium text-white">{med.name}</span>
                   {med.doseNote && (
-                    <span className="block text-[11px] text-zinc-400">{med.doseNote}</span>
+                    <span className="block text-xs text-zinc-400">{med.doseNote}</span>
                   )}
                 </span>
               </span>
-              <span className="text-[11px] text-amber-300 shrink-0">تأجيل مؤقت</span>
+              <span className="text-xs text-amber-300 shrink-0">تأجيل مؤقت</span>
             </button>
           ))}
 
@@ -139,12 +139,12 @@ export const TravelSections: React.FC<{
             <PauseCircle className="w-4 h-4" />
             <span>مؤجل في السفر</span>
             {totalDeferredCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 text-[11px] font-mono-tabular">
+              <span className="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 text-xs font-mono-tabular">
                 {totalDeferredCount}
               </span>
             )}
           </h3>
-          <span className="text-[11px] text-zinc-400">اضغط للاستعادة</span>
+          <span className="text-xs text-zinc-400">اضغط للاستعادة</span>
         </div>
 
         <div className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.03] p-3 space-y-2">
@@ -165,7 +165,7 @@ export const TravelSections: React.FC<{
                     <Icon className="w-4 h-4 text-amber-300 shrink-0" />
                     <span className="text-xs font-medium text-amber-100">{labelAr}</span>
                   </span>
-                  <span className="text-[11px] text-emerald-300 shrink-0">استعادة</span>
+                  <span className="text-xs text-emerald-300 shrink-0">استعادة</span>
                 </button>
               ))}
 
@@ -180,7 +180,7 @@ export const TravelSections: React.FC<{
                     <Pill className="w-4 h-4 text-amber-300 shrink-0" />
                     <span className="text-xs font-medium text-amber-100">{med.name}</span>
                   </span>
-                  <span className="text-[11px] text-emerald-300 shrink-0">استعادة</span>
+                  <span className="text-xs text-emerald-300 shrink-0">استعادة</span>
                 </button>
               ))}
             </>

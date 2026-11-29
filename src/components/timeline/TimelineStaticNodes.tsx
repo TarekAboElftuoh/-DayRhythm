@@ -48,15 +48,15 @@ export const TimelineGhostNode: React.FC<{
         <div className="min-w-0">
           <div className="text-xs font-bold text-[#7FFFD4] flex items-center gap-1.5">
             <span>✨ {ghost.label}</span>
-            <span className="text-[11px] font-normal text-zinc-300">
+            <span className="text-xs font-normal text-zinc-300">
               ({formatDurationAr(ghost.durationMin)})
             </span>
           </div>
-          <div className="font-mono-tabular text-[11px] text-zinc-200 mt-0.5">
+          <div className="font-mono-tabular text-xs text-zinc-200 mt-0.5">
             {formatMinutes12h(ghost.startMin, language)} – {formatMinutes12h(ghost.endMin, language)}
           </div>
         </div>
-        <span className="shrink-0 rounded-lg bg-[#7FFFD4] text-black px-2.5 py-1 text-[11px] font-bold">
+        <span className="shrink-0 rounded-lg bg-[#7FFFD4] text-black px-2.5 py-1 text-xs font-bold">
           ضعها هنا
         </span>
       </button>
@@ -99,9 +99,9 @@ export const TimelineLockedNode: React.FC<{
                   {blk.titleAr}
                 </span>
                 <Lock className="w-3 h-3 text-zinc-500 shrink-0" aria-hidden="true" />
-                {isNow && <span className="text-[11px] font-bold text-[#7FFFD4]">· الآن</span>}
+                {isNow && <span className="text-xs font-bold text-[#7FFFD4]">· الآن</span>}
               </div>
-              <div className="font-mono-tabular text-[11px] text-zinc-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+              <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
                 <span>
                   {formatMinutes12h(blk.startMin, language)} – {formatMinutes12h(blk.endMin, language)}
                 </span>

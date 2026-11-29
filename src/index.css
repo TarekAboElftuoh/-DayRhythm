@@ -3,8 +3,8 @@
 
 @layer base {
   :root {
-    --font-ar: "IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif;
-    --font-en: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-ar: "Cairo", system-ui, sans-serif;
+    --font-en: "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
     /* Smoked-aquamarine AMOLED: #000 canvas, smoked glass cards, aqua hairlines, cool text */
@@ -51,6 +51,7 @@
 
   body {
     font-family: var(--font-ar);
+    font-size: 14px;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     overflow-x: clip;
@@ -70,12 +71,6 @@
     .app-root {
       border: 1px solid rgba(127, 255, 212, 0.22);
       box-sizing: border-box;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    html {
-      font-size: 17.5px;
     }
   }
 
@@ -258,19 +253,19 @@ time,
 }
 
 .font-mono-tabular {
-  font-family: var(--font-mono), var(--font-ar);
+  font-family: var(--font-ar);
 }
 
+/* JetBrains Mono only for big clocks and countdowns */
 [data-clock],
-[data-countdown],
-[data-metric],
-.font-digits {
+[data-countdown] {
   font-family: var(--font-mono);
 }
 
 .font-digits {
   direction: ltr;
   unicode-bidi: isolate;
+  white-space: nowrap;
 }
 
 .font-en {

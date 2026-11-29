@@ -103,7 +103,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                       transition={{ duration: 0.16 }}
                       className="absolute z-30 top-full mt-2 right-0 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 space-y-2.5 shadow-xl"
                     >
-                      <div className="text-[11px] text-zinc-400">اختر المدة والطريقة، وهتخلص لوحدها تلقائياً</div>
+                      <div className="text-xs text-zinc-400">اختر المدة والطريقة، وهتخلص لوحدها تلقائياً</div>
                       {(
                         [
                           { mode: 'mute_audio' as const, label: '🔇 ميوت تام + إشعار' },
@@ -111,7 +111,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                         ]
                       ).map((row) => (
                         <div key={row.mode} className="space-y-1">
-                          <div className="text-[11px] font-medium text-zinc-300">{row.label}</div>
+                          <div className="text-xs font-medium text-zinc-300">{row.label}</div>
                           <div className="grid grid-cols-5 gap-1">
                             {[15, 30, 60, 120, 0].map((mins) => (
                               <button
@@ -121,7 +121,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                                   onSetQuietMode(row.mode, mins);
                                   setMeetingPickerOpen(false);
                                 }}
-                                className="min-h-[34px] rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-[11px] font-mono-tabular text-zinc-200 cursor-pointer transition-colors"
+                                className="min-h-[34px] rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-xs font-mono-tabular text-zinc-200 cursor-pointer transition-colors"
                               >
                                 {mins === 0 ? 'مفتوح' : mins >= 60 ? `${mins / 60} س` : `${mins} د`}
                               </button>
@@ -132,7 +132,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                       <button
                         type="button"
                         onClick={() => setMeetingPickerOpen(false)}
-                        className="w-full min-h-[34px] text-[11px] text-zinc-500 hover:text-zinc-300 cursor-pointer pt-1"
+                        className="w-full min-h-[34px] text-xs text-zinc-500 hover:text-zinc-300 cursor-pointer pt-1"
                       >
                         إلغاء
                       </button>
@@ -171,7 +171,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                 {travelState.active &&
                   ((travelState.deferredCategories?.length ?? 0) +
                     (travelState.deferredMedIds?.length ?? 0)) > 0 && (
-                    <span className="relative z-10 hidden sm:inline px-1.5 py-0.5 rounded-full bg-[var(--dr-aqua)]/20 text-[10px] font-mono-tabular">
+                    <span className="relative z-10 hidden sm:inline px-1.5 py-0.5 rounded-full bg-[var(--dr-aqua)]/20 text-xs font-mono-tabular">
                       {(travelState.deferredCategories?.length ?? 0) +
                         (travelState.deferredMedIds?.length ?? 0)}
                     </span>
@@ -273,7 +273,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0 text-[11px] text-zinc-400">
+          <div className="flex items-center gap-2 shrink-0 text-xs text-zinc-400">
             <span className="font-mono-tabular">الحد: {phoneChargeLimitPct}%</span>
           </div>
         </div>

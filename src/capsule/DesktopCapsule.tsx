@@ -171,8 +171,8 @@ export const DesktopCapsule: React.FC = () => {
   const vertical = state.orientation === 'vertical';
   const size = state.size === 'sm' || state.size === 'lg' ? state.size : 'md';
   const tokens = {
-    sm: { pad: vertical ? 'px-2.5 py-2' : 'px-3 py-1.5', gap: 'gap-2', emoji: 'text-sm', clock: 'text-[12px]', chip: 'text-[10px]' },
-    md: { pad: vertical ? 'px-3 py-2.5' : 'px-3.5 py-2', gap: 'gap-2.5', emoji: 'text-[15px]', clock: 'text-[13.5px]', chip: 'text-[11px]' },
+    sm: { pad: vertical ? 'px-2.5 py-2' : 'px-3 py-1.5', gap: 'gap-2', emoji: 'text-sm', clock: 'text-[12px]', chip: 'text-xs' },
+    md: { pad: vertical ? 'px-3 py-2.5' : 'px-3.5 py-2', gap: 'gap-2.5', emoji: 'text-[15px]', clock: 'text-[13.5px]', chip: 'text-xs' },
     lg: { pad: vertical ? 'px-4 py-3' : 'px-4 py-2.5', gap: 'gap-3', emoji: 'text-lg', clock: 'text-[15px]', chip: 'text-xs' },
   }[size];
 

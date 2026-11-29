@@ -30,7 +30,7 @@ function formatWeekdayShort(iso: string, language: AppLanguage): string {
 type Pane = 'auto' | 'postpone' | 'cancel';
 
 const ACTION_BASE =
-  'min-h-[52px] rounded-xl border px-1 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
+  'min-h-[52px] rounded-xl border px-1 py-2 flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
 const ACTION_TONE = {
   accent: 'border-[#7FFFD4]/25 bg-[#7FFFD4]/[0.07] text-[#7FFFD4] hover:bg-[#7FFFD4]/12',
   accentActive: 'border-[#7FFFD4]/60 bg-[#7FFFD4]/15 text-[#7FFFD4]',
@@ -76,7 +76,7 @@ const UnplacedRow: React.FC<{
         <button
           type="button"
           onClick={closePane}
-          className="min-h-[40px] px-3 rounded-xl border border-[var(--border-subtle)] text-[11px] text-zinc-300 hover:text-white cursor-pointer"
+          className="min-h-[40px] px-3 rounded-xl border border-[var(--border-subtle)] text-xs text-zinc-300 hover:text-white cursor-pointer"
         >
           تراجع
         </button>
@@ -84,7 +84,7 @@ const UnplacedRow: React.FC<{
           type="button"
           onClick={() => { haptic('click'); onConfirm(); setPane(null); }}
           disabled={isSyncingAutoPlace}
-          className="min-h-[40px] px-3.5 rounded-xl bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#66eec2] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+          className="min-h-[40px] px-3.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
         >
           {confirmLabel}
         </button>
@@ -138,7 +138,7 @@ const UnplacedRow: React.FC<{
                 className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] px-0.5 py-1.5`}
               >
                 <span className="font-mono-tabular text-xs text-white">{Number(iso.slice(8, 10))}</span>
-                <span className="text-[9px] text-zinc-400">{formatWeekdayShort(iso, language)}</span>
+                <span className="text-xs text-zinc-400">{formatWeekdayShort(iso, language)}</span>
               </button>
             ))}
           </div>
@@ -159,10 +159,10 @@ const UnplacedRow: React.FC<{
           <span className="text-base leading-none mt-0.5 shrink-0" aria-hidden="true">{item.emoji}</span>
           <div className="min-w-0">
             <div className="font-semibold text-zinc-100 text-xs truncate">{item.title}</div>
-            <div className="text-[11px] text-amber-300/90 mt-0.5">{item.conflictReasonAr}</div>
+            <div className="text-xs text-amber-300/90 mt-0.5">{item.conflictReasonAr}</div>
           </div>
         </div>
-        <div className="font-mono-tabular text-[11px] shrink-0">
+        <div className="font-mono-tabular text-xs shrink-0">
           {slot ? (
             <span className="inline-flex items-center gap-1 rounded-lg border border-[#7FFFD4]/25 bg-[#7FFFD4]/10 px-2 py-1 text-[#7FFFD4] font-medium">
               <span>المقترح:</span>
@@ -281,11 +281,11 @@ export const UnplacedTray: React.FC<{
               <div>
                 <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
                   <span>تحتاج توظيف</span>
-                  <span className="rounded-full bg-amber-400/15 px-1.5 py-0.5 text-[11px] font-mono-tabular text-amber-300">
+                  <span className="rounded-full bg-amber-400/15 px-1.5 py-0.5 text-xs font-mono-tabular text-amber-300">
                     {unplacedBlocks.length}
                   </span>
                 </h3>
-                <p className="text-[11px] text-zinc-400">اختر إجراءً لكل عنصر، أو وزّعها كلها تلقائياً.</p>
+                <p className="text-xs text-zinc-400">اختر إجراءً لكل عنصر، أو وزّعها كلها تلقائياً.</p>
               </div>
             </div>
 

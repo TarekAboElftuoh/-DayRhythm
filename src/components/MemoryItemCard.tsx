@@ -126,7 +126,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               value={draftCategory}
               onChange={(e) => setDraftCategory(e.target.value as MemoryCategory)}
               aria-label="تصنيف القاعدة"
-              className="rounded-md border border-[#7FFFD4]/35 bg-black px-2 py-0.5 text-[11px] text-[#7FFFD4] focus:outline-none focus:border-[#7FFFD4]"
+              className="rounded-md border border-[#7FFFD4]/35 bg-black px-2 py-0.5 text-xs text-[#7FFFD4] focus:outline-none focus:border-[#7FFFD4]"
             >
               {MEMORY_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -135,17 +135,17 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               ))}
             </select>
           ) : (
-            <span className="text-[11px] font-semibold text-[#7FFFD4]">
+            <span className="text-xs font-semibold text-[#7FFFD4]">
               {MEMORY_CATEGORY_LABELS[draftCategory] ?? 'قواعد عامة'}
             </span>
           )}
 
           {variant === 'modal' && (
-            <span className="text-[11px] text-zinc-500">· {sourceLabel}</span>
+            <span className="text-xs text-zinc-500">· {sourceLabel}</span>
           )}
 
           {justSaved && !hasChanges && (
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#4ADE80]">
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#4ADE80]">
               <Check className="w-3 h-3" />
               <span>تم الحفظ</span>
             </span>
@@ -214,7 +214,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
       {/* Explicit Save & Revert Actions whenever text or category is modified */}
       {isEditable && (hasChanges || isFocused) && (
         <div className="flex items-center justify-between gap-2 pt-0.5">
-          <span className="text-[11px] text-zinc-500 font-mono-tabular">
+          <span className="text-xs text-zinc-500 font-mono-tabular">
             {trimmedDraft.length}/320
             {hasChanges ? ' · تعديل غير محفوظ' : ' · اضغط لتحرير النص'}
           </span>
@@ -224,7 +224,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleRevert}
-                className="px-2 py-1 rounded-md border border-white/15 text-[11px] text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer"
+                className="px-2 py-1 rounded-md border border-white/15 text-xs text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>تراجع</span>
@@ -235,7 +235,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               onMouseDown={(e) => e.preventDefault()}
               disabled={!canSave}
               onClick={handleSave}
-              className="px-2.5 py-1 rounded-md bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#66eec2] disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-opacity"
+              className="px-2.5 py-1 rounded-md bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-opacity"
             >
               <Save className="w-3 h-3" />
               <span>حفظ</span>

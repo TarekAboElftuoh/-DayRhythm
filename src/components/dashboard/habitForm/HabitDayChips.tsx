@@ -70,7 +70,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitDaysOfWeek'
               );
             })}
           </div>
-          <p className="mt-1.5 text-center text-[10px] text-zinc-500">بدون اختيار = يومياً · اسحب لتحديد عدة أيام</p>
+          <p className="mt-1.5 text-center text-xs text-zinc-500">بدون اختيار = يومياً · اسحب لتحديد عدة أيام</p>
         </div>
   );
 };

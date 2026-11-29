@@ -58,7 +58,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                         <button
                           type="button"
                           onClick={() => setShowPlannedHabits((v) => !v)}
-                          className="min-h-[32px] px-2.5 py-1 rounded-lg border border-white/[0.08] bg-[var(--bg-surface)] text-[11px] font-medium text-zinc-300 hover:border-[var(--dr-aqua)]/40 hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg border border-white/[0.08] bg-[var(--bg-surface)] text-xs font-medium text-zinc-300 hover:border-[var(--dr-aqua)]/40 hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
                         >
                           مستقبلية ({plannedHabits.length})
                         </button>
@@ -111,7 +111,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 >
                                   {habit.title}
                                 </div>
-                                <div className="text-[11px] text-zinc-500 flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <div className="text-xs text-zinc-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                                   <span><FluentEmoji emoji={anchorMeta.emoji} size={13} className="inline-block align-[-2px] me-1" />{anchorMeta.labelAr}</span>
                                   <span>·</span>
                                   <span className="font-mono-tabular">{habit.durationMin} د</span>
@@ -147,7 +147,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
 
                   {showPlannedHabits && plannedHabits.length > 0 && (
                     <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2">
-                      <div className="text-[11px] font-semibold text-zinc-400">
+                      <div className="text-xs font-semibold text-zinc-400">
                         عادات مستقبلية (مؤجلة حتى تفعيلها)
                       </div>
                       <div className="divide-y divide-[var(--border-subtle)]">
@@ -157,7 +157,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                             <div key={ph.id} className="py-2 flex items-center justify-between gap-2 text-xs">
                               <div className="min-w-0">
                                 <div className="text-zinc-300 font-medium truncate">{ph.title}</div>
-                                <div className="text-[11px] text-zinc-500">
+                                <div className="text-xs text-zinc-500">
                                   <FluentEmoji emoji={anchorMeta.emoji} size={13} className="inline-block align-[-2px] me-1" />{anchorMeta.labelAr} · {ph.durationMin} د
                                 </div>
                               </div>
@@ -166,7 +166,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                   <button
                                     type="button"
                                     onClick={() => onToggleHabitStatus(ph.id)}
-                                    className="px-2.5 py-1 rounded-lg border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-[11px] font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
+                                    className="px-2.5 py-1 rounded-lg border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
                                   >
                                     تفعيل
                                   </button>

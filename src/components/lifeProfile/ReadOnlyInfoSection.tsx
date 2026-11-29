@@ -56,12 +56,12 @@ export const ReadOnlyInfoSection: React.FC<{
             </div>
             <div className="flex items-center gap-2">
               {napDuration > 0 && napStart !== null && (
-                <span className="font-mono-tabular text-[11px] text-amber-300">قيلولة {formatMinutes12h(napStart)} ({napDuration} د)</span>
+                <span className="font-mono-tabular text-xs text-amber-300">قيلولة {formatMinutes12h(napStart)} ({napDuration} د)</span>
               )}
-              <span className="rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 px-2 py-0.5 text-[11px] font-semibold text-[#7FFFD4]">{modeLabel}</span>
+              <span className="rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 px-2 py-0.5 text-xs font-semibold text-[#7FFFD4]">{modeLabel}</span>
             </div>
           </div>
-          <div className="space-y-1 text-[11px] text-zinc-400 leading-relaxed">
+          <div className="space-y-1 text-xs text-zinc-400 leading-relaxed">
             <p>الاستيقاظ تلقائياً قبل الفجر بـ 15 د (و45 د في أيام الصيام للسحور).</p>
             <p>النوم بعد العشاء بـ 30 د، ومع قصر الليل تُضاف قيلولة تعويضية بعد الظهر تلقائياً.</p>
           </div>
@@ -70,7 +70,7 @@ export const ReadOnlyInfoSection: React.FC<{
             <span className="text-zinc-300 font-semibold">الموقع الحالي</span>
             <span className="text-zinc-200">
               <strong className="text-white">{draft.currentCityName}</strong>
-              <span className="mx-2 font-mono-tabular text-[11px] text-zinc-400">
+              <span className="mx-2 font-mono-tabular text-xs text-zinc-400">
                 {draft.currentLat.toFixed(4)}, {draft.currentLng.toFixed(4)} · {draft.currentTimeZone} (UTC{utcOffset >= 0 ? '+' : ''}{utcOffset})
               </span>
             </span>

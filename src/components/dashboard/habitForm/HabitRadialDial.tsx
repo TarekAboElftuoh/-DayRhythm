@@ -128,10 +128,10 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({ habitAnchor, setHab
               aria-valuenow={habitDurationMin}
             >
               <span className="font-mono-tabular text-xl font-bold text-[var(--dr-aqua)]">{habitDurationMin}د</span>
-              <span className="text-[9px] text-zinc-500">اسحب</span>
+              <span className="text-xs text-zinc-500">اسحب</span>
             </div>
           </div>
-          <p className="text-[11px] text-zinc-400">{selectedLabel}</p>
+          <p className="text-xs text-zinc-400">{selectedLabel}</p>
         </div>
   );
 };

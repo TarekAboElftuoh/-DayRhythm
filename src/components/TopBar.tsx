@@ -270,7 +270,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   />
                 )}
                 <Icon className="relative z-10 w-[19px] h-[19px] shrink-0" />
-                <span className="relative z-10 text-[11px] leading-none truncate max-w-full">
+                <span className="relative z-10 text-xs leading-none truncate max-w-full">
                   {item.mobileLabel}
                 </span>
               </button>

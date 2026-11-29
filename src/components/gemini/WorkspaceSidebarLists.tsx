@@ -31,8 +31,8 @@ export const WorkspaceSidebarLists: React.FC<{
                   </a>
                 )}
               </div>
-              {descClean && <p className="text-[11px] text-zinc-400 line-clamp-2">{descClean}</p>}
-              <div className="font-mono-tabular text-[11px] text-[#7FFFD4] whitespace-nowrap">
+              {descClean && <p className="text-xs text-zinc-400 line-clamp-2">{descClean}</p>}
+              <div className="font-mono-tabular text-xs text-[#7FFFD4] whitespace-nowrap">
                 {formatIsoTo12h(ev.start, language, { timeZone: tz })}
                 {ev.end && !ev.isAllDay ? ` – ${formatIsoTo12h(ev.end, language, { includeDate: false, timeZone: tz })}` : ''}
               </div>
@@ -52,7 +52,7 @@ export const WorkspaceSidebarLists: React.FC<{
       {googleTasks.map((tk) => (
         <li key={`${tk.taskListId}-${tk.id}`} className={`py-2.5 first:pt-0 text-xs ${tk.status === 'completed' ? 'opacity-50' : ''}`}>
           <div className="font-medium text-white">{tk.status === 'completed' ? '✓ ' : '○ '}{tk.title}</div>
-          <div className="text-[11px] text-zinc-500 mt-1 flex items-center justify-between gap-2">
+          <div className="text-xs text-zinc-500 mt-1 flex items-center justify-between gap-2">
             <span className="truncate">{tk.taskListTitle}</span>
             {tk.due && <span className="font-mono-tabular text-[#7FFFD4] shrink-0">{tk.due.slice(0, 10)}</span>}
           </div>

@@ -88,10 +88,10 @@ export const CloudBackupCapsuleSection: React.FC<{
               <Cloud className="w-4 h-4 text-[#7FFFD4]" />
               <span>مزامنة الحساب السحابية (Google Drive AppData)</span>
               {googleDriveSynced && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">✓ متزامن</span>
+                <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">✓ متزامن</span>
               )}
             </div>
-            <p className="text-[11px] text-zinc-400 mt-0.5">
+            <p className="text-xs text-zinc-400 mt-0.5">
               تخزين سحابي مجاني ومشفّر ومحمي في حسابك Google لحفظ الدستور، العلاجات، ذاكرة Gemini، وإعدادات الكبسولة دون فقدانها أبداً.
             </p>
           </div>
@@ -122,12 +122,12 @@ export const CloudBackupCapsuleSection: React.FC<{
                 <span>{isSyncingGoogleDrive || isSyncingDriveLocal ? 'جارٍ المزامنة...' : 'مزامنة الحساب الآن'}</span>
               </button>
             ) : (
-              <span className="text-[11px] text-zinc-500">{calendarConnected ? 'المزامنة التلقائية قيد العمل' : 'سجّل الدخول بـ Google لتفعيل المزامنة'}</span>
+              <span className="text-xs text-zinc-500">{calendarConnected ? 'المزامنة التلقائية قيد العمل' : 'سجّل الدخول بـ Google لتفعيل المزامنة'}</span>
             )}
           </div>
         </div>
         {driveSyncNotice && (
-          <div className="text-[11px] text-zinc-200 bg-black/40 border border-[#7FFFD4]/30 rounded-lg p-3 space-y-2">
+          <div className="text-xs text-zinc-200 bg-black/40 border border-[#7FFFD4]/30 rounded-lg p-3 space-y-2">
             <p>{driveSyncNotice}</p>
             {driveEnableUrl && (
               <div>
@@ -149,7 +149,7 @@ export const CloudBackupCapsuleSection: React.FC<{
                 <ShieldCheck className="w-4 h-4 text-[#7FFFD4]" />
                 <span>النسخ الاحتياطي والاسترجاع الكامل (JSON)</span>
               </div>
-              <p className="text-[11px] text-zinc-400 mt-0.5">يحفظ علاجاتك، ذاكرة Gemini، الثوابت، الأنشطة، الماء، وتفضيلات الكبسولة واللوجو في ملف آمن بدون أي مفاتيح أو توكنات.</p>
+              <p className="text-xs text-zinc-400 mt-0.5">يحفظ علاجاتك، ذاكرة Gemini، الثوابت، الأنشطة، الماء، وتفضيلات الكبسولة واللوجو في ملف آمن بدون أي مفاتيح أو توكنات.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {onExportBackupJson && (
@@ -180,10 +180,10 @@ export const CloudBackupCapsuleSection: React.FC<{
           {pendingRestoreFile && (
             <div className="rounded-xl border border-amber-400/45 bg-amber-500/10 p-3 space-y-2">
               <div className="text-xs font-bold text-amber-200">تأكيد استرجاع: {pendingRestoreFile.fileName}</div>
-              <div className="text-[11px] text-zinc-200">{pendingRestoreFile.previewSummary}</div>
+              <div className="text-xs text-zinc-200">{pendingRestoreFile.previewSummary}</div>
               <div className="flex items-center justify-end gap-2">
-                <button type="button" onClick={() => setPendingRestoreFile(null)} className="px-3 py-1 rounded-lg border border-white/15 text-[11px] text-zinc-300 hover:text-white cursor-pointer">إلغاء</button>
-                <button type="button" disabled={isRestoringBackup} onClick={() => void handleConfirmRestoreBackup()} className="px-3.5 py-1 rounded-lg bg-amber-400 text-black text-[11px] font-bold hover:bg-amber-300 disabled:opacity-50 cursor-pointer">
+                <button type="button" onClick={() => setPendingRestoreFile(null)} className="px-3 py-1 rounded-lg border border-white/15 text-xs text-zinc-300 hover:text-white cursor-pointer">إلغاء</button>
+                <button type="button" disabled={isRestoringBackup} onClick={() => void handleConfirmRestoreBackup()} className="px-3.5 py-1 rounded-lg bg-amber-400 text-black text-xs font-bold hover:bg-amber-300 disabled:opacity-50 cursor-pointer">
                   {isRestoringBackup ? 'جارٍ الاسترجاع...' : 'تأكيد الاسترجاع ومزامنة السحابة ✓'}
                 </button>
               </div>
@@ -191,7 +191,7 @@ export const CloudBackupCapsuleSection: React.FC<{
           )}
 
           {backupStatus && (
-            <div className={`rounded-lg border px-3 py-2 text-[11px] font-medium ${backupStatus.tone === 'ok' ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200' : 'border-rose-400/35 bg-rose-500/10 text-rose-200'}`}>
+            <div className={`rounded-lg border px-3 py-2 text-xs font-medium ${backupStatus.tone === 'ok' ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200' : 'border-rose-400/35 bg-rose-500/10 text-rose-200'}`}>
               {backupStatus.text}
             </div>
           )}
@@ -205,20 +205,20 @@ export const CloudBackupCapsuleSection: React.FC<{
               <Monitor className="w-4 h-4 text-[#7FFFD4]" />
               <span>إعدادات كبسولة سطح المكتب للكمبيوتر (Desktop PiP Capsule)</span>
             </div>
-            <span className="text-[10px] px-2 py-0.5 rounded bg-[#7FFFD4]/10 text-[#7FFFD4] border border-[#7FFFD4]/20 font-mono">Windows / Desktop</span>
+            <span className="text-xs px-2 py-0.5 rounded bg-[#7FFFD4]/10 text-[#7FFFD4] border border-[#7FFFD4]/20 font-mono-tabular">Windows / Desktop</span>
           </div>
-          <p className="text-[11px] text-zinc-400 leading-relaxed">
+          <p className="text-xs text-zinc-400 leading-relaxed">
             الكبسولة العائمة تظل ظاهرة فوق كافة البرامج والنوافذ على شاشة الكمبيوتر لتعرض العد التنازلي للحدث القادم والتنبيهات السريعة.
           </p>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-zinc-400 text-[11px]">اتجاه الكبسولة:</span>
+            <span className="text-zinc-400 text-xs">اتجاه الكبسولة:</span>
             <button type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: 'horizontal', size: capsuleSize })} className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${capsuleOrientation === 'horizontal' ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'}`}>
               <Rows2 className="w-3.5 h-3.5" /><span>أفقي (مستطيل)</span>
             </button>
             <button type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: 'vertical', size: capsuleSize })} className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${capsuleOrientation === 'vertical' ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'}`}>
               <Columns2 className="w-3.5 h-3.5" /><span>رأسي (عمودي)</span>
             </button>
-            <span className="text-zinc-400 text-[11px] mr-2">الحجم:</span>
+            <span className="text-zinc-400 text-xs mr-2">الحجم:</span>
             {(['sm', 'md', 'lg'] as const).map((s) => (
               <button key={s} type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: capsuleOrientation, size: s })} className={`px-2.5 py-1 rounded-lg border font-mono-tabular text-xs cursor-pointer transition ${capsuleSize === s ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4] font-bold' : 'border-white/10 text-zinc-400 hover:text-white'}`}>
                 {s === 'sm' ? 'صغير' : s === 'md' ? 'متوسط' : 'عريض'}

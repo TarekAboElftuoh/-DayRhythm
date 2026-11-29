@@ -95,7 +95,7 @@ export const GpsAndHardwareSection: React.FC<{
               {activeLocation?.nameAr || 'جاري تحديد الموقع...'}
             </div>
             {activeLocation && (
-              <div className="font-mono-tabular text-[11px] text-zinc-400">
+              <div className="font-mono-tabular text-xs text-zinc-400">
                 {activeLocation.lat.toFixed(4)}, {activeLocation.lng.toFixed(4)} ·{' '}
                 {activeLocation.timeZone || 'Africa/Cairo'}
               </div>
@@ -191,7 +191,7 @@ export const GpsAndHardwareSection: React.FC<{
                       )
                     }
                     aria-pressed={batteryGuard.bypassChargingLimitPct !== null}
-                    className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-xl border text-[11px] font-bold transition-colors cursor-pointer ${
+                    className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
                       batteryGuard.bypassChargingLimitPct !== null
                         ? 'border-[#4ADE80]/50 bg-[#4ADE80]/15 text-[#4ADE80]'
                         : 'border-white/[0.06] bg-[var(--bg-card)] text-zinc-400 hover:border-white/20'
