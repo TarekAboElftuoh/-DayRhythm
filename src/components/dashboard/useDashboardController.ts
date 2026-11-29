@@ -205,10 +205,10 @@ export function useDashboardController(props: DashboardViewProps) {
     return `${String(h24).padStart(2, '0')}:${String(clampedMin).padStart(2, '0')}`;
   }, [editMedHour12, editMedMinute, editMedPeriod]);
 
-  // Locked anchors (obligatory prayers + sleep) that medication doses must not land in.
+  // Locked anchors (obligatory prayers + sleep + isHardBlock events) that medication doses must not land in.
   const medLockedIntervals = useMemo(
-    () => buildMedLockedIntervals(props.prayers, props.dailyRhythmPlan, props.lifeProfile),
-    [props.prayers, props.dailyRhythmPlan, props.lifeProfile]
+    () => buildMedLockedIntervals(props.prayers, props.dailyRhythmPlan, props.lifeProfile, timelineModelData.activeBlocks),
+    [props.prayers, props.dailyRhythmPlan, props.lifeProfile, timelineModelData.activeBlocks]
   );
 
   const findMedLockedConflict = (times: string[]): { time24: string; anchorLabel: string } | null => {

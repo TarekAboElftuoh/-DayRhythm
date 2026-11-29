@@ -76,6 +76,8 @@ export interface ScheduleBlock {
   minDurationMin: number;
   isAnchor: boolean;
   isFridayRitual?: boolean;
+  /** Critical event: medication doses are hard-blocked from it, like sleep and prayer. */
+  isHardBlock?: boolean;
   travelGroup: TravelGroup;
   canShiftEvening: boolean;
   completed: boolean;

@@ -94,54 +94,56 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                   locked={d.medLockedIntervals}
                 />
 
-                {newMedConflict.hasConflict && (
-                  <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-2.5 space-y-2 text-xs text-amber-100">
-                    <div className="flex items-start gap-1.5 font-semibold text-amber-200">
-                      <AlertCircle strokeWidth={1.75} className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
-                      <span>تعارض محتمل مع جدولك:</span>
-                    </div>
-                    <ul className="space-y-0.5 pe-4 list-disc text-xs text-amber-100/90">
-                      {newMedConflict.warnings.map((w, idx) => (
-                        <li key={idx}>{w}</li>
-                      ))}
-                    </ul>
-                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      {newMedConflict.suggestedTime24 && newMedConflict.suggestedTime12Ar && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            applyTime24To12hPicker(
-                              newMedConflict.suggestedTime24!,
-                              setNewMedHour12,
-                              setNewMedMinute,
-                              setNewMedPeriod
-                            );
-                            if (newMedTimes24.length > 0) {
-                              setNewMedTimes24([newMedConflict.suggestedTime24!]);
-                            }
-                          }}
-                          className="px-2.5 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
-                        >
-                          تطبيق {newMedConflict.suggestedTime12Ar}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const medLabel = newMedName.trim() || 'علاج جديد';
-                          const pickedLabel = formatTime24To12h(newMedCurrentTime24, 'ar');
-                          const conflictList = newMedConflict.warnings.join('، ');
-                          onOpenAssistantWithPrompt(
-                            `عاوز أضيف «${medLabel}»${newMedNote.trim() ? ` (${newMedNote.trim()})` : ''} الساعة ${pickedLabel}، بس النظام نبّهني إن فيه تعارض: ${conflictList}. ناقشني واقترح أنسب ميعاد علمي متوافق مع الصلاة والنوم والصيام والتقويم، ولما أوافق احجزه في التقويم.`
-                          );
-                        }}
-                        className="px-2.5 py-1 rounded-xl border border-amber-300/45 bg-black/50 text-amber-200 hover:text-white text-xs font-semibold cursor-pointer"
-                      >
-                        ناقش مع Gemini
-                      </button>
-                    </div>
-                  </div>
-                )}
+                {/* Fixed-height slot: always mounted, fades in/out so dragging never shifts the layout. */}
+                <div
+                  aria-hidden={!newMedConflict.hasConflict}
+                  title={newMedConflict.warnings.join('\n')}
+                  className={`h-6 flex items-center gap-1 overflow-hidden rounded-lg border border-white/10 bg-white/[0.03] px-2 text-[11px] text-zinc-300 transition-opacity duration-150 ${
+                    newMedConflict.hasConflict ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                >
+                  <AlertCircle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-zinc-400" />
+                  <span role="status" className="truncate min-w-0 flex-1">
+                    {newMedConflict.warnings[0] ? `تعارض: ${newMedConflict.warnings[0].replace(/^(يتعارض مع|يتداخل مع|يقع داخل)\s*/, '')}` : ''}
+                  </span>
+                  {newMedConflict.suggestedTime24 && newMedConflict.suggestedTime12Ar && (
+                    <button
+                      type="button"
+                      tabIndex={newMedConflict.hasConflict ? 0 : -1}
+                      onClick={() => {
+                        applyTime24To12hPicker(
+                          newMedConflict.suggestedTime24!,
+                          setNewMedHour12,
+                          setNewMedMinute,
+                          setNewMedPeriod
+                        );
+                        if (newMedTimes24.length > 0) {
+                          setNewMedTimes24([newMedConflict.suggestedTime24!]);
+                        }
+                      }}
+                      className="shrink-0 font-mono-tabular font-semibold text-[var(--dr-aqua)] hover:underline cursor-pointer"
+                    >
+                      ← {newMedConflict.suggestedTime12Ar}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    tabIndex={newMedConflict.hasConflict ? 0 : -1}
+                    aria-label="ناقش مع Gemini"
+                    title="ناقش مع Gemini"
+                    onClick={() => {
+                      const medLabel = newMedName.trim() || 'علاج جديد';
+                      const pickedLabel = formatTime24To12h(newMedCurrentTime24, 'ar');
+                      const conflictList = newMedConflict.warnings.join('، ');
+                      onOpenAssistantWithPrompt(
+                        `عاوز أضيف «${medLabel}»${newMedNote.trim() ? ` (${newMedNote.trim()})` : ''} الساعة ${pickedLabel}، بس النظام نبّهني إن فيه تعارض: ${conflictList}. ناقشني واقترح أنسب ميعاد علمي متوافق مع الصلاة والنوم والصيام والتقويم، ولما أوافق احجزه في التقويم.`
+                      );
+                    }}
+                    className="shrink-0 text-zinc-400 hover:text-white cursor-pointer"
+                  >
+                    ✨
+                  </button>
+                </div>
 
                 <div className="space-y-1">
                   <StockPill value={newMedRemainingDoses} onChange={setNewMedRemainingDoses} />

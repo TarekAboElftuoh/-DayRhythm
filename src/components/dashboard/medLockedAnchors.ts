@@ -1,4 +1,4 @@
-import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 
 /** A time range (minutes from midnight) that medications must not land in. */
@@ -13,11 +13,15 @@ const STEP = 5; // scrubber step, minutes
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Obligatory prayers (lead + silence buffer) and night sleep, as locked intervals. */
+/**
+ * Obligatory prayers (lead + silence buffer), night sleep and any block flagged
+ * `isHardBlock`, as locked intervals. Regular events (study, travel...) never lock.
+ */
 export function buildMedLockedIntervals(
   prayers: PrayerTimeItem[],
   plan: DailyRhythmPlan,
-  profile: LifeProfile
+  profile: LifeProfile,
+  blocks: ScheduleBlock[] = []
 ): MedLockedInterval[] {
   const out: MedLockedInterval[] = [];
   for (const p of prayers) {
@@ -41,6 +45,14 @@ export function buildMedLockedIntervals(
     if (wake > 0) out.push({ startMin: 0, endMin: wake, labelAr: sleepLabel });
   } else if (bed < wake) {
     out.push({ startMin: bed, endMin: wake, labelAr: sleepLabel });
+  }
+  for (const b of blocks) {
+    if (!b.isHardBlock || b.deleted || b.isAllDay || b.durationMin <= 0) continue;
+    const start = Math.max(0, Math.min(DAY_MIN - 1, b.startMin));
+    const end = start + Math.min(DAY_MIN, b.durationMin);
+    const labelAr = (b.categoryAr || 'حدث مهم').trim().slice(0, 42);
+    out.push({ startMin: start, endMin: Math.min(DAY_MIN, end), labelAr });
+    if (end > DAY_MIN) out.push({ startMin: 0, endMin: end - DAY_MIN, labelAr });
   }
   return out;
 }
