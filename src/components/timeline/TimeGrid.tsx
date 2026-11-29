@@ -190,7 +190,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     [showBackgroundEvents, bgItems, yMap]
   );
   const lockedSlices = useMemo(
-    () => yMap.mapSlices(hardLockedBlocks.map((blk) => ({ startMin: blk.startMin, endMin: blk.endMin, key: blk.id, data: blk })),
+    () => yMap.mapSlices(hardLockedBlocks.map((blk) => ({ startMin: blk.startMin, endMin: blk.endMin, key: blk.id, data: blk }))),
     [hardLockedBlocks, yMap]
   );
   const lockedBounds = useMemo<VisualLockedBound[]>(
@@ -219,7 +219,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     ? Array.from({ length: Math.floor((gapFocus.endMin - gapFocus.startMin) / 5) + 1 }, (_, i) => gapFocus.startMin + i * 5)
     : [];
   const gapSlices = useMemo(
-    () => yMap.mapSlices(model.freeWindows.map((gap, idx) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}-${idx}`, data: gap })),
+    () => yMap.mapSlices(model.freeWindows.map((gap, idx) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}-${idx}`, data: gap }))),
     [model.freeWindows, yMap]
   );
 
