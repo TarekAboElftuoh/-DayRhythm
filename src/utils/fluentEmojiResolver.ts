@@ -13,21 +13,30 @@ const VARIANT_MAP: Record<string, string> = {
   '☀': '☀️',
   '✔': '✅',
   '☑': '☑️',
-  '🗓': '🗓️',
+  '\u{1F5D3}': '\u{1F5D3}️',
   '⚡': '⚡',
-  '🕋': '🕌',
-  '📿': '🕌',
-  '💦': '💧',
-  '🥤': '💧',
-  '💉': '💊',
-  '🌄': '🌅',
-  '🌆': '🌇',
-  '🌞': '☀️',
-  '📆': '📅',
+  '\u{1F54B}': '\u{1F54C}',
+  '\u{1F4FF}': '\u{1F54C}',
+  '\u{1F4A6}': '\u{1F4A7}',
+  '\u{1F964}': '\u{1F4A7}',
+  '\u{1F489}': '\u{1F48A}',
+  '\u{1F304}': '\u{1F305}',
+  '\u{1F306}': '\u{1F307}',
+  '\u{1F31E}': '☀️',
+  '\u{1F4C6}': '\u{1F4C5}',
 };
 
+/** Removes U+FE0F (VS16) so bare and emoji-presentation forms share one key. */
 function stripVariationSelectors(raw: string): string {
   return raw.replace(/️/g, '');
+}
+
+/** Lowercase hex codepoints joined by '-', e.g. "2600-fe0f". */
+function toCodepointKey(value: string): string {
+  return [...value]
+    .map((c) => c.codePointAt(0)?.toString(16).toLowerCase())
+    .filter(Boolean)
+    .join('-');
 }
 
 export function resolveFluentEmoji(raw: string): {
@@ -36,17 +45,13 @@ export function resolveFluentEmoji(raw: string): {
 } {
   if (!raw) return { canonical: '', assetUrl: null };
 
-  const stripped = stripVariationSelectors(raw.trim());
-  const mapped = VARIANT_MAP[stripped] ?? raw.trim();
-  const canonical = mapped;
-
-  const codepoints = [...canonical]
-    .map((c) => c.codePointAt(0)?.toString(16).toLowerCase())
-    .filter(Boolean)
-    .join('-');
+  const trimmed = raw.trim();
+  const stripped = stripVariationSelectors(trimmed);
+  const canonical = VARIANT_MAP[stripped] ?? trimmed;
 
   const asset =
-    assetByKey.get(codepoints) ??
+    assetByKey.get(toCodepointKey(canonical)) ??
+    assetByKey.get(toCodepointKey(stripVariationSelectors(canonical))) ??
     assetByKey.get(canonical) ??
     assetByKey.get(stripped) ??
     null;
