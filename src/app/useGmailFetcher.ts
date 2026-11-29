@@ -8,6 +8,8 @@ import { ACTIVE_UID_STORAGE_KEY, OFFLINE_GMAIL_PREFIX, saveOfflineWorkspaceCache
 import { fetchGmailDigestDirectClient } from './gmailDirectClient';
 import { getFirebaseIdToken } from '../services/firebaseIdToken';
 
+const GMAIL_RATE_LIMIT_MSG_AR = 'تجاوزت Gmail حد الطلبات المؤقت — جاري إعادة المحاولة تلقائياً بعد قليل.';
+
 export interface UseGmailFetcherParams {
   activeTimeZone: string;
   gmailNeedsReauth: boolean;
@@ -161,7 +163,9 @@ export function useGmailAndWorkspace({
             return;
           }
           if (!direct.ok) {
-            scheduleSmartGmailRetry(direct.error || 'تعذر قراءة ملخص Gmail حالياً.');
+            scheduleSmartGmailRetry(
+              direct.status === 429 ? GMAIL_RATE_LIMIT_MSG_AR : direct.error || 'تعذر قراءة ملخص Gmail حالياً.'
+            );
             return;
           }
           applyGmailSuccess(direct.scannedCount, direct.digestItems);
@@ -183,7 +187,12 @@ export function useGmailAndWorkspace({
             applyGmailSuccess(direct.scannedCount, direct.digestItems);
             return;
           }
-          scheduleSmartGmailRetry(direct.error || data.error || 'تعذر قراءة ملخص Gmail حالياً.');
+          const rateLimited = status === 429 || direct.status === 429;
+          scheduleSmartGmailRetry(
+            rateLimited
+              ? GMAIL_RATE_LIMIT_MSG_AR
+              : direct.error || data.error || 'تعذر قراءة ملخص Gmail حالياً.'
+          );
           return;
         }
         applyGmailSuccess(Number(data.scannedCount ?? 0), Array.isArray(data.digestItems) ? data.digestItems : []);
@@ -191,8 +200,11 @@ export function useGmailAndWorkspace({
         if (err instanceof DOMException && err.name === 'AbortError') {
           scheduleSmartGmailRetry('استغرق فحص Gmail وقتاً أطول من المعتاد — جاري إعادة المحاولة تلقائياً.');
         } else {
+          // fetch() rejects with a TypeError ("Failed to fetch") when offline; keep the message in Arabic.
           scheduleSmartGmailRetry(
-            err instanceof Error ? err.message : 'انقطع الاتصال بخدمة Gmail — جاري إعادة الاتصال تلقائياً.'
+            err instanceof TypeError || !(err instanceof Error) || !/[؀-ۿ]/.test(err.message)
+              ? 'انقطع الاتصال بخدمة Gmail — جاري إعادة الاتصال تلقائياً.'
+              : err.message
           );
         }
       } finally {
