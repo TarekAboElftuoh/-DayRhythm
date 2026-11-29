@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import { flushSync } from 'react-dom';
+import { applyThemeSwitch, prefersReducedMotion } from './themeSwitch';
 import {
   CreativeActivityItem,
   DualStreaks,
@@ -75,48 +75,23 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   }, [sunMode]);
 
   const handleToggleSunMode = useCallback(() => {
+    // appSettingsRef is written synchronously by updateAppSettings, so rapid taps stay consistent.
     const nextSun = !appSettingsRef.current.sunMode;
-    const rootEl = document.documentElement;
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReducedMotion) {
-      updateAppSettings({ sunMode: nextSun });
-      return;
-    }
-
-    const docWithTransition = document as Document & {
-      startViewTransition?: (callback: () => void) => { finished: Promise<void> };
-    };
-    const sweepClass = nextSun ? 'theme-sweep-to-sun' : 'theme-sweep-to-night';
     if (themeWaveTimerRef.current !== null) {
       window.clearTimeout(themeWaveTimerRef.current);
       themeWaveTimerRef.current = null;
     }
 
-    if (typeof docWithTransition.startViewTransition === 'function') {
-      rootEl.classList.remove('theme-sweep-to-sun', 'theme-sweep-to-night');
-      rootEl.classList.add('theme-sweeping', sweepClass);
-      const transition = docWithTransition.startViewTransition(() => {
-        flushSync(() => {
-          updateAppSettings({ sunMode: nextSun });
-        });
-        rootEl.classList.toggle('theme-sun', nextSun);
-      });
-      transition.finished.finally(() => {
-        rootEl.classList.remove('theme-sweeping', 'theme-sweep-to-sun', 'theme-sweep-to-night');
-      });
-      return;
-    }
+    const usedViewTransition = applyThemeSwitch(
+      nextSun,
+      () => updateAppSettings({ sunMode: nextSun }),
+      prefersReducedMotion(),
+    );
+    if (usedViewTransition || prefersReducedMotion()) return;
 
-    rootEl.classList.add('theme-sweeping');
     setThemeWaveDirection(nextSun ? 'sun' : 'night');
-    updateAppSettings({ sunMode: nextSun });
     themeWaveTimerRef.current = window.setTimeout(() => {
       themeWaveTimerRef.current = null;
-      rootEl.classList.remove('theme-sweeping');
       setThemeWaveDirection(null);
     }, 860);
   }, [appSettingsRef, setThemeWaveDirection, themeWaveTimerRef, updateAppSettings]);
