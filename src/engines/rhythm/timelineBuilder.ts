@@ -14,7 +14,7 @@ import {
 import { computeFreeWindows } from './freeWindows';
 import { buildLockedIntervalsAndBlocks, findLockedCollision } from './timelineIntervals';
 import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
-import { claimFreeInterval, mapMinutesToHabitAnchor, parseTaskMinutesForTimeline, pickScientificFreeSlot } from './timelineHelpers';
+import { claimFreeInterval, mapMinutesToHabitAnchor, parseTaskDurationMin, parseTaskMinutesForTimeline, pickScientificFreeSlot } from './timelineHelpers';
 import { placeTimelineHabits } from './timelineHabits';
 import { classifyScientificTaskEnergy, type BuildDayTimelineInput, type DayTimelineModel, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
 
@@ -116,7 +116,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     }
     const parsed = parseTaskMinutesForTimeline(tk, todayIso, timeZone ?? profile.currentTimeZone);
     if (!parsed) continue;
-    const dur = 30;
+    const dur = parseTaskDurationMin(tk) ?? 30;
     if (!parsed.hasExplicitTime) {
       unplacedBlocks.push({
         id: `unplaced_task_${tk.id}`,

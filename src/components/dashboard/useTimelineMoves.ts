@@ -162,10 +162,14 @@ export function useTimelineMoves({
     setIsSyncingAutoPlace(true);
     try {
       if (item.kind === 'task' && item.googleTask) {
-        const cleanedNotes = (item.googleTask.notes ?? '').replace(/(?:⏰|@)\s*\d{1,2}:\d{2}/g, '').trim();
+        const cleanedNotes = (item.googleTask.notes ?? '')
+          .replace(/(?:⏰|@)\s*\d{1,2}:\d{2}/g, '')
+          .replace(/⏱\s*\d{1,3}\s*(?:m|د)/g, '')
+          .trim();
+        const durTag = `⏱ ${Math.min(480, Math.max(5, Math.round(item.durationMin)))}m`;
         await onExecuteTaskActions([{
           operation: 'update', taskId: item.googleTask.id, taskListId: item.googleTask.taskListId,
-          title: item.googleTask.title, notes: `${cleanedNotes ? `${cleanedNotes}\n` : ''}⏰ ${slot.time24}`, dueDateIso: todayCairoIso,
+          title: item.googleTask.title, notes: `${cleanedNotes ? `${cleanedNotes}\n` : ''}⏰ ${slot.time24} ${durTag}`, dueDateIso: todayCairoIso,
         }]);
       } else if (item.kind === 'event' && item.scheduleBlock) {
         if (item.scheduleBlock.googleEventId && calendarConnected) {
