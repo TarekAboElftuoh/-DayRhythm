@@ -108,6 +108,12 @@
     background-color: rgba(127, 255, 212, 0.35);
   }
 
+  /* Keep scroll chaining inside lists/panels so a long drag can't pull the whole page */
+  [class*="overflow-y-auto"],
+  [class*="overflow-auto"] {
+    overscroll-behavior: contain;
+  }
+
   @media (max-width: 640px) {
     input[type="text"],
     input[type="number"],
