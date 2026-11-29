@@ -249,8 +249,8 @@ export function useTimelineModel({
       return eff + Math.max(1, b.durationMin) <= nowMinutes;
     };
     const isPBDone = (p: { startMin: number; durationMin: number; completed?: boolean }) => {
-      if (nowMinutes < wakeMin) return false;
       if (p.completed) return true;
+      if (nowMinutes < wakeMin) return false;
       const eff = p.startMin < wakeMin ? p.startMin + 1440 : p.startMin;
       return eff + Math.max(1, p.durationMin) <= nowMinutes;
     };
