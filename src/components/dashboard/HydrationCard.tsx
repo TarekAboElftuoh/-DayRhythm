@@ -4,6 +4,7 @@ import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { t } from '../../engines/i18n';
 import { ChartLoadingFallback } from './DashboardShared';
+import { Celebrate } from '../ui/Celebrate';
 const HydrationWeeklyChart = lazy(() => import('../HydrationWeeklyChart').then((m) => ({ default: m.HydrationWeeklyChart })));
 import type { DashboardController } from './useDashboardController';
 
@@ -15,7 +16,8 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
     <>
           {/* 1. Hydration Card (Promoted to #1 in Support Column — highest tap frequency) */}
           <ErrorBoundary sectionTitle="الماء والترطيب" compact>
-          <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
+          <section className={`relative rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
+            <Celebrate active={waterPct >= 100} />
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <Droplets strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
