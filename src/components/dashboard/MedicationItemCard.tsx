@@ -1,11 +1,52 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useRef } from 'react';
+import { motion, useDragControls } from 'framer-motion';
 import { Trash2, CheckCircle2, Circle, Pencil } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { ARABIC_WEEKDAYS, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
 import { MedicationEditForm } from './MedicationEditForm';
 import { MedicationItemFooter } from './MedicationItemFooter';
 import type { DashboardController } from './useDashboardController';
+
+/**
+ * Swipe-to-take row. Drag starts only from the name button (via dragControls), so taps on the
+ * take / edit / delete buttons never begin a swipe and never trigger the swipe-take handler.
+ */
+const SwipeTakeRow: React.FC<{
+  enabled: boolean;
+  onSwipeTake: () => void;
+  children: (
+    startDrag: (e: React.PointerEvent) => void,
+    guardTap: <T extends unknown[]>(fn: (...args: T) => void) => (...args: T) => void
+  ) => React.ReactNode;
+}> = ({ enabled, onSwipeTake, children }) => {
+  const controls = useDragControls();
+  // A swipe ends with a click on the name button under the finger; that click must not also toggle.
+  const suppressTapUntilRef = useRef(0);
+  const guardTap = <T extends unknown[]>(fn: (...args: T) => void) =>
+    (...args: T) => {
+      if (performance.now() < suppressTapUntilRef.current) return;
+      fn(...args);
+    };
+  return (
+    <motion.div
+      drag="x"
+      dragControls={controls}
+      dragListener={false}
+      dragDirectionLock
+      dragSnapToOrigin
+      dragElastic={0.25}
+      dragConstraints={{ left: -120, right: 120 }}
+      onDragEnd={(_, info) => {
+        if (Math.abs(info.offset.x) > 8) suppressTapUntilRef.current = performance.now() + 350;
+        if (enabled && Math.abs(info.offset.x) > 90) onSwipeTake();
+      }}
+      style={{ touchAction: 'pan-y' }}
+      className="flex items-center justify-between gap-2"
+    >
+      {children((e) => controls.start(e), guardTap)}
+    </motion.div>
+  );
+};
 
 export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -45,21 +86,13 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                         takenToday ? 'opacity-85' : ''
                       }`}
                     >
-                      <motion.div
-                        drag="x"
-                        dragDirectionLock
-                        dragSnapToOrigin
-                        dragElastic={0.25}
-                        dragConstraints={{ left: -120, right: 120 }}
-                        onDragEnd={(_, info) => {
-                          if (!takenToday && Math.abs(info.offset.x) > 90) onToggleMedication(med.id);
-                        }}
-                        style={{ touchAction: 'pan-y' }}
-                        className="flex items-center justify-between gap-2"
-                      >
+                      <SwipeTakeRow enabled={!takenToday} onSwipeTake={() => onToggleMedication(med.id)}>
+                        {(startDrag, guardTap) => (
+                          <>
                         <button
                           type="button"
-                          onClick={() => onToggleMedication(med.id)}
+                          onPointerDown={startDrag}
+                          onClick={guardTap(() => onToggleMedication(med.id))}
                           className="flex items-center gap-2 cursor-pointer text-right min-w-0 flex-1"
                           title={med.doseNote || undefined}
                         >
@@ -169,7 +202,9 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                      </motion.div>
+                          </>
+                        )}
+                      </SwipeTakeRow>
 
 <MedicationEditForm d={d} med={med} doseTimes={doseTimes} resolvedMed={resolvedMed} takenDoses={takenDoses} />
 <MedicationItemFooter d={d} med={med} doseTimes={doseTimes} takenToday={takenToday} />
