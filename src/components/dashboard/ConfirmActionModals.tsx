@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Calendar, Mail, Palette } from 'lucide-react';
 import { formatMinutes12h, formatTime24To12h } from '../../engines/prayerEngine';
+import { triggerHapticWaveform } from '../../engines/hapticsEngine';
 import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
@@ -122,7 +123,10 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               <button
                 type="button"
                 disabled={syncLoading}
-                onClick={handleConfirmTaskMutation}
+                onClick={() => {
+                  if (pendingTaskConfirmation.operation === 'complete') triggerHapticWaveform('water_cup');
+                  void handleConfirmTaskMutation();
+                }}
                 className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${
                   pendingTaskConfirmation.operation === 'delete'
                     ? 'bg-rose-500 text-white hover:bg-rose-600'
