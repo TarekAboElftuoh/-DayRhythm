@@ -49,11 +49,27 @@ export function useTimelineMoves({
     taskActions: TaskActionProposal[]
   ) => Promise<{ googleSynced: boolean; results: TaskExecutionResult[] }>;
 }) {
+  // Drops local auto-placed overrides for blocks whose time is now owned by the
+  // source (Google Calendar) or that were moved back to unplaced, so a stale slot
+  // (e.g. 5:00) can't keep overriding the block's real start/duration.
+  const clearAutoPlacedFor = (ids: string[]) => {
+    if (ids.length === 0) return;
+    const drop = (prev: Record<string, number>) => {
+      if (!ids.some((id) => id in prev)) return prev;
+      const next = { ...prev };
+      for (const id of ids) delete next[id];
+      return next;
+    };
+    setAutoPlacedBlockStarts(drop);
+    setAutoPlacedBlockDurations?.(drop);
+  };
+
   const handleConfirmAutoPlace = async (items: DayTimelineUnplacedItem[]) => {
     if (items.length === 0) return;
     setIsSyncingAutoPlace(true);
     try {
       const calendarUpdates: CalendarActionProposal[] = [];
+      const calendarBlockIds: string[] = [];
       const taskUpdates: TaskActionProposal[] = [];
       const localBlockMoves: Record<string, number> = {};
 
@@ -80,6 +96,7 @@ export function useTimelineMoves({
           });
         } else if (item.kind === 'event' && item.scheduleBlock) {
           if (item.scheduleBlock.googleEventId && calendarConnected) {
+            calendarBlockIds.push(item.scheduleBlock.id);
             calendarUpdates.push({
               operation: 'update',
               eventId: item.scheduleBlock.googleEventId,
@@ -103,7 +120,10 @@ export function useTimelineMoves({
           return next;
         });
       }
-      if (calendarUpdates.length > 0) await onExecuteCalendarActions(calendarUpdates);
+      if (calendarUpdates.length > 0) {
+        await onExecuteCalendarActions(calendarUpdates);
+        clearAutoPlacedFor(calendarBlockIds);
+      }
       if (taskUpdates.length > 0) await onExecuteTaskActions(taskUpdates);
     } finally {
       setIsSyncingAutoPlace(false);
@@ -153,6 +173,7 @@ export function useTimelineMoves({
             operation: 'update', eventId: item.scheduleBlock.googleEventId, calendarId: item.scheduleBlock.googleCalendarId,
             title: item.title, dateIso: todayCairoIso, startTime24: slot.time24, durationMinutes: item.durationMin,
           }]);
+          clearAutoPlacedFor([item.scheduleBlock.id]);
         } else {
           const blkId = item.scheduleBlock.id;
           setUnplacedLocalBlockIds((prev) => {
@@ -192,6 +213,7 @@ export function useTimelineMoves({
     }
     if (item.kind === 'event' && item.scheduleBlock) {
       setUnplacedLocalBlockIds((prev) => ({ ...prev, [item.scheduleBlock!.id]: true }));
+      clearAutoPlacedFor([item.scheduleBlock!.id]);
     }
   };
 
