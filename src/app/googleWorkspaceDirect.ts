@@ -16,6 +16,11 @@ export async function executeCalendarDirect(
 ): Promise<CalendarExecutionResult[]> {
   const directResults: CalendarExecutionResult[] = [];
   for (const act of actions) {
+    // Medications are native now: never push 💊 events to Google Calendar. Deletes still pass
+    // through so legacy copies from the old sync can be cleaned up.
+    if ((act.operation === 'create' || act.operation === 'update') && (act.title || '').trimStart().startsWith('💊')) {
+      continue;
+    }
     const calId = encodeURIComponent(act.calendarId || 'primary');
     if (act.operation === 'delete' && act.eventId) {
       const r = await fetch(
