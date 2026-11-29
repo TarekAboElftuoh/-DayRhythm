@@ -30,7 +30,7 @@ export function useAppController() {
     useOfflineDemo, setUseOfflineDemo, undoSnapshot, activeLocation, activeTimeZone, todayCairoIso, 
     prayers, todayCalendarMeta, dailyRhythmPlan, tomorrowAlert, lowEnergyActive, 
     activeOneTimeSilenceMinutes, activeSanctuary, handleCancelActiveSanctuaryEarly, 
-    lastDeletedBlock, shakeUndoSecondsLeft, toastMessage, tombstones, batteryGuard, 
+    lastDeletedBlock, shakeUndoSecondsLeft, toastMessage, toastTone, tombstones, batteryGuard,
     phoneChargeLimitPct, phoneBattery, phoneChargeAlertDismissed, setPhoneChargeAlertDismissed, 
     smartChargeAudioActive, smartChargeAlertEnabled, smartChargeKeepUntilUnplugged, 
     handleSelectTab, hydrationHistory, medications, habits, waterRemindersEnabled, sunMode, 
@@ -156,7 +156,7 @@ export function useAppController() {
   return {
     surfaceTheme, themeWaveDirection, activeTab, handleSelectTab, setIsCatchUpModalOpen,
     language, setLanguage, activeBrandLogo, handleCheckAppUpdates, isCheckingUpdates,
-    availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage,
+    availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage, toastTone,
     authUser, needsAuth, workspaceTokenExpired, permanentLinkActive, permanentLinkHintDismissed,
     isStartingPermanentLink, handleStartPermanentLink, handleRefreshWorkspaceToken,
     setPermanentLinkHintDismissed, queuedGoogleOpsCount,

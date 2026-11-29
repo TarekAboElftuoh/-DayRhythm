@@ -69,7 +69,7 @@ export interface HydrateDriveCtx {
   setSanctuaryOverrideUntilMs: React.Dispatch<React.SetStateAction<number>>;
   setTravelState: React.Dispatch<React.SetStateAction<TravelState>>;
   setChatMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): Promise<boolean> {

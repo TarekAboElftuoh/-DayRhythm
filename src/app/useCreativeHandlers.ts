@@ -22,7 +22,7 @@ export interface UseCreativeHandlersParams {
   handleExecuteCalendarActions: (
     actions: CalendarActionProposal[]
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useCreativeHandlers(p: UseCreativeHandlersParams) {

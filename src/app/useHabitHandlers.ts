@@ -18,7 +18,7 @@ export interface UseHabitHandlersParams {
   setHabits: React.Dispatch<React.SetStateAction<DynamicHabit[]>>;
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
   pushFullCloudBackupImmediately: (customToken?: string, overrides?: { habits?: DynamicHabit[] }) => Promise<boolean>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useHabitHandlers(p: UseHabitHandlersParams) {

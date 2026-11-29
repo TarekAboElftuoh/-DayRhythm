@@ -35,7 +35,7 @@ export interface UseUiAndProfileHandlersParams {
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
   pushFullCloudBackupImmediately: (customToken?: string, overrides?: { lifeProfile?: LifeProfile }) => Promise<boolean>;
   saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
@@ -105,7 +105,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
     p.selectedLogoIdRef.current = DEFAULT_LOGO_ID;
     try { window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, DEFAULT_LOGO_ID); } catch { /* ignore */ }
     syncUiPrefsCloud(DEFAULT_LOGO_ID);
-    p.showToast('تمت العودة للشعار الافتراضي (أفق الشروق الزجاجي) ومزامنته ✓');
+    p.showToast('تمت العودة للشعار الافتراضي (أفق الشروق الزجاجي) ومزامنته ✓', 'success');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.showToast, syncUiPrefsCloud]);
 
@@ -156,7 +156,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
         const current = currentRaw ? JSON.parse(currentRaw) : {};
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, lifeProfile: nextProfile }));
       } catch { /* ignore */ }
-      p.showToast('تم حفظ وتحديث «الدستور الشخصي» ومزامنته سحابياً ✓');
+      p.showToast('تم حفظ وتحديث «الدستور الشخصي» ومزامنته سحابياً ✓', 'success');
       void p.pushFullCloudBackupImmediately(undefined, { lifeProfile: nextProfile });
       void p.pushToTasksVaultImmediately({ lifeProfile: nextProfile });
     },

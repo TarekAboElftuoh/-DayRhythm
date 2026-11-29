@@ -18,7 +18,7 @@ export interface UseGpsLocationSyncParams {
     React.SetStateAction<'idle' | 'resolving_gps' | 'gps_locked' | 'timezone_fallback'>
   >;
   updateLifeProfileLocal: (updater: (prev: LifeProfile) => LifeProfile) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useGpsLocationSync(p: UseGpsLocationSyncParams) {

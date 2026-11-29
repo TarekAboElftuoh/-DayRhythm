@@ -26,7 +26,7 @@ export interface PresentAlertParams {
     undoSnapshotPayload?: DeletedWorkspaceSnapshot,
     extra?: Record<string, unknown>
   ) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function presentAudioAlert(p: PresentAlertParams): void {

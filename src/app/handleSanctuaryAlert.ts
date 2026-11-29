@@ -21,7 +21,7 @@ export function handleSanctuaryAlert(params: {
   isAndroidNative: boolean;
   activeTimeZone: string;
   setSilentNotifications: React.Dispatch<React.SetStateAction<SilentNotificationItem[]>>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }): boolean {
   const {
     activeSanctuary,

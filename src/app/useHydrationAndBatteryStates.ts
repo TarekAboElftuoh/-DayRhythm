@@ -53,6 +53,7 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
   const [lastDeletedBlock, setLastDeletedBlock] = useState<ScheduleBlock | null>(null);
   const [shakeUndoSecondsLeft, setShakeUndoSecondsLeft] = useState<number>(0);
   const [toastMessage, setToastMessage] = useState<string>('');
+  const [toastTone, setToastTone] = useState<'success' | 'error' | 'warning' | 'info'>('info');
   const [tombstones, setTombstones] = useState<CalendarTombstone[]>(INITIAL_TOMBSTONES);
 
   const [batteryGuard, setBatteryGuard] = useState<BatteryGuardState>(() => {
@@ -235,6 +236,7 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
   return {
     offlineBlocks, setOfflineBlocks, lastDeletedBlock, setLastDeletedBlock,
     shakeUndoSecondsLeft, setShakeUndoSecondsLeft, toastMessage, setToastMessage,
+    toastTone, setToastTone,
     tombstones, setTombstones, batteryGuard, setBatteryGuard,
     phoneChargeLimitPct, setPhoneChargeLimitPct, phoneBattery, setPhoneBattery,
     phoneChargeAlertDismissed, setPhoneChargeAlertDismissed, smartChargeAudioActive, setSmartChargeAudioActive,

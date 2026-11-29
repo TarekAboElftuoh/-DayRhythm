@@ -33,6 +33,7 @@ import {
 export interface UseClockAndNativeAuthEffectsParams {
   activeBrandLogo: { src: string };
   setToastMessage: Dispatch<SetStateAction<string>>;
+  setToastTone: Dispatch<SetStateAction<'success' | 'error' | 'warning' | 'info'>>;
   phoneChargeNotifiedCycleRef: MutableRefObject<boolean>;
   setPhoneChargeAlertDismissed: Dispatch<SetStateAction<boolean>>;
   updateAppSettings: (patch: Partial<AppSyncSettings>) => void;
@@ -56,6 +57,7 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
   const {
     activeBrandLogo,
     setToastMessage,
+    setToastTone,
     phoneChargeNotifiedCycleRef,
     setPhoneChargeAlertDismissed,
     updateAppSettings,
@@ -82,13 +84,14 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
   }, [activeBrandLogo]);
 
   const showToast = useCallback(
-    (msg: string) => {
+    (msg: string, tone: 'success' | 'error' | 'warning' | 'info' = 'info') => {
+      setToastTone(tone);
       setToastMessage(msg);
       window.setTimeout(() => {
         setToastMessage((prev) => (prev === msg ? '' : prev));
       }, 4000);
     },
-    [setToastMessage]
+    [setToastMessage, setToastTone]
   );
 
   const handleUpdatePhoneChargeLimit = useCallback(
@@ -203,7 +206,7 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
 
   const handleClearSilentNotifications = useCallback(() => {
     setSilentNotifications([]);
-    showToast('تم مسح الإشعارات الصامتة المحفوظة ✓');
+    showToast('تم مسح الإشعارات الصامتة المحفوظة ✓', 'success');
   }, [setSilentNotifications, showToast]);
 
   useEffect(() => {

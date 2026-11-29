@@ -27,7 +27,7 @@ export interface UseGmailFetcherParams {
   handleWorkspaceUnauthorized: () => void;
   fetchCalendarEvents: (tokenOverride?: string) => Promise<void>;
   fetchGoogleTasks: (tokenOverride?: string) => Promise<void>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useGmailAndWorkspace({
@@ -258,10 +258,10 @@ export function useGmailAndWorkspace({
         setGmailNeedsReauth(false);
         setGmailError('');
         await refreshWorkspace(res.accessToken, { forceGmail: true });
-        showToast('🔄 تم تجديد ربط Google Workspace بنجاح ومزامنة التقويم والمهام ✓');
+        showToast('🔄 تم تجديد ربط Google Workspace بنجاح ومزامنة التقويم والمهام ✓', 'success');
       }
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'تعذر تجديد رمز Google Workspace الآن.');
+      showToast(err instanceof Error ? err.message : 'تعذر تجديد رمز Google Workspace الآن.', 'error');
     } finally {
       setIsRefreshingWorkspaceToken(false);
     }

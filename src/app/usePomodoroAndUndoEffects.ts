@@ -24,7 +24,7 @@ export interface UsePomodoroAndUndoEffectsParams {
       description?: string;
     }
   ) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {

@@ -14,7 +14,7 @@ export interface ApplyAppSettingsCtx {
   handleUpdateCapsulePrefs: (next: CapsulePrefs) => void;
   handleUpdateDeviceSettings: (patch: Partial<OnePlusDeviceSettings>) => void;
   handleUpdateSoundRepeat: (cat: TaskSoundCategory, setting: SoundRepeatSetting) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function applyAppSettingsPatch(patch: AppSettingsPatch, ctx: ApplyAppSettingsCtx): void {
@@ -58,5 +58,5 @@ export function applyAppSettingsPatch(patch: AppSettingsPatch, ctx: ApplyAppSett
       ctx.handleUpdateSoundRepeat(category as TaskSoundCategory, setting);
     }
   }
-  ctx.showToast('⚙️ تم تطبيق الإعدادات من Gemini ✓');
+  ctx.showToast('⚙️ تم تطبيق الإعدادات من Gemini ✓', 'success');
 }

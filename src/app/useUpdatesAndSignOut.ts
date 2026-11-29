@@ -78,7 +78,7 @@ export interface UseUpdatesAndSignOutParams {
   setReflowedBlocksOverride: React.Dispatch<React.SetStateAction<ScheduleBlock[] | null>>;
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;
   clearGmailRetryTimers: () => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
@@ -156,10 +156,10 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
         p.setNeedsAuth(false);
         p.setUseOfflineDemo(false);
         await p.refreshWorkspace(result.accessToken, { forceGmail: true });
-        p.showToast('تم ربط حساب Google Calendar و Tasks و Gmail والسحابة بنجاح ✓');
+        p.showToast('تم ربط حساب Google Calendar و Tasks و Gmail والسحابة بنجاح ✓', 'success');
       }
     } catch (err: unknown) {
-      p.showToast(err instanceof Error ? err.message : 'تعذر تسجيل الدخول بحساب Google.');
+      p.showToast(err instanceof Error ? err.message : 'تعذر تسجيل الدخول بحساب Google.', 'error');
       throw err;
     } finally {
       p.setIsLoggingIn(false);
@@ -205,7 +205,7 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
     p.setStreaks({ dailyCommitmentDays: 0, dailyCommitmentDoneToday: false, waterTargetDays: 0, waterTargetDoneToday: false });
     p.setHydrationHistory(buildInitialHydrationHistory(10, p.activeTimeZone));
     p.setReflowedBlocksOverride(null);
-    p.showToast('تم تسجيل الخروج وتنظيف جميع البيانات الشخصية من هذا الجهاز ✓');
+    p.showToast('تم تسجيل الخروج وتنظيف جميع البيانات الشخصية من هذا الجهاز ✓', 'success');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.activeTimeZone, p.showToast, p.clearGmailRetryTimers]);
 

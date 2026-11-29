@@ -27,7 +27,7 @@ export interface UseMedicationActionsOptions {
   medications: MedicationItem[];
   setMedications: Dispatch<SetStateAction<MedicationItem[]>>;
   activeTimeZone: string;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
   pushToTasksVaultImmediately: (patch: {
     medications: MedicationItem[];
     medicationsUpdatedAt?: number;

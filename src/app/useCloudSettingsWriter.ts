@@ -93,7 +93,7 @@ export interface UseCloudSyncHandlersParams {
   fetchGoogleTasks: (tokenOverride?: string) => Promise<void>;
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;
   triggerTaskAlert: (title: string, category: TaskSoundCategory, options?: Record<string, unknown>) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
