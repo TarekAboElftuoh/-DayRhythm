@@ -24,7 +24,6 @@ import {
   sanitizeMemoryItem,
   type SyncedRhythmPayload,
 } from '../../firebase';
-import { MEDS_STORAGE_KEY } from '../../hooks/useMedications';
 import {
   getDateIsoInTimeZone,
   getNowMinutesInTimeZone,

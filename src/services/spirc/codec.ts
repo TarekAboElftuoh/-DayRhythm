@@ -33,8 +33,8 @@ export interface SpircFrame {
   payload: Uint8Array;
 }
 
-const textEncoder = new TextEncoder();
-const textDecoder = new TextDecoder();
+export const textEncoder = new TextEncoder();
+export const textDecoder = new TextDecoder();
 
 function writeVarint(out: number[], val: number): void {
   let v = BigInt(Math.max(0, Math.floor(val)));

@@ -1,6 +1,12 @@
-const textEncoder = new TextEncoder();
-const textDecoder = new TextDecoder();
-import { SpircFrame, encodeSpircFrame, decodeSpircFrame, SPIRC_ACTION, SPIRC_ENTITY } from './codec';
+import {
+  SpircFrame,
+  encodeSpircFrame,
+  decodeSpircFrame,
+  SPIRC_ACTION,
+  SPIRC_ENTITY,
+  textEncoder,
+  textDecoder,
+} from './codec';
 import { persistToNativeSqlite } from './sqlite';
 
 export interface SpircClusterHandle {
