@@ -6,10 +6,11 @@ import {
   type TaskActionProposal,
 } from './config';
 import { broadcastUserSync } from './socketHandler';
+import { requireFirebaseIdTokenHeader } from './security';
 
 // Google Calendar + Google Tasks HTTP mutations. Gemini proposes, the user confirms, these execute.
 export function registerCalendarRoutes(app: Express): void {
-app.get('/api/calendar/events', async (req, res) => {
+app.get('/api/calendar/events', requireFirebaseIdTokenHeader, async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -125,7 +126,7 @@ app.get('/api/calendar/events', async (req, res) => {
 });
 
 // 2. Execute user-confirmed Google Calendar mutations via @googleapis/calendar
-app.post('/api/calendar/execute', async (req, res) => {
+app.post('/api/calendar/execute', requireFirebaseIdTokenHeader, async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -271,7 +272,7 @@ app.post('/api/calendar/execute', async (req, res) => {
       }
     }
 
-    const uidHeader = String(req.headers['x-user-uid'] ?? '').trim();
+    const uidHeader = String(res.locals.firebaseUser?.uid ?? '').trim();
     const clientIdHeader = String(req.headers['x-client-id'] ?? '').trim();
     const opId = `cal_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     if (uidHeader) {
@@ -302,7 +303,7 @@ app.post('/api/calendar/execute', async (req, res) => {
 });
 
 // 2b. Read user's real Google Tasks lists and tasks via Tasks REST API
-app.get('/api/tasks', async (req, res) => {
+app.get('/api/tasks', requireFirebaseIdTokenHeader, async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -380,7 +381,7 @@ app.get('/api/tasks', async (req, res) => {
 });
 
 // 2c. Execute user-confirmed Google Tasks mutations via Tasks REST API
-app.post('/api/tasks/execute', async (req, res) => {
+app.post('/api/tasks/execute', requireFirebaseIdTokenHeader, async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -491,7 +492,7 @@ app.post('/api/tasks/execute', async (req, res) => {
       }
     }
 
-    const uidHeader = String(req.headers['x-user-uid'] ?? '').trim();
+    const uidHeader = String(res.locals.firebaseUser?.uid ?? '').trim();
     const clientIdHeader = String(req.headers['x-client-id'] ?? '').trim();
     const opId = `tsk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     if (uidHeader) {

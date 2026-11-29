@@ -6,6 +6,7 @@ import { getCalendarAccessToken, refreshGoogleCalendarToken } from '../services/
 import { apiFetchJson, BackendUnavailableError, hasSameOriginBackend } from '../services/apiClient';
 import { ACTIVE_UID_STORAGE_KEY, OFFLINE_GMAIL_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers';
 import { fetchGmailDigestDirectClient } from './gmailDirectClient';
+import { getFirebaseIdToken } from '../services/firebaseIdToken';
 
 export interface UseGmailFetcherParams {
   activeTimeZone: string;
@@ -137,10 +138,11 @@ export function useGmailAndWorkspace({
           digestItems?: GmailDigestItem[];
         };
         let proxied: { ok: boolean; status: number; data: GmailProxyReply } | null = null;
-        if (hasSameOriginBackend()) {
+        const firebaseIdToken = hasSameOriginBackend() ? await getFirebaseIdToken() : null;
+        if (firebaseIdToken) {
           try {
             proxied = await apiFetchJson<GmailProxyReply>('/api/gmail/digest', {
-              headers: { Authorization: `Bearer ${token}` },
+              headers: { Authorization: `Bearer ${token}`, 'X-Firebase-Id-Token': firebaseIdToken },
               signal: controller.signal,
             });
           } catch (proxyErr: unknown) {

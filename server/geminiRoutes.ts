@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import type { Express } from 'express';
 import { Content, FunctionCall, ThinkingLevel, Type, type GoogleGenAI } from '@google/genai';
 import { sanitizeGeminiOutputText, extractPendingProposalFromFunctionCalls } from '../src/services/geminiSanitizer';
-import { createRateLimiter, requireFirebaseAuth } from './security';
+import { createRateLimiter, requireFirebaseAuth, requireFirebaseIdTokenHeader } from './security';
 
 const geminiHttpLimiter = createRateLimiter({
   windowMs: 60_000,
@@ -1876,7 +1876,7 @@ export function registerGeminiRoutes(app: Express): GeminiChatBridge {
   });
 
   // 2d. Read-only Smart Gmail Digest (extracts actionable appointments/meetings/travel/deadlines via Gemini)
-  app.get('/api/gmail/digest', async (req, res) => {
+  app.get('/api/gmail/digest', requireFirebaseIdTokenHeader, async (req, res) => {
     try {
       const authHeader = req.headers.authorization;
       if (!authHeader || !authHeader.startsWith('Bearer ')) {

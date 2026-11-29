@@ -152,6 +152,29 @@ export async function requireFirebaseAuth(
   }
 }
 
+// Google Calendar/Tasks/Gmail routes forward the user's Google OAuth access token in `Authorization`,
+// so their Firebase ID token travels in this separate header.
+export const FIREBASE_ID_TOKEN_HEADER = 'x-firebase-id-token';
+
+export async function requireFirebaseIdTokenHeader(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  const raw = req.headers[FIREBASE_ID_TOKEN_HEADER];
+  const token = typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
+  if (!token) {
+    res.status(401).json({ error: 'Authentication required. Missing Firebase ID token header.' });
+    return;
+  }
+  try {
+    res.locals.firebaseUser = await verifyFirebaseIdToken(token);
+    next();
+  } catch {
+    res.status(401).json({ error: 'Invalid or expired Firebase ID token.' });
+  }
+}
+
 export interface RateLimitOptions {
   windowMs: number;
   maxRequests: number;
