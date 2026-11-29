@@ -137,7 +137,7 @@ export const WorkspaceSidebar: React.FC<{
               <button
                 type="button"
                 onClick={onOpenLifeProfile}
-                className="min-h-[44px] sm:min-h-[32px] px-2 -mx-2 rounded-lg text-xs text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[32px] px-2 -mx-2 rounded-xl text-xs text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <SlidersHorizontal className="w-3 h-3" />
                 <span>تعديل الدستور</span>
@@ -236,7 +236,7 @@ export const WorkspaceSidebar: React.FC<{
                 type="button"
                 onClick={onSignInClick}
                 disabled={isLoggingIn}
-                className="w-full min-h-[42px] flex items-center justify-center gap-3 rounded-lg border border-[#747775] bg-white px-4 py-2 text-sm font-medium text-[#1F1F1F] hover:bg-zinc-100 transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full min-h-[42px] flex items-center justify-center gap-3 rounded-xl border border-[#747775] bg-white px-4 py-2 text-sm font-medium text-[#1F1F1F] hover:bg-zinc-100 transition-colors cursor-pointer disabled:opacity-60"
               >
                 <span>{isLoggingIn ? 'جارٍ الاتصال...' : 'تسجيل الدخول بحساب Google'}</span>
               </button>
@@ -246,10 +246,10 @@ export const WorkspaceSidebar: React.FC<{
               <div className="flex items-center justify-between gap-2 text-xs pb-2 border-b border-white/[0.06]">
                 <span className="text-[#4ADE80] truncate">{authUser?.email ?? 'حساب Google متصل'}</span>
                 <div className="flex items-center gap-1 shrink-0">
-                  <button type="button" onClick={() => void onRefreshWorkspace()} className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer" title="تحديث التقويم والمهام" aria-label="تحديث التقويم والمهام">
+                  <button type="button" onClick={() => void onRefreshWorkspace()} className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer" title="تحديث التقويم والمهام" aria-label="تحديث التقويم والمهام">
                     <RefreshCw className={`w-3.5 h-3.5 ${loadingEvents || loadingTasks ? 'animate-spin' : ''}`} />
                   </button>
-                  <button type="button" onClick={() => void onGoogleSignOut()} className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-white/[0.06] cursor-pointer" title="تسجيل الخروج" aria-label="تسجيل الخروج">
+                  <button type="button" onClick={() => void onGoogleSignOut()} className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-white/[0.06] cursor-pointer" title="تسجيل الخروج" aria-label="تسجيل الخروج">
                     <LogOut className="w-3.5 h-3.5" />
                   </button>
                 </div>

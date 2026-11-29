@@ -56,7 +56,7 @@ export const TimelineGhostNode: React.FC<{
             {formatMinutes12h(ghost.startMin, language)} – {formatMinutes12h(ghost.endMin, language)}
           </div>
         </div>
-        <span className="shrink-0 rounded-lg bg-[#7FFFD4] text-black px-2.5 py-1 text-xs font-bold">
+        <span className="shrink-0 rounded-xl bg-[#7FFFD4] text-black px-2.5 py-1 text-xs font-bold">
           ضعها هنا
         </span>
       </button>

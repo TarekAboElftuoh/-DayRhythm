@@ -144,7 +144,7 @@ export const ChatMessageList: React.FC<{
                   type="button"
                   disabled={loading}
                   onClick={() => onRetryMessage(m.retryPrompt, m.mode)}
-                  className="px-3 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-xs text-rose-100 font-semibold hover:bg-rose-500/30 flex items-center gap-1.5 cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                  className="px-3 py-1 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs text-rose-100 font-semibold hover:bg-rose-500/30 flex items-center gap-1.5 cursor-pointer disabled:opacity-40 whitespace-nowrap"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>إعادة المحاولة</span>

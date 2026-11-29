@@ -69,7 +69,7 @@ export const HydrationAndSleepSection: React.FC<{
               value={rawInputs.weightKg ?? String(draft.weightKg)}
               onChange={(e) => handleNumericChange('weightKg', e.target.value)}
               onBlur={() => handleNumericBlur('weightKg')}
-              className="w-full rounded-lg border border-[#7FFFD4]/45 bg-black px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+              className="w-full rounded-xl border border-[#7FFFD4]/45 bg-black px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
             />
           </label>
 
@@ -89,7 +89,7 @@ export const HydrationAndSleepSection: React.FC<{
               value={rawInputs.heightCm ?? String(draft.heightCm)}
               onChange={(e) => handleNumericChange('heightCm', e.target.value)}
               onBlur={() => handleNumericBlur('heightCm')}
-              className={`w-full rounded-lg border px-3 py-2 font-mono-tabular focus:outline-none ${
+              className={`w-full rounded-xl border px-3 py-2 font-mono-tabular focus:outline-none ${
                 unlockHeight ? 'border-white/25 bg-black text-white focus:border-[#7FFFD4]' : 'border-white/10 bg-white/[0.03] text-zinc-400 cursor-not-allowed'
               }`}
             />
@@ -102,7 +102,7 @@ export const HydrationAndSleepSection: React.FC<{
               value={rawInputs.cupSizeMl ?? String(draft.cupSizeMl)}
               onChange={(e) => handleNumericChange('cupSizeMl', e.target.value)}
               onBlur={() => handleNumericBlur('cupSizeMl')}
-              className="w-full rounded-lg border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+              className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
             />
           </label>
         </div>
@@ -116,7 +116,7 @@ export const HydrationAndSleepSection: React.FC<{
                   setRawInputs((prev) => { const next = { ...prev }; delete next.cupSizeMl; return next; });
                   updateDraft((p) => ({ ...p, cupSizeMl: presetMl }));
                 }}
-                className={`px-2.5 py-1 rounded-lg border font-mono-tabular cursor-pointer ${
+                className={`px-2.5 py-1 rounded-xl border font-mono-tabular cursor-pointer ${
                   draft.cupSizeMl === presetMl ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]' : 'border-white/10 text-zinc-400 hover:text-white'
                 }`}
               >
@@ -144,7 +144,7 @@ export const HydrationAndSleepSection: React.FC<{
               return (
                 <button
                   key={day.id} type="button" onClick={() => toggleFastingDay(day.id)}
-                  className={`py-2 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                  className={`py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
                     active ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'
                   }`}
                 >
@@ -164,7 +164,7 @@ export const HydrationAndSleepSection: React.FC<{
                 value={rawInputs.suhoorLeadMinutes ?? String(draft.suhoorLeadMinutes)}
                 onChange={(e) => handleNumericChange('suhoorLeadMinutes', e.target.value)}
                 onBlur={() => handleNumericBlur('suhoorLeadMinutes')}
-                className="w-20 rounded-lg border border-white/[0.08] bg-[var(--bg-card)] px-2.5 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+                className="w-20 rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-2.5 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
               />
               {[40, 50, 60].map((mins) => (
                 <button
@@ -173,7 +173,7 @@ export const HydrationAndSleepSection: React.FC<{
                     setRawInputs((prev) => { const next = { ...prev }; delete next.suhoorLeadMinutes; return next; });
                     updateDraft((p) => ({ ...p, suhoorLeadMinutes: mins }));
                   }}
-                  className={`flex-1 py-2 rounded-lg border font-mono-tabular cursor-pointer ${
+                  className={`flex-1 py-2 rounded-xl border font-mono-tabular cursor-pointer ${
                     draft.suhoorLeadMinutes === mins ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold' : 'border-white/10 text-zinc-400 hover:text-white'
                   }`}
                 >
@@ -191,7 +191,7 @@ export const HydrationAndSleepSection: React.FC<{
                 value={rawInputs.sleepTargetMinutes ?? String(draft.sleepTargetMinutes)}
                 onChange={(e) => handleNumericChange('sleepTargetMinutes', e.target.value)}
                 onBlur={() => handleNumericBlur('sleepTargetMinutes')}
-                className="w-20 rounded-lg border border-white/[0.08] bg-[var(--bg-card)] px-2.5 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+                className="w-20 rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-2.5 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
               />
               {[{ min: 420, label: '7 س' }, { min: 450, label: '7.5 س' }, { min: 480, label: '8 س' }].map((opt) => (
                 <button
@@ -200,7 +200,7 @@ export const HydrationAndSleepSection: React.FC<{
                     setRawInputs((prev) => { const next = { ...prev }; delete next.sleepTargetMinutes; return next; });
                     updateDraft((p) => ({ ...p, sleepTargetMinutes: opt.min }));
                   }}
-                  className={`flex-1 py-2 rounded-lg border font-mono-tabular cursor-pointer ${
+                  className={`flex-1 py-2 rounded-xl border font-mono-tabular cursor-pointer ${
                     draft.sleepTargetMinutes === opt.min ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold' : 'border-white/10 text-zinc-400 hover:text-white'
                   }`}
                 >
@@ -222,9 +222,9 @@ export const HydrationAndSleepSection: React.FC<{
             <span>إيقاع النوم التلقائي</span>
           </h3>
           <div className="flex items-center gap-1.5" aria-label="ساعات النوم المستهدفة">
-            <button type="button" onClick={() => stepTargetHours(-0.5)} disabled={targetHours <= 5} className="w-7 h-7 rounded-lg border border-white/10 bg-black/40 text-zinc-200 hover:border-[#7FFFD4]/60 disabled:opacity-40 cursor-pointer font-mono-tabular text-sm">-</button>
+            <button type="button" onClick={() => stepTargetHours(-0.5)} disabled={targetHours <= 5} className="w-7 h-7 rounded-xl border border-white/10 bg-black/40 text-zinc-200 hover:border-[#7FFFD4]/60 disabled:opacity-40 cursor-pointer font-mono-tabular text-sm">-</button>
             <span className="min-w-[3.5rem] text-center font-mono-tabular text-xs font-bold text-[#7FFFD4]">{targetHours} س</span>
-            <button type="button" onClick={() => stepTargetHours(0.5)} disabled={targetHours >= 10} className="w-7 h-7 rounded-lg border border-white/10 bg-black/40 text-zinc-200 hover:border-[#7FFFD4]/60 disabled:opacity-40 cursor-pointer font-mono-tabular text-sm">+</button>
+            <button type="button" onClick={() => stepTargetHours(0.5)} disabled={targetHours >= 10} className="w-7 h-7 rounded-xl border border-white/10 bg-black/40 text-zinc-200 hover:border-[#7FFFD4]/60 disabled:opacity-40 cursor-pointer font-mono-tabular text-sm">+</button>
           </div>
         </div>
         <label className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-black/30 px-3 py-2.5 text-xs cursor-pointer">

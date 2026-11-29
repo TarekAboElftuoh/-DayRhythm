@@ -197,7 +197,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
           <button
             type="button"
             onClick={onDismiss}
-            className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer shrink-0 flex items-center justify-center"
+            className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer shrink-0 flex items-center justify-center"
             aria-label="إغلاق التنبيه"
             title="إغلاق وإيقاف الصوت على أجهزتك"
           >

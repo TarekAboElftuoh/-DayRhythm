@@ -108,7 +108,7 @@ export const BatteryTelemetryCard: React.FC<{
                       key={pct}
                       type="button"
                       onClick={() => onChangeChargeLimit(pct)}
-                      className={`relative min-h-[40px] rounded-lg font-mono-tabular text-xs font-bold transition-colors cursor-pointer select-none ${
+                      className={`relative min-h-[40px] rounded-xl font-mono-tabular text-xs font-bold transition-colors cursor-pointer select-none ${
                         active ? 'text-[#7FFFD4]' : 'text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
@@ -116,7 +116,7 @@ export const BatteryTelemetryCard: React.FC<{
                         <motion.span
                           layoutId="overlay-charge-limit"
                           transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                          className="absolute inset-0 rounded-lg bg-[#7FFFD4]/10 border border-[#7FFFD4]/20"
+                          className="absolute inset-0 rounded-xl bg-[#7FFFD4]/10 border border-[#7FFFD4]/20"
                         />
                       )}
                       <span className="relative z-10">{pct}%</span>

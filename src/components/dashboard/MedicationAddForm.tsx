@@ -66,7 +66,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                     value={newMedName}
                     onChange={(e) => setNewMedName(e.target.value)}
                     placeholder="اسم العلاج أو المكمل"
-                    className="flex-1 min-w-0 rounded-lg border border-white/12 bg-black px-2.5 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
+                    className="flex-1 min-w-0 rounded-xl border border-white/12 bg-black px-2.5 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
                   />
                   <NoteToggle open={showNote} onToggle={() => setNoteOpen((v) => !v)} />
                 </div>
@@ -76,7 +76,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                     value={newMedNote}
                     onChange={(e) => setNewMedNote(e.target.value)}
                     placeholder="ملاحظة (مثال: مع وجبة)"
-                    className="w-full rounded-lg border border-white/12 bg-black px-2.5 py-1.5 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
+                    className="w-full rounded-xl border border-white/12 bg-black px-2.5 py-1.5 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
                   />
                 )}
 
@@ -120,7 +120,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                               setNewMedTimes24([newMedConflict.suggestedTime24!]);
                             }
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
+                          className="px-2.5 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
                         >
                           تطبيق {newMedConflict.suggestedTime12Ar}
                         </button>
@@ -135,7 +135,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                             `عاوز أضيف «${medLabel}»${newMedNote.trim() ? ` (${newMedNote.trim()})` : ''} الساعة ${pickedLabel}، بس النظام نبّهني إن فيه تعارض: ${conflictList}. ناقشني واقترح أنسب ميعاد علمي متوافق مع الصلاة والنوم والصيام والتقويم، ولما أوافق احجزه في التقويم.`
                           );
                         }}
-                        className="px-2.5 py-1 rounded-lg border border-amber-300/45 bg-black/50 text-amber-200 hover:text-white text-xs font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded-xl border border-amber-300/45 bg-black/50 text-amber-200 hover:text-white text-xs font-semibold cursor-pointer"
                       >
                         ناقش مع Gemini
                       </button>

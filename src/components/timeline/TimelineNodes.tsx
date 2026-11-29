@@ -76,7 +76,7 @@ const PlacedRow = React.memo<{
                 <span className="text-xs font-bold text-[#4ADE80]">· الآن</span>
               )}
               {item.isTodayOverride && (
-                <span className="rounded-md bg-[#7FFFD4]/12 border border-[#7FFFD4]/25 px-1.5 py-0.2 text-xs text-[#7FFFD4]">
+                <span className="rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25 px-1.5 py-0.2 text-xs text-[#7FFFD4]">
                   اليوم فقط
                 </span>
               )}
@@ -97,14 +97,14 @@ const PlacedRow = React.memo<{
             <button
               type="button"
               onClick={() => { haptic('click'); setConfirmingDelete(false); onDelete?.(item); }}
-              className="min-h-[36px] px-2.5 rounded-lg border border-rose-400/45 bg-rose-400/15 text-xs font-bold text-rose-200 cursor-pointer"
+              className="min-h-[36px] px-2.5 rounded-xl border border-rose-400/45 bg-rose-400/15 text-xs font-bold text-rose-200 cursor-pointer"
             >
               تأكيد
             </button>
             <button
               type="button"
               onClick={() => { haptic('tick'); setConfirmingDelete(false); }}
-              className="min-h-[36px] px-2.5 rounded-lg border border-[var(--border-subtle)] text-xs text-zinc-300 cursor-pointer"
+              className="min-h-[36px] px-2.5 rounded-xl border border-[var(--border-subtle)] text-xs text-zinc-300 cursor-pointer"
             >
               إلغاء
             </button>

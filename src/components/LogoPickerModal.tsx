@@ -70,11 +70,11 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
-                    <span className="absolute top-2.5 right-2.5 rounded-lg bg-black/80 border border-white/15 px-2 py-0.5 font-digits text-xs font-bold text-[#7FFFD4]">
+                    <span className="absolute top-2.5 right-2.5 rounded-xl bg-black/80 border border-white/15 px-2 py-0.5 font-digits text-xs font-bold text-[#7FFFD4]">
                       #{logo.number}
                     </span>
                     {isSelected && (
-                      <span className="absolute top-2.5 left-2.5 rounded-lg bg-[#7FFFD4] px-2 py-0.5 text-xs font-bold text-black flex items-center gap-1">
+                      <span className="absolute top-2.5 left-2.5 rounded-xl bg-[#7FFFD4] px-2 py-0.5 text-xs font-bold text-black flex items-center gap-1">
                         <Check className="w-3 h-3" />
                         <span>نشط</span>
                       </span>
@@ -98,7 +98,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                         src={logo.src}
                         alt=""
                         referrerPolicy="no-referrer"
-                        className="w-10 h-10 rounded-[11px] object-cover border border-white/15 shadow-md shrink-0"
+                        className="w-10 h-10 rounded-xl object-cover border border-white/15 shadow-md shrink-0"
                       />
                       <div className="text-xs text-zinc-400 leading-tight">
                         <div className="flex items-center gap-1 text-zinc-200 font-semibold">
@@ -112,7 +112,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                     <span className="h-7 w-px bg-white/10" />
 
                     <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1 rounded-md bg-zinc-900 border border-white/15 px-2 py-1.5">
+                      <div className="flex items-center gap-1 rounded-xl bg-zinc-900 border border-white/15 px-2 py-1.5">
                         <img
                           src={logo.src}
                           alt=""
@@ -161,7 +161,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
               <button
                 type="button"
                 onClick={onResetDefault}
-                className="px-3 py-1.5 rounded-lg border border-white/15 text-zinc-300 hover:bg-white/10 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl border border-white/15 text-zinc-300 hover:bg-white/10 cursor-pointer"
               >
                 العودة للافتراضي (#1)
               </button>
@@ -169,7 +169,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded-lg bg-white/10 text-white font-semibold hover:bg-white/20 cursor-pointer"
+              className="px-4 py-1.5 rounded-xl bg-white/10 text-white font-semibold hover:bg-white/20 cursor-pointer"
             >
               إغلاق
             </button>

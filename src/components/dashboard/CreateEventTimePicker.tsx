@@ -48,7 +48,7 @@ const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void }
   return (
     <div
       dir="ltr"
-      className="flex min-h-[34px] flex-[1.6] items-stretch overflow-hidden rounded-lg border border-white/10 bg-white/[0.02] select-none"
+      className="flex min-h-[34px] flex-[1.6] items-stretch overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] select-none"
     >
       <button
         type="button"
@@ -215,7 +215,7 @@ export const CreateEventTimePicker: React.FC<{
           aria-valuenow={committed}
           aria-valuetext={formatTime24To12h(newEventTime24, 'ar')}
           onKeyDown={onKeyDown}
-          className={`relative h-14 overflow-hidden rounded-lg border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] ${
+          className={`relative h-14 overflow-hidden rounded-xl border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] ${
             warnTint ? 'border-amber-400/70' : 'border-white/10'
           }`}
         >
@@ -280,7 +280,7 @@ export const CreateEventTimePicker: React.FC<{
             key={opt.value}
             type="button"
             onClick={() => setNewEvDuration(opt.value)}
-            className={`flex flex-1 items-center justify-center rounded-lg border min-h-[34px] text-xs font-semibold cursor-pointer transition-colors ${
+            className={`flex flex-1 items-center justify-center rounded-xl border min-h-[34px] text-xs font-semibold cursor-pointer transition-colors ${
               newEvDuration === opt.value
                 ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                 : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white'

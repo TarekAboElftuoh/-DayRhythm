@@ -116,7 +116,7 @@ export const CloudBackupCapsuleSection: React.FC<{
                     }
                   } finally { setIsSyncingDriveLocal(false); }
                 }}
-                className="px-3 py-1.5 rounded-lg border border-[#7FFFD4]/45 bg-[#7FFFD4]/15 text-[#7FFFD4] text-xs font-bold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3 py-1.5 rounded-xl border border-[#7FFFD4]/45 bg-[#7FFFD4]/15 text-[#7FFFD4] text-xs font-bold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncingGoogleDrive || isSyncingDriveLocal ? 'animate-spin' : ''}`} />
                 <span>{isSyncingGoogleDrive || isSyncingDriveLocal ? 'جارٍ المزامنة...' : 'مزامنة الحساب الآن'}</span>
@@ -127,11 +127,11 @@ export const CloudBackupCapsuleSection: React.FC<{
           </div>
         </div>
         {driveSyncNotice && (
-          <div className="text-xs text-zinc-200 bg-black/40 border border-[#7FFFD4]/30 rounded-lg p-3 space-y-2">
+          <div className="text-xs text-zinc-200 bg-black/40 border border-[#7FFFD4]/30 rounded-xl p-3 space-y-2">
             <p>{driveSyncNotice}</p>
             {driveEnableUrl && (
               <div>
-                <a href={driveEnableUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-500/30 transition-colors">
+                <a href={driveEnableUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-500/30 transition-colors">
                   <span>تفعيل Google Drive API في مشروعك (اضغط هنا)</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
@@ -156,7 +156,7 @@ export const CloudBackupCapsuleSection: React.FC<{
                 <button
                   type="button"
                   onClick={() => { onExportBackupJson(); setBackupStatus({ tone: 'ok', text: 'تم تنزيل ملف النسخة الاحتياطية بنجاح ✓' }); }}
-                  className="px-3 py-1.5 rounded-lg border border-[#7FFFD4]/45 bg-[#7FFFD4]/15 text-[#7FFFD4] text-xs font-bold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-[#7FFFD4]/45 bg-[#7FFFD4]/15 text-[#7FFFD4] text-xs font-bold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>تصدير نسخة</span>
@@ -167,7 +167,7 @@ export const CloudBackupCapsuleSection: React.FC<{
                   <input ref={backupFileInputRef} type="file" accept=".json,application/json" onChange={handleSelectBackupFile} className="hidden" />
                   <button
                     type="button" onClick={() => backupFileInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-lg border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[#7FFFD4]/50 hover:text-[#7FFFD4] flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[#7FFFD4]/50 hover:text-[#7FFFD4] flex items-center gap-1.5 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>استرجاع نسخة</span>
@@ -182,8 +182,8 @@ export const CloudBackupCapsuleSection: React.FC<{
               <div className="text-xs font-bold text-amber-200">تأكيد استرجاع: {pendingRestoreFile.fileName}</div>
               <div className="text-xs text-zinc-200">{pendingRestoreFile.previewSummary}</div>
               <div className="flex items-center justify-end gap-2">
-                <button type="button" onClick={() => setPendingRestoreFile(null)} className="px-3 py-1 rounded-lg border border-white/15 text-xs text-zinc-300 hover:text-white cursor-pointer">إلغاء</button>
-                <button type="button" disabled={isRestoringBackup} onClick={() => void handleConfirmRestoreBackup()} className="px-3.5 py-1 rounded-lg bg-amber-400 text-black text-xs font-bold hover:bg-amber-300 disabled:opacity-50 cursor-pointer">
+                <button type="button" onClick={() => setPendingRestoreFile(null)} className="px-3 py-1 rounded-xl border border-white/15 text-xs text-zinc-300 hover:text-white cursor-pointer">إلغاء</button>
+                <button type="button" disabled={isRestoringBackup} onClick={() => void handleConfirmRestoreBackup()} className="px-3.5 py-1 rounded-xl bg-amber-400 text-black text-xs font-bold hover:bg-amber-300 disabled:opacity-50 cursor-pointer">
                   {isRestoringBackup ? 'جارٍ الاسترجاع...' : 'تأكيد الاسترجاع ومزامنة السحابة ✓'}
                 </button>
               </div>
@@ -191,7 +191,7 @@ export const CloudBackupCapsuleSection: React.FC<{
           )}
 
           {backupStatus && (
-            <div className={`rounded-lg border px-3 py-2 text-xs font-medium ${backupStatus.tone === 'ok' ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200' : 'border-rose-400/35 bg-rose-500/10 text-rose-200'}`}>
+            <div className={`rounded-xl border px-3 py-2 text-xs font-medium ${backupStatus.tone === 'ok' ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200' : 'border-rose-400/35 bg-rose-500/10 text-rose-200'}`}>
               {backupStatus.text}
             </div>
           )}
@@ -212,15 +212,15 @@ export const CloudBackupCapsuleSection: React.FC<{
           </p>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="text-zinc-400 text-xs">اتجاه الكبسولة:</span>
-            <button type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: 'horizontal', size: capsuleSize })} className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${capsuleOrientation === 'horizontal' ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'}`}>
+            <button type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: 'horizontal', size: capsuleSize })} className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${capsuleOrientation === 'horizontal' ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'}`}>
               <Rows2 className="w-3.5 h-3.5" /><span>أفقي (مستطيل)</span>
             </button>
-            <button type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: 'vertical', size: capsuleSize })} className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${capsuleOrientation === 'vertical' ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'}`}>
+            <button type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: 'vertical', size: capsuleSize })} className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${capsuleOrientation === 'vertical' ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'}`}>
               <Columns2 className="w-3.5 h-3.5" /><span>رأسي (عمودي)</span>
             </button>
             <span className="text-zinc-400 text-xs mr-2">الحجم:</span>
             {(['sm', 'md', 'lg'] as const).map((s) => (
-              <button key={s} type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: capsuleOrientation, size: s })} className={`px-2.5 py-1 rounded-lg border font-mono-tabular text-xs cursor-pointer transition ${capsuleSize === s ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4] font-bold' : 'border-white/10 text-zinc-400 hover:text-white'}`}>
+              <button key={s} type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: capsuleOrientation, size: s })} className={`px-2.5 py-1 rounded-xl border font-mono-tabular text-xs cursor-pointer transition ${capsuleSize === s ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4] font-bold' : 'border-white/10 text-zinc-400 hover:text-white'}`}>
                 {s === 'sm' ? 'صغير' : s === 'md' ? 'متوسط' : 'عريض'}
               </button>
             ))}

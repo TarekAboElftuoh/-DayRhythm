@@ -123,7 +123,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   src={brandLogoSrc}
                   alt="شعار إيقاع اليوم"
                   referrerPolicy="no-referrer"
-                  className="w-7 h-7 rounded-lg object-cover ring-1 ring-white/10 shrink-0"
+                  className="w-7 h-7 rounded-xl object-cover ring-1 ring-white/10 shrink-0"
                 />
               )}
               <span className="sm:hidden">

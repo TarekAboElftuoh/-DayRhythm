@@ -45,7 +45,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     role="tab"
                     aria-selected={scheduleCardMode === 'schedule'}
                     onClick={() => setScheduleCardMode('schedule')}
-                    className={`relative min-h-[34px] sm:min-h-[30px] px-3 py-1 rounded-lg text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
+                    className={`relative min-h-[34px] sm:min-h-[30px] px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
                       scheduleCardMode === 'schedule'
                         ? 'text-[var(--dr-aqua)] font-semibold'
                         : 'text-zinc-400 hover:text-zinc-200'
@@ -55,7 +55,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                       <motion.span
                         layoutId="schedule-tasks-switch-pill"
                         transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                        className="absolute inset-0 rounded-lg bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
+                        className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
                       />
                     )}
                     <span className="relative z-10">الجدول</span>
@@ -65,7 +65,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     role="tab"
                     aria-selected={scheduleCardMode === 'tasks'}
                     onClick={() => setScheduleCardMode('tasks')}
-                    className={`relative min-h-[34px] sm:min-h-[30px] px-3 py-1 rounded-lg text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
+                    className={`relative min-h-[34px] sm:min-h-[30px] px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
                       scheduleCardMode === 'tasks'
                         ? 'text-[var(--dr-aqua)] font-semibold'
                         : 'text-zinc-400 hover:text-zinc-200'
@@ -75,7 +75,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                       <motion.span
                         layoutId="schedule-tasks-switch-pill"
                         transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                        className="absolute inset-0 rounded-lg bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
+                        className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
                       />
                     )}
                     <span className="relative z-10">المهام</span>
@@ -135,7 +135,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                   <button
                     type="button"
                     onClick={() => setSelectedTaskListId('all')}
-                    className={`px-2.5 py-1 rounded-lg text-xs cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1 rounded-xl text-xs cursor-pointer transition-colors ${
                       selectedTaskListId === 'all'
                         ? 'bg-white/12 text-white font-semibold'
                         : 'text-zinc-400 hover:text-zinc-200'
@@ -150,7 +150,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                         key={list.id}
                         type="button"
                         onClick={() => setSelectedTaskListId(list.id)}
-                        className={`px-2.5 py-1 rounded-lg text-xs cursor-pointer transition-colors ${
+                        className={`px-2.5 py-1 rounded-xl text-xs cursor-pointer transition-colors ${
                           selectedTaskListId === list.id
                             ? 'bg-white/12 text-white font-semibold'
                             : 'text-zinc-400 hover:text-zinc-200'
@@ -181,7 +181,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     key={tab.id}
                     type="button"
                     onClick={() => setTimelineFilter(tab.id)}
-                    className={`relative min-h-[42px] sm:min-h-[36px] px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-[13px] cursor-pointer transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 select-none ${
+                    className={`relative min-h-[42px] sm:min-h-[36px] px-2 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-[13px] cursor-pointer transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 select-none ${
                       active ? 'text-[var(--dr-aqua)] font-semibold' : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -189,7 +189,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                       <motion.span
                         layoutId="schedule-filter-pill"
                         transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                        className="absolute inset-0 rounded-lg bg-[var(--dr-aqua)]/10 border border-[var(--dr-aqua)]/20"
+                        className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/10 border border-[var(--dr-aqua)]/20"
                       />
                     )}
                     <span className="relative z-10">{tab.label}</span>
@@ -230,7 +230,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                       key={b.id}
                       type="button"
                       onClick={() => onRestoreBlock(b.id)}
-                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] text-xs text-zinc-200 hover:border-[var(--dr-aqua)]/50 cursor-pointer"
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] text-xs text-zinc-200 hover:border-[var(--dr-aqua)]/50 cursor-pointer"
                     >
                       <FluentEmoji emoji={b.emojiPair} size={16} />
                       <span className="font-mono-tabular text-zinc-400">
@@ -252,7 +252,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                 <button
                   type="button"
                   onClick={onToggleOfflineDemo}
-                  className="px-3 py-1.5 rounded-lg border border-white/15 text-xs text-zinc-400 hover:text-white cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-white/15 text-xs text-zinc-400 hover:text-white cursor-pointer"
                 >
                   عرض نموذج مؤقت
                 </button>

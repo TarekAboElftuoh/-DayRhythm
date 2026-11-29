@@ -19,7 +19,7 @@ export const MedicationAdvancedFields: React.FC<{ d: DashboardController }> = ({
                             key={days}
                             type="button"
                             onClick={() => setNewMedRefillAlertDays(days)}
-                            className={`px-2 py-0.5 rounded-lg border text-xs cursor-pointer ${
+                            className={`px-2 py-0.5 rounded-xl border text-xs cursor-pointer ${
                               newMedRefillAlertDays === days
                                 ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                                 : 'border-white/10 text-zinc-400 hover:text-white'
@@ -54,7 +54,7 @@ export const MedicationAdvancedFields: React.FC<{ d: DashboardController }> = ({
                         setShowAddMedForm(false);
                         setShowMedAdvanced(false);
                       }}
-                      className="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white cursor-pointer"
+                      className="px-2.5 py-1 rounded-xl text-zinc-400 hover:text-white cursor-pointer"
                     >
                       إلغاء
                     </button>
@@ -64,7 +64,7 @@ export const MedicationAdvancedFields: React.FC<{ d: DashboardController }> = ({
                       <button
                         type="submit"
                         disabled={!newMedName.trim()}
-                        className="px-3 py-1 rounded-lg bg-[var(--dr-aqua)] text-black font-bold disabled:opacity-40 cursor-pointer"
+                        className="px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold disabled:opacity-40 cursor-pointer"
                       >
                         حفظ
                       </button>

@@ -51,7 +51,7 @@ export const ScheduleAndAudioSection: React.FC<{
             void onGoogleSignOut();
             onClose();
           }}
-          className="px-2.5 py-1 rounded-lg border border-rose-500/30 text-xs text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+          className="px-2.5 py-1 rounded-xl border border-rose-500/30 text-xs text-rose-300 hover:bg-rose-500/10 cursor-pointer"
         >
           فصل حساب Google
         </button>
@@ -153,7 +153,7 @@ export const ScheduleAndAudioSection: React.FC<{
                             key={String(opt)}
                             type="button"
                             onClick={() => onUpdateSoundRepeat(cat, opt)}
-                            className={`px-2 py-0.5 rounded-md border text-xs cursor-pointer transition-colors ${
+                            className={`px-2 py-0.5 rounded-xl border text-xs cursor-pointer transition-colors ${
                               selected ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold' : 'border-white/10 text-zinc-400 hover:text-zinc-200'
                             }`}
                           >
@@ -190,7 +190,7 @@ export const ScheduleAndAudioSection: React.FC<{
         <button
           type="button"
           onClick={onOpenLogoPicker}
-          className="px-3.5 py-1.5 rounded-lg border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[#7FFFD4]/50 hover:text-[#7FFFD4] cursor-pointer whitespace-nowrap"
+          className="px-3.5 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[#7FFFD4]/50 hover:text-[#7FFFD4] cursor-pointer whitespace-nowrap"
         >
           تغيير اللوجو
         </button>

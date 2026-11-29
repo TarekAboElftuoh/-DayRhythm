@@ -70,7 +70,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                   const val = Math.max(0, Math.min(15, Math.round(Number(e.target.value) || 0)));
                   onChange({ ...settings, leadMinutes: val });
                 }}
-                className="w-full rounded-lg border border-white/15 bg-black px-3 py-1.5 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+                className="w-full rounded-xl border border-white/15 bg-black px-3 py-1.5 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
               />
             </label>
 
@@ -85,7 +85,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                       type="button"
                       aria-pressed={active}
                       onClick={() => onChange({ ...settings, skinTone: opt.value })}
-                      className={`py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                      className={`py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
                         active
                           ? 'border-[#7FFFD4]/55 bg-[#7FFFD4]/15 text-[#7FFFD4]'
                           : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
@@ -109,7 +109,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                       type="button"
                       aria-pressed={active}
                       onClick={() => onChange({ ...settings, exposureMode: opt.value })}
-                      className={`py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                      className={`py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
                         active
                           ? 'border-[#7FFFD4]/55 bg-[#7FFFD4]/15 text-[#7FFFD4]'
                           : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
@@ -157,7 +157,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         onClick={() => playSunlightChime(id)}
                         aria-label={`تجربة صوت ${cfg.labelAr}`}
                         title="تجربة الصوت"
-                        className="px-2 py-1 rounded-lg border border-white/10 bg-white/[0.02] text-zinc-300 hover:text-[#7FFFD4] hover:border-[#7FFFD4]/40 text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-2 py-1 rounded-xl border border-white/10 bg-white/[0.02] text-zinc-300 hover:text-[#7FFFD4] hover:border-[#7FFFD4]/40 text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Volume2 className="w-3 h-3" aria-hidden="true" />
                         <span>تجربة</span>
@@ -168,7 +168,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         onClick={() => setEditingTextId(isEditingText ? null : id)}
                         aria-label={`تعديل نص ${cfg.labelAr}`}
                         title="تعديل العنوان والوصف"
-                        className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
+                        className={`p-1.5 rounded-xl border cursor-pointer transition-colors ${
                           isEditingText
                             ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/12 text-[#7FFFD4]'
                             : 'border-white/10 text-zinc-400 hover:text-zinc-200'
@@ -182,7 +182,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         aria-pressed={cfg.autoDuration}
                         disabled={!cfg.enabled}
                         onClick={() => updateSession(id, { autoDuration: !cfg.autoDuration })}
-                        className={`px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors disabled:opacity-40 ${
+                        className={`px-2.5 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-colors disabled:opacity-40 ${
                           cfg.autoDuration
                             ? 'border-emerald-400/45 bg-emerald-400/12 text-emerald-300'
                             : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
@@ -196,7 +196,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         role="switch"
                         aria-checked={cfg.enabled}
                         onClick={() => updateSession(id, { enabled: !cfg.enabled })}
-                        className={`px-2.5 py-1 rounded-lg border font-mono-tabular text-xs font-semibold cursor-pointer transition-colors ${
+                        className={`px-2.5 py-1 rounded-xl border font-mono-tabular text-xs font-semibold cursor-pointer transition-colors ${
                           cfg.enabled
                             ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4]'
                             : 'border-white/10 bg-white/[0.02] text-zinc-500 hover:text-zinc-300'
@@ -214,14 +214,14 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         value={cfg.labelAr}
                         onChange={(e) => updateSession(id, { labelAr: e.target.value })}
                         placeholder="العنوان"
-                        className="w-full rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-[#7FFFD4]"
+                        className="w-full rounded-xl border border-white/15 bg-black px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-[#7FFFD4]"
                       />
                       <input
                         type="text"
                         value={cfg.descAr}
                         onChange={(e) => updateSession(id, { descAr: e.target.value })}
                         placeholder="الوصف"
-                        className="w-full rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-[#7FFFD4]"
+                        className="w-full rounded-xl border border-white/15 bg-black px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-[#7FFFD4]"
                       />
                     </div>
                   )}

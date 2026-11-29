@@ -87,7 +87,7 @@ export const SecondaryScreenAlert: React.FC = () => {
         @keyframes dr-breathe { 0%,100% { box-shadow: 0 0 0 1px ${accent}55, 0 0 60px ${accent}22 } 50% { box-shadow: 0 0 0 2px ${accent}aa, 0 0 120px ${accent}44 } }
       `}</style>
       <div
-        className="relative w-full max-w-3xl rounded-[40px] border bg-[#0B0E14] px-12 py-14 text-center"
+        className="relative w-full max-w-3xl rounded-full border bg-[#0B0E14] px-12 py-14 text-center"
         style={{ borderColor: `${accent}66`, animation: 'dr-breathe 1.6s ease-in-out infinite' }}
       >
         <div className="relative mx-auto mb-8 h-40 w-40">

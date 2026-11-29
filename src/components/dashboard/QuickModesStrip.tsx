@@ -121,7 +121,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                                   onSetQuietMode(row.mode, mins);
                                   setMeetingPickerOpen(false);
                                 }}
-                                className="min-h-[34px] rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-xs font-mono-tabular text-zinc-200 cursor-pointer transition-colors"
+                                className="min-h-[34px] rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-xs font-mono-tabular text-zinc-200 cursor-pointer transition-colors"
                               >
                                 {mins === 0 ? 'مفتوح' : mins >= 60 ? `${mins / 60} س` : `${mins} د`}
                               </button>
@@ -235,7 +235,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
         Date.now() - phoneBattery.updatedAtMs < 3 * 60_000 && (
         <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--border-active)] bg-[var(--bg-card)] px-4 py-2.5 text-xs">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] shrink-0">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] shrink-0">
               <BatteryCharging className="w-4 h-4" />
             </span>
             <div className="min-w-0">

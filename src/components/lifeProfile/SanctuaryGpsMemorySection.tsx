@@ -49,7 +49,7 @@ export const SanctuaryGpsMemorySection: React.FC<{
           <select
             value={newMemoryCategory}
             onChange={(e) => setNewMemoryCategory(e.target.value as MemoryCategory)}
-            className="rounded-lg border border-white/[0.08] bg-[var(--bg-card)] px-2.5 py-2 text-zinc-200 focus:outline-none focus:border-[#7FFFD4]"
+            className="rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-2.5 py-2 text-zinc-200 focus:outline-none focus:border-[#7FFFD4]"
           >
             {(Object.keys(MEMORY_CATEGORY_LABELS) as MemoryCategory[]).map((cat) => (
               <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>
@@ -60,11 +60,11 @@ export const SanctuaryGpsMemorySection: React.FC<{
             onChange={(e) => setNewMemoryText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddMemorySubmit(); } }}
             placeholder="اكتب أي قاعدة جديدة تريد أن يتذكرها Gemini دائماً..."
-            className="flex-1 rounded-lg border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#7FFFD4]"
+            className="flex-1 rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#7FFFD4]"
           />
           <button
             type="button" onClick={handleAddMemorySubmit} disabled={!newMemoryText.trim()}
-            className="px-3 py-2 rounded-lg bg-[#7FFFD4]/15 border border-[#7FFFD4]/45 text-[#7FFFD4] font-semibold hover:bg-[#7FFFD4]/25 disabled:opacity-40 flex items-center justify-center gap-1 cursor-pointer shrink-0"
+            className="px-3 py-2 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/45 text-[#7FFFD4] font-semibold hover:bg-[#7FFFD4]/25 disabled:opacity-40 flex items-center justify-center gap-1 cursor-pointer shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>حفظ</span>

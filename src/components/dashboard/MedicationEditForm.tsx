@@ -58,7 +58,7 @@ export const MedicationEditForm: React.FC<{ d: DashboardController; med: Medicat
               value={editMedName}
               onChange={(e) => setEditMedName(e.target.value)}
               placeholder="اسم العلاج أو المكمل"
-              className="flex-1 min-w-0 rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-white focus:outline-none focus:border-[var(--dr-aqua)]"
+              className="flex-1 min-w-0 rounded-xl border border-white/15 bg-black px-2.5 py-1.5 text-white focus:outline-none focus:border-[var(--dr-aqua)]"
             />
             <NoteToggle open={showNote} onToggle={() => setNoteOpen((v) => !v)} />
           </div>
@@ -68,7 +68,7 @@ export const MedicationEditForm: React.FC<{ d: DashboardController; med: Medicat
               value={editMedNote}
               onChange={(e) => setEditMedNote(e.target.value)}
               placeholder="ملاحظة (مثال: مع وجبة)"
-              className="w-full rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-white focus:outline-none focus:border-[var(--dr-aqua)]"
+              className="w-full rounded-xl border border-white/15 bg-black px-2.5 py-1.5 text-white focus:outline-none focus:border-[var(--dr-aqua)]"
             />
           )}
 

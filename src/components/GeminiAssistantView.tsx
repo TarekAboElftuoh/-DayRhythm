@@ -93,8 +93,8 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
               <span className="leading-relaxed">{conn.geminiStatus.error || 'تعذر الاتصال بواجهة Google Gemini API حالياً.'}</span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <button type="button" onClick={() => void conn.runGeminiProbe(true)} className="px-3 py-1.5 rounded-lg border border-rose-400/40 bg-rose-500/20 text-rose-100 hover:bg-rose-500/30 font-semibold cursor-pointer whitespace-nowrap">إعادة الفحص الآن</button>
-              <button type="button" onClick={() => { conn.setApiKeyDraft(getGeminiApiKey()); conn.setKeySaveMessage(null); conn.setShowApiKeyModal(true); }} className="px-3 py-1.5 rounded-lg border border-[#7FFFD4]/50 bg-[#7FFFD4]/20 text-[#7FFFD4] hover:bg-[#7FFFD4]/30 font-semibold cursor-pointer whitespace-nowrap">تغيير مفتاح API</button>
+              <button type="button" onClick={() => void conn.runGeminiProbe(true)} className="px-3 py-1.5 rounded-xl border border-rose-400/40 bg-rose-500/20 text-rose-100 hover:bg-rose-500/30 font-semibold cursor-pointer whitespace-nowrap">إعادة الفحص الآن</button>
+              <button type="button" onClick={() => { conn.setApiKeyDraft(getGeminiApiKey()); conn.setKeySaveMessage(null); conn.setShowApiKeyModal(true); }} className="px-3 py-1.5 rounded-xl border border-[#7FFFD4]/50 bg-[#7FFFD4]/20 text-[#7FFFD4] hover:bg-[#7FFFD4]/30 font-semibold cursor-pointer whitespace-nowrap">تغيير مفتاح API</button>
             </div>
           </div>
         </div>

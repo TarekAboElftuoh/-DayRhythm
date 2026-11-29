@@ -49,7 +49,7 @@ export const PrayerSettingsSection: React.FC<{
         <button
           type="button"
           onClick={onToggleIncludePrayerAnchors}
-          className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+          className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
             includePrayerAnchors ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]' : 'border-white/10 text-zinc-400 hover:text-white'
           }`}
         >
@@ -60,7 +60,7 @@ export const PrayerSettingsSection: React.FC<{
         <button
           type="button"
           onClick={() => onToggleFridayMode(!isFridayMode)}
-          className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+          className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
             isFridayMode ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]' : 'border-white/10 text-zinc-400 hover:text-white'
           }`}
         >
@@ -71,7 +71,7 @@ export const PrayerSettingsSection: React.FC<{
         <button
           type="button"
           onClick={() => onToggleBiweeklyPcCleanup(!includeBiweeklyPcCleanup)}
-          className={`px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer ${
+          className={`px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer ${
             includeBiweeklyPcCleanup ? 'border-indigo-400/50 bg-indigo-400/15 text-indigo-200' : 'border-white/10 text-zinc-400'
           }`}
           title="تذكير دوري بصيانة ونظافة جهاز الكمبيوتر"
@@ -89,7 +89,7 @@ export const PrayerSettingsSection: React.FC<{
           value={rawInputs.adhanLeadMinutes ?? String(draft.adhanLeadMinutes)}
           onChange={(e) => handleNumericChange('adhanLeadMinutes', e.target.value)}
           onBlur={() => handleNumericBlur('adhanLeadMinutes')}
-          className="w-full rounded-lg border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
         />
       </label>
       <label className="space-y-1">
@@ -99,7 +99,7 @@ export const PrayerSettingsSection: React.FC<{
           value={rawInputs.prayerSilenceMinutes ?? String(draft.prayerSilenceMinutes)}
           onChange={(e) => handleNumericChange('prayerSilenceMinutes', e.target.value)}
           onBlur={() => handleNumericBlur('prayerSilenceMinutes')}
-          className="w-full rounded-lg border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
         />
       </label>
       <label className="space-y-1">
@@ -109,7 +109,7 @@ export const PrayerSettingsSection: React.FC<{
           value={rawInputs.fajrSilenceMinutes ?? String(draft.fajrSilenceMinutes)}
           onChange={(e) => handleNumericChange('fajrSilenceMinutes', e.target.value)}
           onBlur={() => handleNumericBlur('fajrSilenceMinutes')}
-          className="w-full rounded-lg border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
         />
       </label>
     </div>
@@ -154,7 +154,7 @@ export const PrayerSettingsSection: React.FC<{
         </span>
         <button
           type="button" onClick={() => void onDetectGpsLocation()} disabled={isDetectingGps}
-          className="px-3 py-1.5 rounded-lg bg-[#7FFFD4]/15 border border-[#7FFFD4]/40 text-[#7FFFD4] text-xs font-semibold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="px-3 py-1.5 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/40 text-[#7FFFD4] text-xs font-semibold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <MapPin className="w-3.5 h-3.5" />
           <span>{isDetectingGps ? 'جارٍ الكشف...' : 'تحديث الموقع الآن'}</span>

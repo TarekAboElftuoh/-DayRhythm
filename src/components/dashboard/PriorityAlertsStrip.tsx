@@ -39,14 +39,14 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                     onLogWaterCup();
                     onAcknowledgeAudioAlert();
                   }}
-                  className="px-3.5 py-1.5 rounded-lg bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-95 transition-transform cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-95 transition-transform cursor-pointer"
                 >
                   💧 شربت فعلاً ✓
                 </button>
                 <button
                   type="button"
                   onClick={onAcknowledgeAudioAlert}
-                  className="px-3 py-1.5 rounded-lg border border-white/15 text-zinc-300 text-xs hover:text-white active:scale-95 transition-transform cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-white/15 text-zinc-300 text-xs hover:text-white active:scale-95 transition-transform cursor-pointer"
                 >
                   لاحقاً
                 </button>
@@ -55,7 +55,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
               <button
                 type="button"
                 onClick={onAcknowledgeAudioAlert}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold active:scale-95 transition-transform cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-transform cursor-pointer ${
                   activeAudioAlert.isContinuous
                     ? 'bg-amber-400 text-black hover:bg-amber-300'
                     : 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
@@ -84,7 +84,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           <button
             type="button"
             onClick={onDismissPhoneChargeAlert}
-            className="px-3 py-1.5 rounded-lg bg-[var(--dr-success)] text-black font-bold text-xs hover:bg-emerald-300 flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="px-3 py-1.5 rounded-xl bg-[var(--dr-success)] text-black font-bold text-xs hover:bg-emerald-300 flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <BellOff className="w-3.5 h-3.5" />
             <span>إيقاف التنبيه</span>
@@ -112,7 +112,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             <button
               type="button"
               onClick={() => void onUndoWorkspaceDelete()}
-              className="px-3 py-1 rounded-lg bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
+              className="px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
             >
               استعادة
             </button>
@@ -139,7 +139,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           <button
             type="button"
             onClick={onTriggerShakeUndo}
-            className="px-3 py-1 rounded-lg bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
+            className="px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
           >
             تراجع
           </button>
@@ -161,7 +161,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             <button
               type="button"
               onClick={() => onSetQuietMode('normal', 0)}
-              className="px-3 py-1 rounded-lg bg-amber-400 text-black font-bold text-xs cursor-pointer"
+              className="px-3 py-1 rounded-xl bg-amber-400 text-black font-bold text-xs cursor-pointer"
             >
               إنهاء
             </button>
@@ -172,12 +172,12 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                 <button
                   type="button"
                   onClick={() => setConfirmCancelSanctuary(true)}
-                  className="px-3 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-100 font-semibold text-xs cursor-pointer transition-colors"
+                  className="px-3 py-1 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-100 font-semibold text-xs cursor-pointer transition-colors"
                 >
                   إنهاء الصمت مبكراً
                 </button>
               ) : (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/40 bg-black/40 px-2.5 py-1.5">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/40 bg-black/40 px-2.5 py-1.5">
                   <span className="text-xs text-amber-100">
                     هل أنت متأكد أنك تريد إلغاء الصمت المؤقت الآن؟
                   </span>
@@ -187,14 +187,14 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                       setConfirmCancelSanctuary(false);
                       onCancelActiveSanctuaryEarly?.();
                     }}
-                    className="px-2.5 py-1 rounded-md bg-amber-400 text-black font-bold text-xs cursor-pointer"
+                    className="px-2.5 py-1 rounded-xl bg-amber-400 text-black font-bold text-xs cursor-pointer"
                   >
                     نعم، إلغاء الصمت
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmCancelSanctuary(false)}
-                    className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/15 text-slate-200 text-xs cursor-pointer"
+                    className="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs cursor-pointer"
                   >
                     تراجع
                   </button>
