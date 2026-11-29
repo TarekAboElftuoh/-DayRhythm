@@ -35,7 +35,13 @@ export function useCalendarFetcher({
     if (!token) return;
     setLoadingEvents(true);
 
-    const firebaseIdToken = hasSameOriginBackend() ? await getFirebaseIdToken() : null;
+    // A failed token lookup must not throw past this point, or the loading flag never clears.
+    let firebaseIdToken: string | null = null;
+    try {
+      firebaseIdToken = hasSameOriginBackend() ? await getFirebaseIdToken() : null;
+    } catch {
+      firebaseIdToken = null;
+    }
     if (firebaseIdToken) {
       try {
         const res = await fetch('/api/calendar/events', {

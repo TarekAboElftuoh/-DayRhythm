@@ -56,6 +56,12 @@ export function formatFriendlyGeminiErrorAr(err: unknown): string {
   if (raw.includes('429') || raw.includes('RESOURCE_EXHAUSTED') || raw.includes('quota')) {
     return 'تم الوصول للحد المؤقت لطلبات Gemini المجانية — انتظر بضع ثوانٍ وجرّب مرة أخرى أو حدّث مفتاحك في الإعدادات.';
   }
+  if (/\b401\b/.test(raw) || raw.includes('UNAUTHENTICATED')) {
+    return 'مفتاح Gemini API غير صالح أو منتهي الصلاحية — يمكنك تغييره بضغطة واحدة من إعدادات التطبيق.';
+  }
+  if (err instanceof TypeError) {
+    return 'تعذر الوصول لخدمة Gemini — تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+  }
   if (raw.includes('403') || raw.includes('PERMISSION_DENIED')) {
     return 'تم رفض الإذن بمفتاح Gemini الحالي — تأكد من تفعيل Gemini API في حسابك بـ Google AI Studio.';
   }
