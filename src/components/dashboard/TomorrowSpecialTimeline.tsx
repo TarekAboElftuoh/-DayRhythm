@@ -22,7 +22,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                         `راجع مواعيد الغد (${tomorrowCairoIso}) من تقويمي وساعدني في التجهيز المسبق وترتيب الأولويات بهدوء.`
                       )
                     }
-                    className="text-xs text-[#7FFFD4] font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                    className="text-xs text-[var(--dr-aqua)] font-semibold hover:underline cursor-pointer whitespace-nowrap"
                   >
                     جهّز الغد مع Gemini ←
                   </button>
@@ -49,7 +49,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                             <div className="flex items-center gap-2 flex-wrap">
                               <span
                                 className="w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: ev.calendarColor || '#7FFFD4' }}
+                                style={{ backgroundColor: ev.calendarColor || 'var(--dr-aqua)' }}
                               />
                               <span className="font-semibold text-white break-words">{title}</span>
                               {ev.calendarTitle && ev.calendarTitle !== calendarUserEmail && (
@@ -61,7 +61,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 {detail}
                               </div>
                             )}
-                            <div className="font-mono-tabular text-[11px] text-[#7FFFD4] mt-1 whitespace-nowrap">
+                            <div className="font-mono-tabular text-[11px] text-[var(--dr-aqua)] mt-1 whitespace-nowrap">
                               {ev.isAllDay
                                 ? 'طوال اليوم'
                                 : `${formatIsoTo12h(ev.start, language, { includeDate: false, timeZone: activeTimeZone })}${
@@ -77,7 +77,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 href={ev.htmlLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-[#4ADE80] hover:bg-white/10"
+                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-[var(--dr-success)] hover:bg-white/10"
                                 title="فتح في Google Calendar"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
@@ -129,7 +129,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                             <div className="flex items-center gap-2 flex-wrap">
                               <span
                                 className="w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: ev.calendarColor || '#7FFFD4' }}
+                                style={{ backgroundColor: ev.calendarColor || 'var(--dr-aqua)' }}
                               />
                               <span className="font-semibold text-white break-words">{title}</span>
                               <span className="text-[11px] font-medium text-amber-300">
@@ -144,7 +144,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 {detail}
                               </div>
                             )}
-                            <div className="font-mono-tabular text-[11px] text-[#7FFFD4] mt-1 whitespace-nowrap">
+                            <div className="font-mono-tabular text-[11px] text-[var(--dr-aqua)] mt-1 whitespace-nowrap">
                               {ev.isAllDay
                                 ? `${dayLabel} · طوال اليوم`
                                 : `${formatIsoTo12h(ev.start, language, { timeZone: activeTimeZone })}${
@@ -160,7 +160,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 href={ev.htmlLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-[#4ADE80] hover:bg-white/10"
+                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-[var(--dr-success)] hover:bg-white/10"
                                 title="فتح في Google Calendar"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />

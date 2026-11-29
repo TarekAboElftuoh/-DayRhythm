@@ -38,7 +38,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                                 onClick={() => onToggleMedicationDate(med.id, day.dateIso)}
                                 className={`h-5 min-w-[22px] px-1 rounded border text-[10px] font-bold flex items-center justify-center cursor-pointer transition-colors ${
                                   wasTaken
-                                    ? 'border-[#4ADE80]/40 bg-[#4ADE80]/15 text-[#4ADE80]'
+                                    ? 'border-[var(--dr-success)]/40 bg-[var(--dr-success)]/15 text-[var(--dr-success)]'
                                     : day.isToday
                                       ? 'border-amber-400/40 bg-amber-400/12 text-amber-200'
                                       : 'border-rose-500/30 bg-rose-500/[0.08] text-rose-300/85 hover:border-rose-400'
@@ -78,7 +78,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                               setEditStockAlertDays(med.refillAlertDays ?? 3);
                             }
                           }}
-                          className="text-[11px] text-zinc-500 hover:text-[#7FFFD4] cursor-pointer shrink-0 transition-colors"
+                          className="text-[11px] text-zinc-500 hover:text-[var(--dr-aqua)] cursor-pointer shrink-0 transition-colors"
                         >
                           {typeof med.remainingDoses === 'number' && med.remainingDoses >= 0
                             ? 'المخزون'
@@ -131,7 +131,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                       )}
 
                       {editingStockMedId === med.id && (
-                        <div className="mt-2 rounded-lg border border-[#7FFFD4]/25 bg-black/75 p-2.5 space-y-2 text-[11px]">
+                        <div className="mt-2 rounded-lg border border-[var(--dr-aqua)]/25 bg-black/75 p-2.5 space-y-2 text-[11px]">
                           <div className="flex flex-wrap items-center gap-2">
                             <label className="text-zinc-400">المتبقي:</label>
                             <input
@@ -140,7 +140,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                               max={500}
                               value={editStockDosesInput}
                               onChange={(e) => setEditStockDosesInput(e.target.value)}
-                              className="w-18 rounded-lg border border-white/15 bg-black px-2 py-1 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+                              className="w-18 rounded-lg border border-white/15 bg-black px-2 py-1 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
                             />
                             <span className="text-zinc-400">تنبيه:</span>
                             {[2, 3, 5].map((d) => (
@@ -150,7 +150,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                                 onClick={() => setEditStockAlertDays(d)}
                                 className={`px-1.5 py-0.5 rounded border text-[11px] cursor-pointer ${
                                   editStockAlertDays === d
-                                    ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4] font-bold'
+                                    ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)] font-bold'
                                     : 'border-white/10 text-zinc-400'
                                 }`}
                               >
@@ -176,7 +176,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                                 onRefillMedication(med.id, parsed, editStockAlertDays);
                                 setEditingStockMedId(null);
                               }}
-                              className="px-2.5 py-0.5 rounded-lg bg-[#7FFFD4] text-black font-bold cursor-pointer"
+                              className="px-2.5 py-0.5 rounded-lg bg-[var(--dr-aqua)] text-black font-bold cursor-pointer"
                             >
                               حفظ ✓
                             </button>

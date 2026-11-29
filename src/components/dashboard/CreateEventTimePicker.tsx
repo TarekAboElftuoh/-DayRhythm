@@ -89,7 +89,7 @@ const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void }
           e.preventDefault();
           setDuration(clampDuration(value + (e.key === 'ArrowRight' ? STEP : -STEP)));
         }}
-        className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-[11px] font-bold text-[#7FFFD4] focus:outline-none focus-visible:bg-white/5"
+        className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-[11px] font-bold text-[var(--dr-aqua)] focus:outline-none focus-visible:bg-white/5"
       >
         {formatDuration(value)}
       </div>
@@ -199,7 +199,7 @@ export const CreateEventTimePicker: React.FC<{
 
   return (
     <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/40 p-3">
-      <div className="text-center font-mono-tabular text-base font-bold text-[#7FFFD4]" aria-live="polite">
+      <div className="text-center font-mono-tabular text-base font-bold text-[var(--dr-aqua)]" aria-live="polite">
         {formatTime24To12h(newEventTime24, 'ar')}
       </div>
 
@@ -215,7 +215,7 @@ export const CreateEventTimePicker: React.FC<{
           aria-valuenow={committed}
           aria-valuetext={formatTime24To12h(newEventTime24, 'ar')}
           onKeyDown={onKeyDown}
-          className={`relative h-14 overflow-hidden rounded-lg border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[#7FFFD4] ${
+          className={`relative h-14 overflow-hidden rounded-lg border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] ${
             warnTint ? 'border-amber-400/70' : 'border-white/10'
           }`}
         >
@@ -266,7 +266,7 @@ export const CreateEventTimePicker: React.FC<{
             className={`pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 transition-colors duration-100 ${
               warnTint
                 ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]'
-                : 'bg-[#7FFFD4] shadow-[0_0_8px_rgba(127,255,212,0.6)]'
+                : 'bg-[var(--dr-aqua)] shadow-[0_0_8px_rgba(127,255,212,0.6)]'
             }`}
           />
         </div>
@@ -282,7 +282,7 @@ export const CreateEventTimePicker: React.FC<{
             onClick={() => setNewEvDuration(opt.value)}
             className={`flex flex-1 items-center justify-center rounded-lg border min-h-[34px] text-[11px] font-semibold cursor-pointer transition-colors ${
               newEvDuration === opt.value
-                ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]'
+                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                 : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white'
             }`}
           >

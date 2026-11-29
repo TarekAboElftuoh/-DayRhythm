@@ -22,8 +22,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
             if (e.target === e.currentTarget) setConfirmHeroCompleteId(null);
           }}
         >
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[#7FFFD4]/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4">
-            <h3 className="text-sm md:text-base font-bold text-[#7FFFD4] flex items-center gap-2">
+          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--dr-aqua)]/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4">
+            <h3 className="text-sm md:text-base font-bold text-[var(--dr-aqua)] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>تأكيد إنجاز المهمة الحالية؟</span>
             </h3>
@@ -48,7 +48,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                   setConfirmHeroCompleteId(null);
                   onToggleComplete(id, true);
                 }}
-                className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs md:text-sm font-bold hover:bg-[#66eec2] cursor-pointer transition-colors"
+                className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs md:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer transition-colors"
               >
                 نعم، تم الإنجاز ✓
               </button>
@@ -99,7 +99,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       {pendingTaskConfirmation && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4">
           <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4">
-            <h3 className="text-sm font-bold text-[#7FFFD4]">
+            <h3 className="text-sm font-bold text-[var(--dr-aqua)]">
               تأكيد تعديل مهمة في Google Tasks
             </h3>
             <div className="rounded-xl border border-white/10 bg-black/60 p-3 text-xs space-y-1">
@@ -126,7 +126,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${
                   pendingTaskConfirmation.operation === 'delete'
                     ? 'bg-rose-500 text-white hover:bg-rose-600'
-                    : 'bg-[#7FFFD4] text-black hover:bg-[#66eec2]'
+                    : 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
                 }`}
               >
                 {syncLoading ? 'جارٍ التنفيذ...' : 'تأكيد وتنفيذ في Google Tasks'}
@@ -147,7 +147,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       {pendingGmailEventConfirm && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4">
           <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4">
-            <h3 className="text-sm font-bold text-[#7FFFD4] flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
               <Mail className="w-4 h-4" />
               <span>تأكيد إضافة موعد من Gmail إلى Google Calendar</span>
             </h3>
@@ -155,7 +155,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               <div className="font-bold text-white">
                 {pendingGmailEventConfirm.suggestedAction.title}
               </div>
-              <div className="font-mono-tabular text-[#7FFFD4]">
+              <div className="font-mono-tabular text-[var(--dr-aqua)]">
                 {pendingGmailEventConfirm.dateIso} ·{' '}
                 {formatTime24To12h(pendingGmailEventConfirm.startTime24, language)} (
                 {pendingGmailEventConfirm.durationMinutes ?? 45} دقيقة)
@@ -169,7 +169,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 type="button"
                 disabled={syncLoading}
                 onClick={handleConfirmAddGmailEvent}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer disabled:opacity-50"
               >
                 {syncLoading ? 'جارٍ الإضافة...' : 'تأكيد الإضافة إلى التقويم'}
               </button>
@@ -189,7 +189,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       {pendingCreativeCalendarConfirm && pendingCreativeCalendarConfirm.suggestedSlot && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4">
           <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4">
-            <h3 className="text-sm font-bold text-[#7FFFD4] flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
               <Palette className="w-4 h-4" />
               <span>تأكيد تثبيت النشاط الإبداعي في Google Calendar</span>
             </h3>
@@ -198,7 +198,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 <FluentEmoji emoji={pendingCreativeCalendarConfirm.activity.emoji} size={16} className="inline-block align-[-2px] me-1" />
                 {pendingCreativeCalendarConfirm.activity.name}
               </div>
-              <div className="font-mono-tabular text-[#7FFFD4]">
+              <div className="font-mono-tabular text-[var(--dr-aqua)]">
                 اليوم ({todayCairoIso}) ·{' '}
                 {formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.startMin, language)} –{' '}
                 {formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.endMin, language)} (
@@ -213,7 +213,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 type="button"
                 disabled={syncLoading}
                 onClick={() => void handleConfirmScheduleCreative()}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer disabled:opacity-50"
               >
                 {syncLoading ? 'جارٍ التثبيت...' : 'تأكيد التثبيت في التقويم'}
               </button>

@@ -31,7 +31,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                 onClick={onToggleLowEnergyToday}
                 className={`relative min-h-[44px] sm:min-h-[36px] min-w-[42px] sm:min-w-0 justify-center px-2.5 sm:px-3 py-1.5 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
                   lowEnergyActive
-                    ? 'text-[#7FFFD4] font-semibold'
+                    ? 'text-[var(--dr-aqua)] font-semibold'
                     : 'text-zinc-400 hover:text-zinc-100'
                 }`}
                 title="يوم هادئ — تخفيف اليوم عند انخفاض الطاقة"
@@ -44,7 +44,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.94 }}
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/35"
+                      className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/35"
                     />
                   )}
                 </AnimatePresence>
@@ -71,7 +71,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                   }}
                   className={`relative min-h-[44px] sm:min-h-[36px] min-w-[42px] sm:min-w-0 justify-center px-2.5 sm:px-3 py-1.5 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
                     quietMode !== 'normal'
-                      ? 'text-[#7FFFD4] font-semibold'
+                      ? 'text-[var(--dr-aqua)] font-semibold'
                       : 'text-zinc-400 hover:text-zinc-100'
                   }`}
                   title="وضع الاجتماع وكتم الصوت مؤقتاً أو حتى الإلغاء"
@@ -84,7 +84,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.94 }}
                         transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                        className="absolute inset-0 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/35"
+                        className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/35"
                       />
                     )}
                   </AnimatePresence>
@@ -149,7 +149,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                 onClick={onOpenTravel}
                 className={`relative min-h-[44px] sm:min-h-[36px] min-w-[42px] sm:min-w-0 justify-center px-2.5 sm:px-3 py-1.5 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
                   travelState.active
-                    ? 'text-[#7FFFD4] font-semibold'
+                    ? 'text-[var(--dr-aqua)] font-semibold'
                     : 'text-zinc-400 hover:text-zinc-100'
                 }`}
                 title="وضع السفر وتأجيل التنبيهات مؤقتاً"
@@ -162,7 +162,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.94 }}
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/35"
+                      className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/35"
                     />
                   )}
                 </AnimatePresence>
@@ -171,7 +171,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                 {travelState.active &&
                   ((travelState.deferredCategories?.length ?? 0) +
                     (travelState.deferredMedIds?.length ?? 0)) > 0 && (
-                    <span className="relative z-10 hidden sm:inline px-1.5 py-0.5 rounded-full bg-[#7FFFD4]/20 text-[10px] font-mono-tabular">
+                    <span className="relative z-10 hidden sm:inline px-1.5 py-0.5 rounded-full bg-[var(--dr-aqua)]/20 text-[10px] font-mono-tabular">
                       {(travelState.deferredCategories?.length ?? 0) +
                         (travelState.deferredMedIds?.length ?? 0)}
                     </span>
@@ -200,7 +200,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                   title={calendarUserEmail ? `تحديث (${calendarUserEmail})` : 'تحديث'}
                 >
                   <RefreshCw
-                    className={`w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#7FFFD4] shrink-0 ${loadingCalendarEvents || loadingTasks ? 'animate-spin' : ''}`}
+                    className={`w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--dr-aqua)] shrink-0 ${loadingCalendarEvents || loadingTasks ? 'animate-spin' : ''}`}
                   />
                   <span className="hidden sm:inline">تحديث</span>
                 </button>
@@ -235,7 +235,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
         Date.now() - phoneBattery.updatedAtMs < 3 * 60_000 && (
         <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--border-active)] bg-[var(--bg-card)] px-4 py-2.5 text-xs">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 text-[#7FFFD4] shrink-0">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] shrink-0">
               <BatteryCharging className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -243,7 +243,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                 <span className="font-semibold text-zinc-100">
                   {phoneBattery.deviceLabel || 'الهاتف'} على الشاحن
                 </span>
-                <span className="font-mono-tabular font-bold text-[#7FFFD4]">
+                <span className="font-mono-tabular font-bold text-[var(--dr-aqua)]">
                   {phoneBattery.levelPct}%
                 </span>
                 {typeof phoneBattery.chargeTimeRemainingMin === 'number' &&
@@ -256,7 +256,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                     </span>
                   )}
                 {phoneBattery.levelPct >= phoneBattery.chargeLimitPct && (
-                  <span className="text-[#4ADE80] font-semibold">
+                  <span className="text-[var(--dr-success)] font-semibold">
                     · وصل حد الشحن ({phoneBattery.chargeLimitPct}%) ✓
                   </span>
                 )}
@@ -265,8 +265,8 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${
                     phoneBattery.levelPct >= phoneBattery.chargeLimitPct
-                      ? 'bg-[#4ADE80]'
-                      : 'bg-[#7FFFD4]'
+                      ? 'bg-[var(--dr-success)]'
+                      : 'bg-[var(--dr-aqua)]'
                   }`}
                   style={{ width: `${Math.min(100, Math.max(0, phoneBattery.levelPct))}%` }}
                 />

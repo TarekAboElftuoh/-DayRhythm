@@ -17,7 +17,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
             activeAudioAlert.isContinuous
               ? 'border-amber-400/50 bg-amber-400/12'
-              : 'border-[#7FFFD4]/40 bg-[#7FFFD4]/10'
+              : 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10'
           }`}
         >
           <div className="flex items-center gap-2.5 text-sm">
@@ -39,7 +39,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                     onLogWaterCup();
                     onAcknowledgeAudioAlert();
                   }}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] active:scale-95 transition-transform cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-95 transition-transform cursor-pointer"
                 >
                   💧 شربت فعلاً ✓
                 </button>
@@ -58,7 +58,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold active:scale-95 transition-transform cursor-pointer ${
                   activeAudioAlert.isContinuous
                     ? 'bg-amber-400 text-black hover:bg-amber-300'
-                    : 'bg-[#7FFFD4] text-black hover:bg-[#66eec2]'
+                    : 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
                 }`}
               >
                 {activeAudioAlert.isContinuous ? 'إيقاف ✓' : '✓ تم'}
@@ -73,9 +73,9 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           phoneBattery.charging &&
           phoneBattery.levelPct >= phoneBattery.chargeLimitPct &&
           !phoneChargeAlertDismissed)) && (
-        <div className="rounded-xl border border-[#4ADE80]/45 bg-[#4ADE80]/10 px-4 py-2.5 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl border border-[var(--dr-success)]/45 bg-[var(--dr-success)]/10 px-4 py-2.5 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <BatteryCharging className="w-4 h-4 text-[#4ADE80] shrink-0" />
+            <BatteryCharging className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
             <span className="font-medium text-white">
               اكتمال الشحن ({phoneBattery?.levelPct ?? phoneChargeLimitPct}%) · افصل الشاحن عن{' '}
               {phoneBattery?.deviceLabel || 'الهاتف'}
@@ -84,7 +84,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           <button
             type="button"
             onClick={onDismissPhoneChargeAlert}
-            className="px-3 py-1.5 rounded-lg bg-[#4ADE80] text-black font-bold text-xs hover:bg-emerald-300 flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="px-3 py-1.5 rounded-lg bg-[var(--dr-success)] text-black font-bold text-xs hover:bg-emerald-300 flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <BellOff className="w-3.5 h-3.5" />
             <span>إيقاف التنبيه</span>
@@ -101,9 +101,9 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
       )}
 
       {lastDeletedWorkspaceItem && (
-        <div className="rounded-xl border border-[#7FFFD4]/35 bg-[#7FFFD4]/[0.07] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/[0.07] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-zinc-100 min-w-0">
-            <RotateCcw className="w-3.5 h-3.5 text-[#7FFFD4] shrink-0" />
+            <RotateCcw className="w-3.5 h-3.5 text-[var(--dr-aqua)] shrink-0" />
             <span className="truncate">
               تم حذف «{lastDeletedWorkspaceItem.title}»
             </span>
@@ -112,7 +112,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             <button
               type="button"
               onClick={() => void onUndoWorkspaceDelete()}
-              className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2] cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
             >
               استعادة
             </button>
@@ -129,9 +129,9 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
       )}
 
       {lastDeletedBlock && shakeUndoSecondsLeft > 0 && (
-        <div className="rounded-xl border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
-            <RotateCcw className="w-3.5 h-3.5 text-[#7FFFD4]" />
+            <RotateCcw className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
             <span className="text-white font-semibold">
               تم حذف <FluentEmoji emoji={lastDeletedBlock.emojiPair} size={14} className="inline-block align-[-2px] mx-0.5" /> ({shakeUndoSecondsLeft} ث)
             </span>
@@ -139,7 +139,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           <button
             type="button"
             onClick={onTriggerShakeUndo}
-            className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2] cursor-pointer"
+            className="px-3 py-1 rounded-lg bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
           >
             تراجع
           </button>
@@ -217,7 +217,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                 onClearSilentNotifications();
                 setShowSilentInbox(false);
               }}
-              className="text-[11px] text-[#7FFFD4] hover:underline cursor-pointer"
+              className="text-[11px] text-[var(--dr-aqua)] hover:underline cursor-pointer"
             >
               مسح الكل
             </button>

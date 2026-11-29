@@ -1,0 +1,40 @@
+/*
+ * DayRhythm design tokens: fixed brand/status colors.
+ *
+ * These values do NOT change between dark and light themes, so they live
+ * outside the theme blocks in index.css (which override --accent-primary,
+ * --status-* etc. for light mode). Use these where the dark-mode color is
+ * intentionally constant.
+ *
+ * Theme-aware colors (backgrounds, text, accent in light mode) stay in
+ * index.css under :root / the light theme block.
+ */
+:root {
+  /* AMOLED dark palette (snapshot of the dark :root in index.css; light mode overrides those variables there) */
+  --dr-bg-canvas: #000000;
+  --dr-bg-surface: rgba(0, 0, 0, 0.75);
+  --dr-bg-card: rgba(5, 20, 20, 0.65);
+  --dr-bg-card-elevated: rgba(5, 20, 20, 0.82);
+  --dr-bg-locked: rgba(5, 20, 20, 0.5);
+  --dr-border-subtle: rgba(127, 255, 212, 0.18);
+  --dr-border-active: rgba(127, 255, 212, 0.38);
+  --dr-border-locked: rgba(127, 255, 212, 0.1);
+  --dr-text-primary: #ffffff;
+  --dr-text-muted: #94b8b2;
+
+  /* Aquamarine accent (dark-mode primary accent) */
+  --dr-aqua: #7fffd4;
+  --dr-aqua-strong: #66eec2;
+  --dr-aqua-secondary: #2dd4bf;
+
+  /* Status: success */
+  --dr-success: #4ade80;
+
+  /* Status: warning */
+  --dr-warning: #fbbf24;
+  --dr-warning-soft: #fde68a;
+
+  /* Status: danger */
+  --dr-danger: #fb7185;
+  --dr-danger-soft: #fda4af;
+}

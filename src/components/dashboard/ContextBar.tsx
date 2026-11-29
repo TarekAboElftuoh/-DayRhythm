@@ -43,7 +43,7 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
               <>
                 <span className="text-zinc-700" aria-hidden="true">·</span>
                 <span
-                  className="text-xs font-semibold text-[#7FFFD4] inline-flex items-center gap-1"
+                  className="text-xs font-semibold text-[var(--dr-aqua)] inline-flex items-center gap-1"
                   title="شهر رمضان"
                 >
                   <span className="leading-none">🌙</span>
@@ -58,7 +58,7 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
               title="الموقع الحالي"
               className="text-zinc-300 font-medium inline-flex items-center gap-1"
             >
-              <MapPin className="w-3.5 h-3.5 text-[#7FFFD4]" />
+              <MapPin className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
               <span>
                 {travelState.active
                   ? language === 'ar'
@@ -87,9 +87,9 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
                 <span
                   className={`inline-flex items-center gap-1 font-mono-tabular ${
                     phoneBattery.charging && phoneBattery.levelPct >= phoneBattery.chargeLimitPct
-                      ? 'text-[#4ADE80] font-semibold'
+                      ? 'text-[var(--dr-success)] font-semibold'
                       : phoneBattery.charging
-                        ? 'text-[#7FFFD4]'
+                        ? 'text-[var(--dr-aqua)]'
                         : 'text-zinc-400'
                   }`}
                   title={phoneBattery.deviceLabel || 'الهاتف'}
@@ -120,7 +120,7 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
                 <button
                   type="button"
                   onClick={() => setShowSilentInbox((v) => !v)}
-                  className="text-zinc-300 hover:text-[#7FFFD4] font-medium cursor-pointer transition-colors"
+                  className="text-zinc-300 hover:text-[var(--dr-aqua)] font-medium cursor-pointer transition-colors"
                 >
                   🔕 {silentNotifications.length} صامت
                 </button>

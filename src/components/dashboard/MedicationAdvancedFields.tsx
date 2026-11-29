@@ -21,7 +21,7 @@ export const MedicationAdvancedFields: React.FC<{ d: DashboardController }> = ({
                             onClick={() => setNewMedRefillAlertDays(days)}
                             className={`px-2 py-0.5 rounded-lg border text-[11px] cursor-pointer ${
                               newMedRefillAlertDays === days
-                                ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold'
+                                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                                 : 'border-white/10 text-zinc-400 hover:text-white'
                             }`}
                           >
@@ -42,7 +42,7 @@ export const MedicationAdvancedFields: React.FC<{ d: DashboardController }> = ({
                         `هل ميعاد الساعة ${pickedLabel} مناسب لـ «${medLabel}»${newMedNote.trim() ? ` (${newMedNote.trim()})` : ''}؟ راجع توافقه مع الصلوات والنوم والصيام وجدولي في التقويم وأخبرني علمياً قبل تثبيته.`
                       );
                     }}
-                    className="text-[11px] text-[#7FFFD4] hover:underline cursor-pointer"
+                    className="text-[11px] text-[var(--dr-aqua)] hover:underline cursor-pointer"
                   >
                     اسأل Gemini
                   </button>
@@ -64,7 +64,7 @@ export const MedicationAdvancedFields: React.FC<{ d: DashboardController }> = ({
                       <button
                         type="submit"
                         disabled={!newMedName.trim()}
-                        className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold disabled:opacity-40 cursor-pointer"
+                        className="px-3 py-1 rounded-lg bg-[var(--dr-aqua)] text-black font-bold disabled:opacity-40 cursor-pointer"
                       >
                         حفظ
                       </button>

@@ -50,7 +50,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           onRefillMedication(med.id, defaultPackSize, med.refillAlertDays ?? 3);
                           if (purchaseMedId === med.id) setPurchaseMedId(null);
                         }}
-                        className="px-2.5 py-1 rounded-lg border border-[#4ADE80]/40 bg-[#4ADE80]/10 text-[#4ADE80] text-[11px] font-semibold hover:bg-[#4ADE80]/20 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-[var(--dr-success)]/40 bg-[var(--dr-success)]/10 text-[var(--dr-success)] text-[11px] font-semibold hover:bg-[var(--dr-success)]/20 cursor-pointer"
                         title={`تعبئة عبوة جديدة (${defaultPackSize} جرعة)`}
                       >
                         عبوة جديدة ({defaultPackSize})
@@ -58,7 +58,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                       <button
                         type="button"
                         onClick={() => openPurchaseRestockForm(med)}
-                        className="px-2.5 py-1 rounded-lg bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#66eec2] flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-[var(--dr-aqua)] text-black text-[11px] font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center gap-1 cursor-pointer"
                       >
                         <ShoppingBag className="w-3 h-3" />
                         <span>شراء</span>
@@ -67,7 +67,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                   </div>
 
                   {isOpen && (
-                    <div className="rounded-lg border border-[#7FFFD4]/30 bg-black/75 p-2.5 space-y-2 text-[11px]">
+                    <div className="rounded-lg border border-[var(--dr-aqua)]/30 bg-black/75 p-2.5 space-y-2 text-[11px]">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-zinc-400">الكمية:</span>
                         {[14, 20, 30, 60].map((qty) => (
@@ -77,7 +77,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                             onClick={() => setPurchaseAddDoses(String(qty))}
                             className={`px-2 py-0.5 rounded-md border font-mono-tabular text-[11px] cursor-pointer ${
                               purchaseAddDoses === String(qty)
-                                ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4] font-bold'
+                                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)] font-bold'
                                 : 'border-white/10 text-zinc-400 hover:text-white'
                             }`}
                           >
@@ -90,7 +90,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           max={500}
                           value={purchaseAddDoses}
                           onChange={(e) => setPurchaseAddDoses(e.target.value)}
-                          className="w-18 rounded-lg border border-white/15 bg-black px-2 py-0.5 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+                          className="w-18 rounded-lg border border-white/15 bg-black px-2 py-0.5 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
                           aria-label="عدد الجرعات المشتراة"
                         />
                       </div>
@@ -102,7 +102,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                             onClick={() => setPurchaseMode('add')}
                             className={`px-2 py-0.5 rounded-md border text-[11px] cursor-pointer ${
                               purchaseMode === 'add'
-                                ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold'
+                                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                                 : 'border-white/10 text-zinc-400'
                             }`}
                           >
@@ -113,14 +113,14 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                             onClick={() => setPurchaseMode('set')}
                             className={`px-2 py-0.5 rounded-md border text-[11px] cursor-pointer ${
                               purchaseMode === 'set'
-                                ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold'
+                                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                                 : 'border-white/10 text-zinc-400'
                             }`}
                           >
                             تعيين إجمالي
                           </button>
                         </div>
-                        <span className="font-mono-tabular text-[11px] text-[#4ADE80]">
+                        <span className="font-mono-tabular text-[11px] text-[var(--dr-success)]">
                           الرصيد: {previewTotal} (~{previewDays} ي)
                         </span>
                       </div>
@@ -135,7 +135,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                               onClick={() => setPurchaseAlertDays(d)}
                               className={`px-1.5 py-0.5 rounded border cursor-pointer ${
                                 purchaseAlertDays === d
-                                  ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4] font-bold'
+                                  ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)] font-bold'
                                   : 'border-white/10 text-zinc-400'
                               }`}
                             >
@@ -158,7 +158,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                               onRefillMedication(med.id, previewTotal, purchaseAlertDays);
                               setPurchaseMedId(null);
                             }}
-                            className="px-3 py-1 rounded-lg bg-[#4ADE80] text-black font-bold hover:bg-emerald-300 disabled:opacity-40 cursor-pointer"
+                            className="px-3 py-1 rounded-lg bg-[var(--dr-success)] text-black font-bold hover:bg-emerald-300 disabled:opacity-40 cursor-pointer"
                           >
                             حفظ ✓
                           </button>
@@ -187,7 +187,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                   'أنا في وضع اليوم الهادئ (طاقتي منخفضة النهاردة) — راجع جدولي ومهامي واقترح عليّ إيه يتأجل لبكرة بهدوء مع حماية الصلاة والنوم.'
                 )
               }
-              className="text-[#7FFFD4] hover:underline font-medium cursor-pointer"
+              className="text-[var(--dr-aqua)] hover:underline font-medium cursor-pointer"
             >
               تخفيف مع Gemini
             </button>
@@ -218,7 +218,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                 `غداً ${tomorrowAlert.weekdayAr} (${tomorrowAlert.tomorrowIso}) عندي: ${tomorrowAlert.detailAr} — ساعدني أرتّب جدول غداً مسبقاً بدون ما يضغط على الصلاة أو النوم.`
               )
             }
-            className="text-[#7FFFD4] font-semibold hover:underline cursor-pointer shrink-0 whitespace-nowrap"
+            className="text-[var(--dr-aqua)] font-semibold hover:underline cursor-pointer shrink-0 whitespace-nowrap"
           >
             رتّب غداً ←
           </button>

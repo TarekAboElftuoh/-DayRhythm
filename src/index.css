@@ -399,6 +399,24 @@ html.theme-sun .bg-\[\#4ADE80\] {
   --color-white: #ffffff;
 }
 
+/* Same sun-mode overrides, keyed on the tokenized (var) class names used by src/components/dashboard */
+html.theme-sun .text-\[var\(--dr-aqua\)\],
+html.theme-sun .hover\:text-\[var\(--dr-aqua\)\]:hover {
+  color: #0a7a61;
+}
+html.theme-sun .text-\[var\(--dr-success\)\] {
+  color: #15803d;
+}
+html.theme-sun .text-\[var\(--dr-aqua-strong\)\] {
+  color: #0f766e;
+}
+html.theme-sun .bg-\[var\(--dr-aqua\)\],
+html.theme-sun .bg-\[var\(--dr-aqua-strong\)\],
+html.theme-sun .bg-\[var\(--dr-success\)\] {
+  --color-black: #000000;
+  --color-white: #ffffff;
+}
+
 /* layered so utilities (danger borders) still win in sun mode */
 @layer components {
 html.theme-sun .glass-card,
