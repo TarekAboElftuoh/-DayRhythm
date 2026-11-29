@@ -86,7 +86,7 @@ export const ChatComposer: React.FC<{
             : 'border-white/[0.06] bg-[var(--bg-card)] text-zinc-300 hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4]'
         }`}
       >
-        {isListeningVoice ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+        {isListeningVoice ? <MicOff strokeWidth={1.75} className="w-4 h-4" /> : <Mic strokeWidth={1.75} className="w-4 h-4" />}
       </button>
 
       <textarea
@@ -124,7 +124,7 @@ export const ChatComposer: React.FC<{
           aria-label="إيقاف التوليد"
           className="min-h-[44px] px-4 rounded-2xl border border-rose-400/50 bg-rose-500/15 text-rose-200 text-xs font-bold hover:bg-rose-500/25 flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform whitespace-nowrap shrink-0"
         >
-          <Square className="w-3.5 h-3.5 fill-current" />
+          <Square strokeWidth={1.75} className="w-3.5 h-3.5 fill-current" />
           <span className="max-sm:hidden">إيقاف</span>
         </button>
       ) : (
@@ -134,7 +134,7 @@ export const ChatComposer: React.FC<{
           aria-label="إرسال"
           className="min-h-[44px] px-4 max-sm:px-3.5 rounded-2xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-40 flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform whitespace-nowrap shrink-0"
         >
-          <Send className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+          <Send strokeWidth={1.75} className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           <span className="max-sm:hidden">إرسال</span>
         </button>
       )}

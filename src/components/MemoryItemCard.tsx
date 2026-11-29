@@ -146,7 +146,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
 
           {justSaved && !hasChanges && (
             <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#4ADE80]">
-              <Check className="w-3 h-3" />
+              <Check strokeWidth={1.75} className="w-3 h-3" />
               <span>تم الحفظ</span>
             </span>
           )}
@@ -161,7 +161,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               title="تحرير نص القاعدة مباشرة"
               className="p-1 rounded-xl text-zinc-500 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/10 transition-colors cursor-pointer"
             >
-              <Pencil className="w-3.5 h-3.5" />
+              <Pencil strokeWidth={1.75} className="w-3.5 h-3.5" />
             </button>
           )}
           <button
@@ -171,7 +171,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
             title="حذف القاعدة"
             className="p-1 rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -226,7 +226,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
                 onClick={handleRevert}
                 className="px-2 py-1 rounded-xl border border-white/15 text-xs text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer"
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw strokeWidth={1.75} className="w-3 h-3" />
                 <span>تراجع</span>
               </button>
             )}
@@ -237,7 +237,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               onClick={handleSave}
               className="px-2.5 py-1 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-opacity"
             >
-              <Save className="w-3 h-3" />
+              <Save strokeWidth={1.75} className="w-3 h-3" />
               <span>حفظ</span>
             </button>
           </div>

@@ -32,10 +32,10 @@ export const ReadOnlyInfoSection: React.FC<{
         className="w-full flex items-center justify-between gap-2 text-right cursor-pointer"
       >
         <span className="text-sm font-bold text-white flex items-center gap-2">
-          <Lock className="w-4 h-4 text-[#7FFFD4]" />
+          <Lock strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
           <span>معلومات النظام والثوابت المحسوبة</span>
         </span>
-        <ChevronDown
+        <ChevronDown strokeWidth={1.75}
           className={`w-4 h-4 text-[#7FFFD4] shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
       </button>

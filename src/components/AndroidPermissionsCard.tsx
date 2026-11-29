@@ -133,9 +133,9 @@ export const AndroidPermissionsCard: React.FC = () => {
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           {allGranted ? (
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+            <ShieldCheck strokeWidth={1.75} className="w-5 h-5 text-emerald-400" />
           ) : (
-            <ShieldAlert className="w-5 h-5 text-amber-400" />
+            <ShieldAlert strokeWidth={1.75} className="w-5 h-5 text-amber-400" />
           )}
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
@@ -196,12 +196,12 @@ export const AndroidPermissionsCard: React.FC = () => {
                     </span>
                     {item.granted ? (
                       <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-medium">
-                        <CheckCircle2 className="w-3 h-3" />
+                        <CheckCircle2 strokeWidth={1.75} className="w-3 h-3" />
                         مفعل
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-xs text-amber-400 font-medium">
-                        <AlertTriangle className="w-3 h-3" />
+                        <AlertTriangle strokeWidth={1.75} className="w-3 h-3" />
                         غير مفعل
                       </span>
                     )}
@@ -219,7 +219,7 @@ export const AndroidPermissionsCard: React.FC = () => {
                   className="min-h-[40px] px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-xs font-medium cursor-pointer transition shrink-0 flex items-center gap-1"
                 >
                   <span>{item.actionLabel}</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink strokeWidth={1.75} className="w-3 h-3" />
                 </button>
               )}
             </div>
@@ -236,7 +236,7 @@ export const AndroidPermissionsCard: React.FC = () => {
           onClick={openAppSystemSettings}
           className="min-h-[40px] px-3 py-1.5 rounded-xl border border-white/15 bg-white/5 text-zinc-300 hover:text-white hover:bg-white/10 text-xs font-medium cursor-pointer transition shrink-0 flex items-center gap-1.5"
         >
-          <Settings className="w-3.5 h-3.5" />
+          <Settings strokeWidth={1.75} className="w-3.5 h-3.5" />
           <span>إعدادات التطبيق بالنظام</span>
         </button>
       </div>

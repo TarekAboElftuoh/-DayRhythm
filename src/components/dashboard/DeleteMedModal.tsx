@@ -22,7 +22,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-rose-400 flex items-center gap-2">
-                  <Trash2 className="w-4 h-4 shrink-0" />
+                  <Trash2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                   <span>
                     {deleteMedStep === 1
                       ? 'تأكيد حذف العلاج — المرحلة 1 من 2'
@@ -43,7 +43,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                 className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
                 aria-label="إغلاق"
               >
-                <X className="w-4 h-4" />
+                <X strokeWidth={1.75} className="w-4 h-4" />
               </button>
             </div>
 

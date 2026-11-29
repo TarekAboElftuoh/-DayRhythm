@@ -381,7 +381,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             animate={{ opacity: 1, x: '-50%', y: 0 }}
             className="fixed bottom-6 left-1/2 z-[70] flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 text-[#7FFFD4]"
           >
-            <X className="h-4 w-4" />
+            <X strokeWidth={1.75} className="h-4 w-4" />
           </motion.button>,
           document.body
         )}

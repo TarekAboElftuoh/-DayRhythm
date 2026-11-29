@@ -153,7 +153,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 onClick={onOpenPomodoro}
                 className="glass-btn min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap font-mono-tabular"
               >
-                <Timer className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                <Timer strokeWidth={1.75} className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                 <span>
                   {pomodoro.isRunning
                     ? `${Math.floor(pomodoro.remainingSeconds / 60)}:${String(pomodoro.remainingSeconds % 60).padStart(2, '0')}`
@@ -168,7 +168,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   nextAlarmBlock ? 'font-medium' : 'glass-btn--primary font-bold'
                 }`}
               >
-                <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                <MessageSquare strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
                 <span className="sm:hidden">Gemini</span>
                 <span className="hidden sm:inline">شات Gemini</span>
               </Pressable>
@@ -239,7 +239,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   adhanOverrideSilent ? 'text-[var(--dr-aqua)]' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
-                <Volume2 className="w-3.5 h-3.5" />
+                <Volume2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                 <span>
                   نداء الأذان · {adhanOverrideSilent ? 'مفعّل' : 'صامت'}
                 </span>

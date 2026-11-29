@@ -39,7 +39,7 @@ export const SanctuaryGpsMemorySection: React.FC<{
       <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Brain className="w-4 h-4 text-[#7FFFD4]" />
+            <Brain strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
             <span>ذاكرة Gemini الدائمة ({memories.length} قواعد محفوظة)</span>
           </h3>
           <span className="text-xs text-zinc-400">يقرؤها Gemini في كل محادثة ويضيف إليها ما تعلّمه له</span>
@@ -66,7 +66,7 @@ export const SanctuaryGpsMemorySection: React.FC<{
             type="button" onClick={handleAddMemorySubmit} disabled={!newMemoryText.trim()}
             className="px-3 py-2 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/45 text-[#7FFFD4] font-semibold hover:bg-[#7FFFD4]/25 disabled:opacity-40 flex items-center justify-center gap-1 cursor-pointer shrink-0"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus strokeWidth={1.75} className="w-3.5 h-3.5" />
             <span>حفظ</span>
           </button>
         </div>

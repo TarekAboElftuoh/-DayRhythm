@@ -121,7 +121,7 @@ const UnplacedRow: React.FC<{
                 onClick={() => { haptic('tick'); setPostponeMode('date'); }}
                 className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] !flex-row`}
               >
-                <CalendarClock className="w-3.5 h-3.5 shrink-0" />
+                <CalendarClock strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
                 <span>اختيار تاريخ</span>
               </button>
             )}
@@ -183,7 +183,7 @@ const UnplacedRow: React.FC<{
           title={autoLocked ? 'لا توجد نافذة تتسع للمدة اليوم' : undefined}
           className={`${ACTION_BASE} ${autoLocked ? ACTION_TONE.locked : pane === 'auto' ? ACTION_TONE.accentActive : ACTION_TONE.accent}`}
         >
-          {autoLocked ? <Lock className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+          {autoLocked ? <Lock strokeWidth={1.75} className="w-4 h-4" /> : <Sparkles strokeWidth={1.75} className="w-4 h-4" />}
           <span>وزّعها تلقائي</span>
         </button>
         <button
@@ -194,7 +194,7 @@ const UnplacedRow: React.FC<{
           title={postponeLocked ? 'ترحيل الأحداث غير متاح: وقتها الأصلي غير محفوظ' : undefined}
           className={`${ACTION_BASE} ${postponeLocked ? ACTION_TONE.locked : pane === 'postpone' ? ACTION_TONE.neutralActive : ACTION_TONE.neutral}`}
         >
-          {postponeLocked ? <Lock className="w-4 h-4" /> : <CalendarClock className="w-4 h-4" />}
+          {postponeLocked ? <Lock strokeWidth={1.75} className="w-4 h-4" /> : <CalendarClock strokeWidth={1.75} className="w-4 h-4" />}
           <span>ترحيل</span>
         </button>
         <button
@@ -203,7 +203,7 @@ const UnplacedRow: React.FC<{
           disabled={isSyncingAutoPlace}
           className={`${ACTION_BASE} ${ACTION_TONE.neutral}`}
         >
-          <Pencil className="w-4 h-4" />
+          <Pencil strokeWidth={1.75} className="w-4 h-4" />
           <span>تعديل</span>
         </button>
         <button
@@ -213,7 +213,7 @@ const UnplacedRow: React.FC<{
           aria-pressed={pane === 'cancel'}
           className={`${ACTION_BASE} ${pane === 'cancel' ? ACTION_TONE.dangerActive : ACTION_TONE.danger}`}
         >
-          <X className="w-4 h-4" />
+          <X strokeWidth={1.75} className="w-4 h-4" />
           <span>إلغاء</span>
         </button>
       </div>
@@ -276,7 +276,7 @@ export const UnplacedTray: React.FC<{
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-300 shrink-0">
-                <AlertTriangle className="w-4 h-4" />
+                <AlertTriangle strokeWidth={1.75} className="w-4 h-4" />
               </span>
               <div>
                 <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
@@ -300,7 +300,7 @@ export const UnplacedTray: React.FC<{
                   : 'bg-[#7FFFD4] text-black hover:bg-[#66eec2] active:scale-[0.98]'
               } disabled:opacity-60`}
             >
-              {bulkLocked ? <Lock className="w-4 h-4 shrink-0" /> : <Sparkles className="w-4 h-4 shrink-0" />}
+              {bulkLocked ? <Lock strokeWidth={1.75} className="w-4 h-4 shrink-0" /> : <Sparkles strokeWidth={1.75} className="w-4 h-4 shrink-0" />}
               <span>وزّعها تلقائياً</span>
             </button>
           </div>

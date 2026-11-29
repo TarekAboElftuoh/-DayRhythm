@@ -25,7 +25,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ language }) 
             : 'Install DayRhythm as an offline standalone app with home shortcuts'
         }
       >
-        <Download className="w-3.5 h-3.5 shrink-0" />
+        <Download strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
         <span className="sm:hidden">{language === 'ar' ? 'تثبيت' : 'Install'}</span>
         <span className="hidden sm:inline">{language === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>
       </button>
@@ -40,7 +40,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ language }) 
           onClick={() => setShowIOSGuide(true)}
           className="min-h-[38px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 hover:border-[#7FFFD4]/50 hover:text-[#7FFFD4] flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
         >
-          <Download className="w-3.5 h-3.5 text-[#7FFFD4] shrink-0" />
+          <Download strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4] shrink-0" />
           <span className="sm:hidden">{language === 'ar' ? 'تثبيت' : 'Install'}</span>
           <span className="hidden sm:inline">{language === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>
         </button>

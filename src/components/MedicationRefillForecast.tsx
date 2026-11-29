@@ -18,7 +18,7 @@ export const MedicationRefillForecast: React.FC<{
   if (forecasts.length === 0) {
     return (
       <div className="text-xs text-zinc-500 flex items-center gap-1.5 px-1">
-        <ShoppingBag className="w-3 h-3 text-zinc-500 shrink-0" />
+        <ShoppingBag strokeWidth={1.75} className="w-3 h-3 text-zinc-500 shrink-0" />
         <span>
           أضف عدد الجرعات المتبقية عبر «+ تتبع المخزون» على أي دواء لحساب موعد إعادة الشراء تلقائياً.
         </span>
@@ -30,7 +30,7 @@ export const MedicationRefillForecast: React.FC<{
     <div className="rounded-xl border border-white/[0.08] bg-black/45 p-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-bold text-zinc-200 flex items-center gap-1.5">
-          <ShoppingBag className="w-3.5 h-3.5 text-[#7FFFD4]" />
+          <ShoppingBag strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
           توقّع موعد إعادة الشراء
         </span>
         <span className="text-xs text-zinc-400">
@@ -71,7 +71,7 @@ export const MedicationRefillForecast: React.FC<{
                         : 'bg-[#7FFFD4]/10 text-[#7FFFD4]'
                     }`}
                   >
-                    <CalendarClock className="w-3 h-3" />
+                    <CalendarClock strokeWidth={1.75} className="w-3 h-3" />
                     اشترِ قبل {item.buyByDateAr}
                   </span>
                 </>

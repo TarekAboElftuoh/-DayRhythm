@@ -146,7 +146,7 @@ export const ChatMessageList: React.FC<{
                   onClick={() => onRetryMessage(m.retryPrompt, m.mode)}
                   className="px-3 py-1 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs text-rose-100 font-semibold hover:bg-rose-500/30 flex items-center gap-1.5 cursor-pointer disabled:opacity-40 whitespace-nowrap"
                 >
-                  <RefreshCw className="w-3 h-3" />
+                  <RefreshCw strokeWidth={1.75} className="w-3 h-3" />
                   <span>إعادة المحاولة</span>
                 </button>
               </div>
@@ -176,7 +176,7 @@ export const ChatMessageList: React.FC<{
                     className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-[#7FFFD4] cursor-pointer disabled:opacity-40"
                     title="توليد رد جديد وتجاوز الذاكرة المؤقتة"
                   >
-                    <RefreshCw className="w-2.5 h-2.5" />
+                    <RefreshCw strokeWidth={1.75} className="w-2.5 h-2.5" />
                     <span>تحديث الرد</span>
                   </button>
                 )}
@@ -188,7 +188,7 @@ export const ChatMessageList: React.FC<{
                 {m.executionLinks.map((lnk, i) => (
                   <a key={i} href={lnk.htmlLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs text-[#4ADE80] hover:underline">
                     <span>فتح «{lnk.title}» في Google Calendar</span>
-                    <ExternalLink className="w-3 h-3" />
+                    <ExternalLink strokeWidth={1.75} className="w-3 h-3" />
                   </a>
                 ))}
               </div>
@@ -216,7 +216,7 @@ export const ChatMessageList: React.FC<{
                     <a key={idx} href={p.uri} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-3.5 hover:bg-[var(--bg-card)] hover:border-[#7FFFD4]/35 transition-colors block">
                       <div className="flex items-center justify-between gap-2 text-white font-semibold text-xs">
                         <span className="truncate">{p.title}</span>
-                        <ExternalLink className="w-3.5 h-3.5 text-[#7FFFD4] shrink-0" />
+                        <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4] shrink-0" />
                       </div>
                       {p.snippets && p.snippets[0] && <p className="text-xs text-zinc-400 mt-1 line-clamp-2">{p.snippets[0]}</p>}
                     </a>
@@ -237,9 +237,9 @@ export const ChatMessageList: React.FC<{
               return (
                 <div className="mt-2.5 pt-2.5 border-t border-white/[0.06] flex justify-start" dir="rtl">
                   <a href={gmapsUrl} target="_blank" rel="noopener noreferrer" className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 rounded-xl border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 px-3.5 py-1.5 text-xs font-semibold text-[#7FFFD4] hover:bg-[#7FFFD4]/18 transition-colors">
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <MapPin strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
                     <span>{isMosque ? 'افتح أقرب مسجد على خرائط جوجل' : 'افتح على خرائط جوجل (شارعك)'}</span>
-                    <ExternalLink className="w-3 h-3 shrink-0" />
+                    <ExternalLink strokeWidth={1.75} className="w-3 h-3 shrink-0" />
                   </a>
                 </div>
               );
@@ -252,7 +252,7 @@ export const ChatMessageList: React.FC<{
                   {m.sources.map((s, idx) => (
                     <a key={idx} href={s.uri} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-zinc-300 hover:text-[#7FFFD4] underline underline-offset-4">
                       <span>{s.title}</span>
-                      <ExternalLink className="w-3 h-3" />
+                      <ExternalLink strokeWidth={1.75} className="w-3 h-3" />
                     </a>
                   ))}
                 </div>
@@ -266,7 +266,7 @@ export const ChatMessageList: React.FC<{
     {loading && !streamingMsgId && (
       <div className="flex justify-end">
         <div className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] px-4 py-3 text-xs text-zinc-300 flex items-center gap-2.5">
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#7FFFD4]" />
+          <Loader2 strokeWidth={1.75} className="w-3.5 h-3.5 animate-spin text-[#7FFFD4]" />
           <span>{streamStatusText || 'جارٍ الرد وفق دستوري وذاكرتي...'}</span>
         </div>
       </div>

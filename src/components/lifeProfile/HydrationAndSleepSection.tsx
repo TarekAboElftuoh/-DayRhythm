@@ -53,7 +53,7 @@ export const HydrationAndSleepSection: React.FC<{
       <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Droplets className="w-4 h-4 text-[#7FFFD4]" />
+            <Droplets strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
             <span>القياسات ومعادلة الماء العلمية</span>
           </h3>
         </div>
@@ -80,7 +80,7 @@ export const HydrationAndSleepSection: React.FC<{
                 type="button" onClick={() => setUnlockHeight((v) => !v)}
                 className="text-xs text-zinc-400 hover:text-[#7FFFD4] flex items-center gap-0.5 cursor-pointer"
               >
-                {unlockHeight ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                {unlockHeight ? <Unlock strokeWidth={1.75} className="w-3 h-3" /> : <Lock strokeWidth={1.75} className="w-3 h-3" />}
                 <span>{unlockHeight ? 'قفل' : 'تعديل'}</span>
               </button>
             </span>
@@ -131,7 +131,7 @@ export const HydrationAndSleepSection: React.FC<{
       <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Moon className="w-4 h-4 text-[#7FFFD4]" />
+            <Moon strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
             <span>الصيام، السحور، وهدف النوم الليلي</span>
           </h3>
         </div>
@@ -218,7 +218,7 @@ export const HydrationAndSleepSection: React.FC<{
       <section dir="rtl" className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Moon className="w-4 h-4 text-[#7FFFD4]" />
+            <Moon strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
             <span>إيقاع النوم التلقائي</span>
           </h3>
           <div className="flex items-center gap-1.5" aria-label="ساعات النوم المستهدفة">

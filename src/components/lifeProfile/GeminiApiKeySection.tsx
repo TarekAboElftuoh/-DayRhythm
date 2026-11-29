@@ -77,7 +77,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
     <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
-          <Key className="w-4 h-4 text-[#7FFFD4]" />
+          <Key strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
           <span>مفتاح Google Gemini API (محادثة العميل المباشرة)</span>
         </h3>
         {testResult && (
@@ -99,7 +99,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
             onClick={() => setShowApiKeyPlain((v) => !v)}
             className="text-xs text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer"
           >
-            {showApiKeyPlain ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+            {showApiKeyPlain ? <EyeOff strokeWidth={1.75} className="w-3 h-3" /> : <Eye strokeWidth={1.75} className="w-3 h-3" />}
             <span>{showApiKeyPlain ? 'إخفاء' : 'إظهار'}</span>
           </button>
         </div>

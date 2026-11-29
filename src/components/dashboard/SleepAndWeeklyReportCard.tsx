@@ -16,7 +16,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
           <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm md:text-base font-bold text-white flex items-center gap-2">
-                <Moon className="w-4 h-4 text-[var(--dr-aqua)]" />
+                <Moon strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                 <span>إيقاع النوم والشمس</span>
               </h2>
               <button
@@ -90,7 +90,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
                   <div className="grid grid-cols-2 xl:grid-cols-1 gap-2 xl:gap-1 items-center">
                     <div className="flex items-center justify-between gap-1.5 text-xs md:text-xs min-w-0">
                       <span className="inline-flex items-center gap-1 text-[var(--dr-warning)] shrink-0">
-                        <Sunrise className="w-3 h-3 shrink-0" />
+                        <Sunrise strokeWidth={1.75} className="w-3 h-3 shrink-0" />
                         <span>الشروق</span>
                       </span>
                       <span className="font-mono-tabular font-bold text-[var(--dr-warning-soft)] whitespace-nowrap shrink-0">
@@ -100,7 +100,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
                     <div className="hidden xl:block h-px bg-white/[0.06]" />
                     <div className="flex items-center justify-between gap-1.5 text-xs md:text-xs min-w-0">
                       <span className="inline-flex items-center gap-1 text-[var(--dr-danger)] shrink-0">
-                        <Sunset className="w-3 h-3 shrink-0" />
+                        <Sunset strokeWidth={1.75} className="w-3 h-3 shrink-0" />
                         <span>الغروب</span>
                       </span>
                       <span className="font-mono-tabular font-bold text-[var(--dr-danger-soft)] whitespace-nowrap shrink-0">
@@ -128,14 +128,14 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
             {dailyRhythmPlan.qailulahStartMin !== null && (
               <div className="flex items-center justify-between gap-3 px-1 text-xs text-zinc-400">
                 <span className="inline-flex items-center gap-1 text-[var(--dr-warning)]">
-                  <Sunrise className="w-3 h-3 shrink-0" />
+                  <Sunrise strokeWidth={1.75} className="w-3 h-3 shrink-0" />
                   <span>الشروق</span>
                   <span className="font-mono-tabular font-bold text-[var(--dr-warning-soft)]">
                     {formatMinutes12h(dailyRhythmPlan.sunriseMin, language)}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1 text-[var(--dr-danger)]">
-                  <Sunset className="w-3 h-3 shrink-0" />
+                  <Sunset strokeWidth={1.75} className="w-3 h-3 shrink-0" />
                   <span>الغروب</span>
                   <span className="font-mono-tabular font-bold text-[var(--dr-danger-soft)]">
                     {formatMinutes12h(dailyRhythmPlan.maghribMin, language)}

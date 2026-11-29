@@ -40,7 +40,7 @@ export const FreeGapSlot: React.FC<FreeGapSlotProps> = ({
       }`}
     >
       <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[#7FFFD4]/15 text-[#7FFFD4] transition-transform group-hover:scale-110">
-        <Plus className="h-2 w-2" />
+        <Plus strokeWidth={1.75} className="h-2 w-2" />
       </span>
       <span
         className={`truncate font-mono-tabular font-medium text-zinc-500 group-hover:text-zinc-300 ${

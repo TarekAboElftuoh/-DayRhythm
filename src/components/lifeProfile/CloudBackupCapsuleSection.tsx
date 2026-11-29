@@ -85,7 +85,7 @@ export const CloudBackupCapsuleSection: React.FC<{
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="font-semibold text-white flex items-center gap-1.5">
-              <Cloud className="w-4 h-4 text-[#7FFFD4]" />
+              <Cloud strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
               <span>مزامنة الحساب السحابية (Google Drive AppData)</span>
               {googleDriveSynced && (
                 <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">✓ متزامن</span>
@@ -118,7 +118,7 @@ export const CloudBackupCapsuleSection: React.FC<{
                 }}
                 className="px-3 py-1.5 rounded-xl border border-[#7FFFD4]/45 bg-[#7FFFD4]/15 text-[#7FFFD4] text-xs font-bold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isSyncingGoogleDrive || isSyncingDriveLocal ? 'animate-spin' : ''}`} />
+                <RefreshCw strokeWidth={1.75} className={`w-3.5 h-3.5 ${isSyncingGoogleDrive || isSyncingDriveLocal ? 'animate-spin' : ''}`} />
                 <span>{isSyncingGoogleDrive || isSyncingDriveLocal ? 'جارٍ المزامنة...' : 'مزامنة الحساب الآن'}</span>
               </button>
             ) : (
@@ -133,7 +133,7 @@ export const CloudBackupCapsuleSection: React.FC<{
               <div>
                 <a href={driveEnableUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-500/30 transition-colors">
                   <span>تفعيل Google Drive API في مشروعك (اضغط هنا)</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5" />
                 </a>
               </div>
             )}
@@ -146,7 +146,7 @@ export const CloudBackupCapsuleSection: React.FC<{
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="font-semibold text-white flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#7FFFD4]" />
+                <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
                 <span>النسخ الاحتياطي والاسترجاع الكامل (JSON)</span>
               </div>
               <p className="text-xs text-zinc-400 mt-0.5">يحفظ علاجاتك، ذاكرة Gemini، الثوابت، الأنشطة، الماء، وتفضيلات الكبسولة واللوجو في ملف آمن بدون أي مفاتيح أو توكنات.</p>
@@ -158,7 +158,7 @@ export const CloudBackupCapsuleSection: React.FC<{
                   onClick={() => { onExportBackupJson(); setBackupStatus({ tone: 'ok', text: 'تم تنزيل ملف النسخة الاحتياطية بنجاح ✓' }); }}
                   className="px-3 py-1.5 rounded-xl border border-[#7FFFD4]/45 bg-[#7FFFD4]/15 text-[#7FFFD4] text-xs font-bold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download strokeWidth={1.75} className="w-3.5 h-3.5" />
                   <span>تصدير نسخة</span>
                 </button>
               )}
@@ -169,7 +169,7 @@ export const CloudBackupCapsuleSection: React.FC<{
                     type="button" onClick={() => backupFileInputRef.current?.click()}
                     className="px-3 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[#7FFFD4]/50 hover:text-[#7FFFD4] flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Upload className="w-3.5 h-3.5" />
+                    <Upload strokeWidth={1.75} className="w-3.5 h-3.5" />
                     <span>استرجاع نسخة</span>
                   </button>
                 </>
@@ -202,7 +202,7 @@ export const CloudBackupCapsuleSection: React.FC<{
         <div className="space-y-3 pt-3 border-t border-white/10">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-white">
-              <Monitor className="w-4 h-4 text-[#7FFFD4]" />
+              <Monitor strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
               <span>إعدادات كبسولة سطح المكتب للكمبيوتر (Desktop PiP Capsule)</span>
             </div>
             <span className="text-xs px-2 py-0.5 rounded bg-[#7FFFD4]/10 text-[#7FFFD4] border border-[#7FFFD4]/20 font-mono-tabular">Windows / Desktop</span>
@@ -213,10 +213,10 @@ export const CloudBackupCapsuleSection: React.FC<{
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="text-zinc-400 text-xs">اتجاه الكبسولة:</span>
             <button type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: 'horizontal', size: capsuleSize })} className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${capsuleOrientation === 'horizontal' ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'}`}>
-              <Rows2 className="w-3.5 h-3.5" /><span>أفقي (مستطيل)</span>
+              <Rows2 strokeWidth={1.75} className="w-3.5 h-3.5" /><span>أفقي (مستطيل)</span>
             </button>
             <button type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: 'vertical', size: capsuleSize })} className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${capsuleOrientation === 'vertical' ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'}`}>
-              <Columns2 className="w-3.5 h-3.5" /><span>رأسي (عمودي)</span>
+              <Columns2 strokeWidth={1.75} className="w-3.5 h-3.5" /><span>رأسي (عمودي)</span>
             </button>
             <span className="text-zinc-400 text-xs mr-2">الحجم:</span>
             {(['sm', 'md', 'lg'] as const).map((s) => (

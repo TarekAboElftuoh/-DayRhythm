@@ -38,7 +38,7 @@ export const PrayerSettingsSection: React.FC<{
   <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3.5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-sm font-bold text-white flex items-center gap-2">
-        <VolumeX className="w-4 h-4 text-[#7FFFD4]" />
+        <VolumeX strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
         <span>إعدادات الصلاة</span>
       </h3>
       <span className="text-xs text-zinc-400">المراسي، الكتم، الجمعة، وحساب المواقيت</span>
@@ -149,14 +149,14 @@ export const PrayerSettingsSection: React.FC<{
     <div className="pt-3 border-t border-white/10 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-white flex items-center gap-1.5">
-          <Compass className="w-3.5 h-3.5 text-[#7FFFD4]" />
+          <Compass strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
           <span>حساب المواقيت أوفلاين والموقع (GPS)</span>
         </span>
         <button
           type="button" onClick={() => void onDetectGpsLocation()} disabled={isDetectingGps}
           className="px-3 py-1.5 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/40 text-[#7FFFD4] text-xs font-semibold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
-          <MapPin className="w-3.5 h-3.5" />
+          <MapPin strokeWidth={1.75} className="w-3.5 h-3.5" />
           <span>{isDetectingGps ? 'جارٍ الكشف...' : 'تحديث الموقع الآن'}</span>
         </button>
       </div>

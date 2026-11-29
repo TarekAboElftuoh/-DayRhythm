@@ -15,7 +15,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
             <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.07]">
                 <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Palette className="w-4 h-4 text-[var(--dr-aqua)]" />
+                  <Palette strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                   <span>الأنشطة والهوايات</span>
                   <span className="font-mono-tabular text-xs font-medium text-zinc-500">
                     · {creativePlacements.length}
@@ -92,7 +92,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                               className="p-1.5 rounded-xl text-zinc-500 hover:text-rose-400 cursor-pointer"
                               title={`حذف ${activity.name}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
@@ -120,12 +120,12 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                   {showAllCreative ? (
                     <>
                       <span>أقل</span>
-                      <ChevronUp className="w-3.5 h-3.5" />
+                      <ChevronUp strokeWidth={1.75} className="w-3.5 h-3.5" />
                     </>
                   ) : (
                     <>
                       <span>عرض الكل ({creativePlacements.length})</span>
-                      <ChevronDown className="w-3.5 h-3.5" />
+                      <ChevronDown strokeWidth={1.75} className="w-3.5 h-3.5" />
                     </>
                   )}
                 </button>

@@ -86,7 +86,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
           className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer shrink-0"
           aria-label="إغلاق"
         >
-          <X className="w-5 h-5" />
+          <X strokeWidth={1.75} className="w-5 h-5" />
         </button>
       </div>
 
@@ -98,7 +98,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
             onClick={() => applyBatchPreset('auto')}
             className="min-h-[44px] px-3 py-2 rounded-xl border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4] hover:bg-[#7FFFD4]/18 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <Zap className="w-4 h-4 shrink-0" />
+            <Zap strokeWidth={1.75} className="w-4 h-4 shrink-0" />
             <span>رتّب الباقي تلقائياً الآن</span>
           </button>
           <button
@@ -106,7 +106,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
             onClick={() => applyBatchPreset('evening')}
             className="min-h-[44px] px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-zinc-200 hover:bg-white/[0.06] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <Moon className="w-4 h-4 text-zinc-400 shrink-0" />
+            <Moon strokeWidth={1.75} className="w-4 h-4 text-zinc-400 shrink-0" />
             <span>رحّل المرن للمساء</span>
           </button>
           <button
@@ -114,7 +114,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
             onClick={() => applyBatchPreset('skip')}
             className="min-h-[44px] px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:bg-white/[0.06] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <SkipForward className="w-4 h-4 text-zinc-400 shrink-0" />
+            <SkipForward strokeWidth={1.75} className="w-4 h-4 text-zinc-400 shrink-0" />
             <span>تخطّ الفائت واكمل</span>
           </button>
         </div>
@@ -220,7 +220,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
             }}
             className="min-h-[44px] flex items-center gap-2 px-4 rounded-xl border border-amber-400/40 text-amber-300 text-xs font-semibold hover:bg-amber-400/10 cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw strokeWidth={1.75} className="w-3.5 h-3.5" />
             <span>استعادة الجدول الأصلي</span>
           </button>
         ) : (

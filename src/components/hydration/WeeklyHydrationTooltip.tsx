@@ -43,7 +43,7 @@ export const WeeklyHydrationTooltip: React.FC<{ pt: ChartPoint | null }> = ({ pt
         </span>
         {pt.heatExceeded && (
           <span className="text-xs font-bold text-orange-300 flex items-center gap-0.5">
-            <Flame className="w-3 h-3 text-orange-400" />
+            <Flame strokeWidth={1.75} className="w-3 h-3 text-orange-400" />
             تجاوز حراري
           </span>
         )}

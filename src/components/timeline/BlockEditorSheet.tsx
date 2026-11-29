@@ -350,19 +350,19 @@ export const BlockEditorSheet: React.FC<{
                       item.completed ? 'border-[#4ADE80]/40 bg-[#4ADE80]/15 text-[#4ADE80]' : 'border-white/10 text-zinc-300 hover:border-[#7FFFD4]/40'
                     }`}
                   >
-                    <CheckCircle2 className="w-4 h-4" />
+                    <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
                     <span>{item.completed ? 'مكتمل' : 'إتمام'}</span>
                   </button>
                 )}
                 <button type="button" onClick={onClose} disabled={isSaving} aria-label="إغلاق" className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white cursor-pointer">
-                  <X className="w-4 h-4" />
+                  <X strokeWidth={1.75} className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
-                <Clock className="w-3.5 h-3.5 text-[#7FFFD4]" />
+                <Clock strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
                 <span>وقت البداية</span>
               </div>
               <TimeScrubber
@@ -385,7 +385,7 @@ export const BlockEditorSheet: React.FC<{
               {conflict.hasConflict ? (
                 <>
                   <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-amber-200">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+                    <AlertTriangle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-amber-300" aria-hidden="true" />
                     <span className="truncate" title={conflict.warnings.join(' · ')}>
                       {conflict.warnings[0] ?? 'تعارض في الوقت'}
                     </span>
@@ -397,14 +397,14 @@ export const BlockEditorSheet: React.FC<{
                       onClick={applySuggestedTime}
                       className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 px-3 py-1.5 text-xs font-bold text-[#7FFFD4] cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <Sparkles strokeWidth={1.75} className="w-3.5 h-3.5" />
                       <span>تطبيق المقترح ({formatTime24To12h(conflict.suggestedTime24, language)})</span>
                     </motion.button>
                   )}
                 </>
               ) : (
                 <div className="flex items-center gap-1.5 text-xs text-[#7FFFD4]/70">
-                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <CheckCircle2 strokeWidth={1.75} className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>الوقت فاضي</span>
                 </div>
               )}
@@ -416,14 +416,14 @@ export const BlockEditorSheet: React.FC<{
                   type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'today' })}
                   className="min-h-[46px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#66eec2] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <CalendarClock className="w-4 h-4" />
+                  <CalendarClock strokeWidth={1.75} className="w-4 h-4" />
                   <span>{isSaving ? 'جارٍ الحفظ...' : 'تطبيق لليوم فقط'}</span>
                 </button>
                 <button
                   type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'permanent' })}
                   className="min-h-[46px] rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/12 text-[#7FFFD4] text-xs sm:text-sm font-bold hover:bg-[#7FFFD4]/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <Repeat className="w-4 h-4" />
+                  <Repeat strokeWidth={1.75} className="w-4 h-4" />
                   <span>تعديل دائم</span>
                 </button>
               </div>

@@ -28,7 +28,7 @@ export const TravelSections: React.FC<{
       {/* Section 1: Duration Quick Chips */}
       <div className="mt-5">
         <div className="flex items-center gap-2 mb-2.5">
-          <Clock className="w-4 h-4 text-[#7FFFD4]" />
+          <Clock strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
           <h3 className="text-sm font-semibold text-zinc-100">مدة السفر</h3>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -73,7 +73,7 @@ export const TravelSections: React.FC<{
       <div className="mt-5">
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="text-sm font-semibold text-emerald-300 flex items-center gap-1.5">
-            <PlayCircle className="w-4 h-4" />
+            <PlayCircle strokeWidth={1.75} className="w-4 h-4" />
             <span>مستمر في السفر</span>
           </h3>
           <span className="text-xs text-zinc-400">اضغط على أي عنصر لتأجيله</span>
@@ -112,7 +112,7 @@ export const TravelSections: React.FC<{
               className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] hover:border-amber-400/40 hover:bg-amber-400/[0.05] text-right transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2.5">
-                <Pill className="w-4 h-4 text-sky-300 shrink-0" />
+                <Pill strokeWidth={1.75} className="w-4 h-4 text-sky-300 shrink-0" />
                 <span>
                   <span className="block text-xs font-medium text-white">{med.name}</span>
                   {med.doseNote && (
@@ -136,7 +136,7 @@ export const TravelSections: React.FC<{
       <div className="mt-4">
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="text-sm font-semibold text-amber-300 flex items-center gap-1.5">
-            <PauseCircle className="w-4 h-4" />
+            <PauseCircle strokeWidth={1.75} className="w-4 h-4" />
             <span>مؤجل في السفر</span>
             {totalDeferredCount > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 text-xs font-mono-tabular">
@@ -177,7 +177,7 @@ export const TravelSections: React.FC<{
                   className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40 text-right transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2.5">
-                    <Pill className="w-4 h-4 text-amber-300 shrink-0" />
+                    <Pill strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />
                     <span className="text-xs font-medium text-amber-100">{med.name}</span>
                   </span>
                   <span className="text-xs text-emerald-300 shrink-0">استعادة</span>

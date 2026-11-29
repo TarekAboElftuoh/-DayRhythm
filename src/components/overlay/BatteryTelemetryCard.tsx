@@ -19,7 +19,7 @@ export const BatteryTelemetryCard: React.FC<{
           {/* Header row */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
-              <BatteryCharging
+              <BatteryCharging strokeWidth={1.75}
                 className={`w-4 h-4 shrink-0 ${
                   batteryAtLimit
                     ? 'text-[#4ADE80]'

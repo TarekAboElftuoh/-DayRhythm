@@ -114,7 +114,7 @@ export const PeriodFocusView: React.FC<PeriodFocusViewProps> = ({
             onClick={onBack}
             className="inline-flex items-center gap-1 rounded-xl border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 px-2.5 py-1 font-semibold text-[#7FFFD4] hover:bg-[#7FFFD4]/20 transition-colors cursor-pointer"
           >
-            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+            <ArrowRight strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />
             <span>{language === 'ar' ? 'العودة لليوم كامل' : 'Full Day'}</span>
           </button>
           <div className="min-w-0">

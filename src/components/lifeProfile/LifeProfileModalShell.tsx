@@ -47,7 +47,7 @@ export const LifeProfileModalShell: React.FC<{
             </div>
             {renderFormContent(
               <Drawer.Title className="text-base font-bold text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#7FFFD4]" />
+                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
                 <span>الإعدادات والثوابت وذاكرة Gemini</span>
               </Drawer.Title>,
               true
@@ -71,7 +71,7 @@ export const LifeProfileModalShell: React.FC<{
     >
       {renderFormContent(
         <h2 className="text-lg font-bold text-white flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[#7FFFD4]" />
+          <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
           <span>الإعدادات والثوابت وذاكرة Gemini</span>
         </h2>,
         false

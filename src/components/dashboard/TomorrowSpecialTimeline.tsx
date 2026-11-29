@@ -80,7 +80,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-[var(--dr-success)] hover:bg-white/10"
                                 title="فتح في Google Calendar"
                               >
-                                <ExternalLink className="w-3.5 h-3.5" />
+                                <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5" />
                               </a>
                             )}
                             <button
@@ -89,7 +89,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                               className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                               title="حذف"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
@@ -163,7 +163,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-[var(--dr-success)] hover:bg-white/10"
                                 title="فتح في Google Calendar"
                               >
-                                <ExternalLink className="w-3.5 h-3.5" />
+                                <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5" />
                               </a>
                             )}
                             <button
@@ -172,7 +172,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                               className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                               title="حذف"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>

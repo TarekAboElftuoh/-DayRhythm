@@ -53,9 +53,9 @@ const PlacedRow = React.memo<{
             className="min-h-[40px] min-w-[40px] -ms-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
           >
             {item.completed ? (
-              <CheckCircle2 className="w-5 h-5 text-[#4ADE80]" />
+              <CheckCircle2 strokeWidth={1.75} className="w-5 h-5 text-[#4ADE80]" />
             ) : (
-              <Circle className="w-5 h-5" />
+              <Circle strokeWidth={1.75} className="w-5 h-5" />
             )}
           </button>
 
@@ -120,7 +120,7 @@ const PlacedRow = React.memo<{
                 title="حذف نهائي"
                 className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-rose-300 hover:bg-rose-400/[0.08] cursor-pointer shrink-0 transition-colors"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 strokeWidth={1.75} className="w-4 h-4" />
               </button>
             )}
             <button
@@ -130,7 +130,7 @@ const PlacedRow = React.memo<{
               title="إعادة إلى جدول اليوم"
               className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -144,7 +144,7 @@ const PlacedRow = React.memo<{
             className="min-h-[40px] min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#4ADE80] hover:bg-[#7FFFD4]/[0.06] transition-colors shrink-0"
             title="فتح في Google Calendar"
           >
-            <ExternalLink className="w-4 h-4" />
+            <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
           </a>
         )}
       </div>

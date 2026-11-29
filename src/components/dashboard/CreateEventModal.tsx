@@ -78,7 +78,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
         <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[var(--dr-aqua)]" />
+              <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
               <span>إضافة موعد سريع</span>
             </h3>
             <button
@@ -89,7 +89,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
               }}
               className="text-zinc-400 hover:text-white cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X strokeWidth={1.75} className="w-4 h-4" />
             </button>
           </div>
 
@@ -156,7 +156,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                 {!scrubbing && newEventConflict.hasConflict && (
                   <div className="flex h-full flex-col justify-between rounded-xl border border-amber-400/45 bg-amber-400/10 p-2.5 text-xs text-amber-100">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+                      <AlertCircle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-amber-300" />
                       <span className="truncate">تعارض: {newEventConflict.warnings.join('، ')}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">

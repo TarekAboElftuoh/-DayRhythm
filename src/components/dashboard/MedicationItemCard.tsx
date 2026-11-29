@@ -137,9 +137,9 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             }`}
                           >
                             {takenToday ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                              <CheckCircle2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
                             ) : (
-                              <Circle className="w-3 h-3 shrink-0" />
+                              <Circle strokeWidth={1.75} className="w-3 h-3 shrink-0" />
                             )}
                             <span>
                               {takenToday
@@ -186,7 +186,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             title={`تعديل ${med.name}`}
                             aria-label={`تعديل ${med.name}`}
                           >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Pencil strokeWidth={1.75} className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
@@ -199,7 +199,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             title={`حذف ${med.name}`}
                             aria-label={`حذف ${med.name}`}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                           </button>
                         </div>
                           </>

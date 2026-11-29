@@ -79,7 +79,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                           }`}
                           title="تحديد موعد سريع (اختياري)"
                         >
-                          <Clock className="w-3.5 h-3.5" />
+                          <Clock strokeWidth={1.75} className="w-3.5 h-3.5" />
                           <span className="font-mono-tabular text-xs hidden sm:inline">
                             {newTaskTime24
                               ? formatTime24To12h(newTaskTime24, language)
@@ -97,7 +97,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                           disabled={!newTaskTitle.trim() || creatingTaskNow}
                           className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
                         >
-                          <Plus className="w-3.5 h-3.5" />
+                          <Plus strokeWidth={1.75} className="w-3.5 h-3.5" />
                           <span>{creatingTaskNow ? '...' : 'إضافة'}</span>
                         </button>
                       </div>
@@ -237,9 +237,9 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                               title={done ? 'إعادة الفتح' : 'إتمام'}
                             >
                               {done ? (
-                                <CheckCircle2 className="w-5 h-5 text-[var(--dr-success)]" />
+                                <CheckCircle2 strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-success)]" />
                               ) : (
-                                <Circle className="w-5 h-5" />
+                                <Circle strokeWidth={1.75} className="w-5 h-5" />
                               )}
                             </button>
                             <div className="min-w-0">
@@ -273,7 +273,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                             className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
                             title="حذف"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       );

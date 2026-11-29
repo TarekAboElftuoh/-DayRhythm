@@ -73,7 +73,7 @@ export const WeeklyReportCard: React.FC<WeeklyReportCardProps> = ({
     <section className={`rounded-2xl border p-4 space-y-2.5 ${cardSurface}`} aria-label="تقرير الأسبوع">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-white flex items-center gap-2">
-          <CalendarCheck className="w-4 h-4 text-[#7FFFD4]" />
+          <CalendarCheck strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
           <span>آخر 7 أيام</span>
         </h2>
         <div className="flex items-center gap-1" aria-label="أيام تحقيق هدف الترطيب">

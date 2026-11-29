@@ -114,7 +114,7 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
             </div>
             {currentSession.isCloudBlocked ? (
               <div className="flex items-center gap-1 mt-0.5 text-xs text-zinc-500">
-                <Cloud className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <Cloud strokeWidth={1.75} className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span>{isActive ? 'غيوم كثيفة' : 'توقع غيوم'}</span>
               </div>
             ) : (
@@ -134,7 +134,7 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
             }`}
             aria-label={isActive ? 'الوقت المتبقي للجلسة' : 'الوقت المتبقي لبداية الجلسة'}
           >
-            <Clock className="w-3 h-3 opacity-60" aria-hidden="true" />
+            <Clock strokeWidth={1.75} className="w-3 h-3 opacity-60" aria-hidden="true" />
             <span>{formatCountdown(remainingSec)}</span>
           </div>
           <div className="text-xs text-zinc-600 font-mono-tabular text-left leading-tight">

@@ -127,7 +127,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
                 : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300'
             }`}
           >
-            <Plane className="w-5 h-5" />
+            <Plane strokeWidth={1.75} className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             {headerTitle}
@@ -144,7 +144,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
           className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer shrink-0"
           aria-label="إغلاق"
         >
-          <X className="w-5 h-5" />
+          <X strokeWidth={1.75} className="w-5 h-5" />
         </button>
       </div>
 
@@ -164,7 +164,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
             onClick={handleReturnNow}
             className="min-h-[44px] px-4 py-2 rounded-xl bg-[#4ADE80] text-black text-xs font-bold hover:bg-[#3ccf71] transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
             <span>رجعت من السفر</span>
           </button>
         </div>
@@ -173,7 +173,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       {/* GPS Auto Prayer Sync Info (no preset cities, no -3m text) */}
       <div className="mt-4 rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
         <span className="flex items-center gap-2 text-zinc-300">
-          <MapPin className="w-4 h-4 text-[#7FFFD4] shrink-0" />
+          <MapPin strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4] shrink-0" />
           <span>
             الموقع الحالي:{' '}
             <strong className="text-white font-semibold">{activeLoc.nameAr}</strong>

@@ -21,9 +21,9 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <h2 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
                 {scheduleCardMode === 'schedule' ? (
-                  <Calendar className="w-4 h-4 text-[var(--dr-aqua)]" />
+                  <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                 ) : (
-                  <CheckSquare className="w-4 h-4 text-[var(--dr-aqua)]" />
+                  <CheckSquare strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                 )}
                 <span>{scheduleCardMode === 'schedule' ? 'جدول اليوم' : 'المهام'}</span>
                 {scheduleCardMode === 'tasks' && (
@@ -103,7 +103,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     }}
                     className="min-h-[36px] px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus strokeWidth={1.75} className="w-3.5 h-3.5" />
                     <span>حدث</span>
                   </button>
                 )}
@@ -113,7 +113,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     onClick={onUndoReflow}
                     className="min-h-[36px] px-2.5 py-1 rounded-xl border border-amber-400/35 text-amber-300 text-xs font-medium hover:bg-amber-400/10 flex items-center gap-1 cursor-pointer"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    <RotateCcw strokeWidth={1.75} className="w-3.5 h-3.5" />
                     <span>استعادة</span>
                   </button>
                 )}
@@ -124,7 +124,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     className="min-h-[36px] px-2.5 py-1 rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white text-xs flex items-center gap-1 cursor-pointer"
                     title="المحذوفات"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                     <span className="font-mono-tabular">{deletedBlocks.length}</span>
                   </button>
                 )}
@@ -236,7 +236,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                       <span className="font-mono-tabular text-zinc-400">
                         {formatMinutes12h(b.startMin, language)}
                       </span>
-                      <RotateCcw className="w-3 h-3 text-[var(--dr-aqua)]" />
+                      <RotateCcw strokeWidth={1.75} className="w-3 h-3 text-[var(--dr-aqua)]" />
                     </button>
                   ))}
                 </div>
