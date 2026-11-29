@@ -19,16 +19,14 @@ import {
   isBackgroundTimelineItem,
   type BackgroundGridItem,
 } from './types';
-import { PX_PER_HOUR, PX_PER_MIN, useTimelineDrag } from './useTimelineDrag';
+import { PX_PER_MIN, useTimelineDrag } from './useTimelineDrag';
 import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
-import { clampVisualSliceToLocked, getClampedDragPreviewRect, type VisualLockedBound } from './timelineCollision';
 
 const MINUTES_PER_DAY = 24 * 60;
-const MIN_BLOCK_PX = 26;
 /** Time-scale multiplier while a block is being dragged in the grid. */
 const DRAG_ZOOM = 3;
-/** Free windows shorter than this are not drawn as tap targets (they would inflate to a void). */
-const MIN_GAP_SLOT_MIN = 15;
+/** Free slots shorter than this are not drawn (sub-5-minute slivers are not tap targets). */
+const MIN_GAP_SLOT_MIN = 5;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 type Span = { startMin: number; endMin: number };
@@ -43,6 +41,19 @@ function mergeSpans(spans: Span[]): Span[] {
     else out.push({ startMin: s.startMin, endMin: s.endMin });
   }
   return out;
+}
+
+/** Splits a [startMin, endMin) span that may wrap past midnight into 0..1440 spans. */
+function toDaySpans(startMin: number, endMin: number): Span[] {
+  const len = endMin - startMin;
+  if (len <= 0) return [];
+  const s = ((startMin % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  const e = s + len;
+  if (e <= MINUTES_PER_DAY) return [{ startMin: s, endMin: e }];
+  return [
+    { startMin: s, endMin: MINUTES_PER_DAY },
+    { startMin: 0, endMin: Math.min(MINUTES_PER_DAY, e - MINUTES_PER_DAY) },
+  ];
 }
 
 /** Parts of `span` not covered by `busy` (busy must be merged and sorted). */
@@ -136,19 +147,22 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     });
   };
   useEffect(() => () => zoomAnimRef.current?.stop(), []);
+
+  // THE geometry source: every top/height in this grid (axis, gridlines, now-line, anchors,
+  // events, free slots, drag preview) comes from this one mapper.
+  const yMap = useMemo(
+    () => createDayYMapper(hardLockedBlocks, PX_PER_MIN * zoom, SLEEP_CAP_PX * zoom),
+    [hardLockedBlocks, zoom]
+  );
   const { dragState, startMove, startResize, handlePointerMove, handlePointerEnd, consumeClickAllowed } =
     useTimelineDrag({
       lockedBlocks: hardLockedBlocks,
       onCommitDrag: handleCommitDrag,
       pxPerMin: PX_PER_MIN * zoom,
+      yScale: yMap,
       onDragStart: () => animateZoom(DRAG_ZOOM, 0.18),
       onDragEnd: () => animateZoom(1, 0.22),
     });
-
-  const yMap = useMemo(
-    () => createDayYMapper(hardLockedBlocks, PX_PER_MIN * zoom, SLEEP_CAP_PX * zoom),
-    [hardLockedBlocks, zoom]
-  );
 
   // Remember the minute under the finger so zoom transitions can keep it on screen.
   const anchorMinRef = useRef<number | null>(null);
@@ -182,10 +196,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     () => yMap.mapSlices(hardLockedBlocks.map((blk) => ({ startMin: blk.startMin, endMin: blk.endMin, key: blk.id, data: blk }))),
     [hardLockedBlocks, yMap]
   );
-  const lockedBounds = useMemo<VisualLockedBound[]>(
-    () => lockedSlices.map((s) => ({ startMin: s.startMin, endMin: s.endMin, topPx: s.topPx, bottomPx: s.topPx + s.heightPx })),
-    [lockedSlices]
-  );
+  // Active items are drawn at their exact [startMin, endMin]. Real minute overlaps are resolved by lanes, not by clipping.
   const activeSlices = useMemo(
     () =>
       model.placedBlocks.filter((item) => !isBackgroundTimelineItem(item)).flatMap((item) => {
@@ -194,10 +205,9 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         const durationMin = ov ? ov.durationMin : item.durationMin;
         const endMin = startMin + durationMin;
         const eff = ov ? { ...item, startMin, endMin, durationMin } : item;
-        return yMap.mapSlices([{ startMin, endMin, key: item.id, data: eff }])
-          .map((sl) => ({ ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, sl.heightPx, lockedBounds, gridHeightPx) }));
+        return yMap.mapSlices([{ startMin, endMin, key: item.id, data: eff }]);
       }),
-    [model.placedBlocks, optimisticOverrides, lockedBounds, gridHeightPx, yMap]
+    [model.placedBlocks, optimisticOverrides, yMap]
   );
   // One lane pass over every card (locked anchors, system items, user blocks) so no two cards
   // render on top of each other. Positions stay on the true time scale; only horizontal placement changes.
@@ -205,31 +215,26 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     () => assignColumns([...lockedSlices, ...bgSlices, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
     [lockedSlices, bgSlices, activeSlices]
   );
-  // Free boxes = engine free windows + hidden system spans, minus every visible busy span.
-  // Hidden system items therefore dissolve into the surrounding free box instead of leaving a black void.
+  // Free slots = the complement of everything actually drawn, over the whole day. The engine's
+  // free windows are not the source (they drop prayer buffers, suhoor, short gaps...), which is
+  // what left unexplained black voids. Engine windows are only used for label metadata.
   const visibleGapWindows = useMemo<FreeWindow[]>(() => {
-    const busy = mergeSpans([
-      ...hardLockedBlocks,
-      ...(showBackgroundEvents ? bgItems : []),
+    const rendered = mergeSpans([
+      ...hardLockedBlocks.flatMap((b) => toDaySpans(b.startMin, b.endMin)),
+      ...(showBackgroundEvents ? bgItems.flatMap((b) => toDaySpans(b.startMin, b.endMin)) : []),
       ...model.placedBlocks
         .filter((p) => !isBackgroundTimelineItem(p))
-        .map((p) => {
+        .flatMap((p) => {
           const ov = optimisticOverrides[p.id];
           const startMin = ov ? ov.startMin : p.startMin;
-          return { startMin, endMin: startMin + (ov ? ov.durationMin : p.durationMin) };
+          return toDaySpans(startMin, startMin + (ov ? ov.durationMin : p.durationMin));
         }),
     ]);
-    const sources = mergeSpans([
-      ...model.freeWindows,
-      ...(showBackgroundEvents ? [] : bgItems),
-    ]);
     const out: FreeWindow[] = [];
-    for (const src of sources) {
-      for (const part of subtractSpans(src, busy)) {
-        if (part.endMin - part.startMin < MIN_GAP_SLOT_MIN) continue;
-        const base = model.freeWindows.find((w) => w.startMin < part.endMin && w.endMin > part.startMin);
-        out.push({ ...(base ?? {}), startMin: part.startMin, endMin: part.endMin, durationMin: part.endMin - part.startMin } as FreeWindow);
-      }
+    for (const part of subtractSpans({ startMin: 0, endMin: MINUTES_PER_DAY }, rendered)) {
+      if (part.endMin - part.startMin < MIN_GAP_SLOT_MIN) continue;
+      const base = model.freeWindows.find((w) => w.startMin < part.endMin && w.endMin > part.startMin);
+      out.push({ ...(base ?? {}), startMin: part.startMin, endMin: part.endMin, durationMin: part.endMin - part.startMin } as FreeWindow);
     }
     return out;
   }, [model.freeWindows, model.placedBlocks, hardLockedBlocks, bgItems, showBackgroundEvents, optimisticOverrides]);
@@ -314,13 +319,11 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
           {dragState?.hasMoved && (() => {
             const topPx = yMap.minToY(dragState.startMin);
-            const rawH = Math.max(MIN_BLOCK_PX, yMap.minToY(dragState.startMin + dragState.durationMin) - topPx);
-            const r = getClampedDragPreviewRect(dragState.startMin, dragState.durationMin, MIN_BLOCK_PX, PX_PER_MIN * zoom, lockedBounds, gridHeightPx);
-            const previewTop = topPx;
-            const previewH = Math.min(r.heightPx, rawH);
+            // Same mapper as the cards: height is minToY(end) - minToY(start), never a min-height floor.
+            const previewH = Math.max(0, yMap.minToY(dragState.startMin + dragState.durationMin) - topPx);
             return (
               <div
-                style={{ top: `${previewTop}px`, height: `${previewH}px`, maxHeight: `${previewH}px` }}
+                style={{ top: `${topPx}px`, height: `${previewH}px`, maxHeight: `${previewH}px` }}
                 className="pointer-events-none absolute inset-x-1 z-50 rounded-xl border-2 border-[#7FFFD4] bg-[#7FFFD4]/15 shadow-[0_0_24px_rgba(127,255,212,0.35)]"
               >
                 <div

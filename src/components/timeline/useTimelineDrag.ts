@@ -33,6 +33,8 @@ function pulseTick(): void {
 export function useTimelineDrag(params: {
   lockedBlocks: DayTimelineLockedBlock[];
   pxPerMin?: number;
+  /** The grid's own Y mapper. Pointer Y must go through it, or drags drift across compressed sleep. */
+  yScale?: { minToY: (min: number) => number; yToMin: (y: number) => number };
   /** Forces the snap/tick step in minutes (e.g. 1 while a gap is zoomed). Defaults by scale. */
   tickStepMin?: number;
   onCommitDrag?: (
@@ -44,7 +46,9 @@ export function useTimelineDrag(params: {
   /** Fired when a moved gesture ends (drop or cancel). */
   onDragEnd?: () => void;
 }) {
-  const { lockedBlocks, pxPerMin = PX_PER_MIN, tickStepMin, onCommitDrag, onDragStart, onDragEnd } = params;
+  const { lockedBlocks, pxPerMin = PX_PER_MIN, yScale, tickStepMin, onCommitDrag, onDragStart, onDragEnd } = params;
+  const toY = yScale ? yScale.minToY : (m: number) => m * pxPerMin;
+  const toMin = yScale ? yScale.yToMin : (y: number) => y / pxPerMin;
   const [dragState, setDragState] = useState<ActiveTimelineDrag | null>(null);
   const suppressNextClickRef = useRef(false);
   const lastTickRef = useRef({ value: NaN, at: 0 });
@@ -118,7 +122,7 @@ export function useTimelineDrag(params: {
 
     // Per-frame delta at the current scale: the zoom tween changes pxPerMin mid-drag, so a
     // total-dy-from-start mapping would drift; accumulating per frame keeps the finger in sync.
-    const frameDeltaMin = (e.clientY - s.lastClientY) / pxPerMin;
+    const frameDy = e.clientY - s.lastClientY;
     s.lastClientY = e.clientY;
 
     // Step size the user perceives: 1 min while zoomed in, 5 min at normal scale.
@@ -133,7 +137,7 @@ export function useTimelineDrag(params: {
     };
 
     if (s.mode === 'move') {
-      s.rawStartMin += frameDeltaMin;
+      s.rawStartMin = toMin(toY(s.rawStartMin) + frameDy);
       const res = resolveMoveClamped(s.rawStartMin, s.initialDurationMin, s.initialStartMin, s.locked, tickStep);
       s.lastStartMin = res.startMin;
       s.lastDurationMin = s.initialDurationMin;
@@ -147,7 +151,8 @@ export function useTimelineDrag(params: {
         skippedLocked: res.skippedLocked,
       });
     } else {
-      s.rawDurationMin += frameDeltaMin;
+      const rawEndMin = s.initialStartMin + s.rawDurationMin;
+      s.rawDurationMin = toMin(toY(rawEndMin) + frameDy) - s.initialStartMin;
       const res = resolveResizeClamped(s.initialStartMin, s.rawDurationMin, s.initialDurationMin, s.locked, tickStep);
       s.lastStartMin = s.initialStartMin;
       s.lastDurationMin = res.durationMin;

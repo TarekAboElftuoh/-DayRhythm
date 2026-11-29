@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { Check, Lock, Moon } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -8,7 +7,7 @@ import {
   type DayTimelineLockedBlock,
   type DayTimelinePlacedItem,
 } from '../../engines/lifeRhythmEngine';
-import { SPRING_SNAPPY, type BackgroundGridItem } from './types';
+import type { BackgroundGridItem } from './types';
 import { columnStyle, type ColumnSlot } from './timelineColumns';
 
 type TimeBlockCardProps =
@@ -161,10 +160,9 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
 
   return (
-    <motion.div
-      layout="position"
-      layoutDependency={`${props.slot?.col}/${props.slot?.cols}`}
-      transition={SPRING_SNAPPY}
+    // Plain positioned box, like the locked and background cards. A Framer `layout` projection
+    // applies transforms from a stale box and caused the drift/shift when zoom or lanes changed.
+    <div
       role="button"
       tabIndex={0}
       onClick={() => onSelect?.(item)}
@@ -199,7 +197,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
             onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
             onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
             onClick={(e) => e.stopPropagation()}
-            className={`touch-none cursor-grab active:cursor-grabbing shrink-0 ${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} ${isTiny ? 'self-stretch' : 'min-h-[32px]'} flex items-center justify-center`}
+            className={`touch-none cursor-grab active:cursor-grabbing shrink-0 ${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} self-stretch flex items-center justify-center`}
           >
             <span
               aria-hidden="true"
@@ -240,7 +238,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
         </span>
       </div>
 
-      {!isTiny && (
+      {!isCompact && (
         <div className="mt-0.5 flex items-center justify-between gap-2 w-full text-[10px] text-zinc-400">
           <span className="font-mono-tabular truncate">{rangeText}</span>
           {!isCompact && item.subtitleAr && (
@@ -262,6 +260,6 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
       >
         <span className="h-0.5 w-8 rounded-full bg-[#7FFFD4]/30 group-hover:bg-[#7FFFD4]/80 transition-colors" />
       </div>
-    </motion.div>
+    </div>
   );
 };
