@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { animate, motion, useMotionValue } from 'framer-motion';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
@@ -6,20 +6,29 @@ import type { DashboardController } from './useDashboardController';
 const STEP = 5; // minutes per snapped step
 const PX_PER_MIN = 3; // ruler scale
 const MAX_MIN = 1435; // last 5-min slot of the day
+const DURATION_MAX = 480; // matches the create-event clamp
+const DURATION_PX_PER_STEP = 14; // drag distance per 5-minute step in the stepper
 const SPRING = { type: 'spring' as const, stiffness: 420, damping: 42, mass: 0.8 };
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
-const DURATION_OPTIONS: Array<{ value: number; label: string }> = [
-  { value: 0, label: 'بدون' },
+const DURATION_PRESETS: Array<{ value: number; label: string }> = [
   { value: 15, label: '15د' },
   { value: 30, label: '30د' },
   { value: 60, label: '1س' },
 ];
 
 const clampStep = (min: number) => Math.max(0, Math.min(MAX_MIN, Math.round(min / STEP) * STEP));
+const clampDuration = (min: number) => Math.max(0, Math.min(DURATION_MAX, Math.round(min / STEP) * STEP));
+const formatDuration = (min: number) => {
+  if (min <= 0) return 'بدون';
+  if (min < 60) return `${min}د`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h}س ${m}د` : `${h}س`;
+};
 
 let lastTickAt = 0;
 /** Light haptic per snapped step. Native owns vibration: only a bridge method may tick there. */
-function scrubTick() {
+export function scrubTick() {
   const now = Date.now();
   if (now - lastTickAt < 35) return;
   lastTickAt = now;
@@ -33,23 +42,103 @@ function scrubTick() {
   }
 }
 
+/** `− [ بدون ] +` pill: tap steps by 5 min, horizontal drag scrubs by 5 min. */
+const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void }> = ({ value, onChange }) => {
+  const dragRef = useRef<{ startX: number; startVal: number } | null>(null);
+
+  const setDuration = (next: number) => {
+    if (next === value) return;
+    onChange(next);
+    scrubTick();
+  };
+
+  const sideBtn =
+    'flex w-9 shrink-0 items-center justify-center text-base font-bold text-zinc-300 hover:text-white cursor-pointer disabled:opacity-30 disabled:cursor-default';
+
+  return (
+    <div
+      dir="ltr"
+      className="flex min-h-[34px] flex-[1.6] items-stretch overflow-hidden rounded-lg border border-white/10 bg-white/[0.02] select-none"
+    >
+      <button
+        type="button"
+        aria-label="تقليل المدة"
+        disabled={value <= 0}
+        onClick={() => setDuration(clampDuration(value - STEP))}
+        className={sideBtn}
+      >
+        −
+      </button>
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label="المدة"
+        aria-valuemin={0}
+        aria-valuemax={DURATION_MAX}
+        aria-valuenow={value}
+        aria-valuetext={formatDuration(value)}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          dragRef.current = { startX: e.clientX, startVal: value };
+        }}
+        onPointerMove={(e) => {
+          const s = dragRef.current;
+          if (!s) return;
+          const steps = Math.round((e.clientX - s.startX) / DURATION_PX_PER_STEP);
+          setDuration(clampDuration(s.startVal + steps * STEP));
+        }}
+        onPointerUp={(e) => {
+          dragRef.current = null;
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+        }}
+        onPointerCancel={() => {
+          dragRef.current = null;
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          setDuration(clampDuration(value + (e.key === 'ArrowRight' ? STEP : -STEP)));
+        }}
+        className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-[11px] font-bold text-[#7FFFD4] focus:outline-none focus-visible:bg-white/5"
+      >
+        {formatDuration(value)}
+      </div>
+      <button
+        type="button"
+        aria-label="زيادة المدة"
+        disabled={value >= DURATION_MAX}
+        onClick={() => setDuration(clampDuration(value + STEP))}
+        className={sideBtn}
+      >
+        +
+      </button>
+    </div>
+  );
+};
+
 export const CreateEventTimePicker: React.FC<{
   d: DashboardController;
   setEvMinutesOfDay: (totalMin: number) => void;
-}> = ({ d, setEvMinutesOfDay }) => {
-  const { newEventTime24, newEvDuration, setNewEvDuration } = d;
+  scrubbing: boolean;
+  setScrubbing: (active: boolean) => void;
+}> = ({ d, setEvMinutesOfDay, scrubbing, setScrubbing }) => {
+  const { newEventTime24, newEvDuration, setNewEvDuration, newEventConflict } = d;
   const [hh, mm] = newEventTime24.split(':').map(Number);
   const committed = Math.max(0, Math.min(MAX_MIN, (hh || 0) * 60 + (mm || 0)));
+  const conflict = newEventConflict.hasConflict;
+  const warnTint = scrubbing && conflict;
 
   const viewportRef = useRef<HTMLDivElement>(null);
-  const [vw, setVw] = useState(320);
+  const vwRef = useRef(320);
+  const [vw, setVw] = React.useState(320);
   const x = useMotionValue(0);
   const draggingRef = useRef(false);
   const committedRef = useRef(committed);
   const commitRef = useRef(setEvMinutesOfDay);
   const wheelAccRef = useRef(0);
 
-  const toX = (min: number) => vw / 2 - min * PX_PER_MIN;
+  // Ruler is centred: minute m sits at screen x = vw/2 - (committed - m) * PX_PER_MIN.
+  const toX = (min: number) => vwRef.current / 2 - min * PX_PER_MIN;
 
   useEffect(() => {
     committedRef.current = committed;
@@ -63,13 +152,17 @@ export const CreateEventTimePicker: React.FC<{
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
+    vwRef.current = el.clientWidth;
     setVw(el.clientWidth);
-    const ro = new ResizeObserver(() => setVw(el.clientWidth));
+    const ro = new ResizeObserver(() => {
+      vwRef.current = el.clientWidth;
+      setVw(el.clientWidth);
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  // Follow external time changes (presets, conflict "تطبيق") with a spring.
+  // Centre on the current/selected time on open and follow external changes (presets, conflict "تطبيق").
   useEffect(() => {
     if (draggingRef.current) return;
     const ctrl = animate(x, toX(committed), SPRING);
@@ -132,7 +225,9 @@ export const CreateEventTimePicker: React.FC<{
           aria-valuenow={committed}
           aria-valuetext={formatTime24To12h(newEventTime24, 'ar')}
           onKeyDown={onKeyDown}
-          className="relative h-14 overflow-hidden rounded-lg border border-white/10 bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[#7FFFD4]"
+          className={`relative h-14 overflow-hidden rounded-lg border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[#7FFFD4] ${
+            warnTint ? 'border-amber-400/70' : 'border-white/10'
+          }`}
         >
           <motion.div
             style={{ x, width: 1440 * PX_PER_MIN }}
@@ -142,14 +237,16 @@ export const CreateEventTimePicker: React.FC<{
             dragConstraints={{ left: toX(MAX_MIN), right: toX(0) }}
             onDragStart={() => {
               draggingRef.current = true;
+              setScrubbing(true);
             }}
             onDrag={() => {
-              const live = clampStep((vw / 2 - x.get()) / PX_PER_MIN);
+              const live = clampStep((vwRef.current / 2 - x.get()) / PX_PER_MIN);
               if (live !== committedRef.current) commit(live);
             }}
             onDragEnd={() => {
               draggingRef.current = false;
-              const snapped = clampStep((vw / 2 - x.get()) / PX_PER_MIN);
+              setScrubbing(false);
+              const snapped = clampStep((vwRef.current / 2 - x.get()) / PX_PER_MIN);
               animate(x, toX(snapped), SPRING);
               if (snapped !== committedRef.current) commit(snapped);
             }}
@@ -174,19 +271,26 @@ export const CreateEventTimePicker: React.FC<{
             ))}
           </motion.div>
 
-          {/* fixed centre indicator */}
-          <div className="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-[#7FFFD4] shadow-[0_0_8px_rgba(127,255,212,0.6)]" />
+          {/* fixed centre needle: tints amber while scrubbing over a conflicting slot */}
+          <div
+            className={`pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 transition-colors duration-100 ${
+              warnTint
+                ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]'
+                : 'bg-[#7FFFD4] shadow-[0_0_8px_rgba(127,255,212,0.6)]'
+            }`}
+          />
         </div>
       </div>
 
-      {/* Duration pills: same scale as the date row */}
-      <div className="grid grid-cols-4 gap-1.5 pt-1">
-        {DURATION_OPTIONS.map((opt) => (
+      {/* Duration row: stepper pill + 3 presets, one symmetrical line */}
+      <div className="flex items-stretch gap-1.5 pt-1">
+        <DurationStepper value={newEvDuration} onChange={setNewEvDuration} />
+        {DURATION_PRESETS.map((opt) => (
           <button
             key={opt.value}
             type="button"
             onClick={() => setNewEvDuration(opt.value)}
-            className={`py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
+            className={`flex flex-1 items-center justify-center rounded-lg border min-h-[34px] text-[11px] font-semibold cursor-pointer transition-colors ${
               newEvDuration === opt.value
                 ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]'
                 : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white'
