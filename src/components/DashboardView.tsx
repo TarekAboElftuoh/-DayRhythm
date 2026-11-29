@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useDashboardController } from './dashboard/useDashboardController';
 import type { DashboardViewProps } from './dashboard/types';
 import { ContextBar } from './dashboard/ContextBar';
@@ -17,13 +17,27 @@ const ConfirmActionModals = lazy(() => import('./dashboard/ConfirmActionModals')
 const DeleteMedModal = lazy(() => import('./dashboard/DeleteMedModal').then((m) => ({ default: m.DeleteMedModal })));
 const HabitFormModal = lazy(() => import('./dashboard/HabitFormModal').then((m) => ({ default: m.HabitFormModal })));
 
+function useIsDesktopLayout(): boolean {
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia('(min-width: 768px)');
+    const onChange = () => setIsDesktop(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+  return isDesktop;
+}
+
 export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const d = useDashboardController(props);
+  const isDesktop = useIsDesktopLayout();
 
   return (
     <div className="mx-auto max-w-[1380px] px-3 sm:px-5 py-3 sm:py-5 space-y-3 overflow-x-hidden text-sm md:text-[15px]">
-      <ContextBar d={d} />
-      <QuickModesStrip d={d} />
+      <ContextBar d={d} actions={isDesktop ? <QuickModesStrip d={d} compact /> : undefined} />
+      {!isDesktop && <QuickModesStrip d={d} />}
       <PriorityAlertsStrip d={d} />
       <LowStockAlertBanner d={d} />
       <FocalHeroCard d={d} />
