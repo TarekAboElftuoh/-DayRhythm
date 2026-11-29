@@ -21,7 +21,7 @@ export const FluentEmoji: React.FC<FluentEmojiProps> = ({
         alt={canonical}
         width={size}
         height={size}
-        className={`pointer-events-none select-none object-contain inline-block ${className}`}
+        className={`pointer-events-none select-none object-contain inline-block shrink-0 ${className}`}
         draggable={false}
       />
     );
@@ -29,7 +29,7 @@ export const FluentEmoji: React.FC<FluentEmojiProps> = ({
 
   return (
     <span
-      className={`pointer-events-none select-none inline-flex items-center justify-center leading-none ${className}`}
+      className={`pointer-events-none select-none inline-flex items-center justify-center shrink-0 leading-none ${className}`}
       style={{ fontSize: size, width: size, height: size }}
       role="img"
       aria-label={canonical}
