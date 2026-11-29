@@ -8,20 +8,18 @@ export function useMedicationProposalExecutor(params: {
   activeTimeZone: string;
   setMedications: Dispatch<SetStateAction<MedicationItem[]>>;
   persistAndSyncMedications: (next: MedicationItem[], newlyDeletedIds?: string[]) => void;
-  onDeleteLinkedCalendarEvent?: (calendarEventId: string) => Promise<void> | void;
   showToast: (msg: string) => void;
 }) {
-  const { activeTimeZone, setMedications, persistAndSyncMedications, onDeleteLinkedCalendarEvent, showToast } = params;
+  const { activeTimeZone, setMedications, persistAndSyncMedications, showToast } = params;
 
   const handleExecuteMedicationActions = useCallback(
     async (
       medActions: MedicationActionProposal[],
-      linkedCalendarIds?: Record<string, string>
+      _linkedCalendarIds?: Record<string, string>
     ): Promise<MedicationExecutionResult[]> => {
       const todayIso = getDateIsoInTimeZone(activeTimeZone);
       const results: MedicationExecutionResult[] = [];
       const removedIds: string[] = [];
-      const calendarIdsToDelete: string[] = [];
 
       setMedications((prev) => {
         let next = [...prev];
@@ -52,9 +50,6 @@ export function useMedicationProposalExecutor(params: {
             if (target) {
               next = next.filter((m) => m.id !== target.id);
               removedIds.push(target.id);
-              if (target.calendarEventId) {
-                calendarIdsToDelete.push(target.calendarEventId);
-              }
               results.push({ name: target.name, operation: 'remove', status: 'removed', id: target.id });
               showToast(`🗑️ تم حذف «${target.name}» من قائمة العلاجات والمكملات`);
             }
@@ -125,7 +120,6 @@ export function useMedicationProposalExecutor(params: {
             }
           } else {
             const existing = next.find((m) => m.name.trim() === act.name.trim());
-            const calId = linkedCalendarIds?.[act.name] ?? '';
             if (existing) {
               const updated = sanitizeMedicationItem({
                 ...existing,
@@ -134,7 +128,7 @@ export function useMedicationProposalExecutor(params: {
                 daysOfWeek: act.daysOfWeek ?? existing.daysOfWeek,
                 fastingPolicy: act.fastingPolicy ?? existing.fastingPolicy,
                 doseNote: act.doseNote ?? existing.doseNote,
-                calendarEventId: calId || existing.calendarEventId,
+                calendarEventId: existing.calendarEventId,
                 courseEndDate: act.courseEndDate ?? existing.courseEndDate,
                 remainingDoses:
                   typeof act.remainingDoses === 'number'
@@ -173,7 +167,7 @@ export function useMedicationProposalExecutor(params: {
                 takenDateKey: '',
                 takenDosesToday: [],
                 takenDates: [],
-                calendarEventId: calId,
+                calendarEventId: '',
                 courseEndDate: act.courseEndDate ?? '',
                 remainingDoses: rem,
                 totalDoses: tot,
@@ -189,13 +183,9 @@ export function useMedicationProposalExecutor(params: {
         return next;
       });
 
-      for (const calId of calendarIdsToDelete) {
-        void onDeleteLinkedCalendarEvent?.(calId);
-      }
-
       return results;
     },
-    [activeTimeZone, onDeleteLinkedCalendarEvent, persistAndSyncMedications, setMedications, showToast]
+    [activeTimeZone, persistAndSyncMedications, setMedications, showToast]
   );
 
 

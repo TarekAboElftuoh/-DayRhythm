@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
-import type { CalendarActionProposal } from '../../types/dayrhythm';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { MedicationAdvancedFields } from './MedicationAdvancedFields';
 import {
@@ -15,7 +14,7 @@ import type { DashboardController } from './useDashboardController';
 
 export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, onAddMedication, calendarConnected, onExecuteCalendarActions, onOpenAssistantWithPrompt, todayCairoIso, setShowAddMedForm, showMedAdvanced, setShowMedAdvanced, newMedName, setNewMedName, newMedHour12, setNewMedHour12, newMedMinute, setNewMedMinute, newMedPeriod, setNewMedPeriod, newMedTimes24, setNewMedTimes24, newMedDaysOfWeek, setNewMedDaysOfWeek, newMedFastingPolicy, setNewMedFastingPolicy, newMedNote, setNewMedNote, newMedRemainingDoses, setNewMedRemainingDoses, setNewMedCourseEnd, newMedRefillAlertDays, setNewMedRefillAlertDays, newMedSyncCalendar, applyTime24To12hPicker, newMedCurrentTime24, newMedConflict, newMedLockedConflict,
+    language, onAddMedication, onOpenAssistantWithPrompt, todayCairoIso, setShowAddMedForm, showMedAdvanced, setShowMedAdvanced, newMedName, setNewMedName, newMedHour12, setNewMedHour12, newMedMinute, setNewMedMinute, newMedPeriod, setNewMedPeriod, newMedTimes24, setNewMedTimes24, newMedDaysOfWeek, setNewMedDaysOfWeek, newMedFastingPolicy, setNewMedFastingPolicy, newMedNote, setNewMedNote, newMedRemainingDoses, setNewMedRemainingDoses, setNewMedCourseEnd, newMedRefillAlertDays, setNewMedRefillAlertDays, applyTime24To12hPicker, newMedCurrentTime24, newMedConflict, newMedLockedConflict,
   } = d;
   const [noteOpen, setNoteOpen] = useState(false);
   const showNote = noteOpen || newMedNote.trim().length > 0;
@@ -46,28 +45,6 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                     totalDoses: Number.isFinite(parsedRem) ? parsedRem : -1,
                     refillAlertDays: newMedRefillAlertDays,
                   });
-
-                  if (calendarConnected && newMedSyncCalendar) {
-                    const DAY_CODE_MAP = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-                    const byDays =
-                      newMedDaysOfWeek.length > 0
-                        ? newMedDaysOfWeek.map((d) => DAY_CODE_MAP[d]).filter(Boolean)
-                        : undefined;
-                    const calendarActions: CalendarActionProposal[] = finalTimes.map((t24) => ({
-                      operation: 'create',
-                      calendarId: 'primary',
-                      title: `💊 ⏰ ${trimmedName}`,
-                      dateIso: todayCairoIso,
-                      startTime24: t24,
-                      durationMinutes: 15,
-                      recurrenceRule: byDays && byDays.length > 0 ? 'WEEKLY' : 'DAILY',
-                      byDays,
-                      description: trimmedNote
-                        ? `موعد علاج/مكمل: ${trimmedName} · ${trimmedNote}`
-                        : `موعد علاج/مكمل مجدول عبر إيقاع اليوم | DayRhythm`,
-                    }));
-                    void onExecuteCalendarActions(calendarActions);
-                  }
 
                   setNewMedName('');
                   setNewMedNote('');

@@ -37,7 +37,6 @@ export interface UseMedicationActionsOptions {
   getEffectiveUid: () => string;
   clientIdRef: MutableRefObject<string>;
   onMedicationConfirmedAlertCleanup: (medicationId: string, doseTime24?: string, fromRemote?: boolean) => void;
-  onDeleteLinkedCalendarEvent?: (calendarEventId: string) => Promise<void> | void;
   triggerHapticWaveform: (pattern: 'water_cup' | 'shake_undo') => void;
 }
 
@@ -55,7 +54,6 @@ export function useMedicationActions({
   getEffectiveUid,
   clientIdRef,
   onMedicationConfirmedAlertCleanup,
-  onDeleteLinkedCalendarEvent,
   triggerHapticWaveform,
 }: UseMedicationActionsOptions) {
   const lowStockProactiveNotifiedKeyRef = useRef<string>('');
@@ -212,10 +210,6 @@ export function useMedicationActions({
 
   const handleDeleteMedication = useCallback(
     (id: string) => {
-      const existing = medications.find((m) => m.id === id);
-      if (existing?.calendarEventId) {
-        void onDeleteLinkedCalendarEvent?.(existing.calendarEventId);
-      }
       setMedications((prev) => {
         const next = prev.filter((m) => m.id !== id);
         persistAndSyncMedications(next, [id]);
@@ -223,13 +217,12 @@ export function useMedicationActions({
       });
       showToast('تم حذف العلاج من القائمة اليومية');
     },
-    [medications, onDeleteLinkedCalendarEvent, persistAndSyncMedications, setMedications, showToast]
+    [persistAndSyncMedications, setMedications, showToast]
   );
 
 
   const handleExecuteMedicationActions = useMedicationProposalExecutor({
-    activeTimeZone, setMedications, persistAndSyncMedications,
-    onDeleteLinkedCalendarEvent, showToast,
+    activeTimeZone, setMedications, persistAndSyncMedications, showToast,
   });
 
   return {

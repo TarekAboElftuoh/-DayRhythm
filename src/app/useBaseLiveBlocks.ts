@@ -10,6 +10,7 @@ import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import type { PrayerTimeEntry } from './buildExactAlarms';
 import { parseIsoToTimeZoneInfo } from '../engines/prayerEngine';
 import { cleanCalendarText } from '../services/apiClient';
+import { filterOutLegacyMedicationEvents } from '../engines/rhythm/medicationCalendarFilter';
 import { extractEmojiPair } from '../utils/appHelpers';
 
 export interface UseBaseLiveBlocksParams {
@@ -41,7 +42,7 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
 
     let todaysGoogleBlocks: ScheduleBlock[] = [];
     if (!p.needsAuth) {
-      todaysGoogleBlocks = p.calendarEvents
+      todaysGoogleBlocks = filterOutLegacyMedicationEvents(p.calendarEvents)
         .map((ev): ScheduleBlock | null => {
           const startInfo = parseIsoToTimeZoneInfo(ev.start, p.activeTimeZone);
           if (startInfo.dateIso !== p.todayCairoIso) return null;
