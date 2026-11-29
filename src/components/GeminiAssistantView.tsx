@@ -30,8 +30,8 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   } = useGeminiAssistantController(props);
 
   const statusText = conn.geminiStatus.status === 'checking' ? 'جارٍ فحص اتصال Gemini...' : conn.geminiStatus.connected ? 'متصل بـ Gemini ✓' : 'تعذر الاتصال بـ Gemini';
-  const statusDotClass = conn.geminiStatus.status === 'checking' ? 'bg-amber-400 animate-pulse' : conn.geminiStatus.connected ? 'bg-[#4ADE80]' : 'bg-rose-500';
-  const statusTextColor = conn.geminiStatus.status === 'checking' ? 'text-amber-300' : conn.geminiStatus.connected ? 'text-[#4ADE80]' : 'text-rose-400';
+  const statusDotClass = conn.geminiStatus.status === 'checking' ? 'bg-amber-400 animate-pulse' : conn.geminiStatus.connected ? 'bg-[var(--dr-success)]' : 'bg-rose-500';
+  const statusTextColor = conn.geminiStatus.status === 'checking' ? 'text-amber-300' : conn.geminiStatus.connected ? 'text-[var(--dr-success)]' : 'text-rose-400';
 
   const sidebarProps = {
     sidebarTab, setSidebarTab, memories, calendarEvents, googleTasks, pendingTasks,
@@ -64,7 +64,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
             {([{ id: 'chat', label: 'شات', Icon: MessageSquare }, { id: 'maps', label: 'خرائط', Icon: MapPin }, { id: 'search', label: 'بحث', Icon: Search }] as const).map(({ id, label, Icon }) => {
               const active = mode === id;
               return (
-                <button key={id} type="button" onClick={() => setMode(id)} className={`relative min-h-[44px] sm:min-h-[36px] px-3 max-sm:px-1 py-1.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-w-0 select-none ${active ? 'text-[#7FFFD4] font-bold' : 'text-zinc-400 hover:text-white'}`}>
+                <button key={id} type="button" onClick={() => setMode(id)} className={`relative min-h-[44px] sm:min-h-[36px] px-3 max-sm:px-1 py-1.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-w-0 select-none ${active ? 'text-[var(--dr-aqua)] font-bold' : 'text-zinc-400 hover:text-white'}`}>
                   {active && <motion.span layoutId="gemini-mode-pill" transition={{ type: 'spring', stiffness: 460, damping: 35 }} className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25" />}
                   <Icon className="relative z-10 w-3.5 h-3.5 shrink-0 max-sm:hidden" /><span className="relative z-10">{label}</span>
                 </button>
@@ -72,12 +72,12 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
             })}
           </div>
           {mode === 'chat' && (
-            <button type="button" onClick={() => setAutoExecute((v) => !v)} aria-label={autoExecute ? 'التنفيذ الفوري مفعّل' : 'التأكيد اليدوي مفعّل'} className={`min-h-[44px] sm:min-h-[40px] px-3 max-sm:px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${autoExecute ? 'border-[#7FFFD4]/45 bg-[#7FFFD4]/12 text-[#7FFFD4]' : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-400 hover:text-white'}`}>
+            <button type="button" onClick={() => setAutoExecute((v) => !v)} aria-label={autoExecute ? 'التنفيذ الفوري مفعّل' : 'التأكيد اليدوي مفعّل'} className={`min-h-[44px] sm:min-h-[40px] px-3 max-sm:px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${autoExecute ? 'border-[#7FFFD4]/45 bg-[#7FFFD4]/12 text-[var(--dr-aqua)]' : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-400 hover:text-white'}`}>
               <Zap strokeWidth={1.75} className="w-3.5 h-3.5" /><span className="max-sm:hidden">{autoExecute ? 'تنفيذ فوري' : 'تأكيد يدوي'}</span>
             </button>
           )}
-          <button type="button" onClick={() => setMobilePanelOpen((v) => !v)} aria-label="الذاكرة والتقويم" aria-expanded={mobilePanelOpen} className={`lg:hidden min-h-[44px] sm:min-h-[40px] px-3 max-sm:px-2.5 py-1.5 rounded-xl border text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${mobilePanelOpen ? 'border-[#7FFFD4]/45 bg-[#7FFFD4]/12 text-[#7FFFD4]' : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-200 hover:border-[#7FFFD4]/40'}`}>
-            <PanelLeftOpen strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" /><span className="max-sm:hidden">الذاكرة والتقويم</span>
+          <button type="button" onClick={() => setMobilePanelOpen((v) => !v)} aria-label="الذاكرة والتقويم" aria-expanded={mobilePanelOpen} className={`lg:hidden min-h-[44px] sm:min-h-[40px] px-3 max-sm:px-2.5 py-1.5 rounded-xl border text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${mobilePanelOpen ? 'border-[#7FFFD4]/45 bg-[#7FFFD4]/12 text-[var(--dr-aqua)]' : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-200 hover:border-[#7FFFD4]/40'}`}>
+            <PanelLeftOpen strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" /><span className="max-sm:hidden">الذاكرة والتقويم</span>
           </button>
           <button type="button" onClick={() => { stopGeneration(mode); onResetChat(mode); }} aria-label="محادثة جديدة" className="min-h-[44px] sm:min-h-[40px] px-3 max-sm:px-2.5 py-1.5 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-xs text-zinc-300 hover:border-white/20 hover:text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors">
             <RotateCcw strokeWidth={1.75} className="w-3.5 h-3.5" /><span className="max-sm:hidden">{mode === 'chat' ? 'محادثة جديدة' : mode === 'maps' ? 'مسح الخرائط' : 'مسح البحث'}</span>
@@ -94,7 +94,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button type="button" onClick={() => void conn.runGeminiProbe(true)} className="px-3 py-1.5 rounded-xl border border-rose-400/40 bg-rose-500/20 text-rose-100 hover:bg-rose-500/30 font-semibold cursor-pointer whitespace-nowrap">إعادة الفحص الآن</button>
-              <button type="button" onClick={() => { conn.setApiKeyDraft(getGeminiApiKey()); conn.setKeySaveMessage(null); conn.setShowApiKeyModal(true); }} className="px-3 py-1.5 rounded-xl border border-[#7FFFD4]/50 bg-[#7FFFD4]/20 text-[#7FFFD4] hover:bg-[#7FFFD4]/30 font-semibold cursor-pointer whitespace-nowrap">تغيير مفتاح API</button>
+              <button type="button" onClick={() => { conn.setApiKeyDraft(getGeminiApiKey()); conn.setKeySaveMessage(null); conn.setShowApiKeyModal(true); }} className="px-3 py-1.5 rounded-xl border border-[#7FFFD4]/50 bg-[#7FFFD4]/20 text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/30 font-semibold cursor-pointer whitespace-nowrap">تغيير مفتاح API</button>
             </div>
           </div>
         </div>
@@ -115,10 +115,10 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           {mode === 'maps' && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-[var(--bg-card)] px-4 py-2 text-xs">
               <div className="flex items-center gap-2 text-zinc-300 min-w-0">
-                <MapPin strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4] shrink-0" />
+                <MapPin strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)] shrink-0" />
                 <span className="truncate font-mono-tabular">نقطة البحث: {gpsStatus}</span>
               </div>
-              <button type="button" onClick={requestBrowserGps} className="min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl border border-[#7FFFD4]/35 text-[#7FFFD4] hover:bg-[#7FFFD4]/10 cursor-pointer whitespace-nowrap shrink-0 transition-colors">تحديث GPS</button>
+              <button type="button" onClick={requestBrowserGps} className="min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl border border-[#7FFFD4]/35 text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/10 cursor-pointer whitespace-nowrap shrink-0 transition-colors">تحديث GPS</button>
             </div>
           )}
 

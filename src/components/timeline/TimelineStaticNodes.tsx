@@ -33,7 +33,7 @@ export const TimelineGhostNode: React.FC<{
     >
       <span
         aria-hidden="true"
-        className="relative z-10 mt-4 -me-[19px] sm:-me-[21px] h-2.5 w-2.5 rounded-full border border-[#7FFFD4] bg-[#7FFFD4]/40 shrink-0"
+        className="relative z-10 mt-4 -me-[19px] sm:-me-[21px] h-2.5 w-2.5 rounded-full border border-[var(--dr-aqua)] bg-[#7FFFD4]/40 shrink-0"
       />
       <button
         type="button"
@@ -41,12 +41,12 @@ export const TimelineGhostNode: React.FC<{
         style={{ backgroundColor: 'rgba(127, 255, 212, 0.14)' }}
         className={`flex-1 min-h-[48px] rounded-2xl border px-3.5 py-2.5 text-end flex items-center justify-between gap-3 cursor-pointer transition-all ${
           isSnapTarget
-            ? 'border-[#7FFFD4] ring-2 ring-[#7FFFD4]/35 scale-[1.01]'
-            : 'border-dashed border-[#7FFFD4]/45 hover:border-[#7FFFD4]'
+            ? 'border-[var(--dr-aqua)] ring-2 ring-[#7FFFD4]/35 scale-[1.01]'
+            : 'border-dashed border-[#7FFFD4]/45 hover:border-[var(--dr-aqua)]'
         }`}
       >
         <div className="min-w-0">
-          <div className="text-xs font-bold text-[#7FFFD4] flex items-center gap-1.5">
+          <div className="text-xs font-bold text-[var(--dr-aqua)] flex items-center gap-1.5">
             <span>✨ {ghost.label}</span>
             <span className="text-xs font-normal text-zinc-300">
               ({formatDurationAr(ghost.durationMin)})
@@ -56,7 +56,7 @@ export const TimelineGhostNode: React.FC<{
             {formatMinutes12h(ghost.startMin, language)} – {formatMinutes12h(ghost.endMin, language)}
           </div>
         </div>
-        <span className="shrink-0 rounded-xl bg-[#7FFFD4] text-black px-2.5 py-1 text-xs font-bold">
+        <span className="shrink-0 rounded-xl bg-[var(--dr-aqua)] text-black px-2.5 py-1 text-xs font-bold">
           ضعها هنا
         </span>
       </button>
@@ -76,7 +76,7 @@ export const TimelineLockedNode: React.FC<{
         aria-hidden="true"
         className={`relative z-10 mt-3.5 -me-[19px] sm:-me-[21px] h-2.5 w-2.5 rounded-full border shrink-0 ${
           isNow
-            ? 'bg-[#7FFFD4] border-[#7FFFD4]'
+            ? 'bg-[var(--dr-aqua)] border-[var(--dr-aqua)]'
             : 'bg-[var(--bg-canvas)] border-zinc-600'
         }`}
       />
@@ -99,7 +99,7 @@ export const TimelineLockedNode: React.FC<{
                   {blk.titleAr}
                 </span>
                 <Lock strokeWidth={1.75} className="w-3 h-3 text-zinc-500 shrink-0" aria-hidden="true" />
-                {isNow && <span className="text-xs font-bold text-[#7FFFD4]">· الآن</span>}
+                {isNow && <span className="text-xs font-bold text-[var(--dr-aqua)]">· الآن</span>}
               </div>
               <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
                 <span>

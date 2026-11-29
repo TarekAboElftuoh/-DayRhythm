@@ -89,7 +89,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
                     type="button"
                     onClick={() => void handleStartPermanentLink()}
                     disabled={isStartingPermanentLink}
-                    className="min-h-[34px] px-3 rounded-xl bg-[#7FFFD4] text-black font-bold hover:bg-[#7FFFD4]/90 disabled:opacity-60 cursor-pointer"
+                    className="min-h-[34px] px-3 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[#7FFFD4]/90 disabled:opacity-60 cursor-pointer"
                   >
                     {isStartingPermanentLink ? 'جارٍ التحويل لـ Google…' : '🔗 ربط دائم'}
                   </button>

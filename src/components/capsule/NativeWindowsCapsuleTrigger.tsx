@@ -18,7 +18,7 @@ export const NativeWindowsCapsuleTrigger: React.FC<{
           <button
             type="button"
             onClick={() => { showNative(); setMenuOpen(false); }}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#7FFFD4] text-black py-2 text-xs font-bold hover:bg-[#66eec2] transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--dr-aqua)] text-black py-2 text-xs font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors cursor-pointer"
           >
             <PictureInPicture2 strokeWidth={1.75} className="w-3.5 h-3.5" />
             <span>إظهار الكبسولة على سطح المكتب</span>
@@ -29,10 +29,10 @@ export const NativeWindowsCapsuleTrigger: React.FC<{
         <button
           type="button"
           onClick={showNative}
-          className="rounded-full px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.06] hover:text-[#7FFFD4] flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="rounded-full px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.06] hover:text-[var(--dr-aqua)] flex items-center gap-1.5 transition-colors cursor-pointer"
           title="إظهار الكبسولة العائمة على سطح المكتب"
         >
-          <PictureInPicture2 strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
+          <PictureInPicture2 strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
           <span>الكبسولة</span>
         </button>
         <button

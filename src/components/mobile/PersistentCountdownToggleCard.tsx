@@ -22,7 +22,7 @@ export const PersistentCountdownToggleCard: React.FC<{
       }
       className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
         persistentEnabled
-          ? 'bg-[#7FFFD4] text-black'
+          ? 'bg-[var(--dr-aqua)] text-black'
           : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]'
       }`}
     >

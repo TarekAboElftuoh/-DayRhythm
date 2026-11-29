@@ -109,15 +109,15 @@ export const HydrationWeeklyChart: React.FC<HydrationWeeklyChartProps> = ({
       {/* Header & Weekly Commitment KPIs */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <Droplets strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
+          <Droplets strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
           <h3 className="text-xs font-bold text-white">
             تطور استهلاك الماء الأسبوعي ومقارنة الحرارة
           </h3>
         </div>
         <div className="flex items-center gap-2 text-xs font-mono-tabular">
-          <span className="text-[#7FFFD4] font-semibold">المتوسط: {avgCups} كوب</span>
+          <span className="text-[var(--dr-aqua)] font-semibold">المتوسط: {avgCups} كوب</span>
           <span className="text-zinc-600">·</span>
-          <span className={daysMetTarget >= 5 ? 'text-[#4ADE80] font-bold' : 'text-zinc-300'}>
+          <span className={daysMetTarget >= 5 ? 'text-[var(--dr-success)] font-bold' : 'text-zinc-300'}>
             الالتزام: {daysMetTarget}/{data.length} ({avgCommitmentPct}%)
           </span>
         </div>
@@ -135,11 +135,11 @@ export const HydrationWeeklyChart: React.FC<HydrationWeeklyChartProps> = ({
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
           <div className="flex flex-wrap items-center gap-3">
             <span className="flex items-center gap-1">
-              <span className="inline-block w-2 h-2 rounded-xs bg-[#4ADE80]" />
+              <span className="inline-block w-2 h-2 rounded-xs bg-[var(--dr-success)]" />
               تحقق الهدف
             </span>
             <span className="flex items-center gap-1">
-              <span className="inline-block w-2 h-2 rounded-xs bg-[#7FFFD4]" />
+              <span className="inline-block w-2 h-2 rounded-xs bg-[var(--dr-aqua)]" />
               أقل من الهدف
             </span>
             <span className="flex items-center gap-1">
@@ -160,10 +160,10 @@ export const HydrationWeeklyChart: React.FC<HydrationWeeklyChartProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
         <div className="rounded-xl border border-white/[0.08] bg-black/45 px-3 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-zinc-300">
-            <CheckCircle2 strokeWidth={1.75} className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
+            <CheckCircle2 strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-success)] shrink-0" />
             <span>الالتزام بالأهداف اليومية</span>
           </div>
-          <span className="font-mono-tabular font-bold text-[#4ADE80]">
+          <span className="font-mono-tabular font-bold text-[var(--dr-success)]">
             {daysMetTarget} من {data.length} أيام ({avgCommitmentPct}%)
           </span>
         </div>

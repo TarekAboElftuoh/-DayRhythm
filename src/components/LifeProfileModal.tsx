@@ -318,7 +318,7 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
           <button
             type="button"
             onClick={handleBarSave}
-            className="flex-1 min-h-[44px] rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] cursor-pointer"
+            className="flex-1 min-h-[44px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
           >
             حفظ
           </button>

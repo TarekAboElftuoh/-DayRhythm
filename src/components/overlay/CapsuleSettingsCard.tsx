@@ -30,7 +30,7 @@ export const CapsuleSettingsCard: React.FC<{
                     // ignore
                   }
                 }}
-                className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <PictureInPicture2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                 <span>إظهار الآن</span>
@@ -55,7 +55,7 @@ export const CapsuleSettingsCard: React.FC<{
                       type="button"
                       onClick={() => updateCapsule({ orientation: id })}
                       className={`relative min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer select-none ${
-                        active ? 'text-[#7FFFD4]' : 'text-zinc-300 hover:text-white'
+                        active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
                       }`}
                     >
                       {active && (
@@ -90,7 +90,7 @@ export const CapsuleSettingsCard: React.FC<{
                       type="button"
                       onClick={() => updateCapsule({ size: opt.id })}
                       className={`relative min-h-[44px] rounded-xl text-xs font-semibold transition-colors cursor-pointer select-none ${
-                        active ? 'text-[#7FFFD4]' : 'text-zinc-300 hover:text-white'
+                        active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
                       }`}
                     >
                       {active && (

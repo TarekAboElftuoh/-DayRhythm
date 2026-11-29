@@ -102,7 +102,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
 
         <div className="flex items-center gap-2 text-xs text-zinc-400">
           <Cloud strokeWidth={1.75}
-            className={`w-4 h-4 ${firestoreSynced ? 'text-[#7FFFD4]' : 'text-zinc-500'}`}
+            className={`w-4 h-4 ${firestoreSynced ? 'text-[var(--dr-aqua)]' : 'text-zinc-500'}`}
           />
           <span>
             {firestoreSynced
@@ -130,7 +130,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
         <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 space-y-4">
           <div>
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
-              <BellRing strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
+              <BellRing strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
               <span>التنبيهات والإيقاف المتزامن</span>
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
@@ -143,7 +143,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
             <div className="min-w-0">
               <div className="text-xs font-semibold text-white flex items-center gap-1.5">
                 {stealthAudioOnly ? (
-                  <Volume2 strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
+                  <Volume2 strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
                 ) : (
                   <VolumeX strokeWidth={1.75} className="w-3.5 h-3.5 text-zinc-400" />
                 )}
@@ -159,7 +159,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
               onClick={onToggleStealthAudioOnly}
               className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                 stealthAudioOnly
-                  ? 'bg-[#7FFFD4] text-black'
+                  ? 'bg-[var(--dr-aqua)] text-black'
                   : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]'
               }`}
             >
@@ -171,7 +171,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3.5 py-3">
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                  <Power strokeWidth={1.75} className={`w-3.5 h-3.5 ${winAutoLaunch ? 'text-[#7FFFD4]' : 'text-zinc-400'}`} />
+                  <Power strokeWidth={1.75} className={`w-3.5 h-3.5 ${winAutoLaunch ? 'text-[var(--dr-aqua)]' : 'text-zinc-400'}`} />
                   <span>التشغيل تلقائياً مع ويندوز</span>
                 </div>
                 <div className="text-xs text-zinc-400 mt-0.5">
@@ -194,7 +194,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
                 }}
                 className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                   winAutoLaunch
-                    ? 'bg-[#7FFFD4] text-black'
+                    ? 'bg-[var(--dr-aqua)] text-black'
                     : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]'
                 }`}
               >
@@ -212,7 +212,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
             <button
               type="button"
               onClick={onTriggerRing}
-              className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4] hover:bg-[#7FFFD4]/20 text-xs font-bold transition-colors cursor-pointer"
+              className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/20 text-xs font-bold transition-colors cursor-pointer"
             >
               اختبار التنبيه المتزامن
             </button>
@@ -225,7 +225,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
                   transition={{ duration: 0.18 }}
                   type="button"
                   onClick={onDismissTwoWay}
-                  className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#4ADE80] text-black hover:bg-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                  className="flex-1 min-h-[44px] px-3 rounded-xl bg-[var(--dr-success)] text-black hover:bg-emerald-300 text-xs font-bold transition-colors cursor-pointer"
                 >
                   إيقاف على الجهازين الآن
                 </motion.button>

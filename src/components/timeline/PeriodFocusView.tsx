@@ -112,7 +112,7 @@ export const PeriodFocusView: React.FC<PeriodFocusViewProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 px-2.5 py-1 font-semibold text-[#7FFFD4] hover:bg-[#7FFFD4]/20 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 px-2.5 py-1 font-semibold text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/20 transition-colors cursor-pointer"
           >
             <ArrowRight strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />
             <span>{language === 'ar' ? 'العودة لليوم كامل' : 'Full Day'}</span>
@@ -128,7 +128,7 @@ export const PeriodFocusView: React.FC<PeriodFocusViewProps> = ({
           onClick={onToggleBackgroundEvents}
           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
             showBackgroundEvents
-              ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4]'
+              ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]'
               : 'border-white/15 bg-white/[0.03] text-zinc-400 hover:text-zinc-200'
           }`}
         >
@@ -184,9 +184,9 @@ export const PeriodFocusView: React.FC<PeriodFocusViewProps> = ({
             return (
               <div
                 style={{ top: `${topPx}px`, height: `${heightPx}px` }}
-                className="pointer-events-none absolute inset-x-1 z-50 rounded-xl border-2 border-[#7FFFD4] bg-[#7FFFD4]/15"
+                className="pointer-events-none absolute inset-x-1 z-50 rounded-xl border-2 border-[var(--dr-aqua)] bg-[#7FFFD4]/15"
               >
-                <div className="absolute end-2 -top-8 inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/60 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-xs font-bold text-[#7FFFD4] shadow-lg whitespace-nowrap">
+                <div className="absolute end-2 -top-8 inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/60 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] shadow-lg whitespace-nowrap">
                   <span>{formatMinutes12h(dragState.startMin, language)} – {formatMinutes12h(dragState.startMin + dragState.durationMin, language)}</span>
                   <span className="text-zinc-400">·</span>
                   <span className="text-white">{formatDurationAr(dragState.durationMin)}</span>
@@ -197,7 +197,7 @@ export const PeriodFocusView: React.FC<PeriodFocusViewProps> = ({
 
           {showNow && (
             <div style={{ top: `${(clampedNow - viewStart) * FOCUS_PX_PER_MIN}px` }} aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-40 flex items-center">
-              <span className="h-2.5 w-2.5 -me-[5px] rounded-full bg-[#7FFFD4]" />
+              <span className="h-2.5 w-2.5 -me-[5px] rounded-full bg-[var(--dr-aqua)]" />
               <div className="h-[1.5px] flex-1 bg-[#7FFFD4]/80" />
             </div>
           )}

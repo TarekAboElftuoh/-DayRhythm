@@ -120,14 +120,14 @@ export const ConsumptionTooltip: React.FC<{ point: DayConsumptionPoint | null }>
       </div>
       <div className="flex items-center justify-between gap-4 font-mono-tabular">
         <span className="text-zinc-400">الجرعات المأخوذة:</span>
-        <span className={point.taken > 0 ? 'text-[#4ADE80] font-bold' : 'text-zinc-400'}>
+        <span className={point.taken > 0 ? 'text-[var(--dr-success)] font-bold' : 'text-zinc-400'}>
           {point.taken}
           {point.scheduled > 0 ? ` / ${point.scheduled}` : ''}
         </span>
       </div>
       <div className="flex items-center justify-between gap-4 font-mono-tabular mt-0.5">
         <span className="text-zinc-400">اتجاه 7 أيام:</span>
-        <span className="text-[#7FFFD4] font-semibold">{point.trend7d.toFixed(1)} جرعة/يوم</span>
+        <span className="text-[var(--dr-aqua)] font-semibold">{point.trend7d.toFixed(1)} جرعة/يوم</span>
       </div>
     </div>
   );

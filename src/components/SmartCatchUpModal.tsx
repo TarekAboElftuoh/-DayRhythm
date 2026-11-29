@@ -96,7 +96,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
           <button
             type="button"
             onClick={() => applyBatchPreset('auto')}
-            className="min-h-[44px] px-3 py-2 rounded-xl border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4] hover:bg-[#7FFFD4]/18 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[44px] px-3 py-2 rounded-xl border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/18 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <Zap strokeWidth={1.75} className="w-4 h-4 shrink-0" />
             <span>رتّب الباقي تلقائياً الآن</span>
@@ -161,7 +161,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
                     onClick={() => setDecision(task.id, 'start_now')}
                     className={`min-h-[44px] px-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                       currentDecision === 'start_now'
-                        ? 'bg-[#7FFFD4] text-black'
+                        ? 'bg-[var(--dr-aqua)] text-black'
                         : 'bg-[var(--bg-card)] border border-white/[0.06] text-zinc-300 hover:bg-white/[0.06]'
                     }`}
                   >
@@ -175,7 +175,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
                       !task.canShiftEvening
                         ? 'bg-white/[0.02] border border-white/[0.04] text-zinc-600 cursor-not-allowed'
                         : currentDecision === 'shift_evening'
-                          ? 'bg-[#7FFFD4]/20 border border-[#7FFFD4]/40 text-[#7FFFD4] cursor-pointer'
+                          ? 'bg-[#7FFFD4]/20 border border-[#7FFFD4]/40 text-[var(--dr-aqua)] cursor-pointer'
                           : 'bg-[var(--bg-card)] border border-white/[0.06] text-zinc-300 hover:bg-white/[0.06] cursor-pointer'
                     }`}
                   >
@@ -203,7 +203,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
       {overdueTasks.length > 0 && (
         <div className="rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-300">
           <span>النتيجة المتوقعة:</span>
-          <span className="font-mono-tabular text-[#7FFFD4] font-semibold">
+          <span className="font-mono-tabular text-[var(--dr-aqua)] font-semibold">
             ضغط {reflowPreview.compressedCount} · ترحيل {reflowPreview.shiftedCount} · تخطي {reflowPreview.skippedCount}
           </span>
         </div>
@@ -235,7 +235,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
             onCommitReflow(reflowPreview.reflowedBlocks);
             onClose();
           }}
-          className="min-h-[46px] px-6 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] transition-colors cursor-pointer"
+          className="min-h-[46px] px-6 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors cursor-pointer"
         >
           اعتماد لليوم فقط
         </button>

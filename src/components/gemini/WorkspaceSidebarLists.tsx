@@ -26,13 +26,13 @@ export const WorkspaceSidebarLists: React.FC<{
               <div className="flex items-start justify-between gap-2">
                 <span className="font-semibold text-white leading-snug">{ev.summary}</span>
                 {ev.htmlLink && (
-                  <a href={ev.htmlLink} target="_blank" rel="noopener noreferrer" className="text-[#7FFFD4] hover:text-white shrink-0" title="فتح في Google Calendar">
+                  <a href={ev.htmlLink} target="_blank" rel="noopener noreferrer" className="text-[var(--dr-aqua)] hover:text-white shrink-0" title="فتح في Google Calendar">
                     <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5" />
                   </a>
                 )}
               </div>
               {descClean && <p className="text-xs text-zinc-400 line-clamp-2">{descClean}</p>}
-              <div className="font-mono-tabular text-xs text-[#7FFFD4] whitespace-nowrap">
+              <div className="font-mono-tabular text-xs text-[var(--dr-aqua)] whitespace-nowrap">
                 {formatIsoTo12h(ev.start, language, { timeZone: tz })}
                 {ev.end && !ev.isAllDay ? ` – ${formatIsoTo12h(ev.end, language, { includeDate: false, timeZone: tz })}` : ''}
               </div>
@@ -54,7 +54,7 @@ export const WorkspaceSidebarLists: React.FC<{
           <div className="font-medium text-white">{tk.status === 'completed' ? '✓ ' : '○ '}{tk.title}</div>
           <div className="text-xs text-zinc-500 mt-1 flex items-center justify-between gap-2">
             <span className="truncate">{tk.taskListTitle}</span>
-            {tk.due && <span className="font-mono-tabular text-[#7FFFD4] shrink-0">{tk.due.slice(0, 10)}</span>}
+            {tk.due && <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0">{tk.due.slice(0, 10)}</span>}
           </div>
         </li>
       ))}

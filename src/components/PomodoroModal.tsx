@@ -133,7 +133,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
               onClick={() => onSelectPreset(p.min)}
               className={`relative min-h-[44px] py-2 px-2 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
                 active
-                  ? 'text-[#7FFFD4] font-semibold'
+                  ? 'text-[var(--dr-aqua)] font-semibold'
                   : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -182,7 +182,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         <button
           type="button"
           onClick={onFastForwardTest}
-          className="min-h-[44px] px-3.5 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:text-[#4ADE80] hover:border-[#4ADE80]/40 text-xs font-mono-tabular flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="min-h-[44px] px-3.5 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:text-[var(--dr-success)] hover:border-[#4ADE80]/40 text-xs font-mono-tabular flex items-center gap-1.5 cursor-pointer transition-colors"
           title="اختبار الانتقال التلقائي للاستراحة خلال 3 ثوانٍ"
         >
           <FastForward className="w-3.5 h-3.5" />

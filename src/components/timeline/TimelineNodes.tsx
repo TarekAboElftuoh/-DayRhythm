@@ -29,9 +29,9 @@ const PlacedRow = React.memo<{
         aria-hidden="true"
         className={`relative z-10 mt-4 -me-[19px] sm:-me-[21px] h-2.5 w-2.5 rounded-full border shrink-0 transition-colors ${
           item.completed
-            ? 'bg-[#4ADE80] border-[#4ADE80]'
+            ? 'bg-[var(--dr-success)] border-[var(--dr-success)]'
             : isNow
-              ? 'bg-[#7FFFD4] border-[#7FFFD4]'
+              ? 'bg-[var(--dr-aqua)] border-[var(--dr-aqua)]'
               : 'bg-black border-[#7FFFD4]/45'
         }`}
       />
@@ -50,10 +50,10 @@ const PlacedRow = React.memo<{
             type="button"
             onClick={() => onToggleMovable(item)}
             aria-label={item.completed ? `إعادة فتح ${item.title}` : `إتمام ${item.title}`}
-            className="min-h-[40px] min-w-[40px] -ms-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
+            className="min-h-[40px] min-w-[40px] -ms-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
           >
             {item.completed ? (
-              <CheckCircle2 strokeWidth={1.75} className="w-5 h-5 text-[#4ADE80]" />
+              <CheckCircle2 strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-success)]" />
             ) : (
               <Circle strokeWidth={1.75} className="w-5 h-5" />
             )}
@@ -73,10 +73,10 @@ const PlacedRow = React.memo<{
                 {item.title}
               </span>
               {isNow && (
-                <span className="text-xs font-bold text-[#4ADE80]">· الآن</span>
+                <span className="text-xs font-bold text-[var(--dr-success)]">· الآن</span>
               )}
               {item.isTodayOverride && (
-                <span className="rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25 px-1.5 py-0.2 text-xs text-[#7FFFD4]">
+                <span className="rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25 px-1.5 py-0.2 text-xs text-[var(--dr-aqua)]">
                   اليوم فقط
                 </span>
               )}
@@ -128,7 +128,7 @@ const PlacedRow = React.memo<{
               onClick={() => onRestore(item)}
               aria-label={`إعادة ${item.title} إلى جدول اليوم`}
               title="إعادة إلى جدول اليوم"
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
             </button>
@@ -141,7 +141,7 @@ const PlacedRow = React.memo<{
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`فتح ${item.title} في Google Calendar`}
-            className="min-h-[40px] min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#4ADE80] hover:bg-[#7FFFD4]/[0.06] transition-colors shrink-0"
+            className="min-h-[40px] min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-success)] hover:bg-[#7FFFD4]/[0.06] transition-colors shrink-0"
             title="فتح في Google Calendar"
           >
             <ExternalLink strokeWidth={1.75} className="w-4 h-4" />

@@ -230,7 +230,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
               aria-hidden="true"
               className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-all ${
                 isDragging
-                  ? 'bg-[#7FFFD4]'
+                  ? 'bg-[var(--dr-aqua)]'
                   : 'bg-zinc-500/45 group-hover:bg-[#7FFFD4]/70'
               }`}
             />
@@ -248,7 +248,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
                 {item.title}
               </span>
               {item.completed && (
-                <Check strokeWidth={1.75} className="h-3 w-3 shrink-0 text-[#7FFFD4]" aria-hidden="true" />
+                <Check strokeWidth={1.75} className="h-3 w-3 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               )}
             </>
           )}
@@ -262,7 +262,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
         )}
         {showText && (
           <span
-            className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-semibold text-[#7FFFD4] ${
+            className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-semibold text-[var(--dr-aqua)] ${
               isMicro ? 'px-1 text-xs leading-3' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
             }`}
           >

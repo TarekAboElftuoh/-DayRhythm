@@ -116,7 +116,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 text-xs text-zinc-400">
-          <Cloud strokeWidth={1.75} className={`w-4 h-4 ${firestoreSynced ? 'text-[#7FFFD4]' : 'text-zinc-500'}`} />
+          <Cloud strokeWidth={1.75} className={`w-4 h-4 ${firestoreSynced ? 'text-[var(--dr-aqua)]' : 'text-zinc-500'}`} />
           <span>{firestoreSynced ? 'متزامن لحظياً مع الكمبيوتر' : 'غير متصل'}</span>
         </div>
       </header>
@@ -131,14 +131,14 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
             transition={{ duration: 0.2 }}
             className="rounded-2xl border border-[#4ADE80]/35 bg-[#4ADE80]/10 p-4 flex flex-wrap items-center justify-between gap-4"
           >
-            <div className="flex items-center gap-2.5 text-sm font-bold text-[#4ADE80]">
+            <div className="flex items-center gap-2.5 text-sm font-bold text-[var(--dr-success)]">
               <BellRing strokeWidth={1.75} className="w-4 h-4" />
               <span>يوجد تنبيه نشط الآن</span>
             </div>
             <button
               type="button"
               onClick={onDismissTwoWay}
-              className="min-h-[44px] px-4 rounded-xl bg-[#4ADE80] text-black text-xs font-bold hover:bg-emerald-300 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--dr-success)] text-black text-xs font-bold hover:bg-emerald-300 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
               <span>إيقاف التنبيه على الهاتف والكمبيوتر معاً</span>
@@ -236,7 +236,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
                           onClick={() => onUpdateDeviceSettings({ [item.key]: !enabled })}
                           className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                             enabled
-                              ? 'bg-[#7FFFD4] text-black'
+                              ? 'bg-[var(--dr-aqua)] text-black'
                               : 'bg-white/[0.06] text-zinc-300 hover:text-white'
                           }`}
                         >
@@ -251,7 +251,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
                   <AndroidPermissionsCard />
                 ) : (
                   <div className="rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-4 py-3 text-xs text-zinc-400 flex items-center gap-2">
-                    <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4] shrink-0" />
+                    <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                     <span>افتح التطبيق على هاتف OnePlus 12R لمراجعة وتفعيل أذونات النظام الحقيقية مباشرة.</span>
                   </div>
                 )}

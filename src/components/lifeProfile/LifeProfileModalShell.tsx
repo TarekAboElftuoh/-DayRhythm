@@ -13,7 +13,7 @@ export const LifeProfileModalFooter: React.FC<{
         <button
           type="button"
           onClick={onCheckAppUpdates}
-          className="min-h-[44px] px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-xs text-zinc-400 hover:text-[#7FFFD4] hover:border-[#7FFFD4]/40 cursor-pointer"
+          className="min-h-[44px] px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-xs text-zinc-400 hover:text-[var(--dr-aqua)] hover:border-[#7FFFD4]/40 cursor-pointer"
         >
           فحص التحديثات
         </button>
@@ -47,7 +47,7 @@ export const LifeProfileModalShell: React.FC<{
             </div>
             {renderFormContent(
               <Drawer.Title className="text-base font-bold text-white flex items-center gap-2">
-                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
+                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                 <span>الإعدادات والثوابت وذاكرة Gemini</span>
               </Drawer.Title>,
               true
@@ -71,7 +71,7 @@ export const LifeProfileModalShell: React.FC<{
     >
       {renderFormContent(
         <h2 className="text-lg font-bold text-white flex items-center gap-2">
-          <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
+          <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
           <span>الإعدادات والثوابت وذاكرة Gemini</span>
         </h2>,
         false

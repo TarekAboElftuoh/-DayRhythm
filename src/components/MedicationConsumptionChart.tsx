@@ -169,14 +169,14 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
       {/* Header & 14-Day KPI Summary */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <TrendingUp strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
+          <TrendingUp strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
           <h4 className="text-xs font-bold text-white">استهلاك الجرعات (آخر 14 يوماً)</h4>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular">
-          <span className="rounded-xl bg-[#4ADE80]/10 px-1.5 py-0.5 text-[#4ADE80] font-semibold">
+          <span className="rounded-xl bg-[#4ADE80]/10 px-1.5 py-0.5 text-[var(--dr-success)] font-semibold">
             {totalTaken14d} جرعة
           </span>
-          <span className="text-[#7FFFD4]">
+          <span className="text-[var(--dr-aqua)]">
             {avgDailyTaken > 0 ? `${avgDailyTaken.toFixed(1)}/يوم` : '0/يوم'}
           </span>
           {totalScheduled14d > 0 && totalTaken14d > 0 && (
@@ -195,7 +195,7 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
             onClick={() => setSelectedMedId('all')}
             className={`px-2 py-0.5 rounded-xl border text-xs transition-colors cursor-pointer ${
               effectiveMedId === 'all'
-                ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold'
+                ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)] font-bold'
                 : 'border-white/10 bg-black/40 text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -208,7 +208,7 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
               onClick={() => setSelectedMedId(med.id)}
               className={`px-2 py-0.5 rounded-xl border text-xs truncate max-w-[140px] transition-colors cursor-pointer ${
                 effectiveMedId === med.id
-                  ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold'
+                  ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)] font-bold'
                   : 'border-white/10 bg-black/40 text-zinc-400 hover:text-zinc-200'
               }`}
               title={med.name}
@@ -229,7 +229,7 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
           <div className="flex flex-wrap items-center gap-3">
             <span className="flex items-center gap-1.5">
-              <span className="inline-block w-2 h-2 rounded-xs bg-[#4ADE80]" />
+              <span className="inline-block w-2 h-2 rounded-xs bg-[var(--dr-success)]" />
               جرعات مأخوذة
             </span>
             <span className="flex items-center gap-1.5">
@@ -237,7 +237,7 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
               غير مسجّل
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block w-3 h-0.5 bg-[#7FFFD4]" />
+              <span className="inline-block w-3 h-0.5 bg-[var(--dr-aqua)]" />
               اتجاه 7 أيام
             </span>
           </div>

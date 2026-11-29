@@ -15,7 +15,7 @@ export const ProposalActionLists: React.FC<{
         {proposal.actions.map((act, idx) => (
           <li key={`cal-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
             <span className="text-white font-medium">📅 {act.title}</span>
-            <span className="font-mono-tabular text-[#7FFFD4] shrink-0 text-xs">
+            <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0 text-xs">
               {act.operation === 'delete'
                 ? 'حذف من التقويم'
                 : act.operation === 'update' || act.operation === 'shift'
@@ -41,7 +41,7 @@ export const ProposalActionLists: React.FC<{
                 💊 {mAct.name}
                 {daysLabel ? <span className="text-xs text-zinc-400 me-1">({daysLabel})</span> : null}
               </span>
-              <span className={`font-mono-tabular shrink-0 text-xs ${mAct.operation === 'remove' ? 'text-rose-400 font-bold' : 'text-[#4ADE80]'}`}>
+              <span className={`font-mono-tabular shrink-0 text-xs ${mAct.operation === 'remove' ? 'text-rose-400 font-bold' : 'text-[var(--dr-success)]'}`}>
                 {mAct.operation === 'remove'
                   ? 'حذف نهائي'
                   : mAct.operation === 'mark_taken'
@@ -93,7 +93,7 @@ export const ProposalActionLists: React.FC<{
                 {anchorMeta?.emoji ?? '✨'} {hAct.title}
                 {anchorMeta ? <span className="text-zinc-400 font-normal"> · {anchorMeta.labelAr}</span> : null}
               </span>
-              <span className="font-mono-tabular text-[#7FFFD4] shrink-0 text-xs">
+              <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0 text-xs">
                 {opLabel}{hAct.durationMin ? ` · ${hAct.durationMin} د` : ''}
               </span>
             </li>

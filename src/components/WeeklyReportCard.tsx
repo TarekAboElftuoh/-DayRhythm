@@ -64,7 +64,7 @@ export const WeeklyReportCard: React.FC<WeeklyReportCardProps> = ({
 
   const stat = (label: React.ReactNode, value: string, good: boolean) => (
     <div className="min-w-0 rounded-xl bg-white/[0.03] px-2 py-2 text-center flex flex-col justify-center">
-      <div className={`font-mono-tabular text-sm md:text-[15px] font-bold ${good ? 'text-[#7FFFD4]' : 'text-zinc-100'}`}>{value}</div>
+      <div className={`font-mono-tabular text-sm md:text-[15px] font-bold ${good ? 'text-[var(--dr-aqua)]' : 'text-zinc-100'}`}>{value}</div>
       <div className="text-xs md:text-xs text-zinc-400 leading-snug whitespace-nowrap mt-0.5">{label}</div>
     </div>
   );
@@ -73,7 +73,7 @@ export const WeeklyReportCard: React.FC<WeeklyReportCardProps> = ({
     <section className={`rounded-2xl border p-4 space-y-2.5 ${cardSurface}`} aria-label="تقرير الأسبوع">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-white flex items-center gap-2">
-          <CalendarCheck strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
+          <CalendarCheck strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
           <span>آخر 7 أيام</span>
         </h2>
         <div className="flex items-center gap-1" aria-label="أيام تحقيق هدف الترطيب">
@@ -84,7 +84,7 @@ export const WeeklyReportCard: React.FC<WeeklyReportCardProps> = ({
                 key={d.dateKey}
                 title={`${d.labelAr}: ${d.cupsLogged}/${d.targetCups}`}
                 className={`w-2.5 h-2.5 rounded-full ${
-                  ratio >= 1 ? 'bg-[#7FFFD4]' : ratio >= 0.6 ? 'bg-[#7FFFD4]/45' : 'bg-white/10'
+                  ratio >= 1 ? 'bg-[var(--dr-aqua)]' : ratio >= 0.6 ? 'bg-[#7FFFD4]/45' : 'bg-white/10'
                 }`}
               />
             );

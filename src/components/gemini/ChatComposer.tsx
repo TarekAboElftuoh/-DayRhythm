@@ -36,7 +36,7 @@ export const ChatComposer: React.FC<{
                 key={idx}
                 type="button"
                 onClick={() => onSendMessage(chip.prompt)}
-                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] text-xs text-zinc-300 hover:border-[#7FFFD4]/45 hover:bg-[#7FFFD4]/10 hover:text-[#7FFFD4] whitespace-nowrap shrink-0 cursor-pointer transition-all active:scale-95 flex items-center gap-1.5 select-none"
+                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] text-xs text-zinc-300 hover:border-[#7FFFD4]/45 hover:bg-[#7FFFD4]/10 hover:text-[var(--dr-aqua)] whitespace-nowrap shrink-0 cursor-pointer transition-all active:scale-95 flex items-center gap-1.5 select-none"
               >
                 <span>{chip.emoji}</span>
                 <span>{chip.label}</span>
@@ -56,7 +56,7 @@ export const ChatComposer: React.FC<{
     )}
 
     {voiceNote && (
-      <div className="px-4 py-1.5 border-t border-white/[0.06] bg-[#7FFFD4]/[0.06] text-xs text-[#7FFFD4] flex items-center justify-between gap-2 overflow-hidden">
+      <div className="px-4 py-1.5 border-t border-white/[0.06] bg-[#7FFFD4]/[0.06] text-xs text-[var(--dr-aqua)] flex items-center justify-between gap-2 overflow-hidden">
         <span>{voiceNote}</span>
         {isListeningVoice && (
           <button type="button" onClick={onToggleVoiceInput} className="text-rose-300 hover:underline font-semibold cursor-pointer whitespace-nowrap">
@@ -83,7 +83,7 @@ export const ChatComposer: React.FC<{
         className={`min-h-[44px] min-w-[44px] rounded-2xl border flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0 ${
           isListeningVoice
             ? 'border-rose-400/60 bg-rose-500/15 text-rose-300'
-            : 'border-white/[0.06] bg-[var(--bg-card)] text-zinc-300 hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4]'
+            : 'border-white/[0.06] bg-[var(--bg-card)] text-zinc-300 hover:border-[#7FFFD4]/45 hover:text-[var(--dr-aqua)]'
         }`}
       >
         {isListeningVoice ? <MicOff strokeWidth={1.75} className="w-4 h-4" /> : <Mic strokeWidth={1.75} className="w-4 h-4" />}
@@ -132,7 +132,7 @@ export const ChatComposer: React.FC<{
           type="submit"
           disabled={!input.trim()}
           aria-label="إرسال"
-          className="min-h-[44px] px-4 max-sm:px-3.5 rounded-2xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-40 flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform whitespace-nowrap shrink-0"
+          className="min-h-[44px] px-4 max-sm:px-3.5 rounded-2xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform whitespace-nowrap shrink-0"
         >
           <Send strokeWidth={1.75} className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           <span className="max-sm:hidden">إرسال</span>

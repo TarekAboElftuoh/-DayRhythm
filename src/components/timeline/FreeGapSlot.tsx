@@ -39,7 +39,7 @@ export const FreeGapSlot: React.FC<FreeGapSlotProps> = ({
         expanded ? 'border-solid border-[#7FFFD4]/50 bg-[#030908]/80' : 'border-dashed border-[#7FFFD4]/25 bg-[#030908]/60'
       }`}
     >
-      <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[#7FFFD4]/15 text-[#7FFFD4] transition-transform group-hover:scale-110">
+      <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[#7FFFD4]/15 text-[var(--dr-aqua)] transition-transform group-hover:scale-110">
         <Plus strokeWidth={1.75} className="h-2 w-2" />
       </span>
       <span

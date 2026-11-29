@@ -112,7 +112,7 @@ export const WorkspaceSidebar: React.FC<{
               type="button"
               onClick={() => setSidebarTab(id)}
               className={`relative min-h-[44px] sm:min-h-[36px] px-2 py-1.5 rounded-xl flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap select-none ${
-                active ? 'text-[#7FFFD4] font-bold' : 'text-zinc-400 hover:text-white'
+                active ? 'text-[var(--dr-aqua)] font-bold' : 'text-zinc-400 hover:text-white'
               }`}
             >
               {active && (
@@ -137,7 +137,7 @@ export const WorkspaceSidebar: React.FC<{
               <button
                 type="button"
                 onClick={onOpenLifeProfile}
-                className="min-h-[44px] sm:min-h-[32px] px-2 -mx-2 rounded-xl text-xs text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[32px] px-2 -mx-2 rounded-xl text-xs text-[var(--dr-aqua)] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <SlidersHorizontal strokeWidth={1.75} className="w-3 h-3" />
                 <span>تعديل الدستور</span>
@@ -168,7 +168,7 @@ export const WorkspaceSidebar: React.FC<{
                 value={newMemoryCat}
                 onChange={(e) => setNewMemoryCat(e.target.value as MemoryCategory)}
                 aria-label="تصنيف القاعدة"
-                className="min-h-[36px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:border-[#7FFFD4]"
+                className="min-h-[36px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:border-[var(--dr-aqua)]"
               >
                 {MEMORY_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>
@@ -183,13 +183,13 @@ export const WorkspaceSidebar: React.FC<{
                 onChange={(e) => setNewMemoryRule(e.target.value)}
                 placeholder="مثال: لا تضع مهام ثقيلة بعد 9 مساءً..."
                 maxLength={280}
-                className="flex-1 min-w-0 min-h-[44px] sm:min-h-[38px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#7FFFD4]"
+                className="flex-1 min-w-0 min-h-[44px] sm:min-h-[38px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
               />
               <button
                 type="submit"
                 disabled={!newMemoryRule.trim()}
                 aria-label="حفظ في الذاكرة"
-                className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Plus strokeWidth={1.75} className="w-3.5 h-3.5" />
                 <span>حفظ</span>
@@ -204,7 +204,7 @@ export const WorkspaceSidebar: React.FC<{
                 value={memorySearch}
                 onChange={(e) => setMemorySearch(e.target.value)}
                 placeholder="بحث في قواعد الذاكرة..."
-                className="w-full min-h-[40px] sm:min-h-[34px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#7FFFD4]"
+                className="w-full min-h-[40px] sm:min-h-[34px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
               />
             )}
 
@@ -244,7 +244,7 @@ export const WorkspaceSidebar: React.FC<{
           ) : (
             <>
               <div className="flex items-center justify-between gap-2 text-xs pb-2 border-b border-white/[0.06]">
-                <span className="text-[#4ADE80] truncate">{authUser?.email ?? 'حساب Google متصل'}</span>
+                <span className="text-[var(--dr-success)] truncate">{authUser?.email ?? 'حساب Google متصل'}</span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button type="button" onClick={() => void onRefreshWorkspace()} className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer" title="تحديث التقويم والمهام" aria-label="تحديث التقويم والمهام">
                     <RefreshCw strokeWidth={1.75} className={`w-3.5 h-3.5 ${loadingEvents || loadingTasks ? 'animate-spin' : ''}`} />

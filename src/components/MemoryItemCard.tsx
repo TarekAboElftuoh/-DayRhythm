@@ -126,7 +126,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               value={draftCategory}
               onChange={(e) => setDraftCategory(e.target.value as MemoryCategory)}
               aria-label="تصنيف القاعدة"
-              className="rounded-xl border border-[#7FFFD4]/35 bg-black px-2 py-0.5 text-xs text-[#7FFFD4] focus:outline-none focus:border-[#7FFFD4]"
+              className="rounded-xl border border-[#7FFFD4]/35 bg-black px-2 py-0.5 text-xs text-[var(--dr-aqua)] focus:outline-none focus:border-[var(--dr-aqua)]"
             >
               {MEMORY_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -135,7 +135,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               ))}
             </select>
           ) : (
-            <span className="text-xs font-semibold text-[#7FFFD4]">
+            <span className="text-xs font-semibold text-[var(--dr-aqua)]">
               {MEMORY_CATEGORY_LABELS[draftCategory] ?? 'قواعد عامة'}
             </span>
           )}
@@ -145,7 +145,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
           )}
 
           {justSaved && !hasChanges && (
-            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#4ADE80]">
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--dr-success)]">
               <Check strokeWidth={1.75} className="w-3 h-3" />
               <span>تم الحفظ</span>
             </span>
@@ -159,7 +159,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               onClick={focusEditor}
               aria-label="تحرير نص القاعدة"
               title="تحرير نص القاعدة مباشرة"
-              className="p-1 rounded-xl text-zinc-500 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/10 transition-colors cursor-pointer"
+              className="p-1 rounded-xl text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/10 transition-colors cursor-pointer"
             >
               <Pencil strokeWidth={1.75} className="w-3.5 h-3.5" />
             </button>
@@ -235,7 +235,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               onMouseDown={(e) => e.preventDefault()}
               disabled={!canSave}
               onClick={handleSave}
-              className="px-2.5 py-1 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-opacity"
+              className="px-2.5 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-opacity"
             >
               <Save strokeWidth={1.75} className="w-3 h-3" />
               <span>حفظ</span>
