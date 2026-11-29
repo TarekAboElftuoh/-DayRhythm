@@ -13,7 +13,7 @@ import {
 import { FreeGapSlot } from './FreeGapSlot';
 import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
-import { assignColumns } from './timelineColumns';
+import { assignColumns, splitSystemSlices } from './timelineColumns';
 import { isSystemBlockId } from '../../engines/rhythm/timelineTypes';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
 import {
@@ -210,9 +210,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       }),
     [model.placedBlocks, optimisticOverrides, lockedBounds, gridHeightPx, yMap]
   );
+  // System events never take a user lane: envelopes dock inside their host card (full width kept),
+  // the rest (partial or comparable overlap) share lanes with user events as puzzle pieces.
+  const systemSplit = useMemo(() => splitSystemSlices(bgSlices, activeSlices), [bgSlices, activeSlices]);
   const columnSlots = useMemo(
-    () => assignColumns([...bgSlices, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
-    [bgSlices, activeSlices]
+    () => assignColumns([...systemSplit.pooled, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
+    [systemSplit, activeSlices]
   );
   // Per-5-minute marks across the zoomed gap (ruler labels every 15 min), so placement is precise.
   const gapTicks = gapFocus
@@ -295,7 +298,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               }}
             />
           ))}
-          {bgSlices.map((slice) => (
+          {systemSplit.pooled.map((slice) => (
             <TimeBlockCard key={slice.key} variant="background" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
           ))}
           {lockedSlices.map((slice) => (
@@ -306,6 +309,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               key={slice.key} variant="active" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language}
               isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
               isDragging={Boolean(dragState?.hasMoved && dragState.item.id === slice.data.id)}
+              dockedSystems={(systemSplit.docked.get(slice.key) ?? []).map((d) => ({
+                key: d.slice.key,
+                item: d.slice.data,
+                relTopPx: d.relTopPx,
+                isNow: clampedNow >= d.slice.startMin && clampedNow < d.slice.endMin,
+              }))}
               onSelect={(item) => { if (consumeClickAllowed()) onSelectActiveItem?.(item); }}
               onMovePointerDown={startMove} onResizePointerDown={startResize}
               onPointerMove={handlePointerMove} onPointerEnd={handlePointerEnd}

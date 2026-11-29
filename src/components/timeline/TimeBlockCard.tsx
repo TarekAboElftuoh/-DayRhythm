@@ -8,7 +8,19 @@ import {
   type DayTimelinePlacedItem,
 } from '../../engines/lifeRhythmEngine';
 import type { BackgroundGridItem } from './types';
-import { columnStyle, type ColumnSlot } from './timelineColumns';
+import { columnStyle, DOCKED_PILL_PX, type ColumnSlot } from './timelineColumns';
+
+/** A system pill docked inside a user card (envelop case). Positioned relative to the card. */
+export interface DockedSystemView {
+  key: string;
+  item: BackgroundGridItem;
+  relTopPx: number;
+  isNow: boolean;
+}
+
+const DOCKED_PILL_WIDTH_PX = 56;
+/** Left-side room kept clear on the host card: pill width + inset + breathing gap. */
+const DOCKED_RESERVE_PX = DOCKED_PILL_WIDTH_PX + 3 + 6;
 
 type TimeBlockCardProps =
   | {
@@ -39,6 +51,8 @@ type TimeBlockCardProps =
       language: AppLanguage;
       isNow: boolean;
       isDragging?: boolean;
+      /** System pills docked inside this card; they take no lane and never shrink the card. */
+      dockedSystems?: DockedSystemView[];
       onSelect?: (item: DayTimelinePlacedItem) => void;
       onMovePointerDown?: (
         e: React.PointerEvent<HTMLElement>,
@@ -157,8 +171,9 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
     );
   }
 
-  const { item, isDragging, onSelect, onMovePointerDown, onResizePointerDown, onPointerMove, onPointerEnd } = props;
+  const { item, isDragging, dockedSystems, onSelect, onMovePointerDown, onResizePointerDown, onPointerMove, onPointerEnd } = props;
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
+  const hasDocked = (dockedSystems?.length ?? 0) > 0;
 
   return (
     // Plain positioned box, like the locked and background cards. A Framer `layout` projection
@@ -177,7 +192,14 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
-      style={{ top: `${topPx}px`, height: `${heightPx}px`, maxHeight: `${heightPx}px`, ...columnStyle(props.slot) }}
+      style={{
+        top: `${topPx}px`,
+        height: `${heightPx}px`,
+        maxHeight: `${heightPx}px`,
+        ...columnStyle(props.slot),
+        // Docked pill sits on the trailing (left, RTL) edge: keep that side clear of text and badge.
+        ...(hasDocked ? { paddingLeft: `${DOCKED_RESERVE_PX}px` } : {}),
+      }}
       aria-label={`${item.title} (${rangeText})`}
       className={`group absolute z-30 flex flex-col justify-center rounded-xl border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isMicro ? 'ps-1.5 pe-[calc(0.375rem_+_2px)]' : isTiny ? 'ps-2 pe-[calc(0.5rem_+_2px)]' : 'ps-2.5 pe-[calc(0.625rem_+_2px)]'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
         isNow
@@ -261,6 +283,34 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
       >
         <span className="h-0.5 w-8 rounded-full bg-[#7FFFD4]/30 group-hover:bg-[#7FFFD4]/80 transition-colors" />
       </div>
+
+      {/* Docked system pills: inset on the trailing edge, border of the host stays continuous. */}
+      {dockedSystems?.map((d) => (
+        <div
+          key={d.key}
+          aria-label={`${d.item.title} (${formatMinutes12h(d.item.startMin, language)} – ${formatMinutes12h(d.item.endMin, language)})`}
+          style={{
+            top: `${d.relTopPx}px`,
+            height: `${DOCKED_PILL_PX}px`,
+            width: `${DOCKED_PILL_WIDTH_PX}px`,
+            left: '3px',
+            borderTopLeftRadius: '10px',
+            borderBottomLeftRadius: '10px',
+            borderTopRightRadius: '4px',
+            borderBottomRightRadius: '4px',
+          }}
+          className={`pointer-events-none select-none absolute z-10 flex items-center justify-center gap-1 border border-dashed bg-black/80 px-1 opacity-80 ${
+            d.isNow ? 'border-teal-300/35' : 'border-teal-900/70'
+          }`}
+        >
+          <span className="text-[11px] leading-none shrink-0" aria-hidden="true">
+            {d.item.emoji}
+          </span>
+          <span className="font-mono-tabular text-[9px] leading-none text-zinc-400 truncate">
+            {formatMinutes12h(d.item.startMin, language)}
+          </span>
+        </div>
+      ))}
     </div>
   );
 };
