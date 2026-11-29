@@ -10,7 +10,7 @@ import type {
   TaskSoundCategory,
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
-import { DEFAULT_SOUND_REPEATS, stopContinuousAlert, TASK_SOUND_META } from '../engines/audioEngine';
+import { stopContinuousAlert, TASK_SOUND_META } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import { auth } from '../firebase';
@@ -22,6 +22,7 @@ import { presentAudioAlert } from './presentAudioAlert';
 import { ACTIVE_UID_STORAGE_KEY, extractEmojiPair } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { cancelSnoozeTimersForTarget, useAlertSnoozeHandler } from './useAlertSnoozeHandler';
+import { resolveAlertRepeatCount, resolveDefaultAlertSourceLabel } from './alertAudioPolicy';
 
 export interface UseAudioAlertsParams {
   activeAudioAlert: { id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null;
@@ -187,13 +188,10 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
       const meta = TASK_SOUND_META[category];
       const privacyBadge = (options?.privacyEmoji || extractEmojiPair(title, meta.icon)).trim();
       const visibleTitle = (options?.displayTitle || title || meta.labelAr).trim();
-      const visibleSource =
-        options?.sourceLabel ||
-        (category === 'water' ? 'ترطيب يومي' : category === 'medication' ? 'موعد العلاج' : 'تقويم ومهام اليوم');
+      const visibleSource = options?.sourceLabel || resolveDefaultAlertSourceLabel(category);
       const durationMs = Math.min(options?.durationMs ?? 60_000, 60_000);
       const visibleDescription = cleanCalendarText(options?.description || '').slice(0, 220);
-      const repeatCount: SoundRepeatSetting =
-        (lifeProfile.soundRepeats ?? DEFAULT_SOUND_REPEATS)[category] ?? DEFAULT_SOUND_REPEATS[category] ?? 1;
+      const repeatCount = resolveAlertRepeatCount(lifeProfile, category);
 
       const androidNative = (window as Window & { DayRhythmNative?: unknown }).DayRhythmNative;
       const isAndroidNative = Boolean(androidNative);

@@ -5,35 +5,10 @@ import type { LifeProfile, TaskSoundCategory } from '../types/dayrhythm';
 import { stopContinuousAlert } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
+import { resolveSnoozeMinutes } from './alertAudioPolicy';
+import { snoozeTargetMap } from './alertSnoozeTimers';
 
-const snoozeTargetMap = new Map<number, { blockId?: string; taskId?: string }>();
-
-/** Cancels any pending JS snooze timers matching a deleted or completed block/task. */
-export function cancelSnoozeTimersForTarget(
-  target: { blockId?: string; taskId?: string },
-  snoozeTimersRef?: React.MutableRefObject<number[]>
-): void {
-  for (const [timerId, meta] of snoozeTargetMap.entries()) {
-    const matchesBlock = Boolean(target.blockId && meta.blockId === target.blockId);
-    const matchesTask = Boolean(target.taskId && meta.taskId === target.taskId);
-    if (!matchesBlock && !matchesTask) continue;
-    window.clearTimeout(timerId);
-    snoozeTargetMap.delete(timerId);
-    if (snoozeTimersRef) {
-      snoozeTimersRef.current = snoozeTimersRef.current.filter((id) => id !== timerId);
-    }
-  }
-}
-
-/** Cancels JS snooze timers and stops active audio/native alerts for a deleted or completed item. */
-export function cancelTargetAlarms(
-  target: { blockId?: string; taskId?: string },
-  snoozeTimersRef?: React.MutableRefObject<number[]>
-): void {
-  cancelSnoozeTimersForTarget(target, snoozeTimersRef);
-  stopContinuousAlert();
-  stopNativeAlerts();
-}
+export { cancelSnoozeTimersForTarget, cancelTargetAlarms } from './alertSnoozeTimers';
 
 export function useAlertSnoozeHandler(p: {
   lifeProfile: LifeProfile;
@@ -74,11 +49,7 @@ export function useAlertSnoozeHandler(p: {
 
   const handleSnoozeAlert = useCallback(
     (alertItem: PersistentAlertItem, minutes?: number, options?: { localOnly?: boolean }) => {
-      const configuredDefault =
-        lifeProfile.defaultSnoozeMinutes === 10 || lifeProfile.defaultSnoozeMinutes === 15
-          ? lifeProfile.defaultSnoozeMinutes
-          : 5;
-      const safeMin = Math.max(1, Math.min(60, Math.round(minutes ?? configuredDefault)));
+      const safeMin = resolveSnoozeMinutes(minutes, lifeProfile.defaultSnoozeMinutes);
       stopContinuousAlert();
       stopNativeAlerts();
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
