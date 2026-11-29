@@ -1,5 +1,5 @@
 import { ActiveSanctuaryState } from '../../types/dayrhythm';
-import { vibratePattern } from '../../services/hapticBridge';
+import { vibrateAlertCue } from '../../services/hapticBridge';
 import { playTaskSignature } from './tones';
 import { getCtx, audioState, stopSmartChargeCompleteAlert } from './state';
 import { scheduleTone } from './tones';
@@ -102,7 +102,7 @@ export function startSmartChargeCompleteAlert(options?: {
   const sanctuary = options?.sanctuary;
   if (sanctuary && sanctuary.type !== 'none') {
     if (sanctuary.vibrateOnly) {
-      vibratePattern([120, 80, 120]);
+      vibrateAlertCue([120, 80, 120], 'heavy');
     }
     return { playedAudio: false, suppressedBySanctuary: true };
   }

@@ -1,7 +1,7 @@
 import { ActiveSanctuaryState } from '../../types/dayrhythm';
 import { SoundRepeatSetting, TaskSoundCategory } from '../../types/dayrhythm';
 import { DEFAULT_SOUND_REPEATS, audioState, getCtx, stopContinuousAlert } from './state';
-import { vibratePattern } from '../../services/hapticBridge';
+import { vibrateAlertCue, vibratePattern } from '../../services/hapticBridge';
 
 export function scheduleTone(
   ctx: AudioContext,
@@ -129,7 +129,7 @@ export function playTaskSignature(
 ): { playedAudio: boolean; vibrated: boolean; isContinuous: boolean } {
   const sanctuary = options?.sanctuary;
   if (!options?.bypassSanctuary && sanctuary && sanctuary.type !== 'none') {
-    if (sanctuary.vibrateOnly && vibratePattern([70, 50, 70])) {
+    if (sanctuary.vibrateOnly && vibrateAlertCue([70, 50, 70], 'heavy')) {
       return { playedAudio: false, vibrated: true, isContinuous: false };
     }
     return { playedAudio: false, vibrated: false, isContinuous: false };
