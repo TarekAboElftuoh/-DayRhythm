@@ -84,7 +84,7 @@ export const TimelineSheets: React.FC<{
                   type="button"
                   onClick={() => void onCommitPendingMove('today')}
                   disabled={isApplyingMove}
-                  className="w-full min-h-[52px] rounded-xl border border-[var(--border-active)] bg-[#7FFFD4]/12 hover:bg-[#7FFFD4]/20 px-4 py-2.5 text-right flex items-center justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
+                  className="w-full min-h-[52px] rounded-xl border border-[var(--border-active)] bg-[#7FFFD4]/12 hover:bg-[#7FFFD4]/20 px-4 py-2.5 text-end flex items-center justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <CalendarClock strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4] shrink-0" />
@@ -101,7 +101,7 @@ export const TimelineSheets: React.FC<{
                   type="button"
                   onClick={() => void onCommitPendingMove('permanent')}
                   disabled={isApplyingMove}
-                  className="w-full min-h-[52px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-active)] px-4 py-2.5 text-right flex items-center justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
+                  className="w-full min-h-[52px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-active)] px-4 py-2.5 text-end flex items-center justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Repeat strokeWidth={1.75} className="w-4 h-4 text-[#4ADE80] shrink-0" />

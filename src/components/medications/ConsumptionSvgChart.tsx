@@ -12,7 +12,7 @@ export const ConsumptionSvgChart: React.FC<{
       
         <div className="h-[175px] w-full relative" dir="ltr" onMouseLeave={() => setHoveredIdx(null)}>
           {hoveredIdx !== null && series[hoveredIdx] && (
-            <div className="absolute top-1 left-2 z-20 pointer-events-none">
+            <div className="absolute top-1 start-2 z-20 pointer-events-none">
               <ConsumptionTooltip point={series[hoveredIdx]} />
             </div>
           )}

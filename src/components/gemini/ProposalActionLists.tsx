@@ -39,7 +39,7 @@ export const ProposalActionLists: React.FC<{
             <li key={`med-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
               <span className="text-white font-medium">
                 💊 {mAct.name}
-                {daysLabel ? <span className="text-xs text-zinc-400 mr-1">({daysLabel})</span> : null}
+                {daysLabel ? <span className="text-xs text-zinc-400 me-1">({daysLabel})</span> : null}
               </span>
               <span className={`font-mono-tabular shrink-0 text-xs ${mAct.operation === 'remove' ? 'text-rose-400 font-bold' : 'text-[#4ADE80]'}`}>
                 {mAct.operation === 'remove'

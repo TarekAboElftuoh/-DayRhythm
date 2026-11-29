@@ -205,7 +205,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
       <button
         type="button"
         onClick={() => setVisible(true)}
-        className="hidden md:flex fixed bottom-4 left-4 z-40 rounded-full border border-white/[0.12] bg-gradient-to-b from-[#10151E] to-[#07080B] px-3.5 py-2 text-xs font-medium text-zinc-200 hover:border-[#7FFFD4]/50 hover:text-[#7FFFD4] items-center gap-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.65)] transition-colors cursor-pointer"
+        className="hidden md:flex fixed bottom-4 start-4 z-40 rounded-full border border-white/[0.12] bg-gradient-to-b from-[#10151E] to-[#07080B] px-3.5 py-2 text-xs font-medium text-zinc-200 hover:border-[#7FFFD4]/50 hover:text-[#7FFFD4] items-center gap-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.65)] transition-colors cursor-pointer"
         title="إظهار كبسولة سطح المكتب العائمة"
       >
         <Eye strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
@@ -222,7 +222,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
       onPointerCancel={handlePointerUp}
       onContextMenu={(e) => { e.preventDefault(); setMenuOpen((v) => !v); }}
       style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
-      className="hidden md:block fixed bottom-5 left-5 z-40 select-none touch-none"
+      className="hidden md:block fixed bottom-5 start-5 z-40 select-none touch-none"
     >
       <div
         className={`flex ${isVertical ? 'flex-col items-center rounded-2xl' : 'flex-row items-center rounded-full'} ${sizeTokens.shellGap} ${sizeTokens.shellPad} border border-[#7FFFD4]/[0.16] border-t-[#7FFFD4]/[0.32] bg-gradient-to-b from-black to-[rgba(5,14,14,0.92)] shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] hover:border-[#7FFFD4]/40 transition-colors cursor-grab active:cursor-grabbing`}
@@ -254,7 +254,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
 
         {phoneBatteryFresh && phoneBattery && (
           <span
-            className={`flex items-center gap-1 font-digits text-xs font-bold ${isVertical ? 'border-t border-white/[0.08] pt-1.5' : 'border-r border-white/[0.12] pr-2'} ${phoneReachedLimit ? 'text-[#4ADE80]' : 'text-amber-300'}`}
+            className={`flex items-center gap-1 font-digits text-xs font-bold ${isVertical ? 'border-t border-white/[0.08] pt-1.5' : 'border-r border-white/[0.12] pe-2'} ${phoneReachedLimit ? 'text-[#4ADE80]' : 'text-amber-300'}`}
             title={`بطارية ${phoneBattery.deviceLabel}: ${phoneBattery.levelPct}%${phoneEtaShort ? ` · متبقي ${phoneEtaShort}` : ''} (الحد ${phoneBattery.chargeLimitPct}%)`}
           >
             <Zap strokeWidth={1.75} className="w-3 h-3 shrink-0" />

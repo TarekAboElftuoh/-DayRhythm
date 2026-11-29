@@ -38,7 +38,7 @@ export const BatteryTelemetryCard: React.FC<{
               </div>
             </div>
             {batteryFresh && phoneBattery && (
-              <div className="text-left shrink-0">
+              <div className="text-start shrink-0">
                 <div
                   className={`font-mono-tabular text-2xl font-extrabold leading-none tabular-nums ${
                     batteryAtLimit
@@ -50,7 +50,7 @@ export const BatteryTelemetryCard: React.FC<{
                 >
                   {phoneBattery.levelPct}%
                 </div>
-                <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 text-left">
+                <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 text-start">
                   {phoneBattery.charging
                     ? batteryEtaLabel || 'يشحن الآن'
                     : 'غير متصل'}

@@ -100,7 +100,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                       <AlertCircle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-300" />
                       <span>تعارض محتمل مع جدولك:</span>
                     </div>
-                    <ul className="space-y-0.5 pr-4 list-disc text-xs text-amber-100/90">
+                    <ul className="space-y-0.5 pe-4 list-disc text-xs text-amber-100/90">
                       {newMedConflict.warnings.map((w, idx) => (
                         <li key={idx}>{w}</li>
                       ))}

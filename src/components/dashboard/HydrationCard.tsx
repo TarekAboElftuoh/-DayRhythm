@@ -225,7 +225,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       key={slot.cupIndex}
                       type="button"
                       onClick={() => onToggleWaterSlot(idx)}
-                      className={`rounded-xl border px-2.5 py-2 text-right text-xs transition-colors cursor-pointer ${
+                      className={`rounded-xl border px-2.5 py-2 text-end text-xs transition-colors cursor-pointer ${
                         done
                           ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
                           : 'border-white/[0.07] bg-white/[0.02] text-zinc-300 hover:border-[var(--dr-aqua)]/40'

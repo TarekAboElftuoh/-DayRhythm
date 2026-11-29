@@ -154,7 +154,7 @@ export const DoseTimeControls: React.FC<{
           className="flex-1 accent-[var(--dr-aqua)] cursor-pointer"
           aria-label="اختيار الميعاد"
         />
-        <span className="font-mono-tabular text-xs text-[var(--dr-aqua)] shrink-0 w-[4.5rem] text-left">
+        <span className="font-mono-tabular text-xs text-[var(--dr-aqua)] shrink-0 w-[4.5rem] text-start">
           {formatTime24To12h(current, p.language)}
         </span>
       </div>

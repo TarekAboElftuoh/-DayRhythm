@@ -17,7 +17,7 @@ export const WorkspaceSidebarLists: React.FC<{
       return <p className="text-xs text-zinc-500 py-6 text-center">لا توجد أحداث مسجلة في الأيام السبعة القادمة.</p>;
     }
     return (
-      <ul className="divide-y divide-white/[0.06] max-h-[420px] overflow-y-auto pl-1">
+      <ul className="divide-y divide-white/[0.06] max-h-[420px] overflow-y-auto ps-1">
         {calendarEvents.map((ev) => {
           const descClean = cleanCalendarText(ev.description);
           const tz = activeLocation.timeZone || lifeProfile.currentTimeZone || 'Africa/Cairo';
@@ -48,7 +48,7 @@ export const WorkspaceSidebarLists: React.FC<{
   }
 
   return (
-    <ul className="divide-y divide-white/10 max-h-[420px] overflow-y-auto pl-1">
+    <ul className="divide-y divide-white/10 max-h-[420px] overflow-y-auto ps-1">
       {googleTasks.map((tk) => (
         <li key={`${tk.taskListId}-${tk.id}`} className={`py-2.5 first:pt-0 text-xs ${tk.status === 'completed' ? 'opacity-50' : ''}`}>
           <div className="font-medium text-white">{tk.status === 'completed' ? '✓ ' : '○ '}{tk.title}</div>

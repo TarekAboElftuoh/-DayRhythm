@@ -33,13 +33,13 @@ export const TimelineGhostNode: React.FC<{
     >
       <span
         aria-hidden="true"
-        className="relative z-10 mt-4 -mr-[19px] sm:-mr-[21px] h-2.5 w-2.5 rounded-full border border-[#7FFFD4] bg-[#7FFFD4]/40 shrink-0"
+        className="relative z-10 mt-4 -me-[19px] sm:-me-[21px] h-2.5 w-2.5 rounded-full border border-[#7FFFD4] bg-[#7FFFD4]/40 shrink-0"
       />
       <button
         type="button"
         onClick={() => onSelectGhostSlot(ghost)}
         style={{ backgroundColor: 'rgba(127, 255, 212, 0.14)' }}
-        className={`flex-1 min-h-[48px] rounded-2xl border px-3.5 py-2.5 text-right flex items-center justify-between gap-3 cursor-pointer transition-all ${
+        className={`flex-1 min-h-[48px] rounded-2xl border px-3.5 py-2.5 text-end flex items-center justify-between gap-3 cursor-pointer transition-all ${
           isSnapTarget
             ? 'border-[#7FFFD4] ring-2 ring-[#7FFFD4]/35 scale-[1.01]'
             : 'border-dashed border-[#7FFFD4]/45 hover:border-[#7FFFD4]'
@@ -74,7 +74,7 @@ export const TimelineLockedNode: React.FC<{
     <div key={blk.id} className="relative flex items-stretch gap-3">
       <span
         aria-hidden="true"
-        className={`relative z-10 mt-3.5 -mr-[19px] sm:-mr-[21px] h-2.5 w-2.5 rounded-full border shrink-0 ${
+        className={`relative z-10 mt-3.5 -me-[19px] sm:-me-[21px] h-2.5 w-2.5 rounded-full border shrink-0 ${
           isNow
             ? 'bg-[#7FFFD4] border-[#7FFFD4]'
             : 'bg-[var(--bg-canvas)] border-zinc-600'

@@ -71,7 +71,7 @@ export const SanctuaryGpsMemorySection: React.FC<{
           </button>
         </div>
 
-        <div className="space-y-2 max-h-64 overflow-y-auto pr-0.5">
+        <div className="space-y-2 max-h-64 overflow-y-auto pe-0.5">
           {memories.map((mem) => (
             <MemoryItemCard key={mem.id} memory={mem} onSave={onUpdateMemory} onDelete={onDeleteMemory} variant="modal" />
           ))}

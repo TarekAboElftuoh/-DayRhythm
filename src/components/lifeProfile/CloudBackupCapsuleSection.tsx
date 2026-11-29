@@ -218,7 +218,7 @@ export const CloudBackupCapsuleSection: React.FC<{
             <button type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: 'vertical', size: capsuleSize })} className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${capsuleOrientation === 'vertical' ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'}`}>
               <Columns2 strokeWidth={1.75} className="w-3.5 h-3.5" /><span>رأسي (عمودي)</span>
             </button>
-            <span className="text-zinc-400 text-xs mr-2">الحجم:</span>
+            <span className="text-zinc-400 text-xs me-2">الحجم:</span>
             {(['sm', 'md', 'lg'] as const).map((s) => (
               <button key={s} type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: capsuleOrientation, size: s })} className={`px-2.5 py-1 rounded-xl border font-mono-tabular text-xs cursor-pointer transition ${capsuleSize === s ? 'border-[#7FFFD4] bg-[#7FFFD4]/20 text-[#7FFFD4] font-bold' : 'border-white/10 text-zinc-400 hover:text-white'}`}>
                 {s === 'sm' ? 'صغير' : s === 'md' ? 'متوسط' : 'عريض'}
