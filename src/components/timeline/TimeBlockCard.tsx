@@ -15,6 +15,8 @@ type TimeBlockCardProps =
   | {
       variant: 'locked';
       block: DayTimelineLockedBlock;
+      /** Lane slot when adjacent anchors overlap; a lane (cols > 1) renders one compact line. */
+      slot?: ColumnSlot;
       topPx: number;
       heightPx: number;
       language: AppLanguage;
@@ -62,6 +64,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
   if (props.variant === 'locked') {
     const { block } = props;
     const isSleep = block.kind === 'sleep';
+    const isLane = (props.slot?.cols ?? 1) > 1;
     const rangeText = `${formatMinutes12h(block.startMin, language)} – ${formatMinutes12h(block.endMin, language)}`;
 
     return (
@@ -70,9 +73,11 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
           top: `${topPx}px`,
           height: `${heightPx}px`,
           backgroundImage: isSleep ? undefined : HATCH_PATTERN,
+          ...columnStyle(props.slot),
         }}
+        title={isLane ? block.titleAr : undefined}
         aria-label={`${block.titleAr} (${rangeText})`}
-        className={`pointer-events-none select-none absolute inset-x-1 z-20 flex flex-col justify-center rounded-xl border px-2.5 overflow-hidden ${
+        className={`pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-xl border px-2.5 overflow-hidden ${
           isSleep
             ? 'bg-[#05070A]/95 border-white/15'
             : `bg-[#040807]/95 ${isNow ? 'border-[#7FFFD4]/45' : 'border-white/10'}`
@@ -101,13 +106,15 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
                 {formatMinutes12h(block.startMin, language)}
               </span>
             )}
-            <span className="rounded-full bg-white/[0.06] px-1.5 py-0.5 font-mono-tabular text-[9px] text-zinc-400">
-              {formatDurationAr(block.durationMin)}
-            </span>
+            {!isLane && (
+              <span className="rounded-full bg-white/[0.06] px-1.5 py-0.5 font-mono-tabular text-[9px] text-zinc-400">
+                {formatDurationAr(block.durationMin)}
+              </span>
+            )}
           </div>
         </div>
 
-        {!isTiny && (
+        {!isTiny && !isLane && (
           <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] text-zinc-500">
             <span className="font-mono-tabular truncate">{rangeText}</span>
             {!isCompact && block.subtitleAr && (
