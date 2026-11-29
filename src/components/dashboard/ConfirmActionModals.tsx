@@ -12,7 +12,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
   return (
     <>
       {/* Explicit Confirmation Modal: Complete Current Hero Task */}
-      {confirmHeroCompleteId && nextAlarmBlock && confirmHeroCompleteId === nextAlarmBlock.id && (
+      {confirmHeroCompleteId && nextAlarmBlock && !nextAlarmBlock.isAnchor && confirmHeroCompleteId === nextAlarmBlock.id && (
         <div
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4"
           role="dialog"
@@ -46,7 +46,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 onClick={() => {
                   const id = confirmHeroCompleteId;
                   setConfirmHeroCompleteId(null);
-                  onToggleComplete(id);
+                  onToggleComplete(id, true);
                 }}
                 className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs md:text-sm font-bold hover:bg-[#66eec2] cursor-pointer transition-colors"
               >
