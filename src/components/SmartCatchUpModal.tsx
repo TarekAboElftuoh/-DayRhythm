@@ -220,7 +220,7 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
             }}
             className="min-h-[44px] flex items-center gap-2 px-4 rounded-xl border border-amber-400/40 text-amber-300 text-xs font-semibold hover:bg-amber-400/10 cursor-pointer"
           >
-            <RotateCcw strokeWidth={1.75} className="w-3.5 h-3.5" />
+            <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
             <span>استعادة الجدول الأصلي</span>
           </button>
         ) : (

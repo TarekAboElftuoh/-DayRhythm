@@ -109,7 +109,7 @@ export const GpsAndHardwareSection: React.FC<{
               disabled={gpsSyncing}
               className="w-full min-h-[44px] rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/12 px-4 py-2 text-xs font-bold text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/20 disabled:opacity-50 transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
-              <RefreshCw strokeWidth={1.75} className={`w-3.5 h-3.5 ${gpsSyncing ? 'animate-spin' : ''}`} />
+              <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${gpsSyncing ? 'animate-spin' : ''}`} />
               <span>
                 {gpsSyncing ? 'جاري قراءة GPS...' : 'تحديث موقع GPS الآن ومزامنته للكمبيوتر'}
               </span>
@@ -122,7 +122,7 @@ export const GpsAndHardwareSection: React.FC<{
       {/* Compact read-only status pill when Meeting Mode is active */}
       {quietMode !== 'normal' && (
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/10 px-3.5 py-1.5 text-xs text-amber-200">
-          <Volume2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
+          <Volume2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
           <span>وضع الاجتماع نشط: {QUIET_MODE_LABELS[quietMode].ar}</span>
         </div>
       )}
@@ -147,7 +147,7 @@ export const GpsAndHardwareSection: React.FC<{
               onClick={onTriggerShakeUndo}
               className="min-h-[44px] px-3.5 rounded-xl bg-amber-400 text-black text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
-              <RotateCcw strokeWidth={1.75} className="w-3.5 h-3.5" />
+              <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
               <span>تراجع عن آخر حذف</span>
             </button>
           )}

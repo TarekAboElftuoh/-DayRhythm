@@ -66,7 +66,7 @@ export const SanctuaryGpsMemorySection: React.FC<{
             type="button" onClick={handleAddMemorySubmit} disabled={!newMemoryText.trim()}
             className="px-3 py-2 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/45 text-[var(--dr-aqua)] font-semibold hover:bg-[#7FFFD4]/25 disabled:opacity-40 flex items-center justify-center gap-1 cursor-pointer shrink-0"
           >
-            <Plus strokeWidth={1.75} className="w-3.5 h-3.5" />
+            <Plus strokeWidth={1.75} className="w-4 h-4" />
             <span>حفظ</span>
           </button>
         </div>

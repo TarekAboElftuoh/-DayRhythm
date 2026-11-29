@@ -99,7 +99,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
             onClick={() => setShowApiKeyPlain((v) => !v)}
             className="text-xs text-[var(--dr-aqua)] hover:underline flex items-center gap-1 cursor-pointer"
           >
-            {showApiKeyPlain ? <EyeOff strokeWidth={1.75} className="w-3 h-3" /> : <Eye strokeWidth={1.75} className="w-3 h-3" />}
+            {showApiKeyPlain ? <EyeOff strokeWidth={1.75} className="w-4 h-4" /> : <Eye strokeWidth={1.75} className="w-4 h-4" />}
             <span>{showApiKeyPlain ? 'إخفاء' : 'إظهار'}</span>
           </button>
         </div>

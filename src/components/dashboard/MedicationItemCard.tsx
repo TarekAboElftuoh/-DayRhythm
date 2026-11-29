@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { motion, useDragControls } from 'framer-motion';
 import { Trash2, CheckCircle2, Circle, Pencil } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
+import { triggerHapticWaveform } from '../../engines/hapticsEngine';
 import { ARABIC_WEEKDAYS, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
 import { MedicationEditForm } from './MedicationEditForm';
 import { MedicationItemFooter } from './MedicationItemFooter';
@@ -92,7 +93,10 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                         <button
                           type="button"
                           onPointerDown={startDrag}
-                          onClick={guardTap(() => onToggleMedication(med.id))}
+                          onClick={guardTap(() => {
+                            if (!takenToday) triggerHapticWaveform('water_cup');
+                            onToggleMedication(med.id);
+                          })}
                           className="flex items-center gap-2 cursor-pointer text-end min-w-0 flex-1"
                           title={med.doseNote || undefined}
                         >
@@ -128,7 +132,10 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
-                            onClick={() => onToggleMedication(med.id)}
+                            onClick={() => {
+                              if (!takenToday) triggerHapticWaveform('water_cup');
+                              onToggleMedication(med.id);
+                            }}
                             aria-pressed={takenToday}
                             className={`min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border text-xs font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer select-none ${
                               takenToday
@@ -137,9 +144,9 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             }`}
                           >
                             {takenToday ? (
-                              <CheckCircle2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
+                              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                             ) : (
-                              <Circle strokeWidth={1.75} className="w-3 h-3 shrink-0" />
+                              <Circle strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                             )}
                             <span>
                               {takenToday
@@ -178,7 +185,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                               );
                               setEditMedRefillAlertDays(med.refillAlertDays ?? 3);
                             }}
-                            className={`min-w-[42px] min-h-[42px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-xl flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
+                            className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-xl flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
                               editingMedId === med.id
                                 ? 'text-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
                                 : 'text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10'
@@ -186,7 +193,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             title={`تعديل ${med.name}`}
                             aria-label={`تعديل ${med.name}`}
                           >
-                            <Pencil strokeWidth={1.75} className="w-3.5 h-3.5" />
+                            <Pencil strokeWidth={1.75} className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
@@ -195,11 +202,11 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                               setDeleteMedStep(1);
                               setDeleteMedConfirmed(false);
                             }}
-                            className="min-w-[42px] min-h-[42px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
                             title={`حذف ${med.name}`}
                             aria-label={`حذف ${med.name}`}
                           >
-                            <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                            <Trash2 strokeWidth={1.75} className="w-4 h-4" />
                           </button>
                         </div>
                           </>

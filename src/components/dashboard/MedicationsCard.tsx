@@ -16,7 +16,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
     <>
           {/* 2. Medications & Supplements (Clean Dedicated Card right below Water) */}
           <ErrorBoundary sectionTitle="العلاجات والمكملات" compact>
-          <section className={`rounded-2xl border p-4 space-y-3 ${cardSurface}`}>
+          <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.07]">
               <div className="flex items-baseline gap-2 flex-wrap">
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
@@ -47,9 +47,9 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
                     setShowAddMedForm((v) => !v);
                     setShowMedAdvanced(false);
                   }}
-                  className="min-h-[32px] px-2.5 py-1 rounded-xl border border-white/[0.1] bg-white/[0.02] text-xs font-medium text-zinc-200 hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+                  className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-xl border border-white/[0.1] bg-white/[0.02] text-xs font-medium text-zinc-200 hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
                 >
-                  <Plus strokeWidth={1.75} className="w-3.5 h-3.5" />
+                  <Plus strokeWidth={1.75} className="w-4 h-4" />
                   <span>إضافة</span>
                 </button>
               </div>
@@ -76,12 +76,12 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
                   onClick={() => setShowMedChart((v) => !v)}
                   className="text-xs text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <BarChart3 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                  <BarChart3 strokeWidth={1.75} className="w-4 h-4" />
                   <span>تحليل 14 يوم وتوقع الشراء</span>
                   {showMedChart ? (
-                    <ChevronUp strokeWidth={1.75} className="w-3.5 h-3.5" />
+                    <ChevronUp strokeWidth={1.75} className="w-4 h-4" />
                   ) : (
-                    <ChevronDown strokeWidth={1.75} className="w-3.5 h-3.5" />
+                    <ChevronDown strokeWidth={1.75} className="w-4 h-4" />
                   )}
                 </button>
                 {showMedChart && (

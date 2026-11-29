@@ -132,7 +132,7 @@ export const DoseTimeControls: React.FC<{
           }}
           className="px-2.5 py-1 rounded-full border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-xs font-bold text-[var(--dr-aqua)] cursor-pointer flex items-center gap-1"
         >
-          <Plus strokeWidth={1.75} className="w-3 h-3" />
+          <Plus strokeWidth={1.75} className="w-4 h-4" />
           <span>جرعة</span>
         </button>
       </div>
@@ -194,7 +194,7 @@ export const LockedConflictNotice: React.FC<{ conflict: { time24: string; anchor
       role="alert"
       className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-200"
     >
-      <AlertCircle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+      <AlertCircle strokeWidth={1.75} className="w-4 h-4 shrink-0 text-amber-300" />
       <span>يتعارض مع {conflict.anchorLabel}</span>
     </span>
   );

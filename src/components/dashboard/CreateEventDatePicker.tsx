@@ -58,7 +58,7 @@ export const CreateEventDatePicker: React.FC<{
         }}
         className="flex h-full w-full items-center justify-center gap-1 rounded-xl border border-white/12 bg-black/65 py-1.5 text-xs font-mono-tabular text-zinc-200 cursor-pointer hover:border-[var(--dr-aqua)]/60 focus-visible:border-[var(--dr-aqua)] focus-visible:outline-none"
       >
-        <Calendar strokeWidth={1.75} className="w-3 h-3 text-[var(--dr-aqua)]" />
+        <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
         <span>{value.slice(5)}</span>
       </button>
 

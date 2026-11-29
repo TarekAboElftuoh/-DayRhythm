@@ -15,6 +15,7 @@ import { t } from '../engines/i18n';
 import { PWAInstallButton } from './PWAInstallButton';
 import type { UpdateCheckResult } from '../services/updateCheckService';
 import { TopBarUpdateBanner } from './TopBarUpdateBanner';
+import { Pressable } from './ui/Pressable';
 
 interface TopBarProps {
   activeTab: ActiveTab;
@@ -135,7 +136,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
           {/* Zone 2: Clean Single-Line Navigation (Desktop) with Motion Layout Pill */}
           <nav
-            className="hidden md:flex items-center gap-1 p-1 rounded-2xl border border-[var(--border-subtle)] bg-white/[0.02] text-[13px] font-medium"
+            className="hidden md:flex items-center gap-1 p-1 rounded-2xl border border-[var(--border-subtle)] bg-white/[0.02] text-sm font-medium"
             aria-label="Desktop navigation"
           >
             {navItems.map((item) => {
@@ -217,19 +218,19 @@ export const TopBar: React.FC<TopBarProps> = ({
               className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-xl border border-[var(--border-subtle)] bg-white/[0.03] text-zinc-200 hover:border-white/20 hover:text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-all active:scale-95"
               title="عربي ↔ English"
             >
-              <Globe strokeWidth={1.75} className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              <Globe strokeWidth={1.75} className="w-4 h-4 text-zinc-400 shrink-0" />
               <span className="sm:hidden">{language === 'ar' ? 'EN' : 'ع'}</span>
               <span className="hidden sm:inline">{t(language, 'langSwitchLabel')}</span>
             </button>
 
-            <button
+            <Pressable
               type="button"
               onClick={onOpenCatchUp}
-              className="min-h-[44px] sm:min-h-[40px] px-3.5 sm:px-4 py-1.5 text-xs font-bold rounded-xl bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)] transition-all active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[40px] px-3.5 sm:px-4 py-1.5 text-xs font-bold rounded-xl bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span className="sm:hidden">{language === 'ar' ? 'تدارك' : 'Catch-Up'}</span>
               <span className="hidden sm:inline">{t(language, 'ctaCatchUp').replace(/⚡\s*/g, '')}</span>
-            </button>
+            </Pressable>
           </div>
         </div>
       </header>
@@ -269,7 +270,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     className="absolute inset-0 rounded-xl glass-pill-active"
                   />
                 )}
-                <Icon strokeWidth={active ? 2.25 : 1.75} className="relative z-10 w-[19px] h-[19px] shrink-0" />
+                <Icon strokeWidth={active ? 2.25 : 1.75} className="relative z-10 w-5 h-5 shrink-0" />
                 <span className="relative z-10 text-xs leading-none truncate max-w-full">
                   {item.mobileLabel}
                 </span>

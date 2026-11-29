@@ -139,7 +139,7 @@ export const WorkspaceSidebar: React.FC<{
                 onClick={onOpenLifeProfile}
                 className="min-h-[44px] sm:min-h-[32px] px-2 -mx-2 rounded-xl text-xs text-[var(--dr-aqua)] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
-                <SlidersHorizontal strokeWidth={1.75} className="w-3 h-3" />
+                <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4" />
                 <span>تعديل الدستور</span>
               </button>
             </div>
@@ -191,7 +191,7 @@ export const WorkspaceSidebar: React.FC<{
                 aria-label="حفظ في الذاكرة"
                 className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <Plus strokeWidth={1.75} className="w-3.5 h-3.5" />
+                <Plus strokeWidth={1.75} className="w-4 h-4" />
                 <span>حفظ</span>
               </button>
             </div>
@@ -247,10 +247,10 @@ export const WorkspaceSidebar: React.FC<{
                 <span className="text-[var(--dr-success)] truncate">{authUser?.email ?? 'حساب Google متصل'}</span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button type="button" onClick={() => void onRefreshWorkspace()} className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer" title="تحديث التقويم والمهام" aria-label="تحديث التقويم والمهام">
-                    <RefreshCw strokeWidth={1.75} className={`w-3.5 h-3.5 ${loadingEvents || loadingTasks ? 'animate-spin' : ''}`} />
+                    <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${loadingEvents || loadingTasks ? 'animate-spin' : ''}`} />
                   </button>
                   <button type="button" onClick={() => void onGoogleSignOut()} className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-white/[0.06] cursor-pointer" title="تسجيل الخروج" aria-label="تسجيل الخروج">
-                    <LogOut strokeWidth={1.75} className="w-3.5 h-3.5" />
+                    <LogOut strokeWidth={1.75} className="w-4 h-4" />
                   </button>
                 </div>
               </div>

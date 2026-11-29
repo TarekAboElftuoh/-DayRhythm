@@ -110,7 +110,7 @@ export const LiveAlertsSection: React.FC<{
               className="min-h-[44px] px-3.5 rounded-xl bg-amber-400 text-black text-xs font-bold hover:bg-amber-300 transition-colors cursor-pointer shrink-0 flex items-center gap-1.5"
             >
               <span>تفعيل من النظام</span>
-              <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5" />
+              <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -118,7 +118,7 @@ export const LiveAlertsSection: React.FC<{
         {isAndroid && promotedGranted === true && deviceSettings.liveAlertsEnabled && (
           <div className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-3.5 py-2.5 flex items-center justify-between gap-3">
             <span className="text-xs text-[var(--dr-success)] font-semibold flex items-center gap-1.5">
-              <CheckCircle2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
+              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>إذن Live Alerts مفعّل في النظام ✓</span>
             </span>
             <button
@@ -127,7 +127,7 @@ export const LiveAlertsSection: React.FC<{
               className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer flex items-center gap-1"
             >
               <span>فتح الإعدادات</span>
-              <ExternalLink strokeWidth={1.75} className="w-3 h-3" />
+              <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -146,7 +146,7 @@ export const LiveAlertsSection: React.FC<{
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-                      <Clock strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
+                      <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                       <span>تبدأ الكبسولة بالظهور قبل الموعد بـ</span>
                     </span>
                     <span className="font-mono-tabular text-xs font-medium text-[var(--dr-aqua)]">
@@ -211,7 +211,7 @@ export const LiveAlertsSection: React.FC<{
                 <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] px-4 py-3">
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                      <BatteryCharging strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)] shrink-0" />
+                      <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                       <span>إظهار كبسولة الشحن المباشرة</span>
                     </div>
                     <div className="text-xs text-zinc-400 mt-0.5">

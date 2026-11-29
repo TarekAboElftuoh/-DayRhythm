@@ -80,7 +80,7 @@ export const HydrationAndSleepSection: React.FC<{
                 type="button" onClick={() => setUnlockHeight((v) => !v)}
                 className="text-xs text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-0.5 cursor-pointer"
               >
-                {unlockHeight ? <Unlock strokeWidth={1.75} className="w-3 h-3" /> : <Lock strokeWidth={1.75} className="w-3 h-3" />}
+                {unlockHeight ? <Unlock strokeWidth={1.75} className="w-4 h-4" /> : <Lock strokeWidth={1.75} className="w-4 h-4" />}
                 <span>{unlockHeight ? 'قفل' : 'تعديل'}</span>
               </button>
             </span>

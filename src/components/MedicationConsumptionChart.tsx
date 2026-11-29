@@ -169,7 +169,7 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
       {/* Header & 14-Day KPI Summary */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <TrendingUp strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
+          <TrendingUp strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
           <h4 className="text-xs font-bold text-white">استهلاك الجرعات (آخر 14 يوماً)</h4>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular">

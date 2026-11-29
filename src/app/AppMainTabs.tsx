@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { isMobileDevice } from '../services/platform';
 import { AppDashboardTab } from './AppDashboardTab';
+import { Skeleton } from '../components/ui/Skeleton';
 import type { AppControllerModel } from './useAppController';
 
 const MobilePreviewView = lazy(() => import('../components/MobilePreviewView').then((m) => ({ default: m.MobilePreviewView })));
@@ -26,7 +27,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
           >
-          <Suspense fallback={null}><MobilePreviewView
+          <Suspense fallback={<Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />}><MobilePreviewView
             language={language}
             activeTimeZone={activeTimeZone}
             activeLocation={activeLocation}
@@ -81,7 +82,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
           >
-          <Suspense fallback={null}><OverlaySimulatorView
+          <Suspense fallback={<Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />}><OverlaySimulatorView
             blocks={liveBlocks}
             batteryGuard={batteryGuard}
             quietMode={quietMode}
@@ -122,7 +123,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             className={activeTab === 'assistant' ? '' : 'hidden'}
           >
             <ErrorBoundary sectionTitle="مساعد Gemini" compact>
-            <Suspense fallback={null}><GeminiAssistantView
+            <Suspense fallback={<Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />}><GeminiAssistantView
             isActive={activeTab === 'assistant'}
             language={language}
             activeLocation={activeLocation}

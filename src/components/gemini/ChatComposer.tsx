@@ -124,7 +124,7 @@ export const ChatComposer: React.FC<{
           aria-label="إيقاف التوليد"
           className="min-h-[44px] px-4 rounded-2xl border border-rose-400/50 bg-rose-500/15 text-rose-200 text-xs font-bold hover:bg-rose-500/25 flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform whitespace-nowrap shrink-0"
         >
-          <Square strokeWidth={1.75} className="w-3.5 h-3.5 fill-current" />
+          <Square strokeWidth={1.75} className="w-4 h-4 fill-current" />
           <span className="max-sm:hidden">إيقاف</span>
         </button>
       ) : (

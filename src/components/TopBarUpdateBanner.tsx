@@ -31,7 +31,7 @@ export const TopBarUpdateBanner: React.FC<{
           rel="noopener noreferrer"
           className="min-h-[32px] px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors inline-flex items-center gap-1.5"
         >
-          <Download strokeWidth={1.75} className="w-3.5 h-3.5" />
+          <Download strokeWidth={1.75} className="w-4 h-4" />
           <span>
             {isMobileEnv && availableUpdate.apkUrl
               ? language === 'ar'
@@ -53,7 +53,7 @@ export const TopBarUpdateBanner: React.FC<{
             aria-label={language === 'ar' ? 'إغلاق إشعار التحديث' : 'Dismiss update notice'}
             className="min-w-[32px] min-h-[32px] rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06] flex items-center justify-center cursor-pointer"
           >
-            <X strokeWidth={1.75} className="w-3.5 h-3.5" />
+            <X strokeWidth={1.75} className="w-4 h-4" />
           </button>
         )}
       </div>

@@ -22,7 +22,7 @@ export function getCapsuleSizeTokens(size: CapsuleSize, isVertical: boolean) {
   return {
     shellPad: isVertical ? 'px-3 py-2.5' : 'px-3.5 py-2',
     shellGap: isVertical ? 'gap-2' : 'gap-2.5',
-    emojiCls: 'text-[15px] leading-none shrink-0',
+    emojiCls: 'text-base leading-none shrink-0',
     clockCls: 'font-digits text-xs font-bold tracking-tight shrink-0',
   };
 }

@@ -5,6 +5,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { t } from '../../engines/i18n';
 import { ChartLoadingFallback } from './DashboardShared';
 import { Celebrate } from '../ui/Celebrate';
+import { Pressable } from '../ui/Pressable';
 const HydrationWeeklyChart = lazy(() => import('../HydrationWeeklyChart').then((m) => ({ default: m.HydrationWeeklyChart })));
 import type { DashboardController } from './useDashboardController';
 
@@ -53,19 +54,19 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
               {scheduledHydrationSlots.map((slotPlan, idx) => {
                 const filled = Boolean(hydrationToday.slots[idx]);
                 return (
-                  <button
+                  <Pressable
                     key={slotPlan.cupIndex}
                     type="button"
                     onClick={() => onToggleWaterSlot(idx)}
                     title={`كوب ${idx + 1} · ${formatMinutes12h(slotPlan.timeMinutes, language)}`}
-                    className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:flex-1 sm:h-9 sm:min-h-[36px] rounded-xl sm:rounded-xl font-mono-tabular text-xs sm:text-xs font-bold flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none ${
+                    className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:flex-1 sm:h-9 sm:min-h-[36px] rounded-xl sm:rounded-xl font-mono-tabular text-xs sm:text-xs font-bold flex items-center justify-center cursor-pointer select-none ${
                       filled
                         ? 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
                         : 'bg-white/[0.04] border border-[var(--border-subtle)] text-zinc-400 hover:bg-white/[0.1] hover:text-white'
                     }`}
                   >
                     {idx + 1}
-                  </button>
+                  </Pressable>
                 );
               })}
             </div>
@@ -74,7 +75,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.07] text-xs">
               <div className="flex items-center gap-1.5 text-zinc-300 min-w-0">
                 <Bell strokeWidth={1.75}
-                  className={`w-3.5 h-3.5 shrink-0 ${
+                  className={`w-4 h-4 shrink-0 ${
                     waterRemindersEnabled ? 'text-[var(--dr-aqua)]' : 'text-zinc-500'
                   }`}
                 />
@@ -94,7 +95,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <button
                   type="button"
                   onClick={onToggleWaterReminders}
-                  className={`min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+                  className={`min-h-[44px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
                     waterRemindersEnabled
                       ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
                       : 'border-white/10 text-zinc-500 hover:text-zinc-200'
@@ -106,7 +107,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   <button
                     type="button"
                     onClick={() => void onRequestNotificationPermission()}
-                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-xs font-medium text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
+                    className="min-h-[44px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-xs font-medium text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
                   >
                     الإشعارات
                   </button>
@@ -119,11 +120,11 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       privacyEmoji: '💧',
                     })
                   }
-                  className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-xl text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-white/[0.04] flex items-center justify-center cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-xl text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-white/[0.04] flex items-center justify-center cursor-pointer"
                   title="تجربة تنبيه كوب الماء"
                   aria-label="تجربة تنبيه كوب الماء"
                 >
-                  <Volume2 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                  <Volume2 strokeWidth={1.75} className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -197,9 +198,9 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
               >
                 <span>مواعيد الأكواب</span>
                 {showHydrationSchedule ? (
-                  <ChevronUp strokeWidth={1.75} className="w-3.5 h-3.5" />
+                  <ChevronUp strokeWidth={1.75} className="w-4 h-4" />
                 ) : (
-                  <ChevronDown strokeWidth={1.75} className="w-3.5 h-3.5" />
+                  <ChevronDown strokeWidth={1.75} className="w-4 h-4" />
                 )}
               </button>
 
@@ -208,12 +209,12 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 onClick={() => setShowWaterChart((v) => !v)}
                 className="text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
               >
-                <BarChart3 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                <BarChart3 strokeWidth={1.75} className="w-4 h-4" />
                 <span>تفاصيل 7 أيام</span>
                 {showWaterChart ? (
-                  <ChevronUp strokeWidth={1.75} className="w-3.5 h-3.5" />
+                  <ChevronUp strokeWidth={1.75} className="w-4 h-4" />
                 ) : (
-                  <ChevronDown strokeWidth={1.75} className="w-3.5 h-3.5" />
+                  <ChevronDown strokeWidth={1.75} className="w-4 h-4" />
                 )}
               </button>
             </div>

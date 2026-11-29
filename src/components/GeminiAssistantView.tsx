@@ -50,7 +50,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
             <button type="button" onClick={() => void conn.runGeminiProbe(true)} title={conn.geminiStatus.error ? `${conn.geminiStatus.error} — اضغط لإعادة الفحص` : 'اضغط لإعادة فحص اتصال Gemini المباشر'} className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 text-xs cursor-pointer hover:opacity-85 transition-opacity whitespace-nowrap">
               <span className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`} aria-hidden="true" />
               <span className={`font-mono-tabular font-medium ${statusTextColor}`}>{statusText}</span>
-              <RefreshCw strokeWidth={1.75} className={`w-3 h-3 text-zinc-500 ${conn.geminiStatus.status === 'checking' ? 'animate-spin text-amber-300' : ''}`} />
+              <RefreshCw strokeWidth={1.75} className={`w-4 h-4 text-zinc-500 ${conn.geminiStatus.status === 'checking' ? 'animate-spin text-amber-300' : ''}`} />
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-zinc-400 max-lg:hidden">
@@ -73,14 +73,14 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           </div>
           {mode === 'chat' && (
             <button type="button" onClick={() => setAutoExecute((v) => !v)} aria-label={autoExecute ? 'التنفيذ الفوري مفعّل' : 'التأكيد اليدوي مفعّل'} className={`min-h-[44px] sm:min-h-[40px] px-3 max-sm:px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${autoExecute ? 'border-[#7FFFD4]/45 bg-[#7FFFD4]/12 text-[var(--dr-aqua)]' : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-400 hover:text-white'}`}>
-              <Zap strokeWidth={1.75} className="w-3.5 h-3.5" /><span className="max-sm:hidden">{autoExecute ? 'تنفيذ فوري' : 'تأكيد يدوي'}</span>
+              <Zap strokeWidth={1.75} className="w-4 h-4" /><span className="max-sm:hidden">{autoExecute ? 'تنفيذ فوري' : 'تأكيد يدوي'}</span>
             </button>
           )}
           <button type="button" onClick={() => setMobilePanelOpen((v) => !v)} aria-label="الذاكرة والتقويم" aria-expanded={mobilePanelOpen} className={`lg:hidden min-h-[44px] sm:min-h-[40px] px-3 max-sm:px-2.5 py-1.5 rounded-xl border text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${mobilePanelOpen ? 'border-[#7FFFD4]/45 bg-[#7FFFD4]/12 text-[var(--dr-aqua)]' : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-200 hover:border-[#7FFFD4]/40'}`}>
-            <PanelLeftOpen strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" /><span className="max-sm:hidden">الذاكرة والتقويم</span>
+            <PanelLeftOpen strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" /><span className="max-sm:hidden">الذاكرة والتقويم</span>
           </button>
           <button type="button" onClick={() => { stopGeneration(mode); onResetChat(mode); }} aria-label="محادثة جديدة" className="min-h-[44px] sm:min-h-[40px] px-3 max-sm:px-2.5 py-1.5 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-xs text-zinc-300 hover:border-white/20 hover:text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors">
-            <RotateCcw strokeWidth={1.75} className="w-3.5 h-3.5" /><span className="max-sm:hidden">{mode === 'chat' ? 'محادثة جديدة' : mode === 'maps' ? 'مسح الخرائط' : 'مسح البحث'}</span>
+            <RotateCcw strokeWidth={1.75} className="w-4 h-4" /><span className="max-sm:hidden">{mode === 'chat' ? 'محادثة جديدة' : mode === 'maps' ? 'مسح الخرائط' : 'مسح البحث'}</span>
           </button>
         </div>
       </header>
@@ -115,7 +115,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           {mode === 'maps' && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-[var(--bg-card)] px-4 py-2 text-xs">
               <div className="flex items-center gap-2 text-zinc-300 min-w-0">
-                <MapPin strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)] shrink-0" />
+                <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                 <span className="truncate font-mono-tabular">نقطة البحث: {gpsStatus}</span>
               </div>
               <button type="button" onClick={requestBrowserGps} className="min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl border border-[#7FFFD4]/35 text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/10 cursor-pointer whitespace-nowrap shrink-0 transition-colors">تحديث GPS</button>

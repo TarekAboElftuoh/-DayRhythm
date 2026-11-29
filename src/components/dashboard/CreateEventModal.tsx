@@ -156,7 +156,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                 {!scrubbing && newEventConflict.hasConflict && (
                   <div className="flex h-full flex-col justify-between rounded-xl border border-amber-400/45 bg-amber-400/10 p-2.5 text-xs text-amber-100">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <AlertCircle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+                      <AlertCircle strokeWidth={1.75} className="w-4 h-4 shrink-0 text-amber-300" />
                       <span className="truncate">تعارض: {newEventConflict.warnings.join('، ')}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">

@@ -32,7 +32,7 @@ export const CapsuleSettingsCard: React.FC<{
                 }}
                 className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
               >
-                <PictureInPicture2 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                <PictureInPicture2 strokeWidth={1.75} className="w-4 h-4" />
                 <span>إظهار الآن</span>
               </button>
             )}

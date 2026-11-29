@@ -1,14 +1,20 @@
 import React from 'react';
-import { Trash2, CheckCircle2, Circle, Plus, Clock } from 'lucide-react';
+import { Trash2, CheckCircle2, Circle, Plus, Clock, CheckSquare } from 'lucide-react';
 import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { triggerHapticWaveform } from '../../engines/hapticsEngine';
+import { Celebrate } from '../ui/Celebrate';
+import { EmptyState } from '../ui/EmptyState';
 import type { DashboardController } from './useDashboardController';
 
 export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, prayers, googleTaskLists, onExecuteTaskActions, activeTimeZone, todayCairoIso, showTaskScheduleRow, setShowTaskScheduleRow, creatingTaskNow, setCreatingTaskNow, selectedTaskListId, setPendingTaskConfirmation, newTaskTitle, setNewTaskTitle, newTaskDueIso, setNewTaskDueIso, newTaskTime24, setNewTaskTime24, nowMinutes, visibleTasks,
   } = d;
+  // Fires once when the last visible task is completed (false → true edge inside Celebrate).
+  const allTasksDone = visibleTasks.length > 0 && visibleTasks.every((tk) => tk.status === 'completed');
   return (
     <>
+                <Celebrate active={allTasksDone} />
                 {(() => {
                   const getDateOffsetIso = (daysAhead: number): string => {
                     const dt = new Date(Date.now() + daysAhead * 86_400_000);
@@ -79,7 +85,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                           }`}
                           title="تحديد موعد سريع (اختياري)"
                         >
-                          <Clock strokeWidth={1.75} className="w-3.5 h-3.5" />
+                          <Clock strokeWidth={1.75} className="w-4 h-4" />
                           <span className="font-mono-tabular text-xs hidden sm:inline">
                             {newTaskTime24
                               ? formatTime24To12h(newTaskTime24, language)
@@ -97,7 +103,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                           disabled={!newTaskTitle.trim() || creatingTaskNow}
                           className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
                         >
-                          <Plus strokeWidth={1.75} className="w-3.5 h-3.5" />
+                          <Plus strokeWidth={1.75} className="w-4 h-4" />
                           <span>{creatingTaskNow ? '...' : 'إضافة'}</span>
                         </button>
                       </div>
@@ -208,9 +214,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                 })()}
 
                 {visibleTasks.length === 0 ? (
-                  <div className="py-5 text-center text-xs text-zinc-500">
-                    لا توجد مهام حالياً.
-                  </div>
+                  <EmptyState icon={CheckSquare} title="لا توجد مهام حالياً." />
                 ) : (
                   <div className="divide-y divide-white/[0.06] max-h-[300px] overflow-y-auto">
                     {visibleTasks.map((tk) => {
@@ -225,15 +229,16 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                           <div className="flex items-center gap-2.5 min-w-0">
                             <button
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
+                                if (!done) triggerHapticWaveform('water_cup');
                                 setPendingTaskConfirmation({
                                   operation: done ? 'reopen' : 'complete',
                                   taskId: tk.id,
                                   taskListId: tk.taskListId,
                                   title: tk.title,
-                                })
-                              }
-                              className="min-h-[38px] min-w-[38px] flex items-center justify-center text-zinc-500 hover:text-[var(--dr-success)] cursor-pointer shrink-0"
+                                });
+                              }}
+                              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-zinc-500 hover:text-[var(--dr-success)] cursor-pointer shrink-0"
                               title={done ? 'إعادة الفتح' : 'إتمام'}
                             >
                               {done ? (
@@ -270,10 +275,10 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 title: tk.title,
                               })
                             }
-                            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
+                            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
                             title="حذف"
                           >
-                            <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                            <Trash2 strokeWidth={1.75} className="w-4 h-4" />
                           </button>
                         </div>
                       );

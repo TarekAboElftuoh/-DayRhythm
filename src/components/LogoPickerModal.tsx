@@ -75,7 +75,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                     </span>
                     {isSelected && (
                       <span className="absolute top-2.5 start-2.5 rounded-xl bg-[var(--dr-aqua)] px-2 py-0.5 text-xs font-bold text-black flex items-center gap-1">
-                        <Check strokeWidth={1.75} className="w-3 h-3" />
+                        <Check strokeWidth={1.75} className="w-4 h-4" />
                         <span>نشط</span>
                       </span>
                     )}
@@ -102,7 +102,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                       />
                       <div className="text-xs text-zinc-400 leading-tight">
                         <div className="flex items-center gap-1 text-zinc-200 font-semibold">
-                          <Smartphone strokeWidth={1.75} className="w-3 h-3 text-[var(--dr-aqua)]" />
+                          <Smartphone strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                           <span>الموبايل</span>
                         </div>
                         <span>أيقونة الشاشة</span>
@@ -123,7 +123,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                       </div>
                       <div className="text-xs text-zinc-400 leading-tight">
                         <div className="flex items-center gap-1 text-zinc-200 font-semibold">
-                          <Monitor strokeWidth={1.75} className="w-3 h-3 text-sky-300" />
+                          <Monitor strokeWidth={1.75} className="w-4 h-4 text-sky-300" />
                           <span>ويندوز</span>
                         </div>
                         <span>شريط المهام</span>
