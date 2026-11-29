@@ -166,7 +166,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
           writeGoogleOfflineQueue(rest);
           setQueuedGoogleOpsCount(rest.length);
         }
-        if (done > 0) p.showToast(`✓ رجع النت — اتنفذ ${done} تعديل محفوظ في Google`);
+        if (done > 0) p.showToast(`✓ رجع النت — اتنفذ ${done} تعديل محفوظ في Google`, 'success');
       } finally {
         flushingQueueRef.current = false;
       }

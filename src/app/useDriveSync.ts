@@ -124,7 +124,7 @@ export function useDriveSync(p: UseDriveSyncParams) {
         if (ok) {
           setGoogleDriveSynced(true);
           hasHydratedGoogleDriveRef.current = true;
-          showToast('✓ تم حفظ ومزامنة جميع الإعدادات والدستور مع حساب Google بنجاح');
+          showToast('✓ تم حفظ ومزامنة جميع الإعدادات والدستور مع حساب Google بنجاح', 'success');
           return true;
         }
         return false;

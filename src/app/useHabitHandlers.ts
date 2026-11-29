@@ -93,7 +93,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
             : h
         )
       );
-      p.showToast('✓ تم تحديث العادة');
+      p.showToast('✓ تم تحديث العادة', 'success');
     },
     [persistHabitsNext, p.showToast]
   );
@@ -123,7 +123,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
   const handleDeleteHabit = useCallback(
     (habitId: string) => {
       persistHabitsNext((prev) => prev.filter((h) => h.id !== habitId));
-      p.showToast('تم حذف العادة');
+      p.showToast('تم حذف العادة', 'success');
     },
     [persistHabitsNext, p.showToast]
   );

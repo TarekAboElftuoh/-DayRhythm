@@ -121,7 +121,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
         try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
-      p.showToast('تم حذف القاعدة من ذاكرة Gemini الدائمة');
+      p.showToast('تم حذف القاعدة من ذاكرة Gemini الدائمة', 'success');
     },
     [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories, p.showToast]
   );

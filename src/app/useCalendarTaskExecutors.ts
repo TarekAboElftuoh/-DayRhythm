@@ -118,7 +118,7 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
           if (!ok) {
             if (status === 401) {
               p.handleWorkspaceUnauthorized();
-              p.showToast('انتهت جلسة مزامنة Google — اضغط «تجديد ربط Google الآن» في الأعلى بضغطة واحدة');
+              p.showToast('انتهت جلسة مزامنة Google — اضغط «تجديد ربط Google الآن» في الأعلى بضغطة واحدة', 'warning');
             }
             await p.fetchCalendarEvents(token);
             throw new Error(data.error || 'تعذر تنفيذ التعديلات على Google Calendar.');
@@ -182,7 +182,7 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
         );
       } else {
         handleApplyOfflineActions(actions);
-        p.showToast('تم التطبيق في وضع المعاينة (سجّل الدخول بحساب Google للتنفيذ في تقويمك).');
+        p.showToast('تم التطبيق في وضع المعاينة (سجّل الدخول بحساب Google للتنفيذ في تقويمك).', 'warning');
       }
       return { googleSynced, results };
     },
@@ -243,7 +243,7 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
         if (!ok) {
           if (status === 401) {
             p.handleWorkspaceUnauthorized();
-            p.showToast('انتهت جلسة مزامنة Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى');
+            p.showToast('انتهت جلسة مزامنة Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى', 'warning');
           }
           await p.fetchGoogleTasks(token);
           throw new Error(data.error || 'تعذر تنفيذ التعديلات على Google Tasks.');

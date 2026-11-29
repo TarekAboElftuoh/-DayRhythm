@@ -97,7 +97,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
   const handleRequestNotificationPermission = useCallback(async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
       setNotificationPermission('unsupported');
-      showToast('المتصفح لا يدعم إشعارات النظام — ستعمل التنبيهات الصوتية داخل التطبيق');
+      showToast('المتصفح لا يدعم إشعارات النظام — ستعمل التنبيهات الصوتية داخل التطبيق', 'warning');
       return;
     }
     try {
@@ -107,7 +107,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
         setWaterRemindersEnabled(true);
         showToast('🔔 تم تفعيل إشعارات النظام لكل كوب ماء وجرعة علاج بنجاح ✓', 'success');
       } else {
-        showToast('تم رفض إشعارات المتصفح — ستظل التنبيهات الصوتية تعمل داخل التطبيق');
+        showToast('تم رفض إشعارات المتصفح — ستظل التنبيهات الصوتية تعمل داخل التطبيق', 'warning');
       }
     } catch {
       showToast('تعذر طلب صلاحية الإشعارات — ستعمل التنبيهات الصوتية داخل التطبيق', 'error');

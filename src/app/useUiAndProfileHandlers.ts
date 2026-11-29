@@ -94,7 +94,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       try { window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, id); } catch { /* ignore */ }
       syncUiPrefsCloud(id);
       const picked = getLogoConceptById(id);
-      if (picked) p.showToast(`تم تفعيل ومزامنة شعار «${picked.titleAr}» على أجهزتك ✓`);
+      if (picked) p.showToast(`تم تفعيل ومزامنة شعار «${picked.titleAr}» على أجهزتك ✓`, 'success');
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.showToast, syncUiPrefsCloud]

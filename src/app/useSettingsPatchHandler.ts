@@ -126,7 +126,7 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
     async (rawPatch: UnifiedSettingsPatch) => {
       const validated = validateAndNormalizeSettingsPatch(p.lifeProfileRef.current, rawPatch, currentSettingsSnapshot);
       if (!validated.hasChanges) {
-        if (validated.errors.length > 0) p.showToast(`⛔ ${validated.errors[0]}`);
+        if (validated.errors.length > 0) p.showToast(`⛔ ${validated.errors[0]}`, 'error');
         return;
       }
 

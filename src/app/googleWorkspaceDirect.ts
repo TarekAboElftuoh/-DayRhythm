@@ -29,7 +29,7 @@ export async function executeCalendarDirect(
       );
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن» بضغطة واحدة');
+        showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن» بضغطة واحدة', 'warning');
         throw new Error(GOOGLE_SESSION_EXPIRED_AR);
       }
       if (!r.ok && r.status !== 404 && r.status !== 410) {
@@ -62,7 +62,7 @@ export async function executeCalendarDirect(
       });
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن» بضغطة واحدة');
+        showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن» بضغطة واحدة', 'warning');
         throw new Error(GOOGLE_SESSION_EXPIRED_AR);
       }
       if (!r.ok) throw new Error('تعذر إنشاء الحدث في Google Calendar.');
@@ -88,7 +88,7 @@ export async function executeCalendarDirect(
       );
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن» بضغطة واحدة');
+        showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن» بضغطة واحدة', 'warning');
         throw new Error(GOOGLE_SESSION_EXPIRED_AR);
       }
       if (!r.ok) throw new Error('تعذر تحديث الحدث في Google Calendar.');
@@ -121,7 +121,7 @@ export async function executeTasksDirect(
       });
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى');
+        showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى', 'warning');
         throw new Error(GOOGLE_SESSION_EXPIRED_AR);
       }
       if (!r.ok) throw new Error('تعذر إنشاء المهمة في Google Tasks.');
@@ -136,7 +136,7 @@ export async function executeTasksDirect(
       );
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى');
+        showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى', 'warning');
         throw new Error(GOOGLE_SESSION_EXPIRED_AR);
       }
       if (!r.ok && r.status !== 404) throw new Error('تعذر حذف المهمة من Google Tasks.');
@@ -165,7 +165,7 @@ export async function executeTasksDirect(
       );
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى');
+        showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى', 'warning');
         throw new Error(GOOGLE_SESSION_EXPIRED_AR);
       }
       if (!r.ok) throw new Error('تعذر تحديث المهمة في Google Tasks.');

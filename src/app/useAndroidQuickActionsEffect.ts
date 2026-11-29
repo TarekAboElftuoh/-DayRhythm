@@ -51,7 +51,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
           void dismissActiveAlarmInCloud(effectiveUid, 'all', p.clientIdRef.current);
         }
         p.emitCrossDeviceSync('alarm_dismiss', 'native_action');
-        p.showToast(`✓ تمت مزامنة ${items.length} إجراء وإيقاف التنبيه على أجهزتك`);
+        p.showToast(`✓ تمت مزامنة ${items.length} إجراء وإيقاف التنبيه على أجهزتك`, 'success');
       } catch { /* ignore */ }
     };
 
@@ -79,7 +79,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     };
     const onQuickMedConfirm = () => {
       if (p.nextMedicationQuick) p.handleToggleMedication(p.nextMedicationQuick.id, p.nextMedicationQuick.doseTime24);
-      else p.showToast('✓ لا توجد جرعات علاج متبقية اليوم');
+      else p.showToast('✓ لا توجد جرعات علاج متبقية اليوم', 'success');
     };
     const onAlertSnoozed = (ev: Event) => {
       const detail = (ev as CustomEvent<{
