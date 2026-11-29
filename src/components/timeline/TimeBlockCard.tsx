@@ -130,11 +130,9 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
     const { item } = props;
     const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
 
+    // Fixed-time system item: plain positioned box, no Framer layout animation, so it never shifts.
     return (
-      <motion.div
-        layout="position"
-        layoutDependency={`${props.slot?.col}/${props.slot?.cols}`}
-        transition={SPRING_SNAPPY}
+      <div
         style={{ top: `${topPx}px`, height: `${heightPx}px`, maxHeight: `${heightPx}px`, ...columnStyle(props.slot) }}
         aria-label={`${item.title} (${rangeText})`}
         className={`pointer-events-none select-none absolute z-10 flex flex-col justify-center rounded-xl border border-dashed bg-gradient-to-b from-white/[0.04] to-white/[0.01] px-2.5 overflow-hidden opacity-70 ${
@@ -155,7 +153,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
             {formatMinutes12h(item.startMin, language)}
           </span>
         </div>
-      </motion.div>
+      </div>
     );
   }
 

@@ -18,8 +18,7 @@ export interface DayYMapper {
   gridHeightPx: number;
   isHourInSleep: (hour: number) => boolean;
   mapSlices: <T>(
-    items: Array<{ startMin: number; endMin: number; key: string; data: T }>,
-    minPx: number
+    items: Array<{ startMin: number; endMin: number; key: string; data: T }>
   ) => PositionedSlice<T>[];
 }
 
@@ -86,14 +85,15 @@ export function createDayYMapper(
     return merged.some((iv) => mid > iv.start && mid < iv.end);
   };
 
+  // Exact geometry: top/height come only from the time scale (startMin/endMin). No minimum-height
+  // floor, so a short block never bleeds past its endMin into the next block or free slot.
   const mapSlices = <T,>(
-    items: Array<{ startMin: number; endMin: number; key: string; data: T }>,
-    minPx: number
+    items: Array<{ startMin: number; endMin: number; key: string; data: T }>
   ): PositionedSlice<T>[] =>
     items.flatMap((it) =>
-      clampToDaySlices<T>(it.startMin, it.endMin, it.key, it.data, minPx, wakePxPerMin).map((sl) => {
+      clampToDaySlices<T>(it.startMin, it.endMin, it.key, it.data, 0, wakePxPerMin).map((sl) => {
         const topPx = minToY(sl.startMin);
-        const heightPx = Math.max(minPx, Math.min(yCursor - topPx, minToY(sl.endMin) - topPx));
+        const heightPx = Math.max(0, minToY(sl.endMin) - topPx);
         return { ...sl, topPx, heightPx };
       })
     );

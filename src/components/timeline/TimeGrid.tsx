@@ -175,11 +175,11 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   ], [model.lockedBlocks, model.placedBlocks]);
 
   const bgSlices = useMemo(
-    () => (showBackgroundEvents ? yMap.mapSlices(bgItems.map((b) => ({ startMin: b.startMin, endMin: b.endMin, key: `bg-${b.id}`, data: b })), MIN_BLOCK_PX) : []),
+    () => (showBackgroundEvents ? yMap.mapSlices(bgItems.map((b) => ({ startMin: b.startMin, endMin: b.endMin, key: `bg-${b.id}`, data: b }))) : []),
     [showBackgroundEvents, bgItems, yMap]
   );
   const lockedSlices = useMemo(
-    () => yMap.mapSlices(hardLockedBlocks.map((blk) => ({ startMin: blk.startMin, endMin: blk.endMin, key: blk.id, data: blk })), MIN_BLOCK_PX),
+    () => yMap.mapSlices(hardLockedBlocks.map((blk) => ({ startMin: blk.startMin, endMin: blk.endMin, key: blk.id, data: blk }))),
     [hardLockedBlocks, yMap]
   );
   const lockedBounds = useMemo<VisualLockedBound[]>(
@@ -194,7 +194,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         const durationMin = ov ? ov.durationMin : item.durationMin;
         const endMin = startMin + durationMin;
         const eff = ov ? { ...item, startMin, endMin, durationMin } : item;
-        return yMap.mapSlices([{ startMin, endMin, key: item.id, data: eff }], MIN_BLOCK_PX)
+        return yMap.mapSlices([{ startMin, endMin, key: item.id, data: eff }])
           .map((sl) => ({ ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, sl.heightPx, lockedBounds, gridHeightPx) }));
       }),
     [model.placedBlocks, optimisticOverrides, lockedBounds, gridHeightPx, yMap]
@@ -236,8 +236,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   const gapSlices = useMemo(
     () =>
       yMap.mapSlices(
-        visibleGapWindows.map((gap, idx) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}-${idx}`, data: gap })),
-        24
+        visibleGapWindows.map((gap, idx) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}-${idx}`, data: gap }))
       ),
     [visibleGapWindows, yMap]
   );
