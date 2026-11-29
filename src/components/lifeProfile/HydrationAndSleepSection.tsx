@@ -1,15 +1,13 @@
 import React, { useState } from 'react';
 import { Droplets, Lock, Moon, Unlock } from 'lucide-react';
-import type { DailyRhythmPlan, LifeProfile } from '../../types/dayrhythm';
-import { ARABIC_WEEKDAYS, formatDurationAr } from '../../engines/lifeRhythmEngine';
-import { formatMinutes12h } from '../../engines/prayerEngine';
+import type { LifeProfile } from '../../types/dayrhythm';
+import { ARABIC_WEEKDAYS } from '../../engines/lifeRhythmEngine';
 import type { NumericProfileKey } from './types';
 
 export const HydrationAndSleepSection: React.FC<{
   draft: LifeProfile;
   rawInputs: Partial<Record<NumericProfileKey, string>>;
   setRawInputs: React.Dispatch<React.SetStateAction<Partial<Record<NumericProfileKey, string>>>>;
-  previewPlan: DailyRhythmPlan;
   updateDraft: (updater: (prev: LifeProfile) => LifeProfile) => void;
   handleNumericChange: (key: NumericProfileKey, raw: string) => void;
   handleNumericBlur: (key: NumericProfileKey) => void;
@@ -18,7 +16,6 @@ export const HydrationAndSleepSection: React.FC<{
   draft,
   rawInputs,
   setRawInputs,
-  previewPlan,
   updateDraft,
   handleNumericChange,
   handleNumericBlur,
@@ -36,11 +33,6 @@ export const HydrationAndSleepSection: React.FC<{
     });
   };
 
-  const sleepMode = previewPlan.sleepMode ?? previewPlan.seasonalSleep?.mode ?? 'long_night';
-  const modeLabel =
-    sleepMode === 'short_night' ? 'ليل قصير' : sleepMode === 'medium_night' ? 'ليل متوسط + قيلولة' : 'ليل طويل';
-  const napStart = previewPlan.qailulahStartMin ?? null;
-  const napDuration = previewPlan.qailulahDurationMin ?? 0;
   const targetHours = Math.min(10, Math.max(5, Math.round((draft.sleepTargetMinutes / 60) * 2) / 2));
 
   const stepTargetHours = (deltaHours: number) => {
@@ -64,9 +56,6 @@ export const HydrationAndSleepSection: React.FC<{
             <Droplets className="w-4 h-4 text-[#7FFFD4]" />
             <span>القياسات ومعادلة الماء العلمية</span>
           </h3>
-          <span className="font-mono-tabular text-xs text-[#7FFFD4]">
-            العادي: {previewPlan.normalTargetCups} كوب ({previewPlan.normalTargetMl} مل) · الصيام: {previewPlan.fastingTargetCups} كوب ({previewPlan.fastingMinTargetMl} مل)
-          </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
@@ -145,9 +134,6 @@ export const HydrationAndSleepSection: React.FC<{
             <Moon className="w-4 h-4 text-[#7FFFD4]" />
             <span>الصيام، السحور، وهدف النوم الليلي</span>
           </h3>
-          <span className="font-mono-tabular text-[11px] text-zinc-400">
-            الليلة: {formatMinutes12h(previewPlan.bedtimeMin)} ← {formatMinutes12h(previewPlan.wakeMin)} ({formatDurationAr(previewPlan.totalSleepMin)})
-          </span>
         </div>
 
         <div className="space-y-1.5">
@@ -240,22 +226,6 @@ export const HydrationAndSleepSection: React.FC<{
             <span className="min-w-[3.5rem] text-center font-mono-tabular text-xs font-bold text-[#7FFFD4]">{targetHours} س</span>
             <button type="button" onClick={() => stepTargetHours(0.5)} disabled={targetHours >= 10} className="w-7 h-7 rounded-lg border border-white/10 bg-black/40 text-zinc-200 hover:border-[#7FFFD4]/60 disabled:opacity-40 cursor-pointer font-mono-tabular text-sm">+</button>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.05] bg-black/30 px-3 py-2 text-xs">
-          <div className="flex items-center gap-2 font-mono-tabular text-zinc-200">
-            <span>{formatMinutes12h(previewPlan.bedtimeMin)} ← {formatMinutes12h(previewPlan.wakeMin)}</span>
-            <span className="text-zinc-400">({formatDurationAr(previewPlan.totalSleepMin)})</span>
-          </div>
-          <div className="flex items-center gap-2">
-            {napDuration > 0 && napStart !== null && (
-              <span className="font-mono-tabular text-[11px] text-amber-300">قيلولة {formatMinutes12h(napStart)} ({napDuration} د)</span>
-            )}
-            <span className="rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 px-2 py-0.5 text-[11px] font-semibold text-[#7FFFD4]">{modeLabel}</span>
-          </div>
-        </div>
-        <div className="space-y-1 text-[11px] text-zinc-400 leading-relaxed">
-          <p>الاستيقاظ تلقائياً قبل الفجر بـ 15 د (و45 د في أيام الصيام للسحور).</p>
-          <p>النوم بعد العشاء بـ 30 د، ومع قصر الليل تُضاف قيلولة تعويضية بعد الظهر تلقائياً.</p>
         </div>
         <label className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-black/30 px-3 py-2.5 text-xs cursor-pointer">
           <span className="text-zinc-200 font-semibold">منبه الاستيقاظ</span>
