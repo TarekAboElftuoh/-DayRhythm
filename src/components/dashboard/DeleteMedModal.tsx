@@ -100,7 +100,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                         `احذف علاج «${medName}» من قائمة العلاجات والمكملات نهائياً واحذف حدثه المرتبط في Google Calendar لو موجود`
                       );
                     }}
-                    className="w-full py-2.5 px-4 rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/10 text-[#7FFFD4] text-xs font-semibold hover:bg-[#7FFFD4]/20 cursor-pointer transition-colors"
+                    className="w-full py-2.5 px-4 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer transition-colors"
                   >
                     اطلب من شات Gemini الحذف والمراجعة
                   </button>

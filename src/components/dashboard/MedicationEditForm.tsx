@@ -50,7 +50,7 @@ export const MedicationEditForm: React.FC<{ d: DashboardController; med: Medicat
             });
             setEditingMedId(null);
           }}
-          className="mt-2.5 rounded-xl border border-[#7FFFD4]/30 bg-black/70 p-3 space-y-2.5 text-xs"
+          className="mt-2.5 rounded-xl border border-[var(--dr-aqua)]/30 bg-black/70 p-3 space-y-2.5 text-xs"
         >
           <div className="flex items-center gap-1.5">
             <input
@@ -58,7 +58,7 @@ export const MedicationEditForm: React.FC<{ d: DashboardController; med: Medicat
               value={editMedName}
               onChange={(e) => setEditMedName(e.target.value)}
               placeholder="اسم العلاج أو المكمل"
-              className="flex-1 min-w-0 rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-white focus:outline-none focus:border-[#7FFFD4]"
+              className="flex-1 min-w-0 rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-white focus:outline-none focus:border-[var(--dr-aqua)]"
             />
             <NoteToggle open={showNote} onToggle={() => setNoteOpen((v) => !v)} />
           </div>
@@ -68,7 +68,7 @@ export const MedicationEditForm: React.FC<{ d: DashboardController; med: Medicat
               value={editMedNote}
               onChange={(e) => setEditMedNote(e.target.value)}
               placeholder="ملاحظة (مثال: مع وجبة)"
-              className="w-full rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-white focus:outline-none focus:border-[#7FFFD4]"
+              className="w-full rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-white focus:outline-none focus:border-[var(--dr-aqua)]"
             />
           )}
 

@@ -66,7 +66,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                     value={newMedName}
                     onChange={(e) => setNewMedName(e.target.value)}
                     placeholder="اسم العلاج أو المكمل"
-                    className="flex-1 min-w-0 rounded-lg border border-white/12 bg-black px-2.5 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#7FFFD4]"
+                    className="flex-1 min-w-0 rounded-lg border border-white/12 bg-black px-2.5 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
                   />
                   <NoteToggle open={showNote} onToggle={() => setNoteOpen((v) => !v)} />
                 </div>
@@ -76,7 +76,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                     value={newMedNote}
                     onChange={(e) => setNewMedNote(e.target.value)}
                     placeholder="ملاحظة (مثال: مع وجبة)"
-                    className="w-full rounded-lg border border-white/12 bg-black px-2.5 py-1.5 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#7FFFD4]"
+                    className="w-full rounded-lg border border-white/12 bg-black px-2.5 py-1.5 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
                   />
                 )}
 
@@ -120,7 +120,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                               setNewMedTimes24([newMedConflict.suggestedTime24!]);
                             }
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#66eec2] cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-[var(--dr-aqua)] text-black text-[11px] font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
                         >
                           تطبيق {newMedConflict.suggestedTime12Ar}
                         </button>
@@ -157,7 +157,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                   type="button"
                   onClick={() => setShowMedAdvanced((v) => !v)}
                   aria-expanded={showMedAdvanced}
-                  className="text-[11px] text-zinc-400 hover:text-[#7FFFD4] flex items-center gap-1 cursor-pointer transition-colors"
+                  className="text-[11px] text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <span>خيارات إضافية {showMedAdvanced ? '▴' : '▾'}</span>
                 </button>

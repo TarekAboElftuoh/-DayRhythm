@@ -29,10 +29,10 @@ export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: Med
                 }
                 className={`px-2 py-0.5 rounded-md border font-mono-tabular text-[11px] cursor-pointer transition-colors ${
                   doseDone
-                    ? 'border-[#4ADE80]/45 bg-[#4ADE80]/15 text-[#4ADE80] font-bold'
+                    ? 'border-[var(--dr-success)]/45 bg-[var(--dr-success)]/15 text-[var(--dr-success)] font-bold'
                     : dose.wasShifted
-                      ? 'border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4] hover:border-[#7FFFD4]/60'
-                      : 'border-white/10 bg-white/[0.02] text-zinc-300 hover:border-[#7FFFD4]/45'
+                      ? 'border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] hover:border-[var(--dr-aqua)]/60'
+                      : 'border-white/10 bg-white/[0.02] text-zinc-300 hover:border-[var(--dr-aqua)]/45'
                 }`}
               >
                 {formatTime24To12h(dose.effectiveTime24, language)}{' '}
@@ -59,7 +59,7 @@ export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: Med
                 `عاوز أحدد أنسب ميعاد علمي لـ «${med.name}» — راجع تقويمي والذاكرة ولو مش متسجل ابحث علمياً واقترح عليّ التوقيت الأفضل قبل التثبيت`
               )
             }
-            className="text-[#7FFFD4] hover:underline font-medium cursor-pointer"
+            className="text-[var(--dr-aqua)] hover:underline font-medium cursor-pointer"
           >
             اسأل Gemini ←
           </button>
@@ -80,7 +80,7 @@ export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: Med
           <button
             type="submit"
             disabled={!editMedName.trim()}
-            className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold disabled:opacity-40 cursor-pointer"
+            className="px-3 py-1 rounded-lg bg-[var(--dr-aqua)] text-black font-bold disabled:opacity-40 cursor-pointer"
           >
             حفظ التعديل
           </button>

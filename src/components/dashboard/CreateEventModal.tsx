@@ -78,7 +78,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
         <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#7FFFD4]" />
+              <Calendar className="w-4 h-4 text-[var(--dr-aqua)]" />
               <span>إضافة موعد سريع</span>
             </h3>
             <button
@@ -95,7 +95,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
 
           {!newEvConfirmStep ? (
             <div className="space-y-3.5 text-xs">
-              <div className="flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-black/70 px-2 focus-within:border-[#7FFFD4]">
+              <div className="flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-black/70 px-2 focus-within:border-[var(--dr-aqua)]">
                 {evEmoji && (
                   <button
                     type="button"
@@ -133,7 +133,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                     onClick={() => setNewEvDate(dPreset.iso)}
                     className={`py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
                       newEvDate === dPreset.iso
-                        ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]'
+                        ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                         : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white'
                     }`}
                   >
@@ -171,7 +171,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                               setNewEvPeriod
                             )
                           }
-                          className="px-2.5 py-1 rounded-lg bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#66eec2] cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-[var(--dr-aqua)] text-black text-[11px] font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
                         >
                           تطبيق {newEventConflict.suggestedTime12Ar}
                         </button>
@@ -207,7 +207,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                       void handleConfirmCreateGoogleEvent(finalTitle);
                     }
                   }}
-                  className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2] disabled:opacity-40 cursor-pointer"
+                  className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 cursor-pointer"
                 >
                   {syncLoading
                     ? 'جارٍ الإضافة...'
@@ -228,7 +228,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
             <div className="space-y-4 text-xs">
               <div className="rounded-xl border border-white/10 bg-black/60 p-3.5 space-y-1.5">
                 <div className="font-bold text-white">{finalTitle}</div>
-                <div className="font-mono-tabular text-[#7FFFD4]">
+                <div className="font-mono-tabular text-[var(--dr-aqua)]">
                   {newEvDate} · {formatTime24To12h(newEventTime24, language)} ({newEvDuration === 0 ? 'بدون مدة' : `${newEvDuration} دقيقة`})
                 </div>
               </div>
@@ -237,7 +237,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                   type="button"
                   disabled={syncLoading}
                   onClick={() => void handleConfirmCreateGoogleEvent(finalTitle)}
-                  className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2] disabled:opacity-50 cursor-pointer"
+                  className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-50 cursor-pointer"
                 >
                   {syncLoading ? 'جارٍ الإضافة...' : 'تأكيد الإضافة'}
                 </button>

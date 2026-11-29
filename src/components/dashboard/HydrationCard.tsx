@@ -18,7 +18,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
           <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Droplets className="w-4 h-4 text-[#7FFFD4]" />
+                <Droplets className="w-4 h-4 text-[var(--dr-aqua)]" />
                 <span>
                   {dailyRhythmPlan.isFastingToday
                     ? 'الماء · الصيام'
@@ -26,7 +26,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 </span>
               </h2>
               <div className="font-mono-tabular text-xs flex items-center gap-2">
-                <span className="font-bold text-[#7FFFD4]">
+                <span className="font-bold text-[var(--dr-aqua)]">
                   {displayedCupsLogged}/{scheduledTargetCups}
                 </span>
                 <span className="text-zinc-500">·</span>
@@ -34,7 +34,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   {totalMl} / {targetMl} مل
                 </span>
                 <span className="text-zinc-500">·</span>
-                <span className={waterPct >= 100 ? 'text-[#4ADE80] font-bold' : 'text-zinc-300'}>
+                <span className={waterPct >= 100 ? 'text-[var(--dr-success)] font-bold' : 'text-zinc-300'}>
                   {waterPct}%
                 </span>
               </div>
@@ -58,7 +58,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                     title={`كوب ${idx + 1} · ${formatMinutes12h(slotPlan.timeMinutes, language)}`}
                     className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:flex-1 sm:h-9 sm:min-h-[36px] rounded-xl sm:rounded-lg font-mono-tabular text-xs sm:text-[11px] font-bold flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none ${
                       filled
-                        ? 'bg-[#7FFFD4] text-black hover:bg-[#66eec2]'
+                        ? 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
                         : 'bg-white/[0.04] border border-[var(--border-subtle)] text-zinc-400 hover:bg-white/[0.1] hover:text-white'
                     }`}
                   >
@@ -73,18 +73,18 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
               <div className="flex items-center gap-1.5 text-zinc-300 min-w-0">
                 <Bell
                   className={`w-3.5 h-3.5 shrink-0 ${
-                    waterRemindersEnabled ? 'text-[#7FFFD4]' : 'text-zinc-500'
+                    waterRemindersEnabled ? 'text-[var(--dr-aqua)]' : 'text-zinc-500'
                   }`}
                 />
                 {nextWaterSlot ? (
                   <span className="truncate font-mono-tabular">
                     كوب #{nextWaterSlot.cupIndex} ·{' '}
-                    <strong className="text-[#7FFFD4]">
+                    <strong className="text-[var(--dr-aqua)]">
                       {formatMinutes12h(nextWaterSlot.timeMinutes, language)}
                     </strong>
                   </span>
                 ) : (
-                  <span className="text-[#4ADE80] font-semibold">أتممت هدف اليوم ✓</span>
+                  <span className="text-[var(--dr-success)] font-semibold">أتممت هدف اليوم ✓</span>
                 )}
               </div>
 
@@ -94,7 +94,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   onClick={onToggleWaterReminders}
                   className={`min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
                     waterRemindersEnabled
-                      ? 'border-[#4ADE80]/35 bg-[#4ADE80]/10 text-[#4ADE80]'
+                      ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
                       : 'border-white/10 text-zinc-500 hover:text-zinc-200'
                   }`}
                 >
@@ -104,7 +104,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   <button
                     type="button"
                     onClick={() => void onRequestNotificationPermission()}
-                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-lg border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[11px] font-medium text-[#7FFFD4] hover:bg-[#7FFFD4]/20 cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-lg border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[11px] font-medium text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
                   >
                     الإشعارات
                   </button>
@@ -117,7 +117,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       privacyEmoji: '💧',
                     })
                   }
-                  className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg text-zinc-500 hover:text-[#7FFFD4] hover:bg-white/[0.04] flex items-center justify-center cursor-pointer"
+                  className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-white/[0.04] flex items-center justify-center cursor-pointer"
                   title="تجربة تنبيه كوب الماء"
                   aria-label="تجربة تنبيه كوب الماء"
                 >
@@ -131,7 +131,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
               <div className="pt-2.5 border-t border-white/[0.06] space-y-1.5">
                 <div className="flex items-center justify-between text-[11px] text-zinc-400">
                   <span>سجل آخر 7 أيام</span>
-                  <span className="font-mono-tabular text-[#7FFFD4]">
+                  <span className="font-mono-tabular text-[var(--dr-aqua)]">
                     {hydrationHistory.reduce((acc, d) => acc + d.cupsLogged, 0)} كوب ·{' '}
                     {hydrationHistory.filter((d) => d.cupsLogged >= Math.max(1, d.targetCups)).length}/7 هدف
                   </span>
@@ -147,15 +147,15 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                         title={`${day.labelAr}: ${day.cupsLogged} من ${day.targetCups} كوب`}
                         className={`min-w-0 rounded-lg border px-0.5 sm:px-1 py-1.5 text-center transition-colors ${
                           hitGoal
-                            ? 'border-[#4ADE80]/35 bg-[#4ADE80]/10'
+                            ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10'
                             : isTodayCell
-                              ? 'border-[#7FFFD4]/35 bg-[#7FFFD4]/[0.07]'
+                              ? 'border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/[0.07]'
                               : 'border-white/[0.06] bg-white/[0.02]'
                         }`}
                       >
                         <div
                           className={`text-[10px] truncate ${
-                            isTodayCell ? 'text-[#7FFFD4] font-bold' : 'text-zinc-500'
+                            isTodayCell ? 'text-[var(--dr-aqua)] font-bold' : 'text-zinc-500'
                           }`}
                         >
                           {isTodayCell ? 'اليوم' : day.labelAr}
@@ -163,7 +163,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                         <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden my-1">
                           <div
                             className={`h-full rounded-full transition-all ${
-                              hitGoal ? 'bg-[#4ADE80]' : 'bg-[#7FFFD4]'
+                              hitGoal ? 'bg-[var(--dr-success)]' : 'bg-[var(--dr-aqua)]'
                             }`}
                             style={{ width: `${Math.round(ratio * 100)}%` }}
                           />
@@ -171,7 +171,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                         <div
                           className={`font-mono-tabular text-[11px] font-bold ${
                             hitGoal
-                              ? 'text-[#4ADE80]'
+                              ? 'text-[var(--dr-success)]'
                               : day.cupsLogged > 0
                                 ? 'text-zinc-200'
                                 : 'text-zinc-500'
@@ -191,7 +191,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
               <button
                 type="button"
                 onClick={() => setShowHydrationSchedule((v) => !v)}
-                className="text-zinc-400 hover:text-[#7FFFD4] flex items-center gap-1 cursor-pointer transition-colors"
+                className="text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <span>مواعيد الأكواب</span>
                 {showHydrationSchedule ? (
@@ -204,7 +204,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
               <button
                 type="button"
                 onClick={() => setShowWaterChart((v) => !v)}
-                className="text-zinc-400 hover:text-[#7FFFD4] flex items-center gap-1 cursor-pointer transition-colors"
+                className="text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <BarChart3 className="w-3.5 h-3.5" />
                 <span>تفاصيل 7 أيام</span>
@@ -227,8 +227,8 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       onClick={() => onToggleWaterSlot(idx)}
                       className={`rounded-lg border px-2.5 py-2 text-right text-[11px] transition-colors cursor-pointer ${
                         done
-                          ? 'border-[#4ADE80]/35 bg-[#4ADE80]/10 text-[#4ADE80]'
-                          : 'border-white/[0.07] bg-white/[0.02] text-zinc-300 hover:border-[#7FFFD4]/40'
+                          ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
+                          : 'border-white/[0.07] bg-white/[0.02] text-zinc-300 hover:border-[var(--dr-aqua)]/40'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1 font-mono-tabular">

@@ -45,7 +45,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
                     <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#7FFFD4]" />
+                      <CheckCircle2 className="w-4 h-4 text-[var(--dr-aqua)]" />
                       <span>عادات</span>
                       {resolvedHabits.length > 0 && (
                         <span className="font-mono-tabular text-xs font-medium text-zinc-500">
@@ -58,7 +58,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                         <button
                           type="button"
                           onClick={() => setShowPlannedHabits((v) => !v)}
-                          className="min-h-[32px] px-2.5 py-1 rounded-lg border border-white/[0.08] bg-[var(--bg-surface)] text-[11px] font-medium text-zinc-300 hover:border-[#7FFFD4]/40 hover:text-[#7FFFD4] cursor-pointer transition-colors"
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg border border-white/[0.08] bg-[var(--bg-surface)] text-[11px] font-medium text-zinc-300 hover:border-[var(--dr-aqua)]/40 hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
                         >
                           مستقبلية ({plannedHabits.length})
                         </button>
@@ -67,7 +67,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                         <button
                           type="button"
                           onClick={openNewHabitModal}
-                          className="min-h-[32px] px-2.5 py-1 rounded-lg border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 text-[#7FFFD4] text-xs font-semibold flex items-center gap-1 hover:bg-[#7FFFD4]/20 cursor-pointer transition-colors"
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold flex items-center gap-1 hover:bg-[var(--dr-aqua)]/20 cursor-pointer transition-colors"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>إضافة</span>
@@ -98,9 +98,9 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 className="min-h-[36px] min-w-[36px] -ms-1 flex items-center justify-center rounded-lg cursor-pointer shrink-0 transition-colors hover:bg-white/[0.04]"
                               >
                                 {completedToday ? (
-                                  <CheckCircle2 className="w-4 h-4 text-[#4ADE80]" />
+                                  <CheckCircle2 className="w-4 h-4 text-[var(--dr-success)]" />
                                 ) : (
-                                  <Circle className="w-4 h-4 text-zinc-500 hover:text-[#7FFFD4]" />
+                                  <Circle className="w-4 h-4 text-zinc-500 hover:text-[var(--dr-aqua)]" />
                                 )}
                               </button>
                               <div className="min-w-0 flex-1">
@@ -118,7 +118,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                   {!dueToday && skippedReasonAr ? (
                                     <span className="text-zinc-500">· {skippedReasonAr}</span>
                                   ) : slot ? (
-                                    <span className="font-mono-tabular text-[#7FFFD4]">
+                                    <span className="font-mono-tabular text-[var(--dr-aqua)]">
                                       · {formatMinutes12h(slot.startMin, language)} – {formatMinutes12h(slot.endMin, language)}
                                       {isFallbackSlot ? ' (بديل متاح)' : ''}
                                     </span>
@@ -166,7 +166,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                   <button
                                     type="button"
                                     onClick={() => onToggleHabitStatus(ph.id)}
-                                    className="px-2.5 py-1 rounded-lg border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4] text-[11px] font-semibold hover:bg-[#7FFFD4]/20 cursor-pointer"
+                                    className="px-2.5 py-1 rounded-lg border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-[11px] font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
                                   >
                                     تفعيل
                                   </button>

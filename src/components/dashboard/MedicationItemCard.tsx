@@ -96,7 +96,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                           className="flex items-center gap-2 cursor-pointer text-right min-w-0 flex-1"
                           title={med.doseNote || undefined}
                         >
-                          <span className={`font-semibold truncate ${takenToday ? 'text-[#4ADE80]' : 'text-zinc-100'}`}>
+                          <span className={`font-semibold truncate ${takenToday ? 'text-[var(--dr-success)]' : 'text-zinc-100'}`}>
                             {med.name}
                           </span>
                           {doseTimes.length === 1 && resolvedMed.doses.length === 0 && resolvedMed.skippedCount > 0 && (
@@ -107,7 +107,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                           {doseTimes.length === 1 && resolvedMed.doses[0] && (
                             <span
                               className={`font-mono-tabular text-[11px] shrink-0 ${
-                                resolvedMed.doses[0].wasShifted ? 'text-[#7FFFD4]' : 'text-zinc-400'
+                                resolvedMed.doses[0].wasShifted ? 'text-[var(--dr-aqua)]' : 'text-zinc-400'
                               }`}
                               title={
                                 resolvedMed.doses[0].wasShifted
@@ -132,8 +132,8 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             aria-pressed={takenToday}
                             className={`min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer select-none ${
                               takenToday
-                                ? 'border-[#4ADE80] bg-[#4ADE80] text-black'
-                                : 'border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4] hover:bg-[#7FFFD4] hover:text-black'
+                                ? 'border-[var(--dr-success)] bg-[var(--dr-success)] text-black'
+                                : 'border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)] hover:text-black'
                             }`}
                           >
                             {takenToday ? (
@@ -180,8 +180,8 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             }}
                             className={`min-w-[42px] min-h-[42px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
                               editingMedId === med.id
-                                ? 'text-[#7FFFD4] bg-[#7FFFD4]/15'
-                                : 'text-zinc-500 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/10'
+                                ? 'text-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
+                                : 'text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10'
                             }`}
                             title={`تعديل ${med.name}`}
                             aria-label={`تعديل ${med.name}`}

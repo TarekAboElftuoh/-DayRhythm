@@ -67,14 +67,14 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                           value={newTaskTitle}
                           onChange={(e) => setNewTaskTitle(e.target.value)}
                           placeholder="أضف مهمة جديدة... (اضغط Enter فوراً)"
-                          className="flex-1 min-w-0 min-h-[42px] rounded-xl border border-white/[0.1] bg-black/55 px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#7FFFD4]"
+                          className="flex-1 min-w-0 min-h-[42px] rounded-xl border border-white/[0.1] bg-black/55 px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowTaskScheduleRow((v) => !v)}
                           className={`min-h-[42px] px-2.5 rounded-xl border text-xs flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors ${
                             showTaskScheduleRow || newTaskDueIso || newTaskTime24
-                              ? 'border-[#7FFFD4]/45 bg-[#7FFFD4]/12 text-[#7FFFD4]'
+                              ? 'border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 text-[var(--dr-aqua)]'
                               : 'border-white/[0.09] bg-black/40 text-zinc-400 hover:text-white'
                           }`}
                           title="تحديد موعد سريع (اختياري)"
@@ -95,7 +95,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                         <button
                           type="submit"
                           disabled={!newTaskTitle.trim() || creatingTaskNow}
-                          className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
+                          className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>{creatingTaskNow ? '...' : 'إضافة'}</span>
@@ -159,8 +159,8 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 onClick={chip.onClick}
                                 className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
                                   chip.active
-                                    ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4]'
-                                    : 'border-white/[0.08] bg-white/[0.02] text-zinc-300 hover:border-[#7FFFD4]/40 hover:text-white'
+                                    ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
+                                    : 'border-white/[0.08] bg-white/[0.02] text-zinc-300 hover:border-[var(--dr-aqua)]/40 hover:text-white'
                                 }`}
                               >
                                 {chip.label}
@@ -185,7 +185,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                               type="date"
                               value={newTaskDueIso}
                               onChange={(e) => setNewTaskDueIso(e.target.value)}
-                              className="flex-1 min-w-0 rounded-lg border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-[11px] font-mono-tabular text-zinc-300 focus:outline-none focus:border-[#7FFFD4]"
+                              className="flex-1 min-w-0 rounded-lg border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-[11px] font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
                               title="التاريخ"
                             />
                             <input
@@ -197,7 +197,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                   setNewTaskDueIso(todayCairoIso);
                                 }
                               }}
-                              className="w-28 rounded-lg border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-[11px] font-mono-tabular text-zinc-300 focus:outline-none focus:border-[#7FFFD4]"
+                              className="w-28 rounded-lg border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-[11px] font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
                               title="الوقت"
                             />
                           </div>
@@ -233,11 +233,11 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                   title: tk.title,
                                 })
                               }
-                              className="min-h-[38px] min-w-[38px] flex items-center justify-center text-zinc-500 hover:text-[#4ADE80] cursor-pointer shrink-0"
+                              className="min-h-[38px] min-w-[38px] flex items-center justify-center text-zinc-500 hover:text-[var(--dr-success)] cursor-pointer shrink-0"
                               title={done ? 'إعادة الفتح' : 'إتمام'}
                             >
                               {done ? (
-                                <CheckCircle2 className="w-5 h-5 text-[#4ADE80]" />
+                                <CheckCircle2 className="w-5 h-5 text-[var(--dr-success)]" />
                               ) : (
                                 <Circle className="w-5 h-5" />
                               )}
@@ -250,7 +250,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 <div className="text-[11px] text-zinc-500 flex items-center gap-2 mt-0.5">
                                   {googleTaskLists.length > 1 && <span>{tk.taskListTitle}</span>}
                                   {tk.due && (
-                                    <span className="font-mono-tabular text-[#7FFFD4]">
+                                    <span className="font-mono-tabular text-[var(--dr-aqua)]">
                                       {googleTaskLists.length > 1 ? '· ' : ''}
                                       {tk.due.slice(0, 10)}
                                     </span>

@@ -174,10 +174,10 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-        className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[#7FFFD4]/30 glass-elevated p-4 sm:p-5 space-y-5"
+        className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--dr-aqua)]/30 glass-elevated p-4 sm:p-5 space-y-5"
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-[#7FFFD4] flex items-center gap-2">
+          <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4" />
             <span>{isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}</span>
           </h3>
@@ -201,7 +201,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             value={habitTitle}
             onChange={(e) => setHabitTitle(e.target.value)}
             placeholder="مثال: مشي صباحي أو قراءة 20 صفحة"
-            className="w-full rounded-xl border border-white/10 bg-black/60 ps-11 pe-11 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#7FFFD4]/50"
+            className="w-full rounded-xl border border-white/10 bg-black/60 ps-11 pe-11 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[var(--dr-aqua)]/50"
           />
           <button
             type="button"
@@ -211,7 +211,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             onClick={() => setHabitSkipOnFasting(!habitSkipOnFasting)}
             className={`absolute end-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-sm cursor-pointer transition-colors ${
               habitSkipOnFasting
-                ? 'bg-[#7FFFD4]/20 ring-1 ring-[#7FFFD4]/50'
+                ? 'bg-[var(--dr-aqua)]/20 ring-1 ring-[var(--dr-aqua)]/50'
                 : 'opacity-50 hover:opacity-100'
             }`}
           >
@@ -223,7 +223,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         <div className="flex flex-col items-center gap-2">
           <div
             ref={dialRef}
-            className="relative rounded-full border-2 border-[#7FFFD4]/60 bg-black/50 select-none"
+            className="relative rounded-full border-2 border-[var(--dr-aqua)]/60 bg-black/50 select-none"
             style={{ width: DIAL_SIZE, height: DIAL_SIZE, touchAction: 'none' }}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -261,7 +261,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                     <motion.span
                       layoutId="habit-dial-indicator"
                       transition={{ type: 'spring', stiffness: 520, damping: 38 }}
-                      className="absolute inset-0 rounded-full border-2 border-[#7FFFD4] bg-[#7FFFD4]/15"
+                      className="absolute inset-0 rounded-full border-2 border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15"
                     />
                   )}
                   <FluentEmoji emoji={meta.emoji} size={18} />
@@ -274,7 +274,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
               onPointerMove={onDurationMove}
               onPointerUp={endDurationDrag}
               onPointerCancel={endDurationDrag}
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full bg-[#7FFFD4]/10 border border-[#7FFFD4]/35 flex flex-col items-center justify-center cursor-ns-resize"
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full bg-[var(--dr-aqua)]/10 border border-[var(--dr-aqua)]/35 flex flex-col items-center justify-center cursor-ns-resize"
               style={{ touchAction: 'none' }}
               aria-label="المدة، اسحب للتعديل"
               role="slider"
@@ -282,7 +282,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
               aria-valuemax={DUR_MAX}
               aria-valuenow={habitDurationMin}
             >
-              <span className="font-mono-tabular text-xl font-bold text-[#7FFFD4]">{habitDurationMin}د</span>
+              <span className="font-mono-tabular text-xl font-bold text-[var(--dr-aqua)]">{habitDurationMin}د</span>
               <span className="text-[9px] text-zinc-500">اسحب</span>
             </div>
           </div>
@@ -328,7 +328,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                   data-day={chip.id}
                   className={`w-9 h-9 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors ${
                     on
-                      ? 'border-[#7FFFD4]/60 bg-[#7FFFD4]/18 text-[#7FFFD4]'
+                      ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/18 text-[var(--dr-aqua)]'
                       : 'border-white/12 bg-black/40 text-zinc-400'
                   }`}
                 >
@@ -358,7 +358,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
               haptic('tick');
               save(tapStatus);
             }}
-            className="relative flex-1 py-2.5 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-40 cursor-pointer select-none"
+            className="relative flex-1 py-2.5 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 cursor-pointer select-none"
             style={{ touchAction: 'none' }}
           >
             <span className="inline-flex items-center justify-center gap-2">

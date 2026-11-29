@@ -40,11 +40,11 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <div className="flex items-center gap-2 text-xs">
                   <span
                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      isNextBlockHappeningNow ? 'bg-[#7FFFD4] animate-pulse' : 'bg-[#7FFFD4]/80'
+                      isNextBlockHappeningNow ? 'bg-[var(--dr-aqua)] animate-pulse' : 'bg-[var(--dr-aqua)]/80'
                     }`}
                     aria-hidden="true"
                   />
-                  <span className="text-[#7FFFD4] font-semibold">
+                  <span className="text-[var(--dr-aqua)] font-semibold">
                     {isNextBlockHappeningNow
                       ? 'الآن'
                       : language === 'ar'
@@ -100,7 +100,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
               <div className="text-right sm:text-left shrink-0 flex flex-row sm:flex-col items-baseline sm:items-end justify-between sm:justify-center gap-2 pt-2 sm:pt-0 border-t border-[var(--border-subtle)] sm:border-t-0">
                 <div
                   data-countdown=""
-                  className="font-digits text-4xl sm:text-5xl font-semibold tracking-tight leading-none whitespace-nowrap text-[#7FFFD4]"
+                  className="font-digits text-4xl sm:text-5xl font-semibold tracking-tight leading-none whitespace-nowrap text-[var(--dr-aqua)]"
                 >
                   <LiveSecClock
                     initialSec={countdownMeta.remainingSec}
@@ -116,14 +116,14 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
 
             {/* Ultra-Thin Swiss-Watch Progress Bar */}
             <div
-              className="h-[2px] w-full rounded-full bg-[#7FFFD4]/10 overflow-hidden"
+              className="h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 overflow-hidden"
               role="progressbar"
               aria-valuenow={heroProgressPct}
               aria-valuemin={0}
               aria-valuemax={100}
             >
               <motion.div
-                className="h-full rounded-full bg-[#7FFFD4]"
+                className="h-full rounded-full bg-[var(--dr-aqua)]"
                 initial={false}
                 animate={{ width: `${heroProgressPct}%` }}
                 transition={{ duration: 0.6, ease: 'easeOut' }}
@@ -210,7 +210,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                         className={`font-mono-tabular text-[11px] sm:text-sm font-semibold mt-0.5 whitespace-nowrap tracking-tight sm:tracking-normal ${
                           showLivePrayer
                             ? isNextPrayer
-                              ? 'text-[#7FFFD4]'
+                              ? 'text-[var(--dr-aqua)]'
                               : 'text-zinc-200'
                             : 'text-zinc-500'
                         }`}
@@ -238,7 +238,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 type="button"
                 onClick={onToggleAdhanOverrideSilent}
                 className={`min-h-[36px] flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  adhanOverrideSilent ? 'text-[#7FFFD4]' : 'text-zinc-500 hover:text-zinc-300'
+                  adhanOverrideSilent ? 'text-[var(--dr-aqua)]' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
                 <Volume2 className="w-3.5 h-3.5" />
@@ -249,7 +249,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
               <button
                 type="button"
                 onClick={onTestAdhanChime}
-                className="min-h-[36px] text-zinc-400 hover:text-[#7FFFD4] transition-colors cursor-pointer"
+                className="min-h-[36px] text-zinc-400 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer"
               >
                 تجربة الصوت
               </button>
