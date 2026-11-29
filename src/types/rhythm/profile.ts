@@ -3,6 +3,8 @@ import type { DayMode, GeoLocation } from './core';
 
 export type SleepStrategy = 'night_only_strict' | 'biphasic_qailulah' | 'anchor_early_bed';
 
+export type SanctuarySilenceMode = 'silent_inbox' | 'silent_notif' | 'vibrate_notif' | 'hide_all';
+
 export type MemoryCategory =
   | 'priority'
   | 'sleep'
@@ -96,6 +98,8 @@ export interface LifeProfile {
   currentLng: number;
   priorityOrderAr: string;
   personalNotes: string;
+  sanctuarySilenceMode?: SanctuarySilenceMode; // Previously augmented in cloudState/types.ts and schemaMigration.ts
+  schemaVersion?: number; // Set by schemaMigration.ts (SCHEMA_VERSION)
 }
 
 export interface HydrationScheduleSlot {

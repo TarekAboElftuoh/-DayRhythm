@@ -4,7 +4,6 @@ import {
   DualStreaks,
   DynamicHabit,
   HydrationDayLog,
-  LifeProfile,
   MedicationItem,
   MemoryItem,
   PeriodicRitualStatus,
@@ -16,18 +15,11 @@ import {
   UiPrefs,
   WorkspaceSyncSignal,
 } from '../../types/dayrhythm';
+import type { LifeProfile } from '../../types/rhythm/profile';
 
-
-export type SanctuarySilenceMode =
-  | 'silent_inbox'
-  | 'silent_notif'
-  | 'vibrate_notif'
-  | 'hide_all';
+export type { LifeProfile, SanctuarySilenceMode } from '../../types/rhythm/profile';
 
 declare module '../../types/dayrhythm' {
-  interface LifeProfile {
-    sanctuarySilenceMode?: SanctuarySilenceMode;
-  }
   interface SilentNotificationItem {
     description?: string;
   }

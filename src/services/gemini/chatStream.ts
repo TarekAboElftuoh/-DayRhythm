@@ -37,7 +37,7 @@ import { finalizeChatStreamResult } from './chatStreamFinalize';
 import { buildChatSystemInstruction, normalizeGeminiHistory, shouldAttachChatTools } from './chatPromptBuilder';
 import { GEMINI_CHAT_TOOLS } from './tools';
 import { formatFriendlyGeminiErrorAr } from './errorsAndStatus';
-import { fetchGeminiChatNonStream } from './chatNonStreamAndSearch';
+import { fetchGeminiChatNonStream } from './chatShared';
 
 export async function apiStreamGeminiChatClient(
   payload: ChatRequestPayload,

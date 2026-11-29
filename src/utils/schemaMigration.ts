@@ -1,15 +1,9 @@
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
 import { HOME_LOCATION } from '../engines/prayerEngine';
-import type { SanctuarySilenceMode } from '../services/cloudStateService';
-import type { LifeProfile, TravelDurationMode, TravelState } from '../types/dayrhythm';
+import type { LifeProfile, SanctuarySilenceMode } from '../types/rhythm/profile';
+import type { TravelDurationMode, TravelState } from '../types/dayrhythm';
 
 export const SCHEMA_VERSION = 2;
-
-declare module '../types/dayrhythm' {
-  interface LifeProfile {
-    schemaVersion?: number;
-  }
-}
 
 const VALID_SANCTUARY_SILENCE_MODES: ReadonlyArray<SanctuarySilenceMode> = [
   'silent_inbox',
