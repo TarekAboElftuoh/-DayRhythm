@@ -110,7 +110,7 @@ const UnplacedRow: React.FC<{
           <div className={`grid gap-2 ${item.kind === 'habit' ? 'grid-cols-1' : 'grid-cols-2'}`}>
             <button
               type="button"
-              onClick={() => setPostponeIso(addDaysIso(todayIso, 1))}
+              onClick={() => { haptic('tick'); setPostponeIso(addDaysIso(todayIso, 1)); }}
               className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] !flex-row`}
             >
               <span>بكرة</span>

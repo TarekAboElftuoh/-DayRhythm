@@ -245,7 +245,11 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     }
   };
 
-  const handleRestoreBlock = (id: string) => p.setOfflineBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, deleted: false } : b)));
+  const handleRestoreBlock = (id: string) => {
+    // Delete marked the id acknowledged (alerts suppressed); a restored block must alert again.
+    p.acknowledgedBlockIdsRef.current.delete(id);
+    p.setOfflineBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, deleted: false } : b)));
+  };
   const handleRestoreAllDeleted = () => p.setOfflineBlocks((prev) => prev.map((b) => ({ ...b, deleted: false })));
   const handleSweepOldTombstones = () => {
     const expired = p.tombstones.filter((t) => t.ageDays > 14).length;

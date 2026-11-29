@@ -7,6 +7,7 @@ import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
 import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
+import { haptic } from '../../services/hapticBridge';
 
 export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -92,7 +93,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
                               <button
                                 type="button"
-                                onClick={() => onToggleHabitToday?.(habit.id)}
+                                onClick={() => { haptic('click'); onToggleHabitToday?.(habit.id); }}
                                 aria-label={completedToday ? `إلغاء إنجاز ${habit.title}` : `إنجاز ${habit.title}`}
                                 className="min-h-[36px] min-w-[36px] -ms-1 flex items-center justify-center rounded-lg cursor-pointer shrink-0 transition-colors hover:bg-white/[0.04]"
                               >
