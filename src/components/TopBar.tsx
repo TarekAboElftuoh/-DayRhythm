@@ -10,7 +10,7 @@ import {
   Sun,
   Moon,
 } from 'lucide-react';
-import { ActiveTab, AppLanguage, APP_VERSION } from '../types/dayrhythm';
+import { ActiveTab, AppLanguage } from '../types/dayrhythm';
 import { t } from '../engines/i18n';
 import { PWAInstallButton } from './PWAInstallButton';
 import type { UpdateCheckResult } from '../services/updateCheckService';
@@ -131,12 +131,6 @@ export const TopBar: React.FC<TopBarProps> = ({
               </span>
               <span className="hidden sm:inline">{t(language, 'brand')}</span>
             </button>
-            <span
-              className="hidden sm:inline-block font-digits text-[10px] tracking-wider text-zinc-500/80 select-none px-1.5 py-0.5 rounded-md bg-white/[0.03] border border-[var(--border-subtle)]"
-              title={`إصدار التطبيق ${APP_VERSION}`}
-            >
-              {APP_VERSION}
-            </span>
           </div>
 
           {/* Zone 2: Clean Single-Line Navigation (Desktop) with Motion Layout Pill */}
