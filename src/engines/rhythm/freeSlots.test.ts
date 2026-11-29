@@ -19,6 +19,7 @@ import {
   DEFAULT_LIFE_PROFILE,
 } from '../lifeRhythmEngine';
 import { DynamicHabit, MedicationItem, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
+import { isBlockingAnchor } from './timelineTypes';
 
 
 describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
@@ -192,6 +193,32 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
       expect(w.startMin < medNapEnd && w.endMin > medNapStart).toBe(false);
       expect(w.startMin < 4 * 60 + 30 && w.endMin > 3 * 60 + 45).toBe(false);
     }
+  });
+
+  it('system items never split free windows, while prayer buffers still do', () => {
+    const plan = computeDailyRhythmPlan(DEFAULT_LIFE_PROFILE, winterPrayers, {
+      todayWeekday: 0,
+      tomorrowWeekday: 1,
+      todayIso: '2026-11-29',
+      tomorrowIso: '2026-11-30',
+      timeZone: 'Africa/Cairo',
+    });
+    const model = buildDayTimelineModel({
+      prayers: winterPrayers,
+      plan,
+      profile: DEFAULT_LIFE_PROFILE,
+      blocks: [makeBlock('sunlight_morning', 10 * 60, 15)],
+      todayIso: '2026-11-29',
+      timeZone: 'Africa/Cairo',
+      weekday: 0,
+    });
+
+    // The 10:00 system item must not cut the morning window.
+    expect(model.freeWindows.some((w) => w.startMin <= 10 * 60 && w.endMin >= 10 * 60 + 15)).toBe(true);
+    // The Dhuhr buffer still closes the morning window at 11:55.
+    expect(model.freeWindows.some((w) => w.endMin === 11 * 60 + 55)).toBe(true);
+    // Only prayer and sleep-family kinds are blocking anchors.
+    expect(model.lockedBlocks.filter(isBlockingAnchor).some((b) => b.kind === 'system')).toBe(false);
   });
 });
 

@@ -11,6 +11,7 @@ import {
 } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { SPRING_SNAPPY, toOccupiedScheduleBlocks } from './types';
+import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 
 const DAY_MIN = 1440;
 const MAX_START = 1435; // last 5-min slot of the day
@@ -292,7 +293,7 @@ export const BlockEditorSheet: React.FC<{
   );
 
   const lockedSpans = useMemo(
-    () => (item ? model.lockedBlocks.flatMap((b) => toSpans(b.startMin, b.durationMin)) : []),
+    () => (item ? model.lockedBlocks.filter(isBlockingAnchor).flatMap((b) => toSpans(b.startMin, b.durationMin)) : []),
     [item, model.lockedBlocks]
   );
 
