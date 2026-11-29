@@ -76,7 +76,7 @@ export const TimelineLockedNode: React.FC<{
         aria-hidden="true"
         className={`relative z-10 mt-3.5 -mr-[19px] sm:-mr-[21px] h-2.5 w-2.5 rounded-full border shrink-0 ${
           isNow
-            ? 'bg-[#7FFFD4] border-[#7FFFD4] shadow-[0_0_8px_rgba(127,255,212,0.5)]'
+            ? 'bg-[#7FFFD4] border-[#7FFFD4]'
             : 'bg-[var(--bg-canvas)] border-zinc-600'
         }`}
       />

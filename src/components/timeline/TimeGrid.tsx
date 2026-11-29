@@ -337,12 +337,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             return (
               <div
                 style={{ top: `${previewTop}px`, height: `${previewH}px`, maxHeight: `${previewH}px` }}
-                className="pointer-events-none absolute inset-x-1 z-50 rounded-xl border-2 border-[#7FFFD4] bg-[#7FFFD4]/15 shadow-[0_0_24px_rgba(127,255,212,0.35)]"
+                className="pointer-events-none absolute inset-x-1 z-50 rounded-xl border-2 border-[#7FFFD4] bg-[#7FFFD4]/15"
               >
                 <div
                   className={`absolute right-2 ${
                     dragState.startMin < 45 ? 'top-full mt-1.5' : '-top-8'
-                  } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-xs font-bold text-[#7FFFD4] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.8),0_0_12px_-4px_rgba(127,255,212,0.35)] whitespace-nowrap`}
+                  } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-xs font-bold text-[#7FFFD4] whitespace-nowrap`}
                 >
                   <span>
                     {formatMinutes12h(dragState.startMin, language)} –{' '}
@@ -363,8 +363,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 z-40 flex items-center"
           >
-            <span className="h-2.5 w-2.5 -mr-[5px] rounded-full bg-[#7FFFD4] shadow-[0_0_10px_#7FFFD4]" />
-            <div className="h-[1.5px] flex-1 bg-[#7FFFD4]/80 shadow-[0_0_8px_rgba(127,255,212,0.6)]" />
+            <span className="h-2.5 w-2.5 -mr-[5px] rounded-full bg-[#7FFFD4]" />
+            <div className="h-[1.5px] flex-1 bg-[#7FFFD4]/80" />
             <span className="mr-1.5 rounded-full bg-[#7FFFD4] px-1.5 py-0.5 font-mono-tabular text-xs font-bold text-black">
               {formatMinutes12h(clampedNow, language)}
             </span>
@@ -379,7 +379,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             onClick={() => collapseRef.current()}
             initial={{ opacity: 0, x: '-50%', y: 12 }}
             animate={{ opacity: 1, x: '-50%', y: 0 }}
-            className="fixed bottom-6 left-1/2 z-[70] flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 text-[#7FFFD4] shadow-[0_0_18px_rgba(127,255,212,0.3)]"
+            className="fixed bottom-6 left-1/2 z-[70] flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 text-[#7FFFD4]"
           >
             <X className="h-4 w-4" />
           </motion.button>,

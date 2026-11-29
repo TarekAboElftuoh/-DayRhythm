@@ -265,8 +265,8 @@ export const CreateEventTimePicker: React.FC<{
           <div
             className={`pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 transition-colors duration-100 ${
               warnTint
-                ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]'
-                : 'bg-[var(--dr-aqua)] shadow-[0_0_8px_rgba(127,255,212,0.6)]'
+                ? 'bg-amber-400'
+                : 'bg-[var(--dr-aqua)]'
             }`}
           />
         </div>

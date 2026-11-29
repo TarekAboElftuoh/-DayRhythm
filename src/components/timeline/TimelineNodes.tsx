@@ -31,7 +31,7 @@ const PlacedRow = React.memo<{
           item.completed
             ? 'bg-[#4ADE80] border-[#4ADE80]'
             : isNow
-              ? 'bg-[#7FFFD4] border-[#7FFFD4] shadow-[0_0_10px_rgba(127,255,212,0.55)]'
+              ? 'bg-[#7FFFD4] border-[#7FFFD4]'
               : 'bg-black border-[#7FFFD4]/45'
         }`}
       />

@@ -121,10 +121,10 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
 
   const accentBorder =
     isWater
-      ? 'border-sky-400/75 shadow-[0_0_24px_rgba(56,189,248,0.24)]'
+      ? 'border-sky-400/75'
       : alert.category === 'medication'
-        ? 'border-rose-400/75 shadow-[0_0_24px_rgba(251,113,133,0.24)]'
-        : 'border-[#7FFFD4]/80 shadow-[0_0_26px_rgba(127,255,212,0.24)]';
+        ? 'border-rose-400/75'
+        : 'border-[#7FFFD4]/80';
 
   const barColor =
     isWater

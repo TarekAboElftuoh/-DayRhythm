@@ -172,8 +172,8 @@ const TimeScrubber: React.FC<{
       <div
         className={`pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 transition-colors duration-100 ${
           conflict
-            ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]'
-            : 'bg-[#7FFFD4] shadow-[0_0_8px_rgba(127,255,212,0.6)]'
+            ? 'bg-amber-400'
+            : 'bg-[#7FFFD4]'
         }`}
       />
     </div>
@@ -241,7 +241,7 @@ const DurationBar: React.FC<{
         animate={{ width: `${fillPct}%` }}
         transition={SPRING_SNAPPY}
       >
-        <div className="absolute inset-y-0 right-0 w-0.5 bg-[#7FFFD4] shadow-[0_0_8px_rgba(127,255,212,0.7)]" />
+        <div className="absolute inset-y-0 right-0 w-0.5 bg-[#7FFFD4]" />
       </motion.div>
       <span className="relative z-10 flex-1 text-center font-mono-tabular text-sm font-bold text-[#7FFFD4]">
         {formatDurationAr(value)}
@@ -395,7 +395,7 @@ export const BlockEditorSheet: React.FC<{
                       type="button"
                       whileTap={{ scale: 0.94 }}
                       onClick={applySuggestedTime}
-                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 px-3 py-1.5 text-xs font-bold text-[#7FFFD4] shadow-[0_0_12px_rgba(127,255,212,0.25)] cursor-pointer"
+                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 px-3 py-1.5 text-xs font-bold text-[#7FFFD4] cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>تطبيق المقترح ({formatTime24To12h(conflict.suggestedTime24, language)})</span>
