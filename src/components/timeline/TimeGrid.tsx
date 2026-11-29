@@ -35,6 +35,8 @@ const GAP_ZOOM_MIN = 1.5;
 const GAP_ZOOM_MAX = 24;
 /** Where the zoomed gap's top edge lands in the viewport (share of its height). */
 const GAP_TOP_RATIO = 0.15;
+/** Visual free-slot minimum on the grid (5–14 min gaps render instead of leaving dark holes). */
+const VISUAL_GAP_MIN_MIN = 5;
 const isBackgroundLockedBlock = (blk: DayTimelineLockedBlock): boolean => isSystemBlockId(blk.id);
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
@@ -221,9 +223,33 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   const gapTicks = gapFocus
     ? Array.from({ length: Math.floor((gapFocus.endMin - gapFocus.startMin) / 5) + 1 }, (_, i) => gapFocus.startMin + i * 5)
     : [];
+  // Visual gaps = exact complement of what this grid actually renders as blocking cards
+  // (hard-locked prayers/sleep + active user items). System/background items are excluded so they
+  // never cut a gap. Independent of computeFreeWindows, so no busy-buffer or min-gap voids.
+  const visualGaps = useMemo<FreeWindow[]>(() => {
+    const rendered = [...lockedSlices, ...activeSlices]
+      .map((s) => [s.startMin, s.endMin] as const)
+      .sort((a, b) => a[0] - b[0]);
+    const gaps: FreeWindow[] = [];
+    const pushGap = (startMin: number, endMin: number) => {
+      const durationMin = endMin - startMin;
+      if (durationMin >= VISUAL_GAP_MIN_MIN) {
+        gaps.push({ startMin, endMin, durationMin, label: '' });
+      }
+    };
+    let cursor = 0;
+    for (const [s, e] of rendered) {
+      if (s > cursor) pushGap(cursor, s);
+      cursor = Math.max(cursor, e);
+    }
+    if (cursor < MINUTES_PER_DAY) pushGap(cursor, MINUTES_PER_DAY);
+    return gaps;
+  }, [lockedSlices, activeSlices]);
+
+  // Same mapper as every card, so each gap's top/bottom lands exactly on its neighbours' edges.
   const gapSlices = useMemo(
-    () => yMap.mapSlices(model.freeWindows.map((gap, idx) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}-${idx}`, data: gap }))),
-    [model.freeWindows, yMap]
+    () => yMap.mapSlices(visualGaps.map((gap) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}`, data: gap }))),
+    [visualGaps, yMap]
   );
 
   return (
