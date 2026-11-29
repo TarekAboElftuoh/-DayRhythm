@@ -192,10 +192,11 @@ export const LockedConflictNotice: React.FC<{ conflict: { time24: string; anchor
   return (
     <span
       role="alert"
-      className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-200"
+      title={`يتعارض مع ${conflict.anchorLabel}`}
+      className="inline-flex min-h-[34px] max-w-[12rem] items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs font-semibold text-zinc-300"
     >
-      <AlertCircle strokeWidth={1.75} className="w-4 h-4 shrink-0 text-amber-300" />
-      <span>يتعارض مع {conflict.anchorLabel}</span>
+      <AlertCircle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-zinc-400" />
+      <span className="truncate">تعارض: {conflict.anchorLabel.replace(/\s*\(.*\)\s*$/, '')}</span>
     </span>
   );
 };
