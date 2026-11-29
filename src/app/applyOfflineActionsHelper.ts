@@ -33,7 +33,7 @@ export function applyOfflineActionsToBlocks(
         categoryAr: act.title,
         startMin,
         durationMin: act.durationMinutes ?? 30,
-        minDurationMin: 15,
+        minDurationMin: 5,
         isAnchor: false,
         travelGroup: 'B_WORK',
         canShiftEvening: true,

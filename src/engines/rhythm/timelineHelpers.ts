@@ -36,6 +36,13 @@ export function mapMinutesToHabitAnchor(
   return 'after-isha';
 }
 
+/** Task duration persisted in Google Task notes as `⏱ 45m` (or `⏱ 45د`); null when absent. */
+export function parseTaskDurationMin(task: { notes?: string; title?: string }): number | null {
+  const m = `${task.notes || ''} ${task.title || ''}`.match(/⏱\s*(\d{1,3})\s*(?:m|د)/);
+  if (!m) return null;
+  return Math.min(480, Math.max(5, Number(m[1])));
+}
+
 export function parseTaskMinutesForTimeline(
   task: GoogleTaskItem,
   todayIso: string,
