@@ -3,10 +3,11 @@ import { formatTime24To12h } from '../../engines/prayerEngine';
 import type { MedicationItem } from '../../types/dayrhythm';
 import { resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
 import type { DashboardController } from './useDashboardController';
+import { LockedConflictNotice } from './MedicationFormControls';
 
 export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: MedicationItem; doseTimes: string[]; resolvedMed: ReturnType<typeof resolveMedicationDosesForDay>; takenDoses: string[] }> = ({ d, med, doseTimes, resolvedMed, takenDoses }) => {
   const {
-    language, onToggleMedication, onOpenAssistantWithPrompt, setEditingMedId, editMedName,
+    language, onToggleMedication, onOpenAssistantWithPrompt, setEditingMedId, editMedName, editMedLockedConflict,
   } = d;
   return (
     <>
@@ -73,13 +74,17 @@ export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: Med
         >
           إلغاء
         </button>
-        <button
-          type="submit"
-          disabled={!editMedName.trim()}
-          className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold disabled:opacity-40 cursor-pointer"
-        >
-          حفظ التعديل
-        </button>
+        {editMedLockedConflict ? (
+          <LockedConflictNotice conflict={editMedLockedConflict} />
+        ) : (
+          <button
+            type="submit"
+            disabled={!editMedName.trim()}
+            className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold disabled:opacity-40 cursor-pointer"
+          >
+            حفظ التعديل
+          </button>
+        )}
       </div>
     </>
   );

@@ -14,7 +14,7 @@ import type { DashboardController } from './useDashboardController';
 
 export const MedicationEditForm: React.FC<{ d: DashboardController; med: MedicationItem; doseTimes: string[]; resolvedMed: ReturnType<typeof resolveMedicationDosesForDay>; takenDoses: string[] }> = ({ d, med, doseTimes, resolvedMed, takenDoses }) => {
   const {
-    language, onUpdateMedication, calendarConnected, onExecuteCalendarActions, todayCairoIso, editingMedId, setEditingMedId, editMedName, setEditMedName, editMedHour12, setEditMedHour12, editMedMinute, setEditMedMinute, editMedPeriod, setEditMedPeriod, editMedTimes24, setEditMedTimes24, editMedDaysOfWeek, setEditMedDaysOfWeek, editMedFastingPolicy, setEditMedFastingPolicy, editMedNote, setEditMedNote, editMedRemainingDoses, setEditMedRemainingDoses, editMedRefillAlertDays, applyTime24To12hPicker,
+    language, onUpdateMedication, calendarConnected, onExecuteCalendarActions, todayCairoIso, editingMedId, setEditingMedId, editMedName, setEditMedName, editMedHour12, setEditMedHour12, editMedMinute, setEditMedMinute, editMedPeriod, setEditMedPeriod, editMedTimes24, setEditMedTimes24, editMedDaysOfWeek, setEditMedDaysOfWeek, editMedFastingPolicy, setEditMedFastingPolicy, editMedNote, setEditMedNote, editMedRemainingDoses, setEditMedRemainingDoses, editMedRefillAlertDays, applyTime24To12hPicker, editMedLockedConflict,
   } = d;
   const [noteOpen, setNoteOpen] = useState(false);
   const showNote = noteOpen || editMedNote.trim().length > 0;
@@ -26,7 +26,7 @@ export const MedicationEditForm: React.FC<{ d: DashboardController; med: Medicat
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!editMedName.trim()) return;
+            if (!editMedName.trim() || editMedLockedConflict) return;
             let h24 = editMedHour12 % 12;
             if (editMedPeriod === 'PM') h24 += 12;
             const mClamped = Math.max(0, Math.min(59, Math.round(Number(editMedMinute) || 0)));
@@ -106,6 +106,7 @@ export const MedicationEditForm: React.FC<{ d: DashboardController; med: Medicat
             setMinute={setEditMedMinute}
             setPeriod={setEditMedPeriod}
             applyTime={applyTime24To12hPicker}
+            locked={d.medLockedIntervals}
           />
 
           <div className="space-y-1">

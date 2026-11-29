@@ -17,6 +17,7 @@ import { useMedicationsSummary } from './useMedicationsSummary';
 import { useTimelineModel } from './useTimelineModel';
 import { useTimelineMoves } from './useTimelineMoves';
 import { useHeroAndWater } from './useHeroAndWater';
+import { buildMedLockedIntervals, findLockedAt, t24ToMin } from './medLockedAnchors';
 
 export function useDashboardController(props: DashboardViewProps) {
   const activeTimeZone = props.activeTimeZone ?? 'Africa/Cairo';
@@ -197,6 +198,35 @@ export function useDashboardController(props: DashboardViewProps) {
     return { hasConflict: allWarnings.length > 0, warnings: allWarnings, suggestedTime24: firstSuggested24, suggestedTime12Ar: firstSuggested12 };
   }, [showAddMedForm, newMedTimes24, newMedCurrentTime24, newMedDaysOfWeek, props.prayers, props.dailyRhythmPlan, props.lifeProfile, timelineModelData.activeBlocks, props.language]);
 
+  const editMedCurrentTime24 = useMemo(() => {
+    let h24 = editMedHour12 % 12;
+    if (editMedPeriod === 'PM') h24 += 12;
+    const clampedMin = Math.max(0, Math.min(59, Math.round(Number(editMedMinute) || 0)));
+    return `${String(h24).padStart(2, '0')}:${String(clampedMin).padStart(2, '0')}`;
+  }, [editMedHour12, editMedMinute, editMedPeriod]);
+
+  // Locked anchors (obligatory prayers + sleep) that medication doses must not land in.
+  const medLockedIntervals = useMemo(
+    () => buildMedLockedIntervals(props.prayers, props.dailyRhythmPlan, props.lifeProfile),
+    [props.prayers, props.dailyRhythmPlan, props.lifeProfile]
+  );
+
+  const findMedLockedConflict = (times: string[]): { time24: string; anchorLabel: string } | null => {
+    for (const t24 of times) {
+      const min = t24ToMin(t24);
+      const hit = min === null ? null : findLockedAt(min, medLockedIntervals);
+      if (hit) return { time24: t24, anchorLabel: hit.labelAr };
+    }
+    return null;
+  };
+
+  const newMedLockedConflict = showAddMedForm
+    ? findMedLockedConflict(newMedTimes24.length > 0 ? newMedTimes24 : [newMedCurrentTime24])
+    : null;
+  const editMedLockedConflict = findMedLockedConflict(
+    editMedTimes24.length > 0 ? editMedTimes24 : [editMedCurrentTime24]
+  );
+
   const handleConfirmCreateGoogleEvent = async (titleOverride?: string) => {
     const title = (typeof titleOverride === 'string' ? titleOverride : newEvTitle).trim();
     if (!title) return;
@@ -278,6 +308,7 @@ export function useDashboardController(props: DashboardViewProps) {
     editStockAlertDays, setEditStockAlertDays, purchaseMedId, setPurchaseMedId, purchaseAddDoses, setPurchaseAddDoses,
     purchaseMode, setPurchaseMode, purchaseAlertDays, setPurchaseAlertDays,
     openPurchaseRestockForm, newEventTime24, applyTime24To12hPicker, newMedCurrentTime24, newEventConflict, newMedConflict,
+    medLockedIntervals, newMedLockedConflict, editMedLockedConflict,
     handleConfirmCreateGoogleEvent, handleConfirmDeleteGoogleEvent, handleConfirmTaskMutation,
     handleConfirmAddGmailEvent, handleConfirmScheduleCreative,
     ...medSummary, ...timelineModelData, ...timelineMoves, ...heroAndWater,

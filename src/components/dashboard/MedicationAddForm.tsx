@@ -15,7 +15,7 @@ import type { DashboardController } from './useDashboardController';
 
 export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, onAddMedication, calendarConnected, onExecuteCalendarActions, onOpenAssistantWithPrompt, todayCairoIso, setShowAddMedForm, showMedAdvanced, setShowMedAdvanced, newMedName, setNewMedName, newMedHour12, setNewMedHour12, newMedMinute, setNewMedMinute, newMedPeriod, setNewMedPeriod, newMedTimes24, setNewMedTimes24, newMedDaysOfWeek, setNewMedDaysOfWeek, newMedFastingPolicy, setNewMedFastingPolicy, newMedNote, setNewMedNote, newMedRemainingDoses, setNewMedRemainingDoses, setNewMedCourseEnd, newMedRefillAlertDays, setNewMedRefillAlertDays, newMedSyncCalendar, applyTime24To12hPicker, newMedCurrentTime24, newMedConflict,
+    language, onAddMedication, calendarConnected, onExecuteCalendarActions, onOpenAssistantWithPrompt, todayCairoIso, setShowAddMedForm, showMedAdvanced, setShowMedAdvanced, newMedName, setNewMedName, newMedHour12, setNewMedHour12, newMedMinute, setNewMedMinute, newMedPeriod, setNewMedPeriod, newMedTimes24, setNewMedTimes24, newMedDaysOfWeek, setNewMedDaysOfWeek, newMedFastingPolicy, setNewMedFastingPolicy, newMedNote, setNewMedNote, newMedRemainingDoses, setNewMedRemainingDoses, setNewMedCourseEnd, newMedRefillAlertDays, setNewMedRefillAlertDays, newMedSyncCalendar, applyTime24To12hPicker, newMedCurrentTime24, newMedConflict, newMedLockedConflict,
   } = d;
   const [noteOpen, setNoteOpen] = useState(false);
   const showNote = noteOpen || newMedNote.trim().length > 0;
@@ -26,7 +26,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!newMedName.trim()) return;
+                  if (!newMedName.trim() || newMedLockedConflict) return;
                   const trimmedName = newMedName.trim();
                   const trimmedNote = newMedNote.trim();
                   const finalTimes =
@@ -114,6 +114,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                   setMinute={setNewMedMinute}
                   setPeriod={setNewMedPeriod}
                   applyTime={applyTime24To12hPicker}
+                  locked={d.medLockedIntervals}
                 />
 
                 {newMedConflict.hasConflict && (
