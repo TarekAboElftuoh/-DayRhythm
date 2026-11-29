@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Repeat, Sparkles, X } from 'lucide-react';
 import type { AppLanguage, DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { formatMinutes12h, formatMinutes24h, formatTime24To12h } from '../../engines/prayerEngine';
@@ -9,14 +9,248 @@ import {
   type DayTimelineModel,
   type DayTimelinePlacedItem,
 } from '../../engines/lifeRhythmEngine';
-import {
-  combine12hToStartMin,
-  EDITOR_DURATION_CHIPS,
-  EDITOR_NUDGE_STEPS,
-  splitStartMin12h,
-  SPRING_SNAPPY,
-  toOccupiedScheduleBlocks,
-} from './types';
+import { haptic } from '../../services/hapticBridge';
+import { SPRING_SNAPPY, toOccupiedScheduleBlocks } from './types';
+
+const DAY_MIN = 1440;
+const MAX_START = 1435; // last 5-min slot of the day
+const STEP = 5; // minutes per snapped step (start time and duration)
+const PX_PER_MIN = 3; // scrubber ruler scale
+const DUR_MIN = 5;
+const DUR_MAX = 480;
+const DUR_PX_PER_STEP = 14; // drag distance per 5-minute step in the duration bar
+const SCRUB_SPRING = { type: 'spring' as const, stiffness: 420, damping: 42, mass: 0.8 };
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+
+const snapStart = (m: number) => Math.max(0, Math.min(MAX_START, Math.round(m / STEP) * STEP));
+const snapDur = (m: number) => Math.max(DUR_MIN, Math.min(DUR_MAX, Math.round(m / STEP) * STEP));
+
+interface Span {
+  s: number;
+  e: number;
+}
+
+/** Splits [start, start + duration) into one or two in-day spans (midnight wrap). */
+function toSpans(startMin: number, durationMin: number): Span[] {
+  const s = ((Math.round(startMin) % DAY_MIN) + DAY_MIN) % DAY_MIN;
+  const e = s + Math.max(0, durationMin);
+  return e <= DAY_MIN ? [{ s, e }] : [{ s, e: DAY_MIN }, { s: 0, e: e - DAY_MIN }];
+}
+
+/**
+ * Horizontal start-time scrubber. The needle is fixed at the centre; the ruler moves under it.
+ * Busy events paint amber, locked blocks (prayers, sleep) paint red, so the user can scrub out of a conflict.
+ */
+const TimeScrubber: React.FC<{
+  startMin: number;
+  language: AppLanguage;
+  conflict: boolean;
+  busy: Span[];
+  locked: Span[];
+  onChange: (min: number) => void;
+}> = ({ startMin, language, conflict, busy, locked, onChange }) => {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const vwRef = useRef(320);
+  const [vw, setVw] = useState(320);
+  const x = useMotionValue(0);
+  const draggingRef = useRef(false);
+  const liveRef = useRef(startMin);
+  const onChangeRef = useRef(onChange);
+
+  // Minute m sits at screen x = vw/2 - m * PX_PER_MIN.
+  const toX = (min: number) => vwRef.current / 2 - min * PX_PER_MIN;
+  const minuteAtCentre = () => snapStart((vwRef.current / 2 - x.get()) / PX_PER_MIN);
+
+  useEffect(() => {
+    liveRef.current = startMin;
+    onChangeRef.current = onChange;
+  });
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const measure = () => {
+      vwRef.current = el.clientWidth;
+      setVw(el.clientWidth);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Follow external changes (suggestion, reopen) without fighting an active drag.
+  useEffect(() => {
+    if (draggingRef.current) return;
+    const ctrl = animate(x, toX(startMin), SCRUB_SPRING);
+    return () => ctrl.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startMin, vw]);
+
+  // Dedupe by value: a tick fires only when the snapped minute actually changes.
+  const commit = (next: number) => {
+    if (next === liveRef.current) return;
+    liveRef.current = next;
+    onChangeRef.current(next);
+    haptic('tick');
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    commit(snapStart(liveRef.current + (e.key === 'ArrowRight' ? STEP : -STEP)));
+  };
+
+  return (
+    <div
+      ref={viewportRef}
+      dir="ltr"
+      role="slider"
+      tabIndex={0}
+      aria-label="وقت البداية"
+      aria-valuemin={0}
+      aria-valuemax={MAX_START}
+      aria-valuenow={startMin}
+      aria-valuetext={formatMinutes12h(startMin, language)}
+      onKeyDown={onKeyDown}
+      className={`relative h-14 overflow-hidden rounded-lg border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[#7FFFD4] ${
+        conflict ? 'border-amber-400/60' : 'border-white/10'
+      }`}
+    >
+      <motion.div
+        style={{ x, width: DAY_MIN * PX_PER_MIN }}
+        drag="x"
+        dragMomentum={false}
+        dragElastic={0.06}
+        dragConstraints={{ left: toX(MAX_START), right: toX(0) }}
+        onDragStart={() => {
+          draggingRef.current = true;
+        }}
+        onDrag={() => commit(minuteAtCentre())}
+        onDragEnd={() => {
+          draggingRef.current = false;
+          const snapped = minuteAtCentre();
+          animate(x, toX(snapped), SCRUB_SPRING);
+          commit(snapped);
+        }}
+        className="absolute inset-y-0 left-0 h-full touch-pan-y"
+      >
+        {locked.map((sp, i) => (
+          <div
+            key={`lk-${i}`}
+            className="absolute top-0 bottom-0 border-x border-red-400/50 bg-red-500/25"
+            style={{ left: sp.s * PX_PER_MIN, width: Math.max(1, (sp.e - sp.s) * PX_PER_MIN) }}
+          />
+        ))}
+        {busy.map((sp, i) => (
+          <div
+            key={`bz-${i}`}
+            className="absolute top-0 bottom-0 border-x border-amber-400/50 bg-amber-400/20"
+            style={{ left: sp.s * PX_PER_MIN, width: Math.max(1, (sp.e - sp.s) * PX_PER_MIN) }}
+          />
+        ))}
+        {/* minor ticks every STEP minutes */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-3"
+          style={{
+            backgroundImage: 'linear-gradient(to right, rgba(255,255,255,0.28) 1px, transparent 1px)',
+            backgroundSize: `${STEP * PX_PER_MIN}px 100%`,
+          }}
+        />
+        {HOURS.map((h) => (
+          <div key={h} className="absolute top-0 bottom-0" style={{ left: h * 60 * PX_PER_MIN }}>
+            <div className="absolute top-0 bottom-0 w-px bg-white/45" />
+            <span className="absolute top-1 left-1 whitespace-nowrap text-[9px] font-mono-tabular text-zinc-400">
+              {formatTime24To12h(`${String(h).padStart(2, '0')}:00`, 'ar')}
+            </span>
+          </div>
+        ))}
+      </motion.div>
+
+      {/* fixed centre needle: amber while the selected start sits in a conflict */}
+      <div
+        className={`pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 transition-colors duration-100 ${
+          conflict
+            ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]'
+            : 'bg-[#7FFFD4] shadow-[0_0_8px_rgba(127,255,212,0.6)]'
+        }`}
+      />
+    </div>
+  );
+};
+
+/**
+ * Elastic duration pill: drag horizontally to stretch or shrink in 5-minute steps (min 5).
+ * The fill grows with a spring; the live end time sits on the right.
+ */
+const DurationBar: React.FC<{
+  value: number;
+  startMin: number;
+  language: AppLanguage;
+  onChange: (min: number) => void;
+}> = ({ value, startMin, language, onChange }) => {
+  const dragRef = useRef<{ x0: number; v0: number } | null>(null);
+
+  const setDuration = (next: number) => {
+    if (next === value) return;
+    onChange(next);
+    haptic('tick');
+  };
+
+  // sqrt keeps short durations visibly filled while the full 8h still reaches the end.
+  const fillPct = Math.sqrt(value / DUR_MAX) * 100;
+
+  return (
+    <div
+      dir="ltr"
+      role="slider"
+      tabIndex={0}
+      aria-label="المدة"
+      aria-valuemin={DUR_MIN}
+      aria-valuemax={DUR_MAX}
+      aria-valuenow={value}
+      aria-valuetext={formatDurationAr(value)}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        dragRef.current = { x0: e.clientX, v0: value };
+      }}
+      onPointerMove={(e) => {
+        const s = dragRef.current;
+        if (!s) return;
+        const steps = Math.round((e.clientX - s.x0) / DUR_PX_PER_STEP);
+        setDuration(snapDur(s.v0 + steps * STEP));
+      }}
+      onPointerUp={(e) => {
+        dragRef.current = null;
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      }}
+      onPointerCancel={() => {
+        dragRef.current = null;
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        setDuration(snapDur(value + (e.key === 'ArrowRight' ? STEP : -STEP)));
+      }}
+      className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-white/15 bg-black/60 focus:outline-none focus-visible:border-[#7FFFD4]"
+    >
+      <motion.div
+        className="absolute inset-y-0 left-0 bg-[#7FFFD4]/20"
+        initial={false}
+        animate={{ width: `${fillPct}%` }}
+        transition={SPRING_SNAPPY}
+      >
+        <div className="absolute inset-y-0 right-0 w-0.5 bg-[#7FFFD4] shadow-[0_0_8px_rgba(127,255,212,0.7)]" />
+      </motion.div>
+      <span className="relative z-10 flex-1 text-center font-mono-tabular text-sm font-bold text-[#7FFFD4]">
+        {formatDurationAr(value)}
+      </span>
+      <span className="relative z-10 pe-3 font-mono-tabular text-[11px] text-zinc-400">
+        → {formatMinutes12h((startMin + value) % DAY_MIN, language)}
+      </span>
+    </div>
+  );
+};
 
 export const BlockEditorSheet: React.FC<{
   item: DayTimelinePlacedItem | null;
@@ -36,19 +270,30 @@ export const BlockEditorSheet: React.FC<{
 }> = ({ item, model, prayers, plan, profile, todayIso, language, isSaving, onClose, onSave, onToggleComplete }) => {
   const [startMin, setStartMin] = useState(0);
   const [durationMin, setDurationMin] = useState(30);
+  // Close only when the press began on the backdrop, so a drag that ends outside the panel keeps edits.
+  const pressOnBackdropRef = useRef(false);
 
   useEffect(() => {
     if (!item) return;
-    setStartMin(((Math.round(item.startMin) % 1440) + 1440) % 1440);
-    setDurationMin(Math.max(5, Math.min(480, Math.round(item.durationMin))));
+    setStartMin(((Math.round(item.startMin) % DAY_MIN) + DAY_MIN) % DAY_MIN);
+    setDurationMin(Math.max(DUR_MIN, Math.min(DUR_MAX, Math.round(item.durationMin))));
   }, [item]);
 
-  const { hour12, minute, period } = splitStartMin12h(startMin);
   const time24 = formatMinutes24h(startMin);
 
   const occupiedBlocks = useMemo(
     () => (item ? toOccupiedScheduleBlocks(model.placedBlocks, item.id) : []),
     [item, model.placedBlocks]
+  );
+
+  const busySpans = useMemo(
+    () => occupiedBlocks.flatMap((b) => toSpans(b.startMin, b.durationMin)),
+    [occupiedBlocks]
+  );
+
+  const lockedSpans = useMemo(
+    () => (item ? model.lockedBlocks.flatMap((b) => toSpans(b.startMin, b.durationMin)) : []),
+    [item, model.lockedBlocks]
   );
 
   const conflict = useMemo(() => {
@@ -61,7 +306,9 @@ export const BlockEditorSheet: React.FC<{
 
   const applySuggestedTime = () => {
     const m = conflict.suggestedTime24?.match(/^(\d{1,2}):(\d{2})$/);
-    if (m) setStartMin(Number(m[1]) * 60 + Number(m[2]));
+    if (!m) return;
+    haptic('click');
+    setStartMin(Number(m[1]) * 60 + Number(m[2]));
   };
 
   return (
@@ -70,7 +317,12 @@ export const BlockEditorSheet: React.FC<{
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4"
-          onClick={() => !isSaving && onClose()}
+          onPointerDown={(e) => {
+            pressOnBackdropRef.current = e.target === e.currentTarget;
+          }}
+          onClick={() => {
+            if (pressOnBackdropRef.current && !isSaving) onClose();
+          }}
         >
           <motion.div
             role="dialog" aria-modal="true" aria-labelledby="block-editor-sheet-title" dir="rtl"
@@ -112,84 +364,50 @@ export const BlockEditorSheet: React.FC<{
                 <Clock className="w-3.5 h-3.5 text-[#7FFFD4]" />
                 <span>وقت البداية</span>
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                <select
-                  aria-label="الساعة" value={hour12}
-                  onChange={(e) => setStartMin(combine12hToStartMin(Number(e.target.value), minute, period))}
-                  className="min-h-[44px] rounded-xl border border-white/15 bg-black/60 px-3 text-sm font-mono-tabular text-white focus:border-[#7FFFD4] focus:outline-none"
-                >
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (<option key={h} value={h}>{h}</option>))}
-                </select>
-                <input
-                  type="number" aria-label="الدقيقة" min={0} max={59} value={minute}
-                  onChange={(e) => setStartMin(combine12hToStartMin(hour12, Number(e.target.value) || 0, period))}
-                  className="min-h-[44px] rounded-xl border border-white/15 bg-black/60 px-3 text-center text-sm font-mono-tabular text-white focus:border-[#7FFFD4] focus:outline-none"
-                />
-                <div className="grid grid-cols-2 rounded-xl border border-white/15 bg-black/60 p-1">
-                  {(['AM', 'PM'] as const).map((p) => (
-                    <button
-                      key={p} type="button" onClick={() => setStartMin(combine12hToStartMin(hour12, minute, p))}
-                      className={`rounded-lg text-xs font-bold cursor-pointer transition-colors ${period === p ? 'bg-[#7FFFD4] text-black' : 'text-zinc-400 hover:text-white'}`}
-                    >
-                      {p === 'AM' ? 'ص' : 'م'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="grid grid-cols-4 gap-1.5">
-                {EDITOR_NUDGE_STEPS.map((n) => (
-                  <button
-                    key={n.delta} type="button"
-                    onClick={() => setStartMin((prev) => Math.max(0, Math.min(1435, prev + n.delta)))}
-                    className="min-h-[38px] rounded-lg border border-white/10 bg-white/[0.04] hover:border-[#7FFFD4]/40 font-mono-tabular text-xs font-semibold text-zinc-200 cursor-pointer"
-                  >
-                    {n.label}
-                  </button>
-                ))}
-              </div>
+              <TimeScrubber
+                startMin={startMin}
+                language={language}
+                conflict={conflict.hasConflict}
+                busy={busySpans}
+                locked={lockedSpans}
+                onChange={setStartMin}
+              />
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-zinc-300">
-                <span>المدة</span>
-                <span className="font-mono-tabular text-[#7FFFD4]">{formatDurationAr(durationMin)}</span>
-              </div>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                {EDITOR_DURATION_CHIPS.map((c) => (
-                  <button
-                    key={c.min} type="button" onClick={() => setDurationMin(c.min)}
-                    className={`min-h-[38px] rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
-                      durationMin === c.min ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]' : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/25'
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                <label htmlFor="custom-dur-min" className="text-[11px] text-zinc-400 shrink-0">مدة مخصصة (دقيقة):</label>
-                <input
-                  id="custom-dur-min" type="number" min={5} max={480} step={5} value={durationMin}
-                  onChange={(e) => setDurationMin(Math.max(5, Math.min(480, Number(e.target.value) || 5)))}
-                  className="w-24 min-h-[36px] rounded-lg border border-white/15 bg-black/60 px-2.5 text-center font-mono-tabular text-xs text-white focus:border-[#7FFFD4] focus:outline-none"
-                />
-              </div>
+              <div className="text-xs font-semibold text-zinc-300">المدة</div>
+              <DurationBar value={durationMin} startMin={startMin} language={language} onChange={setDurationMin} />
             </div>
 
-            {conflict.hasConflict && (
-              <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-3 space-y-2 text-xs text-amber-200">
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5">{conflict.warnings.map((w, idx) => (<div key={idx}>{w}</div>))}</div>
+            {/* Fixed-height slot above the save action: conflict note + magnetic pill, or a free-slot hint. Never resizes the sheet. */}
+            <div className="flex h-11 items-center gap-2" aria-live="polite">
+              {conflict.hasConflict ? (
+                <>
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] text-amber-200">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+                    <span className="truncate" title={conflict.warnings.join(' · ')}>
+                      {conflict.warnings[0] ?? 'تعارض في الوقت'}
+                    </span>
+                  </div>
+                  {conflict.suggestedTime24 && (
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      onClick={applySuggestedTime}
+                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 px-3 py-1.5 text-[11px] font-bold text-[#7FFFD4] shadow-[0_0_12px_rgba(127,255,212,0.25)] cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>تطبيق المقترح ({formatTime24To12h(conflict.suggestedTime24, language)})</span>
+                    </motion.button>
+                  )}
+                </>
+              ) : (
+                <div className="flex items-center gap-1.5 text-[11px] text-[#7FFFD4]/70">
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>الوقت فاضي</span>
                 </div>
-                {conflict.suggestedTime24 && (
-                  <button type="button" onClick={applySuggestedTime} className="inline-flex items-center gap-1.5 rounded-lg border border-[#7FFFD4]/40 bg-[#7FFFD4]/15 px-2.5 py-1.5 text-[11px] font-bold text-[#7FFFD4] cursor-pointer">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>تطبيق المقترح ({formatTime24To12h(conflict.suggestedTime24, language)})</span>
-                  </button>
-                )}
-              </div>
-            )}
+              )}
+            </div>
 
             {item.kind === 'habit' && item.habit ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
