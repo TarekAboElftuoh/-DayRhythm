@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { animate, motion, useMotionValue } from 'framer-motion';
 import { formatTime24To12h } from '../../engines/prayerEngine';
+import { haptic } from '../../services/hapticBridge';
 import type { DashboardController } from './useDashboardController';
 
 const STEP = 5; // minutes per snapped step
@@ -26,20 +27,9 @@ const formatDuration = (min: number) => {
   return m ? `${h}س ${m}د` : `${h}س`;
 };
 
-let lastTickAt = 0;
-/** Light haptic per snapped step. Native owns vibration: only a bridge method may tick there. */
+/** Light haptic per snapped step, routed through the unified haptic bridge. */
 export function scrubTick() {
-  const now = Date.now();
-  if (now - lastTickAt < 35) return;
-  lastTickAt = now;
-  const native = (window as Window & { DayRhythmNative?: { vibrateTick?: () => void } }).DayRhythmNative;
-  if (native) {
-    try { native.vibrateTick?.(); } catch { /* ignore */ }
-    return;
-  }
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-    try { navigator.vibrate(8); } catch { /* ignore */ }
-  }
+  haptic('tick');
 }
 
 /** `− [ بدون ] +` pill: tap steps by 5 min, horizontal drag scrubs by 5 min. */

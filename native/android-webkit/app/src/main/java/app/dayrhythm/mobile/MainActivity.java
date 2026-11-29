@@ -715,30 +715,74 @@ public class MainActivity extends Activity {
             }
 
             /**
-             * Per-step tick for grid drags. performHapticFeedback(CLOCK_TICK) is silently dropped when the
-             * user has touch vibration disabled and is near-imperceptible on many devices, so drive the
-             * Vibrator directly (VIBRATE permission is declared in AndroidManifest).
+             * Unified web haptic: "tick" | "click" | "heavy". Runs on the UI thread.
+             * 1) View haptics (WebView) with API 34 SEGMENT_FREQUENT_TICK / CONTEXT_CLICK / LONG_PRESS.
+             * 2) If the view reports haptics disabled, a Vibrator predefined effect tagged USAGE_TOUCH
+             *    so OxygenOS / OnePlus 12R still fires crisp ticks with touch vibration off.
              */
             @JavascriptInterface
+            public void triggerHaptic(String type) {
+                runOnUiThread(() -> playHaptic(type));
+            }
+
+            /** Legacy per-step tick, kept so an older web bundle inside an updated APK still works. */
+            @JavascriptInterface
             public void hapticTick() {
-                runOnUiThread(() -> {
-                    try {
-                        android.os.Vibrator v =
-                                (android.os.Vibrator) MainActivity.this.getSystemService(VIBRATOR_SERVICE);
-                        if (v != null && v.hasVibrator()) {
-                            if (Build.VERSION.SDK_INT >= 26) {
-                                v.vibrate(android.os.VibrationEffect.createOneShot(
-                                        8, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
-                            } else {
-                                v.vibrate(8);
-                            }
-                        } else {
-                            getWindow().getDecorView().performHapticFeedback(
-                                    android.view.HapticFeedbackConstants.VIRTUAL_KEY);
-                        }
-                    } catch (Exception ignored) {
+                runOnUiThread(() -> playHaptic("tick"));
+            }
+
+            @android.annotation.SuppressLint("NewApi")
+            private void playHaptic(String type) {
+                final String kind = type == null ? "tick" : type;
+                try {
+                    int viewConstant;
+                    if ("click".equals(kind)) {
+                        viewConstant = android.view.HapticFeedbackConstants.CONTEXT_CLICK;
+                    } else if ("heavy".equals(kind)) {
+                        viewConstant = android.view.HapticFeedbackConstants.LONG_PRESS;
+                    } else {
+                        viewConstant = Build.VERSION.SDK_INT >= 34
+                                ? android.view.HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+                                : android.view.HapticFeedbackConstants.CLOCK_TICK;
                     }
-                });
+                    View target = webView != null ? webView : MainActivity.this.getWindow().getDecorView();
+                    if (target.performHapticFeedback(viewConstant)) {
+                        return;
+                    }
+                } catch (Exception ignored) {
+                }
+                try {
+                    android.os.Vibrator vibrator;
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        android.os.VibratorManager vm = (android.os.VibratorManager)
+                                MainActivity.this.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                        vibrator = vm != null ? vm.getDefaultVibrator() : null;
+                    } else {
+                        vibrator = (android.os.Vibrator) MainActivity.this.getSystemService(Context.VIBRATOR_SERVICE);
+                    }
+                    if (vibrator == null || !vibrator.hasVibrator()) {
+                        return;
+                    }
+                    if (Build.VERSION.SDK_INT < 29) {
+                        vibrator.vibrate(8);
+                        return;
+                    }
+                    int effectId = "click".equals(kind)
+                            ? android.os.VibrationEffect.EFFECT_CLICK
+                            : "heavy".equals(kind)
+                                    ? android.os.VibrationEffect.EFFECT_HEAVY_CLICK
+                                    : android.os.VibrationEffect.EFFECT_TICK;
+                    android.os.VibrationEffect effect = android.os.VibrationEffect.createPredefined(effectId);
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        android.os.VibrationAttributes attrs = new android.os.VibrationAttributes.Builder()
+                                .setUsage(android.os.VibrationAttributes.USAGE_TOUCH)
+                                .build();
+                        vibrator.vibrate(effect, attrs);
+                    } else {
+                        vibrator.vibrate(effect);
+                    }
+                } catch (Exception ignored) {
+                }
             }
 
             @JavascriptInterface
