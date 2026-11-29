@@ -87,6 +87,8 @@ export function useTimelineModel({
     b.startMin < wakeMin ? b.startMin + 1440 : b.startMin;
 
   const isBlockFinishedOrPassed = (b: ScheduleBlock): boolean => {
+    // Completed ("تم") items move to المنتهي immediately, regardless of their scheduled time.
+    if (b.completed) return true;
     if (b.isAllDay) return false;
     if (b.dateIso && b.dateIso > todayCairoIso) return false;
     if (b.dateIso && b.dateIso < todayCairoIso) return true;
@@ -120,7 +122,7 @@ export function useTimelineModel({
   );
 
   const finishedTodayBlocks = useMemo(
-    () => (nowMinutes < wakeMin ? [] : dayWindowBlocks.filter((b) => isBlockFinishedOrPassed(b))),
+    () => dayWindowBlocks.filter((b) => b.completed || (nowMinutes >= wakeMin && isBlockFinishedOrPassed(b))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [dayWindowBlocks, nowMinutes, wakeMin, todayCairoIso]
   );
@@ -243,7 +245,8 @@ export function useTimelineModel({
   const dayTimelineModel = useMemo(() => {
     const model = rawDayTimelineModel;
     if (timelineFilter !== 'today' && timelineFilter !== 'done') return model;
-    const isLBDone = (b: { startMin: number; durationMin: number }) => {
+    const isLBDone = (b: { startMin: number; durationMin: number; completed?: boolean }) => {
+      if (b.completed) return true;
       if (nowMinutes < wakeMin) return false;
       const eff = b.startMin < wakeMin ? b.startMin + 1440 : b.startMin;
       return eff + Math.max(1, b.durationMin) <= nowMinutes;
