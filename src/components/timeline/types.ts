@@ -28,6 +28,8 @@ export interface DayTimelineViewProps {
   onToggleBlockComplete: (blockId: string) => void;
   onToggleHabitToday?: (habitId: string) => void;
   onCompleteTask?: (item: DayTimelinePlacedItem) => void;
+  /** Shown on المنتهي rows: returns the item to today's active schedule. */
+  onRestoreItem?: (item: DayTimelinePlacedItem) => void;
   onDeleteEventBlock?: (item: DayTimelinePlacedItem) => void;
   onTriggerAlert?: (title: string, emoji: string) => void;
   onConfirmAutoPlace: (items: DayTimelineUnplacedItem[]) => Promise<void> | void;

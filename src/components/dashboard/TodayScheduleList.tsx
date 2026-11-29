@@ -7,7 +7,23 @@ import type { DashboardController } from './useDashboardController';
 export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, setPendingTaskConfirmation, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced,
+    timelineFilter, restoreTimelineItem,
   } = d;
+  const completeTask = (item: DayTimelinePlacedItem) => {
+    if (!item.googleTaskId) return;
+    setPendingTaskConfirmation({
+      operation: item.completed ? 'reopen' : 'complete',
+      taskId: item.googleTaskId,
+      taskListId: item.googleTaskListId,
+      title: item.title,
+    });
+  };
+  // Restore from المنتهي: make it active today, and clear its completion if it was really done.
+  const restoreItem = (item: DayTimelinePlacedItem) => {
+    restoreTimelineItem(item);
+    if (item.scheduleBlockId && item.scheduleBlock?.completed) onToggleComplete(item.scheduleBlockId, false);
+    if (item.googleTaskId && item.googleTask?.status === 'completed') completeTask(item);
+  };
   return (
     <DayTimelineView
       model={dayTimelineModel}
@@ -23,15 +39,8 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       onCommitHabitMove={handleCommitHabitMove}
       onCommitItemMove={handleCommitTimelineItemMove}
       onMoveToUnplaced={handleMoveTimelineItemToUnplaced}
-      onCompleteTask={(item: DayTimelinePlacedItem) => {
-        if (!item.googleTaskId) return;
-        setPendingTaskConfirmation({
-          operation: item.completed ? 'reopen' : 'complete',
-          taskId: item.googleTaskId,
-          taskListId: item.googleTaskListId,
-          title: item.title,
-        });
-      }}
+      onCompleteTask={completeTask}
+      onRestoreItem={timelineFilter === 'done' ? restoreItem : undefined}
       onTriggerAlert={(title, emoji) => {
         const cat = classifyTaskSound(title, emoji, false);
         onTriggerTaskAlert(emoji, cat);

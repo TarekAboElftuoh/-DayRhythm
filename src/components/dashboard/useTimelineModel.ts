@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   AppLanguage,
   DailyRhythmPlan,
@@ -11,7 +11,7 @@ import type {
   ScheduleBlock,
 } from '../../types/dayrhythm';
 import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
-import { buildDayTimelineModel } from '../../engines/lifeRhythmEngine';
+import { buildDayTimelineModel, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { cleanCalendarText } from '../../services/apiClient';
 
 export function useTimelineModel({
@@ -52,6 +52,16 @@ export function useTimelineModel({
   const activeBlocks = useMemo(() => blocks.filter((b) => !b.deleted), [blocks]);
   const deletedBlocks = useMemo(() => blocks.filter((b) => b.deleted), [blocks]);
 
+  // Items the user restored from المنتهي back to today's schedule. Keyed by schedule block id
+  // (or Google task id). They stay active today even when their time has passed.
+  const [reopenedKeys, setReopenedKeys] = useState<Record<string, true>>({});
+  useEffect(() => { setReopenedKeys({}); }, [todayCairoIso]);
+  const timelineKeyOf = (p: DayTimelinePlacedItem): string => p.scheduleBlockId ?? p.googleTaskId ?? p.id;
+  const restoreTimelineItem = useCallback((item: DayTimelinePlacedItem) => {
+    const key = timelineKeyOf(item);
+    setReopenedKeys((prev) => ({ ...prev, [key]: true }));
+  }, []);
+
   const [liveNowMs, setLiveNowMs] = useState<number>(() => Date.now());
   useEffect(() => {
     const syncNow = () => setLiveNowMs(Date.now());
@@ -87,6 +97,7 @@ export function useTimelineModel({
     b.startMin < wakeMin ? b.startMin + 1440 : b.startMin;
 
   const isBlockFinishedOrPassed = (b: ScheduleBlock): boolean => {
+    if (reopenedKeys[b.id]) return false;
     // Completed ("تم") items move to المنتهي immediately, regardless of their scheduled time.
     if (b.completed) return true;
     if (b.isAllDay) return false;
@@ -122,9 +133,9 @@ export function useTimelineModel({
   );
 
   const finishedTodayBlocks = useMemo(
-    () => dayWindowBlocks.filter((b) => b.completed || (nowMinutes >= wakeMin && isBlockFinishedOrPassed(b))),
+    () => dayWindowBlocks.filter((b) => !reopenedKeys[b.id] && (b.completed || (nowMinutes >= wakeMin && isBlockFinishedOrPassed(b)))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dayWindowBlocks, nowMinutes, wakeMin, todayCairoIso]
+    [dayWindowBlocks, nowMinutes, wakeMin, todayCairoIso, reopenedKeys]
   );
 
   const remainingTodayBlocks = useMemo(
@@ -245,13 +256,10 @@ export function useTimelineModel({
   const dayTimelineModel = useMemo(() => {
     const model = rawDayTimelineModel;
     if (timelineFilter !== 'today' && timelineFilter !== 'done') return model;
-    const isLBDone = (b: { startMin: number; durationMin: number; completed?: boolean }) => {
-      if (b.completed) return true;
-      if (nowMinutes < wakeMin) return false;
-      const eff = b.startMin < wakeMin ? b.startMin + 1440 : b.startMin;
-      return eff + Math.max(1, b.durationMin) <= nowMinutes;
-    };
-    const isPBDone = (p: { startMin: number; durationMin: number; completed?: boolean }) => {
+    // Locked blocks (prayers, sleep, background anchors) are pinned: never swept into المنتهي
+    // and never removed from the grid once their time passes.
+    const isPBDone = (p: DayTimelinePlacedItem) => {
+      if (reopenedKeys[timelineKeyOf(p)]) return false;
       if (p.completed) return true;
       if (nowMinutes < wakeMin) return false;
       const eff = p.startMin < wakeMin ? p.startMin + 1440 : p.startMin;
@@ -260,22 +268,24 @@ export function useTimelineModel({
     if (timelineFilter === 'done') {
       return {
         ...model,
-        lockedBlocks: model.lockedBlocks.filter(isLBDone),
-        placedBlocks: model.placedBlocks.filter(isPBDone),
+        lockedBlocks: [],
+        // Everything in المنتهي is shown as done, even when only its time has passed.
+        placedBlocks: model.placedBlocks.filter(isPBDone).map((p) => ({ ...p, completed: true })),
         unplacedBlocks: [],
       };
     }
     return {
       ...model,
-      lockedBlocks: model.lockedBlocks.filter((b) => !isLBDone(b)),
-      placedBlocks: model.placedBlocks.filter((p) => !isPBDone(p)),
+      placedBlocks: model.placedBlocks
+        .filter((p) => !isPBDone(p))
+        .map((p) => (reopenedKeys[timelineKeyOf(p)] && p.completed ? { ...p, completed: false } : p)),
     };
-  }, [rawDayTimelineModel, timelineFilter, nowMinutes, wakeMin]);
+  }, [rawDayTimelineModel, timelineFilter, nowMinutes, wakeMin, reopenedKeys]);
 
   return {
     activeBlocks, deletedBlocks, liveNowMs, liveClockParts, nowMinutes, remainingTodayBlocks,
     finishedTodayBlocks, filteredBlocks, tomorrowCairoIso, tomorrowEvents,
     nonRoutineUpcomingEvents, dayTimelineModel, formatDurationLabel,
-    getEventCairoDateIso, formatCairoDayHeading, resolveCalendarEventText,
+    getEventCairoDateIso, formatCairoDayHeading, resolveCalendarEventText, restoreTimelineItem,
   };
 }

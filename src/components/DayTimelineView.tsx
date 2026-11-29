@@ -36,7 +36,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
   const {
     model, prayers, plan, profile, todayIso, language, nowMinutes,
     isSyncingAutoPlace = false, onToggleBlockComplete, onToggleHabitToday, onCompleteTask,
-    onConfirmAutoPlace, onCommitHabitMove, onCommitItemMove,
+    onConfirmAutoPlace, onCommitHabitMove, onCommitItemMove, onRestoreItem,
   } = props;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [showBackgroundEvents, setShowBackgroundEvents] = useState(getStoredShowSystemEvents());
@@ -195,6 +195,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
         <TimelineNodes
           nodes={nodes} language={language} nowMinutes={nowMinutes}
           onToggleMovable={handleToggleMovable}
+          onRestoreItem={onRestoreItem}
         />
       )}
 

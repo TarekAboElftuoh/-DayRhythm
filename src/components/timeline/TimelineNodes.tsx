@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Circle, ExternalLink } from 'lucide-react';
+import { CheckCircle2, Circle, ExternalLink, RotateCcw } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import {
@@ -15,7 +15,8 @@ const PlacedRow = React.memo<{
   language: AppLanguage;
   isNow: boolean;
   onToggleMovable: (item: DayTimelinePlacedItem) => void;
-}>(({ item, language, isNow, onToggleMovable }) => (
+  onRestore?: (item: DayTimelinePlacedItem) => void;
+}>(({ item, language, isNow, onToggleMovable, onRestore }) => (
     <div className="relative flex items-stretch gap-3">
       <span
         aria-hidden="true"
@@ -83,6 +84,18 @@ const PlacedRow = React.memo<{
           </div>
         </div>
 
+        {onRestore && (
+          <button
+            type="button"
+            onClick={() => onRestore(item)}
+            aria-label={`إعادة ${item.title} إلى جدول اليوم`}
+            title="إعادة إلى جدول اليوم"
+            className="min-h-[40px] min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+        )}
+
         {item.googleHtmlLink && (
           <a
             href={item.googleHtmlLink}
@@ -105,7 +118,8 @@ export const TimelineNodes: React.FC<{
   language: AppLanguage;
   nowMinutes: number;
   onToggleMovable: (item: DayTimelinePlacedItem) => void;
-}> = React.memo(({ nodes, language, nowMinutes, onToggleMovable }) => (
+  onRestoreItem?: (item: DayTimelinePlacedItem) => void;
+}> = React.memo(({ nodes, language, nowMinutes, onToggleMovable, onRestoreItem }) => (
   <div className="relative pr-4 sm:pr-5 space-y-2.5">
     <div
       aria-hidden="true"
@@ -128,7 +142,7 @@ export const TimelineNodes: React.FC<{
 
       const item = node.data;
       const isNow = !item.completed && nowMinutes >= item.startMin && nowMinutes < item.endMin;
-      return <PlacedRow key={item.id} item={item} language={language} isNow={isNow} onToggleMovable={onToggleMovable} />;
+      return <PlacedRow key={item.id} item={item} language={language} isNow={isNow} onToggleMovable={onToggleMovable} onRestore={onRestoreItem} />;
     })}
   </div>
 ));
