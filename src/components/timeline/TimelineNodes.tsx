@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, Circle, ExternalLink, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -10,6 +10,8 @@ import {
 } from '../../engines/lifeRhythmEngine';
 import { SPRING_SNAPPY, type TimelineRenderNode } from './types';
 import { TimelineLockedNode } from './TimelineStaticNodes';
+
+const ROW_EXIT = { opacity: 0, scale: 0.97 };
 
 const PlacedRow = React.memo<{
   item: DayTimelinePlacedItem;
@@ -165,23 +167,30 @@ export const TimelineNodes: React.FC<{
       className="absolute right-[7px] sm:right-[9px] top-3 bottom-3 w-px bg-[var(--border-subtle)]"
     />
 
-    {nodes.map((node) => {
-      if (node.kind === 'ghost') return null;
+    <AnimatePresence initial={false}>
+      {nodes.map((node) => {
+        if (node.kind === 'ghost') return null;
 
-      if (node.kind === 'locked') {
+        if (node.kind === 'locked') {
+          return (
+            <motion.div key={node.data.id} layout exit={ROW_EXIT} transition={SPRING_SNAPPY}>
+              <TimelineLockedNode
+                blk={node.data}
+                language={language}
+                nowMinutes={nowMinutes}
+              />
+            </motion.div>
+          );
+        }
+
+        const item = node.data;
+        const isNow = !item.completed && nowMinutes >= item.startMin && nowMinutes < item.endMin;
         return (
-          <TimelineLockedNode
-            key={node.data.id}
-            blk={node.data}
-            language={language}
-            nowMinutes={nowMinutes}
-          />
+          <motion.div key={item.id} layout exit={ROW_EXIT} transition={SPRING_SNAPPY}>
+            <PlacedRow item={item} language={language} isNow={isNow} onToggleMovable={onToggleMovable} onRestore={onRestoreItem} onDelete={onDeleteItem} />
+          </motion.div>
         );
-      }
-
-      const item = node.data;
-      const isNow = !item.completed && nowMinutes >= item.startMin && nowMinutes < item.endMin;
-      return <PlacedRow key={item.id} item={item} language={language} isNow={isNow} onToggleMovable={onToggleMovable} onRestore={onRestoreItem} onDelete={onDeleteItem} />;
-    })}
+      })}
+    </AnimatePresence>
   </div>
 ));
