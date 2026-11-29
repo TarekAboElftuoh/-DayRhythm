@@ -24,7 +24,7 @@ export const ConsumptionSvgChart: React.FC<{
             const plotLeft = 28;
             const plotRight = 408;
             const step = (plotRight - plotLeft) / Math.max(1, series.length);
-            const barW = Math.min(18, step * 0.62);
+            const barW = Math.min(15, step * 0.5);
 
             return (
               <svg viewBox="0 0 420 172" className="w-full h-full overflow-visible" preserveAspectRatio="xMidYMid meet">
@@ -42,7 +42,7 @@ export const ConsumptionSvgChart: React.FC<{
                         strokeDasharray={ratio === 0 ? undefined : '3 3'}
                         strokeWidth={1}
                       />
-                      <text x={22} y={y + 3} textAnchor="end" fill="#71717a" fontSize={10}>
+                      <text x={22} y={y + 3} textAnchor="end" fill="#71717a" fontSize={12}>
                         {val}
                       </text>
                     </g>
@@ -95,7 +95,7 @@ export const ConsumptionSvgChart: React.FC<{
                           textAnchor="middle"
                           fill={entry.isToday ? '#7FFFD4' : '#a1a1aa'}
                           fontWeight={entry.isToday ? 700 : 400}
-                          fontSize={10}
+                          fontSize={12}
                         >
                           {entry.shortLabel}
                         </text>

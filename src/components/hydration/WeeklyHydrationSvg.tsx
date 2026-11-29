@@ -27,7 +27,7 @@ export const WeeklyHydrationSvg: React.FC<{
               return (
                 <g key={idx}>
                   <line x1={28} x2={hasTempData ? 388 : 408} y1={y} y2={y} stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
-                  <text x={22} y={y + 3} textAnchor="end" fill="#71717a" fontSize={10}>
+                  <text x={22} y={y + 3} textAnchor="end" fill="#71717a" fontSize={12}>
                     {val}
                   </text>
                 </g>
@@ -40,7 +40,7 @@ export const WeeklyHydrationSvg: React.FC<{
                 {[10, 25, 38, 48].map((t) => {
                   const ty = 160 - ((t - 10) / 38) * 142;
                   return (
-                    <text key={t} x={394} y={ty + 3} textAnchor="start" fill="#fb923c" fontSize={9}>
+                    <text key={t} x={394} y={ty + 3} textAnchor="start" fill="#fb923c" fontSize={12}>
                       {t}°
                     </text>
                   );
@@ -63,7 +63,7 @@ export const WeeklyHydrationSvg: React.FC<{
               const plotRight = hasTempData ? 384 : 404;
               const step = (plotRight - plotLeft) / Math.max(1, data.length);
               const cx = plotLeft + step * idx + step / 2;
-              const barW = Math.min(26, step * 0.54);
+              const barW = Math.min(22, step * 0.42);
               const barH = Math.max(2, (entry.cups / Math.max(1, maxCupsAxis)) * 142);
               const fill = entry.metTarget ? '#4ADE80' : entry.heatExceeded ? '#FB923C' : '#7FFFD4';
               const opacity = entry.isToday ? 1 : 0.78;
@@ -88,7 +88,7 @@ export const WeeklyHydrationSvg: React.FC<{
                     stroke={entry.heatExceeded ? '#F97316' : 'none'}
                     strokeWidth={entry.heatExceeded ? 1.2 : 0}
                   />
-                  <text x={cx} y={176} textAnchor="middle" fill="#a1a1aa" fontSize={10}>
+                  <text x={cx} y={176} textAnchor="middle" fill="#a1a1aa" fontSize={12}>
                     {entry.labelAr}
                   </text>
                 </g>
