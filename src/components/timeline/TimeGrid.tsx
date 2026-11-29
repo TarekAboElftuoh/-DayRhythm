@@ -46,8 +46,12 @@ const PILL_MIN_PX = 18;
 const VISUAL_GAP_MIN_MIN = 5;
 /** Ruler labels need at least this much height to avoid stacking. */
 const LABEL_MIN_PX = 14;
+/** Hour borders thinner than this would stack into a striped band, so they are skipped. */
+const HOUR_LINE_MIN_PX = 6;
 const isBackgroundLockedBlock = (blk: DayTimelineLockedBlock): boolean => isSystemBlockId(blk.id);
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+/** DOM key of the expanded range's slot, so the grid can scroll to it once the tween lands. */
+const FOCUS_DOM_KEY = 'focus';
 
 interface TimeGridProps {
   model: DayTimelineModel;
@@ -62,9 +66,6 @@ interface TimeGridProps {
     next: { startMin: number; durationMin: number }
   ) => Promise<void> | void;
 }
-
-/** Gap identity: stable across renders while the gap's edges stay put. */
-const gapKey = (g: { startMin: number; endMin: number }): string => `${g.startMin}-${g.endMin}`;
 
 /** Everything that decides the grid's shape, computed in minutes (never from pixels). */
 interface GridStructure {
@@ -112,18 +113,28 @@ function buildGridStructure(
   return { gaps, pills };
 }
 
-/** Pixel spans for the mapper: collapsed gaps, the expanded gap (tweened by t), and pill floors. */
-function buildSpans(structure: GridStructure, focusGap: FreeWindow | null, t: number, zoom: number, vh: number): PxSpan[] {
+const overlapsRange = (range: FreeWindow | null, start: number, end: number): boolean =>
+  range !== null && start < range.endMin && end > range.startMin;
+
+/**
+ * Pixel spans for the mapper. The expanded range (tweened by t) takes one span over its whole length,
+ * and every gap or pill that touches that range is dropped, so a block dropped inside keeps the
+ * expanded scale instead of splitting the focus.
+ */
+function buildSpans(structure: GridStructure, range: FreeWindow | null, t: number, zoom: number, vh: number): PxSpan[] {
   const wakePx = PX_PER_MIN * zoom;
-  const spans: PxSpan[] = structure.gaps.map((g) => {
-    const collapsed = Math.min(wakePx, (GAP_COLLAPSED_PX * zoom) / g.durationMin);
-    if (focusGap && gapKey(g) === gapKey(focusGap)) {
-      const expanded = (GAP_EXPAND_RATIO * vh) / g.durationMin;
-      return { start: g.startMin, end: g.endMin, pxPerMin: collapsed + (expanded - collapsed) * t };
-    }
-    return { start: g.startMin, end: g.endMin, pxPerMin: collapsed };
-  });
+  const spans: PxSpan[] = [];
+  if (range) {
+    const collapsed = Math.min(wakePx, (GAP_COLLAPSED_PX * zoom) / range.durationMin);
+    const expanded = (GAP_EXPAND_RATIO * vh) / range.durationMin;
+    spans.push({ start: range.startMin, end: range.endMin, pxPerMin: collapsed + (expanded - collapsed) * t });
+  }
+  for (const g of structure.gaps) {
+    if (overlapsRange(range, g.startMin, g.endMin)) continue;
+    spans.push({ start: g.startMin, end: g.endMin, pxPerMin: Math.min(wakePx, (GAP_COLLAPSED_PX * zoom) / g.durationMin) });
+  }
   for (const p of structure.pills) {
+    if (overlapsRange(range, p.start, p.end)) continue;
     spans.push({ start: p.start, end: p.end, pxPerMin: PILL_MIN_PX / (p.end - p.start) });
   }
   return spans;
@@ -191,8 +202,9 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     });
   };
 
-  // Gap expansion: focusKey names the expanded gap; expandT tweens it from compressed (0) to expanded (1).
-  const [focusKey, setFocusKey] = useState<string | null>(null);
+  // Expanded range: focusRange is the minute span of the tapped gap. It stays fixed when blocks are
+  // dropped inside it, so focus survives those edits. expandT tweens it from compressed (0) to expanded (1).
+  const [focusRange, setFocusRange] = useState<FreeWindow | null>(null);
   const [expandT, setExpandT] = useState(0);
   const expandTRef = useRef(0);
   const expandAnimRef = useRef<AnimationPlaybackControls | null>(null);
@@ -216,15 +228,17 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     []
   );
 
-  // Live structure from the current model. While a block is being dragged, the structure is frozen
-  // to its drag-start snapshot so the gap the dragged block sits in does not reflow under the finger.
-  const liveStructure = buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides);
+  // Structure is memoized on its real inputs, so its identity only changes when the grid's shape does.
+  // While a block is being dragged the structure is frozen to its drag-start snapshot, so the gap
+  // the dragged block sits in does not reflow under the finger.
+  const liveStructure = useMemo(
+    () => buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides),
+    [hardLockedBlocks, model.placedBlocks, optimisticOverrides]
+  );
   const liveStructureRef = useRef(liveStructure);
   liveStructureRef.current = liveStructure;
   const frozenStructureRef = useRef<GridStructure | null>(null);
   const structure = frozenStructureRef.current ?? liveStructure;
-  const structKey = JSON.stringify([structure.gaps.map((g) => [g.startMin, g.endMin]), structure.pills]);
-  const focusGap = structure.gaps.find((g) => gapKey(g) === focusKey) ?? null;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
 
   const yMap = useMemo(
@@ -233,10 +247,9 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         hardLockedBlocks,
         PX_PER_MIN * zoom,
         SLEEP_CAP_PX * zoom,
-        buildSpans(structure, focusGap, expandT, zoom, vh)
+        buildSpans(structure, focusRange, expandT, zoom, vh)
       ),
-    // structKey and focusKey stand in for structure and focusGap: they are the values that change.
-    [hardLockedBlocks, zoom, structKey, focusKey, expandT, vh]
+    [hardLockedBlocks, zoom, structure, focusRange, expandT, vh]
   );
 
   // Remember the minute under the finger so zoom transitions can keep it on screen.
@@ -249,15 +262,15 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       pxPerMin: PX_PER_MIN * zoom,
       // Drag uses the grid's own mapper, so pointer Y stays in step across compressed gaps and sleep.
       yScale: { minToY: (m: number) => yMap.minToY(m), yToMin: (y: number) => yMap.yToMin(y) },
-      // Inside an expanded gap the zoom is already the working scale: drag must not reset it.
-      tickStepMin: focusGap ? 1 : undefined,
+      // Inside an expanded range the zoom is already the working scale: drag must not reset it.
+      tickStepMin: focusRange ? 1 : undefined,
       onDragStart: () => {
         frozenStructureRef.current = liveStructureRef.current;
-        if (!focusGap) animateZoom(DRAG_ZOOM, 0.18);
+        if (!focusRange) animateZoom(DRAG_ZOOM, 0.18);
       },
       onDragEnd: () => {
         frozenStructureRef.current = null;
-        if (!focusGap) animateZoom(1, 0.22, () => { anchorMinRef.current = null; });
+        if (!focusRange) animateZoom(1, 0.22, () => { anchorMinRef.current = null; });
         else anchorMinRef.current = null;
       },
     });
@@ -276,46 +289,42 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   }, [yMap]);
   const gridHeightPx = yMap.gridHeightPx;
 
-  // A focused gap that no longer exists (a new event split it) quietly drops its focus.
-  useEffect(() => {
-    if (focusKey && !focusGap) setFocusKey(null);
-  }, [focusKey, focusGap]);
-
-  // Expanded gap is tweened in place: its top edge stays put, so a scroll to its top is all that's needed.
-  const scrollToGap = (key: string) => {
-    const el = rootRef.current?.querySelector<HTMLElement>(`[data-gap-key="${key}"]`);
+  // Expanded range is tweened in place: its top edge stays put, so a scroll to its top is all that's needed.
+  const scrollToFocus = () => {
+    const el = rootRef.current?.querySelector<HTMLElement>(`[data-gap-key="${FOCUS_DOM_KEY}"]`);
     if (!el) return;
     const delta = el.getBoundingClientRect().top - window.innerHeight * GAP_TOP_RATIO;
     if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'smooth' });
   };
 
   const collapseGap = () => {
-    if (!focusKey) return;
-    animateExpand(0, 0.3, () => setFocusKey(null));
+    if (!focusRange) return;
+    animateExpand(0, 0.3, () => setFocusRange(null));
   };
+  // The outside-tap listener reads this ref, so it never needs to re-register when the callback changes.
+  const collapseRef = useRef(collapseGap);
+  collapseRef.current = collapseGap;
 
   const toggleGap = (g: FreeWindow) => {
-    const key = gapKey(g);
-    if (focusKey === key) {
-      collapseGap();
-      return;
-    }
-    const wasOpen = focusKey !== null;
+    // A tap inside the expanded range does nothing: only the close pill, Escape, or an outside tap collapse it.
+    if (overlapsRange(focusRange, g.startMin, g.endMin)) return;
     expandAnimRef.current?.stop();
     expandTRef.current = 0;
     setExpandT(0);
-    setFocusKey(key);
-    animateExpand(1, wasOpen ? 0.3 : 0.35, () => scrollToGap(key));
+    setFocusRange(g);
+    animateExpand(1, focusRange ? 0.3 : 0.35, scrollToFocus);
+    onSelectFreeGap?.(g);
   };
 
+  const hasFocus = focusRange !== null;
   // Collapse on Escape or on a tap outside the grid. Taps on grid cards are inside, so dragging into the gap keeps it open.
   useEffect(() => {
-    if (!focusKey) return;
+    if (!hasFocus) return;
     const onDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) collapseGap();
+      if (!rootRef.current?.contains(e.target as Node)) collapseRef.current();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') collapseGap();
+      if (e.key === 'Escape') collapseRef.current();
     };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
@@ -323,7 +332,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [focusKey]);
+  }, [hasFocus]);
 
   const clampedNow = ((Math.round(nowMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
   const nowTopPx = yMap.minToY(clampedNow);
@@ -366,26 +375,32 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     [systemSplit, activeSlices]
   );
 
-  // Adaptive ruler inside the expanded gap: ≥4h hourly + :30 minors, 1.5–4h hourly + 15/30 minors,
-  // shorter gaps every 5 min with 15-min labels. Aligned to the clock, not to the gap's start.
-  const ticksVisible = focusGap !== null && expandT >= 0.6;
+  // Adaptive ruler inside the expanded range: ≥4h hourly + :30 minors, 1.5–4h hourly + 15/30 minors,
+  // shorter gaps every 5 min with 15-min labels. Aligned to the clock, not to the range's start.
+  const ticksVisible = focusRange !== null && expandT >= 0.6;
   const focusTicks = useMemo(() => {
-    if (!focusGap) return [] as Array<{ min: number; major: boolean; labeled: boolean }>;
-    const dur = focusGap.durationMin;
+    if (!focusRange) return [] as Array<{ min: number; major: boolean; labeled: boolean }>;
+    const dur = focusRange.durationMin;
     const step = dur >= 240 ? 30 : dur >= 90 ? 15 : 5;
     const ticks: Array<{ min: number; major: boolean; labeled: boolean }> = [];
-    for (let m = Math.ceil(focusGap.startMin / step) * step; m < focusGap.endMin; m += step) {
+    for (let m = Math.ceil(focusRange.startMin / step) * step; m < focusRange.endMin; m += step) {
       const major = m % 60 === 0;
       ticks.push({ min: m, major, labeled: dur >= 90 ? major : m % 15 === 0 });
     }
     return ticks;
-  }, [focusGap]);
+  }, [focusRange]);
   const activeTicks = ticksVisible ? focusTicks : [];
 
+  // Gaps inside the expanded range are replaced by the range's own slot, so they are not drawn twice.
   // Same mapper as every card, so each gap's top/bottom lands exactly on its neighbours' edges.
   const gapSlices = useMemo(
-    () => yMap.mapSlices(structure.gaps.map((gap) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gapKey(gap)}`, data: gap }))),
-    [structure.gaps, yMap]
+    () =>
+      yMap.mapSlices(
+        structure.gaps
+          .filter((gap) => !overlapsRange(focusRange, gap.startMin, gap.endMin))
+          .map((gap) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}`, data: gap }))
+      ),
+    [structure, focusRange, yMap]
   );
 
   return (
@@ -407,8 +422,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           {HOURS.map((hour) => {
             const top = yMap.minToY(hour * 60);
             const h = yMap.minToY((hour + 1) * 60) - top;
-            // Inside the expanded gap the labelled ticks below take over, so hour labels are not doubled.
-            const inFocus = ticksVisible && focusGap !== null && hour * 60 >= focusGap.startMin && hour * 60 < focusGap.endMin;
+            // Inside the expanded range the labelled ticks below take over, so hour labels are not doubled.
+            const inFocus = ticksVisible && focusRange !== null && hour * 60 >= focusRange.startMin && hour * 60 < focusRange.endMin;
             const showLabel = h >= LABEL_MIN_PX && !inFocus;
             return (
               <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end pl-2">
@@ -433,6 +448,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           {HOURS.map((hour) => {
             const top = yMap.minToY(hour * 60);
             const h = yMap.minToY((hour + 1) * 60) - top;
+            if (h < HOUR_LINE_MIN_PX) return null;
             return (
               <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="pointer-events-none absolute inset-x-0 border-t border-white/[0.06]">
                 {h >= 36 && (
@@ -458,14 +474,20 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               topPx={slice.topPx}
               heightPx={slice.heightPx}
               language={language}
-              dataGapKey={gapKey(slice.data)}
-              expanded={focusKey === gapKey(slice.data)}
-              onSelectGap={(g) => {
-                toggleGap(g);
-                if (focusKey !== gapKey(g)) onSelectFreeGap?.(g);
-              }}
+              onSelectGap={toggleGap}
             />
           ))}
+          {focusRange && (
+            // The expanded range: no-op on tap (see toggleGap), so only the close pill or Escape collapses it.
+            <FreeGapSlot
+              gap={focusRange}
+              topPx={yMap.minToY(focusRange.startMin)}
+              heightPx={yMap.minToY(focusRange.endMin) - yMap.minToY(focusRange.startMin)}
+              language={language}
+              dataGapKey={FOCUS_DOM_KEY}
+              expanded
+            />
+          )}
           {systemSplit.pooled.map((slice) => (
             <TimeBlockCard key={slice.key} variant="background" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
           ))}
@@ -533,12 +555,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           </div>
         </div>
       </div>
-      {focusGap &&
+      {focusRange &&
         createPortal(
           <motion.button
             type="button"
             aria-label={language === 'ar' ? 'طيّ الفجوة' : 'Collapse gap'}
-            onClick={collapseGap}
+            onClick={() => collapseRef.current()}
             initial={{ opacity: 0, x: '-50%', y: 12 }}
             animate={{ opacity: 1, x: '-50%', y: 0 }}
             className="fixed bottom-6 left-1/2 z-[70] flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 text-[#7FFFD4] shadow-[0_0_18px_rgba(127,255,212,0.3)]"
