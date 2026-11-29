@@ -26,6 +26,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
   };
   return (
     <DayTimelineView
+      listOnly={timelineFilter === 'done'}
       model={dayTimelineModel}
       prayers={prayers}
       plan={dailyRhythmPlan}
