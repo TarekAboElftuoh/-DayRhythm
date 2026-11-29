@@ -540,6 +540,27 @@ export function registerGeminiRoutes(app: Express): GeminiChatBridge {
     ]);
   }
 
+  // Shared geo-keyed cache key: `head` prefixes the key (version tag, optional date), coordinates are
+  // rounded to `decimals` places. Key layout is identical to the previous per-function versions.
+  function buildGeoCacheKey(
+    head: unknown[],
+    query: string,
+    lat: number,
+    lng: number,
+    decimals: number,
+    memories?: Array<{ ruleText: string; category?: string }>,
+    constitutionBrief?: string
+  ): string {
+    return hashCacheKey([
+      ...head,
+      normalizeQueryForCache(query),
+      lat.toFixed(decimals),
+      lng.toFixed(decimals),
+      (constitutionBrief ?? '').slice(0, 300),
+      (memories ?? []).slice(0, 10).map((m) => m.ruleText),
+    ]);
+  }
+
   function buildMapsCacheKey(
     query: string,
     lat: number,
@@ -547,14 +568,7 @@ export function registerGeminiRoutes(app: Express): GeminiChatBridge {
     memories?: Array<{ ruleText: string; category?: string }>,
     constitutionBrief?: string
   ): string {
-    return hashCacheKey([
-      'maps_v1',
-      normalizeQueryForCache(query),
-      lat.toFixed(3),
-      lng.toFixed(3),
-      (constitutionBrief ?? '').slice(0, 300),
-      (memories ?? []).slice(0, 10).map((m) => m.ruleText),
-    ]);
+    return buildGeoCacheKey(['maps_v1'], query, lat, lng, 3, memories, constitutionBrief);
   }
 
   function buildSearchCacheKey(
@@ -564,15 +578,15 @@ export function registerGeminiRoutes(app: Express): GeminiChatBridge {
     memories?: Array<{ ruleText: string; category?: string }>,
     constitutionBrief?: string
   ): string {
-    return hashCacheKey([
-      'search_v1',
-      getCairoTodayIso(),
-      normalizeQueryForCache(query),
-      lat.toFixed(2),
-      lng.toFixed(2),
-      (constitutionBrief ?? '').slice(0, 300),
-      (memories ?? []).slice(0, 10).map((m) => m.ruleText),
-    ]);
+    return buildGeoCacheKey(
+      ['search_v1', getCairoTodayIso()],
+      query,
+      lat,
+      lng,
+      2,
+      memories,
+      constitutionBrief
+    );
   }
 
   // Shared ultra-low-latency streaming core used by BOTH persistent WebSocket (/ws/sync) & HTTP SSE (/api/chat/stream)
