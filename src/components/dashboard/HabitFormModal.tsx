@@ -1,32 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, animate, useMotionValue } from 'framer-motion';
 import { CheckCircle2, X } from 'lucide-react';
-import type { DynamicHabitAnchor } from '../../types/dayrhythm';
-import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
 import { localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
 import { haptic } from '../../services/hapticBridge';
 import type { DashboardController } from './useDashboardController';
-import { FluentEmoji } from '../FluentEmoji';
+import { HabitRadialDial } from './habitForm/HabitRadialDial';
+import { HabitDayChips } from './habitForm/HabitDayChips';
 
-/** Ring order, clockwise from the top: fajr → night. */
-const ANCHOR_KEYS = Object.keys(DYNAMIC_HABIT_ANCHOR_LABELS) as DynamicHabitAnchor[];
-/** Sat → Fri, matching the requested row; ids follow JS getDay() (0 = Sunday). */
-const DAY_CHIPS: Array<{ id: number; label: string }> = [
-  { id: 6, label: 'س' }, { id: 0, label: 'ح' }, { id: 1, label: 'ن' }, { id: 2, label: 'ث' },
-  { id: 3, label: 'ر' }, { id: 4, label: 'خ' }, { id: 5, label: 'ج' },
-];
-const DIAL_SIZE = 212;
-const ICON_RADIUS = 80;
-const ICON_BOX = 34;
 const HOLD_MS = 450;
-const DUR_MIN = 5;
-const DUR_MAX = 180;
-const DUR_STEP = 5;
-const DUR_PX_PER_STEP = 12;
 
 type SaveStatus = 'active' | 'planned';
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -35,10 +18,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
   const isEditing = Boolean(editingHabitId);
   const [emoji, setEmoji] = useState('📌');
-  const dialRef = useRef<HTMLDivElement>(null);
-  const dialDragging = useRef(false);
-  const durDrag = useRef<{ x: number; y: number; start: number } | null>(null);
-  const dayPaint = useRef<{ mode: boolean; lastId: number | null } | null>(null);
   const holdTimer = useRef<number | null>(null);
   const holdFired = useRef(false);
   const holdProgress = useMotionValue(0);
@@ -66,56 +45,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   useEffect(() => () => {
     if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
   }, []);
-
-  // ---- Radial day dial -------------------------------------------------------
-  const selectAnchorIndex = (idx: number) => {
-    const key = ANCHOR_KEYS[idx];
-    if (!key || key === habitAnchor) return;
-    setHabitAnchor(key);
-    haptic('tick');
-  };
-
-  const dialIndexAt = (clientX: number, clientY: number): number => {
-    const el = dialRef.current;
-    if (!el) return -1;
-    const r = el.getBoundingClientRect();
-    const deg = (Math.atan2(clientY - (r.top + r.height / 2), clientX - (r.left + r.width / 2)) * 180) / Math.PI;
-    const fromTop = (((deg + 90) % 360) + 360) % 360;
-    return Math.round(fromTop / 45) % ANCHOR_KEYS.length;
-  };
-
-  // ---- Center duration scrubber ---------------------------------------------
-  const onDurationDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    durDrag.current = { x: e.clientX, y: e.clientY, start: habitDurationMin };
-  };
-  const onDurationMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const g = durDrag.current;
-    if (!g) return;
-    // Up or right = longer.
-    const steps = Math.round(((g.y - e.clientY) + (e.clientX - g.x)) / DUR_PX_PER_STEP);
-    const next = clamp(g.start + steps * DUR_STEP, DUR_MIN, DUR_MAX);
-    if (next !== habitDurationMin) {
-      setHabitDurationMin(next);
-      haptic('tick');
-    }
-  };
-  const endDurationDrag = () => {
-    durDrag.current = null;
-  };
-
-  // ---- Swipe-to-paint days ---------------------------------------------------
-  const dayIdAt = (x: number, y: number): number | null => {
-    const el = document.elementFromPoint(x, y) as HTMLElement | null;
-    const chip = el?.closest<HTMLElement>('[data-day]');
-    return chip ? Number(chip.dataset.day) : null;
-  };
-  const paintDay = (id: number, mode: boolean) => {
-    if (habitDaysOfWeek.includes(id) === mode) return;
-    setHabitDaysOfWeek((prev) => (mode ? [...prev, id] : prev.filter((x) => x !== id)));
-    haptic('tick');
-  };
 
   // ---- Save: tap = active, hold = planned ------------------------------------
   const save = (status: SaveStatus) => {
@@ -160,8 +89,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
   if (!habitModalOpen) return null;
 
-  const selectedIdx = Math.max(0, ANCHOR_KEYS.indexOf(habitAnchor));
-  const selectedLabel = DYNAMIC_HABIT_ANCHOR_LABELS[habitAnchor]?.labelAr ?? '';
 
   return (
     <div
@@ -220,125 +147,11 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         </div>
 
         {/* b) Radial day dial: ring = period, center = duration */}
-        <div className="flex flex-col items-center gap-2">
-          <div
-            ref={dialRef}
-            className="relative rounded-full border-2 border-[var(--dr-aqua)]/60 bg-black/50 select-none"
-            style={{ width: DIAL_SIZE, height: DIAL_SIZE, touchAction: 'none' }}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              dialDragging.current = true;
-              selectAnchorIndex(dialIndexAt(e.clientX, e.clientY));
-            }}
-            onPointerMove={(e) => {
-              if (!dialDragging.current) return;
-              selectAnchorIndex(dialIndexAt(e.clientX, e.clientY));
-            }}
-            onPointerUp={() => {
-              dialDragging.current = false;
-            }}
-            onPointerCancel={() => {
-              dialDragging.current = false;
-            }}
-          >
-            {ANCHOR_KEYS.map((key, idx) => {
-              const meta = DYNAMIC_HABIT_ANCHOR_LABELS[key];
-              const angle = ((idx * 45 - 90) * Math.PI) / 180;
-              const cx = DIAL_SIZE / 2 + ICON_RADIUS * Math.cos(angle);
-              const cy = DIAL_SIZE / 2 + ICON_RADIUS * Math.sin(angle);
-              const selected = idx === selectedIdx;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-label={meta.labelAr}
-                  aria-pressed={selected}
-                  onClick={() => selectAnchorIndex(idx)}
-                  className="absolute flex items-center justify-center rounded-full cursor-pointer"
-                  style={{ width: ICON_BOX, height: ICON_BOX, left: cx - ICON_BOX / 2, top: cy - ICON_BOX / 2 }}
-                >
-                  {selected && (
-                    <motion.span
-                      layoutId="habit-dial-indicator"
-                      transition={{ type: 'spring', stiffness: 520, damping: 38 }}
-                      className="absolute inset-0 rounded-full border-2 border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15"
-                    />
-                  )}
-                  <FluentEmoji emoji={meta.emoji} size={18} />
-                </button>
-              );
-            })}
-
-            <div
-              onPointerDown={onDurationDown}
-              onPointerMove={onDurationMove}
-              onPointerUp={endDurationDrag}
-              onPointerCancel={endDurationDrag}
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full bg-[var(--dr-aqua)]/10 border border-[var(--dr-aqua)]/35 flex flex-col items-center justify-center cursor-ns-resize"
-              style={{ touchAction: 'none' }}
-              aria-label="المدة، اسحب للتعديل"
-              role="slider"
-              aria-valuemin={DUR_MIN}
-              aria-valuemax={DUR_MAX}
-              aria-valuenow={habitDurationMin}
-            >
-              <span className="font-mono-tabular text-xl font-bold text-[var(--dr-aqua)]">{habitDurationMin}د</span>
-              <span className="text-[9px] text-zinc-500">اسحب</span>
-            </div>
-          </div>
-          <p className="text-[11px] text-zinc-400">{selectedLabel}</p>
-        </div>
+        <HabitRadialDial habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor} habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin} />
 
         {/* c) Swipe-to-paint days row */}
-        <div>
-          <div
-            className="flex items-center justify-between gap-1.5"
-            style={{ touchAction: 'none' }}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              const id = dayIdAt(e.clientX, e.clientY);
-              if (id === null) {
-                dayPaint.current = null;
-                return;
-              }
-              const mode = !habitDaysOfWeek.includes(id);
-              dayPaint.current = { mode, lastId: id };
-              paintDay(id, mode);
-            }}
-            onPointerMove={(e) => {
-              const p = dayPaint.current;
-              if (!p) return;
-              const id = dayIdAt(e.clientX, e.clientY);
-              if (id === null || id === p.lastId) return;
-              p.lastId = id;
-              paintDay(id, p.mode);
-            }}
-            onPointerUp={() => {
-              dayPaint.current = null;
-            }}
-            onPointerCancel={() => {
-              dayPaint.current = null;
-            }}
-          >
-            {DAY_CHIPS.map((chip) => {
-              const on = habitDaysOfWeek.includes(chip.id);
-              return (
-                <div
-                  key={chip.id}
-                  data-day={chip.id}
-                  className={`w-9 h-9 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors ${
-                    on
-                      ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/18 text-[var(--dr-aqua)]'
-                      : 'border-white/12 bg-black/40 text-zinc-400'
-                  }`}
-                >
-                  {chip.label}
-                </div>
-              );
-            })}
-          </div>
-          <p className="mt-1.5 text-center text-[10px] text-zinc-500">بدون اختيار = يومياً · اسحب لتحديد عدة أيام</p>
-        </div>
+        <HabitDayChips habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek} />
+
 
         {/* d) Save: tap = active, hold 450ms = مؤجلة */}
         <div className="flex items-center gap-2 pt-1">

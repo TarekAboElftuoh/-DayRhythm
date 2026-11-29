@@ -1,0 +1,76 @@
+import React, { useRef } from 'react';
+import type { DashboardController } from '../useDashboardController';
+import { haptic } from '../../../services/hapticBridge';
+
+/** Sat → Fri, matching the requested row; ids follow JS getDay() (0 = Sunday). */
+const DAY_CHIPS: Array<{ id: number; label: string }> = [
+  { id: 6, label: 'س' }, { id: 0, label: 'ح' }, { id: 1, label: 'ن' }, { id: 2, label: 'ث' },
+  { id: 3, label: 'ر' }, { id: 4, label: 'خ' }, { id: 5, label: 'ج' },
+];
+
+export const HabitDayChips: React.FC<Pick<DashboardController, 'habitDaysOfWeek' | 'setHabitDaysOfWeek'>> = ({ habitDaysOfWeek, setHabitDaysOfWeek }) => {
+  const dayPaint = useRef<{ mode: boolean; lastId: number | null } | null>(null);
+
+  // ---- Swipe-to-paint days ---------------------------------------------------
+  const dayIdAt = (x: number, y: number): number | null => {
+    const el = document.elementFromPoint(x, y) as HTMLElement | null;
+    const chip = el?.closest<HTMLElement>('[data-day]');
+    return chip ? Number(chip.dataset.day) : null;
+  };
+  const paintDay = (id: number, mode: boolean) => {
+    if (habitDaysOfWeek.includes(id) === mode) return;
+    setHabitDaysOfWeek((prev) => (mode ? [...prev, id] : prev.filter((x) => x !== id)));
+    haptic('tick');
+  };
+  return (
+        <div>
+          <div
+            className="flex items-center justify-between gap-1.5"
+            style={{ touchAction: 'none' }}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              const id = dayIdAt(e.clientX, e.clientY);
+              if (id === null) {
+                dayPaint.current = null;
+                return;
+              }
+              const mode = !habitDaysOfWeek.includes(id);
+              dayPaint.current = { mode, lastId: id };
+              paintDay(id, mode);
+            }}
+            onPointerMove={(e) => {
+              const p = dayPaint.current;
+              if (!p) return;
+              const id = dayIdAt(e.clientX, e.clientY);
+              if (id === null || id === p.lastId) return;
+              p.lastId = id;
+              paintDay(id, p.mode);
+            }}
+            onPointerUp={() => {
+              dayPaint.current = null;
+            }}
+            onPointerCancel={() => {
+              dayPaint.current = null;
+            }}
+          >
+            {DAY_CHIPS.map((chip) => {
+              const on = habitDaysOfWeek.includes(chip.id);
+              return (
+                <div
+                  key={chip.id}
+                  data-day={chip.id}
+                  className={`w-9 h-9 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors ${
+                    on
+                      ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/18 text-[var(--dr-aqua)]'
+                      : 'border-white/12 bg-black/40 text-zinc-400'
+                  }`}
+                >
+                  {chip.label}
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-1.5 text-center text-[10px] text-zinc-500">بدون اختيار = يومياً · اسحب لتحديد عدة أيام</p>
+        </div>
+  );
+};
