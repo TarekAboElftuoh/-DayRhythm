@@ -3,6 +3,7 @@ import { Cloud, Clock } from 'lucide-react';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import type { SunlightSessionId } from '../types/dayrhythm';
 import { getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { FluentEmoji } from './FluentEmoji';
 
 interface SunlightCardProps {
   sessions: ComputedSunlightSession[];
@@ -99,9 +100,7 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-base leading-none select-none shrink-0" aria-hidden="true">
-            {currentSession.emoji}
-          </span>
+          <FluentEmoji emoji={currentSession.emoji} size={18} className="shrink-0" />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               <h2 className="text-sm font-bold text-white truncate leading-tight">

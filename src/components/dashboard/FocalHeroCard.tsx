@@ -7,6 +7,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { t } from '../../engines/i18n';
 import { LiveSecClock, formatDurationLabel } from './DashboardShared';
 import type { DashboardController } from './useDashboardController';
+import { FluentEmoji } from '../FluentEmoji';
 
 // shared spring feel for hero actions
 const PRESS = { whileTap: { scale: 0.965 }, whileHover: { y: -1 }, transition: { type: 'spring', stiffness: 380, damping: 30 } } as const;
@@ -59,9 +60,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <span className="text-2xl sm:text-3xl shrink-0 leading-none mt-0.5">
-                    {nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair ?? '✅'}
-                  </span>
+                  <FluentEmoji emoji={nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair ?? '✅'} size={32} className="shrink-0 mt-0.5" />
                   <div className="min-w-0 flex-1">
                     <h2 className="text-lg sm:text-xl font-bold text-white leading-snug break-words">
                       {nextAlarmBlock
@@ -198,7 +197,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                           className="absolute -inset-px -z-10 rounded-xl glass-pill-active pointer-events-none"
                         />
                       )}
-                      <div className="text-xs sm:text-sm leading-none">{p.emojiPair.split(' ')[1]}</div>
+                      <FluentEmoji emoji={p.emojiPair.split(' ')[1] ?? p.emojiPair} size={16} />
                       <div
                         className={`text-[11px] md:text-xs mt-1.5 truncate ${
                           isNextPrayer ? 'font-bold text-white' : 'font-medium text-zinc-400'

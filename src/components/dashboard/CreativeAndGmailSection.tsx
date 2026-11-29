@@ -2,6 +2,7 @@ import React from 'react';
 import { Trash2, Palette, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
+import { FluentEmoji } from '../FluentEmoji';
 
 export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -52,7 +53,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                       <div key={activity.id} className="py-3 space-y-2 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="text-lg shrink-0">{activity.emoji}</span>
+                            <FluentEmoji emoji={activity.emoji} size={20} className="shrink-0" />
                             <div className="min-w-0">
                               <div className="font-semibold text-white truncate">
                                 {activity.name}

@@ -4,6 +4,7 @@ import type { DynamicHabitAnchor } from '../../types/dayrhythm';
 import { ARABIC_WEEKDAYS, DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
 import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
+import { FluentEmoji } from '../FluentEmoji';
 
 export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -92,7 +93,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                             : 'border-white/10 bg-black/40 text-zinc-300 hover:border-white/25'
                         }`}
                       >
-                        <span>{meta.emoji}</span>
+                        <FluentEmoji emoji={meta.emoji} size={14} />
                         <span className="truncate">{meta.labelAr}</span>
                       </button>
                     );

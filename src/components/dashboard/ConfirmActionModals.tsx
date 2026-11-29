@@ -3,6 +3,7 @@ import { CheckCircle2, Calendar, Mail, Palette } from 'lucide-react';
 import { formatMinutes12h, formatTime24To12h } from '../../engines/prayerEngine';
 import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
+import { FluentEmoji } from '../FluentEmoji';
 
 export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -28,7 +29,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
             </h3>
             <div className="rounded-xl border border-white/10 bg-black/50 p-3.5 text-xs md:text-sm space-y-1">
               <div className="font-bold text-white flex items-center gap-2">
-                <span>{nextAlarmBlock.emojiPair}</span>
+                <FluentEmoji emoji={nextAlarmBlock.emojiPair} size={16} />
                 <span>{nextAlarmDisplay.title}</span>
               </div>
               <div className="font-mono-tabular text-[11px] md:text-xs text-zinc-400">
@@ -194,7 +195,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
             </h3>
             <div className="rounded-xl border border-white/10 bg-black/60 p-3.5 text-xs space-y-1.5">
               <div className="font-bold text-white">
-                {pendingCreativeCalendarConfirm.activity.emoji}{' '}
+                <FluentEmoji emoji={pendingCreativeCalendarConfirm.activity.emoji} size={16} className="inline-block align-[-2px] me-1" />
                 {pendingCreativeCalendarConfirm.activity.name}
               </div>
               <div className="font-mono-tabular text-[#7FFFD4]">
