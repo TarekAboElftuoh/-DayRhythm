@@ -342,7 +342,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 <div
                   className={`absolute right-2 ${
                     dragState.startMin < 45 ? 'top-full mt-1.5' : '-top-8'
-                  } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/60 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-[11px] font-bold text-[#7FFFD4] shadow-lg whitespace-nowrap`}
+                  } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-[11px] font-bold text-[#7FFFD4] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.8),0_0_12px_-4px_rgba(127,255,212,0.35)] whitespace-nowrap`}
                 >
                   <span>
                     {formatMinutes12h(dragState.startMin, language)} –{' '}

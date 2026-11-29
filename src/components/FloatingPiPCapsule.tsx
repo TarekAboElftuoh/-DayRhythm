@@ -128,6 +128,16 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
     return () => window.clearInterval(id);
   }, [isNativeAndroidApk, isNativeWindowsExe]);
 
+  // Escape closes the options popover without leaving a stale open state.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
   const primaryTrack: CapsuleTrackInfo = hasDualTimers && calendarTrack
     ? calendarTrack
     : { emoji: nextEmoji, title: nextTitle, statusLabel, countdownText, isNow, isUrgent, targetEpochMs, durationSeconds };

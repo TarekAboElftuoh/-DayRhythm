@@ -197,7 +197,9 @@ export function loadSavedSilentNotifications(): SilentNotificationItem[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.slice(0, 25);
+        return parsed
+          .filter((n): n is SilentNotificationItem => Boolean(n) && typeof n === 'object')
+          .slice(0, 25);
       }
     }
   } catch {
