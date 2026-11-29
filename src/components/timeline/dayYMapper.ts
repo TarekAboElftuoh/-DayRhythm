@@ -15,6 +15,8 @@ interface Segment {
 
 export interface DayYMapper {
   minToY: (min: number) => number;
+  /** Exact inverse of minToY over the same segments (pointer Y → minute). */
+  yToMin: (y: number) => number;
   gridHeightPx: number;
   isHourInSleep: (hour: number) => boolean;
   mapSlices: <T>(
@@ -80,6 +82,15 @@ export function createDayYMapper(
     return yCursor;
   };
 
+  const yToMin = (y: number): number => {
+    if (y <= 0) return 0;
+    for (const seg of segments) {
+      const segEndY = seg.yStart + (seg.end - seg.start) * seg.pxPerMin;
+      if (y <= segEndY) return seg.start + (y - seg.yStart) / seg.pxPerMin;
+    }
+    return MINUTES_PER_DAY;
+  };
+
   const isHourInSleep = (hour: number): boolean => {
     const mid = hour * 60 + 30;
     return merged.some((iv) => mid > iv.start && mid < iv.end);
@@ -98,5 +109,5 @@ export function createDayYMapper(
       })
     );
 
-  return { minToY, gridHeightPx: yCursor, isHourInSleep, mapSlices };
+  return { minToY, yToMin, gridHeightPx: yCursor, isHourInSleep, mapSlices };
 }
