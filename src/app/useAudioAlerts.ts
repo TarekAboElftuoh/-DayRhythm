@@ -16,7 +16,7 @@ import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import { auth } from '../firebase';
 import { cleanCalendarText } from '../services/apiClient';
 import { saveDismissedKeyToCloud } from '../services/cloudStateService';
-import { addDismissedKeys, isOccurrenceDismissed, markFiredInSession } from './alarmOccurrenceGuard';
+import { addDismissedKeys, hasFiredInSession, isOccurrenceDismissed, markFiredInSession } from './alarmOccurrenceGuard';
 import { handleSanctuaryAlert } from './handleSanctuaryAlert';
 import { presentAudioAlert } from './presentAudioAlert';
 import { ACTIVE_UID_STORAGE_KEY, extractEmojiPair } from '../utils/appHelpers';
@@ -181,6 +181,8 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
       }
     ): boolean => {
       if (options?.occurrenceKey && isOccurrenceDismissed(options.occurrenceKey)) return false;
+      // Same occurrence already fired on this device (local scheduler or earlier signal): don't log/ring it twice.
+      if (options?.occurrenceKey && hasFiredInSession(options.occurrenceKey)) return false;
 
       const meta = TASK_SOUND_META[category];
       const privacyBadge = (options?.privacyEmoji || extractEmojiPair(title, meta.icon)).trim();
