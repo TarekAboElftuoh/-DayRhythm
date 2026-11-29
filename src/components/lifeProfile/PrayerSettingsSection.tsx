@@ -149,14 +149,14 @@ export const PrayerSettingsSection: React.FC<{
     <div className="pt-3 border-t border-white/10 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-white flex items-center gap-1.5">
-          <Compass strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
+          <Compass strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
           <span>حساب المواقيت أوفلاين والموقع (GPS)</span>
         </span>
         <button
           type="button" onClick={() => void onDetectGpsLocation()} disabled={isDetectingGps}
           className="px-3 py-1.5 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/40 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
-          <MapPin strokeWidth={1.75} className="w-3.5 h-3.5" />
+          <MapPin strokeWidth={1.75} className="w-4 h-4" />
           <span>{isDetectingGps ? 'جارٍ الكشف...' : 'تحديث الموقع الآن'}</span>
         </button>
       </div>

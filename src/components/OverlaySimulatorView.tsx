@@ -143,9 +143,9 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
             <div className="min-w-0">
               <div className="text-xs font-semibold text-white flex items-center gap-1.5">
                 {stealthAudioOnly ? (
-                  <Volume2 strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
+                  <Volume2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                 ) : (
-                  <VolumeX strokeWidth={1.75} className="w-3.5 h-3.5 text-zinc-400" />
+                  <VolumeX strokeWidth={1.75} className="w-4 h-4 text-zinc-400" />
                 )}
                 <span>وضع الصوت فقط (بدون نافذة منبثقة)</span>
               </div>
@@ -171,7 +171,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3.5 py-3">
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                  <Power strokeWidth={1.75} className={`w-3.5 h-3.5 ${winAutoLaunch ? 'text-[var(--dr-aqua)]' : 'text-zinc-400'}`} />
+                  <Power strokeWidth={1.75} className={`w-4 h-4 ${winAutoLaunch ? 'text-[var(--dr-aqua)]' : 'text-zinc-400'}`} />
                   <span>التشغيل تلقائياً مع ويندوز</span>
                 </div>
                 <div className="text-xs text-zinc-400 mt-0.5">

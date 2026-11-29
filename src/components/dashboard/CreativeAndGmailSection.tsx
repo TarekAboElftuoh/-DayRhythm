@@ -92,7 +92,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                               className="p-1.5 rounded-xl text-zinc-500 hover:text-rose-400 cursor-pointer"
                               title={`حذف ${activity.name}`}
                             >
-                              <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                              <Trash2 strokeWidth={1.75} className="w-4 h-4" />
                             </button>
                           </div>
                         </div>
@@ -120,12 +120,12 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                   {showAllCreative ? (
                     <>
                       <span>أقل</span>
-                      <ChevronUp strokeWidth={1.75} className="w-3.5 h-3.5" />
+                      <ChevronUp strokeWidth={1.75} className="w-4 h-4" />
                     </>
                   ) : (
                     <>
                       <span>عرض الكل ({creativePlacements.length})</span>
-                      <ChevronDown strokeWidth={1.75} className="w-3.5 h-3.5" />
+                      <ChevronDown strokeWidth={1.75} className="w-4 h-4" />
                     </>
                   )}
                 </button>

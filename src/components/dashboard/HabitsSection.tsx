@@ -8,6 +8,7 @@ import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
 import { haptic } from '../../services/hapticBridge';
+import { EmptyState } from '../ui/EmptyState';
 
 export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -69,7 +70,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                           onClick={openNewHabitModal}
                           className="min-h-[32px] px-2.5 py-1 rounded-xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold flex items-center gap-1 hover:bg-[var(--dr-aqua)]/20 cursor-pointer transition-colors"
                         >
-                          <Plus strokeWidth={1.75} className="w-3.5 h-3.5" />
+                          <Plus strokeWidth={1.75} className="w-4 h-4" />
                           <span>إضافة</span>
                         </button>
                       )}
@@ -77,9 +78,10 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                   </div>
 
                   {resolvedHabits.length === 0 ? (
-                    <div className="text-xs text-zinc-500 py-1 flex items-center justify-between gap-2">
-                      <span>لا توجد عادات حالية مفعّلة اليوم — أضف عادة لتتكيّف تلقائياً مع أوقاتك الفاضية.</span>
-                    </div>
+                    <EmptyState
+                      icon={CheckCircle2}
+                      title="لا توجد عادات حالية مفعّلة اليوم — أضف عادة لتتكيّف تلقائياً مع أوقاتك الفاضية."
+                    />
                   ) : (
                     <div className="divide-y divide-[var(--border-subtle)]">
                       {resolvedHabits.map((item) => {
@@ -136,7 +138,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] cursor-pointer shrink-0"
                                 title={`تعديل ${habit.title}`}
                               >
-                                <Pencil strokeWidth={1.75} className="w-3.5 h-3.5" />
+                                <Pencil strokeWidth={1.75} className="w-4 h-4" />
                               </button>
                             )}
                           </div>
@@ -178,7 +180,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                     className="p-1.5 rounded-xl text-zinc-500 hover:text-zinc-200 cursor-pointer"
                                     title={`تعديل ${ph.title}`}
                                   >
-                                    <Pencil strokeWidth={1.75} className="w-3.5 h-3.5" />
+                                    <Pencil strokeWidth={1.75} className="w-4 h-4" />
                                   </button>
                                 )}
                               </div>

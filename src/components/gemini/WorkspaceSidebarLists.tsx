@@ -27,7 +27,7 @@ export const WorkspaceSidebarLists: React.FC<{
                 <span className="font-semibold text-white leading-snug">{ev.summary}</span>
                 {ev.htmlLink && (
                   <a href={ev.htmlLink} target="_blank" rel="noopener noreferrer" className="text-[var(--dr-aqua)] hover:text-white shrink-0" title="فتح في Google Calendar">
-                    <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5" />
+                    <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
                   </a>
                 )}
               </div>

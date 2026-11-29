@@ -208,7 +208,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
         className="hidden md:flex fixed bottom-4 start-4 z-40 rounded-full border border-white/[0.12] bg-gradient-to-b from-[#10151E] to-[#07080B] px-3.5 py-2 text-xs font-medium text-zinc-200 hover:border-[#7FFFD4]/50 hover:text-[var(--dr-aqua)] items-center gap-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.65)] transition-colors cursor-pointer"
         title="إظهار كبسولة سطح المكتب العائمة"
       >
-        <Eye strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
+        <Eye strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
         <span>إظهار الكبسولة</span>
       </button>
     );
@@ -232,7 +232,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
             : `${activePrimary.title} · ${activePrimary.statusLabel ?? statusLabel}`
         }
       >
-        <GripHorizontal strokeWidth={1.75} className="w-3.5 h-3.5 text-[#94B8B2] shrink-0" />
+        <GripHorizontal strokeWidth={1.75} className="w-4 h-4 text-[#94B8B2] shrink-0" />
         <div className="flex items-center gap-1.5" title={`${activePrimary.title}${activePrimary.clockLabel ? ` (${activePrimary.clockLabel})` : ''} · ${activePrimary.statusLabel ?? statusLabel}`}>
           <span className={sizeTokens.emojiCls}>{activePrimary.emoji}</span>
           <span dir="ltr" className={`${sizeTokens.clockCls} ${activePrimaryUrgent ? 'text-[#FF6B6B]' : activePrimary.isNow ? 'text-[var(--dr-success)]' : 'text-[var(--dr-aqua)]'}`}>
@@ -257,7 +257,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
             className={`flex items-center gap-1 font-digits text-xs font-bold ${isVertical ? 'border-t border-white/[0.08] pt-1.5' : 'border-r border-white/[0.12] pe-2'} ${phoneReachedLimit ? 'text-[var(--dr-success)]' : 'text-amber-300'}`}
             title={`بطارية ${phoneBattery.deviceLabel}: ${phoneBattery.levelPct}%${phoneEtaShort ? ` · متبقي ${phoneEtaShort}` : ''} (الحد ${phoneBattery.chargeLimitPct}%)`}
           >
-            <Zap strokeWidth={1.75} className="w-3 h-3 shrink-0" />
+            <Zap strokeWidth={1.75} className="w-4 h-4 shrink-0" />
             <span>{phoneBattery.levelPct}%</span>
             {phoneEtaShort && <span className="text-xs opacity-85">· {phoneEtaShort}</span>}
           </span>
@@ -270,7 +270,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
           aria-label="خيارات الكبسولة"
           title="خيارات الكبسولة"
         >
-          <SlidersHorizontal strokeWidth={1.75} className="w-3 h-3" />
+          <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4" />
         </button>
       </div>
 

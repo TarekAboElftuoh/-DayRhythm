@@ -143,7 +143,7 @@ export const ScheduleAndAudioSection: React.FC<{
                     >
                       <span>{meta.icon}</span>
                       <span className="font-medium">{meta.labelAr}</span>
-                      <Volume2 strokeWidth={1.75} className="w-3 h-3 text-zinc-500" />
+                      <Volume2 strokeWidth={1.75} className="w-4 h-4 text-zinc-500" />
                     </button>
                     <div className="flex items-center gap-1 font-mono-tabular">
                       {repeatOptions.map((opt) => {

@@ -61,7 +61,7 @@ export const GeminiKeyModal: React.FC<{
               onClick={() => setShowApiKeyPlain((v) => !v)}
               className="text-xs text-[var(--dr-aqua)] hover:underline flex items-center gap-1 cursor-pointer"
             >
-              {showApiKeyPlain ? <EyeOff strokeWidth={1.75} className="w-3 h-3" /> : <Eye strokeWidth={1.75} className="w-3 h-3" />}
+              {showApiKeyPlain ? <EyeOff strokeWidth={1.75} className="w-4 h-4" /> : <Eye strokeWidth={1.75} className="w-4 h-4" />}
               <span>{showApiKeyPlain ? 'إخفاء' : 'إظهار'}</span>
             </button>
           </label>
@@ -112,7 +112,7 @@ export const GeminiKeyModal: React.FC<{
               disabled={isProbingKey}
               className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--dr-aqua)] text-black font-bold text-xs hover:bg-[var(--dr-aqua-strong)] cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
             >
-              {isProbingKey ? <Loader2 strokeWidth={1.75} className="w-3.5 h-3.5 animate-spin" /> : <Check strokeWidth={1.75} className="w-3.5 h-3.5" />}
+              {isProbingKey ? <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin" /> : <Check strokeWidth={1.75} className="w-4 h-4" />}
               <span>حفظ في المتصفح</span>
             </button>
           </div>

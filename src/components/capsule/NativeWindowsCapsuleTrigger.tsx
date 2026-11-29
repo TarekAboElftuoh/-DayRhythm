@@ -20,7 +20,7 @@ export const NativeWindowsCapsuleTrigger: React.FC<{
             onClick={() => { showNative(); setMenuOpen(false); }}
             className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--dr-aqua)] text-black py-2 text-xs font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors cursor-pointer"
           >
-            <PictureInPicture2 strokeWidth={1.75} className="w-3.5 h-3.5" />
+            <PictureInPicture2 strokeWidth={1.75} className="w-4 h-4" />
             <span>إظهار الكبسولة على سطح المكتب</span>
           </button>
         </div>
@@ -32,7 +32,7 @@ export const NativeWindowsCapsuleTrigger: React.FC<{
           className="rounded-full px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.06] hover:text-[var(--dr-aqua)] flex items-center gap-1.5 transition-colors cursor-pointer"
           title="إظهار الكبسولة العائمة على سطح المكتب"
         >
-          <PictureInPicture2 strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
+          <PictureInPicture2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
           <span>الكبسولة</span>
         </button>
         <button
@@ -42,7 +42,7 @@ export const NativeWindowsCapsuleTrigger: React.FC<{
           title="خيارات حجم واتجاه الكبسولة"
           aria-label="خيارات الكبسولة"
         >
-          <SlidersHorizontal strokeWidth={1.75} className="w-3.5 h-3.5" />
+          <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4" />
         </button>
       </div>
     </div>

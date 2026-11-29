@@ -85,7 +85,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             onClick={this.handleReset}
             className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw strokeWidth={1.75} className="w-3.5 h-3.5" />
+            <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
             <span>إعادة المحاولة</span>
           </button>
           {!compact && (
@@ -94,7 +94,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               onClick={() => window.location.reload()}
               className="min-h-[38px] px-4 py-1.5 rounded-xl border border-[#7FFFD4]/35 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[#7FFFD4]/10 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <RefreshCw strokeWidth={1.75} className="w-3.5 h-3.5" />
+              <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
               <span>تحديث الصفحة</span>
             </button>
           )}
@@ -104,7 +104,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
           <details className="group rounded-xl border border-white/[0.07] bg-black/35 px-3 py-2 text-xs">
             <summary className="cursor-pointer select-none list-none flex items-center justify-between text-zinc-400 hover:text-zinc-200">
               <span>تفاصيل الخطأ</span>
-              <ChevronDown strokeWidth={1.75} className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
+              <ChevronDown strokeWidth={1.75} className="w-4 h-4 transition-transform group-open:rotate-180" />
             </summary>
             <pre
               dir="ltr"

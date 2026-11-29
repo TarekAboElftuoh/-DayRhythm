@@ -121,7 +121,7 @@ const UnplacedRow: React.FC<{
                 onClick={() => { haptic('tick'); setPostponeMode('date'); }}
                 className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] !flex-row`}
               >
-                <CalendarClock strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
+                <CalendarClock strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                 <span>اختيار تاريخ</span>
               </button>
             )}

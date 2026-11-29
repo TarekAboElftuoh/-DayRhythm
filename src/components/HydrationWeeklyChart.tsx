@@ -109,7 +109,7 @@ export const HydrationWeeklyChart: React.FC<HydrationWeeklyChartProps> = ({
       {/* Header & Weekly Commitment KPIs */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <Droplets strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
+          <Droplets strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
           <h3 className="text-xs font-bold text-white">
             تطور استهلاك الماء الأسبوعي ومقارنة الحرارة
           </h3>
@@ -160,7 +160,7 @@ export const HydrationWeeklyChart: React.FC<HydrationWeeklyChartProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
         <div className="rounded-xl border border-white/[0.08] bg-black/45 px-3 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-zinc-300">
-            <CheckCircle2 strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-success)] shrink-0" />
+            <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
             <span>الالتزام بالأهداف اليومية</span>
           </div>
           <span className="font-mono-tabular font-bold text-[var(--dr-success)]">
@@ -178,7 +178,7 @@ export const HydrationWeeklyChart: React.FC<HydrationWeeklyChartProps> = ({
           {heatComparison.hotCount > 0 ? (
             <>
               <div className="flex items-center gap-1.5 text-orange-200 min-w-0">
-                <Flame strokeWidth={1.75} className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                <Flame strokeWidth={1.75} className="w-4 h-4 text-orange-400 shrink-0" />
                 <span className="truncate">
                   أيام تجاوز الحرارة ({heatComparison.hotCount} ي ≥ {HEAT_EXCEEDANCE_TEMP_C}°C)
                 </span>
@@ -193,7 +193,7 @@ export const HydrationWeeklyChart: React.FC<HydrationWeeklyChartProps> = ({
           ) : (
             <>
               <div className="flex items-center gap-1.5 text-zinc-300 min-w-0">
-                <ThermometerSun strokeWidth={1.75} className="w-3.5 h-3.5 text-orange-300 shrink-0" />
+                <ThermometerSun strokeWidth={1.75} className="w-4 h-4 text-orange-300 shrink-0" />
                 <span className="truncate">مقارنة درجات الحرارة (حد {HEAT_EXCEEDANCE_TEMP_C}°C)</span>
               </div>
               <span className="font-mono-tabular text-xs text-zinc-400 shrink-0">

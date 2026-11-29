@@ -24,7 +24,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
       {/* 3. FOCAL HERO COMMAND CENTER — Swiss-Watch Hero + Ultra-Thin Progress + 5 Prayers */}
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
       <section
-        className="glass-elevated glass-spotlight rounded-2xl border p-5 sm:p-6 space-y-5"
+        className="glass-card glass-spotlight rounded-2xl border p-5 sm:p-6 space-y-5"
         onPointerEnter={(e) => { heroRect.current = e.currentTarget.getBoundingClientRect(); }}
         onPointerMove={(e) => {
           const r = heroRect.current ?? (heroRect.current = e.currentTarget.getBoundingClientRect());
@@ -153,7 +153,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 onClick={onOpenPomodoro}
                 className="glass-btn min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap font-mono-tabular"
               >
-                <Timer strokeWidth={1.75} className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                <Timer strokeWidth={1.75} className="w-4 h-4 text-zinc-400 shrink-0" />
                 <span>
                   {pomodoro.isRunning
                     ? `${Math.floor(pomodoro.remainingSeconds / 60)}:${String(pomodoro.remainingSeconds % 60).padStart(2, '0')}`
@@ -168,7 +168,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   nextAlarmBlock ? 'font-medium' : 'glass-btn--primary font-bold'
                 }`}
               >
-                <MessageSquare strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
+                <MessageSquare strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                 <span className="sm:hidden">Gemini</span>
                 <span className="hidden sm:inline">شات Gemini</span>
               </Pressable>
@@ -239,7 +239,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   adhanOverrideSilent ? 'text-[var(--dr-aqua)]' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
-                <Volume2 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                <Volume2 strokeWidth={1.75} className="w-4 h-4" />
                 <span>
                   نداء الأذان · {adhanOverrideSilent ? 'مفعّل' : 'صامت'}
                 </span>

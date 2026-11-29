@@ -362,7 +362,7 @@ export const BlockEditorSheet: React.FC<{
 
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
-                <Clock strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
+                <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                 <span>وقت البداية</span>
               </div>
               <TimeScrubber
@@ -385,7 +385,7 @@ export const BlockEditorSheet: React.FC<{
               {conflict.hasConflict ? (
                 <>
                   <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-amber-200">
-                    <AlertTriangle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+                    <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0 text-amber-300" aria-hidden="true" />
                     <span className="truncate" title={conflict.warnings.join(' · ')}>
                       {conflict.warnings[0] ?? 'تعارض في الوقت'}
                     </span>
@@ -397,14 +397,14 @@ export const BlockEditorSheet: React.FC<{
                       onClick={applySuggestedTime}
                       className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 px-3 py-1.5 text-xs font-bold text-[var(--dr-aqua)] cursor-pointer"
                     >
-                      <Sparkles strokeWidth={1.75} className="w-3.5 h-3.5" />
+                      <Sparkles strokeWidth={1.75} className="w-4 h-4" />
                       <span>تطبيق المقترح ({formatTime24To12h(conflict.suggestedTime24, language)})</span>
                     </motion.button>
                   )}
                 </>
               ) : (
                 <div className="flex items-center gap-1.5 text-xs text-[#7FFFD4]/70">
-                  <CheckCircle2 strokeWidth={1.75} className="w-3.5 h-3.5" aria-hidden="true" />
+                  <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                   <span>الوقت فاضي</span>
                 </div>
               )}

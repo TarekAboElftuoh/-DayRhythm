@@ -178,7 +178,7 @@ export const ProposalConfirmBlock: React.FC<{
             }
             className="flex-1 min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[var(--dr-aqua-strong)] cursor-pointer disabled:opacity-50 transition-colors"
           >
-            {executingProposalId === msgId ? <Loader2 strokeWidth={1.75} className="w-3.5 h-3.5 animate-spin" /> : <Check strokeWidth={1.75} className="w-3.5 h-3.5" />}
+            {executingProposalId === msgId ? <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin" /> : <Check strokeWidth={1.75} className="w-4 h-4" />}
             <span>
               {hasSettingsInput || (proposal.habitActions?.length ?? 0) > 0 ? 'تطبيق التغييرات' : 'تأكيد وتنفيذ'}
             </span>
@@ -188,7 +188,7 @@ export const ProposalConfirmBlock: React.FC<{
             onClick={() => onCancel(msgId)}
             className="min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-xs text-zinc-300 hover:bg-white/[0.06] flex items-center gap-1 cursor-pointer transition-colors"
           >
-            <X strokeWidth={1.75} className="w-3.5 h-3.5" />
+            <X strokeWidth={1.75} className="w-4 h-4" />
             <span>إلغاء</span>
           </button>
         </div>
