@@ -28,7 +28,7 @@ export const CapsuleShapeControls: React.FC<{
               : 'text-zinc-300 hover:bg-white/[0.06]'
           }`}
         >
-          <Columns2 className="w-3.5 h-3.5 shrink-0" />
+          <Columns2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
           <span>عرضي</span>
         </button>
         <button
@@ -40,7 +40,7 @@ export const CapsuleShapeControls: React.FC<{
               : 'text-zinc-300 hover:bg-white/[0.06]'
           }`}
         >
-          <Rows2 className="w-3.5 h-3.5 shrink-0" />
+          <Rows2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
           <span>طولي</span>
         </button>
       </div>
@@ -111,7 +111,7 @@ export const CapsulePopover: React.FC<{
         <div className="px-0.5 text-xs font-semibold text-zinc-400">تسجيل سريع</div>
         {quickDoneFlash && (
           <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
-            <Check className="w-3.5 h-3.5 shrink-0" />
+            <Check strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
             <span>{quickDoneFlash}</span>
           </div>
         )}
@@ -126,7 +126,7 @@ export const CapsulePopover: React.FC<{
               className="w-full flex items-center justify-between gap-2 rounded-xl border border-sky-400/25 bg-sky-500/10 px-2.5 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/20 cursor-pointer transition-colors"
             >
               <span className="flex items-center gap-1.5">
-                <Droplets className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                <Droplets strokeWidth={1.75} className="w-3.5 h-3.5 text-sky-300 shrink-0" />
                 <span>سجّل كوب ماء</span>
               </span>
               <span className="font-digits text-xs text-sky-300">+1</span>
@@ -142,7 +142,7 @@ export const CapsulePopover: React.FC<{
               className="w-full flex items-center justify-between gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 cursor-pointer transition-colors"
             >
               <span className="flex items-center gap-1.5 min-w-0">
-                <Pill className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+                <Pill strokeWidth={1.75} className="w-3.5 h-3.5 text-rose-300 shrink-0" />
                 <span className="truncate">أخذت {nextMedicationQuick.name}</span>
               </span>
               {nextMedicationQuick.timeLabel && (
@@ -201,7 +201,7 @@ export const CapsulePopover: React.FC<{
           onClick={onOpenPopout}
           className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-[#7FFFD4] hover:bg-[#7FFFD4]/12 transition-colors cursor-pointer"
         >
-          <PictureInPicture2 className="w-3.5 h-3.5" />
+          <PictureInPicture2 strokeWidth={1.75} className="w-3.5 h-3.5" />
           <span>فصلها خارج المتصفح</span>
         </button>
       )}
@@ -213,7 +213,7 @@ export const CapsulePopover: React.FC<{
         }}
         className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-zinc-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
       >
-        <LayoutDashboard className="w-3.5 h-3.5" />
+        <LayoutDashboard strokeWidth={1.75} className="w-3.5 h-3.5" />
         <span>فتح لوحة التحكم</span>
       </button>
       <button
@@ -221,7 +221,7 @@ export const CapsulePopover: React.FC<{
         onClick={onHideCapsule}
         className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
       >
-        <EyeOff className="w-3.5 h-3.5" />
+        <EyeOff strokeWidth={1.75} className="w-3.5 h-3.5" />
         <span>إخفاء الكبسولة</span>
       </button>
     </div>

@@ -215,7 +215,7 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
           className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer shrink-0"
           aria-label="إغلاق"
         >
-          <X className="w-5 h-5" />
+          <X strokeWidth={1.75} className="w-5 h-5" />
         </button>
       </div>
 

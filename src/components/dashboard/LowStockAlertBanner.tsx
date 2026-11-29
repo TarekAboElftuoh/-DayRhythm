@@ -14,7 +14,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
         <div className="rounded-xl border border-amber-400/35 bg-amber-400/[0.06] px-4 py-3 text-xs space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-amber-200 font-semibold">
-              <AlertCircle className="w-4 h-4 text-amber-300 shrink-0" />
+              <AlertCircle strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />
               <span>مخزون قارب على النفاد ({lowStockMedications.length})</span>
             </div>
           </div>
@@ -60,7 +60,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                         onClick={() => openPurchaseRestockForm(med)}
                         className="px-2.5 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center gap-1 cursor-pointer"
                       >
-                        <ShoppingBag className="w-3 h-3" />
+                        <ShoppingBag strokeWidth={1.75} className="w-3 h-3" />
                         <span>شراء</span>
                       </button>
                     </div>
@@ -176,7 +176,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
       {lowEnergyActive && (
         <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.04] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100/90">
           <div className="flex items-center gap-2">
-            <Leaf className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+            <Leaf strokeWidth={1.75} className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
             <span>وضع اليوم الهادئ مفعّل — الأولوية للصلاة والنوم فقط.</span>
           </div>
           <div className="flex items-center gap-3">
@@ -205,7 +205,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
       {tomorrowAlert && (
         <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.04] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5 min-w-0">
-            <AlertCircle className="w-4 h-4 text-cyan-300 shrink-0" />
+            <AlertCircle strokeWidth={1.75} className="w-4 h-4 text-cyan-300 shrink-0" />
             <div className="min-w-0 truncate">
               <span className="font-semibold text-white">{tomorrowAlert.headlineAr}</span>
               <span className="text-zinc-400"> · {tomorrowAlert.detailAr}</span>

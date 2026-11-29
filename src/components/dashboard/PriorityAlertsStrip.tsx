@@ -75,7 +75,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           !phoneChargeAlertDismissed)) && (
         <div className="rounded-xl border border-[var(--dr-success)]/45 bg-[var(--dr-success)]/10 px-4 py-2.5 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <BatteryCharging className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
+            <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
             <span className="font-medium text-white">
               اكتمال الشحن ({phoneBattery?.levelPct ?? phoneChargeLimitPct}%) · افصل الشاحن عن{' '}
               {phoneBattery?.deviceLabel || 'الهاتف'}
@@ -86,7 +86,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             onClick={onDismissPhoneChargeAlert}
             className="px-3 py-1.5 rounded-xl bg-[var(--dr-success)] text-black font-bold text-xs hover:bg-emerald-300 flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <BellOff className="w-3.5 h-3.5" />
+            <BellOff strokeWidth={1.75} className="w-3.5 h-3.5" />
             <span>إيقاف التنبيه</span>
           </button>
         </div>
@@ -103,7 +103,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
       {lastDeletedWorkspaceItem && (
         <div className="rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/[0.07] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-zinc-100 min-w-0">
-            <RotateCcw className="w-3.5 h-3.5 text-[var(--dr-aqua)] shrink-0" />
+            <RotateCcw strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)] shrink-0" />
             <span className="truncate">
               تم حذف «{lastDeletedWorkspaceItem.title}»
             </span>
@@ -122,7 +122,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
               className="p-1 text-zinc-400 hover:text-white cursor-pointer"
               aria-label="إغلاق"
             >
-              <X className="w-3.5 h-3.5" />
+              <X strokeWidth={1.75} className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -131,7 +131,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
       {lastDeletedBlock && shakeUndoSecondsLeft > 0 && (
         <div className="rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
-            <RotateCcw className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
+            <RotateCcw strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
             <span className="text-white font-semibold">
               تم حذف <FluentEmoji emoji={lastDeletedBlock.emojiPair} size={14} className="inline-block align-[-2px] mx-0.5" /> ({shakeUndoSecondsLeft} ث)
             </span>
@@ -149,7 +149,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
       {activeSanctuary.type !== 'none' && (
         <div className="rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-4 py-2.5 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <VolumeX className="w-4 h-4 text-amber-300 shrink-0" />
+            <VolumeX strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />
             <span>
               <strong>{activeSanctuary.labelAr}</strong>
               {activeSanctuary.endsAtMin !== undefined

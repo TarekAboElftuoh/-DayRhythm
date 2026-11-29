@@ -48,7 +48,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                     />
                   )}
                 </AnimatePresence>
-                <Leaf className="relative z-10 w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <Leaf strokeWidth={1.75} className="relative z-10 w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
                 <span className="relative z-10 hidden sm:inline">{lowEnergyActive ? '✓ يوم هادئ' : 'يوم هادئ'}</span>
               </motion.button>
 
@@ -88,7 +88,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                       />
                     )}
                   </AnimatePresence>
-                  <MicOff className="relative z-10 w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+                  <MicOff strokeWidth={1.75} className="relative z-10 w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
                   <span className="relative z-10 hidden sm:inline">
                     {quietMode !== 'normal' ? 'إنهاء الاجتماع' : 'وضع الاجتماع'}
                   </span>
@@ -166,7 +166,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                     />
                   )}
                 </AnimatePresence>
-                <Plane className="relative z-10 w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <Plane strokeWidth={1.75} className="relative z-10 w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
                 <span className="relative z-10 hidden sm:inline">{travelState.active ? 'في السفر' : 'السفر'}</span>
                 {travelState.active &&
                   ((travelState.deferredCategories?.length ?? 0) +
@@ -187,7 +187,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                 className="min-h-[44px] sm:min-h-[38px] min-w-[44px] sm:min-w-0 justify-center px-2.5 sm:px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs md:text-sm font-medium text-zinc-300 hover:border-white/20 hover:text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
                 title="الإعدادات والثوابت"
               >
-                <SlidersHorizontal className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-zinc-400 shrink-0" />
+                <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-zinc-400 shrink-0" />
                 <span className="hidden sm:inline">الإعدادات</span>
               </button>
 
@@ -199,7 +199,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                   className="min-h-[44px] sm:min-h-[38px] min-w-[44px] sm:min-w-0 justify-center px-2.5 sm:px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs md:text-sm text-zinc-300 hover:border-white/20 hover:text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
                   title={calendarUserEmail ? `تحديث (${calendarUserEmail})` : 'تحديث'}
                 >
-                  <RefreshCw
+                  <RefreshCw strokeWidth={1.75}
                     className={`w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--dr-aqua)] shrink-0 ${loadingCalendarEvents || loadingTasks ? 'animate-spin' : ''}`}
                   />
                   <span className="hidden sm:inline">تحديث</span>
@@ -236,7 +236,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
         <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--border-active)] bg-[var(--bg-card)] px-4 py-2.5 text-xs">
           <div className="flex items-center gap-3 min-w-0">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] shrink-0">
-              <BatteryCharging className="w-4 h-4" />
+              <BatteryCharging strokeWidth={1.75} className="w-4 h-4" />
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">

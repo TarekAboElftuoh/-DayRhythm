@@ -98,7 +98,7 @@ export const TimelineLockedNode: React.FC<{
                 <span className="text-xs sm:text-sm font-semibold text-zinc-300 truncate">
                   {blk.titleAr}
                 </span>
-                <Lock className="w-3 h-3 text-zinc-500 shrink-0" aria-hidden="true" />
+                <Lock strokeWidth={1.75} className="w-3 h-3 text-zinc-500 shrink-0" aria-hidden="true" />
                 {isNow && <span className="text-xs font-bold text-[#7FFFD4]">· الآن</span>}
               </div>
               <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 flex items-center gap-1.5 flex-wrap">

@@ -159,7 +159,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         title="تجربة الصوت"
                         className="px-2 py-1 rounded-xl border border-white/10 bg-white/[0.02] text-zinc-300 hover:text-[#7FFFD4] hover:border-[#7FFFD4]/40 text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
-                        <Volume2 className="w-3 h-3" aria-hidden="true" />
+                        <Volume2 strokeWidth={1.75} className="w-3 h-3" aria-hidden="true" />
                         <span>تجربة</span>
                       </button>
 
@@ -174,7 +174,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                             : 'border-white/10 text-zinc-400 hover:text-zinc-200'
                         }`}
                       >
-                        <Pencil className="w-3 h-3" />
+                        <Pencil strokeWidth={1.75} className="w-3 h-3" />
                       </button>
 
                       <button

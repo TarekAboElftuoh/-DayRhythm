@@ -103,9 +103,9 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
         <div className="flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
             {isSleep ? (
-              <Moon className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden="true" />
+              <Moon strokeWidth={1.75} className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden="true" />
             ) : (
-              <Lock className="h-3 w-3 shrink-0 text-zinc-500" aria-hidden="true" />
+              <Lock strokeWidth={1.75} className="h-3 w-3 shrink-0 text-zinc-500" aria-hidden="true" />
             )}
             {!isSleep && (
               <span className="text-xs leading-none shrink-0" aria-hidden="true">
@@ -159,7 +159,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
       >
         <div className="flex w-full items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Lock className="h-2.5 w-2.5 shrink-0 text-zinc-500" aria-hidden="true" />
+            <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-zinc-500" aria-hidden="true" />
             <span className="text-xs leading-none shrink-0" aria-hidden="true">
               {item.emoji}
             </span>
@@ -248,7 +248,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
                 {item.title}
               </span>
               {item.completed && (
-                <Check className="h-3 w-3 shrink-0 text-[#7FFFD4]" aria-hidden="true" />
+                <Check strokeWidth={1.75} className="h-3 w-3 shrink-0 text-[#7FFFD4]" aria-hidden="true" />
               )}
             </>
           )}

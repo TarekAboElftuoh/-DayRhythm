@@ -186,7 +186,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 }
                 aria-label={language === 'ar' ? 'فحص التحديثات' : 'Check for updates'}
               >
-                <RefreshCw
+                <RefreshCw strokeWidth={1.75}
                   className={`w-4 h-4 ${isCheckingUpdates ? 'animate-spin text-[#7FFFD4]' : ''}`}
                 />
                 {availableUpdate?.hasUpdate && (
@@ -207,7 +207,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 aria-label={sunMode ? 'الوضع الليلي' : 'الوضع النهاري'}
                 aria-pressed={sunMode}
               >
-                {sunMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                {sunMode ? <Moon strokeWidth={1.75} className="w-4 h-4" /> : <Sun strokeWidth={1.75} className="w-4 h-4" />}
               </button>
             )}
 
@@ -217,7 +217,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-xl border border-[var(--border-subtle)] bg-white/[0.03] text-zinc-200 hover:border-white/20 hover:text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-all active:scale-95"
               title="عربي ↔ English"
             >
-              <Globe className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              <Globe strokeWidth={1.75} className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               <span className="sm:hidden">{language === 'ar' ? 'EN' : 'ع'}</span>
               <span className="hidden sm:inline">{t(language, 'langSwitchLabel')}</span>
             </button>

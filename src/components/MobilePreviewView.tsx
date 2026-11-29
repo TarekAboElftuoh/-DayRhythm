@@ -116,7 +116,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 text-xs text-zinc-400">
-          <Cloud className={`w-4 h-4 ${firestoreSynced ? 'text-[#7FFFD4]' : 'text-zinc-500'}`} />
+          <Cloud strokeWidth={1.75} className={`w-4 h-4 ${firestoreSynced ? 'text-[#7FFFD4]' : 'text-zinc-500'}`} />
           <span>{firestoreSynced ? 'متزامن لحظياً مع الكمبيوتر' : 'غير متصل'}</span>
         </div>
       </header>
@@ -132,7 +132,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
             className="rounded-2xl border border-[#4ADE80]/35 bg-[#4ADE80]/10 p-4 flex flex-wrap items-center justify-between gap-4"
           >
             <div className="flex items-center gap-2.5 text-sm font-bold text-[#4ADE80]">
-              <BellRing className="w-4 h-4" />
+              <BellRing strokeWidth={1.75} className="w-4 h-4" />
               <span>يوجد تنبيه نشط الآن</span>
             </div>
             <button
@@ -140,7 +140,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
               onClick={onDismissTwoWay}
               className="min-h-[44px] px-4 rounded-xl bg-[#4ADE80] text-black text-xs font-bold hover:bg-emerald-300 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <CheckCircle2 className="w-4 h-4" />
+              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
               <span>إيقاف التنبيه على الهاتف والكمبيوتر معاً</span>
             </button>
           </motion.div>
@@ -190,13 +190,13 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
           className="w-full min-h-[52px] px-4 py-3.5 flex items-center justify-between gap-3 text-right hover:bg-white/[0.02] transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-2 text-xs font-bold text-zinc-200">
-            <SlidersHorizontal className="w-4 h-4 text-zinc-400" />
+            <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-zinc-400" />
             <span>الأذونات الحقيقية وإعدادات الهاردوير (OnePlus 12R)</span>
           </span>
           {advancedOpen ? (
-            <ChevronUp className="w-4 h-4 text-zinc-400" />
+            <ChevronUp strokeWidth={1.75} className="w-4 h-4 text-zinc-400" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-zinc-400" />
+            <ChevronDown strokeWidth={1.75} className="w-4 h-4 text-zinc-400" />
           )}
         </button>
 
@@ -251,7 +251,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
                   <AndroidPermissionsCard />
                 ) : (
                   <div className="rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-4 py-3 text-xs text-zinc-400 flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-[#7FFFD4] shrink-0" />
+                    <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4] shrink-0" />
                     <span>افتح التطبيق على هاتف OnePlus 12R لمراجعة وتفعيل أذونات النظام الحقيقية مباشرة.</span>
                   </div>
                 )}

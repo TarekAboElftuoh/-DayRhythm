@@ -58,7 +58,7 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
               title="الموقع الحالي"
               className="text-zinc-300 font-medium inline-flex items-center gap-1"
             >
-              <MapPin className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
+              <MapPin strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
               <span>
                 {travelState.active
                   ? language === 'ar'
@@ -95,9 +95,9 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
                   title={phoneBattery.deviceLabel || 'الهاتف'}
                 >
                   {phoneBattery.charging ? (
-                    <BatteryCharging className="w-3.5 h-3.5 shrink-0" />
+                    <BatteryCharging strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
                   ) : (
-                    <Smartphone className="w-3.5 h-3.5 shrink-0" />
+                    <Smartphone strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
                   )}
                   <span>{phoneBattery.levelPct}%</span>
                   {phoneBattery.charging &&

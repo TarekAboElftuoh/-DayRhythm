@@ -74,7 +74,7 @@ export const TimelineSheets: React.FC<{
                 aria-label="إغلاق"
                 className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white cursor-pointer shrink-0"
               >
-                <X className="w-4 h-4" />
+                <X strokeWidth={1.75} className="w-4 h-4" />
               </button>
             </div>
 
@@ -87,7 +87,7 @@ export const TimelineSheets: React.FC<{
                   className="w-full min-h-[52px] rounded-xl border border-[var(--border-active)] bg-[#7FFFD4]/12 hover:bg-[#7FFFD4]/20 px-4 py-2.5 text-right flex items-center justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <CalendarClock className="w-4 h-4 text-[#7FFFD4] shrink-0" />
+                    <CalendarClock strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4] shrink-0" />
                     <div className="min-w-0">
                       <div className="text-xs sm:text-sm font-bold text-white">اليوم فقط</div>
                       <div className="text-xs text-zinc-400 truncate">
@@ -104,7 +104,7 @@ export const TimelineSheets: React.FC<{
                   className="w-full min-h-[52px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-active)] px-4 py-2.5 text-right flex items-center justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <Repeat className="w-4 h-4 text-[#4ADE80] shrink-0" />
+                    <Repeat strokeWidth={1.75} className="w-4 h-4 text-[#4ADE80] shrink-0" />
                     <div className="min-w-0">
                       <div className="text-xs sm:text-sm font-bold text-white">
                         تعديل دائم ديناميكي
@@ -168,7 +168,7 @@ export const TimelineSheets: React.FC<{
 
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#7FFFD4]" />
+                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
                 <h3 id="auto-place-sheet-title" className="text-sm font-bold text-white">
                   تأكيد التوزيع العلمي التلقائي
                 </h3>
@@ -180,7 +180,7 @@ export const TimelineSheets: React.FC<{
                 aria-label="إغلاق"
                 className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X strokeWidth={1.75} className="w-4 h-4" />
               </button>
             </div>
 

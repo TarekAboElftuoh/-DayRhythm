@@ -101,7 +101,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 text-xs text-zinc-400">
-          <Cloud
+          <Cloud strokeWidth={1.75}
             className={`w-4 h-4 ${firestoreSynced ? 'text-[#7FFFD4]' : 'text-zinc-500'}`}
           />
           <span>
@@ -130,7 +130,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
         <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 space-y-4">
           <div>
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
-              <BellRing className="w-4 h-4 text-[#7FFFD4]" />
+              <BellRing strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
               <span>التنبيهات والإيقاف المتزامن</span>
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
@@ -143,9 +143,9 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
             <div className="min-w-0">
               <div className="text-xs font-semibold text-white flex items-center gap-1.5">
                 {stealthAudioOnly ? (
-                  <Volume2 className="w-3.5 h-3.5 text-[#7FFFD4]" />
+                  <Volume2 strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
                 ) : (
-                  <VolumeX className="w-3.5 h-3.5 text-zinc-400" />
+                  <VolumeX strokeWidth={1.75} className="w-3.5 h-3.5 text-zinc-400" />
                 )}
                 <span>وضع الصوت فقط (بدون نافذة منبثقة)</span>
               </div>
@@ -171,7 +171,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3.5 py-3">
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                  <Power className={`w-3.5 h-3.5 ${winAutoLaunch ? 'text-[#7FFFD4]' : 'text-zinc-400'}`} />
+                  <Power strokeWidth={1.75} className={`w-3.5 h-3.5 ${winAutoLaunch ? 'text-[#7FFFD4]' : 'text-zinc-400'}`} />
                   <span>التشغيل تلقائياً مع ويندوز</span>
                 </div>
                 <div className="text-xs text-zinc-400 mt-0.5">

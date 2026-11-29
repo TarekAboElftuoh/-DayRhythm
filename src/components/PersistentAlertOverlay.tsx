@@ -164,7 +164,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span className={`inline-flex items-center gap-1 font-bold ${isWater ? 'text-sky-300' : 'text-[#7FFFD4]'}`}>
-                  {isWater ? <Droplets className="w-3 h-3" /> : <Bell className="w-3 h-3" />}
+                  {isWater ? <Droplets strokeWidth={1.75} className="w-3 h-3" /> : <Bell strokeWidth={1.75} className="w-3 h-3" />}
                   <span>{alert.sourceLabel}</span>
                 </span>
                 <span className="text-zinc-500">·</span>
@@ -201,7 +201,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
             aria-label="إغلاق التنبيه"
             title="إغلاق وإيقاف الصوت على أجهزتك"
           >
-            <X className="w-4 h-4" />
+            <X strokeWidth={1.75} className="w-4 h-4" />
           </button>
         </div>
 
@@ -212,7 +212,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
               onClick={onConfirmWater}
               className="flex-1 sm:flex-none min-h-[46px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-sky-400 text-black text-xs font-bold hover:bg-sky-300 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Droplets className="w-3.5 h-3.5" />
+              <Droplets strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>شربت فعلاً</span>
             </button>
           )}
@@ -223,7 +223,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
               onClick={() => onConfirmMedication(alert.medicationId!, alert.medicationDoseTime24)}
               className="flex-1 sm:flex-none min-h-[46px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-400 text-black text-xs font-bold hover:bg-rose-300 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Pill className="w-3.5 h-3.5" />
+              <Pill strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>أخذت الجرعة</span>
             </button>
           )}
@@ -234,7 +234,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
               onClick={() => onCompleteTask(alert.taskId!, alert.taskListId!)}
               className="flex-1 sm:flex-none min-h-[46px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-400 text-black text-xs font-bold hover:bg-emerald-300 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Check className="w-3.5 h-3.5" />
+              <Check strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>أنجزت المهمة</span>
             </button>
           )}
@@ -246,7 +246,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
               className="min-h-[46px] sm:min-h-[40px] px-3 py-2 rounded-xl border border-[#7FFFD4]/45 bg-[#7FFFD4]/12 text-[#7FFFD4] hover:bg-[#7FFFD4]/22 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
               title={`تأجيل التنبيه وإعادة التذكير بعد ${snoozeMin} دقيقة`}
             >
-              <Clock className="w-3.5 h-3.5" />
+              <Clock strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>تأجيل {snoozeMin} د</span>
             </button>
           )}
@@ -262,7 +262,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
           >
             {alert.isContinuous ? (
               <>
-                <BellOff className="w-3.5 h-3.5" />
+                <BellOff strokeWidth={1.75} className="w-3.5 h-3.5" />
                 <span>تم</span>
               </>
             ) : (

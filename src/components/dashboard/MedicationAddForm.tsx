@@ -97,7 +97,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
                 {newMedConflict.hasConflict && (
                   <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-2.5 space-y-2 text-xs text-amber-100">
                     <div className="flex items-start gap-1.5 font-semibold text-amber-200">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-300" />
+                      <AlertCircle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-300" />
                       <span>تعارض محتمل مع جدولك:</span>
                     </div>
                     <ul className="space-y-0.5 pr-4 list-disc text-xs text-amber-100/90">

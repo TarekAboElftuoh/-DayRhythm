@@ -41,7 +41,7 @@ export const ScheduleAndAudioSection: React.FC<{
   <>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-sm font-bold text-white flex items-center gap-2">
-        <SlidersHorizontal className="w-4 h-4 text-[#7FFFD4]" />
+        <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
         <span>إعدادات الجدول والأصوات والحساب</span>
       </h3>
       {calendarConnected && onGoogleSignOut && (
@@ -94,7 +94,7 @@ export const ScheduleAndAudioSection: React.FC<{
             <div className="text-xs font-bold text-white">إعدادات الرنين والتكرار</div>
             <div className="text-xs text-zinc-400">تخصيص عدد رنات كل تنبيه</div>
           </div>
-          <ChevronDown
+          <ChevronDown strokeWidth={1.75}
             className={`w-4 h-4 text-[#7FFFD4] shrink-0 transition-transform duration-200 ${
               isRingAccordionOpen ? 'rotate-180' : ''
             }`}
@@ -143,7 +143,7 @@ export const ScheduleAndAudioSection: React.FC<{
                     >
                       <span>{meta.icon}</span>
                       <span className="font-medium">{meta.labelAr}</span>
-                      <Volume2 className="w-3 h-3 text-zinc-500" />
+                      <Volume2 strokeWidth={1.75} className="w-3 h-3 text-zinc-500" />
                     </button>
                     <div className="flex items-center gap-1 font-mono-tabular">
                       {repeatOptions.map((opt) => {

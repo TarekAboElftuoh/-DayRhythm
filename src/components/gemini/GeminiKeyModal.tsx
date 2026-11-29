@@ -34,7 +34,7 @@ export const GeminiKeyModal: React.FC<{
       <div className="w-full max-w-lg rounded-2xl border glass-elevated p-5 sm:p-6 text-zinc-100 space-y-4">
         <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] pb-3">
           <div className="flex items-center gap-2">
-            <Key className="w-5 h-5 text-[#7FFFD4]" />
+            <Key strokeWidth={1.75} className="w-5 h-5 text-[#7FFFD4]" />
             <h3 className="text-base font-bold text-white">إعدادات مفتاح Google Gemini API</h3>
           </div>
           <button
@@ -43,7 +43,7 @@ export const GeminiKeyModal: React.FC<{
             className="min-h-[44px] min-w-[44px] flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer rounded-xl"
             aria-label="إغلاق"
           >
-            <X className="w-5 h-5" />
+            <X strokeWidth={1.75} className="w-5 h-5" />
           </button>
         </div>
 
@@ -61,7 +61,7 @@ export const GeminiKeyModal: React.FC<{
               onClick={() => setShowApiKeyPlain((v) => !v)}
               className="text-xs text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer"
             >
-              {showApiKeyPlain ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+              {showApiKeyPlain ? <EyeOff strokeWidth={1.75} className="w-3 h-3" /> : <Eye strokeWidth={1.75} className="w-3 h-3" />}
               <span>{showApiKeyPlain ? 'إخفاء' : 'إظهار'}</span>
             </button>
           </label>
@@ -112,7 +112,7 @@ export const GeminiKeyModal: React.FC<{
               disabled={isProbingKey}
               className="min-h-[44px] px-4 py-2 rounded-xl bg-[#7FFFD4] text-black font-bold text-xs hover:bg-[#66eec2] cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
             >
-              {isProbingKey ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+              {isProbingKey ? <Loader2 strokeWidth={1.75} className="w-3.5 h-3.5 animate-spin" /> : <Check strokeWidth={1.75} className="w-3.5 h-3.5" />}
               <span>حفظ في المتصفح</span>
             </button>
           </div>

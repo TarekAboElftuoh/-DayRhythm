@@ -58,7 +58,7 @@ export const CreateEventDatePicker: React.FC<{
         }}
         className="flex h-full w-full items-center justify-center gap-1 rounded-xl border border-white/12 bg-black/65 py-1.5 text-xs font-mono-tabular text-zinc-200 cursor-pointer hover:border-[var(--dr-aqua)]/60 focus-visible:border-[var(--dr-aqua)] focus-visible:outline-none"
       >
-        <Calendar className="w-3 h-3 text-[var(--dr-aqua)]" />
+        <Calendar strokeWidth={1.75} className="w-3 h-3 text-[var(--dr-aqua)]" />
         <span>{value.slice(5)}</span>
       </button>
 
@@ -70,11 +70,11 @@ export const CreateEventDatePicker: React.FC<{
         >
           <div className="mb-2 flex items-center justify-between">
             <button type="button" aria-label="الشهر السابق" onClick={() => shift(-1)} className="p-1 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight strokeWidth={1.75} className="w-4 h-4" />
             </button>
             <span className="text-xs font-bold text-white">{title}</span>
             <button type="button" aria-label="الشهر التالي" onClick={() => shift(1)} className="p-1 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft strokeWidth={1.75} className="w-4 h-4" />
             </button>
           </div>
           <div className="mb-1 grid grid-cols-7 gap-0.5 text-center text-xs text-zinc-500">

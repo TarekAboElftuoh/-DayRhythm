@@ -67,7 +67,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       >
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-xl bg-[#7FFFD4]/10 border border-[#7FFFD4]/35 flex items-center justify-center shrink-0 text-[#7FFFD4]">
-            <AlertTriangle className="w-4 h-4" />
+            <AlertTriangle strokeWidth={1.75} className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <h2 className="text-sm sm:text-base font-bold text-zinc-100">
@@ -85,7 +85,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             onClick={this.handleReset}
             className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw strokeWidth={1.75} className="w-3.5 h-3.5" />
             <span>إعادة المحاولة</span>
           </button>
           {!compact && (
@@ -94,7 +94,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               onClick={() => window.location.reload()}
               className="min-h-[38px] px-4 py-1.5 rounded-xl border border-[#7FFFD4]/35 text-[#7FFFD4] text-xs font-bold hover:bg-[#7FFFD4]/10 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>تحديث الصفحة</span>
             </button>
           )}
@@ -104,7 +104,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
           <details className="group rounded-xl border border-white/[0.07] bg-black/35 px-3 py-2 text-xs">
             <summary className="cursor-pointer select-none list-none flex items-center justify-between text-zinc-400 hover:text-zinc-200">
               <span>تفاصيل الخطأ</span>
-              <ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
+              <ChevronDown strokeWidth={1.75} className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
             </summary>
             <pre
               dir="ltr"

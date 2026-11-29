@@ -45,7 +45,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
                     <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[var(--dr-aqua)]" />
+                      <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                       <span>عادات</span>
                       {resolvedHabits.length > 0 && (
                         <span className="font-mono-tabular text-xs font-medium text-zinc-500">
@@ -69,7 +69,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                           onClick={openNewHabitModal}
                           className="min-h-[32px] px-2.5 py-1 rounded-xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold flex items-center gap-1 hover:bg-[var(--dr-aqua)]/20 cursor-pointer transition-colors"
                         >
-                          <Plus className="w-3.5 h-3.5" />
+                          <Plus strokeWidth={1.75} className="w-3.5 h-3.5" />
                           <span>إضافة</span>
                         </button>
                       )}
@@ -98,9 +98,9 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 className="min-h-[36px] min-w-[36px] -ms-1 flex items-center justify-center rounded-xl cursor-pointer shrink-0 transition-colors hover:bg-white/[0.04]"
                               >
                                 {completedToday ? (
-                                  <CheckCircle2 className="w-4 h-4 text-[var(--dr-success)]" />
+                                  <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)]" />
                                 ) : (
-                                  <Circle className="w-4 h-4 text-zinc-500 hover:text-[var(--dr-aqua)]" />
+                                  <Circle strokeWidth={1.75} className="w-4 h-4 text-zinc-500 hover:text-[var(--dr-aqua)]" />
                                 )}
                               </button>
                               <div className="min-w-0 flex-1">
@@ -136,7 +136,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] cursor-pointer shrink-0"
                                 title={`تعديل ${habit.title}`}
                               >
-                                <Pencil className="w-3.5 h-3.5" />
+                                <Pencil strokeWidth={1.75} className="w-3.5 h-3.5" />
                               </button>
                             )}
                           </div>
@@ -178,7 +178,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                     className="p-1.5 rounded-xl text-zinc-500 hover:text-zinc-200 cursor-pointer"
                                     title={`تعديل ${ph.title}`}
                                   >
-                                    <Pencil className="w-3.5 h-3.5" />
+                                    <Pencil strokeWidth={1.75} className="w-3.5 h-3.5" />
                                   </button>
                                 )}
                               </div>

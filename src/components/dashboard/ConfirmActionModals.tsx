@@ -24,7 +24,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
         >
           <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--dr-aqua)]/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4">
             <h3 className="text-sm md:text-base font-bold text-[var(--dr-aqua)] flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>تأكيد إنجاز المهمة الحالية؟</span>
             </h3>
             <div className="rounded-xl border border-white/10 bg-black/50 p-3.5 text-xs md:text-sm space-y-1">
@@ -148,7 +148,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4">
           <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4">
             <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
-              <Mail className="w-4 h-4" />
+              <Mail strokeWidth={1.75} className="w-4 h-4" />
               <span>تأكيد إضافة موعد من Gmail إلى Google Calendar</span>
             </h3>
             <div className="rounded-xl border border-white/10 bg-black/60 p-3.5 text-xs space-y-1.5">
@@ -190,7 +190,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4">
           <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4">
             <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
-              <Palette className="w-4 h-4" />
+              <Palette strokeWidth={1.75} className="w-4 h-4" />
               <span>تأكيد تثبيت النشاط الإبداعي في Google Calendar</span>
             </h3>
             <div className="rounded-xl border border-white/10 bg-black/60 p-3.5 text-xs space-y-1.5">
