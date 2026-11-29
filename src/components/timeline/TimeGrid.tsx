@@ -242,7 +242,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             const inFocus = ticksVisible && focusRange !== null && hour * 60 >= focusRange.startMin && hour * 60 < focusRange.endMin;
             const showLabel = h >= LABEL_MIN_PX && !inFocus;
             return (
-              <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end pl-2">
+              <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end ps-2">
                 {showLabel && (
                   <span className="-translate-y-2 font-mono-tabular text-xs font-medium text-zinc-500">
                     {formatHourRulerLabel(hour, language)}
@@ -252,7 +252,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             );
           })}
           {activeTicks.filter((t) => t.labeled).map((t) => (
-            <div key={`gl-${t.min}`} style={{ top: `${yMap.minToY(t.min)}px` }} className="absolute inset-x-0 flex items-start justify-end pl-2">
+            <div key={`gl-${t.min}`} style={{ top: `${yMap.minToY(t.min)}px` }} className="absolute inset-x-0 flex items-start justify-end ps-2">
               <span className="-translate-y-2 font-mono-tabular text-xs text-[#7FFFD4]/70">
                 {formatMinutes12h(t.min, language)}
               </span>
@@ -340,7 +340,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 className="pointer-events-none absolute inset-x-1 z-50 rounded-xl border-2 border-[#7FFFD4] bg-[#7FFFD4]/15"
               >
                 <div
-                  className={`absolute right-2 ${
+                  className={`absolute end-2 ${
                     dragState.startMin < 45 ? 'top-full mt-1.5' : '-top-8'
                   } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-xs font-bold text-[#7FFFD4] whitespace-nowrap`}
                 >
@@ -363,9 +363,9 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 z-40 flex items-center"
           >
-            <span className="h-2.5 w-2.5 -mr-[5px] rounded-full bg-[#7FFFD4]" />
+            <span className="h-2.5 w-2.5 -me-[5px] rounded-full bg-[#7FFFD4]" />
             <div className="h-[1.5px] flex-1 bg-[#7FFFD4]/80" />
-            <span className="mr-1.5 rounded-full bg-[#7FFFD4] px-1.5 py-0.5 font-mono-tabular text-xs font-bold text-black">
+            <span className="me-1.5 rounded-full bg-[#7FFFD4] px-1.5 py-0.5 font-mono-tabular text-xs font-bold text-black">
               {formatMinutes12h(clampedNow, language)}
             </span>
           </div>

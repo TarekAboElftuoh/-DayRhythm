@@ -187,7 +187,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
         <button
           type="button"
           onClick={() => setAdvancedOpen((v) => !v)}
-          className="w-full min-h-[52px] px-4 py-3.5 flex items-center justify-between gap-3 text-right hover:bg-white/[0.02] transition-colors cursor-pointer"
+          className="w-full min-h-[52px] px-4 py-3.5 flex items-center justify-between gap-3 text-end hover:bg-white/[0.02] transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-2 text-xs font-bold text-zinc-200">
             <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-zinc-400" />

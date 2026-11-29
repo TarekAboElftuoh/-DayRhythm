@@ -192,7 +192,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 {availableUpdate?.hasUpdate && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#7FFFD4] ring-2 ring-[var(--bg-surface)]"
+                    className="absolute top-2 end-2 w-2 h-2 rounded-full bg-[#7FFFD4] ring-2 ring-[var(--bg-surface)]"
                   />
                 )}
               </button>

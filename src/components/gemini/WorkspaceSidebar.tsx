@@ -215,7 +215,7 @@ export const WorkspaceSidebar: React.FC<{
                   : 'لا توجد قواعد مطابقة للبحث.'}
               </p>
             ) : (
-              <ul className="divide-y divide-white/[0.06] max-h-[340px] overflow-y-auto pl-1">
+              <ul className="divide-y divide-white/[0.06] max-h-[340px] overflow-y-auto ps-1">
                 {filteredMemories.map((mem) => (
                   <li key={mem.id}>
                     <MemoryItemCard memory={mem} onSave={onUpdateMemory} onDelete={onDeleteMemory} variant="sidebar" />

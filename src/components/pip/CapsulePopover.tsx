@@ -105,7 +105,7 @@ export const CapsulePopover: React.FC<{
   onHideCapsule,
   onCloseMenu,
 }) => (
-  <div className="absolute bottom-[calc(100%+10px)] left-0 w-64 rounded-2xl border border-white/[0.1] bg-[#0B0E14]/96 p-3 text-xs shadow-[0_18px_48px_rgba(0,0,0,0.85)] space-y-2.5">
+  <div className="absolute bottom-[calc(100%+10px)] start-0 w-64 rounded-2xl border border-white/[0.1] bg-[#0B0E14]/96 p-3 text-xs shadow-[0_18px_48px_rgba(0,0,0,0.85)] space-y-2.5">
     {(onQuickLogWater || (nextMedicationQuick && onQuickTakeMedication)) && (
       <div className="space-y-1.5 border-b border-white/[0.08] pb-2.5">
         <div className="px-0.5 text-xs font-semibold text-zinc-400">تسجيل سريع</div>

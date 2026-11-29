@@ -133,7 +133,7 @@ export const ChatMessageList: React.FC<{
             <div className="whitespace-pre-wrap break-words">
               {cleanDisplayMessageText(m.text)}
               {isStreamingThis && (
-                <span className="inline-block w-1.5 h-3.5 align-middle mr-1 bg-[#7FFFD4] animate-pulse" aria-hidden="true" />
+                <span className="inline-block w-1.5 h-3.5 align-middle me-1 bg-[#7FFFD4] animate-pulse" aria-hidden="true" />
               )}
             </div>
 

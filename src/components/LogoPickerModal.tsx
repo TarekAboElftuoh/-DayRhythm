@@ -70,11 +70,11 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
-                    <span className="absolute top-2.5 right-2.5 rounded-xl bg-black/80 border border-white/15 px-2 py-0.5 font-digits text-xs font-bold text-[#7FFFD4]">
+                    <span className="absolute top-2.5 end-2.5 rounded-xl bg-black/80 border border-white/15 px-2 py-0.5 font-digits text-xs font-bold text-[#7FFFD4]">
                       #{logo.number}
                     </span>
                     {isSelected && (
-                      <span className="absolute top-2.5 left-2.5 rounded-xl bg-[#7FFFD4] px-2 py-0.5 text-xs font-bold text-black flex items-center gap-1">
+                      <span className="absolute top-2.5 start-2.5 rounded-xl bg-[#7FFFD4] px-2 py-0.5 text-xs font-bold text-black flex items-center gap-1">
                         <Check strokeWidth={1.75} className="w-3 h-3" />
                         <span>نشط</span>
                       </span>

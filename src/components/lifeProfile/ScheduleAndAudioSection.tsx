@@ -88,7 +88,7 @@ export const ScheduleAndAudioSection: React.FC<{
           type="button"
           aria-expanded={isRingAccordionOpen}
           onClick={() => setIsRingAccordionOpen((open) => !open)}
-          className="w-full flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2.5 text-right hover:border-[#7FFFD4]/40 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2.5 text-end hover:border-[#7FFFD4]/40 transition-colors cursor-pointer"
         >
           <div className="min-w-0">
             <div className="text-xs font-bold text-white">إعدادات الرنين والتكرار</div>
@@ -118,7 +118,7 @@ export const ScheduleAndAudioSection: React.FC<{
                   aria-label="الوقت بين كل رنة"
                   className="w-24 accent-[#7FFFD4] cursor-pointer"
                 />
-                <span className="font-mono-tabular text-[#7FFFD4] font-bold w-8 text-left">
+                <span className="font-mono-tabular text-[#7FFFD4] font-bold w-8 text-start">
                   {draft.ringPauseSeconds ?? 2} ث
                 </span>
               </div>

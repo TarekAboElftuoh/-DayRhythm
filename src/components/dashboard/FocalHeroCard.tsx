@@ -98,7 +98,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 </div>
               </div>
 
-              <div className="text-right sm:text-left shrink-0 flex flex-row sm:flex-col items-baseline sm:items-end justify-between sm:justify-center gap-2 pt-2 sm:pt-0 border-t border-[var(--border-subtle)] sm:border-t-0">
+              <div className="text-end sm:text-start shrink-0 flex flex-row sm:flex-col items-baseline sm:items-end justify-between sm:justify-center gap-2 pt-2 sm:pt-0 border-t border-[var(--border-subtle)] sm:border-t-0">
                 <div
                   data-countdown=""
                   className="font-digits text-4xl sm:text-5xl font-semibold tracking-tight leading-none whitespace-nowrap text-[var(--dr-aqua)]"
@@ -176,7 +176,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
           </div>
 
           {/* 5 Prayers Strip — Clean Horizontal Grid with Subtle Active Highlight */}
-          <div className="md:col-span-6 md:border-r md:border-[var(--border-subtle)] md:pr-6 min-w-0">
+          <div className="md:col-span-6 md:border-r md:border-[var(--border-subtle)] md:pe-6 min-w-0">
             <div className="grid grid-cols-5 gap-1 sm:gap-2 text-center">
               {prayers
                 .filter((p) => p.isObligatory)

@@ -66,7 +66,7 @@ export const CreateEventDatePicker: React.FC<{
         <div
           role="dialog"
           aria-label="اختر تاريخ"
-          className="absolute left-0 top-full z-30 mt-2 w-[248px] rounded-xl border border-[var(--dr-aqua)]/45 bg-black p-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.9)]"
+          className="absolute start-0 top-full z-30 mt-2 w-[248px] rounded-xl border border-[var(--dr-aqua)]/45 bg-black p-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.9)]"
         >
           <div className="mb-2 flex items-center justify-between">
             <button type="button" aria-label="الشهر السابق" onClick={() => shift(-1)} className="p-1 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">

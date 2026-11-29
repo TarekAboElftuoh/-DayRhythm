@@ -91,7 +91,7 @@ export const TravelSections: React.FC<{
               key={id}
               type="button"
               onClick={() => toggleCategory(id)}
-              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] hover:border-amber-400/40 hover:bg-amber-400/[0.05] text-right transition-colors cursor-pointer"
+              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] hover:border-amber-400/40 hover:bg-amber-400/[0.05] text-end transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2.5">
                 <Icon className="w-4 h-4 text-[#7FFFD4] shrink-0" />
@@ -109,7 +109,7 @@ export const TravelSections: React.FC<{
               key={med.id}
               type="button"
               onClick={() => toggleMed(med.id)}
-              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] hover:border-amber-400/40 hover:bg-amber-400/[0.05] text-right transition-colors cursor-pointer"
+              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] hover:border-amber-400/40 hover:bg-amber-400/[0.05] text-end transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2.5">
                 <Pill strokeWidth={1.75} className="w-4 h-4 text-sky-300 shrink-0" />
@@ -159,7 +159,7 @@ export const TravelSections: React.FC<{
                   key={id}
                   type="button"
                   onClick={() => toggleCategory(id)}
-                  className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40 text-right transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40 text-end transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2.5">
                     <Icon className="w-4 h-4 text-amber-300 shrink-0" />
@@ -174,7 +174,7 @@ export const TravelSections: React.FC<{
                   key={med.id}
                   type="button"
                   onClick={() => toggleMed(med.id)}
-                  className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40 text-right transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40 text-end transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2.5">
                     <Pill strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />

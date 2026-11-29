@@ -93,7 +93,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                           type="button"
                           onPointerDown={startDrag}
                           onClick={guardTap(() => onToggleMedication(med.id))}
-                          className="flex items-center gap-2 cursor-pointer text-right min-w-0 flex-1"
+                          className="flex items-center gap-2 cursor-pointer text-end min-w-0 flex-1"
                           title={med.doseNote || undefined}
                         >
                           <span className={`font-semibold truncate ${takenToday ? 'text-[var(--dr-success)]' : 'text-zinc-100'}`}>

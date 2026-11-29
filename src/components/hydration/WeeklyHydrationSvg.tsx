@@ -15,7 +15,7 @@ export const WeeklyHydrationSvg: React.FC<{
       
         <div className="h-[195px] w-full relative" dir="ltr" onMouseLeave={() => setHoveredIdx(null)}>
           {hoveredIdx !== null && data[hoveredIdx] && (
-            <div className="absolute top-1 left-2 z-20 pointer-events-none">
+            <div className="absolute top-1 start-2 z-20 pointer-events-none">
               <WeeklyHydrationTooltip pt={data[hoveredIdx]} />
             </div>
           )}

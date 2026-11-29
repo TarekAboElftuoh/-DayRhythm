@@ -130,7 +130,7 @@ export const PrayerSettingsSection: React.FC<{
             <button
               key={opt.id} type="button" aria-pressed={active}
               onClick={() => updateDraft((p) => ({ ...p, sanctuarySilenceMode: opt.id }))}
-              className={`rounded-xl border p-2.5 text-right transition-colors cursor-pointer ${
+              className={`rounded-xl border p-2.5 text-end transition-colors cursor-pointer ${
                 active ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/12 text-[#7FFFD4]' : 'border-white/[0.08] bg-[var(--bg-card)] text-zinc-300 hover:border-white/20'
               }`}
             >

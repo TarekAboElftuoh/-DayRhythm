@@ -27,7 +27,7 @@ const PlacedRow = React.memo<{
     <div className="relative flex items-stretch gap-3">
       <span
         aria-hidden="true"
-        className={`relative z-10 mt-4 -mr-[19px] sm:-mr-[21px] h-2.5 w-2.5 rounded-full border shrink-0 transition-colors ${
+        className={`relative z-10 mt-4 -me-[19px] sm:-me-[21px] h-2.5 w-2.5 rounded-full border shrink-0 transition-colors ${
           item.completed
             ? 'bg-[#4ADE80] border-[#4ADE80]'
             : isNow
@@ -161,7 +161,7 @@ export const TimelineNodes: React.FC<{
   onRestoreItem?: (item: DayTimelinePlacedItem) => void;
   onDeleteItem?: (item: DayTimelinePlacedItem) => void;
 }> = React.memo(({ nodes, language, nowMinutes, onToggleMovable, onRestoreItem, onDeleteItem }) => (
-  <div className="relative pr-4 sm:pr-5 space-y-2.5">
+  <div className="relative pe-4 sm:pe-5 space-y-2.5">
     <div
       aria-hidden="true"
       className="absolute right-[7px] sm:right-[9px] top-3 bottom-3 w-px bg-[var(--border-subtle)]"

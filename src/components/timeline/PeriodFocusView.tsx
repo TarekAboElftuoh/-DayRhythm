@@ -139,7 +139,7 @@ export const PeriodFocusView: React.FC<PeriodFocusViewProps> = ({
       <div className="relative flex bg-[#000000] px-2 py-4">
         <div className="relative w-14 shrink-0 select-none" style={{ height: `${gridHeightPx}px` }}>
           {ticks.map((m) => (
-            <div key={m} style={{ top: `${(m - viewStart) * FOCUS_PX_PER_MIN}px` }} className="absolute inset-x-0 flex items-start justify-end pl-2">
+            <div key={m} style={{ top: `${(m - viewStart) * FOCUS_PX_PER_MIN}px` }} className="absolute inset-x-0 flex items-start justify-end ps-2">
               <span className="-translate-y-2 font-mono-tabular text-xs text-zinc-500">
                 {formatMinutes12h(m, language)}
               </span>
@@ -186,7 +186,7 @@ export const PeriodFocusView: React.FC<PeriodFocusViewProps> = ({
                 style={{ top: `${topPx}px`, height: `${heightPx}px` }}
                 className="pointer-events-none absolute inset-x-1 z-50 rounded-xl border-2 border-[#7FFFD4] bg-[#7FFFD4]/15"
               >
-                <div className="absolute right-2 -top-8 inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/60 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-xs font-bold text-[#7FFFD4] shadow-lg whitespace-nowrap">
+                <div className="absolute end-2 -top-8 inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/60 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-xs font-bold text-[#7FFFD4] shadow-lg whitespace-nowrap">
                   <span>{formatMinutes12h(dragState.startMin, language)} – {formatMinutes12h(dragState.startMin + dragState.durationMin, language)}</span>
                   <span className="text-zinc-400">·</span>
                   <span className="text-white">{formatDurationAr(dragState.durationMin)}</span>
@@ -197,7 +197,7 @@ export const PeriodFocusView: React.FC<PeriodFocusViewProps> = ({
 
           {showNow && (
             <div style={{ top: `${(clampedNow - viewStart) * FOCUS_PX_PER_MIN}px` }} aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-40 flex items-center">
-              <span className="h-2.5 w-2.5 -mr-[5px] rounded-full bg-[#7FFFD4]" />
+              <span className="h-2.5 w-2.5 -me-[5px] rounded-full bg-[#7FFFD4]" />
               <div className="h-[1.5px] flex-1 bg-[#7FFFD4]/80" />
             </div>
           )}
