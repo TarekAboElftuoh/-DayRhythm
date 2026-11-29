@@ -1,6 +1,7 @@
 import { ActiveSanctuaryState } from '../../types/dayrhythm';
 import { SoundRepeatSetting, TaskSoundCategory } from '../../types/dayrhythm';
 import { DEFAULT_SOUND_REPEATS, audioState, getCtx, stopContinuousAlert } from './state';
+import { vibratePattern } from '../../services/hapticBridge';
 
 export function scheduleTone(
   ctx: AudioContext,
@@ -128,8 +129,7 @@ export function playTaskSignature(
 ): { playedAudio: boolean; vibrated: boolean; isContinuous: boolean } {
   const sanctuary = options?.sanctuary;
   if (!options?.bypassSanctuary && sanctuary && sanctuary.type !== 'none') {
-    if (sanctuary.vibrateOnly && typeof navigator !== 'undefined' && navigator.vibrate) {
-      navigator.vibrate([70, 50, 70]);
+    if (sanctuary.vibrateOnly && vibratePattern([70, 50, 70])) {
       return { playedAudio: false, vibrated: true, isContinuous: false };
     }
     return { playedAudio: false, vibrated: false, isContinuous: false };
@@ -157,16 +157,7 @@ export function playTaskSignature(
     audioState.activeContinuousInterval = window.setInterval(() => {
       const c = getCtx();
       if (c) playBurstWhenReady(c, category, gen);
-      const isAndroidNative =
-        typeof window !== 'undefined' &&
-        Boolean((window as Window & { DayRhythmNative?: unknown }).DayRhythmNative);
-      if (!isAndroidNative && typeof navigator !== 'undefined' && navigator.vibrate) {
-        try {
-          navigator.vibrate([120, 80, 120]);
-        } catch {
-          // ignore
-        }
-      }
+      vibratePattern([120, 80, 120]);
     }, loopMs);
     // Stop after 1 minute cleanly so card can auto-snooze for 5 minutes if unacknowledged
     audioState.activeContinuousSafetyTimeout = window.setTimeout(() => {

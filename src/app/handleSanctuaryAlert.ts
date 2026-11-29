@@ -6,7 +6,7 @@ import type {
   TaskSoundCategory,
 } from '../types/dayrhythm';
 import { playTaskSignature, TASK_SOUND_META } from '../engines/audioEngine';
-import { triggerHapticWaveform } from '../engines/hapticsEngine';
+import { vibratePattern } from '../services/hapticBridge';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import { cleanCalendarText } from '../services/apiClient';
 import type { SanctuarySilenceMode } from '../services/cloudStateService';
@@ -58,10 +58,7 @@ export function handleSanctuaryAlert(params: {
   if (!isPrayerOrSleep && !isAndroidNative) {
     playTaskSignature(category, { sanctuary: activeSanctuary, repeatCount: 1 });
   } else if (silenceMode === 'vibrate_notif' && !isAndroidNative) {
-    triggerHapticWaveform('pomodoro');
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      try { navigator.vibrate([160, 80, 160]); } catch { /* ignore */ }
-    }
+    vibratePattern([160, 80, 160]);
   }
 
   const reasonAr =

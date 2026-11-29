@@ -4,6 +4,7 @@ import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { LifeProfile, TaskSoundCategory } from '../types/dayrhythm';
 import { stopContinuousAlert } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
+import { cancelVibration } from '../services/hapticBridge';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { resolveSnoozeMinutes } from './alertAudioPolicy';
 import { snoozeTargetMap } from './alertSnoozeTimers';
@@ -52,9 +53,7 @@ export function useAlertSnoozeHandler(p: {
       const safeMin = resolveSnoozeMinutes(minutes, lifeProfile.defaultSnoozeMinutes);
       stopContinuousAlert();
       stopNativeAlerts();
-      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-        try { navigator.vibrate(0); } catch { /* ignore */ }
-      }
+      cancelVibration();
       const promotedNext = onAfterSnooze?.() ?? false;
       if (!promotedNext) {
         setActiveAudioAlert(null);

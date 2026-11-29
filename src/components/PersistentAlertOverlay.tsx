@@ -3,6 +3,7 @@ import { Bell, BellOff, Check, Clock, Droplets, Pill, X } from 'lucide-react';
 import { hasPlayedAlertId, playTaskSignature, unlockAudioContext } from '../engines/audioEngine';
 import { SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { FluentEmoji } from './FluentEmoji';
+import { cancelVibration, vibratePattern } from '../services/hapticBridge';
 
 export interface PersistentAlertItem {
   id: string;
@@ -60,13 +61,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
 
   useEffect(() => {
     if (!alert) {
-      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-        try {
-          navigator.vibrate(0);
-        } catch {
-          // ignore
-        }
-      }
+      cancelVibration();
       return;
     }
     setNowMs(Date.now());
@@ -94,13 +89,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
 
     if (allowVibration && !isAndroidNative && lastVibratedAlertIdRef.current !== alert.id) {
       lastVibratedAlertIdRef.current = alert.id;
-      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-        try {
-          navigator.vibrate([0, 180, 90, 260, 90, 180]);
-        } catch {
-          // ignore vibrate errors
-        }
-      }
+      vibratePattern([0, 180, 90, 260, 90, 180]);
     }
 
     const id = window.setInterval(() => {
@@ -113,13 +102,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
 
     return () => {
       window.clearInterval(id);
-      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-        try {
-          navigator.vibrate(0);
-        } catch {
-          // ignore
-        }
-      }
+      cancelVibration();
     };
   }, [alert?.id, alert?.createdAtMs, alert?.durationMs, alert?.isContinuous]);
 
