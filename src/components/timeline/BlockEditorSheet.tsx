@@ -114,7 +114,7 @@ const TimeScrubber: React.FC<{
       aria-valuenow={startMin}
       aria-valuetext={formatMinutes12h(startMin, language)}
       onKeyDown={onKeyDown}
-      className={`relative h-14 overflow-hidden rounded-lg border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[#7FFFD4] ${
+      className={`relative h-14 overflow-hidden rounded-xl border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[#7FFFD4] ${
         conflict ? 'border-amber-400/60' : 'border-white/10'
       }`}
     >

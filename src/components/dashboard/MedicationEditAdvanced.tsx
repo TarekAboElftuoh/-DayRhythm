@@ -27,7 +27,7 @@ export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: Med
                     ? `الموعد الأصلي: ${formatTime24To12h(dose.originalTime24, language)}`
                     : undefined
                 }
-                className={`px-2 py-0.5 rounded-md border font-mono-tabular text-xs cursor-pointer transition-colors ${
+                className={`px-2 py-0.5 rounded-xl border font-mono-tabular text-xs cursor-pointer transition-colors ${
                   doseDone
                     ? 'border-[var(--dr-success)]/45 bg-[var(--dr-success)]/15 text-[var(--dr-success)] font-bold'
                     : dose.wasShifted
@@ -70,7 +70,7 @@ export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: Med
         <button
           type="button"
           onClick={() => setEditingMedId(null)}
-          className="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white cursor-pointer"
+          className="px-2.5 py-1 rounded-xl text-zinc-400 hover:text-white cursor-pointer"
         >
           إلغاء
         </button>
@@ -80,7 +80,7 @@ export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: Med
           <button
             type="submit"
             disabled={!editMedName.trim()}
-            className="px-3 py-1 rounded-lg bg-[var(--dr-aqua)] text-black font-bold disabled:opacity-40 cursor-pointer"
+            className="px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold disabled:opacity-40 cursor-pointer"
           >
             حفظ التعديل
           </button>

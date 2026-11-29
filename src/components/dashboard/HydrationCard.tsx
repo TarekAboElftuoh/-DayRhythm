@@ -56,7 +56,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                     type="button"
                     onClick={() => onToggleWaterSlot(idx)}
                     title={`كوب ${idx + 1} · ${formatMinutes12h(slotPlan.timeMinutes, language)}`}
-                    className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:flex-1 sm:h-9 sm:min-h-[36px] rounded-xl sm:rounded-lg font-mono-tabular text-xs sm:text-xs font-bold flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none ${
+                    className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:flex-1 sm:h-9 sm:min-h-[36px] rounded-xl sm:rounded-xl font-mono-tabular text-xs sm:text-xs font-bold flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none ${
                       filled
                         ? 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
                         : 'bg-white/[0.04] border border-[var(--border-subtle)] text-zinc-400 hover:bg-white/[0.1] hover:text-white'
@@ -92,7 +92,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <button
                   type="button"
                   onClick={onToggleWaterReminders}
-                  className={`min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                  className={`min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
                     waterRemindersEnabled
                       ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
                       : 'border-white/10 text-zinc-500 hover:text-zinc-200'
@@ -104,7 +104,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   <button
                     type="button"
                     onClick={() => void onRequestNotificationPermission()}
-                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-lg border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-xs font-medium text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-xs font-medium text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
                   >
                     الإشعارات
                   </button>
@@ -117,7 +117,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       privacyEmoji: '💧',
                     })
                   }
-                  className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-white/[0.04] flex items-center justify-center cursor-pointer"
+                  className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-xl text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-white/[0.04] flex items-center justify-center cursor-pointer"
                   title="تجربة تنبيه كوب الماء"
                   aria-label="تجربة تنبيه كوب الماء"
                 >
@@ -145,7 +145,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       <div
                         key={day.dateKey || `${day.labelAr}-${idx}`}
                         title={`${day.labelAr}: ${day.cupsLogged} من ${day.targetCups} كوب`}
-                        className={`min-w-0 rounded-lg border px-0.5 sm:px-1 py-1.5 text-center transition-colors ${
+                        className={`min-w-0 rounded-xl border px-0.5 sm:px-1 py-1.5 text-center transition-colors ${
                           hitGoal
                             ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10'
                             : isTodayCell
@@ -225,7 +225,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       key={slot.cupIndex}
                       type="button"
                       onClick={() => onToggleWaterSlot(idx)}
-                      className={`rounded-lg border px-2.5 py-2 text-right text-xs transition-colors cursor-pointer ${
+                      className={`rounded-xl border px-2.5 py-2 text-right text-xs transition-colors cursor-pointer ${
                         done
                           ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
                           : 'border-white/[0.07] bg-white/[0.02] text-zinc-300 hover:border-[var(--dr-aqua)]/40'

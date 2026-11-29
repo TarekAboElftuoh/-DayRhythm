@@ -178,7 +178,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                               );
                               setEditMedRefillAlertDays(med.refillAlertDays ?? 3);
                             }}
-                            className={`min-w-[42px] min-h-[42px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
+                            className={`min-w-[42px] min-h-[42px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-xl flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
                               editingMedId === med.id
                                 ? 'text-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
                                 : 'text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10'
@@ -195,7 +195,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                               setDeleteMedStep(1);
                               setDeleteMedConfirmed(false);
                             }}
-                            className="min-w-[42px] min-h-[42px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                            className="min-w-[42px] min-h-[42px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
                             title={`حذف ${med.name}`}
                             aria-label={`حذف ${med.name}`}
                           >

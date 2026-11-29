@@ -110,13 +110,13 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
             value={apiKeyInput}
             onChange={(e) => setApiKeyInput(e.target.value)}
             placeholder="AQ... أو AIza..."
-            className="w-full rounded-lg border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular text-xs focus:outline-none focus:border-[#7FFFD4]"
+            className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular text-xs focus:outline-none focus:border-[#7FFFD4]"
           />
           <button
             type="button"
             onClick={() => void handleSaveGeminiKey()}
             disabled={isTestingKey}
-            className="px-4 py-2 rounded-lg bg-[#7FFFD4] text-black font-bold text-xs hover:bg-[#66eec2] cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="px-4 py-2 rounded-xl bg-[#7FFFD4] text-black font-bold text-xs hover:bg-[#66eec2] cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             {isTestingKey ? 'جارٍ الحفظ...' : 'حفظ المفتاح'}
           </button>
@@ -125,7 +125,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
 
       {keyFeedback && (
         <div
-          className={`p-2.5 rounded-lg text-xs leading-relaxed ${
+          className={`p-2.5 rounded-xl text-xs leading-relaxed ${
             keyFeedback.startsWith('✓') || keyFeedback.includes('بنجاح')
               ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-200'
               : 'bg-rose-500/15 border border-rose-500/30 text-rose-200'
@@ -148,7 +148,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
           type="button"
           onClick={() => void handleTestGeminiKey()}
           disabled={isTestingKey}
-          className="px-3 py-1 rounded-lg border border-[#7FFFD4]/30 text-[#7FFFD4] hover:bg-[#7FFFD4]/10 cursor-pointer text-xs"
+          className="px-3 py-1 rounded-xl border border-[#7FFFD4]/30 text-[#7FFFD4] hover:bg-[#7FFFD4]/10 cursor-pointer text-xs"
         >
           {isTestingKey ? 'جارٍ الفحص...' : 'فحص الاتصال بـ Google'}
         </button>

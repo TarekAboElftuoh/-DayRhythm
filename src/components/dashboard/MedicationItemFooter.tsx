@@ -131,7 +131,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                       )}
 
                       {editingStockMedId === med.id && (
-                        <div className="mt-2 rounded-lg border border-[var(--dr-aqua)]/25 bg-black/75 p-2.5 space-y-2 text-xs">
+                        <div className="mt-2 rounded-xl border border-[var(--dr-aqua)]/25 bg-black/75 p-2.5 space-y-2 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
                             <label className="text-zinc-400">المتبقي:</label>
                             <input
@@ -140,7 +140,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                               max={500}
                               value={editStockDosesInput}
                               onChange={(e) => setEditStockDosesInput(e.target.value)}
-                              className="w-18 rounded-lg border border-white/15 bg-black px-2 py-1 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
+                              className="w-18 rounded-xl border border-white/15 bg-black px-2 py-1 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
                             />
                             <span className="text-zinc-400">تنبيه:</span>
                             {[2, 3, 5].map((d) => (
@@ -176,7 +176,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                                 onRefillMedication(med.id, parsed, editStockAlertDays);
                                 setEditingStockMedId(null);
                               }}
-                              className="px-2.5 py-0.5 rounded-lg bg-[var(--dr-aqua)] text-black font-bold cursor-pointer"
+                              className="px-2.5 py-0.5 rounded-xl bg-[var(--dr-aqua)] text-black font-bold cursor-pointer"
                             >
                               حفظ ✓
                             </button>

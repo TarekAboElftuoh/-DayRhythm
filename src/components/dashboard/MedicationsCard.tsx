@@ -46,7 +46,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
                     setShowAddMedForm((v) => !v);
                     setShowMedAdvanced(false);
                   }}
-                  className="min-h-[32px] px-2.5 py-1 rounded-lg border border-white/[0.1] bg-white/[0.02] text-xs font-medium text-zinc-200 hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+                  className="min-h-[32px] px-2.5 py-1 rounded-xl border border-white/[0.1] bg-white/[0.02] text-xs font-medium text-zinc-200 hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>إضافة</span>

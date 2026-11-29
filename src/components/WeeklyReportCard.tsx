@@ -63,7 +63,7 @@ export const WeeklyReportCard: React.FC<WeeklyReportCardProps> = ({
   }, [hydrationHistory, medications, streaks.dailyCommitmentDays, lifeProfile.sleepDebtMinutes, todayIso]);
 
   const stat = (label: React.ReactNode, value: string, good: boolean) => (
-    <div className="min-w-0 rounded-lg bg-white/[0.03] px-2 py-2 text-center flex flex-col justify-center">
+    <div className="min-w-0 rounded-xl bg-white/[0.03] px-2 py-2 text-center flex flex-col justify-center">
       <div className={`font-mono-tabular text-sm md:text-[15px] font-bold ${good ? 'text-[#7FFFD4]' : 'text-zinc-100'}`}>{value}</div>
       <div className="text-xs md:text-xs text-zinc-400 leading-snug whitespace-nowrap mt-0.5">{label}</div>
     </div>

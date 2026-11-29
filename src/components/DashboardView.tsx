@@ -35,14 +35,14 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const isDesktop = useIsDesktopLayout();
 
   return (
-    <div className="mx-auto max-w-[1380px] px-3 sm:px-5 py-3 sm:py-5 space-y-3 overflow-x-hidden text-sm md:text-[15px]">
+    <div className="mx-auto max-w-[1380px] px-3 sm:px-5 py-3 sm:py-5 space-y-4 md:space-y-6 overflow-x-hidden text-sm md:text-[15px]">
       <ContextBar d={d} actions={isDesktop ? <QuickModesStrip d={d} compact /> : undefined} />
       {!isDesktop && <QuickModesStrip d={d} />}
       <PriorityAlertsStrip d={d} />
       <LowStockAlertBanner d={d} />
       <FocalHeroCard d={d} />
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-start">
         <div className="md:col-span-7 space-y-3">
           <ScheduleAndTasksCard d={d} />
           <HabitsSection d={d} />

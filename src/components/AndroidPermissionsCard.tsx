@@ -181,7 +181,7 @@ export const AndroidPermissionsCard: React.FC = () => {
             >
               <div className="flex items-start gap-3">
                 <div
-                  className={`p-2 rounded-lg mt-0.5 ${
+                  className={`p-2 rounded-xl mt-0.5 ${
                     item.granted
                       ? 'bg-emerald-500/10 text-emerald-400'
                       : 'bg-amber-500/10 text-amber-400'
@@ -216,7 +216,7 @@ export const AndroidPermissionsCard: React.FC = () => {
                 <button
                   type="button"
                   onClick={item.action}
-                  className="min-h-[40px] px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-xs font-medium cursor-pointer transition shrink-0 flex items-center gap-1"
+                  className="min-h-[40px] px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-xs font-medium cursor-pointer transition shrink-0 flex items-center gap-1"
                 >
                   <span>{item.actionLabel}</span>
                   <ExternalLink className="w-3 h-3" />

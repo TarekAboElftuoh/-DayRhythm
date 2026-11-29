@@ -40,7 +40,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                   setDeleteMedStep(1);
                   setDeleteMedConfirmed(false);
                 }}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
                 aria-label="إغلاق"
               >
                 <X className="w-4 h-4" />

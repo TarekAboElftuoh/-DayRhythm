@@ -42,7 +42,7 @@ export const MedicationRefillForecast: React.FC<{
         {forecasts.map((item) => (
           <div
             key={item.id}
-            className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs ${
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-xs ${
               item.urgency === 'empty'
                 ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
                 : item.urgency === 'soon'

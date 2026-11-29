@@ -111,7 +111,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           <button
             type="button"
             onClick={() => setHabitModalOpen(false)}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
             aria-label="إغلاق"
           >
             <X className="w-4 h-4" />
@@ -136,7 +136,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             aria-label="تخطي أيام الصيام"
             title="تخطي أيام الصيام"
             onClick={() => setHabitSkipOnFasting(!habitSkipOnFasting)}
-            className={`absolute end-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-sm cursor-pointer transition-colors ${
+            className={`absolute end-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-xl flex items-center justify-center text-sm cursor-pointer transition-colors ${
               habitSkipOnFasting
                 ? 'bg-[var(--dr-aqua)]/20 ring-1 ring-[var(--dr-aqua)]/50'
                 : 'opacity-50 hover:opacity-100'

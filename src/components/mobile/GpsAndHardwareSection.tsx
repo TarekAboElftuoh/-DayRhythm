@@ -180,7 +180,7 @@ export const GpsAndHardwareSection: React.FC<{
                   حد الشحن التجاوزي الذكي
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono-tabular text-xs font-extrabold px-2.5 py-1 rounded-lg border border-[#7FFFD4]/40 bg-[#7FFFD4]/15 text-[#7FFFD4]">
+                  <span className="font-mono-tabular text-xs font-extrabold px-2.5 py-1 rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/15 text-[#7FFFD4]">
                     {phoneChargeLimitPct}%
                   </span>
                   <button

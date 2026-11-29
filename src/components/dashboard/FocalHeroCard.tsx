@@ -62,7 +62,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <div className="flex items-start gap-3">
                   <FluentEmoji emoji={nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair ?? '✅'} size={32} className="shrink-0 mt-0.5" />
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-lg sm:text-xl font-bold text-white leading-snug break-words">
+                    <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug break-words">
                       {nextAlarmBlock
                         ? nextAlarmDisplay.title
                         : calendarConnected

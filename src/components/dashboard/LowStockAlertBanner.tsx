@@ -50,7 +50,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           onRefillMedication(med.id, defaultPackSize, med.refillAlertDays ?? 3);
                           if (purchaseMedId === med.id) setPurchaseMedId(null);
                         }}
-                        className="px-2.5 py-1 rounded-lg border border-[var(--dr-success)]/40 bg-[var(--dr-success)]/10 text-[var(--dr-success)] text-xs font-semibold hover:bg-[var(--dr-success)]/20 cursor-pointer"
+                        className="px-2.5 py-1 rounded-xl border border-[var(--dr-success)]/40 bg-[var(--dr-success)]/10 text-[var(--dr-success)] text-xs font-semibold hover:bg-[var(--dr-success)]/20 cursor-pointer"
                         title={`تعبئة عبوة جديدة (${defaultPackSize} جرعة)`}
                       >
                         عبوة جديدة ({defaultPackSize})
@@ -58,7 +58,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                       <button
                         type="button"
                         onClick={() => openPurchaseRestockForm(med)}
-                        className="px-2.5 py-1 rounded-lg bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center gap-1 cursor-pointer"
                       >
                         <ShoppingBag className="w-3 h-3" />
                         <span>شراء</span>
@@ -67,7 +67,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                   </div>
 
                   {isOpen && (
-                    <div className="rounded-lg border border-[var(--dr-aqua)]/30 bg-black/75 p-2.5 space-y-2 text-xs">
+                    <div className="rounded-xl border border-[var(--dr-aqua)]/30 bg-black/75 p-2.5 space-y-2 text-xs">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-zinc-400">الكمية:</span>
                         {[14, 20, 30, 60].map((qty) => (
@@ -75,7 +75,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                             key={qty}
                             type="button"
                             onClick={() => setPurchaseAddDoses(String(qty))}
-                            className={`px-2 py-0.5 rounded-md border font-mono-tabular text-xs cursor-pointer ${
+                            className={`px-2 py-0.5 rounded-xl border font-mono-tabular text-xs cursor-pointer ${
                               purchaseAddDoses === String(qty)
                                 ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)] font-bold'
                                 : 'border-white/10 text-zinc-400 hover:text-white'
@@ -90,7 +90,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           max={500}
                           value={purchaseAddDoses}
                           onChange={(e) => setPurchaseAddDoses(e.target.value)}
-                          className="w-18 rounded-lg border border-white/15 bg-black px-2 py-0.5 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
+                          className="w-18 rounded-xl border border-white/15 bg-black px-2 py-0.5 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
                           aria-label="عدد الجرعات المشتراة"
                         />
                       </div>
@@ -100,7 +100,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           <button
                             type="button"
                             onClick={() => setPurchaseMode('add')}
-                            className={`px-2 py-0.5 rounded-md border text-xs cursor-pointer ${
+                            className={`px-2 py-0.5 rounded-xl border text-xs cursor-pointer ${
                               purchaseMode === 'add'
                                 ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                                 : 'border-white/10 text-zinc-400'
@@ -111,7 +111,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           <button
                             type="button"
                             onClick={() => setPurchaseMode('set')}
-                            className={`px-2 py-0.5 rounded-md border text-xs cursor-pointer ${
+                            className={`px-2 py-0.5 rounded-xl border text-xs cursor-pointer ${
                               purchaseMode === 'set'
                                 ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                                 : 'border-white/10 text-zinc-400'
@@ -147,7 +147,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           <button
                             type="button"
                             onClick={() => setPurchaseMedId(null)}
-                            className="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white cursor-pointer"
+                            className="px-2.5 py-1 rounded-xl text-zinc-400 hover:text-white cursor-pointer"
                           >
                             إلغاء
                           </button>
@@ -158,7 +158,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                               onRefillMedication(med.id, previewTotal, purchaseAlertDays);
                               setPurchaseMedId(null);
                             }}
-                            className="px-3 py-1 rounded-lg bg-[var(--dr-success)] text-black font-bold hover:bg-emerald-300 disabled:opacity-40 cursor-pointer"
+                            className="px-3 py-1 rounded-xl bg-[var(--dr-success)] text-black font-bold hover:bg-emerald-300 disabled:opacity-40 cursor-pointer"
                           >
                             حفظ ✓
                           </button>

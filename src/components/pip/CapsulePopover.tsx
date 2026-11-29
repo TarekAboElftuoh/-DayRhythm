@@ -18,11 +18,11 @@ export const CapsuleShapeControls: React.FC<{
   <div className="space-y-2.5 border-b border-white/[0.08] pb-2.5">
     <div className="space-y-1.5">
       <div className="px-0.5 text-xs font-semibold text-zinc-400">اتجاه الكبسولة</div>
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-white/[0.03] border border-white/[0.06] p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/[0.03] border border-white/[0.06] p-1">
         <button
           type="button"
           onClick={() => onUpdatePrefs({ orientation: 'horizontal' })}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             prefs.orientation === 'horizontal'
               ? 'bg-[#7FFFD4] text-black'
               : 'text-zinc-300 hover:bg-white/[0.06]'
@@ -34,7 +34,7 @@ export const CapsuleShapeControls: React.FC<{
         <button
           type="button"
           onClick={() => onUpdatePrefs({ orientation: 'vertical' })}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             prefs.orientation === 'vertical'
               ? 'bg-[#7FFFD4] text-black'
               : 'text-zinc-300 hover:bg-white/[0.06]'
@@ -48,7 +48,7 @@ export const CapsuleShapeControls: React.FC<{
 
     <div className="space-y-1.5">
       <div className="px-0.5 text-xs font-semibold text-zinc-400">حجم الكبسولة</div>
-      <div className="grid grid-cols-3 gap-1 rounded-lg bg-white/[0.03] border border-white/[0.06] p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-white/[0.03] border border-white/[0.06] p-1">
         {(
           [
             { id: 'sm', label: 'صغير' },
@@ -60,7 +60,7 @@ export const CapsuleShapeControls: React.FC<{
             key={opt.id}
             type="button"
             onClick={() => onUpdatePrefs({ size: opt.id })}
-            className={`rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            className={`rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               prefs.size === opt.id
                 ? 'bg-[#7FFFD4] text-black'
                 : 'text-zinc-300 hover:bg-white/[0.06]'
@@ -110,7 +110,7 @@ export const CapsulePopover: React.FC<{
       <div className="space-y-1.5 border-b border-white/[0.08] pb-2.5">
         <div className="px-0.5 text-xs font-semibold text-zinc-400">تسجيل سريع</div>
         {quickDoneFlash && (
-          <div className="rounded-lg bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+          <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
             <Check className="w-3.5 h-3.5 shrink-0" />
             <span>{quickDoneFlash}</span>
           </div>
@@ -123,7 +123,7 @@ export const CapsulePopover: React.FC<{
                 onQuickLogWater();
                 onFlashQuickDone('تم تسجيل كوب ماء ✓');
               }}
-              className="w-full flex items-center justify-between gap-2 rounded-lg border border-sky-400/25 bg-sky-500/10 px-2.5 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/20 cursor-pointer transition-colors"
+              className="w-full flex items-center justify-between gap-2 rounded-xl border border-sky-400/25 bg-sky-500/10 px-2.5 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/20 cursor-pointer transition-colors"
             >
               <span className="flex items-center gap-1.5">
                 <Droplets className="w-3.5 h-3.5 text-sky-300 shrink-0" />
@@ -139,7 +139,7 @@ export const CapsulePopover: React.FC<{
                 onQuickTakeMedication(nextMedicationQuick.id, nextMedicationQuick.doseTime24);
                 onFlashQuickDone(`تم تسجيل ${nextMedicationQuick.name} ✓`);
               }}
-              className="w-full flex items-center justify-between gap-2 rounded-lg border border-rose-400/25 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 cursor-pointer transition-colors"
+              className="w-full flex items-center justify-between gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 cursor-pointer transition-colors"
             >
               <span className="flex items-center gap-1.5 min-w-0">
                 <Pill className="w-3.5 h-3.5 text-rose-300 shrink-0" />
@@ -164,7 +164,7 @@ export const CapsulePopover: React.FC<{
         {upcomingQueue.slice(0, 4).map((item, idx) => (
           <div
             key={`${item.title}-${idx}`}
-            className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.03] px-2.5 py-1.5"
+            className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.03] px-2.5 py-1.5"
           >
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-sm leading-none shrink-0">{item.emoji}</span>
@@ -199,7 +199,7 @@ export const CapsulePopover: React.FC<{
         <button
           type="button"
           onClick={onOpenPopout}
-          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[#7FFFD4] hover:bg-[#7FFFD4]/12 transition-colors cursor-pointer"
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-[#7FFFD4] hover:bg-[#7FFFD4]/12 transition-colors cursor-pointer"
         >
           <PictureInPicture2 className="w-3.5 h-3.5" />
           <span>فصلها خارج المتصفح</span>
@@ -211,7 +211,7 @@ export const CapsulePopover: React.FC<{
           onOpenDashboard();
           onCloseMenu();
         }}
-        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-zinc-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-zinc-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
       >
         <LayoutDashboard className="w-3.5 h-3.5" />
         <span>فتح لوحة التحكم</span>
@@ -219,7 +219,7 @@ export const CapsulePopover: React.FC<{
       <button
         type="button"
         onClick={onHideCapsule}
-        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
+        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
       >
         <EyeOff className="w-3.5 h-3.5" />
         <span>إخفاء الكبسولة</span>

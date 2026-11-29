@@ -50,7 +50,7 @@ export const NoteToggle: React.FC<{ open: boolean; onToggle: () => void }> = ({ 
     aria-expanded={open}
     aria-label="ملاحظة"
     title="ملاحظة"
-    className={`shrink-0 w-8 h-8 rounded-lg border text-sm flex items-center justify-center cursor-pointer transition-colors ${
+    className={`shrink-0 w-8 h-8 rounded-xl border text-sm flex items-center justify-center cursor-pointer transition-colors ${
       open ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15' : 'border-white/12 text-zinc-400 hover:text-[var(--dr-aqua)]'
     }`}
   >
@@ -164,7 +164,7 @@ export const DoseTimeControls: React.FC<{
           {p.times24.map((t24) => (
             <span
               key={t24}
-              className="inline-flex items-center gap-1 rounded-md border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-2 py-0.5 text-xs font-mono-tabular text-[var(--dr-aqua)]"
+              className="inline-flex items-center gap-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-2 py-0.5 text-xs font-mono-tabular text-[var(--dr-aqua)]"
             >
               {formatTime24To12h(t24, p.language)}
               <button
@@ -192,7 +192,7 @@ export const LockedConflictNotice: React.FC<{ conflict: { time24: string; anchor
   return (
     <span
       role="alert"
-      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-200"
+      className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-200"
     >
       <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-300" />
       <span>يتعارض مع {conflict.anchorLabel}</span>
@@ -343,7 +343,7 @@ export const FastingPolicyBar: React.FC<{
             tick();
             onChange(s.value);
           }}
-          className={`flex flex-col items-center gap-0.5 rounded-lg border py-1.5 text-xs cursor-pointer transition-colors ${
+          className={`flex flex-col items-center gap-0.5 rounded-xl border py-1.5 text-xs cursor-pointer transition-colors ${
             on
               ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
               : 'border-white/10 text-zinc-400 hover:text-white'

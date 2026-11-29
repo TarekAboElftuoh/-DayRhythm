@@ -92,7 +92,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
                     type="button"
                     onClick={() => void handleStartPermanentLink()}
                     disabled={isStartingPermanentLink}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#7FFFD4] text-black font-bold hover:bg-[#7FFFD4]/90 disabled:opacity-60 cursor-pointer"
+                    className="min-h-[34px] px-3 rounded-xl bg-[#7FFFD4] text-black font-bold hover:bg-[#7FFFD4]/90 disabled:opacity-60 cursor-pointer"
                   >
                     {isStartingPermanentLink ? 'جارٍ التحويل لـ Google…' : '🔗 ربط دائم'}
                   </button>
@@ -102,7 +102,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
                     type="button"
                     onClick={() => void handleRefreshWorkspaceToken()}
                     disabled={isRefreshingWorkspaceToken}
-                    className="min-h-[34px] px-3 rounded-lg border border-amber-400/40 text-amber-200 font-semibold hover:bg-amber-400/10 disabled:opacity-60 cursor-pointer"
+                    className="min-h-[34px] px-3 rounded-xl border border-amber-400/40 text-amber-200 font-semibold hover:bg-amber-400/10 disabled:opacity-60 cursor-pointer"
                   >
                     {isRefreshingWorkspaceToken ? 'جارٍ التجديد…' : 'تجديد الربط'}
                   </button>
@@ -119,7 +119,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
                       }
                     }}
                     aria-label="إخفاء"
-                    className="min-h-[34px] px-2 rounded-lg text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                    className="min-h-[34px] px-2 rounded-xl text-zinc-500 hover:text-zinc-300 cursor-pointer"
                   >
                     ✕
                   </button>

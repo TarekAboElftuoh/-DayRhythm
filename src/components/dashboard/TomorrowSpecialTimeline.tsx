@@ -77,7 +77,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 href={ev.htmlLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-[var(--dr-success)] hover:bg-white/10"
+                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-[var(--dr-success)] hover:bg-white/10"
                                 title="فتح في Google Calendar"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
@@ -86,7 +86,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteGoogleEv(ev)}
-                              className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                              className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                               title="حذف"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -160,7 +160,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 href={ev.htmlLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-[var(--dr-success)] hover:bg-white/10"
+                                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-[var(--dr-success)] hover:bg-white/10"
                                 title="فتح في Google Calendar"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
@@ -169,7 +169,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteGoogleEv(ev)}
-                              className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-md text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                              className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                               title="حذف"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

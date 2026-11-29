@@ -112,7 +112,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
             ? 'border-[#7FFFD4]/55 bg-[#7FFFD4]/[0.05]'
             : 'border-white/10 bg-white/[0.03] hover:border-white/20'
         }`
-      : `py-2.5 first:pt-0 space-y-1.5 rounded-lg transition-colors ${
+      : `py-2.5 first:pt-0 space-y-1.5 rounded-xl transition-colors ${
           hasChanges || isFocused ? 'px-2 bg-[#7FFFD4]/[0.05] -mx-1' : ''
         }`;
 
@@ -126,7 +126,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               value={draftCategory}
               onChange={(e) => setDraftCategory(e.target.value as MemoryCategory)}
               aria-label="تصنيف القاعدة"
-              className="rounded-md border border-[#7FFFD4]/35 bg-black px-2 py-0.5 text-xs text-[#7FFFD4] focus:outline-none focus:border-[#7FFFD4]"
+              className="rounded-xl border border-[#7FFFD4]/35 bg-black px-2 py-0.5 text-xs text-[#7FFFD4] focus:outline-none focus:border-[#7FFFD4]"
             >
               {MEMORY_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -159,7 +159,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               onClick={focusEditor}
               aria-label="تحرير نص القاعدة"
               title="تحرير نص القاعدة مباشرة"
-              className="p-1 rounded-md text-zinc-500 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/10 transition-colors cursor-pointer"
+              className="p-1 rounded-xl text-zinc-500 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/10 transition-colors cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -169,7 +169,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
             onClick={() => onDelete(memory.id)}
             aria-label="حذف القاعدة"
             title="حذف القاعدة"
-            className="p-1 rounded-md text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+            className="p-1 rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -202,7 +202,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
         }}
         aria-label="نص قاعدة الذاكرة"
         placeholder="اكتب نص القاعدة..."
-        className={`w-full resize-none overflow-hidden rounded-lg text-xs leading-relaxed transition-colors focus:outline-none ${
+        className={`w-full resize-none overflow-hidden rounded-xl text-xs leading-relaxed transition-colors focus:outline-none ${
           isEditable
             ? hasChanges || isFocused
               ? 'border border-[#7FFFD4]/45 bg-black/80 px-2.5 py-1.5 text-white'
@@ -224,7 +224,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleRevert}
-                className="px-2 py-1 rounded-md border border-white/15 text-xs text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer"
+                className="px-2 py-1 rounded-xl border border-white/15 text-xs text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>تراجع</span>
@@ -235,7 +235,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               onMouseDown={(e) => e.preventDefault()}
               disabled={!canSave}
               onClick={handleSave}
-              className="px-2.5 py-1 rounded-md bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-opacity"
+              className="px-2.5 py-1 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-opacity"
             >
               <Save className="w-3 h-3" />
               <span>حفظ</span>

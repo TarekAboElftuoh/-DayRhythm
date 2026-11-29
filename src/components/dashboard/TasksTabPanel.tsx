@@ -157,7 +157,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 key={chip.label}
                                 type="button"
                                 onClick={chip.onClick}
-                                className={`px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                                className={`px-2.5 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
                                   chip.active
                                     ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                                     : 'border-white/[0.08] bg-white/[0.02] text-zinc-300 hover:border-[var(--dr-aqua)]/40 hover:text-white'
@@ -173,7 +173,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                   setNewTaskDueIso('');
                                   setNewTaskTime24('');
                                 }}
-                                className="px-2 py-1 rounded-lg text-xs text-zinc-500 hover:text-rose-300 cursor-pointer"
+                                className="px-2 py-1 rounded-xl text-xs text-zinc-500 hover:text-rose-300 cursor-pointer"
                               >
                                 مسح
                               </button>
@@ -185,7 +185,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                               type="date"
                               value={newTaskDueIso}
                               onChange={(e) => setNewTaskDueIso(e.target.value)}
-                              className="flex-1 min-w-0 rounded-lg border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
+                              className="flex-1 min-w-0 rounded-xl border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
                               title="التاريخ"
                             />
                             <input
@@ -197,7 +197,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                   setNewTaskDueIso(todayCairoIso);
                                 }
                               }}
-                              className="w-28 rounded-lg border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
+                              className="w-28 rounded-xl border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
                               title="الوقت"
                             />
                           </div>
@@ -270,7 +270,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                                 title: tk.title,
                               })
                             }
-                            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
+                            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
                             title="حذف"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

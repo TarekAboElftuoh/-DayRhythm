@@ -116,7 +116,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
               typeof dailyRhythmPlan.postFajrEndMin === 'number' &&
               typeof dailyRhythmPlan.postFajrDurationMin === 'number' &&
               dailyRhythmPlan.postFajrDurationMin > 0 && (
-                <div className="rounded-lg border border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/[0.05] px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
+                <div className="rounded-xl border border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/[0.05] px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
                   <span className="text-zinc-300">تعويض بعد الفجر (حتى الشروق)</span>
                   <span className="font-mono-tabular font-semibold text-[var(--dr-aqua)] whitespace-nowrap">
                     {formatMinutes12h(dailyRhythmPlan.postFajrStartMin, language)} –{' '}
@@ -145,7 +145,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
             )}
 
             {dailyRhythmPlan.conflictWarningAr && (
-              <div className="rounded-lg border border-amber-400/30 bg-amber-400/[0.08] px-3 py-2 text-xs text-amber-200">
+              <div className="rounded-xl border border-amber-400/30 bg-amber-400/[0.08] px-3 py-2 text-xs text-amber-200">
                 ⚠️ {dailyRhythmPlan.conflictWarningAr}
               </div>
             )}
@@ -167,21 +167,21 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
                   <button
                     type="button"
                     onClick={() => onLogSleepQuality('good')}
-                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg bg-[var(--dr-aqua)] text-black font-bold text-xs hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold text-xs hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
                   >
                     نمت كويس (-{Math.max(dailyRhythmPlan.nightlyRecoveryMin, 30)}د)
                   </button>
                   <button
                     type="button"
                     onClick={() => onLogSleepQuality('reset')}
-                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg border border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)] font-semibold text-xs hover:bg-[var(--dr-success)]/20 cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-xl border border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)] font-semibold text-xs hover:bg-[var(--dr-success)]/20 cursor-pointer"
                   >
                     تصفير ✓
                   </button>
                   <button
                     type="button"
                     onClick={() => onLogSleepQuality('short_30')}
-                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg border border-white/10 text-zinc-300 text-xs hover:text-white cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-xl border border-white/10 text-zinc-300 text-xs hover:text-white cursor-pointer"
                   >
                     +30 د نقص
                   </button>
@@ -193,7 +193,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
                           `عندي رصيد نوم ناقص ${dailyRhythmPlan.sleepDebtMinutes} دقيقة — فضّي لي مكان لقيلولة تعويضية 30 دقيقة النهاردة في التقويم بدون المساس بالصلاة`
                         )
                       }
-                      className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg border border-indigo-400/35 bg-indigo-400/12 text-indigo-200 font-semibold text-xs hover:bg-indigo-400/20 cursor-pointer"
+                      className="min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-xl border border-indigo-400/35 bg-indigo-400/12 text-indigo-200 font-semibold text-xs hover:bg-indigo-400/20 cursor-pointer"
                     >
                       قيلولة بـ Gemini
                     </button>
@@ -221,7 +221,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
                       onLogSleepQuality('good');
                       setShowSleepCheckinEdit(false);
                     }}
-                    className="min-h-[42px] sm:min-h-0 py-1.5 px-2 rounded-lg border border-[var(--dr-success)]/30 bg-[var(--dr-success)]/[0.07] text-[var(--dr-success)] font-semibold text-xs hover:bg-[var(--dr-success)]/15 cursor-pointer"
+                    className="min-h-[42px] sm:min-h-0 py-1.5 px-2 rounded-xl border border-[var(--dr-success)]/30 bg-[var(--dr-success)]/[0.07] text-[var(--dr-success)] font-semibold text-xs hover:bg-[var(--dr-success)]/15 cursor-pointer"
                   >
                     ممتاز ✓
                   </button>
@@ -231,7 +231,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
                       onLogSleepQuality('short_30');
                       setShowSleepCheckinEdit(false);
                     }}
-                    className="min-h-[42px] sm:min-h-0 py-1.5 px-2 rounded-lg border border-white/10 text-zinc-300 text-xs hover:border-amber-400/40 hover:text-amber-200 cursor-pointer"
+                    className="min-h-[42px] sm:min-h-0 py-1.5 px-2 rounded-xl border border-white/10 text-zinc-300 text-xs hover:border-amber-400/40 hover:text-amber-200 cursor-pointer"
                   >
                     أقل (-30د)
                   </button>
@@ -241,7 +241,7 @@ export const SleepAndWeeklyReportCard: React.FC<{ d: DashboardController }> = ({
                       onLogSleepQuality('short_60');
                       setShowSleepCheckinEdit(false);
                     }}
-                    className="min-h-[42px] sm:min-h-0 py-1.5 px-2 rounded-lg border border-white/10 text-zinc-300 text-xs hover:border-amber-400/40 hover:text-amber-200 cursor-pointer"
+                    className="min-h-[42px] sm:min-h-0 py-1.5 px-2 rounded-xl border border-white/10 text-zinc-300 text-xs hover:border-amber-400/40 hover:text-amber-200 cursor-pointer"
                   >
                     سهر (-60د)
                   </button>
