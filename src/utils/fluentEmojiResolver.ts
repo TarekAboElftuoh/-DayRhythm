@@ -1,0 +1,68 @@
+const FLUENT_3D_ASSETS = import.meta.glob<{ default: string }>(
+  '../assets/fluent-3d/*.{png,webp}',
+  { eager: true },
+);
+
+const assetByKey = new Map<string, string>();
+for (const [path, mod] of Object.entries(FLUENT_3D_ASSETS)) {
+  const filename = path.split('/').pop()?.replace(/\.(png|webp)$/, '') ?? '';
+  if (filename) assetByKey.set(filename, mod.default);
+}
+
+const VARIANT_MAP: Record<string, string> = {
+  '☀': '☀️',
+  '✔': '✅',
+  '☑': '☑️',
+  '🗓': '🗓️',
+  '⚡': '⚡',
+  '🕋': '🕌',
+  '📿': '🕌',
+  '💦': '💧',
+  '🥤': '💧',
+  '💉': '💊',
+  '🌄': '🌅',
+  '🌆': '🌇',
+  '🌞': '☀️',
+  '📆': '📅',
+};
+
+function stripVariationSelectors(raw: string): string {
+  return raw.replace(/️/g, '');
+}
+
+export function resolveFluentEmoji(raw: string): {
+  canonical: string;
+  assetUrl: string | null;
+} {
+  if (!raw) return { canonical: '', assetUrl: null };
+
+  const stripped = stripVariationSelectors(raw.trim());
+  const mapped = VARIANT_MAP[stripped] ?? raw.trim();
+  const canonical = mapped;
+
+  const codepoints = [...canonical]
+    .map((c) => c.codePointAt(0)?.toString(16).toLowerCase())
+    .filter(Boolean)
+    .join('-');
+
+  const asset =
+    assetByKey.get(codepoints) ??
+    assetByKey.get(canonical) ??
+    assetByKey.get(stripped) ??
+    null;
+
+  return { canonical, assetUrl: asset };
+}
+
+export function resolveFluentEmojiString(raw: string, maxEmojis = 2): string {
+  if (!raw) return '';
+  const emojiRe =
+    /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
+  let count = 0;
+  return raw.replace(emojiRe, (match) => {
+    if (count >= maxEmojis) return match;
+    count++;
+    const { canonical } = resolveFluentEmoji(match);
+    return canonical;
+  });
+}

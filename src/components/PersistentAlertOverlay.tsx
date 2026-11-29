@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Bell, BellOff, Check, Clock, Droplets, Pill, X } from 'lucide-react';
 import { hasPlayedAlertId, playTaskSignature, unlockAudioContext } from '../engines/audioEngine';
 import { SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
+import { FluentEmoji } from './FluentEmoji';
 
 export interface PersistentAlertItem {
   id: string;
@@ -175,7 +176,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex items-start gap-3 min-w-0 flex-1">
             <div className="w-11 h-11 rounded-xl bg-white/[0.06] border border-white/15 flex items-center justify-center text-xl shrink-0">
-              {alert.emoji}
+              <FluentEmoji emoji={alert.emoji} size={28} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">

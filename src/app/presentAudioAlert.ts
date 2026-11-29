@@ -4,6 +4,7 @@ import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { DeletedWorkspaceSnapshot, LifeProfile, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { playTaskSignature } from '../engines/audioEngine';
 import { broadcastAlertTrigger, registerActiveAlarm } from '../services/cloudStateService';
+import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
 
 export interface PresentAlertParams {
   item: PersistentAlertItem;
@@ -29,7 +30,9 @@ export interface PresentAlertParams {
 }
 
 export function presentAudioAlert(p: PresentAlertParams): void {
-  const { item, repeatCount, lifeProfile, firebaseUser, clientIdRef } = p;
+  const { item: rawItem, repeatCount, lifeProfile, firebaseUser, clientIdRef } = p;
+  const { canonical: mappedEmoji } = resolveFluentEmoji(rawItem.emoji);
+  const item = { ...rawItem, emoji: mappedEmoji || rawItem.emoji };
   const androidNative = (
     window as Window & {
       DayRhythmNative?: {
