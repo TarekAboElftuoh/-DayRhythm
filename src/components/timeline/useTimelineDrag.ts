@@ -41,7 +41,7 @@ function pulseTick(): void {
   }
   if (typeof navigator === 'undefined' || !('vibrate' in navigator)) return;
   try {
-    navigator.vibrate(6);
+    navigator.vibrate(8);
   } catch {
     /* ignore */
   }
@@ -100,6 +100,8 @@ export function useTimelineDrag(params: {
     } catch {
       /* ignore */
     }
+    // A new gesture must tick on its first snapped step, even if it starts on the last gesture's bucket.
+    lastTickRef.current = { value: NaN, at: 0 };
 
     const startMin = ((item.startMin % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
     const durationMin = Math.max(MIN_DURATION_MIN, item.durationMin);
