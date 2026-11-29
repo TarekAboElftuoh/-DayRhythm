@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import type { Express } from 'express';
+import type { Express, Response } from 'express';
 import { Content, FunctionCall, ThinkingLevel, Type, type GoogleGenAI } from '@google/genai';
 import { sanitizeGeminiOutputText, extractPendingProposalFromFunctionCalls } from '../src/services/geminiSanitizer';
 import { createRateLimiter, requireFirebaseAuth, requireFirebaseIdTokenHeader } from './security';
@@ -727,6 +727,422 @@ export function registerGeminiRoutes(app: Express): GeminiChatBridge {
     });
   }
 
+  // ---- Shared SSE + grounding core for /api/maps, /api/search (JSON and /stream variants) ----
+  // Only the Gemini call differs by mode (generateContentStream vs generateContent) and the
+  // stream-only extras (status/delta events, URI dedupe). Everything else is shared.
+  function startSse(res: Response): (obj: Record<string, unknown>) => void {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+    return (obj) => {
+      if (res.writableEnded) return;
+      res.write(`data: ${JSON.stringify(obj)}\n\n`);
+    };
+  }
+
+  interface GroundingInput {
+    query?: string;
+    lat?: number;
+    lng?: number;
+    memories?: Array<{ ruleText: string; category?: string }>;
+    constitutionBrief?: string;
+    bypassCache?: boolean;
+  }
+
+  interface GroundingIO {
+    stream: boolean;
+    emit: (event: Record<string, unknown>) => void;
+    isAborted: () => boolean;
+  }
+
+  interface MapsPlace {
+    title: string;
+    uri: string;
+    snippets: string[];
+  }
+
+  interface MapsResult {
+    text: string;
+    places: MapsPlace[];
+    latencyMs: number;
+    memoriesAppliedCount: number;
+    model: string;
+    cached: boolean;
+  }
+
+  interface SearchSource {
+    title: string;
+    uri: string;
+  }
+
+  interface SearchResult {
+    text: string;
+    sources: SearchSource[];
+    latencyMs: number;
+    memoriesAppliedCount: number;
+    model: string;
+    cached: boolean;
+  }
+
+  interface MapsChunk {
+    maps?: { uri?: string; title?: string; placeAnswerSources?: { reviewSnippets?: unknown[] } };
+  }
+
+  interface WebChunk {
+    web?: { uri?: string; title?: string };
+  }
+
+  const GROUNDING_MODEL = 'gemini-3.1-flash-lite';
+
+  function buildMemLines(memories?: GroundingInput['memories']): string {
+    return Array.isArray(memories) && memories.length > 0
+      ? `\nقواعد ذاكرة المستخدم:\n${memories
+          .slice(0, 10)
+          .map((m) => `- ${m.ruleText}`)
+          .join('\n')}`
+      : '';
+  }
+
+  // Stream mode dedupes grounding URIs (as before); JSON mode keeps every chunk (as before).
+  function collectMapsPlaces(chunks: MapsChunk[], dedupe: boolean): MapsPlace[] {
+    const seen = new Set<string>();
+    const places: MapsPlace[] = [];
+    for (const c of chunks) {
+      const uri = c.maps?.uri;
+      if (!uri) continue;
+      if (dedupe) {
+        if (seen.has(uri)) continue;
+        seen.add(uri);
+      }
+      places.push({
+        title: c.maps?.title ?? 'مكان على الخريطة',
+        uri,
+        snippets:
+          c.maps?.placeAnswerSources?.reviewSnippets
+            ?.map(
+              (s) =>
+                (s as { review?: string; text?: string; content?: string }).review ??
+                (s as { text?: string }).text ??
+                ''
+            )
+            .filter(Boolean) ?? [],
+      });
+    }
+    return places;
+  }
+
+  function collectWebSources(chunks: WebChunk[], dedupe: boolean): SearchSource[] {
+    const seen = new Set<string>();
+    const sources: SearchSource[] = [];
+    for (const c of chunks) {
+      const uri = c.web?.uri;
+      if (!uri) continue;
+      if (dedupe) {
+        if (seen.has(uri)) continue;
+        seen.add(uri);
+      }
+      sources.push({ title: c.web?.title ?? uri ?? 'مصدر ويب', uri });
+    }
+    return sources;
+  }
+
+  async function runMapsQuery(
+    query: string,
+    input: GroundingInput,
+    startedAt: number,
+    io: GroundingIO
+  ): Promise<MapsResult> {
+    const { lat, lng, memories, constitutionBrief, bypassCache } = input;
+    const latitude = typeof lat === 'number' ? lat : 31.1953;
+    const longitude = typeof lng === 'number' ? lng : 31.5212;
+    const memoriesAppliedCount = Array.isArray(memories) ? memories.length : 0;
+    const cacheKey = buildMapsCacheKey(query, latitude, longitude, memories, constitutionBrief);
+
+    if (!bypassCache) {
+      const cached = mapsResponseCache.get(cacheKey);
+      if (cached) {
+        io.emit({ type: 'delta', text: cached.text });
+        return {
+          text: cached.text,
+          places: cached.places,
+          latencyMs: Math.max(1, Date.now() - startedAt),
+          memoriesAppliedCount: cached.memoriesAppliedCount,
+          model: cached.model,
+          cached: true,
+        };
+      }
+    }
+
+    io.emit({ type: 'status', text: 'جارٍ البحث في الخرائط حول موقعك...' });
+
+    const memLines = buildMemLines(memories);
+    const ai = getGeminiClient();
+
+    // 1) Native Gemini Google Maps grounding (skipped for nearest/Overpass queries)
+    if (!isNearestPlaceQuery(query)) {
+      try {
+        const nativeConfig = {
+          systemInstruction: `أجب بالعربية بوضوح واختصار واذكر أقرب الأماكن والمساجد والخدمات بدقة بناءً على خرائط جوجل، بنظام 12 ساعة (ص/م). الأولوية القصوى حصرياً للأقرب مسافةً ضمن نطاق المشي (300–500 متر أولاً، وضع المشي walking mode، rankPreference: 'DISTANCE') ولا تفضّل المساجد الأكبر أو الأشهر إذا كانت أبعد مسافةً — مرتبةً من الأقرب فالأقرب مع تقدير مدة المشي بالدقائق والمسافة من موقع المستخدم الحالي (${latitude.toFixed(5)}, ${longitude.toFixed(5)}). Strictly prioritize walking distance (rankPreference: 'DISTANCE', 300m–500m initial radius, walking mode) and pick the closest walkable mosque rather than larger/farther ones.${constitutionBrief ? `\n${constitutionBrief.slice(0, 500)}` : ''}${memLines}`,
+          tools: [{ googleMaps: {} }],
+          toolConfig: {
+            retrievalConfig: {
+              latLng: { latitude, longitude },
+            },
+          },
+        };
+
+        let nativeText = '';
+        let nativeChunks: MapsChunk[] = [];
+        if (io.stream) {
+          const stream = await ai.models.generateContentStream({
+            model: GROUNDING_MODEL,
+            contents: query,
+            config: nativeConfig,
+          });
+          for await (const chunk of stream) {
+            if (io.isAborted()) break;
+            const delta = chunk.text ?? '';
+            if (delta) {
+              nativeText += delta;
+              io.emit({ type: 'delta', text: delta });
+            }
+            nativeChunks.push(...(chunk.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []));
+          }
+        } else {
+          const response = await ai.models.generateContent({
+            model: GROUNDING_MODEL,
+            contents: query,
+            config: nativeConfig,
+          });
+          nativeText = response.text ?? '';
+          nativeChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+        }
+
+        const nativeFinal = nativeText.trim();
+        if (nativeFinal) {
+          const places = collectMapsPlaces(nativeChunks, io.stream);
+          mapsResponseCache.set(cacheKey, {
+            text: nativeFinal,
+            places,
+            memoriesAppliedCount,
+            model: GROUNDING_MODEL,
+          });
+          return {
+            text: nativeFinal,
+            places,
+            latencyMs: Math.max(1, Date.now() - startedAt),
+            memoriesAppliedCount,
+            model: GROUNDING_MODEL,
+            cached: false,
+          };
+        }
+      } catch {
+        // Free-tier keys often have 0 quota on built-in googleMaps grounding -> fall through to live OSM/Photon + Gemini synthesis
+      }
+    }
+
+    // 2) Live Real Geographic Lookup (Photon + Nominatim around exact GPS) + Gemini summary
+    io.emit({ type: 'status', text: 'جارٍ رصد أقرب الأماكن والمسافات الحية...' });
+    const livePlaces = await fetchLiveNearbyPlaces(query, latitude, longitude);
+    const placesContext = livePlaces
+      .map((p, i) => `${i + 1}. ${p.title} — ${p.snippets[0] ?? ''}`)
+      .join('\n');
+
+    const summaryConfig = {
+      systemInstruction: `أنت دليل الأماكن والخرائط في إيقاع اليوم. اعتمد على الأماكن الحقيقية المرفقة أدناه بدون اختلاق أسماء، واكتب بوضوح واختصار.${memLines}`,
+    };
+    const summaryContents = `طلب المستخدم: ${query}\nإحداثياته الحالية: (${latitude.toFixed(4)}, ${longitude.toFixed(4)})\n\nالأماكن القريبة الفعلية المرصودة الآن:\n${placesContext}\n\nقدّم إجابة عربية سريعة، منظمة، وعملية توضح أقرب الخيارات والمسافات ونصيحة سريعة (بنظام 12 ساعة ص/م عند ذكر أي وقت).`;
+
+    let summaryText = '';
+    if (io.stream) {
+      const summaryStream = await ai.models.generateContentStream({
+        model: GROUNDING_MODEL,
+        contents: summaryContents,
+        config: summaryConfig,
+      });
+      let streamedText = '';
+      for await (const chunk of summaryStream) {
+        if (io.isAborted()) break;
+        const delta = chunk.text ?? '';
+        if (delta) {
+          streamedText += delta;
+          io.emit({ type: 'delta', text: delta });
+        }
+      }
+      summaryText = streamedText.trim();
+    } else {
+      const summaryRes = await ai.models.generateContent({
+        model: GROUNDING_MODEL,
+        contents: summaryContents,
+        config: summaryConfig,
+      });
+      summaryText = (summaryRes.text ?? '').trim();
+    }
+
+    const finalText =
+      summaryText || `إليك أقرب النتائج المرصودة حول موقعك الحالي (${livePlaces.length - 1} موقع):`;
+    const cleanPlaces = livePlaces.map(({ title, uri, snippets }) => ({ title, uri, snippets }));
+
+    mapsResponseCache.set(cacheKey, {
+      text: finalText,
+      places: cleanPlaces,
+      memoriesAppliedCount,
+      model: GROUNDING_MODEL,
+    });
+
+    return {
+      text: finalText,
+      places: cleanPlaces,
+      latencyMs: Math.max(1, Date.now() - startedAt),
+      memoriesAppliedCount,
+      model: GROUNDING_MODEL,
+      cached: false,
+    };
+  }
+
+  async function runSearchQuery(
+    query: string,
+    input: GroundingInput,
+    startedAt: number,
+    io: GroundingIO
+  ): Promise<SearchResult> {
+    const { lat, lng, memories, constitutionBrief, bypassCache } = input;
+    const latitude = typeof lat === 'number' ? lat : 31.1953;
+    const longitude = typeof lng === 'number' ? lng : 31.5212;
+    const memoriesAppliedCount = Array.isArray(memories) ? memories.length : 0;
+    const cacheKey = buildSearchCacheKey(query, latitude, longitude, memories, constitutionBrief);
+
+    if (!bypassCache) {
+      const cached = searchResponseCache.get(cacheKey);
+      if (cached) {
+        io.emit({ type: 'delta', text: cached.text });
+        return {
+          text: cached.text,
+          sources: cached.sources,
+          latencyMs: Math.max(1, Date.now() - startedAt),
+          memoriesAppliedCount: cached.memoriesAppliedCount,
+          model: cached.model,
+          cached: true,
+        };
+      }
+    }
+
+    io.emit({ type: 'status', text: 'جارٍ البحث المباشر وتجميع المصادر الحية...' });
+
+    const memLines = buildMemLines(memories);
+    const ai = getGeminiClient();
+
+    // 1) Native Gemini Google Search grounding
+    try {
+      const nativeConfig = {
+        systemInstruction: `أجب بالعربية بدقة واختصار مستنداً إلى نتائج البحث الحية، مع احترام نظام 12 ساعة (ص/م) والدستور الشخصي وذاكرة المستخدم.${constitutionBrief ? `\n${constitutionBrief.slice(0, 500)}` : ''}${memLines}`,
+        tools: [{ googleSearch: {} }],
+      };
+
+      let nativeText = '';
+      let nativeChunks: WebChunk[] = [];
+      if (io.stream) {
+        const stream = await ai.models.generateContentStream({
+          model: GROUNDING_MODEL,
+          contents: query,
+          config: nativeConfig,
+        });
+        for await (const chunk of stream) {
+          if (io.isAborted()) break;
+          const delta = chunk.text ?? '';
+          if (delta) {
+            nativeText += delta;
+            io.emit({ type: 'delta', text: delta });
+          }
+          nativeChunks.push(...(chunk.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []));
+        }
+      } else {
+        const response = await ai.models.generateContent({
+          model: GROUNDING_MODEL,
+          contents: query,
+          config: nativeConfig,
+        });
+        nativeText = response.text ?? '';
+        nativeChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+      }
+
+      const nativeFinal = nativeText.trim();
+      if (nativeFinal) {
+        const sources = collectWebSources(nativeChunks, io.stream);
+        searchResponseCache.set(cacheKey, {
+          text: nativeFinal,
+          sources,
+          memoriesAppliedCount,
+          model: GROUNDING_MODEL,
+        });
+        return {
+          text: nativeFinal,
+          sources,
+          latencyMs: Math.max(1, Date.now() - startedAt),
+          memoriesAppliedCount,
+          model: GROUNDING_MODEL,
+          cached: false,
+        };
+      }
+    } catch {
+      // Free-tier keys often have 0 quota on built-in googleSearch grounding -> fall through to live web sources + Gemini synthesis
+    }
+
+    // 2) Live Multi-Source Web Search Fallback + Gemini synthesis
+    io.emit({ type: 'status', text: 'جارٍ تحليل المصادر وصياغة الإجابة الفورية...' });
+    const liveWeb = await fetchLiveWebSearchFallback(query, latitude, longitude);
+
+    const synthConfig = {
+      systemInstruction: `أنت باحث ذكي وسريع في إيقاع اليوم. أجب بالعربية بدقة ووضوح واختصار مستنداً إلى البيانات الحية المرفقة، وحوّل أي وقت إلى نظام 12 ساعة (ص/م) مع احترام الدستور الشخصي وذاكرة المستخدم.${constitutionBrief ? `\n${constitutionBrief.slice(0, 500)}` : ''}${memLines}`,
+    };
+    const synthContents = `سؤال البحث: ${query}\n\nنتائج ومصادر حية تم جلبها الآن:\n${liveWeb.contextText || 'لا توجد مقتطفات إضافية — أجب بدقة علمية ووضّح إن كان الأمر يحتاج متابعة حية.'}`;
+
+    let synthText = '';
+    if (io.stream) {
+      const synthStream = await ai.models.generateContentStream({
+        model: GROUNDING_MODEL,
+        contents: synthContents,
+        config: synthConfig,
+      });
+      let streamedText = '';
+      for await (const chunk of synthStream) {
+        if (io.isAborted()) break;
+        const delta = chunk.text ?? '';
+        if (delta) {
+          streamedText += delta;
+          io.emit({ type: 'delta', text: delta });
+        }
+      }
+      synthText = streamedText.trim();
+    } else {
+      const synthRes = await ai.models.generateContent({
+        model: GROUNDING_MODEL,
+        contents: synthContents,
+        config: synthConfig,
+      });
+      synthText = (synthRes.text ?? '').trim();
+    }
+
+    const finalText = synthText || 'تم جلب نتائج البحث.';
+    searchResponseCache.set(cacheKey, {
+      text: finalText,
+      sources: liveWeb.sources,
+      memoriesAppliedCount,
+      model: GROUNDING_MODEL,
+    });
+
+    return {
+      text: finalText,
+      sources: liveWeb.sources,
+      latencyMs: Math.max(1, Date.now() - startedAt),
+      memoriesAppliedCount,
+      model: GROUNDING_MODEL,
+      cached: false,
+    };
+  }
+
   // 3A. Fast Streaming Multi-turn Gemini Chat (SSE with TCP_NODELAY + TTL/LRU Caching + automatic failover)
   app.post('/api/chat/stream', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const payload = req.body as ChatRequestPayload;
@@ -736,16 +1152,7 @@ export function registerGeminiRoutes(app: Express): GeminiChatBridge {
     }
 
     req.socket?.setNoDelay?.(true);
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders?.();
-
-    const writeEvent = (obj: Record<string, unknown>) => {
-      if (res.writableEnded) return;
-      res.write(`data: ${JSON.stringify(obj)}\n\n`);
-    };
+    const writeEvent = startSse(res);
 
     try {
       await executeGeminiChatStream(payload, writeEvent, () => res.writableEnded);
@@ -1252,188 +1659,20 @@ export function registerGeminiRoutes(app: Express): GeminiChatBridge {
   // 4A. Streaming Google Maps Grounding Endpoint (SSE + TTL/LRU Cache + Native Maps + Live Photon/OSM Fallback)
   app.post('/api/maps/stream', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const startedAt = Date.now();
-    const { query, lat, lng, memories, constitutionBrief, bypassCache } = req.body as {
-      query?: string;
-      lat?: number;
-      lng?: number;
-      memories?: Array<{ ruleText: string; category?: string }>;
-      constitutionBrief?: string;
-      bypassCache?: boolean;
-    };
-
-    if (!query || typeof query !== 'string') {
+    const input = req.body as GroundingInput;
+    if (!input.query || typeof input.query !== 'string') {
       res.status(400).json({ error: 'استعلام الخرائط مطلوب.' });
       return;
     }
 
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders?.();
-
-    const writeEvent = (obj: Record<string, unknown>) => {
-      if (res.writableEnded) return;
-      res.write(`data: ${JSON.stringify(obj)}\n\n`);
-    };
-
+    const writeEvent = startSse(res);
     try {
-      const latitude = typeof lat === 'number' ? lat : 31.1953;
-      const longitude = typeof lng === 'number' ? lng : 31.5212;
-      const memoriesAppliedCount = Array.isArray(memories) ? memories.length : 0;
-      const cacheKey = buildMapsCacheKey(query, latitude, longitude, memories, constitutionBrief);
-
-      if (!bypassCache) {
-        const cached = mapsResponseCache.get(cacheKey);
-        if (cached) {
-          writeEvent({ type: 'delta', text: cached.text });
-          writeEvent({
-            type: 'done',
-            text: cached.text,
-            places: cached.places,
-            latencyMs: Math.max(1, Date.now() - startedAt),
-            memoriesAppliedCount: cached.memoriesAppliedCount,
-            model: cached.model,
-            cached: true,
-          });
-          res.end();
-          return;
-        }
-      }
-
-      writeEvent({ type: 'status', text: 'جارٍ البحث في الخرائط حول موقعك...' });
-
-      const memLines =
-        Array.isArray(memories) && memories.length > 0
-          ? `\nقواعد ذاكرة المستخدم:\n${memories
-              .slice(0, 10)
-              .map((m) => `- ${m.ruleText}`)
-              .join('\n')}`
-          : '';
-
-      const ai = getGeminiClient();
-
-      // 1) Try native Gemini Google Maps grounding with streaming first (skip for nearest/Overpass queries)
-      let nativeText = '';
-      const nativePlaces: Array<{ title: string; uri: string; snippets: string[] }> = [];
-      let nativeSucceeded = false;
-
-      if (!isNearestPlaceQuery(query)) try {
-        const stream = await ai.models.generateContentStream({
-          model: 'gemini-3.1-flash-lite',
-          contents: query,
-          config: {
-            systemInstruction: `أجب بالعربية بوضوح واختصار واذكر أقرب الأماكن والمساجد والخدمات بدقة بناءً على خرائط جوجل، بنظام 12 ساعة (ص/م). الأولوية القصوى حصرياً للأقرب مسافةً ضمن نطاق المشي (300–500 متر أولاً، وضع المشي walking mode، rankPreference: 'DISTANCE') ولا تفضّل المساجد الأكبر أو الأشهر إذا كانت أبعد مسافةً — مرتبةً من الأقرب فالأقرب مع تقدير مدة المشي بالدقائق والمسافة من موقع المستخدم الحالي (${latitude.toFixed(5)}, ${longitude.toFixed(5)}). Strictly prioritize walking distance (rankPreference: 'DISTANCE', 300m–500m initial radius, walking mode) and pick the closest walkable mosque rather than larger/farther ones.${constitutionBrief ? `\n${constitutionBrief.slice(0, 500)}` : ''}${memLines}`,
-            tools: [{ googleMaps: {} }],
-            toolConfig: {
-              retrievalConfig: {
-                latLng: { latitude, longitude },
-              },
-            },
-          },
-        });
-
-        const seenUris = new Set<string>();
-        for await (const chunk of stream) {
-          if (res.writableEnded) break;
-          const delta = chunk.text ?? '';
-          if (delta) {
-            nativeText += delta;
-            writeEvent({ type: 'delta', text: delta });
-          }
-          const gChunks = chunk.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-          for (const c of gChunks) {
-            if (!c.maps?.uri || seenUris.has(c.maps.uri)) continue;
-            seenUris.add(c.maps.uri);
-            nativePlaces.push({
-              title: c.maps.title ?? 'مكان على الخريطة',
-              uri: c.maps.uri,
-              snippets:
-                c.maps.placeAnswerSources?.reviewSnippets
-                  ?.map(
-                    (s) =>
-                      (s as { review?: string; text?: string; content?: string }).review ??
-                      (s as { text?: string }).text ??
-                      ''
-                  )
-                  .filter(Boolean) ?? [],
-            });
-          }
-        }
-        if (nativeText.trim()) {
-          nativeSucceeded = true;
-        }
-      } catch {
-        // Free-tier keys often have 0 quota on built-in googleMaps grounding -> fall through cleanly
-      }
-
-      if (nativeSucceeded) {
-        const finalText = nativeText.trim();
-        mapsResponseCache.set(cacheKey, {
-          text: finalText,
-          places: nativePlaces,
-          memoriesAppliedCount,
-          model: 'gemini-3.1-flash-lite',
-        });
-        writeEvent({
-          type: 'done',
-          text: finalText,
-          places: nativePlaces,
-          latencyMs: Math.max(1, Date.now() - startedAt),
-          memoriesAppliedCount,
-          model: 'gemini-3.1-flash-lite',
-          cached: false,
-        });
-        res.end();
-        return;
-      }
-
-      // 2) Live Real Geographic Lookup (Photon + Nominatim around exact GPS) + Streaming Gemini Synthesis
-      writeEvent({ type: 'status', text: 'جارٍ رصد أقرب الأماكن والمسافات الحية...' });
-      const livePlaces = await fetchLiveNearbyPlaces(query, latitude, longitude);
-      const placesContext = livePlaces
-        .map((p, i) => `${i + 1}. ${p.title} — ${p.snippets[0] ?? ''}`)
-        .join('\n');
-
-      let streamedText = '';
-      const summaryStream = await ai.models.generateContentStream({
-        model: 'gemini-3.1-flash-lite',
-        contents: `طلب المستخدم: ${query}\nإحداثياته الحالية: (${latitude.toFixed(4)}, ${longitude.toFixed(4)})\n\nالأماكن القريبة الفعلية المرصودة الآن:\n${placesContext}\n\nقدّم إجابة عربية سريعة، منظمة، وعملية توضح أقرب الخيارات والمسافات ونصيحة سريعة (بنظام 12 ساعة ص/م عند ذكر أي وقت).`,
-        config: {
-          systemInstruction: `أنت دليل الأماكن والخرائط في إيقاع اليوم. اعتمد على الأماكن الحقيقية المرفقة أدناه بدون اختلاق أسماء، واكتب بوضوح واختصار.${memLines}`,
-        },
+      const result = await runMapsQuery(input.query, input, startedAt, {
+        stream: true,
+        emit: writeEvent,
+        isAborted: () => res.writableEnded,
       });
-
-      for await (const chunk of summaryStream) {
-        if (res.writableEnded) break;
-        const delta = chunk.text ?? '';
-        if (delta) {
-          streamedText += delta;
-          writeEvent({ type: 'delta', text: delta });
-        }
-      }
-
-      const finalText =
-        streamedText.trim() ||
-        `إليك أقرب النتائج المرصودة حول موقعك الحالي (${livePlaces.length - 1} موقع):`;
-      const cleanPlaces = livePlaces.map(({ title, uri, snippets }) => ({ title, uri, snippets }));
-
-      mapsResponseCache.set(cacheKey, {
-        text: finalText,
-        places: cleanPlaces,
-        memoriesAppliedCount,
-        model: 'gemini-3.1-flash-lite',
-      });
-
-      writeEvent({
-        type: 'done',
-        text: finalText,
-        places: cleanPlaces,
-        latencyMs: Math.max(1, Date.now() - startedAt),
-        memoriesAppliedCount,
-        model: 'gemini-3.1-flash-lite',
-        cached: false,
-      });
+      writeEvent({ type: 'done', ...result });
       res.end();
     } catch (err: unknown) {
       writeEvent({ type: 'error', error: formatFriendlyGeminiErrorAr(err) });
@@ -1445,140 +1684,17 @@ export function registerGeminiRoutes(app: Express): GeminiChatBridge {
   app.post('/api/maps', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const startedAt = Date.now();
     try {
-      const { query, lat, lng, memories, constitutionBrief, bypassCache } = req.body as {
-        query?: string;
-        lat?: number;
-        lng?: number;
-        memories?: Array<{ ruleText: string; category?: string }>;
-        constitutionBrief?: string;
-        bypassCache?: boolean;
-      };
-
-      if (!query || typeof query !== 'string') {
+      const input = req.body as GroundingInput;
+      if (!input.query || typeof input.query !== 'string') {
         res.status(400).json({ error: 'استعلام الخرائط مطلوب.' });
         return;
       }
-
-      const latitude = typeof lat === 'number' ? lat : 31.1953;
-      const longitude = typeof lng === 'number' ? lng : 31.5212;
-      const memoriesAppliedCount = Array.isArray(memories) ? memories.length : 0;
-      const cacheKey = buildMapsCacheKey(query, latitude, longitude, memories, constitutionBrief);
-
-      if (!bypassCache) {
-        const cached = mapsResponseCache.get(cacheKey);
-        if (cached) {
-          res.json({
-            text: cached.text,
-            places: cached.places,
-            latencyMs: Math.max(1, Date.now() - startedAt),
-            memoriesAppliedCount: cached.memoriesAppliedCount,
-            model: cached.model,
-            cached: true,
-          });
-          return;
-        }
-      }
-
-      const memLines =
-        Array.isArray(memories) && memories.length > 0
-          ? `\nقواعد ذاكرة المستخدم:\n${memories
-              .slice(0, 10)
-              .map((m) => `- ${m.ruleText}`)
-              .join('\n')}`
-          : '';
-
-      const ai = getGeminiClient();
-
-      // 1) Try native Gemini Google Maps grounding first (skip for nearest/Overpass queries)
-      if (!isNearestPlaceQuery(query)) try {
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.1-flash-lite',
-          contents: query,
-          config: {
-            systemInstruction: `أجب بالعربية بوضوح واختصار واذكر أقرب الأماكن والمساجد والخدمات بدقة بناءً على خرائط جوجل، بنظام 12 ساعة (ص/م). الأولوية القصوى حصرياً للأقرب مسافةً ضمن نطاق المشي (300–500 متر أولاً، وضع المشي walking mode، rankPreference: 'DISTANCE') ولا تفضّل المساجد الأكبر أو الأشهر إذا كانت أبعد مسافةً — مرتبةً من الأقرب فالأقرب مع تقدير مدة المشي بالدقائق والمسافة من موقع المستخدم الحالي (${latitude.toFixed(5)}, ${longitude.toFixed(5)}). Strictly prioritize walking distance (rankPreference: 'DISTANCE', 300m–500m initial radius, walking mode) and pick the closest walkable mosque rather than larger/farther ones.${constitutionBrief ? `\n${constitutionBrief.slice(0, 500)}` : ''}${memLines}`,
-            tools: [{ googleMaps: {} }],
-            toolConfig: {
-              retrievalConfig: {
-                latLng: { latitude, longitude },
-              },
-            },
-          },
-        });
-
-        const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-        const places = chunks
-          .filter((c) => c.maps)
-          .map((c) => ({
-            title: c.maps?.title ?? 'مكان على الخريطة',
-            uri: c.maps?.uri ?? '',
-            snippets:
-              c.maps?.placeAnswerSources?.reviewSnippets
-                ?.map(
-                  (s) =>
-                    (s as { review?: string; text?: string; content?: string }).review ??
-                    (s as { text?: string }).text ??
-                    ''
-                )
-                .filter(Boolean) ?? [],
-          }))
-          .filter((p) => p.uri);
-
-        if ((response.text ?? '').trim()) {
-          const finalText = (response.text ?? '').trim();
-          mapsResponseCache.set(cacheKey, {
-            text: finalText,
-            places,
-            memoriesAppliedCount,
-            model: 'gemini-3.1-flash-lite',
-          });
-          res.json({
-            text: finalText,
-            places,
-            latencyMs: Math.max(1, Date.now() - startedAt),
-            memoriesAppliedCount,
-            model: 'gemini-3.1-flash-lite',
-            cached: false,
-          });
-          return;
-        }
-      } catch {
-        // Free-tier keys often have 0 quota on built-in googleMaps grounding -> fall through to live OSM/Photon + Gemini synthesis
-      }
-
-      // 2) Live Real Geographic Lookup (Photon + Nominatim around exact GPS) + Fast Gemini Summary
-      const livePlaces = await fetchLiveNearbyPlaces(query, latitude, longitude);
-      const placesContext = livePlaces
-        .map((p, i) => `${i + 1}. ${p.title} — ${p.snippets[0] ?? ''}`)
-        .join('\n');
-
-      const summaryRes = await ai.models.generateContent({
-        model: 'gemini-3.1-flash-lite',
-        contents: `طلب المستخدم: ${query}\nإحداثياته الحالية: (${latitude.toFixed(4)}, ${longitude.toFixed(4)})\n\nالأماكن القريبة الفعلية المرصودة الآن:\n${placesContext}\n\nقدّم إجابة عربية سريعة، منظمة، وعملية توضح أقرب الخيارات والمسافات ونصيحة سريعة (بنظام 12 ساعة ص/م عند ذكر أي وقت).`,
-        config: {
-          systemInstruction: `أنت دليل الأماكن والخرائط في إيقاع اليوم. اعتمد على الأماكن الحقيقية المرفقة أدناه بدون اختلاق أسماء، واكتب بوضوح واختصار.${memLines}`,
-        },
+      const result = await runMapsQuery(input.query, input, startedAt, {
+        stream: false,
+        emit: () => undefined,
+        isAborted: () => false,
       });
-
-      const finalText =
-        (summaryRes.text ?? '').trim() ||
-        `إليك أقرب النتائج المرصودة حول موقعك الحالي (${livePlaces.length - 1} موقع):`;
-      const cleanPlaces = livePlaces.map(({ title, uri, snippets }) => ({ title, uri, snippets }));
-
-      mapsResponseCache.set(cacheKey, {
-        text: finalText,
-        places: cleanPlaces,
-        memoriesAppliedCount,
-        model: 'gemini-3.1-flash-lite',
-      });
-
-      res.json({
-        text: finalText,
-        places: cleanPlaces,
-        latencyMs: Math.max(1, Date.now() - startedAt),
-        memoriesAppliedCount,
-        model: 'gemini-3.1-flash-lite',
-        cached: false,
-      });
+      res.json(result);
     } catch (err: unknown) {
       res.status(500).json({ error: formatFriendlyGeminiErrorAr(err) });
     }
@@ -1587,167 +1703,20 @@ export function registerGeminiRoutes(app: Express): GeminiChatBridge {
   // 5A. Streaming Google Search Grounding Endpoint (SSE + TTL/LRU Cache + Live Multi-Source Fallback)
   app.post('/api/search/stream', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const startedAt = Date.now();
-    const { query, lat, lng, memories, constitutionBrief, bypassCache } = req.body as {
-      query?: string;
-      lat?: number;
-      lng?: number;
-      memories?: Array<{ ruleText: string; category?: string }>;
-      constitutionBrief?: string;
-      bypassCache?: boolean;
-    };
-
-    if (!query || typeof query !== 'string') {
+    const input = req.body as GroundingInput;
+    if (!input.query || typeof input.query !== 'string') {
       res.status(400).json({ error: 'استعلام البحث مطلوب.' });
       return;
     }
 
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders?.();
-
-    const writeEvent = (obj: Record<string, unknown>) => {
-      if (res.writableEnded) return;
-      res.write(`data: ${JSON.stringify(obj)}\n\n`);
-    };
-
+    const writeEvent = startSse(res);
     try {
-      const latitude = typeof lat === 'number' ? lat : 31.1953;
-      const longitude = typeof lng === 'number' ? lng : 31.5212;
-      const memoriesAppliedCount = Array.isArray(memories) ? memories.length : 0;
-      const cacheKey = buildSearchCacheKey(query, latitude, longitude, memories, constitutionBrief);
-
-      if (!bypassCache) {
-        const cached = searchResponseCache.get(cacheKey);
-        if (cached) {
-          writeEvent({ type: 'delta', text: cached.text });
-          writeEvent({
-            type: 'done',
-            text: cached.text,
-            sources: cached.sources,
-            latencyMs: Math.max(1, Date.now() - startedAt),
-            memoriesAppliedCount: cached.memoriesAppliedCount,
-            model: cached.model,
-            cached: true,
-          });
-          res.end();
-          return;
-        }
-      }
-
-      writeEvent({ type: 'status', text: 'جارٍ البحث المباشر وتجميع المصادر الحية...' });
-
-      const memLines =
-        Array.isArray(memories) && memories.length > 0
-          ? `\nقواعد ذاكرة المستخدم:\n${memories
-              .slice(0, 10)
-              .map((m) => `- ${m.ruleText}`)
-              .join('\n')}`
-          : '';
-
-      const ai = getGeminiClient();
-
-      // 1) Try native Gemini Google Search grounding with streaming first
-      let nativeText = '';
-      const nativeSources: Array<{ title: string; uri: string }> = [];
-      let nativeSucceeded = false;
-
-      try {
-        const stream = await ai.models.generateContentStream({
-          model: 'gemini-3.1-flash-lite',
-          contents: query,
-          config: {
-            systemInstruction: `أجب بالعربية بدقة واختصار مستنداً إلى نتائج البحث الحية، مع احترام نظام 12 ساعة (ص/م) والدستور الشخصي وذاكرة المستخدم.${constitutionBrief ? `\n${constitutionBrief.slice(0, 500)}` : ''}${memLines}`,
-            tools: [{ googleSearch: {} }],
-          },
-        });
-
-        const seenUris = new Set<string>();
-        for await (const chunk of stream) {
-          if (res.writableEnded) break;
-          const delta = chunk.text ?? '';
-          if (delta) {
-            nativeText += delta;
-            writeEvent({ type: 'delta', text: delta });
-          }
-          const gChunks = chunk.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-          for (const c of gChunks) {
-            if (!c.web?.uri || seenUris.has(c.web.uri)) continue;
-            seenUris.add(c.web.uri);
-            nativeSources.push({
-              title: c.web.title ?? c.web.uri ?? 'مصدر ويب',
-              uri: c.web.uri,
-            });
-          }
-        }
-        if (nativeText.trim()) {
-          nativeSucceeded = true;
-        }
-      } catch {
-        // Free-tier keys often have 0 quota on built-in googleSearch grounding -> fall through cleanly
-      }
-
-      if (nativeSucceeded) {
-        const finalText = nativeText.trim();
-        searchResponseCache.set(cacheKey, {
-          text: finalText,
-          sources: nativeSources,
-          memoriesAppliedCount,
-          model: 'gemini-3.1-flash-lite',
-        });
-        writeEvent({
-          type: 'done',
-          text: finalText,
-          sources: nativeSources,
-          latencyMs: Math.max(1, Date.now() - startedAt),
-          memoriesAppliedCount,
-          model: 'gemini-3.1-flash-lite',
-          cached: false,
-        });
-        res.end();
-        return;
-      }
-
-      // 2) Live Multi-Source Web Search Fallback + Streaming Gemini Synthesis
-      writeEvent({ type: 'status', text: 'جارٍ تحليل المصادر وصياغة الإجابة الفورية...' });
-      const liveWeb = await fetchLiveWebSearchFallback(query, latitude, longitude);
-
-      let streamedText = '';
-      const synthStream = await ai.models.generateContentStream({
-        model: 'gemini-3.1-flash-lite',
-        contents: `سؤال البحث: ${query}\n\nنتائج ومصادر حية تم جلبها الآن:\n${liveWeb.contextText || 'لا توجد مقتطفات إضافية — أجب بدقة علمية ووضّح إن كان الأمر يحتاج متابعة حية.'}`,
-        config: {
-          systemInstruction: `أنت باحث ذكي وسريع في إيقاع اليوم. أجب بالعربية بدقة ووضوح واختصار مستنداً إلى البيانات الحية المرفقة، وحوّل أي وقت إلى نظام 12 ساعة (ص/م) مع احترام الدستور الشخصي وذاكرة المستخدم.${constitutionBrief ? `\n${constitutionBrief.slice(0, 500)}` : ''}${memLines}`,
-        },
+      const result = await runSearchQuery(input.query, input, startedAt, {
+        stream: true,
+        emit: writeEvent,
+        isAborted: () => res.writableEnded,
       });
-
-      for await (const chunk of synthStream) {
-        if (res.writableEnded) break;
-        const delta = chunk.text ?? '';
-        if (delta) {
-          streamedText += delta;
-          writeEvent({ type: 'delta', text: delta });
-        }
-      }
-
-      const finalText = streamedText.trim() || 'تم جلب نتائج البحث.';
-      searchResponseCache.set(cacheKey, {
-        text: finalText,
-        sources: liveWeb.sources,
-        memoriesAppliedCount,
-        model: 'gemini-3.1-flash-lite',
-      });
-
-      writeEvent({
-        type: 'done',
-        text: finalText,
-        sources: liveWeb.sources,
-        latencyMs: Math.max(1, Date.now() - startedAt),
-        memoriesAppliedCount,
-        model: 'gemini-3.1-flash-lite',
-        cached: false,
-      });
+      writeEvent({ type: 'done', ...result });
       res.end();
     } catch (err: unknown) {
       writeEvent({ type: 'error', error: formatFriendlyGeminiErrorAr(err) });
@@ -1759,117 +1728,17 @@ export function registerGeminiRoutes(app: Express): GeminiChatBridge {
   app.post('/api/search', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const startedAt = Date.now();
     try {
-      const { query, lat, lng, memories, constitutionBrief, bypassCache } = req.body as {
-        query?: string;
-        lat?: number;
-        lng?: number;
-        memories?: Array<{ ruleText: string; category?: string }>;
-        constitutionBrief?: string;
-        bypassCache?: boolean;
-      };
-      if (!query || typeof query !== 'string') {
+      const input = req.body as GroundingInput;
+      if (!input.query || typeof input.query !== 'string') {
         res.status(400).json({ error: 'استعلام البحث مطلوب.' });
         return;
       }
-
-      const latitude = typeof lat === 'number' ? lat : 31.1953;
-      const longitude = typeof lng === 'number' ? lng : 31.5212;
-      const memoriesAppliedCount = Array.isArray(memories) ? memories.length : 0;
-      const cacheKey = buildSearchCacheKey(query, latitude, longitude, memories, constitutionBrief);
-
-      if (!bypassCache) {
-        const cached = searchResponseCache.get(cacheKey);
-        if (cached) {
-          res.json({
-            text: cached.text,
-            sources: cached.sources,
-            latencyMs: Math.max(1, Date.now() - startedAt),
-            memoriesAppliedCount: cached.memoriesAppliedCount,
-            model: cached.model,
-            cached: true,
-          });
-          return;
-        }
-      }
-
-      const memLines =
-        Array.isArray(memories) && memories.length > 0
-          ? `\nقواعد ذاكرة المستخدم:\n${memories
-              .slice(0, 10)
-              .map((m) => `- ${m.ruleText}`)
-              .join('\n')}`
-          : '';
-
-      const ai = getGeminiClient();
-
-      // 1) Try native Gemini Google Search grounding first
-      try {
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.1-flash-lite',
-          contents: query,
-          config: {
-            systemInstruction: `أجب بالعربية بدقة واختصار مستنداً إلى نتائج البحث الحية، مع احترام نظام 12 ساعة (ص/م) والدستور الشخصي وذاكرة المستخدم.${constitutionBrief ? `\n${constitutionBrief.slice(0, 500)}` : ''}${memLines}`,
-            tools: [{ googleSearch: {} }],
-          },
-        });
-
-        const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-        const sources = chunks
-          .filter((c) => c.web?.uri)
-          .map((c) => ({
-            title: c.web?.title ?? c.web?.uri ?? 'مصدر ويب',
-            uri: c.web?.uri ?? '',
-          }));
-
-        if ((response.text ?? '').trim()) {
-          const finalText = (response.text ?? '').trim();
-          searchResponseCache.set(cacheKey, {
-            text: finalText,
-            sources,
-            memoriesAppliedCount,
-            model: 'gemini-3.1-flash-lite',
-          });
-          res.json({
-            text: finalText,
-            sources,
-            latencyMs: Math.max(1, Date.now() - startedAt),
-            memoriesAppliedCount,
-            model: 'gemini-3.1-flash-lite',
-            cached: false,
-          });
-          return;
-        }
-      } catch {
-        // Free-tier keys often have 0 quota on built-in googleSearch grounding -> fall through to live web sources + Gemini synthesis
-      }
-
-      // 2) Live Multi-Source Web Search Fallback (Open-Meteo + Aladhan + Wikipedia AR + Google News RSS) + Fast Gemini Synthesis
-      const liveWeb = await fetchLiveWebSearchFallback(query, latitude, longitude);
-
-      const synthRes = await ai.models.generateContent({
-        model: 'gemini-3.1-flash-lite',
-        contents: `سؤال البحث: ${query}\n\nنتائج ومصادر حية تم جلبها الآن:\n${liveWeb.contextText || 'لا توجد مقتطفات إضافية — أجب بدقة علمية ووضّح إن كان الأمر يحتاج متابعة حية.'}`,
-        config: {
-          systemInstruction: `أنت باحث ذكي وسريع في إيقاع اليوم. أجب بالعربية بدقة ووضوح واختصار مستنداً إلى البيانات الحية المرفقة، وحوّل أي وقت إلى نظام 12 ساعة (ص/م) مع احترام الدستور الشخصي وذاكرة المستخدم.${constitutionBrief ? `\n${constitutionBrief.slice(0, 500)}` : ''}${memLines}`,
-        },
+      const result = await runSearchQuery(input.query, input, startedAt, {
+        stream: false,
+        emit: () => undefined,
+        isAborted: () => false,
       });
-
-      const finalText = (synthRes.text ?? '').trim() || 'تم جلب نتائج البحث.';
-      searchResponseCache.set(cacheKey, {
-        text: finalText,
-        sources: liveWeb.sources,
-        memoriesAppliedCount,
-        model: 'gemini-3.1-flash-lite',
-      });
-
-      res.json({
-        text: finalText,
-        sources: liveWeb.sources,
-        latencyMs: Math.max(1, Date.now() - startedAt),
-        memoriesAppliedCount,
-        model: 'gemini-3.1-flash-lite',
-        cached: false,
-      });
+      res.json(result);
     } catch (err: unknown) {
       res.status(500).json({ error: formatFriendlyGeminiErrorAr(err) });
     }
