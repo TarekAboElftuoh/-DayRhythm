@@ -1,12 +1,12 @@
 import React from 'react';
 import { Drawer } from 'vaul';
-import { Check, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { APP_VERSION } from '../../types/dayrhythm';
 
+/** Save/Cancel now live in the viewport-pinned dirty bar (LifeProfileModal). */
 export const LifeProfileModalFooter: React.FC<{
   onCheckAppUpdates?: () => void;
-  onClose: () => void;
-}> = ({ onCheckAppUpdates, onClose }) => (
+}> = ({ onCheckAppUpdates }) => (
   <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
     <div className="flex items-center gap-2">
       {onCheckAppUpdates && (
@@ -21,22 +21,6 @@ export const LifeProfileModalFooter: React.FC<{
       <span className="text-[10.5px] font-mono-tabular text-zinc-500/70 select-none px-2 py-1 rounded bg-white/[0.03] border border-white/[0.06]">
         {APP_VERSION}
       </span>
-    </div>
-    <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={onClose}
-        className="min-h-[44px] px-4 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-xs text-zinc-300 hover:text-white cursor-pointer"
-      >
-        إلغاء
-      </button>
-      <button
-        type="submit"
-        className="min-h-[44px] px-5 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] flex items-center gap-1.5 cursor-pointer"
-      >
-        <Check className="w-4 h-4" />
-        <span>حفظ الثوابت ومزامنتها</span>
-      </button>
     </div>
   </div>
 );

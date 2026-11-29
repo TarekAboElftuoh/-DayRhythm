@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { haptic } from '../services/hapticBridge';
 import { AndroidPermissionsCard } from './AndroidPermissionsCard';
 import { isAndroidNative } from '../services/androidPermissions';
 import { isMobileDevice } from '../services/platform';
@@ -20,6 +22,7 @@ import { SanctuaryGpsMemorySection } from './lifeProfile/SanctuaryGpsMemorySecti
 import { ScheduleAndAudioSection } from './lifeProfile/ScheduleAndAudioSection';
 import { CloudBackupCapsuleSection } from './lifeProfile/CloudBackupCapsuleSection';
 import { GeminiApiKeySection } from './lifeProfile/GeminiApiKeySection';
+import { ReadOnlyInfoSection } from './lifeProfile/ReadOnlyInfoSection';
 import { LifeProfileModalFooter, LifeProfileModalShell } from './lifeProfile/LifeProfileModalShell';
 
 export type { LifeProfileModalProps };
@@ -124,6 +127,16 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
     touchedKeysRef.current.clear();
   };
 
+  const handleBarCancel = () => {
+    haptic('tick');
+    handleRevert();
+  };
+
+  const handleBarSave = () => {
+    haptic('click');
+    commitDraft();
+  };
+
   const handleNumericChange = (key: NumericProfileKey, raw: string) => {
     setRawInputs((prev) => ({ ...prev, [key]: raw }));
     isDirtyRef.current = true;
@@ -185,7 +198,7 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
       onSubmit={handleSave}
       className={
         isSheet
-          ? 'flex-1 overflow-y-auto px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-zinc-100 space-y-4'
+          ? 'flex-1 overflow-y-auto px-4 pt-2 pb-28 text-zinc-100 space-y-4'
           : 'w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-6 text-zinc-100 shadow-2xl space-y-4'
       }
     >
@@ -210,7 +223,6 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
         draft={draft}
         rawInputs={rawInputs}
         setRawInputs={setRawInputs}
-        previewPlan={previewPlan}
         updateDraft={updateDraft}
         handleNumericChange={handleNumericChange}
         handleNumericBlur={handleNumericBlur}
@@ -270,46 +282,50 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
       </section>
 
       <GeminiApiKeySection isOpen={isOpen} />
-      {isAndroidNative() && (
-        <details className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 text-xs">
-          <summary className="cursor-pointer list-none text-sm font-bold text-white select-none">
-            معلومات وحالة النظام ▾
-          </summary>
-          <div className="mt-3">
-            <AndroidPermissionsCard />
-          </div>
-        </details>
-      )}
 
-      <AnimatePresence>
-        {isDirty && (
-          <motion.div
-            key="settings-dirty-bar"
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.98 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="sticky bottom-2 z-20 flex items-center gap-2 rounded-2xl border border-[#7FFFD4]/40 bg-black/80 backdrop-blur-xl p-2 shadow-[0_8px_30px_rgba(0,0,0,0.6)]"
-          >
-            <button
-              type="button"
-              onClick={handleRevert}
-              className="flex-1 min-h-[44px] rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer"
-            >
-              إلغاء
-            </button>
-            <button
-              type="submit"
-              className="flex-1 min-h-[44px] rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] cursor-pointer"
-            >
-              حفظ
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ReadOnlyInfoSection
+        draft={draft}
+        previewPlan={previewPlan}
+        extra={isAndroidNative() ? <AndroidPermissionsCard /> : null}
+      />
 
-      <LifeProfileModalFooter onCheckAppUpdates={onCheckAppUpdates} onClose={handleClose} />
+      {dirtyBar}
+
+      <LifeProfileModalFooter onCheckAppUpdates={onCheckAppUpdates} />
     </form>
+  );
+
+  // Viewport-pinned (portaled out of the scroll container and drawer transform) so it stays reachable at any scroll position.
+  const dirtyBar = createPortal(
+    <AnimatePresence>
+      {isDirty && (
+        <motion.div
+          key="settings-dirty-bar"
+          dir="rtl"
+          initial={{ opacity: 0, y: 16, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 16, scale: 0.98 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] mx-auto max-w-md flex items-center gap-2 rounded-2xl border border-[#7FFFD4]/40 bg-black/80 backdrop-blur-xl p-2 shadow-[0_8px_30px_rgba(0,0,0,0.6)]"
+        >
+          <button
+            type="button"
+            onClick={handleBarCancel}
+            className="flex-1 min-h-[44px] rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer"
+          >
+            إلغاء
+          </button>
+          <button
+            type="button"
+            onClick={handleBarSave}
+            className="flex-1 min-h-[44px] rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] cursor-pointer"
+          >
+            حفظ
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body
   );
 
   return (

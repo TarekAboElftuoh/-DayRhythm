@@ -2,7 +2,6 @@ import React from 'react';
 import { Compass, MapPin, VolumeX } from 'lucide-react';
 import type { LifeProfile } from '../../types/dayrhythm';
 import type { SanctuarySilenceMode } from '../../services/cloudStateService';
-import { getTimeZoneUtcOffsetHours } from '../../engines/prayerEngine';
 import type { NumericProfileKey } from './types';
 
 export const PrayerSettingsSection: React.FC<{
@@ -160,13 +159,6 @@ export const PrayerSettingsSection: React.FC<{
           <MapPin className="w-3.5 h-3.5" />
           <span>{isDetectingGps ? 'جارٍ الكشف...' : 'تحديث الموقع الآن'}</span>
         </button>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-300">
-        <span>الموقع الحالي: <strong className="text-white">{draft.currentCityName}</strong></span>
-        <span className="font-mono-tabular text-[11px] text-zinc-400">
-          {draft.currentLat.toFixed(4)}, {draft.currentLng.toFixed(4)} · {draft.currentTimeZone} (UTC{getTimeZoneUtcOffsetHours(draft.currentTimeZone) >= 0 ? '+' : ''}{getTimeZoneUtcOffsetHours(draft.currentTimeZone)})
-        </span>
       </div>
 
       <label className="flex items-center justify-between gap-3 text-xs cursor-pointer">
