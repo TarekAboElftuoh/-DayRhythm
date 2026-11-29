@@ -21,6 +21,7 @@ import {
   type BackgroundGridItem,
 } from './types';
 import { PX_PER_HOUR, PX_PER_MIN, useTimelineDrag } from './useTimelineDrag';
+import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
 import { clampVisualSliceToLocked, getClampedDragPreviewRect, type VisualLockedBound } from './timelineCollision';
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -77,17 +78,25 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     Record<string, { startMin: number; durationMin: number }>
   >({});
 
+  // Latest commit per item id. An older commit that resolves late must not clear a newer override.
+  const commitSeqRef = useRef<Record<string, number>>({});
   const handleCommitDrag = async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number }) => {
+    const seq = (commitSeqRef.current[item.id] ?? 0) + 1;
+    commitSeqRef.current[item.id] = seq;
+    // A move invalidates any pending snooze re-alert scheduled for the previous time.
+    cancelSnoozeTimersForTarget({ blockId: item.scheduleBlockId ?? item.id, taskId: item.googleTaskId });
     setOptimisticOverrides((prev) => ({ ...prev, [item.id]: next }));
     try {
       await onCommitDragOrResize?.(item, next);
     } finally {
-      setOptimisticOverrides((prev) => {
-        if (!(item.id in prev)) return prev;
-        const copy = { ...prev };
-        delete copy[item.id];
-        return copy;
-      });
+      if (commitSeqRef.current[item.id] === seq) {
+        setOptimisticOverrides((prev) => {
+          if (!(item.id in prev)) return prev;
+          const copy = { ...prev };
+          delete copy[item.id];
+          return copy;
+        });
+      }
     }
   };
 

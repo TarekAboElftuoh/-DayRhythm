@@ -16,8 +16,8 @@ export interface VisualLockedBound {
   bottomPx: number;
 }
 
-function snap5(min: number): number {
-  return Math.round(min / 5) * 5;
+function snapTo(min: number, step: number): number {
+  return Math.round(min / step) * step;
 }
 
 export function normalizeLockedIntervals(blocks: DayTimelineLockedBlock[]): LockedInterval[] {
@@ -68,7 +68,8 @@ export function resolveMoveClamped(
   rawStart: number,
   durationMin: number,
   initialStartMin: number,
-  locked: LockedInterval[]
+  locked: LockedInterval[],
+  stepMin = 5
 ): { startMin: number; skippedLocked: boolean } {
   const fitting = getFreeGaps(locked).filter((g) => g.end - g.start >= durationMin);
   if (fitting.length === 0) {
@@ -76,7 +77,7 @@ export function resolveMoveClamped(
   }
 
   const maxStart = Math.max(0, MINUTES_PER_DAY - durationMin);
-  const snapped = Math.max(0, Math.min(maxStart, snap5(rawStart)));
+  const snapped = Math.max(0, Math.min(maxStart, snapTo(rawStart, stepMin)));
   const fitsSnapped = fitting.some((g) => snapped >= g.start && snapped + durationMin <= g.end);
 
   if (fitsSnapped) {
@@ -89,7 +90,7 @@ export function resolveMoveClamped(
   for (const g of fitting) {
     const maxInGap = g.end - durationMin;
     const clamped = Math.max(g.start, Math.min(maxInGap, rawStart));
-    const snappedInGap = snap5(clamped);
+    const snappedInGap = snapTo(clamped, stepMin);
     const cand =
       snappedInGap >= g.start && snappedInGap <= maxInGap
         ? snappedInGap
@@ -111,7 +112,8 @@ export function resolveResizeClamped(
   startMin: number,
   rawDuration: number,
   initialDurationMin: number,
-  locked: LockedInterval[]
+  locked: LockedInterval[],
+  stepMin = 5
 ): { durationMin: number; skippedLocked: boolean } {
   if (locked.some((l) => startMin >= l.start && startMin < l.end)) {
     return { durationMin: initialDurationMin, skippedLocked: false };
@@ -125,7 +127,7 @@ export function resolveResizeClamped(
     return { durationMin: Math.max(1, Math.min(initialDurationMin, maxDur)), skippedLocked: true };
   }
 
-  const snapped = snap5(rawDuration);
+  const snapped = snapTo(rawDuration, stepMin);
   if (rawDuration > maxDur || snapped > maxDur) {
     return { durationMin: maxDur, skippedLocked: true };
   }
