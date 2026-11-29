@@ -33,6 +33,18 @@ const getStoredShowSystemEvents = (): boolean => {
   }
 };
 
+// List view only: a fixed anchor or system event that has already ended is hidden (visual only, data untouched).
+// Items crossing midnight (e.g. sleep 23:00→06:00) never end inside the same day, so they are kept.
+const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boolean => {
+  if (node.kind === 'locked') {
+    return node.data.endMin > node.data.startMin && node.data.endMin <= nowMin;
+  }
+  if (node.kind === 'placed') {
+    return isBackgroundTimelineItem(node.data) && node.data.endMin > node.data.startMin && node.data.endMin <= nowMin;
+  }
+  return false;
+};
+
 export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
   const {
     model, prayers, plan, profile, todayIso, language, nowMinutes,
@@ -58,6 +70,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
     merged.sort((a, b) => a.sortMin - b.sortMin);
     return merged;
   }, [model.lockedBlocks, model.placedBlocks, model.wakeMin, showBackgroundEvents]);
+
+  const listNodes = useMemo(
+    () => nodes.filter((node) => !isPassedAnchorOrSystem(node, nowMinutes)),
+    [nodes, nowMinutes]
+  );
 
   const placeableItems = useMemo(
     () => model.unplacedBlocks.filter((item) => item.suggestedSlot !== null),
@@ -212,7 +229,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
         />
       ) : (
         <TimelineNodes
-          nodes={nodes} language={language} nowMinutes={nowMinutes}
+          nodes={listNodes} language={language} nowMinutes={nowMinutes}
           onToggleMovable={handleToggleMovable}
           onRestoreItem={onRestoreItem}
           onDeleteItem={onDeleteEventBlock}
