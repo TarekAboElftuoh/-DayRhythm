@@ -37,7 +37,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
   const {
     model, prayers, plan, profile, todayIso, language, nowMinutes,
     isSyncingAutoPlace = false, onToggleBlockComplete, onToggleHabitToday, onCompleteTask,
-    onConfirmAutoPlace, onCommitHabitMove, onCommitItemMove, onRestoreItem, onPostponeUnplaced,
+    onConfirmAutoPlace, onCommitHabitMove, onCommitItemMove, onRestoreItem, onDeleteEventBlock, onPostponeUnplaced,
   } = props;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [showBackgroundEvents, setShowBackgroundEvents] = useState(getStoredShowSystemEvents());
@@ -94,8 +94,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
     setEditingItem(toPlacedFromUnplaced(item, nowMinutes));
   };
 
+  // Cancel on an unplaced event deletes it (it was wrongly routed through the done-toggle, which marked it completed).
   const handleCancelUnplaced = (item: DayTimelineUnplacedItem) => {
-    handleToggleMovable(toPlacedFromUnplaced(item, nowMinutes));
+    const placed = toPlacedFromUnplaced(item, nowMinutes);
+    if (item.kind === 'event') { onDeleteEventBlock?.(placed); return; }
+    handleToggleMovable(placed);
   };
 
   const handlePostponeUnplacedItem = (item: DayTimelineUnplacedItem, targetIso: string) => {
@@ -212,6 +215,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
           nodes={nodes} language={language} nowMinutes={nowMinutes}
           onToggleMovable={handleToggleMovable}
           onRestoreItem={onRestoreItem}
+          onDeleteItem={onDeleteEventBlock}
         />
       )}
 

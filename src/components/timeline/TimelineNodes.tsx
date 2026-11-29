@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Circle, ExternalLink, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Circle, ExternalLink, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
+import { haptic } from '../../services/hapticBridge';
 import {
   formatDurationAr,
   type DayTimelinePlacedItem,
@@ -16,7 +17,11 @@ const PlacedRow = React.memo<{
   isNow: boolean;
   onToggleMovable: (item: DayTimelinePlacedItem) => void;
   onRestore?: (item: DayTimelinePlacedItem) => void;
-}>(({ item, language, isNow, onToggleMovable, onRestore }) => (
+  onDelete?: (item: DayTimelinePlacedItem) => void;
+}>(({ item, language, isNow, onToggleMovable, onRestore, onDelete }) => {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const canDelete = !!onDelete && item.kind === 'event' && !!item.scheduleBlockId;
+  return (
     <div className="relative flex items-stretch gap-3">
       <span
         aria-hidden="true"
@@ -84,16 +89,48 @@ const PlacedRow = React.memo<{
           </div>
         </div>
 
-        {onRestore && (
-          <button
-            type="button"
-            onClick={() => onRestore(item)}
-            aria-label={`إعادة ${item.title} إلى جدول اليوم`}
-            title="إعادة إلى جدول اليوم"
-            className="min-h-[40px] min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
+        {onRestore && confirmingDelete && (
+          <div className="flex items-center gap-1.5 min-h-[40px] -me-1 shrink-0 whitespace-nowrap">
+            <span className="text-[11px] text-zinc-300">حذف؟</span>
+            <button
+              type="button"
+              onClick={() => { haptic('click'); setConfirmingDelete(false); onDelete?.(item); }}
+              className="min-h-[36px] px-2.5 rounded-lg border border-rose-400/45 bg-rose-400/15 text-[11px] font-bold text-rose-200 cursor-pointer"
+            >
+              تأكيد
+            </button>
+            <button
+              type="button"
+              onClick={() => { haptic('tick'); setConfirmingDelete(false); }}
+              className="min-h-[36px] px-2.5 rounded-lg border border-[var(--border-subtle)] text-[11px] text-zinc-300 cursor-pointer"
+            >
+              إلغاء
+            </button>
+          </div>
+        )}
+        {onRestore && !confirmingDelete && (
+          <div className="flex items-center gap-1 -me-1 shrink-0">
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => { haptic('tick'); setConfirmingDelete(true); }}
+                aria-label={`حذف ${item.title}`}
+                title="حذف نهائي"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-rose-300 hover:bg-rose-400/[0.08] cursor-pointer shrink-0 transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onRestore(item)}
+              aria-label={`إعادة ${item.title} إلى جدول اليوم`}
+              title="إعادة إلى جدول اليوم"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#7FFFD4] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          </div>
         )}
 
         {item.googleHtmlLink && (
@@ -110,7 +147,8 @@ const PlacedRow = React.memo<{
         )}
       </div>
     </div>
-));
+  );
+});
 PlacedRow.displayName = 'PlacedRow';
 
 export const TimelineNodes: React.FC<{
@@ -119,7 +157,8 @@ export const TimelineNodes: React.FC<{
   nowMinutes: number;
   onToggleMovable: (item: DayTimelinePlacedItem) => void;
   onRestoreItem?: (item: DayTimelinePlacedItem) => void;
-}> = React.memo(({ nodes, language, nowMinutes, onToggleMovable, onRestoreItem }) => (
+  onDeleteItem?: (item: DayTimelinePlacedItem) => void;
+}> = React.memo(({ nodes, language, nowMinutes, onToggleMovable, onRestoreItem, onDeleteItem }) => (
   <div className="relative pr-4 sm:pr-5 space-y-2.5">
     <div
       aria-hidden="true"
@@ -142,7 +181,7 @@ export const TimelineNodes: React.FC<{
 
       const item = node.data;
       const isNow = !item.completed && nowMinutes >= item.startMin && nowMinutes < item.endMin;
-      return <PlacedRow key={item.id} item={item} language={language} isNow={isNow} onToggleMovable={onToggleMovable} onRestore={onRestoreItem} />;
+      return <PlacedRow key={item.id} item={item} language={language} isNow={isNow} onToggleMovable={onToggleMovable} onRestore={onRestoreItem} onDelete={onDeleteItem} />;
     })}
   </div>
 ));
