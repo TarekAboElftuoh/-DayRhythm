@@ -57,8 +57,8 @@ const UnplacedRow: React.FC<{
 
   const slot = item.suggestedSlot;
   const autoLocked = slot === null;
-  // Local (non-Google) events have no date field to move, so ترحيل is locked for them.
-  const postponeLocked = item.kind === 'event' && !item.googleEventId;
+  // Events stay locked: an unplaced event's stored start is bedtime, so its real time is unknown here.
+  const postponeLocked = item.kind === 'event';
   const dateOptions = Array.from({ length: POSTPONE_DAYS }, (_, i) => addDaysIso(todayIso, i + 1));
 
   const openPane = (next: Pane) => {
@@ -105,7 +105,7 @@ const UnplacedRow: React.FC<{
     paneBody = (
       <div className="space-y-2.5">
         {postponeMode === 'choose' && !postponeIso && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className={`grid gap-2 ${item.kind === 'habit' ? 'grid-cols-1' : 'grid-cols-2'}`}>
             <button
               type="button"
               onClick={() => setPostponeIso(addDaysIso(todayIso, 1))}
@@ -113,14 +113,16 @@ const UnplacedRow: React.FC<{
             >
               <span>بكرة</span>
             </button>
-            <button
-              type="button"
-              onClick={() => { haptic('tick'); setPostponeMode('date'); }}
-              className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] !flex-row`}
-            >
-              <CalendarClock className="w-3.5 h-3.5 shrink-0" />
-              <span>اختيار تاريخ</span>
-            </button>
+            {item.kind !== 'habit' && (
+              <button
+                type="button"
+                onClick={() => { haptic('tick'); setPostponeMode('date'); }}
+                className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] !flex-row`}
+              >
+                <CalendarClock className="w-3.5 h-3.5 shrink-0" />
+                <span>اختيار تاريخ</span>
+              </button>
+            )}
           </div>
         )}
         {postponeMode === 'date' && !postponeIso && (
@@ -187,7 +189,7 @@ const UnplacedRow: React.FC<{
           onClick={() => openPane('postpone')}
           disabled={postponeLocked || isSyncingAutoPlace}
           aria-pressed={pane === 'postpone'}
-          title={postponeLocked ? 'الأحداث المحلية لا تُرحَّل إلى تاريخ آخر' : undefined}
+          title={postponeLocked ? 'ترحيل الأحداث غير متاح: وقتها الأصلي غير محفوظ' : undefined}
           className={`${ACTION_BASE} ${postponeLocked ? ACTION_TONE.locked : pane === 'postpone' ? ACTION_TONE.neutralActive : ACTION_TONE.neutral}`}
         >
           {postponeLocked ? <Lock className="w-4 h-4" /> : <CalendarClock className="w-4 h-4" />}

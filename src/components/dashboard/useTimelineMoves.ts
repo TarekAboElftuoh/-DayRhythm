@@ -12,7 +12,6 @@ import type {
   TaskExecutionResult,
 } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
-import { formatMinutes24h } from '../../engines/prayerEngine';
 
 export function useTimelineMoves({
   todayCairoIso,
@@ -77,14 +76,12 @@ export function useTimelineMoves({
 
       for (const item of items) {
         if (!item.suggestedSlot) continue;
-        if (item.kind === 'habit' && item.habit && onUpdateHabit) {
-          onUpdateHabit(item.habit.id, {
-            title: item.habit.title,
-            status: item.habit.status,
-            anchor: item.suggestedSlot.suggestedAnchor ?? 'any-free-slot',
-            durationMin: item.habit.durationMin,
-            daysOfWeek: item.habit.daysOfWeek,
-            skipOnFasting: item.habit.skipOnFasting,
+        if (item.kind === 'habit' && item.habit) {
+          // Same path as "اليوم فقط": a today-only override at the confirmed time, anchor untouched.
+          handleCommitHabitMove(item.habit, 'today', {
+            startMin: item.suggestedSlot.startMin,
+            durationMin: item.durationMin,
+            suggestedAnchor: item.suggestedSlot.suggestedAnchor ?? item.habit.anchor,
           });
         } else if (item.kind === 'task' && item.googleTask) {
           const cleanedNotes = (item.googleTask.notes ?? '').replace(/(?:⏰|@)\s*\d{1,2}:\d{2}/g, '').trim();
@@ -199,7 +196,10 @@ export function useTimelineMoves({
     }
   };
 
-  /** "ترحيل": moves an unplaced item to another day. Local (non-Google) events have no date field, so the UI disables them. */
+  /**
+   * "ترحيل" for tasks (to targetIso) and habits (skip today). Events are locked in the UI: an event
+   * flagged unplaced carries bedtime as its start, so its real time (needed for a calendar write) is lost.
+   */
   const handlePostponeUnplaced = async (item: DayTimelineUnplacedItem, targetIso: string) => {
     if (item.kind === 'task' && item.googleTask) {
       const cleanedNotes = (item.googleTask.notes ?? '').replace(/(?:⏰|@)\s*\d{1,2}:\d{2}/g, '').trim();
@@ -207,15 +207,6 @@ export function useTimelineMoves({
         operation: 'update', taskId: item.googleTask.id, taskListId: item.googleTask.taskListId,
         title: item.googleTask.title, notes: cleanedNotes, dueDateIso: targetIso,
       }]);
-      return;
-    }
-    if (item.kind === 'event' && item.scheduleBlock?.googleEventId && calendarConnected) {
-      await onExecuteCalendarActions([{
-        operation: 'update', eventId: item.scheduleBlock.googleEventId, calendarId: item.scheduleBlock.googleCalendarId,
-        title: item.title, dateIso: targetIso, startTime24: formatMinutes24h(item.requestedStartMin ?? 0),
-        durationMinutes: item.durationMin,
-      }]);
-      clearAutoPlacedFor([item.scheduleBlock.id]);
       return;
     }
     if (item.kind === 'habit' && item.habit && onUpdateHabit) {

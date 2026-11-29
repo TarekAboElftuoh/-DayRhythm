@@ -56,7 +56,8 @@ export function placeTimelineHabits(params: {
     const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[habit.anchor];
     const energy = classifyScientificTaskEnergy(habit.title);
 
-    if (todayOv?.unplaced) {
+    // Completed habits never fall back into تحتاج توظيف; they stay placed as done (المنتهي).
+    if (todayOv?.unplaced && !completedToday) {
       unplacedBlocks.push({
         id: `unplaced_habit_${habit.id}`,
         kind: 'habit',
@@ -111,6 +112,24 @@ export function placeTimelineHabits(params: {
         });
         continue;
       }
+      if (completedToday) {
+        placedBlocks.push({
+          id: `placed_habit_${habit.id}`,
+          kind: 'habit',
+          sourceId: habit.id,
+          title: habit.title,
+          emoji: anchorMeta.emoji,
+          startMin: ovStart,
+          endMin: ovStart + dur,
+          durationMin: dur,
+          completed: true,
+          energyCategory: energy,
+          habitId: habit.id,
+          anchor: habit.anchor,
+          habit,
+        });
+        continue;
+      }
       unplacedBlocks.push({
         id: `unplaced_habit_${habit.id}`,
         kind: 'habit',
@@ -150,6 +169,22 @@ export function placeTimelineHabits(params: {
           completed: completedToday,
           energyCategory: energy,
           subtitleAr: anchorMeta.labelAr,
+          habitId: habit.id,
+          anchor: habit.anchor,
+          habit,
+        });
+      } else if (completedToday) {
+        placedBlocks.push({
+          id: `placed_habit_${habit.id}`,
+          kind: 'habit',
+          sourceId: habit.id,
+          title: habit.title,
+          emoji: anchorMeta.emoji,
+          startMin: plan.dayStartMin,
+          endMin: plan.dayStartMin + dur,
+          durationMin: dur,
+          completed: true,
+          energyCategory: energy,
           habitId: habit.id,
           anchor: habit.anchor,
           habit,
@@ -240,6 +275,24 @@ export function placeTimelineHabits(params: {
       ? findLockedCollision(pref.start, Math.max(pref.start + dur, pref.end), collisionIntervals)
       : null;
 
+    if (completedToday) {
+      placedBlocks.push({
+        id: `placed_habit_${habit.id}`,
+        kind: 'habit',
+        sourceId: habit.id,
+        title: habit.title,
+        emoji: anchorMeta.emoji,
+        startMin: pref ? pref.start : plan.dayStartMin,
+        endMin: (pref ? pref.start : plan.dayStartMin) + dur,
+        durationMin: dur,
+        completed: true,
+        energyCategory: energy,
+        habitId: habit.id,
+        anchor: habit.anchor,
+        habit,
+      });
+      continue;
+    }
     unplacedBlocks.push({
       id: `unplaced_habit_${habit.id}`,
       kind: 'habit',

@@ -210,10 +210,15 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   const earliestMin = roundUpTo5(Math.max(input.nowMin ?? plan.dayStartMin, plan.dayStartMin));
   const suggestionPool: FreeWindow[] = remaining.map((w) => ({ ...w }));
   for (const item of unplacedBlocks) {
+    const itemEnergy = classifyScientificTaskEnergy(item.title);
     item.suggestedSlot = findNearestFreeSlot({
       durationMin: item.durationMin,
       targetStartMin: item.requestedStartMin ?? earliestMin,
       earliestMin,
+      latestEndMin:
+        itemEnergy === 'deep_focus' ? windDownStartMin
+          : itemEnergy === 'exercise' ? Math.max(plan.wakeMin, bedtime - 120)
+          : undefined,
       remainingWindows: suggestionPool,
       prayers,
       plan,
