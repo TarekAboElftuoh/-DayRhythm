@@ -11,7 +11,7 @@ import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { addDismissedKeys, CLOCK_DRIFT_TOLERANCE_MS } from './alarmOccurrenceGuard';
 import { sanitizeLifeProfile } from './sanitizers';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
-import { flushSync } from 'react-dom';
+import { applyThemeSwitch, prefersReducedMotion } from './themeSwitch';
 import type {
   BatteryGuardState,
   LifeProfile,
@@ -65,42 +65,12 @@ function animateSunModeRemote(
   nextSun: boolean,
   setSunMode: React.Dispatch<React.SetStateAction<boolean>>,
 ): void {
-  const rootEl = document.documentElement;
-  const isCurrentlySun = rootEl.classList.contains('theme-sun');
+  const isCurrentlySun = document.documentElement.classList.contains('theme-sun');
   if (nextSun === isCurrentlySun) {
     setSunMode(nextSun);
     return;
   }
-
-  const prefersReducedMotion =
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (prefersReducedMotion || document.visibilityState === 'hidden') {
-    setSunMode(nextSun);
-    return;
-  }
-
-  const docWithVT = document as Document & {
-    startViewTransition?: (cb: () => void) => { finished: Promise<void> };
-  };
-  const sweepClass = nextSun ? 'theme-sweep-to-sun' : 'theme-sweep-to-night';
-
-  if (typeof docWithVT.startViewTransition === 'function') {
-    rootEl.classList.remove('theme-sweep-to-sun', 'theme-sweep-to-night');
-    rootEl.classList.add('theme-sweeping', sweepClass);
-    const transition = docWithVT.startViewTransition(() => {
-      flushSync(() => setSunMode(nextSun));
-      rootEl.classList.toggle('theme-sun', nextSun);
-    });
-    transition.finished.finally(() => {
-      rootEl.classList.remove('theme-sweeping', 'theme-sweep-to-sun', 'theme-sweep-to-night');
-    });
-    return;
-  }
-
-  setSunMode(nextSun);
+  applyThemeSwitch(nextSun, () => setSunMode(nextSun), prefersReducedMotion());
 }
 
 export function applyRemoteAlertsAndSettings(
