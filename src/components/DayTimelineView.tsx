@@ -7,8 +7,8 @@ import {
   type DayTimelinePlacedItem,
   type DayTimelineUnplacedItem,
 } from '../engines/lifeRhythmEngine';
+import { isBlockingAnchor } from '../engines/rhythm/timelineTypes';
 import {
-  isBackgroundLockedBlock,
   isBackgroundTimelineItem,
   type DayTimelineViewProps,
   type PendingMoveConfirmation,
@@ -49,7 +49,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
   const nodes = useMemo<TimelineRenderNode[]>(() => {
     const merged: TimelineRenderNode[] = [
       ...model.lockedBlocks
-        .filter((b) => showBackgroundEvents || !isBackgroundLockedBlock(b))
+        .filter((b) => showBackgroundEvents || isBlockingAnchor(b))
         .map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - model.wakeMin + 1440) % 1440, data: b })),
       ...model.placedBlocks
         .filter((p) => showBackgroundEvents || !isBackgroundTimelineItem(p))

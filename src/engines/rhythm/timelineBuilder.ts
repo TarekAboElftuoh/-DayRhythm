@@ -17,7 +17,7 @@ import { buildLockedIntervalsAndBlocks, findLockedCollision } from './timelineIn
 import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
 import { claimFreeInterval, findNearestFreeSlot, mapMinutesToHabitAnchor, parseTaskDurationMin, parseTaskMinutesForTimeline } from './timelineHelpers';
 import { placeTimelineHabits } from './timelineHabits';
-import { classifyScientificTaskEnergy, type BuildDayTimelineInput, type DayTimelineModel, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
+import { classifyScientificTaskEnergy, isSystemBlockId, type BuildDayTimelineInput, type DayTimelineModel, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
 
 export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimelineModel {
   const {
@@ -50,8 +50,10 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   for (const blk of blocks) {
     if (blk.deleted || blk.isAllDay || blk.source === 'prayer' || blk.isAnchor) continue;
     const dur = Math.max(10, Math.round(blk.durationMin || 30));
+    // System items are non-blocking: they never collide, never split free windows, never get unplaced.
+    const isSystem = isSystemBlockId(blk.id);
     // Completed items never go back to "تحتاج توظيف"; they stay in المنتهي.
-    const collision = findLockedCollision(blk.startMin, blk.startMin + dur, collisionIntervals);
+    const collision = isSystem ? null : findLockedCollision(blk.startMin, blk.startMin + dur, collisionIntervals);
     if (collision && !blk.completed) {
       unplacedBlocks.push({
         id: `unplaced_blk_${blk.id}`,
@@ -70,7 +72,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
       });
       continue;
     }
-    validFixedBlocks.push(blk);
+    if (!isSystem) validFixedBlocks.push(blk);
     const energy = classifyScientificTaskEnergy(blk.categoryAr);
     if (energy === 'deep_focus') {
       deepWorkRanges.push([blk.startMin, blk.startMin + dur]);

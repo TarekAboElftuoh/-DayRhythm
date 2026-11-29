@@ -129,16 +129,17 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
     const { item } = props;
     const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
 
-    // Fixed-time system item: plain positioned box, no Framer layout animation, so it never shifts.
+    // Non-blocking system item: a compact pill pinned at its start minute. It is an overlay, not a lane
+    // card: no height from its duration, no column, pointer-events off, so it never splits or blocks anything.
     return (
       <div
-        style={{ top: `${topPx}px`, height: `${heightPx}px`, maxHeight: `${heightPx}px`, ...columnStyle(props.slot) }}
+        style={{ top: `${topPx}px`, height: '20px', ...columnStyle(props.slot) }}
         aria-label={`${item.title} (${rangeText})`}
-        className={`pointer-events-none select-none absolute z-10 flex flex-col justify-center rounded-xl border border-dashed bg-gradient-to-b from-white/[0.04] to-white/[0.01] px-2.5 overflow-hidden opacity-70 ${
+        className={`pointer-events-none select-none absolute z-10 flex items-center rounded-full border border-dashed bg-black/80 px-2 overflow-hidden opacity-80 ${
           isNow ? 'border-teal-300/35' : 'border-teal-900/70'
         }`}
       >
-        <div className="flex items-center justify-between gap-2 min-w-0">
+        <div className="flex w-full items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
             <Lock className="h-2.5 w-2.5 shrink-0 text-zinc-500" aria-hidden="true" />
             <span className="text-[11px] leading-none shrink-0" aria-hidden="true">

@@ -15,10 +15,10 @@ import { assignColumns } from './timelineColumns';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
 import {
   formatHourRulerLabel,
-  isBackgroundLockedBlock,
   isBackgroundTimelineItem,
   type BackgroundGridItem,
 } from './types';
+import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { PX_PER_MIN, useTimelineDrag } from './useTimelineDrag';
 import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
 
@@ -125,7 +125,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     }
   };
 
-  const hardLockedBlocks = useMemo(() => model.lockedBlocks.filter((blk) => !isBackgroundLockedBlock(blk)), [model.lockedBlocks]);
+  // Only prayers and sleep-family anchors are hard blocks (drag clamp, lanes, free-slot complement, zoom map).
+  const hardLockedBlocks = useMemo(() => model.lockedBlocks.filter(isBlockingAnchor), [model.lockedBlocks]);
 
   // Single scale source: zoom multiplies px/min and the sleep cap, so the mapper, slices,
   // locked bounds, now-line and drag math all rescale together.
@@ -184,7 +185,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   const nowTopPx = yMap.minToY(clampedNow);
 
   const bgItems = useMemo<BackgroundGridItem[]>(() => [
-    ...model.lockedBlocks.filter(isBackgroundLockedBlock).map((b) => ({ id: b.id, title: b.titleAr, emoji: b.emoji, startMin: b.startMin, endMin: b.endMin, durationMin: b.durationMin, subtitleAr: b.subtitleAr })),
+    ...model.lockedBlocks.filter((b) => !isBlockingAnchor(b)).map((b) => ({ id: b.id, title: b.titleAr, emoji: b.emoji, startMin: b.startMin, endMin: b.endMin, durationMin: b.durationMin, subtitleAr: b.subtitleAr })),
     ...model.placedBlocks.filter(isBackgroundTimelineItem).map((p) => ({ id: p.id, title: p.title, emoji: p.emoji, startMin: p.startMin, endMin: p.endMin, durationMin: p.durationMin, subtitleAr: p.subtitleAr })),
   ], [model.lockedBlocks, model.placedBlocks]);
 
@@ -209,19 +210,17 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       }),
     [model.placedBlocks, optimisticOverrides, yMap]
   );
-  // One lane pass over every card (locked anchors, system items, user blocks) so no two cards
-  // render on top of each other. Positions stay on the true time scale; only horizontal placement changes.
+  // One lane pass over blocking anchors and user blocks only. System items are overlay pills,
+  // so they never create lanes. Positions stay on the true time scale.
   const columnSlots = useMemo(
-    () => assignColumns([...lockedSlices, ...bgSlices, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
-    [lockedSlices, bgSlices, activeSlices]
+    () => assignColumns([...lockedSlices, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
+    [lockedSlices, activeSlices]
   );
-  // Free slots = the complement of everything actually drawn, over the whole day. The engine's
-  // free windows are not the source (they drop prayer buffers, suhoor, short gaps...), which is
-  // what left unexplained black voids. Engine windows are only used for label metadata.
+  // Free slots = the complement of blocking anchors and user blocks only. System items are overlays
+  // and never carve voids. Engine windows are only used for label metadata.
   const visibleGapWindows = useMemo<FreeWindow[]>(() => {
     const rendered = mergeSpans([
       ...hardLockedBlocks.flatMap((b) => toDaySpans(b.startMin, b.endMin)),
-      ...(showBackgroundEvents ? bgItems.flatMap((b) => toDaySpans(b.startMin, b.endMin)) : []),
       ...model.placedBlocks
         .filter((p) => !isBackgroundTimelineItem(p))
         .flatMap((p) => {
@@ -237,7 +236,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       out.push({ ...(base ?? {}), startMin: part.startMin, endMin: part.endMin, durationMin: part.endMin - part.startMin } as FreeWindow);
     }
     return out;
-  }, [model.freeWindows, model.placedBlocks, hardLockedBlocks, bgItems, showBackgroundEvents, optimisticOverrides]);
+  }, [model.freeWindows, model.placedBlocks, hardLockedBlocks, optimisticOverrides]);
   const gapSlices = useMemo(
     () =>
       yMap.mapSlices(
@@ -301,7 +300,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             />
           ))}
           {bgSlices.map((slice) => (
-            <TimeBlockCard key={slice.key} variant="background" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
+            <TimeBlockCard key={slice.key} variant="background" item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
           ))}
           {lockedSlices.map((slice) => (
             <TimeBlockCard key={slice.key} variant="locked" block={slice.data} slot={columnSlots.get(slice.key)} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />

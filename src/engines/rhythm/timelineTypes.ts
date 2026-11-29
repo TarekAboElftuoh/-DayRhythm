@@ -144,3 +144,24 @@ export interface LockedInterval {
   reasonAr: string;
 }
 
+/** Only these locked kinds are fixed anchors: they reserve timeline space and split free slots. */
+const BLOCKING_ANCHOR_KINDS: ReadonlySet<DayTimelineLockedKind> = new Set<DayTimelineLockedKind>([
+  'prayer',
+  'sleep',
+  'nap',
+  'post_fajr_sleep',
+  'suhoor',
+]);
+
+/** Prayers and sleep-family anchors. Every other locked item (kind 'system') is non-blocking. */
+export function isBlockingAnchor(blk: Pick<DayTimelineLockedBlock, 'kind'>): boolean {
+  return BLOCKING_ANCHOR_KINDS.has(blk.kind);
+}
+
+/** Id prefixes of system-origin schedule blocks (sunlight, hydration, meds...). Never blocking. */
+const SYSTEM_BLOCK_ID_PREFIXES = ['sunlight_', 'sunrise_', 'water_', 'hydration_', 'med_', 'medication_', 'vitamin_', 'reminder_', 'system_'];
+
+export function isSystemBlockId(id: string): boolean {
+  return SYSTEM_BLOCK_ID_PREFIXES.some((p) => id.startsWith(p));
+}
+
