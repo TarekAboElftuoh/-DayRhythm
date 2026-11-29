@@ -215,7 +215,7 @@ export function useMedicationActions({
         persistAndSyncMedications(next, [id]);
         return next;
       });
-      showToast('تم حذف العلاج من القائمة اليومية');
+      showToast('تم حذف العلاج من القائمة اليومية', 'success');
     },
     [persistAndSyncMedications, setMedications, showToast]
   );

@@ -60,7 +60,7 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
         try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
-      p.showToast(`${act.emoji} تمت إضافة «${act.name}» وسيُوضع تلقائياً في أوقاتك الفاضية ✓`);
+      p.showToast(`${act.emoji} تمت إضافة «${act.name}» وسيُوضع تلقائياً في أوقاتك الفاضية ✓`, 'success');
       return act;
     },
     [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setCreativeActivities, p.showToast]
@@ -75,7 +75,7 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
         try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
-      p.showToast('تم حذف النشاط الإبداعي');
+      p.showToast('تم حذف النشاط الإبداعي', 'success');
     },
     [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setCreativeActivities, p.showToast]
   );
@@ -83,7 +83,7 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
   const handleScheduleCreativeInCalendar = useCallback(
     async (placement: CreativeActivityPlacement) => {
       if (!placement.suggestedSlot) {
-        p.showToast('لا توجد فترة فراغ كافية متبقية اليوم — يمكنك جدولته عبر شات Gemini لغدٍ');
+        p.showToast('لا توجد فترة فراغ كافية متبقية اليوم — يمكنك جدولته عبر شات Gemini لغدٍ', 'warning');
         return;
       }
       const action: CalendarActionProposal = {

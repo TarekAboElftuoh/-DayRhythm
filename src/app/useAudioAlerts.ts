@@ -134,7 +134,7 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
       setAlarmRinging(false);
     }
     triggerHapticWaveform('shake_undo');
-    if (hadAlert) showToast(`✓ تم إيقاف وتأكيد تنبيه «${title}» على أجهزتك`);
+    if (hadAlert) showToast(`✓ تم إيقاف وتأكيد تنبيه «${title}» على أجهزتك`, 'success');
   }, [
     acknowledgedBlockIdsRef, activeAudioAlert, alarmRinging, emitCrossDeviceSync, getEffectiveUid,
     persistentAlert, promoteNextQueuedAlert, setActiveAudioAlert, setAlarmRinging, setCompletedOverrides,

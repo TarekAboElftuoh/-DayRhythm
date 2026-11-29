@@ -69,7 +69,7 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
       ...prev, levelPct: 22, cableConnected: false, pcAlertActive: false,
       autoSilencedByDisconnect: false, bedtimeGuardTriggered: true, eveningTimeSimMin: 20 * 60 + 45,
     }));
-    p.showToast('🔋 تنبيه وقائي قبل النوم (08:45 م · 22%): اشحن الهاتف قبل 09:15 م');
+    p.showToast('🔋 تنبيه وقائي قبل النوم (08:45 م · 22%): اشحن الهاتف قبل 09:15 م', 'warning');
   };
 
   const handleToggleBypassCharging = (limit: number | null) => {
@@ -101,7 +101,7 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
     p.setPhoneChargeAlertDismissed(true);
     p.setPersistentAlert((prev) => (prev?.id.startsWith('charge_') ? null : prev));
     p.emitCrossDeviceSync('alarm_dismiss', 'charge_dismiss', undefined, { alertId: 'charge' });
-    p.showToast('🔕 تم إسكات تنبيه الشحن على كل أجهزتك ✓ (هينبّه تاني في الشحنة الجاية)');
+    p.showToast('🔕 تم إسكات تنبيه الشحن على كل أجهزتك ✓ (هينبّه تاني في الشحنة الجاية)', 'success');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.emitCrossDeviceSync, p.showToast]);
 

@@ -155,7 +155,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
         return [...prev, ...newBlocks.filter((nb) => !existingIds.has(nb.id))].sort((a, b) => a.startMin - b.startMin);
       });
       p.appendChangelog('Web/PC', `استيراد ${newBlocks.length} أحداث عبر خلاصة .ics (RRULE)`, `Imported ${newBlocks.length} ICS RRULE events`);
-      p.showToast(`تم استيراد ${newBlocks.length} أحداث من خلاصة .ics ✓`);
+      p.showToast(`تم استيراد ${newBlocks.length} أحداث من خلاصة .ics ✓`, 'success');
     },
     [p.appendChangelog, p.setOfflineBlocks, p.setUseOfflineDemo, p.showToast]
   );
