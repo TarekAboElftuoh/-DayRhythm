@@ -12,6 +12,19 @@ export const FluentEmoji: React.FC<FluentEmojiProps> = ({
   size = 24,
   className = '',
 }) => {
+  // Pairs like "📅 🏃" arrive as one prop: render each glyph on one nowrap row
+  // so they never wrap onto separate lines or overflow into neighbours.
+  const tokens = emoji.trim().split(/\s+/).filter(Boolean);
+  if (tokens.length > 1) {
+    return (
+      <span className={`inline-flex items-center gap-0.5 whitespace-nowrap shrink-0 ${className}`}>
+        {tokens.map((token, i) => (
+          <FluentEmoji key={`${i}-${token}`} emoji={token} size={size} />
+        ))}
+      </span>
+    );
+  }
+
   const { canonical, assetUrl } = resolveFluentEmoji(emoji);
 
   if (assetUrl) {
