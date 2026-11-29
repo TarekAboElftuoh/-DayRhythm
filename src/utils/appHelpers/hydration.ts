@@ -79,6 +79,16 @@ export function buildInitialHydrationHistory(
   }));
 }
 
+/** Whole calendar days from `fromIso` to `toIso` (YYYY-MM-DD). Returns 0 when either is not a valid date. */
+function daysBetweenIsoDates(fromIso: string | undefined, toIso: string): number {
+  const re = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const a = fromIso && re.exec(fromIso);
+  const b = re.exec(toIso);
+  if (!a || !b) return 0;
+  const ms = Date.UTC(+b[1], +b[2] - 1, +b[3]) - Date.UTC(+a[1], +a[2] - 1, +a[3]);
+  return Math.round(ms / 86_400_000);
+}
+
 export function rollOverHydrationHistoryIfNeeded(
   history: HydrationDayLog[],
   targetCups: number,
@@ -90,10 +100,10 @@ export function rollOverHydrationHistoryIfNeeded(
   if (last && last.dateKey === todayIso) {
     return history.map((d, idx) => ({ ...d, labelAr: labels[idx] ?? d.labelAr }));
   }
-  // New day in user's active timezone started: shift history left and start today fresh at 0 cups
-  const shiftedCounts = [...history.slice(1).map((d) => d.cupsLogged), 0];
+  // New day(s) started: shift history by the real number of elapsed days (missed days become 0 cups)
+  const gap = Math.max(1, daysBetweenIsoDates(last?.dateKey, todayIso));
   return labels.map((labelAr, idx) => {
-    const c = Math.min(targetCups, shiftedCounts[idx] ?? 0);
+    const c = Math.min(targetCups, history[gap + idx]?.cupsLogged ?? 0);
     return {
       dateKey: idx === 6 ? todayIso : `day-${idx}`,
       labelAr,
