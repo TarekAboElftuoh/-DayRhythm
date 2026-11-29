@@ -5,14 +5,15 @@ import { formatMinutes24h } from '../engines/prayerEngine';
 import {
   mapMinutesToHabitAnchor,
   type DayTimelinePlacedItem,
+  type DayTimelineUnplacedItem,
 } from '../engines/lifeRhythmEngine';
 import {
   isBackgroundLockedBlock,
   isBackgroundTimelineItem,
   type DayTimelineViewProps,
   type PendingMoveConfirmation,
-  type PlacementTarget,
   type TimelineRenderNode,
+  toPlacedFromUnplaced,
   SPRING_SNAPPY,
 } from './timeline/types';
 import { BlockEditorSheet } from './timeline/BlockEditorSheet';
@@ -36,12 +37,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
   const {
     model, prayers, plan, profile, todayIso, language, nowMinutes,
     isSyncingAutoPlace = false, onToggleBlockComplete, onToggleHabitToday, onCompleteTask,
-    onConfirmAutoPlace, onCommitHabitMove, onCommitItemMove, onRestoreItem,
+    onConfirmAutoPlace, onCommitHabitMove, onCommitItemMove, onRestoreItem, onPostponeUnplaced,
   } = props;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [showBackgroundEvents, setShowBackgroundEvents] = useState(getStoredShowSystemEvents());
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);
-  const [placementTarget, setPlacementTarget] = useState<PlacementTarget | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMoveConfirmation | null>(null);
   const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);
   const [isApplyingMove, setIsApplyingMove] = useState(false);
@@ -84,6 +84,22 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
     if (placeableItems.length === 0 || isSyncingAutoPlace) return;
     await onConfirmAutoPlace(placeableItems);
     setConfirmSheetOpen(false);
+  };
+
+  const handleAutoPlaceOne = (item: DayTimelineUnplacedItem) => {
+    void onConfirmAutoPlace([item]);
+  };
+
+  const handleEditUnplaced = (item: DayTimelineUnplacedItem) => {
+    setEditingItem(toPlacedFromUnplaced(item, nowMinutes));
+  };
+
+  const handleCancelUnplaced = (item: DayTimelineUnplacedItem) => {
+    handleToggleMovable(toPlacedFromUnplaced(item, nowMinutes));
+  };
+
+  const handlePostponeUnplacedItem = (item: DayTimelineUnplacedItem, targetIso: string) => {
+    void onPostponeUnplaced?.(item, targetIso);
   };
 
   const handleCommitBlockChange = async (
@@ -175,13 +191,13 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
         </div>
       </div>
 
-      {viewMode === 'grid' && (
-        <UnplacedTray
-          unplacedBlocks={model.unplacedBlocks} placeableCount={placeableItems.length}
-          placementTarget={placementTarget} language={language} isSyncingAutoPlace={isSyncingAutoPlace}
-          onSelectTarget={setPlacementTarget} onOpenAutoPlaceSheet={() => setConfirmSheetOpen(true)}
-        />
-      )}
+      <UnplacedTray
+        unplacedBlocks={model.unplacedBlocks} placeableCount={placeableItems.length}
+        language={language} todayIso={todayIso} isSyncingAutoPlace={isSyncingAutoPlace}
+        onOpenAutoPlaceSheet={() => setConfirmSheetOpen(true)}
+        onAutoPlaceItem={handleAutoPlaceOne} onEditItem={handleEditUnplaced}
+        onCancelItem={handleCancelUnplaced} onPostponeItem={handlePostponeUnplacedItem}
+      />
 
       {viewMode === 'grid' ? (
         <TimeGrid

@@ -248,9 +248,9 @@ export function useTimelineModel({
       buildDayTimelineModel({
         prayers, plan: dailyRhythmPlan, profile: lifeProfile, habits, medications,
         blocks: effectiveBlocksForTimeline, googleTasks, calendarEvents,
-        todayIso: todayCairoIso, weekday: todayWeekday, timeZone: activeTimeZone,
+        todayIso: todayCairoIso, weekday: todayWeekday, timeZone: activeTimeZone, nowMin: nowMinutes,
       }),
-    [prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, googleTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone]
+    [prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, googleTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone, nowMinutes]
   );
 
   const dayTimelineModel = useMemo(() => {

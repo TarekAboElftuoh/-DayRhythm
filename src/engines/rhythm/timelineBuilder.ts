@@ -14,7 +14,7 @@ import {
 import { computeFreeWindows } from './freeWindows';
 import { buildLockedIntervalsAndBlocks, findLockedCollision } from './timelineIntervals';
 import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
-import { claimFreeInterval, mapMinutesToHabitAnchor, parseTaskDurationMin, parseTaskMinutesForTimeline, pickScientificFreeSlot } from './timelineHelpers';
+import { claimFreeInterval, findNearestFreeSlot, mapMinutesToHabitAnchor, parseTaskDurationMin, parseTaskMinutesForTimeline } from './timelineHelpers';
 import { placeTimelineHabits } from './timelineHabits';
 import { classifyScientificTaskEnergy, type BuildDayTimelineInput, type DayTimelineModel, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
 
@@ -49,8 +49,9 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   for (const blk of blocks) {
     if (blk.deleted || blk.isAllDay || blk.source === 'prayer' || blk.isAnchor) continue;
     const dur = Math.max(10, Math.round(blk.durationMin || 30));
+    // Completed items never go back to "تحتاج توظيف"; they stay in المنتهي.
     const collision = findLockedCollision(blk.startMin, blk.startMin + dur, collisionIntervals);
-    if (collision) {
+    if (collision && !blk.completed) {
       unplacedBlocks.push({
         id: `unplaced_blk_${blk.id}`,
         kind: 'event',
@@ -203,17 +204,19 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     unplacedBlocks,
   });
 
-  // 5. Assign sequential non-overlapping scientific suggestions for all unplacedBlocks
+  // 5. Nearest valid slot per unplaced item: closest free position to the requested time (earlier
+  //    or later), never before now, fitting the full duration. Null => auto-place is locked in the UI.
+  const roundUpTo5 = (m: number) => Math.ceil(m / 5) * 5;
+  const earliestMin = roundUpTo5(Math.max(input.nowMin ?? plan.dayStartMin, plan.dayStartMin));
   const suggestionPool: FreeWindow[] = remaining.map((w) => ({ ...w }));
-  const suggestionDeepRanges: Array<[number, number]> = deepWorkRanges.map(([s, e]) => [s, e]);
   for (const item of unplacedBlocks) {
-    item.suggestedSlot = pickScientificFreeSlot({
-      title: item.title,
+    item.suggestedSlot = findNearestFreeSlot({
       durationMin: item.durationMin,
+      targetStartMin: item.requestedStartMin ?? earliestMin,
+      earliestMin,
       remainingWindows: suggestionPool,
       prayers,
       plan,
-      deepWorkRanges: suggestionDeepRanges,
       claim: true,
     });
   }

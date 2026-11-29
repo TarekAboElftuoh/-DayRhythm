@@ -127,6 +127,8 @@ export interface BuildDayTimelineInput {
   profile: LifeProfile;
   habits?: DynamicHabit[];
   blocks?: ScheduleBlock[];
+  /** Current minute of day (Cairo). Suggestions never land before this; omitted = from wake. */
+  nowMin?: number;
   medications?: MedicationItem[];
   googleTasks?: GoogleTaskItem[];
   calendarEvents?: GoogleCalendarEventItem[];

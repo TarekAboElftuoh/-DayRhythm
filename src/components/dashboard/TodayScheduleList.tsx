@@ -6,7 +6,7 @@ import type { DashboardController } from './useDashboardController';
 
 export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, setPendingTaskConfirmation, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced,
+    language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, setPendingTaskConfirmation, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced,
     timelineFilter, restoreTimelineItem,
   } = d;
   const completeTask = (item: DayTimelinePlacedItem) => {
@@ -62,6 +62,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
         }
       }}
       onConfirmAutoPlace={handleConfirmAutoPlace}
+      onPostponeUnplaced={handlePostponeUnplaced}
     />
   );
 };

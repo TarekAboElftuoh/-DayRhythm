@@ -15,6 +15,7 @@ import type {
   DayTimelinePlacedItem,
   DayTimelineUnplacedItem,
 } from '../../engines/lifeRhythmEngine';
+import { classifyScientificTaskEnergy } from '../../engines/rhythm/timelineTypes';
 
 export interface DayTimelineViewProps {
   model: DayTimelineModel;
@@ -49,6 +50,8 @@ export interface DayTimelineViewProps {
     slot: { startMin: number; time24: string }
   ) => Promise<void> | void;
   onMoveToUnplaced?: (item: DayTimelinePlacedItem) => Promise<void> | void;
+  /** "ترحيل" from تحتاج توظيف: targetIso is the chosen day (YYYY-MM-DD). */
+  onPostponeUnplaced?: (item: DayTimelineUnplacedItem, targetIso: string) => Promise<void> | void;
 }
 
 export type PlacementTarget = {
@@ -105,6 +108,32 @@ export function toPlacementTargetFromUnplaced(item: DayTimelineUnplacedItem): Pl
     habit: item.habit,
     googleTask: item.googleTask,
     scheduleBlock: item.scheduleBlock,
+  };
+}
+
+/** Shapes an unplaced item like a placed one so the editor and the done-toggle can reuse their handlers. */
+export function toPlacedFromUnplaced(item: DayTimelineUnplacedItem, fallbackStartMin: number): DayTimelinePlacedItem {
+  const startMin = item.requestedStartMin ?? item.suggestedSlot?.startMin ?? fallbackStartMin;
+  return {
+    id: item.id,
+    kind: item.kind,
+    sourceId: item.sourceId,
+    title: item.title,
+    emoji: item.emoji,
+    startMin,
+    endMin: startMin + item.durationMin,
+    durationMin: item.durationMin,
+    completed: false,
+    energyCategory: classifyScientificTaskEnergy(item.title),
+    googleEventId: item.googleEventId,
+    googleCalendarId: item.googleCalendarId,
+    googleTaskId: item.googleTaskId,
+    googleTaskListId: item.googleTaskListId,
+    habitId: item.habit?.id,
+    scheduleBlockId: item.scheduleBlock?.id,
+    habit: item.habit,
+    scheduleBlock: item.scheduleBlock,
+    googleTask: item.googleTask,
   };
 }
 
