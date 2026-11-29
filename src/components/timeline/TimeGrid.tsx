@@ -227,7 +227,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       ref={rootRef}
       dir="rtl"
       aria-label={language === 'ar' ? 'الشبكة الزمنية ٢٤ ساعة' : '24h Time Grid'}
-      className="rounded-2xl border border-white/10 bg-[#000000] overflow-hidden"
+      className="rounded-2xl border border-[#7FFFD4]/20 bg-[#000000] overflow-hidden"
     >
       <TimeGridHeader
         language={language}
