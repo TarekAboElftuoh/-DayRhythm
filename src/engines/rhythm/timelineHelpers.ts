@@ -262,12 +262,14 @@ export function findNearestFreeSlot(params: {
   durationMin: number;
   targetStartMin: number;
   earliestMin: number;
+  /** Hard ceiling for the slot's end (wind-down for deep focus, pre-bedtime cutoff for exercise). */
+  latestEndMin?: number;
   remainingWindows: FreeWindow[];
   prayers: PrayerTimeItem[];
   plan: DailyRhythmPlan;
   claim?: boolean;
 }): DayTimelineSuggestedSlot | null {
-  const { targetStartMin, earliestMin, remainingWindows, prayers, plan } = params;
+  const { targetStartMin, earliestMin, latestEndMin, remainingWindows, prayers, plan } = params;
   const dur = Math.max(5, Math.round(params.durationMin || 30));
   let bestDist = Infinity;
   let bestIdx = -1;
@@ -275,7 +277,7 @@ export function findNearestFreeSlot(params: {
   for (let i = 0; i < remainingWindows.length; i++) {
     const win = remainingWindows[i];
     const lo = Math.max(win.startMin, earliestMin);
-    const hi = win.endMin - dur;
+    const hi = Math.min(win.endMin, latestEndMin ?? Infinity) - dur;
     if (hi < lo) continue;
     const start = Math.min(hi, Math.max(lo, targetStartMin));
     const dist = Math.abs(start - targetStartMin);

@@ -185,7 +185,7 @@ export const TimelineSheets: React.FC<{
             </div>
 
             <p className="text-xs text-zinc-400 leading-relaxed">
-              سيتم وضع العناصر في أنسب نوافذ الفراغ العلمية بعيداً عن الصلاة والنوم والسحور والقيلولة:
+              سيتم وضع كل عنصر في أقرب نافذة فراغ متاحة لموعده الأصلي، بعد الآن وبعيداً عن الصلاة والنوم والسحور والقيلولة:
             </p>
 
             <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3">
