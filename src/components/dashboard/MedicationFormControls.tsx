@@ -1,0 +1,319 @@
+import React, { useRef } from 'react';
+import { Plus } from 'lucide-react';
+import { haptic, type HapticKind } from '../../services/hapticBridge';
+import { ARABIC_WEEKDAYS, computeMedicationDaysLeft } from '../../engines/lifeRhythmEngine';
+import { formatTime24To12h } from '../../engines/prayerEngine';
+import type { MedicationFastingPolicy } from '../../types/dayrhythm';
+import type { DashboardController } from './useDashboardController';
+
+type AnySetter = (v: any) => void;
+
+const tick = (kind: HapticKind = 'tick') => haptic(kind);
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export const MEAL_ANCHORS = [
+  { id: 'breakfast', icon: '🌅', labelAr: 'فطار', time24: '08:00' },
+  { id: 'lunch', icon: '🍽️', labelAr: 'غداء', time24: '14:00' },
+  { id: 'dinner', icon: '🌙', labelAr: 'عشاء', time24: '20:00' },
+  { id: 'sleep', icon: '🛏️', labelAr: 'نوم', time24: '22:30' },
+];
+
+export function estimateCourseEnd(
+  remaining: string,
+  plannedDoses: number,
+  days: number[],
+  todayIso: string
+): string {
+  const n = Math.round(Number(remaining));
+  if (!remaining.trim() || !Number.isFinite(n) || n <= 0 || !todayIso) return '';
+  const left = Math.max(
+    1,
+    Math.ceil(computeMedicationDaysLeft(n, Math.max(1, plannedDoses), days.length > 0 ? days : undefined))
+  );
+  const end = new Date(`${todayIso}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + left - 1);
+  return end.toISOString().slice(0, 10);
+}
+
+export const NoteToggle: React.FC<{ open: boolean; onToggle: () => void }> = ({ open, onToggle }) => (
+  <button
+    type="button"
+    onClick={onToggle}
+    aria-expanded={open}
+    aria-label="ملاحظة"
+    title="ملاحظة"
+    className={`shrink-0 w-8 h-8 rounded-lg border text-sm flex items-center justify-center cursor-pointer transition-colors ${
+      open ? 'border-[#7FFFD4] bg-[#7FFFD4]/15' : 'border-white/12 text-zinc-400 hover:text-[#7FFFD4]'
+    }`}
+  >
+    📝
+  </button>
+);
+
+export const DoseTimeControls: React.FC<{
+  language: DashboardController['language'];
+  times24: string[];
+  setTimes24: AnySetter;
+  hour12: number;
+  minute: string | number;
+  period: string;
+  setHour12: AnySetter;
+  setMinute: AnySetter;
+  setPeriod: AnySetter;
+  applyTime: (t24: string, a: AnySetter, b: AnySetter, c: AnySetter) => void;
+}> = (p) => {
+  const h24 = (p.hour12 % 12) + (p.period === 'PM' ? 12 : 0);
+  const mm = Math.max(0, Math.min(59, Math.round(Number(p.minute) || 0)));
+  const current = `${pad(h24)}:${pad(mm)}`;
+  const sliderVal = Math.min(1435, Math.round((h24 * 60 + mm) / 5) * 5);
+  const setTime = (t24: string) => p.applyTime(t24, p.setHour12, p.setMinute, p.setPeriod);
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {MEAL_ANCHORS.map((m) => {
+          const on = p.times24.includes(m.time24);
+          return (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                tick();
+                if (on) {
+                  p.setTimes24((prev: string[]) => prev.filter((x) => x !== m.time24));
+                } else {
+                  setTime(m.time24);
+                  p.setTimes24((prev: string[]) =>
+                    prev.includes(m.time24) ? prev : [...prev, m.time24].slice(0, 6)
+                  );
+                }
+              }}
+              className={`px-2.5 py-1 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors ${
+                on
+                  ? 'border-[#4ADE80] bg-[#4ADE80]/15 text-[#4ADE80]'
+                  : 'border-white/12 text-zinc-300 hover:border-[#7FFFD4]/45'
+              }`}
+            >
+              {m.icon} {m.labelAr}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => {
+            tick();
+            p.setTimes24((prev: string[]) =>
+              prev.includes(current) ? prev : [...prev, current].slice(0, 6)
+            );
+          }}
+          className="px-2.5 py-1 rounded-full border border-[#7FFFD4]/40 bg-[#7FFFD4]/10 text-[11px] font-bold text-[#7FFFD4] cursor-pointer flex items-center gap-1"
+        >
+          <Plus className="w-3 h-3" />
+          <span>جرعة</span>
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <input
+          type="range"
+          min={0}
+          max={1435}
+          step={5}
+          value={sliderVal}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            tick();
+            setTime(`${pad(Math.floor(v / 60))}:${pad(v % 60)}`);
+          }}
+          className="flex-1 accent-[#7FFFD4] cursor-pointer"
+          aria-label="اختيار الميعاد"
+        />
+        <span className="font-mono-tabular text-[11px] text-[#7FFFD4] shrink-0 w-[4.5rem] text-left">
+          {formatTime24To12h(current, p.language)}
+        </span>
+      </div>
+
+      {p.times24.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {p.times24.map((t24) => (
+            <span
+              key={t24}
+              className="inline-flex items-center gap-1 rounded-md border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 px-2 py-0.5 text-[11px] font-mono-tabular text-[#7FFFD4]"
+            >
+              {formatTime24To12h(t24, p.language)}
+              <button
+                type="button"
+                onClick={() => {
+                  tick();
+                  p.setTimes24((prev: string[]) => prev.filter((x) => x !== t24));
+                }}
+                className="text-zinc-400 hover:text-white cursor-pointer"
+                aria-label="إزالة الجرعة"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const StockPill: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => {
+  const drag = useRef<{ x: number; base: number; moved: boolean } | null>(null);
+  const trimmed = value.trim();
+  const num = trimmed === '' ? null : Math.max(0, Math.min(500, Math.round(Number(trimmed) || 0)));
+  return (
+    <div className="flex items-center gap-1.5">
+      <button
+        type="button"
+        onPointerDown={(e) => {
+          drag.current = { x: e.clientX, base: num ?? 0, moved: false };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const s = drag.current;
+          if (!s) return;
+          const steps = Math.round((e.clientX - s.x) / 12);
+          if (steps !== 0) s.moved = true;
+          const next = String(Math.max(0, Math.min(500, s.base + steps)));
+          if (s.moved && next !== trimmed) {
+            onChange(next);
+            tick('tick');
+          }
+        }}
+        onPointerUp={() => {
+          const s = drag.current;
+          drag.current = null;
+          if (s && !s.moved && num === null) {
+            onChange('30');
+            tick('click');
+          }
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
+        style={{ touchAction: 'none' }}
+        aria-label="المخزون: اسحب يمين أو يسار للتعديل"
+        className="flex-1 min-h-[34px] rounded-full border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 px-3 py-1 text-[11px] font-bold text-[#7FFFD4] font-mono-tabular select-none cursor-ew-resize"
+      >
+        💊 {num === null ? 'مخزون' : `${num} جرعات`}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          tick('click');
+          onChange(String(Math.min(500, (num ?? 0) + 30)));
+        }}
+        className="min-h-[34px] px-2.5 rounded-full border border-white/15 text-[11px] font-bold text-zinc-200 hover:text-[#7FFFD4] cursor-pointer"
+      >
+        +30
+      </button>
+    </div>
+  );
+};
+
+export const DayPaintRow: React.FC<{ days: number[]; setDays: AnySetter }> = ({ days, setDays }) => {
+  const paintMode = useRef<boolean | null>(null);
+  const cellAt = (x: number, y: number): number | null => {
+    const el = document.elementFromPoint(x, y) as HTMLElement | null;
+    const raw = el?.closest<HTMLElement>('[data-day]')?.dataset.day;
+    return raw === undefined ? null : Number(raw);
+  };
+  const paint = (id: number, on: boolean) => {
+    if (days.includes(id) === on) return;
+    setDays((prev: number[]) =>
+      on ? [...prev, id].sort((a, b) => a - b) : prev.filter((x) => x !== id)
+    );
+    tick();
+  };
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div
+        role="group"
+        aria-label="أيام الأسبوع"
+        className="flex items-center gap-1 touch-none select-none"
+        onPointerDown={(e) => {
+          const id = cellAt(e.clientX, e.clientY);
+          if (id === null) return;
+          const on = !days.includes(id);
+          paintMode.current = on;
+          paint(id, on);
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (paintMode.current === null) return;
+          const id = cellAt(e.clientX, e.clientY);
+          if (id !== null) paint(id, paintMode.current);
+        }}
+        onPointerUp={() => {
+          paintMode.current = null;
+        }}
+        onPointerCancel={() => {
+          paintMode.current = null;
+        }}
+      >
+        {ARABIC_WEEKDAYS.map((day) => {
+          const on = days.includes(day.id);
+          return (
+            <span
+              key={day.id}
+              data-day={day.id}
+              role="checkbox"
+              aria-checked={on}
+              className={`w-8 h-8 rounded-full border text-[11px] font-bold flex items-center justify-center ${
+                on ? 'border-[#7FFFD4] bg-[#7FFFD4] text-black' : 'border-white/12 text-zinc-400'
+              }`}
+            >
+              {day.shortAr}
+            </span>
+          );
+        })}
+      </div>
+      <span className="text-[10px] text-zinc-500 shrink-0">{days.length === 0 ? 'كل يوم' : ''}</span>
+    </div>
+  );
+};
+
+const FASTING_SEGMENTS: ReadonlyArray<{ value: MedicationFastingPolicy; icon: string; labelAr: string }> = [
+  { value: 'auto-nearest', icon: '✨', labelAr: 'تلقائي' },
+  { value: 'before-fajr', icon: '🌌', labelAr: 'سحور' },
+  { value: 'after-maghrib', icon: '🌇', labelAr: 'إفطار' },
+  { value: 'skip', icon: '⏭️', labelAr: 'تخطي' },
+  { value: 'unchanged', icon: '📌', labelAr: 'ثابت' },
+];
+
+export const FastingPolicyBar: React.FC<{
+  value: MedicationFastingPolicy;
+  onChange: (v: MedicationFastingPolicy) => void;
+}> = ({ value, onChange }) => (
+  <div className="grid grid-cols-5 gap-1" role="radiogroup" aria-label="سياسة الصيام">
+    {FASTING_SEGMENTS.map((s) => {
+      const on = value === s.value;
+      return (
+        <button
+          key={s.value}
+          type="button"
+          role="radio"
+          aria-checked={on}
+          title={`سياسة الصيام: ${s.labelAr}`}
+          onClick={() => {
+            if (on) return;
+            tick();
+            onChange(s.value);
+          }}
+          className={`flex flex-col items-center gap-0.5 rounded-lg border py-1.5 text-[10px] cursor-pointer transition-colors ${
+            on
+              ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold'
+              : 'border-white/10 text-zinc-400 hover:text-white'
+          }`}
+        >
+          <span className="text-sm leading-none">{s.icon}</span>
+          <span>{s.labelAr}</span>
+        </button>
+      );
+    })}
+  </div>
+);

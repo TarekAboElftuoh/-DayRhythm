@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Trash2, CheckCircle2, Circle, Pencil } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { ARABIC_WEEKDAYS, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
@@ -44,7 +45,18 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                         takenToday ? 'opacity-85' : ''
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <motion.div
+                        drag="x"
+                        dragDirectionLock
+                        dragSnapToOrigin
+                        dragElastic={0.25}
+                        dragConstraints={{ left: -120, right: 120 }}
+                        onDragEnd={(_, info) => {
+                          if (!takenToday && Math.abs(info.offset.x) > 90) onToggleMedication(med.id);
+                        }}
+                        style={{ touchAction: 'pan-y' }}
+                        className="flex items-center justify-between gap-2"
+                      >
                         <button
                           type="button"
                           onClick={() => onToggleMedication(med.id)}
@@ -157,7 +169,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                      </div>
+                      </motion.div>
 
 <MedicationEditForm d={d} med={med} doseTimes={doseTimes} resolvedMed={resolvedMed} takenDoses={takenDoses} />
 <MedicationItemFooter d={d} med={med} doseTimes={doseTimes} takenToday={takenToday} />
