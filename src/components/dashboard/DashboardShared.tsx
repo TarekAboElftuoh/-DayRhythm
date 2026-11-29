@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { Skeleton } from '../ui/Skeleton';
 
-export const ChartLoadingFallback = () => (
-  <div className="mt-3 h-40 rounded-xl border border-white/[0.06] bg-white/[0.02] animate-pulse" />
-);
+export const ChartLoadingFallback = () => <Skeleton className="mt-3 h-40" lines={0} />;
 
 export const LiveSecClock: React.FC<{ initialSec?: number; fallback: string; resetKey: number }> = ({
   initialSec,

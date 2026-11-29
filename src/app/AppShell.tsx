@@ -1,6 +1,7 @@
 import React from 'react';
 import { TopBar } from '../components/TopBar';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { Toast } from '../components/ui/Toast';
 import { AppModals } from '../components/AppModals';
 import { isPermanentLinkAvailable } from '../services/googleOfflineAccess';
 import { AppMainTabs } from './AppMainTabs';
@@ -65,11 +66,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         onToggleSunMode={handleToggleSunMode}
       />
 
-      {toastMessage && (
-        <div className="fixed top-[calc(env(safe-area-inset-top)+4rem)] inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:max-w-lg z-50 rounded-xl border glass-elevated px-4 py-2.5 text-xs font-semibold text-[#7FFFD4] text-center break-words">
-          {toastMessage}
-        </div>
-      )}
+      {toastMessage && <Toast message={toastMessage} />}
 
       <main className={activeTab === 'assistant' ? 'md:pb-8' : 'pb-24 md:pb-8'}>
         {authUser && !needsAuth && (workspaceTokenExpired || (!permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed)) && (

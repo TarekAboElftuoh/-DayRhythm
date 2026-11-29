@@ -4,6 +4,7 @@ import { ErrorBoundary } from '../ErrorBoundary';
 import { ChartLoadingFallback } from './DashboardShared';
 import { MedicationAddForm } from './MedicationAddForm';
 import { MedicationItemCard } from './MedicationItemCard';
+import { EmptyState } from '../ui/EmptyState';
 const MedicationConsumptionChart = lazy(() => import('../MedicationConsumptionChart').then((m) => ({ default: m.MedicationConsumptionChart })));
 import type { DashboardController } from './useDashboardController';
 
@@ -56,9 +57,12 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
 
 {showAddMedForm && <MedicationAddForm d={d} />}
             {medications.length === 0 ? (
-              <div className="py-4 text-center text-xs text-zinc-500">
-                لا توجد علاجات أو مكملات مضافة بعد.
-              </div>
+              <EmptyState
+                icon={Pill}
+                title="لا توجد علاجات أو مكملات مضافة بعد."
+                actionLabel="أضف أول علاج"
+                onAction={() => setShowAddMedForm(true)}
+              />
             ) : (
               <div className="divide-y divide-white/[0.06]">
 <MedicationItemCard d={d} />
