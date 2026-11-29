@@ -40,3 +40,6 @@ extracted_user_root.json
 extracted_subcollections.json
 *.db
 
+# Graphify generated graph viewer
+graphify-out/graph.html
+
