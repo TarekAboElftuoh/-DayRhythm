@@ -3,6 +3,7 @@ import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { completePermanentLinkIfReturning } from './services/googleOfflineAccess';
 import { applyFreshAccessToken } from './services/googleCalendarAuth';
+import { initErrorTracking } from './services/errorTracking';
 // Fonts ship inside the app (work offline and don't block the first paint on a slow network).
 import '@fontsource/cairo/arabic-400.css';
 import '@fontsource/cairo/latin-400.css';
@@ -24,6 +25,8 @@ import './styles/tokens.css';
 import './index.css';
 
 async function boot() {
+  // No-op unless VITE_SENTRY_DSN is set; must run before anything can throw.
+  initErrorTracking();
   // Finish the "permanent Google link" redirect (if we're coming back from Google) before the app reads tokens.
   const linkResult = await completePermanentLinkIfReturning().catch(() => null);
   if (linkResult?.ok && linkResult.token && linkResult.uid) {
