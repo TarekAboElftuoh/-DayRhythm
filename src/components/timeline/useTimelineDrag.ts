@@ -21,6 +21,18 @@ export interface ActiveTimelineDrag {
   skippedLocked: boolean;
 }
 
+const TICK_MIN_INTERVAL_MS = 25;
+
+/** Light vibration tick; silently no-ops where the Vibration API is unavailable. */
+function pulseTick(): void {
+  if (typeof navigator === 'undefined' || !('vibrate' in navigator)) return;
+  try {
+    navigator.vibrate(6);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function useTimelineDrag(params: {
   lockedBlocks: DayTimelineLockedBlock[];
   pxPerMin?: number;
@@ -28,10 +40,15 @@ export function useTimelineDrag(params: {
     item: DayTimelinePlacedItem,
     next: { startMin: number; durationMin: number }
   ) => Promise<void> | void;
+  /** Fired once, when a gesture first passes the drag threshold. */
+  onDragStart?: () => void;
+  /** Fired when a moved gesture ends (drop or cancel). */
+  onDragEnd?: () => void;
 }) {
-  const { lockedBlocks, pxPerMin = PX_PER_MIN, onCommitDrag } = params;
+  const { lockedBlocks, pxPerMin = PX_PER_MIN, onCommitDrag, onDragStart, onDragEnd } = params;
   const [dragState, setDragState] = useState<ActiveTimelineDrag | null>(null);
   const suppressNextClickRef = useRef(false);
+  const lastTickRef = useRef({ value: NaN, at: 0 });
 
   const sessionRef = useRef<{
     mode: 'move' | 'resize';
@@ -87,7 +104,19 @@ export function useTimelineDrag(params: {
     e.stopPropagation();
     const dy = e.clientY - s.startClientY;
     if (!s.hasMoved && Math.abs(dy) < 4) return;
+    if (!s.hasMoved) onDragStart?.();
     s.hasMoved = true;
+
+    // Step size the user perceives: 1 min while zoomed in, 5 min at normal scale.
+    const tickStep = pxPerMin > PX_PER_MIN ? 1 : 5;
+    const maybeTick = (value: number) => {
+      const bucket = Math.round(value / tickStep);
+      const now = Date.now();
+      const last = lastTickRef.current;
+      if (bucket === last.value || now - last.at < TICK_MIN_INTERVAL_MS) return;
+      lastTickRef.current = { value: bucket, at: now };
+      pulseTick();
+    };
 
     const deltaMin = dy / pxPerMin;
     if (s.mode === 'move') {
@@ -99,6 +128,7 @@ export function useTimelineDrag(params: {
       );
       s.lastStartMin = res.startMin;
       s.lastDurationMin = s.initialDurationMin;
+      maybeTick(res.startMin);
       setDragState({
         mode: 'move',
         item: s.item,
@@ -116,6 +146,7 @@ export function useTimelineDrag(params: {
       );
       s.lastStartMin = s.initialStartMin;
       s.lastDurationMin = res.durationMin;
+      maybeTick(res.durationMin);
       setDragState({
         mode: 'resize',
         item: s.item,
@@ -142,6 +173,7 @@ export function useTimelineDrag(params: {
 
     if (!s.hasMoved) return;
 
+    onDragEnd?.();
     suppressNextClickRef.current = true;
     window.setTimeout(() => {
       suppressNextClickRef.current = false;

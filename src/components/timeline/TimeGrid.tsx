@@ -12,7 +12,7 @@ import { PeriodFocusView } from './PeriodFocusView';
 import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
 import { assignColumns } from './timelineColumns';
-import { createDayYMapper } from './dayYMapper';
+import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
 import {
   formatHourRulerLabel,
   isBackgroundLockedBlock,
@@ -24,6 +24,8 @@ import { clampVisualSliceToLocked, getClampedDragPreviewRect, type VisualLockedB
 
 const MINUTES_PER_DAY = 24 * 60;
 const MIN_BLOCK_PX = 26;
+/** Time-scale multiplier while a block is being dragged in the grid. */
+const DRAG_ZOOM = 3;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 interface TimeGridProps {
@@ -89,10 +91,38 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   };
 
   const hardLockedBlocks = useMemo(() => model.lockedBlocks.filter((blk) => !isBackgroundLockedBlock(blk)), [model.lockedBlocks]);
-  const { dragState, startMove, startResize, handlePointerMove, handlePointerEnd, consumeClickAllowed } =
-    useTimelineDrag({ lockedBlocks: hardLockedBlocks, onCommitDrag: handleCommitDrag });
 
-  const yMap = useMemo(() => createDayYMapper(hardLockedBlocks), [hardLockedBlocks]);
+  // Single scale source: zoom multiplies px/min and the sleep cap, so the mapper, slices,
+  // locked bounds, now-line and drag math all rescale together.
+  const [zoom, setZoom] = useState(1);
+  const { dragState, startMove, startResize, handlePointerMove, handlePointerEnd, consumeClickAllowed } =
+    useTimelineDrag({
+      lockedBlocks: hardLockedBlocks,
+      onCommitDrag: handleCommitDrag,
+      pxPerMin: PX_PER_MIN * zoom,
+      onDragStart: () => setZoom(DRAG_ZOOM),
+      onDragEnd: () => setZoom(1),
+    });
+
+  const yMap = useMemo(
+    () => createDayYMapper(hardLockedBlocks, PX_PER_MIN * zoom, SLEEP_CAP_PX * zoom),
+    [hardLockedBlocks, zoom]
+  );
+
+  // Remember the minute under the finger so zoom transitions can keep it on screen.
+  const anchorMinRef = useRef<number | null>(null);
+  if (dragState?.hasMoved) anchorMinRef.current = dragState.startMin;
+  const prevZoomRef = useRef(1);
+  useLayoutEffect(() => {
+    const prev = prevZoomRef.current;
+    prevZoomRef.current = zoom;
+    const min = anchorMinRef.current;
+    if (prev === zoom || min === null) return;
+    const before = createDayYMapper(hardLockedBlocks, PX_PER_MIN * prev, SLEEP_CAP_PX * prev).minToY(min);
+    const after = createDayYMapper(hardLockedBlocks, PX_PER_MIN * zoom, SLEEP_CAP_PX * zoom).minToY(min);
+    const delta = after - before;
+    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
+  }, [zoom, hardLockedBlocks]);
   const gridHeightPx = yMap.gridHeightPx;
   const clampedNow = ((Math.round(nowMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
   const nowTopPx = yMap.minToY(clampedNow);
@@ -242,7 +272,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           {dragState?.hasMoved && (() => {
             const topPx = yMap.minToY(dragState.startMin);
             const rawH = Math.max(MIN_BLOCK_PX, yMap.minToY(dragState.startMin + dragState.durationMin) - topPx);
-            const r = getClampedDragPreviewRect(dragState.startMin, dragState.durationMin, MIN_BLOCK_PX, PX_PER_MIN, lockedBounds, gridHeightPx);
+            const r = getClampedDragPreviewRect(dragState.startMin, dragState.durationMin, MIN_BLOCK_PX, PX_PER_MIN * zoom, lockedBounds, gridHeightPx);
             const previewTop = topPx;
             const previewH = Math.min(r.heightPx, rawH);
             return (
