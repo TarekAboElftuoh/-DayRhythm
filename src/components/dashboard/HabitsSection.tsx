@@ -13,8 +13,8 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
   } = d;
   return (
     <>
-          {/* 2. Dynamic Daily Habits ("عادات اليوم") */}
-          <ErrorBoundary sectionTitle="عادات اليوم" compact>
+          {/* 2. Dynamic Daily Habits */}
+          <ErrorBoundary sectionTitle="عادات" compact>
           <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
             {(() => {
               const plannedHabits = habits.filter((h) => h.status === 'planned');
@@ -44,7 +44,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
                     <h2 className="text-sm font-bold text-white flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#7FFFD4]" />
-                      <span>عادات اليوم</span>
+                      <span>عادات</span>
                       {resolvedHabits.length > 0 && (
                         <span className="font-mono-tabular text-xs font-medium text-zinc-500">
                           · {completedHabitsCount}/{resolvedHabits.length}

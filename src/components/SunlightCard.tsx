@@ -56,9 +56,10 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
     if (!enabled) return null;
     const enabledSessions = sessions.filter((s) => s.enabled);
     if (enabledSessions.length === 0) return null;
-    return (
-      enabledSessions.find((s) => nowSec < s.endMinutes * 60) ?? null
-    );
+    const next = enabledSessions.find((s) => nowSec < s.endMinutes * 60) ?? null;
+    // Hide overnight: suppress until the first upcoming session's alert window
+    if (next && nowSec < next.alertMinutes * 60) return null;
+    return next;
   }, [enabled, sessions, nowSec]);
 
   const isActive = Boolean(
