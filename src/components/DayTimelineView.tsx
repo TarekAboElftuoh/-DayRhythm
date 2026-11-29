@@ -76,7 +76,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
 
   const handleToggleMovable = useCallback((item: DayTimelinePlacedItem) => {
     if (item.kind === 'habit' && item.habitId) { onToggleHabitToday?.(item.habitId); return; }
-    if (item.kind === 'task') { onCompleteTask?.(item); return; }
+    if (item.kind === 'task' && item.googleTaskId) { onCompleteTask?.(item); return; }
     if (item.scheduleBlockId) onToggleBlockComplete(item.scheduleBlockId);
   }, [onToggleHabitToday, onCompleteTask, onToggleBlockComplete]);
 
