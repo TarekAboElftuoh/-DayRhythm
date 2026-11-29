@@ -22,8 +22,6 @@ export interface ActiveTimelineDrag {
   skippedLocked: boolean;
 }
 
-const TICK_MIN_INTERVAL_MS = 12;
-
 /**
  * Light haptic tick per snapped step. Inside the Android APK the native bridge owns haptics
  * (WebView navigator.vibrate shakes erratically there), so only the bridge is used when present.
@@ -129,7 +127,7 @@ export function useTimelineDrag(params: {
       const bucket = Math.round(value / tickStep);
       const now = Date.now();
       const last = lastTickRef.current;
-      if (bucket === last.value || now - last.at < TICK_MIN_INTERVAL_MS) return;
+      if (bucket === last.value) return;
       lastTickRef.current = { value: bucket, at: now };
       pulseTick();
     };

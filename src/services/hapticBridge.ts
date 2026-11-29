@@ -55,6 +55,18 @@ export function vibratePattern(pattern: number[]): boolean {
   return webVibrate(pattern);
 }
 
+/**
+ * One-shot alert cue (vibrate-only mode). Inside the APK it becomes a native tap of `kind`,
+ * since the WebView pattern path is disabled there; in a browser it plays the pattern.
+ */
+export function vibrateAlertCue(pattern: number[], kind: HapticKind): boolean {
+  if (getNativeBridge()) {
+    haptic(kind);
+    return true;
+  }
+  return webVibrate(pattern);
+}
+
 /** Stops any running browser vibration. No-op inside the APK. */
 export function cancelVibration(): void {
   if (getNativeBridge()) return;
