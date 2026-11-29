@@ -11,6 +11,7 @@ import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { addDismissedKeys, CLOCK_DRIFT_TOLERANCE_MS } from './alarmOccurrenceGuard';
 import { sanitizeLifeProfile } from './sanitizers';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
+import { flushSync } from 'react-dom';
 import type {
   BatteryGuardState,
   LifeProfile,
@@ -58,6 +59,48 @@ export interface ApplyRemoteCtx {
   SMART_CHARGE_KEEP_KEY: string;
   WATER_REMINDER_STORAGE_KEY: string;
   SURFACE_THEME_STORAGE_KEY: string;
+}
+
+function animateSunModeRemote(
+  nextSun: boolean,
+  setSunMode: React.Dispatch<React.SetStateAction<boolean>>,
+): void {
+  const rootEl = document.documentElement;
+  const isCurrentlySun = rootEl.classList.contains('theme-sun');
+  if (nextSun === isCurrentlySun) {
+    setSunMode(nextSun);
+    return;
+  }
+
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (prefersReducedMotion || document.visibilityState === 'hidden') {
+    setSunMode(nextSun);
+    return;
+  }
+
+  const docWithVT = document as Document & {
+    startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+  };
+  const sweepClass = nextSun ? 'theme-sweep-to-sun' : 'theme-sweep-to-night';
+
+  if (typeof docWithVT.startViewTransition === 'function') {
+    rootEl.classList.remove('theme-sweep-to-sun', 'theme-sweep-to-night');
+    rootEl.classList.add('theme-sweeping', sweepClass);
+    const transition = docWithVT.startViewTransition(() => {
+      flushSync(() => setSunMode(nextSun));
+      rootEl.classList.toggle('theme-sun', nextSun);
+    });
+    transition.finished.finally(() => {
+      rootEl.classList.remove('theme-sweeping', 'theme-sweep-to-sun', 'theme-sweep-to-night');
+    });
+    return;
+  }
+
+  setSunMode(nextSun);
 }
 
 export function applyRemoteAlertsAndSettings(
@@ -133,7 +176,7 @@ export function applyRemoteAlertsAndSettings(
       ctx.setSmartChargeAlertEnabled(merged.smartChargeAlertEnabled);
       ctx.setSmartChargeKeepUntilUnplugged(merged.smartChargeKeepUntilUnplugged);
       ctx.setWaterRemindersEnabled(merged.waterRemindersEnabled);
-      ctx.setSunMode(merged.sunMode);
+      animateSunModeRemote(merged.sunMode, ctx.setSunMode);
       if (typeof a.includePrayerAnchors === 'boolean') ctx.setIncludePrayerAnchors(a.includePrayerAnchors);
       try {
         localStorage.setItem('dayrhythm_phone_charge_limit', String(merged.phoneChargeLimitPct));

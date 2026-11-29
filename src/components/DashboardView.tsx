@@ -21,7 +21,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const d = useDashboardController(props);
 
   return (
-    <div className="mx-auto max-w-[1380px] px-3 sm:px-5 py-3 sm:py-5 pb-24 md:pb-6 space-y-3 overflow-x-hidden text-sm md:text-[15px]">
+    <div className="mx-auto max-w-[1380px] px-3 sm:px-5 py-3 sm:py-5 space-y-3 overflow-x-hidden text-sm md:text-[15px]">
       <ContextBar d={d} />
       <QuickModesStrip d={d} />
       <PriorityAlertsStrip d={d} />
