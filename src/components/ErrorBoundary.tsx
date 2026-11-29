@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, ChevronDown, RefreshCw } from 'lucide-react';
+import { reportError } from '../services/errorTracking';
 
 export interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -38,6 +39,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       this.setState({ errorDetails: details });
     }
     console.error('[ErrorBoundary]', this.props.sectionTitle || 'root', error, errorInfo);
+    reportError(error, { section: this.props.sectionTitle || 'root' });
   }
 
   private handleReset = (): void => {
