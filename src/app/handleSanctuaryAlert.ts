@@ -47,7 +47,13 @@ export function handleSanctuaryAlert(params: {
   const cleanedTitle = cleanCalendarText(visibleTitle);
   const hasReadableChars = cleanedTitle.replace(/[\p{Extended_Pictographic}\uFE0F\u200D\s]/gu, '').length > 0;
   const readableTitle = hasReadableChars ? cleanedTitle : meta.labelAr;
-  const shortDescription = visibleDescription || visibleSource;
+  // Drop the description when it just repeats the title (prevents "لا لا"-style duplicates).
+  const normalizeForCompare = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+  const rawDescription = (visibleDescription || visibleSource || '').trim();
+  const shortDescription =
+    rawDescription && normalizeForCompare(rawDescription) !== normalizeForCompare(readableTitle)
+      ? rawDescription
+      : '';
 
   if (!isPrayerOrSleep && !isAndroidNative) {
     playTaskSignature(category, { sanctuary: activeSanctuary, repeatCount: 1 });
