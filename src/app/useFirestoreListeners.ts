@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { cancelVibration } from '../services/hapticBridge';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type {
@@ -176,9 +177,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
             stopContinuousAlert();
             stopSmartChargeCompleteAlert();
             stopNativeAlerts();
-            if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-              try { navigator.vibrate(0); } catch { /* ignore */ }
-            }
+            cancelVibration();
             p.setSmartChargeAudioActive(false);
             p.setActiveAudioAlert(null);
             p.setPersistentAlert(null);

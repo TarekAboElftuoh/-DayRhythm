@@ -1,7 +1,11 @@
 /**
- * Unified web haptics. Inside the Android APK every tick goes through the native
- * `DayRhythmNative.triggerHaptic(type)` bridge (view haptics, then a USAGE_TOUCH Vibrator
- * fallback). In a plain browser it falls back to navigator.vibrate.
+ * Unified haptics. The ONLY module that touches `navigator.vibrate`.
+ *
+ * - Inside the Android APK, `haptic()` goes through the native `DayRhythmNative.triggerHaptic(type)`
+ *   bridge (view haptics, then a USAGE_TOUCH Vibrator fallback). Alarm/pattern vibration inside the
+ *   APK is owned by the native ReminderAlarmReceiver, so pattern/cancel calls are skipped there
+ *   (WebView navigator.vibrate shakes erratically).
+ * - In a plain browser everything falls back to navigator.vibrate.
  */
 export type HapticKind = 'tick' | 'click' | 'heavy';
 
@@ -10,18 +14,27 @@ interface NativeHapticBridge {
   hapticTick?: () => void;
 }
 
-const MIN_GAP_MS = 30;
-let lastFiredAt = 0;
+function getNativeBridge(): NativeHapticBridge | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return (window as Window & { DayRhythmNative?: NativeHapticBridge }).DayRhythmNative;
+}
 
+function webVibrate(pattern: number | number[]): boolean {
+  if (typeof navigator === 'undefined' || !('vibrate' in navigator)) return false;
+  try {
+    return navigator.vibrate(pattern);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Short UI feedback (taps, drag steps, toggles). Callers must dedupe by snapped step themselves;
+ * there is deliberately no time-based throttle here, so fast real steps are never swallowed.
+ */
 export function haptic(kind: HapticKind = 'tick'): void {
-  if (typeof window === 'undefined') return;
-  const now = Date.now();
-  if (now - lastFiredAt < MIN_GAP_MS) return;
-  lastFiredAt = now;
-
-  const bridge = (window as Window & { DayRhythmNative?: NativeHapticBridge }).DayRhythmNative;
+  const bridge = getNativeBridge();
   if (bridge) {
-    // Inside the APK never use navigator.vibrate (WebView shakes erratically).
     try {
       if (typeof bridge.triggerHaptic === 'function') {
         bridge.triggerHaptic(kind);
@@ -33,12 +46,17 @@ export function haptic(kind: HapticKind = 'tick'): void {
     }
     return;
   }
+  webVibrate(10);
+}
 
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-    try {
-      navigator.vibrate(10);
-    } catch {
-      /* ignore */
-    }
-  }
+/** Multi-pulse pattern (alerts, chimes). Browser only; the APK's native alarm service owns these. */
+export function vibratePattern(pattern: number[]): boolean {
+  if (getNativeBridge()) return false;
+  return webVibrate(pattern);
+}
+
+/** Stops any running browser vibration. No-op inside the APK. */
+export function cancelVibration(): void {
+  if (getNativeBridge()) return;
+  webVibrate(0);
 }

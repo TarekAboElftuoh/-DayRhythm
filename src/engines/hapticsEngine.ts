@@ -1,3 +1,5 @@
+import { haptic, vibratePattern } from '../services/hapticBridge';
+
 export type HapticWaveformKind = 'wake_fajr' | 'pomodoro' | 'water_cup' | 'shake_undo';
 
 export const HAPTIC_WAVEFORMS: Record<
@@ -40,19 +42,17 @@ export const HAPTIC_WAVEFORMS: Record<
   },
 };
 
+/** UI-tap waveforms get a crisp native tick inside the APK; alarm-style ones stay with ReminderAlarmReceiver. */
+const APK_UI_TAP_KINDS: ReadonlySet<HapticWaveformKind> = new Set<HapticWaveformKind>(['water_cup', 'shake_undo']);
+
 export function triggerHapticWaveform(kind: HapticWaveformKind): boolean {
-  // Inside Android Native APK, hardware vibration is owned by ReminderAlarmReceiver on STREAM_ALARM.
-  // Calling WebView navigator.vibrate causes erratic shaking on app open/UI interactions.
   if (typeof window !== 'undefined' && (window as Window & { DayRhythmNative?: unknown }).DayRhythmNative) {
+    if (APK_UI_TAP_KINDS.has(kind)) {
+      haptic('click');
+      return true;
+    }
+    // Alarm-style pulses inside the APK are owned by ReminderAlarmReceiver on STREAM_ALARM.
     return false;
   }
-  const wf = HAPTIC_WAVEFORMS[kind];
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-    try {
-      return navigator.vibrate(wf.patternMs);
-    } catch {
-      return false;
-    }
-  }
-  return false;
+  return vibratePattern(HAPTIC_WAVEFORMS[kind].patternMs);
 }

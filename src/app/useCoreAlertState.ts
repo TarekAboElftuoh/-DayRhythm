@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SilentNotificationItem, TaskSoundCategory } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { stopContinuousAlert, unlockAudioContext } from '../engines/audioEngine';
+import { cancelVibration } from '../services/hapticBridge';
 import { detectIsMobileDeviceClient, loadSavedSilentNotifications } from '../utils/appHelpers';
 
 type ActiveAudioAlert = { id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null;
@@ -45,9 +46,7 @@ export function useCoreAlertState() {
   // Silence any leftover alert/vibration from a previous session on mount.
   useEffect(() => {
     stopContinuousAlert();
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      try { navigator.vibrate(0); } catch { /* ignore */ }
-    }
+    cancelVibration();
   }, []);
 
   return {

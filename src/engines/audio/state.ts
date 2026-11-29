@@ -1,4 +1,5 @@
 import { SoundRepeatMap } from '../../types/dayrhythm';
+import { cancelVibration } from '../../services/hapticBridge';
 
 export const audioState = {
   audioCtx: null as AudioContext | null,
@@ -57,13 +58,7 @@ export function stopContinuousAlert(): void {
     audioState.activeContinuousSafetyTimeout = null;
   }
   stopSmartChargeCompleteAlert();
-  if (typeof navigator !== 'undefined' && navigator.vibrate) {
-    try {
-      navigator.vibrate(0);
-    } catch {
-      // ignore vibration cancel errors
-    }
-  }
+  cancelVibration();
 }
 
 export function getCtx(): AudioContext | null {
