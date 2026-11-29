@@ -1,10 +1,11 @@
 import React from 'react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
+import { LockedConflictNotice } from './MedicationFormControls';
 
 export const MedicationAdvancedFields: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    calendarConnected, onOpenAssistantWithPrompt, setShowAddMedForm, showMedAdvanced, setShowMedAdvanced, newMedName, newMedNote, newMedRefillAlertDays, setNewMedRefillAlertDays, newMedSyncCalendar, setNewMedSyncCalendar, newMedCurrentTime24,
+    calendarConnected, onOpenAssistantWithPrompt, setShowAddMedForm, showMedAdvanced, setShowMedAdvanced, newMedName, newMedNote, newMedRefillAlertDays, setNewMedRefillAlertDays, newMedSyncCalendar, setNewMedSyncCalendar, newMedCurrentTime24, newMedLockedConflict,
   } = d;
   return (
     <>
@@ -70,13 +71,17 @@ export const MedicationAdvancedFields: React.FC<{ d: DashboardController }> = ({
                     >
                       إلغاء
                     </button>
-                    <button
-                      type="submit"
-                      disabled={!newMedName.trim()}
-                      className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold disabled:opacity-40 cursor-pointer"
-                    >
-                      حفظ
-                    </button>
+                    {newMedLockedConflict ? (
+                      <LockedConflictNotice conflict={newMedLockedConflict} />
+                    ) : (
+                      <button
+                        type="submit"
+                        disabled={!newMedName.trim()}
+                        className="px-3 py-1 rounded-lg bg-[#7FFFD4] text-black font-bold disabled:opacity-40 cursor-pointer"
+                      >
+                        حفظ
+                      </button>
+                    )}
                   </div>
                 </div>
     </>

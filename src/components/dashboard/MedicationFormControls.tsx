@@ -1,10 +1,18 @@
-import React, { useRef } from 'react';
-import { Plus } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { AlertCircle, Plus } from 'lucide-react';
 import { haptic, type HapticKind } from '../../services/hapticBridge';
 import { ARABIC_WEEKDAYS, computeMedicationDaysLeft } from '../../engines/lifeRhythmEngine';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import type { MedicationFastingPolicy } from '../../types/dayrhythm';
 import type { DashboardController } from './useDashboardController';
+import {
+  findLockedAt,
+  minToT24,
+  resolveDragTarget,
+  resolveRelease,
+  t24ToMin,
+  type MedLockedInterval,
+} from './medLockedAnchors';
 
 type AnySetter = (v: any) => void;
 
@@ -61,18 +69,33 @@ export const DoseTimeControls: React.FC<{
   setMinute: AnySetter;
   setPeriod: AnySetter;
   applyTime: (t24: string, a: AnySetter, b: AnySetter, c: AnySetter) => void;
+  locked: MedLockedInterval[];
 }> = (p) => {
   const h24 = (p.hour12 % 12) + (p.period === 'PM' ? 12 : 0);
   const mm = Math.max(0, Math.min(59, Math.round(Number(p.minute) || 0)));
+  const curMin = h24 * 60 + mm;
   const current = `${pad(h24)}:${pad(mm)}`;
-  const sliderVal = Math.min(1435, Math.round((h24 * 60 + mm) / 5) * 5);
+  const sliderVal = Math.min(1435, Math.round(curMin / 5) * 5);
   const setTime = (t24: string) => p.applyTime(t24, p.setHour12, p.setMinute, p.setPeriod);
+
+  // Release guard: if the selected time ever sits inside a locked anchor, snap it out.
+  useEffect(() => {
+    if (findLockedAt(curMin, p.locked)) setTime(minToT24(resolveRelease(curMin, p.locked)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [curMin, p.locked]);
+
+  // Meal pills are validated against locked anchors before they are applied.
+  const pillTime = (t24: string): string => {
+    const min = t24ToMin(t24);
+    return min === null ? t24 : minToT24(resolveRelease(min, p.locked));
+  };
 
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
         {MEAL_ANCHORS.map((m) => {
-          const on = p.times24.includes(m.time24);
+          const t = pillTime(m.time24);
+          const on = p.times24.includes(t);
           return (
             <button
               key={m.id}
@@ -81,11 +104,11 @@ export const DoseTimeControls: React.FC<{
               onClick={() => {
                 tick();
                 if (on) {
-                  p.setTimes24((prev: string[]) => prev.filter((x) => x !== m.time24));
+                  p.setTimes24((prev: string[]) => prev.filter((x) => x !== t));
                 } else {
-                  setTime(m.time24);
+                  setTime(t);
                   p.setTimes24((prev: string[]) =>
-                    prev.includes(m.time24) ? prev : [...prev, m.time24].slice(0, 6)
+                    prev.includes(t) ? prev : [...prev, t].slice(0, 6)
                   );
                 }
               }}
@@ -123,8 +146,10 @@ export const DoseTimeControls: React.FC<{
           value={sliderVal}
           onChange={(e) => {
             const v = Number(e.target.value);
-            tick();
-            setTime(`${pad(Math.floor(v / 60))}:${pad(v % 60)}`);
+            const next = resolveDragTarget(curMin, v, p.locked);
+            if (next !== v) haptic('click');
+            else tick();
+            setTime(minToT24(next));
           }}
           className="flex-1 accent-[#7FFFD4] cursor-pointer"
           aria-label="اختيار الميعاد"
@@ -158,6 +183,20 @@ export const DoseTimeControls: React.FC<{
         </div>
       )}
     </div>
+  );
+};
+
+/** Replaces the save button while a dose sits in a locked anchor: same row, same height, no layout shift. */
+export const LockedConflictNotice: React.FC<{ conflict: { time24: string; anchorLabel: string } | null }> = ({ conflict }) => {
+  if (!conflict) return null;
+  return (
+    <span
+      role="alert"
+      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200"
+    >
+      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+      <span>يتعارض مع {conflict.anchorLabel}</span>
+    </span>
   );
 };
 
