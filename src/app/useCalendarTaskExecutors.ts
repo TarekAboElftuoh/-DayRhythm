@@ -8,6 +8,7 @@ import type {
 import type { EmitCrossDeviceSync } from '../types/appTypes';
 import { getCalendarAccessToken } from '../services/googleCalendarAuth';
 import { apiFetchJson } from '../services/apiClient';
+import { getFirebaseIdToken } from '../services/firebaseIdToken';
 import { computeEventRangeInTimeZone, getDateIsoInTimeZone, parseIsoToTimeZoneInfo } from '../engines/prayerEngine';
 import { extractEmojiPair, resolveCalendarActionTargets, resolveTaskActionTargets } from '../utils/appHelpers';
 import { executeCalendarDirect, executeTasksDirect } from './googleWorkspaceDirect';
@@ -98,6 +99,8 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
       if (token) {
         let serverHandled = false;
         try {
+          const firebaseIdToken = await getFirebaseIdToken();
+          if (!firebaseIdToken) throw new Error('Firebase session missing');
           const { ok, status, data } = await apiFetchJson<{ results?: CalendarExecutionResult[]; error?: string }>(
             '/api/calendar/execute',
             {
@@ -105,6 +108,7 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
               headers: {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${token}`,
+                'X-Firebase-Id-Token': firebaseIdToken,
                 ...(p.firebaseUser?.uid ? { 'x-user-uid': p.firebaseUser.uid } : {}),
                 'x-client-id': p.clientIdRef.current,
               },
@@ -220,6 +224,8 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
 
       let results: TaskExecutionResult[] = [];
       try {
+        const firebaseIdToken = await getFirebaseIdToken();
+        if (!firebaseIdToken) throw new Error('Firebase session missing');
         const { ok, status, data } = await apiFetchJson<{ results?: TaskExecutionResult[]; error?: string }>(
           '/api/tasks/execute',
           {
@@ -227,6 +233,7 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
             headers: {
               'Content-Type': 'application/json',
               Authorization: `Bearer ${token}`,
+              'X-Firebase-Id-Token': firebaseIdToken,
               ...(p.firebaseUser?.uid ? { 'x-user-uid': p.firebaseUser.uid } : {}),
               'x-client-id': p.clientIdRef.current,
             },

@@ -3,6 +3,7 @@ import type React from 'react';
 import type { GoogleCalendarEventItem, GoogleCalendarInfo } from '../types/dayrhythm';
 import { getCalendarAccessToken, getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import { hasSameOriginBackend } from '../services/apiClient';
+import { getFirebaseIdToken } from '../services/firebaseIdToken';
 import { ACTIVE_UID_STORAGE_KEY, OFFLINE_CAL_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers';
 
 export interface UseCalendarFetcherParams {
@@ -34,10 +35,11 @@ export function useCalendarFetcher({
     if (!token) return;
     setLoadingEvents(true);
 
-    if (hasSameOriginBackend()) {
+    const firebaseIdToken = hasSameOriginBackend() ? await getFirebaseIdToken() : null;
+    if (firebaseIdToken) {
       try {
         const res = await fetch('/api/calendar/events', {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${token}`, 'X-Firebase-Id-Token': firebaseIdToken },
         });
         const contentType = res.headers.get('content-type') || '';
         if (res.status === 401 && contentType.includes('application/json')) {
