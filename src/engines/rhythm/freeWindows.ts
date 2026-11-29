@@ -74,9 +74,10 @@ export function computeFreeWindows(input: ComputeFreeWindowsInput): FreeWindow[]
   if (dayStart > 0) busy.push([0, dayStart]);
   if (dayEnd < 1440) busy.push([dayEnd, 1440]);
 
-  // 2. Suhoor window on today's fasting day only (tomorrow's suhoor is a lookahead, not today's routine)
+  // 2. Suhoor window on a fasting day, or on the eve of one (plan.suhoorStartMin = tomorrow's suhoor wake).
+  // On the eve, wakeMin is that suhoor wake, so [wake, fajr] is not real free time. Does not mark today as fasting.
   const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-  if (plan.isFastingToday) {
+  if (plan.isFastingToday || plan.suhoorStartMin !== null) {
     const suhoorLead =
       profile?.suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN;
     const suhoorStart =
