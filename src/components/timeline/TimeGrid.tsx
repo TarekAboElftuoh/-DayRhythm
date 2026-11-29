@@ -1,4 +1,5 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { animate, type AnimationPlaybackControls } from 'framer-motion';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import {
@@ -95,13 +96,29 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   // Single scale source: zoom multiplies px/min and the sleep cap, so the mapper, slices,
   // locked bounds, now-line and drag math all rescale together.
   const [zoom, setZoom] = useState(1);
+  // Tween the zoom number itself (not CSS top/height) so the scroll anchor and drag math stay in step.
+  // Starting a new tween stops the old one, so a quick drop reverses from wherever the zoom is.
+  const zoomValueRef = useRef(1);
+  const zoomAnimRef = useRef<AnimationPlaybackControls | null>(null);
+  const animateZoom = (to: number, duration: number) => {
+    zoomAnimRef.current?.stop();
+    zoomAnimRef.current = animate(zoomValueRef.current, to, {
+      duration,
+      ease: 'easeOut',
+      onUpdate: (v) => {
+        zoomValueRef.current = v;
+        setZoom(v);
+      },
+    });
+  };
+  useEffect(() => () => zoomAnimRef.current?.stop(), []);
   const { dragState, startMove, startResize, handlePointerMove, handlePointerEnd, consumeClickAllowed } =
     useTimelineDrag({
       lockedBlocks: hardLockedBlocks,
       onCommitDrag: handleCommitDrag,
       pxPerMin: PX_PER_MIN * zoom,
-      onDragStart: () => setZoom(DRAG_ZOOM),
-      onDragEnd: () => setZoom(1),
+      onDragStart: () => animateZoom(DRAG_ZOOM, 0.18),
+      onDragEnd: () => animateZoom(1, 0.22),
     });
 
   const yMap = useMemo(
