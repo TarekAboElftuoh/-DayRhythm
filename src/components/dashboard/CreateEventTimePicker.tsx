@@ -1,148 +1,201 @@
-import React from 'react';
-import type { PrayerTimeItem } from '../../types/dayrhythm';
+import React, { useEffect, useRef, useState } from 'react';
+import { animate, motion, useMotionValue } from 'framer-motion';
+import { formatTime24To12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
 
-export const CreateEventTimePicker: React.FC<{ d: DashboardController; setEvMinutesOfDay: (totalMin: number) => void; shiftEvMinutes: (deltaMin: number) => void; upcomingPrayer?: PrayerTimeItem }> = ({ d, setEvMinutesOfDay, shiftEvMinutes, upcomingPrayer }) => {
-  const {
-    todayCairoIso, setNewEvDate, newEvHour12, setNewEvHour12, newEvMinute, setNewEvMinute, newEvPeriod, setNewEvPeriod, newEvDuration, setNewEvDuration, nowMinutes,
-  } = d;
+const STEP = 5; // minutes per snapped step
+const PX_PER_MIN = 3; // ruler scale
+const MAX_MIN = 1435; // last 5-min slot of the day
+const SPRING = { type: 'spring' as const, stiffness: 420, damping: 42, mass: 0.8 };
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+const DURATION_OPTIONS: Array<{ value: number; label: string }> = [
+  { value: 0, label: 'بدون' },
+  { value: 15, label: '15د' },
+  { value: 30, label: '30د' },
+  { value: 60, label: '1س' },
+];
+
+const clampStep = (min: number) => Math.max(0, Math.min(MAX_MIN, Math.round(min / STEP) * STEP));
+
+let lastTickAt = 0;
+/** Light haptic per snapped step. Native owns vibration: only a bridge method may tick there. */
+function scrubTick() {
+  const now = Date.now();
+  if (now - lastTickAt < 35) return;
+  lastTickAt = now;
+  const native = (window as Window & { DayRhythmNative?: { vibrateTick?: () => void } }).DayRhythmNative;
+  if (native) {
+    try { native.vibrateTick?.(); } catch { /* ignore */ }
+    return;
+  }
+  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    try { navigator.vibrate(8); } catch { /* ignore */ }
+  }
+}
+
+export const CreateEventTimePicker: React.FC<{
+  d: DashboardController;
+  setEvMinutesOfDay: (totalMin: number) => void;
+}> = ({ d, setEvMinutesOfDay }) => {
+  const { newEventTime24, newEvDuration, setNewEvDuration } = d;
+  const [hh, mm] = newEventTime24.split(':').map(Number);
+  const committed = Math.max(0, Math.min(MAX_MIN, (hh || 0) * 60 + (mm || 0)));
+
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [vw, setVw] = useState(320);
+  const x = useMotionValue(0);
+  const draggingRef = useRef(false);
+  const committedRef = useRef(committed);
+  const commitRef = useRef(setEvMinutesOfDay);
+  const wheelAccRef = useRef(0);
+
+  const toX = (min: number) => vw / 2 - min * PX_PER_MIN;
+
+  useEffect(() => {
+    committedRef.current = committed;
+  }, [committed]);
+
+  useEffect(() => {
+    commitRef.current = setEvMinutesOfDay;
+  });
+
+  // Measure the viewport so the centre indicator stays centred on resize.
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    setVw(el.clientWidth);
+    const ro = new ResizeObserver(() => setVw(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Follow external time changes (presets, conflict "تطبيق") with a spring.
+  useEffect(() => {
+    if (draggingRef.current) return;
+    const ctrl = animate(x, toX(committed), SPRING);
+    return () => ctrl.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [committed, vw]);
+
+  const commit = (min: number) => {
+    committedRef.current = min;
+    commitRef.current(min);
+    scrubTick();
+  };
+
+  // Mouse wheel / trackpad: accumulate small deltas, step once per STEP.
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!delta) return;
+      e.preventDefault();
+      wheelAccRef.current += delta / (PX_PER_MIN * 3);
+      const steps = Math.trunc(wheelAccRef.current / STEP);
+      if (!steps) return;
+      wheelAccRef.current -= steps * STEP;
+      const next = clampStep(committedRef.current + steps * STEP);
+      if (next !== committedRef.current) commit(next);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const dir = e.key === 'ArrowRight' ? 1 : -1;
+    const next = clampStep(committedRef.current + dir * STEP);
+    if (next !== committedRef.current) {
+      commit(next);
+      animate(x, toX(next), SPRING);
+    }
+  };
+
   return (
-    <>
-                    {/* Quick Time Presets + Stepper + Compact 12h Picker */}
-                    <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/40 p-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNewEvDate(todayCairoIso);
-                            setEvMinutesOfDay(nowMinutes + 30);
-                          }}
-                          className="px-2.5 py-1 rounded-lg border border-white/10 text-[11px] text-zinc-300 hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4] cursor-pointer"
-                        >
-                          +30 د
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNewEvDate(todayCairoIso);
-                            setEvMinutesOfDay(nowMinutes + 60);
-                          }}
-                          className="px-2.5 py-1 rounded-lg border border-white/10 text-[11px] text-zinc-300 hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4] cursor-pointer"
-                        >
-                          +1 س
-                        </button>
-                        {upcomingPrayer && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setNewEvDate(todayCairoIso);
-                              setEvMinutesOfDay(upcomingPrayer.adhanMinutes + 25);
-                            }}
-                            className="px-2.5 py-1 rounded-lg border border-[#7FFFD4]/30 bg-[#7FFFD4]/[0.08] text-[11px] text-[#7FFFD4] hover:bg-[#7FFFD4]/15 cursor-pointer"
-                          >
-                            بعد {upcomingPrayer.nameAr}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setEvMinutesOfDay(20 * 60)}
-                          className="px-2.5 py-1 rounded-lg border border-white/10 text-[11px] text-zinc-300 hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4] cursor-pointer"
-                        >
-                          8 م
-                        </button>
-                      </div>
+    <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/40 p-3">
+      <div className="text-center font-mono-tabular text-base font-bold text-[#7FFFD4]" aria-live="polite">
+        {formatTime24To12h(newEventTime24, 'ar')}
+      </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => shiftEvMinutes(-15)}
-                          className="px-2.5 py-2 rounded-lg border border-white/12 bg-white/[0.03] text-zinc-200 hover:border-[#7FFFD4]/45 font-mono-tabular text-xs font-bold cursor-pointer"
-                        >
-                          -15د
-                        </button>
-                        <div className="flex-1 grid grid-cols-3 gap-1.5">
-                          <select
-                            value={newEvHour12}
-                            onChange={(e) => setNewEvHour12(Number(e.target.value))}
-                            className="rounded-lg border border-white/15 bg-black/75 px-2 py-2 text-center text-white font-mono-tabular text-sm font-bold"
-                            aria-label="الساعة"
-                          >
-                            {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => (
-                              <option key={h} value={h}>
-                                {String(h).padStart(2, '0')}
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            maxLength={2}
-                            value={newEvMinute}
-                            placeholder="mm"
-                            onChange={(e) => {
-                              const val = e.target.value.replace(/\D/g, '');
-                              if (val === '') {
-                                setNewEvMinute('');
-                                return;
-                              }
-                              const v = Number(val);
-                              setNewEvMinute(Number.isFinite(v) ? (v > 59 ? '59' : val.slice(0, 2)) : '');
-                            }}
-                            className="rounded-lg border border-white/15 bg-black/75 px-2 py-2 text-center text-white placeholder:text-zinc-500 placeholder:font-normal font-mono-tabular text-sm font-bold focus:outline-none focus:border-[#7FFFD4]"
-                            aria-label="الدقائق"
-                          />
-                          <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-lg border border-white/15 bg-black/75">
-                            <button
-                              type="button"
-                              onClick={() => setNewEvPeriod('AM')}
-                              className={`rounded-md text-xs font-bold cursor-pointer ${
-                                newEvPeriod === 'AM' ? 'bg-[#7FFFD4] text-black' : 'text-zinc-400'
-                              }`}
-                            >
-                              ص
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setNewEvPeriod('PM')}
-                              className={`rounded-md text-xs font-bold cursor-pointer ${
-                                newEvPeriod === 'PM' ? 'bg-[#7FFFD4] text-black' : 'text-zinc-400'
-                              }`}
-                            >
-                              م
-                            </button>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => shiftEvMinutes(15)}
-                          className="px-2.5 py-2 rounded-lg border border-white/12 bg-white/[0.03] text-zinc-200 hover:border-[#7FFFD4]/45 font-mono-tabular text-xs font-bold cursor-pointer"
-                        >
-                          +15د
-                        </button>
-                      </div>
+      <div className="relative">
+        <div
+          ref={viewportRef}
+          dir="ltr"
+          role="slider"
+          tabIndex={0}
+          aria-label="الوقت"
+          aria-valuemin={0}
+          aria-valuemax={MAX_MIN}
+          aria-valuenow={committed}
+          aria-valuetext={formatTime24To12h(newEventTime24, 'ar')}
+          onKeyDown={onKeyDown}
+          className="relative h-14 overflow-hidden rounded-lg border border-white/10 bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[#7FFFD4]"
+        >
+          <motion.div
+            style={{ x, width: 1440 * PX_PER_MIN }}
+            drag="x"
+            dragMomentum={false}
+            dragElastic={0.06}
+            dragConstraints={{ left: toX(MAX_MIN), right: toX(0) }}
+            onDragStart={() => {
+              draggingRef.current = true;
+            }}
+            onDrag={() => {
+              const live = clampStep((vw / 2 - x.get()) / PX_PER_MIN);
+              if (live !== committedRef.current) commit(live);
+            }}
+            onDragEnd={() => {
+              draggingRef.current = false;
+              const snapped = clampStep((vw / 2 - x.get()) / PX_PER_MIN);
+              animate(x, toX(snapped), SPRING);
+              if (snapped !== committedRef.current) commit(snapped);
+            }}
+            className="absolute inset-y-0 left-0 h-full touch-pan-y"
+          >
+            {/* minor ticks every STEP minutes */}
+            <div
+              className="absolute inset-x-0 bottom-0 h-3"
+              style={{
+                backgroundImage: 'linear-gradient(to right, rgba(255,255,255,0.28) 1px, transparent 1px)',
+                backgroundSize: `${STEP * PX_PER_MIN}px 100%`,
+              }}
+            />
+            {/* hour marks + labels */}
+            {HOURS.map((h) => (
+              <div key={h} className="absolute top-0 bottom-0" style={{ left: h * 60 * PX_PER_MIN }}>
+                <div className="absolute top-0 bottom-0 w-px bg-white/45" />
+                <span className="absolute top-1 left-1 whitespace-nowrap text-[9px] font-mono-tabular text-zinc-400">
+                  {formatTime24To12h(`${String(h).padStart(2, '0')}:00`, 'ar')}
+                </span>
+              </div>
+            ))}
+          </motion.div>
 
-                      {/* Clean Duration Pills */}
-                      <div className="flex items-center justify-between gap-2 pt-1">
-                        <span className="text-[11px] text-zinc-400">المدة</span>
-                        <div className="flex flex-wrap items-center gap-1">
-                          {[0, 5, 15, 30, 45, 60, 90].map((preset) => (
-                            <button
-                              key={preset}
-                              type="button"
-                              onClick={() => setNewEvDuration(preset)}
-                              className={`px-2 py-1 rounded-lg border text-[11px] font-mono-tabular cursor-pointer ${
-                                newEvDuration === preset
-                                  ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold'
-                                  : 'border-white/10 text-zinc-400 hover:text-white'
-                              }`}
-                            >
-                              {preset === 0 ? 'بدون مدة' : `${preset}د`}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-    </>
+          {/* fixed centre indicator */}
+          <div className="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-[#7FFFD4] shadow-[0_0_8px_rgba(127,255,212,0.6)]" />
+        </div>
+      </div>
+
+      {/* Duration pills: same scale as the date row */}
+      <div className="grid grid-cols-4 gap-1.5 pt-1">
+        {DURATION_OPTIONS.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            onClick={() => setNewEvDuration(opt.value)}
+            className={`py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
+              newEvDuration === opt.value
+                ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]'
+                : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 };

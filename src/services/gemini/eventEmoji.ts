@@ -1,0 +1,74 @@
+import { getGeminiApiKey, resolveGeminiModelOrder, withModelConfig } from './config';
+
+const GEMINI_EMOJI_TIMEOUT_MS = 2500;
+const EMOJI_RE = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*/u;
+
+const LOCAL_EMOJI_RULES: Array<[RegExp, string]> = [
+  [/دكتور|طبيب|عيادة|صيدلية|مستشفى|كشف|تحليل|أسنان/, '🩺'],
+  [/اجتماع|شغل|مكتب|ميتنج|مقابلة|عمل/, '💼'],
+  [/رياض|جيم|تمرين|كرة|جري/, '🏋️'],
+  [/مذاكرة|امتحان|محاضرة|درس|كورس/, '📚'],
+  [/غداء|عشا|فطار|أكل|قهوة|مطعم/, '🍽️'],
+  [/صلاة|مسجد|جمعة|قرآن|قران/, '🕌'],
+  [/مكالمة|اتصال/, '📞'],
+  [/سفر|طيران|مطار|رحلة/, '✈️'],
+  [/تسوق|شراء|سوبر ماركت/, '🛒'],
+  [/حفلة|عيد|مناسبة|صديق/, '🎉'],
+];
+
+/** Instant offline fallback: keyword → emoji. Never blocks, never hits the network. */
+export function localEventEmoji(title: string): string {
+  for (const [re, emoji] of LOCAL_EMOJI_RULES) {
+    if (re.test(title)) return emoji;
+  }
+  return '📌';
+}
+
+/**
+ * Asks the fastest Gemini model for one emoji. Resolves null on any failure
+ * (no key, offline, timeout, abort, bad reply) so the caller keeps its fallback.
+ */
+export async function pickEventEmojiWithGemini(title: string, signal: AbortSignal): Promise<string | null> {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey || typeof navigator === 'undefined' || !navigator.onLine) return null;
+  const model = resolveGeminiModelOrder('fast')[0];
+  if (!model) return null;
+
+  const ctrl = new AbortController();
+  const onAbort = () => ctrl.abort();
+  signal.addEventListener('abort', onAbort);
+  const timer = setTimeout(() => ctrl.abort(), GEMINI_EMOJI_TIMEOUT_MS);
+  try {
+    const body = withModelConfig(
+      {
+        contents: [{
+          role: 'user',
+          parts: [{ text: `Reply with exactly one emoji that best fits this calendar event title. No other text.\nTitle: ${title}` }],
+        }],
+        generationConfig: { temperature: 0, maxOutputTokens: 64 },
+      },
+      model,
+      'fast',
+      true
+    );
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+    const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('');
+    const match = text.match(EMOJI_RE);
+    return match ? match[0] : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', onAbort);
+  }
+}

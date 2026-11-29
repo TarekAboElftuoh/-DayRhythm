@@ -197,12 +197,13 @@ export function useDashboardController(props: DashboardViewProps) {
     return { hasConflict: allWarnings.length > 0, warnings: allWarnings, suggestedTime24: firstSuggested24, suggestedTime12Ar: firstSuggested12 };
   }, [showAddMedForm, newMedTimes24, newMedCurrentTime24, newMedDaysOfWeek, props.prayers, props.dailyRhythmPlan, props.lifeProfile, timelineModelData.activeBlocks, props.language]);
 
-  const handleConfirmCreateGoogleEvent = async () => {
-    if (!newEvTitle.trim()) return;
+  const handleConfirmCreateGoogleEvent = async (titleOverride?: string) => {
+    const title = (typeof titleOverride === 'string' ? titleOverride : newEvTitle).trim();
+    if (!title) return;
     setSyncLoading(true);
     try {
       await props.onExecuteCalendarActions([{
-        operation: 'create', calendarId: 'primary', title: newEvTitle.trim(), dateIso: newEvDate,
+        operation: 'create', calendarId: 'primary', title, dateIso: newEvDate,
         startTime24: newEventTime24, durationMinutes: newEvDuration, description: 'تم الإنشاء عبر لوحة إيقاع اليوم | DayRhythm',
       }]);
       setNewEventModalOpen(false); setNewEvConfirmStep(false); setNewEvTitle(''); setNewEvDuration(0);
