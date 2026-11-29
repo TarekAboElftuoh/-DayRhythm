@@ -97,7 +97,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
         className={`pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-xl border px-2.5 overflow-hidden ${
           isSleep
             ? 'bg-[#05070A]/95 border-white/15'
-            : `bg-[#040807]/95 ${isNow ? 'border-[#7FFFD4]/45' : 'border-white/10'}`
+            : `bg-[#040807]/95 ${isNow ? 'border-[#7FFFD4]/50 shadow-[0_0_12px_rgba(127,255,212,0.12)]' : 'border-[#7FFFD4]/20'}`
         }`}
       >
         <div className="flex items-center justify-between gap-2 min-w-0">
