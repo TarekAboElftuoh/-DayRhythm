@@ -29,7 +29,6 @@ export function initErrorTracking(): void {
     environment: import.meta.env.MODE,
     release: import.meta.env.VITE_APP_VERSION as string | undefined,
     // No user identity, cookies, IPs or request bodies; no tracing/replay to keep the bundle small.
-    sendDefaultPii: false,
     tracesSampleRate: 0,
     beforeSend(event) {
       delete event.user;
