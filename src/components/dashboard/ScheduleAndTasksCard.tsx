@@ -7,6 +7,7 @@ import { TomorrowSpecialTimeline } from './TomorrowSpecialTimeline';
 import { TodayScheduleList } from './TodayScheduleList';
 import { TasksTabPanel } from './TasksTabPanel';
 import type { DashboardController } from './useDashboardController';
+import { FluentEmoji } from '../FluentEmoji';
 
 export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -231,7 +232,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                       onClick={() => onRestoreBlock(b.id)}
                       className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] text-xs text-zinc-200 hover:border-[#7FFFD4]/50 cursor-pointer"
                     >
-                      <span>{b.emojiPair}</span>
+                      <FluentEmoji emoji={b.emojiPair} size={16} />
                       <span className="font-mono-tabular text-zinc-400">
                         {formatMinutes12h(b.startMin, language)}
                       </span>

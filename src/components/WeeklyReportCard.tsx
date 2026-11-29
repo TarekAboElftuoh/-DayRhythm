@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { CalendarCheck } from 'lucide-react';
+import { FluentEmoji } from './FluentEmoji';
 import { DualStreaks, HydrationDayLog, LifeProfile, MedicationItem } from '../types/dayrhythm';
 
 interface WeeklyReportCardProps {
@@ -61,7 +62,7 @@ export const WeeklyReportCard: React.FC<WeeklyReportCardProps> = ({
     };
   }, [hydrationHistory, medications, streaks.dailyCommitmentDays, lifeProfile.sleepDebtMinutes, todayIso]);
 
-  const stat = (label: string, value: string, good: boolean) => (
+  const stat = (label: React.ReactNode, value: string, good: boolean) => (
     <div className="min-w-0 rounded-lg bg-white/[0.03] px-2 py-2 text-center flex flex-col justify-center">
       <div className={`font-mono-tabular text-sm md:text-[15px] font-bold ${good ? 'text-[#7FFFD4]' : 'text-zinc-100'}`}>{value}</div>
       <div className="text-[11px] md:text-xs text-zinc-400 leading-snug whitespace-nowrap mt-0.5">{label}</div>
@@ -91,11 +92,11 @@ export const WeeklyReportCard: React.FC<WeeklyReportCardProps> = ({
         </div>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-1.5">
-        {stat('💧 الترطيب', `${report.waterPct}%`, report.waterPct >= 90)}
-        {stat('🎯 أيام الهدف', `${report.waterDaysHit}/7`, report.waterDaysHit >= 6)}
-        {stat('💊 العلاجات', report.medsPct === null ? '—' : `${report.medsPct}%`, (report.medsPct ?? 0) >= 90)}
+        {stat(<><FluentEmoji emoji="💧" size={14} className="inline-block align-[-2px] me-1" />الترطيب</>, `${report.waterPct}%`, report.waterPct >= 90)}
+        {stat(<><FluentEmoji emoji="🎯" size={14} className="inline-block align-[-2px] me-1" />أيام الهدف</>, `${report.waterDaysHit}/7`, report.waterDaysHit >= 6)}
+        {stat(<><FluentEmoji emoji="💊" size={14} className="inline-block align-[-2px] me-1" />العلاجات</>, report.medsPct === null ? '—' : `${report.medsPct}%`, (report.medsPct ?? 0) >= 90)}
         {stat(
-          '😴 رصيد النوم',
+          <><FluentEmoji emoji="😴" size={14} className="inline-block align-[-2px] me-1" />رصيد النوم</>,
           report.sleepDebtMin > 0 ? `-${report.sleepDebtMin}د` : '✓',
           report.sleepDebtMin === 0
         )}

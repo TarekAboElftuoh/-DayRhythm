@@ -3,6 +3,7 @@ import { RotateCcw, VolumeX, X, BatteryCharging, BellOff } from 'lucide-react';
 import { TASK_SOUND_META } from '../../engines/audioEngine';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
+import { FluentEmoji } from '../FluentEmoji';
 
 export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -132,7 +133,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           <div className="flex items-center gap-2">
             <RotateCcw className="w-3.5 h-3.5 text-[#7FFFD4]" />
             <span className="text-white font-semibold">
-              تم حذف {lastDeletedBlock.emojiPair} ({shakeUndoSecondsLeft} ث)
+              تم حذف <FluentEmoji emoji={lastDeletedBlock.emojiPair} size={14} className="inline-block align-[-2px] mx-0.5" /> ({shakeUndoSecondsLeft} ث)
             </span>
           </div>
           <button

@@ -6,6 +6,7 @@ import type { DynamicHabit } from '../../types/dayrhythm';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
 import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
+import { FluentEmoji } from '../FluentEmoji';
 
 export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -110,7 +111,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                                   {habit.title}
                                 </div>
                                 <div className="text-[11px] text-zinc-500 flex flex-wrap items-center gap-1.5 mt-0.5">
-                                  <span>{anchorMeta.emoji} {anchorMeta.labelAr}</span>
+                                  <span><FluentEmoji emoji={anchorMeta.emoji} size={13} className="inline-block align-[-2px] me-1" />{anchorMeta.labelAr}</span>
                                   <span>·</span>
                                   <span className="font-mono-tabular">{habit.durationMin} د</span>
                                   {!dueToday && skippedReasonAr ? (
@@ -156,7 +157,7 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                               <div className="min-w-0">
                                 <div className="text-zinc-300 font-medium truncate">{ph.title}</div>
                                 <div className="text-[11px] text-zinc-500">
-                                  {anchorMeta.emoji} {anchorMeta.labelAr} · {ph.durationMin} د
+                                  <FluentEmoji emoji={anchorMeta.emoji} size={13} className="inline-block align-[-2px] me-1" />{anchorMeta.labelAr} · {ph.durationMin} د
                                 </div>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
