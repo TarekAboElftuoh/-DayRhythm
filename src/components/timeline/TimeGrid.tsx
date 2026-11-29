@@ -31,6 +31,35 @@ const DRAG_ZOOM = 3;
 const MIN_GAP_SLOT_MIN = 15;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
+type Span = { startMin: number; endMin: number };
+
+/** Sort and merge overlapping or touching spans. */
+function mergeSpans(spans: Span[]): Span[] {
+  const sorted = spans.filter((s) => s.endMin > s.startMin).sort((a, b) => a.startMin - b.startMin);
+  const out: Span[] = [];
+  for (const s of sorted) {
+    const last = out[out.length - 1];
+    if (last && s.startMin <= last.endMin) last.endMin = Math.max(last.endMin, s.endMin);
+    else out.push({ startMin: s.startMin, endMin: s.endMin });
+  }
+  return out;
+}
+
+/** Parts of `span` not covered by `busy` (busy must be merged and sorted). */
+function subtractSpans(span: Span, busy: Span[]): Span[] {
+  const parts: Span[] = [];
+  let cursor = span.startMin;
+  for (const b of busy) {
+    if (cursor >= span.endMin) break;
+    if (b.endMin <= cursor) continue;
+    if (b.startMin >= span.endMin) break;
+    if (b.startMin > cursor) parts.push({ startMin: cursor, endMin: b.startMin });
+    cursor = Math.max(cursor, b.endMin);
+  }
+  if (cursor < span.endMin) parts.push({ startMin: cursor, endMin: span.endMin });
+  return parts;
+}
+
 interface TimeGridProps {
   model: DayTimelineModel;
   language: AppLanguage;
@@ -157,12 +186,6 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     () => lockedSlices.map((s) => ({ startMin: s.startMin, endMin: s.endMin, topPx: s.topPx, bottomPx: s.topPx + s.heightPx })),
     [lockedSlices]
   );
-  // Visual-only lanes for anchors whose min-height cards overlap (e.g. prayers minutes apart).
-  // Positions and lockedBounds stay on the true time scale; only horizontal placement changes.
-  const lockedColumnSlots = useMemo(
-    () => assignColumns(lockedSlices.map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
-    [lockedSlices]
-  );
   const activeSlices = useMemo(
     () =>
       model.placedBlocks.filter((item) => !isBackgroundTimelineItem(item)).flatMap((item) => {
@@ -176,19 +199,47 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       }),
     [model.placedBlocks, optimisticOverrides, lockedBounds, gridHeightPx, yMap]
   );
+  // One lane pass over every card (locked anchors, system items, user blocks) so no two cards
+  // render on top of each other. Positions stay on the true time scale; only horizontal placement changes.
   const columnSlots = useMemo(
-    () => assignColumns([...bgSlices, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
-    [bgSlices, activeSlices]
+    () => assignColumns([...lockedSlices, ...bgSlices, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
+    [lockedSlices, bgSlices, activeSlices]
   );
+  // Free boxes = engine free windows + hidden system spans, minus every visible busy span.
+  // Hidden system items therefore dissolve into the surrounding free box instead of leaving a black void.
+  const visibleGapWindows = useMemo<FreeWindow[]>(() => {
+    const busy = mergeSpans([
+      ...hardLockedBlocks,
+      ...(showBackgroundEvents ? bgItems : []),
+      ...model.placedBlocks
+        .filter((p) => !isBackgroundTimelineItem(p))
+        .map((p) => {
+          const ov = optimisticOverrides[p.id];
+          const startMin = ov ? ov.startMin : p.startMin;
+          return { startMin, endMin: startMin + (ov ? ov.durationMin : p.durationMin) };
+        }),
+    ]);
+    const sources = mergeSpans([
+      ...model.freeWindows,
+      ...(showBackgroundEvents ? [] : bgItems),
+    ]);
+    const out: FreeWindow[] = [];
+    for (const src of sources) {
+      for (const part of subtractSpans(src, busy)) {
+        if (part.endMin - part.startMin < MIN_GAP_SLOT_MIN) continue;
+        const base = model.freeWindows.find((w) => w.startMin < part.endMin && w.endMin > part.startMin);
+        out.push({ ...(base ?? {}), startMin: part.startMin, endMin: part.endMin, durationMin: part.endMin - part.startMin } as FreeWindow);
+      }
+    }
+    return out;
+  }, [model.freeWindows, model.placedBlocks, hardLockedBlocks, bgItems, showBackgroundEvents, optimisticOverrides]);
   const gapSlices = useMemo(
     () =>
       yMap.mapSlices(
-        model.freeWindows
-          .filter((gap) => gap.durationMin >= MIN_GAP_SLOT_MIN)
-          .map((gap, idx) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}-${idx}`, data: gap })),
+        visibleGapWindows.map((gap, idx) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}-${idx}`, data: gap })),
         24
       ),
-    [model.freeWindows, yMap]
+    [visibleGapWindows, yMap]
   );
 
   return (
@@ -249,7 +300,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             <TimeBlockCard key={slice.key} variant="background" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
           ))}
           {lockedSlices.map((slice) => (
-            <TimeBlockCard key={slice.key} variant="locked" block={slice.data} slot={lockedColumnSlots.get(slice.key)} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
+            <TimeBlockCard key={slice.key} variant="locked" block={slice.data} slot={columnSlots.get(slice.key)} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
           ))}
           {activeSlices.map((slice) => (
             <TimeBlockCard
