@@ -56,6 +56,8 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
   const { topPx, heightPx, language, isNow } = props;
   const isTiny = heightPx < 34;
   const isCompact = heightPx < 54;
+  // Micro tier for 5–25 min slices (below the 30-min card). Leaves isTiny thresholds untouched.
+  const isMicro = heightPx < 30;
 
   if (props.variant === 'locked') {
     const { block } = props;
@@ -173,7 +175,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
       onPointerCancel={onPointerEnd}
       style={{ top: `${topPx}px`, height: `${heightPx}px`, maxHeight: `${heightPx}px`, ...columnStyle(props.slot) }}
       aria-label={`${item.title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center rounded-xl border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isTiny ? 'ps-2 pe-[calc(0.5rem+2px)]' : 'ps-2.5 pe-[calc(0.625rem+2px)]'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
+      className={`group absolute z-30 flex flex-col justify-center rounded-xl border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isMicro ? 'ps-1.5 pe-[calc(0.375rem+2px)]' : isTiny ? 'ps-2 pe-[calc(0.5rem+2px)]' : 'ps-2.5 pe-[calc(0.625rem+2px)]'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
         isNow
           ? 'border-[#7FFFD4]/60 shadow-[0_0_16px_rgba(127,255,212,0.16)]'
           : 'border-[#7FFFD4]/25'
@@ -192,7 +194,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
             onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
             onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
             onClick={(e) => e.stopPropagation()}
-            className={`touch-none cursor-grab active:cursor-grabbing shrink-0 min-w-[28px] ${isTiny ? 'self-stretch' : 'min-h-[32px]'} flex items-center justify-center`}
+            className={`touch-none cursor-grab active:cursor-grabbing shrink-0 ${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} ${isTiny ? 'self-stretch' : 'min-h-[32px]'} flex items-center justify-center`}
           >
             <span
               aria-hidden="true"
@@ -207,7 +209,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
             {item.emoji}
           </span>
           <span
-            className={`truncate text-xs font-semibold ${
+            className={`truncate ${isMicro ? 'text-[10px]' : 'text-xs'} font-semibold ${
               item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
             }`}
           >
@@ -219,14 +221,14 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
         </div>
 
         {/* Micro mode (very short slices): single row keeps the start time, drops the range line. */}
-        {isTiny && (
+        {isTiny && !isMicro && (
           <span className="shrink-0 font-mono-tabular text-[9px] leading-none text-zinc-400">
             {formatMinutes12h(item.startMin, language)}
           </span>
         )}
         <span
           className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-semibold text-[#7FFFD4] ${
-            isTiny ? 'px-1.5 text-[9px] leading-3' : 'px-2 py-px text-[10px] leading-4'
+            isMicro ? 'px-1 text-[8px] leading-3' : isTiny ? 'px-1.5 text-[9px] leading-3' : 'px-2 py-px text-[10px] leading-4'
           }`}
         >
           {formatDurationAr(item.durationMin)}

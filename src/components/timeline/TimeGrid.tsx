@@ -1,5 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { animate, type AnimationPlaybackControls } from 'framer-motion';
+import { animate, motion, type AnimationPlaybackControls } from 'framer-motion';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import {
@@ -9,7 +11,6 @@ import {
   type DayTimelinePlacedItem,
 } from '../../engines/lifeRhythmEngine';
 import { FreeGapSlot } from './FreeGapSlot';
-import { PeriodFocusView } from './PeriodFocusView';
 import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
 import { assignColumns } from './timelineColumns';
@@ -28,6 +29,12 @@ const MINUTES_PER_DAY = 24 * 60;
 const MIN_BLOCK_PX = 26;
 /** Time-scale multiplier while a block is being dragged in the grid. */
 const DRAG_ZOOM = 3;
+/** Gap tap zoom: the gap is scaled to fill this share of the viewport height. */
+const GAP_FILL_RATIO = 0.7;
+const GAP_ZOOM_MIN = 1.5;
+const GAP_ZOOM_MAX = 24;
+/** Where the zoomed gap's top edge lands in the viewport (share of its height). */
+const GAP_TOP_RATIO = 0.15;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 interface TimeGridProps {
@@ -55,23 +62,11 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   onCommitDragOrResize,
 }) => {
   const [internalShowBg, setInternalShowBg] = useState(false);
-  const [focusedPeriod, setFocusedPeriodRaw] = useState<FreeWindow | null>(null);
-  // Swapping the 24h grid for a short period view collapses page height; keep the card pinned
-  // at the same viewport offset so the browser doesn't clamp-scroll down to the next section.
+  // Tapping a free gap zooms the grid in place (page grows, so no scroll clamping). The gap is
+  // the zoomed focus; exiting restores the scroll position saved on entry.
+  const [gapFocus, setGapFocus] = useState<FreeWindow | null>(null);
+  const savedScrollRef = useRef(0);
   const rootRef = useRef<HTMLDivElement>(null);
-  const anchorTopRef = useRef<number | null>(null);
-  const setFocusedPeriod = (next: FreeWindow | null) => {
-    anchorTopRef.current = rootRef.current?.getBoundingClientRect().top ?? null;
-    setFocusedPeriodRaw(next);
-  };
-  useLayoutEffect(() => {
-    const anchor = anchorTopRef.current;
-    anchorTopRef.current = null;
-    const el = rootRef.current;
-    if (anchor === null || !el) return;
-    const delta = el.getBoundingClientRect().top - anchor;
-    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
-  }, [focusedPeriod]);
   const showBackgroundEvents = controlledShowBg ?? internalShowBg;
   const toggleBg = onToggleBackgroundEvents ?? (() => setInternalShowBg((prev) => !prev));
   const [optimisticOverrides, setOptimisticOverrides] = useState<
@@ -109,7 +104,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   // Starting a new tween stops the old one, so a quick drop reverses from wherever the zoom is.
   const zoomValueRef = useRef(1);
   const zoomAnimRef = useRef<AnimationPlaybackControls | null>(null);
-  const animateZoom = (to: number, duration: number) => {
+  const animateZoom = (to: number, duration: number, onDone?: () => void) => {
     zoomAnimRef.current?.stop();
     zoomAnimRef.current = animate(zoomValueRef.current, to, {
       duration,
@@ -118,6 +113,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         zoomValueRef.current = v;
         setZoom(v);
       },
+      onComplete: onDone,
     });
   };
   useEffect(() => () => zoomAnimRef.current?.stop(), []);
@@ -126,8 +122,14 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       lockedBlocks: hardLockedBlocks,
       onCommitDrag: handleCommitDrag,
       pxPerMin: PX_PER_MIN * zoom,
-      onDragStart: () => animateZoom(DRAG_ZOOM, 0.18),
-      onDragEnd: () => animateZoom(1, 0.22),
+      // Inside a zoomed gap the zoom is already the working scale: drag must not reset it.
+      tickStepMin: gapFocus ? 1 : undefined,
+      onDragStart: () => {
+        if (!gapFocus) animateZoom(DRAG_ZOOM, 0.18);
+      },
+      onDragEnd: () => {
+        if (!gapFocus) animateZoom(1, 0.22);
+      },
     });
 
   const yMap = useMemo(
@@ -150,6 +152,30 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
   }, [zoom, hardLockedBlocks]);
   const gridHeightPx = yMap.gridHeightPx;
+
+  // Enter: keep the gap's top edge where it was tapped while zooming, then glide it to the
+  // upper part of the viewport so the whole gap is visible with room to drag inside it.
+  const enterGapZoom = (g: FreeWindow, gapScreenTop: number) => {
+    if (gapFocus) return;
+    savedScrollRef.current = window.scrollY;
+    const vh = window.innerHeight;
+    const gapPx = Math.max(1, g.durationMin) * PX_PER_MIN;
+    const target = Math.min(GAP_ZOOM_MAX, Math.max(GAP_ZOOM_MIN, (vh * GAP_FILL_RATIO) / gapPx));
+    setGapFocus(g);
+    anchorMinRef.current = g.startMin;
+    animateZoom(target, 0.35, () => {
+      const scrollDelta = gapScreenTop - vh * GAP_TOP_RATIO;
+      if (Math.abs(scrollDelta) > 1) window.scrollBy({ top: scrollDelta, behavior: 'smooth' });
+    });
+  };
+
+  // Exit: zoom back to the day view, then restore the exact scroll position from entry.
+  const exitGapZoom = () => {
+    if (!gapFocus) return;
+    anchorMinRef.current = gapFocus.startMin;
+    setGapFocus(null);
+    animateZoom(1, 0.3, () => window.scrollTo({ top: savedScrollRef.current, behavior: 'instant' as ScrollBehavior }));
+  };
   const clampedNow = ((Math.round(nowMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
   const nowTopPx = yMap.minToY(clampedNow);
 
@@ -187,25 +213,14 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     () => assignColumns([...bgSlices, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
     [bgSlices, activeSlices]
   );
+  // Per-5-minute marks across the zoomed gap (ruler labels every 15 min), so placement is precise.
+  const gapTicks = gapFocus
+    ? Array.from({ length: Math.floor((gapFocus.endMin - gapFocus.startMin) / 5) + 1 }, (_, i) => gapFocus.startMin + i * 5)
+    : [];
   const gapSlices = useMemo(
     () => yMap.mapSlices(model.freeWindows.map((gap, idx) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}-${idx}`, data: gap })), 24),
     [model.freeWindows, yMap]
   );
-
-  if (focusedPeriod) {
-    return (
-      <div ref={rootRef}>
-      <PeriodFocusView
-        period={focusedPeriod} language={language} nowMinutes={nowMinutes}
-        showBackgroundEvents={showBackgroundEvents} onToggleBackgroundEvents={toggleBg}
-        hardLockedBlocks={hardLockedBlocks} bgItems={bgItems}
-        placedItems={model.placedBlocks.filter((item) => !isBackgroundTimelineItem(item))}
-        optimisticOverrides={optimisticOverrides} onBack={() => setFocusedPeriod(null)}
-        onSelectActiveItem={onSelectActiveItem} onCommitDrag={handleCommitDrag}
-      />
-      </div>
-    );
-  }
 
   return (
     <section
@@ -237,6 +252,13 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               </div>
             );
           })}
+          {gapTicks.filter((m) => m % 15 === 0).map((m) => (
+            <div key={`gl-${m}`} style={{ top: `${yMap.minToY(m)}px` }} className="absolute inset-x-0 flex items-start justify-end pl-2">
+              <span className="-translate-y-2 font-mono-tabular text-[9px] text-[#7FFFD4]/70">
+                {formatMinutes12h(m, language)}
+              </span>
+            </div>
+          ))}
         </div>
 
         <div className="relative flex-1 border-r border-white/10" style={{ height: `${gridHeightPx}px` }}>
@@ -245,10 +267,19 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             const h = yMap.minToY((hour + 1) * 60) - top;
             return (
               <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="pointer-events-none absolute inset-x-0 border-t border-white/[0.06]">
-                {h >= 36 && <div className="mt-[32px] border-t border-dashed border-white/[0.025]" />}
+                {h >= 36 && (
+                  <div style={{ top: `${yMap.minToY(hour * 60 + 30) - top}px` }} className="absolute inset-x-0 border-t border-dashed border-white/[0.025]" />
+                )}
               </div>
             );
           })}
+          {gapTicks.map((m) => (
+            <div
+              key={`gm-${m}`}
+              style={{ top: `${yMap.minToY(m)}px` }}
+              className={`pointer-events-none absolute inset-x-0 border-t ${m % 15 === 0 ? 'border-[#7FFFD4]/20' : 'border-white/[0.04]'}`}
+            />
+          ))}
 
           {gapSlices.map((slice) => (
             <FreeGapSlot
@@ -257,23 +288,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               topPx={slice.topPx}
               heightPx={slice.heightPx}
               language={language}
-              onSelectGap={(g) => {
-                const prev = hardLockedBlocks.filter((b) => b.endMin <= g.startMin).sort((a, b) => b.endMin - a.endMin)[0];
-                const next = hardLockedBlocks.filter((b) => b.startMin >= g.endMin).sort((a, b) => a.startMin - b.startMin)[0];
-                const startMin = prev ? prev.endMin : 0;
-                const endMin = next ? next.startMin : MINUTES_PER_DAY;
-                const periodName =
-                  prev && next
-                    ? `${prev.titleAr} – ${next.titleAr}`
-                    : prev
-                      ? prev.titleAr
-                      : next
-                        ? next.titleAr
-                        : language === 'ar'
-                          ? 'اليوم كامل'
-                          : 'Full Day';
-                const label = language === 'ar' ? `تعديل الفترة • ${periodName}` : `Edit Period • ${periodName}`;
-                setFocusedPeriod({ ...g, startMin, endMin, durationMin: Math.max(0, endMin - startMin), label });
+              onSelectGap={(g, topScreenY) => {
+                enterGapZoom(g, topScreenY);
                 onSelectFreeGap?.(g);
               }}
             />
@@ -338,6 +354,20 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           </div>
         </div>
       </div>
+      {gapFocus &&
+        createPortal(
+          <motion.button
+            type="button"
+            aria-label={language === 'ar' ? 'إغلاق التكبير' : 'Exit zoom'}
+            onClick={exitGapZoom}
+            initial={{ opacity: 0, x: '-50%', y: 12 }}
+            animate={{ opacity: 1, x: '-50%', y: 0 }}
+            className="fixed bottom-6 left-1/2 z-[70] flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 text-[#7FFFD4] shadow-[0_0_18px_rgba(127,255,212,0.3)]"
+          >
+            <X className="h-4 w-4" />
+          </motion.button>,
+          document.body
+        )}
     </section>
   );
 };
