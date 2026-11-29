@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Trash2, CheckCircle2, Circle, Plus, Clock, CheckSquare } from 'lucide-react';
 import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
-import { triggerHapticWaveform } from '../../engines/hapticsEngine';
 import { Celebrate } from '../ui/Celebrate';
 import { EmptyState } from '../ui/EmptyState';
 import type { DashboardController } from './useDashboardController';
@@ -10,11 +9,20 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, prayers, googleTaskLists, onExecuteTaskActions, activeTimeZone, todayCairoIso, showTaskScheduleRow, setShowTaskScheduleRow, creatingTaskNow, setCreatingTaskNow, selectedTaskListId, setPendingTaskConfirmation, newTaskTitle, setNewTaskTitle, newTaskDueIso, setNewTaskDueIso, newTaskTime24, setNewTaskTime24, nowMinutes, visibleTasks,
   } = d;
-  // Fires once when the last visible task is completed (false → true edge inside Celebrate).
-  const allTasksDone = visibleTasks.length > 0 && visibleTasks.every((tk) => tk.status === 'completed');
+  // Burst only when a task in the same list was just completed and that clears the list:
+  // not on load, list switch, reopen or delete.
+  const doneCount = visibleTasks.filter((tk) => tk.status === 'completed').length;
+  const [celebrateTasks, setCelebrateTasks] = useState(false);
+  const prevTasksRef = useRef({ list: selectedTaskListId, done: doneCount, len: visibleTasks.length });
+  useEffect(() => {
+    const prev = prevTasksRef.current;
+    prevTasksRef.current = { list: selectedTaskListId, done: doneCount, len: visibleTasks.length };
+    const rose = prev.list === selectedTaskListId && prev.len > 0 && doneCount > prev.done;
+    setCelebrateTasks(rose && visibleTasks.length > 0 && doneCount === visibleTasks.length);
+  }, [selectedTaskListId, doneCount, visibleTasks.length]);
   return (
     <>
-                <Celebrate active={allTasksDone} />
+                <Celebrate active={celebrateTasks} />
                 {(() => {
                   const getDateOffsetIso = (daysAhead: number): string => {
                     const dt = new Date(Date.now() + daysAhead * 86_400_000);
@@ -230,7 +238,6 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
                             <button
                               type="button"
                               onClick={() => {
-                                if (!done) triggerHapticWaveform('water_cup');
                                 setPendingTaskConfirmation({
                                   operation: done ? 'reopen' : 'complete',
                                   taskId: tk.id,

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Droplets, Volume2, Bell, ChevronDown, ChevronUp, BarChart3 } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -13,12 +13,20 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, hydrationToday, hydrationHistory, onToggleWaterSlot, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, weatherInfo, waterRemindersEnabled, notificationPermission, onToggleWaterReminders, onRequestNotificationPermission, cardSurface, showHydrationSchedule, setShowHydrationSchedule, showWaterChart, setShowWaterChart, scheduledHydrationSlots, scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextWaterSlot,
   } = d;
+  // Burst only when this view sees the goal reached from below (not when cloud sync lands at 100%).
+  const prevWaterPctRef = useRef(waterPct);
+  const [celebrateWater, setCelebrateWater] = useState(false);
+  useEffect(() => {
+    const prev = prevWaterPctRef.current;
+    prevWaterPctRef.current = waterPct;
+    setCelebrateWater(prev > 0 && prev < 100 && waterPct >= 100);
+  }, [waterPct]);
   return (
     <>
           {/* 1. Hydration Card (Promoted to #1 in Support Column — highest tap frequency) */}
           <ErrorBoundary sectionTitle="الماء والترطيب" compact>
           <section className={`relative rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
-            <Celebrate active={waterPct >= 100} />
+            <Celebrate active={celebrateWater} />
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <Droplets strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />

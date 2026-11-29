@@ -2,7 +2,6 @@ import React, { useRef } from 'react';
 import { motion, useDragControls } from 'framer-motion';
 import { Trash2, CheckCircle2, Circle, Pencil } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
-import { triggerHapticWaveform } from '../../engines/hapticsEngine';
 import { ARABIC_WEEKDAYS, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
 import { MedicationEditForm } from './MedicationEditForm';
 import { MedicationItemFooter } from './MedicationItemFooter';
@@ -93,10 +92,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                         <button
                           type="button"
                           onPointerDown={startDrag}
-                          onClick={guardTap(() => {
-                            if (!takenToday) triggerHapticWaveform('water_cup');
-                            onToggleMedication(med.id);
-                          })}
+                          onClick={guardTap(() => onToggleMedication(med.id))}
                           className="flex items-center gap-2 cursor-pointer text-end min-w-0 flex-1"
                           title={med.doseNote || undefined}
                         >
@@ -132,10 +128,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
-                            onClick={() => {
-                              if (!takenToday) triggerHapticWaveform('water_cup');
-                              onToggleMedication(med.id);
-                            }}
+                            onClick={() => onToggleMedication(med.id)}
                             aria-pressed={takenToday}
                             className={`min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border text-xs font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer select-none ${
                               takenToday
