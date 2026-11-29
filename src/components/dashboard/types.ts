@@ -77,7 +77,7 @@ export interface DashboardViewProps {
   onToggleIncludePrayerAnchors: () => void;
   useOfflineDemo: boolean;
   onToggleOfflineDemo: () => void;
-  onToggleComplete: (id: string) => void;
+  onToggleComplete: (id: string, forceDone?: boolean) => void;
   onDeleteBlock: (id: string) => void;
   onRestoreBlock: (id: string) => void;
   onRestoreAllDeleted: () => void;

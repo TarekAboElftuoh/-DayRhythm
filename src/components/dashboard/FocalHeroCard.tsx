@@ -133,10 +133,11 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
             {/* Single Primary Accent CTA + Quiet Secondary Controls */}
             <div
               className={`grid ${
-                nextAlarmBlock ? 'grid-cols-3' : 'grid-cols-2'
+                nextAlarmBlock && !nextAlarmBlock.isAnchor ? 'grid-cols-3' : 'grid-cols-2'
               } sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2`}
             >
-              {nextAlarmBlock && (
+              {/* Fixed-time items (prayers/anchors) can never be marked done */}
+              {nextAlarmBlock && !nextAlarmBlock.isAnchor && (
                 <motion.button
                   {...PRESS}
                   type="button"

@@ -196,7 +196,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
   );
 
   const handleToggleComplete = useCallback(
-    (id: string) => {
+    (id: string, forceDone?: boolean) => {
       if (id.startsWith('creative_')) {
         handleToggleCreativeToday(id.slice('creative_'.length));
         return;
@@ -209,7 +209,8 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
       p.setAlarmRinging(false);
       p.emitCrossDeviceSync('alarm_dismiss', 'block_completed', undefined, { blockId: id, alertId: id });
       p.setCompletedOverrides((prev) => {
-        const nextDone = !prev[id];
+        // forceDone = explicit "mark complete" (hero CTA): never toggles back to open.
+        const nextDone = forceDone ?? !prev[id];
         if (nextDone) p.acknowledgedBlockIdsRef.current.add(id);
         else p.acknowledgedBlockIdsRef.current.delete(id);
         const next = { ...prev, [id]: nextDone };
