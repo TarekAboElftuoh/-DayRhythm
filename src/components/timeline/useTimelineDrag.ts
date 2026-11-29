@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import { haptic } from '../../services/hapticBridge';
 import {
   MIN_DURATION_MIN,
   MINUTES_PER_DAY,
@@ -28,23 +29,7 @@ const TICK_MIN_INTERVAL_MS = 12;
  * (WebView navigator.vibrate shakes erratically there), so only the bridge is used when present.
  */
 function pulseTick(): void {
-  if (typeof window !== 'undefined') {
-    const native = (window as Window & { DayRhythmNative?: { hapticTick?: () => void } }).DayRhythmNative;
-    if (native) {
-      try {
-        native.hapticTick?.();
-      } catch {
-        /* ignore */
-      }
-      return;
-    }
-  }
-  if (typeof navigator === 'undefined' || !('vibrate' in navigator)) return;
-  try {
-    navigator.vibrate(8);
-  } catch {
-    /* ignore */
-  }
+  haptic('tick');
 }
 
 export function useTimelineDrag(params: {
