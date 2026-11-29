@@ -47,12 +47,15 @@ export function subscribeToUserDocument(
   let cachedUserDoc: UserSettingsPayload = {};
   let cachedProfile: UserSettingsPayload = {};
   let notifyScheduled = false;
+  // Set on unsubscribe: a notify queued before teardown must not fire into a later user's session.
+  let disposed = false;
 
   const handleMergeAndNotify = () => {
     if (notifyScheduled) return;
     notifyScheduled = true;
     queueMicrotask(() => {
       notifyScheduled = false;
+      if (disposed) return;
       const origin =
         (cachedProfile.updatedAtMs || 0) >= (cachedUserDoc.updatedAtMs || 0)
           ? (cachedProfile.originClientId || cachedUserDoc.originClientId)
@@ -94,6 +97,7 @@ export function subscribeToUserDocument(
   );
 
   return () => {
+    disposed = true;
     unsubUser();
     unsubProfile();
   };
