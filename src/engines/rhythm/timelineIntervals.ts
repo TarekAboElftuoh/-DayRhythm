@@ -64,7 +64,7 @@ export function buildLockedIntervalsAndBlocks(
   });
 
   const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-  if (plan.isFastingToday || plan.suhoorStartMin !== null) {
+  if (plan.isFastingToday) {
     const suhoorLead =
       profile.suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN;
     const suhoorStart =

@@ -114,7 +114,7 @@ export function checkProposedSlotConstraints(params: {
 
   // 3. Hard Guard: Suhoor on fasting days
   const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-  if (plan.isFastingToday || plan.suhoorStartMin !== null) {
+  if (plan.isFastingToday) {
     const suhoorStart =
       plan.suhoorStartMin ??
       Math.max(0, fajrMin - (profile.suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN));

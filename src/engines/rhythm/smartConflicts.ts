@@ -107,7 +107,7 @@ export function checkSmartScheduleConflict(params: {
     const targetDays =
       Array.isArray(params.daysOfWeek) && params.daysOfWeek.length > 0
         ? params.daysOfWeek
-        : [0, 1, 2, 3, 4, 5, 6];
+        : [];
     const targetDateWeekday = params.dateIso
       ? new Date(`${params.dateIso}T12:00:00Z`).getUTCDay()
       : -1;
