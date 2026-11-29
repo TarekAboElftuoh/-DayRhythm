@@ -24,7 +24,7 @@ export const CapsuleShapeControls: React.FC<{
           onClick={() => onUpdatePrefs({ orientation: 'horizontal' })}
           className={`flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             prefs.orientation === 'horizontal'
-              ? 'bg-[#7FFFD4] text-black'
+              ? 'bg-[var(--dr-aqua)] text-black'
               : 'text-zinc-300 hover:bg-white/[0.06]'
           }`}
         >
@@ -36,7 +36,7 @@ export const CapsuleShapeControls: React.FC<{
           onClick={() => onUpdatePrefs({ orientation: 'vertical' })}
           className={`flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             prefs.orientation === 'vertical'
-              ? 'bg-[#7FFFD4] text-black'
+              ? 'bg-[var(--dr-aqua)] text-black'
               : 'text-zinc-300 hover:bg-white/[0.06]'
           }`}
         >
@@ -62,7 +62,7 @@ export const CapsuleShapeControls: React.FC<{
             onClick={() => onUpdatePrefs({ size: opt.id })}
             className={`rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               prefs.size === opt.id
-                ? 'bg-[#7FFFD4] text-black'
+                ? 'bg-[var(--dr-aqua)] text-black'
                 : 'text-zinc-300 hover:bg-white/[0.06]'
             }`}
           >
@@ -181,10 +181,10 @@ export const CapsulePopover: React.FC<{
                 item.isUrgent
                   ? 'text-[#FF6B6B]'
                   : item.isNow
-                    ? 'text-[#4ADE80]'
+                    ? 'text-[var(--dr-success)]'
                     : item.emoji === '💧'
                       ? 'text-sky-300'
-                      : 'text-[#7FFFD4]'
+                      : 'text-[var(--dr-aqua)]'
               }`}
             >
               {resolveDigitalClock(item.targetEpochMs, item.countdownText, nowTickMs)}
@@ -199,7 +199,7 @@ export const CapsulePopover: React.FC<{
         <button
           type="button"
           onClick={onOpenPopout}
-          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-[#7FFFD4] hover:bg-[#7FFFD4]/12 transition-colors cursor-pointer"
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/12 transition-colors cursor-pointer"
         >
           <PictureInPicture2 strokeWidth={1.75} className="w-3.5 h-3.5" />
           <span>فصلها خارج المتصفح</span>

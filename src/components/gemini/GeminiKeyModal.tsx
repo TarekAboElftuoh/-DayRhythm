@@ -34,7 +34,7 @@ export const GeminiKeyModal: React.FC<{
       <div className="w-full max-w-lg rounded-2xl border glass-elevated p-5 sm:p-6 text-zinc-100 space-y-4">
         <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] pb-3">
           <div className="flex items-center gap-2">
-            <Key strokeWidth={1.75} className="w-5 h-5 text-[#7FFFD4]" />
+            <Key strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-aqua)]" />
             <h3 className="text-base font-bold text-white">إعدادات مفتاح Google Gemini API</h3>
           </div>
           <button
@@ -50,7 +50,7 @@ export const GeminiKeyModal: React.FC<{
         <p className="text-xs text-zinc-300 leading-relaxed">
           يتصل الشات مباشرة بـ Google Gemini API من جانب العميل (Client-Side) بدون الحاجة لأي خادم وسيط.
           المفتاح الافتراضي مهيأ وجاهز للعمل فوراً، ويمكنك استبداله وحفظ مفتاحك الخاص في{' '}
-          <code className="bg-[var(--bg-surface)] px-1.5 py-0.5 rounded text-[#7FFFD4]">localStorage</code> على هذا الجهاز.
+          <code className="bg-[var(--bg-surface)] px-1.5 py-0.5 rounded text-[var(--dr-aqua)]">localStorage</code> على هذا الجهاز.
         </p>
 
         <div className="space-y-1.5">
@@ -59,7 +59,7 @@ export const GeminiKeyModal: React.FC<{
             <button
               type="button"
               onClick={() => setShowApiKeyPlain((v) => !v)}
-              className="text-xs text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs text-[var(--dr-aqua)] hover:underline flex items-center gap-1 cursor-pointer"
             >
               {showApiKeyPlain ? <EyeOff strokeWidth={1.75} className="w-3 h-3" /> : <Eye strokeWidth={1.75} className="w-3 h-3" />}
               <span>{showApiKeyPlain ? 'إخفاء' : 'إظهار'}</span>
@@ -71,7 +71,7 @@ export const GeminiKeyModal: React.FC<{
             value={apiKeyDraft}
             onChange={(e) => setApiKeyDraft(e.target.value)}
             placeholder="AQ... أو AIza..."
-            className="w-full min-h-[44px] rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-[#7FFFD4] focus:outline-none font-mono-tabular"
+            className="w-full min-h-[44px] rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-[var(--dr-aqua)] focus:outline-none font-mono-tabular"
           />
         </div>
 
@@ -102,7 +102,7 @@ export const GeminiKeyModal: React.FC<{
               type="button"
               onClick={onProbe}
               disabled={isProbingKey}
-              className="min-h-[44px] px-3 py-2 rounded-xl border border-[#7FFFD4]/30 text-[#7FFFD4] hover:bg-[#7FFFD4]/10 text-xs cursor-pointer font-medium disabled:opacity-50"
+              className="min-h-[44px] px-3 py-2 rounded-xl border border-[#7FFFD4]/30 text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/10 text-xs cursor-pointer font-medium disabled:opacity-50"
             >
               فحص الاتصال
             </button>
@@ -110,7 +110,7 @@ export const GeminiKeyModal: React.FC<{
               type="button"
               onClick={onSaveApiKey}
               disabled={isProbingKey}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#7FFFD4] text-black font-bold text-xs hover:bg-[#66eec2] cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--dr-aqua)] text-black font-bold text-xs hover:bg-[var(--dr-aqua-strong)] cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
             >
               {isProbingKey ? <Loader2 strokeWidth={1.75} className="w-3.5 h-3.5 animate-spin" /> : <Check strokeWidth={1.75} className="w-3.5 h-3.5" />}
               <span>حفظ في المتصفح</span>

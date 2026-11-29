@@ -130,7 +130,7 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
                 ? 'text-zinc-500'
                 : isActive
                   ? 'text-emerald-300'
-                  : 'text-[#7FFFD4]'
+                  : 'text-[var(--dr-aqua)]'
             }`}
             aria-label={isActive ? 'الوقت المتبقي للجلسة' : 'الوقت المتبقي لبداية الجلسة'}
           >

@@ -131,7 +131,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
       ? 'bg-sky-400'
       : alert.category === 'medication'
         ? 'bg-rose-400'
-        : 'bg-[#7FFFD4]';
+        : 'bg-[var(--dr-aqua)]';
 
   const canSnooze = Boolean(onSnoozeAlert);
 
@@ -163,7 +163,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className={`inline-flex items-center gap-1 font-bold ${isWater ? 'text-sky-300' : 'text-[#7FFFD4]'}`}>
+                <span className={`inline-flex items-center gap-1 font-bold ${isWater ? 'text-sky-300' : 'text-[var(--dr-aqua)]'}`}>
                   {isWater ? <Droplets strokeWidth={1.75} className="w-3 h-3" /> : <Bell strokeWidth={1.75} className="w-3 h-3" />}
                   <span>{alert.sourceLabel}</span>
                 </span>
@@ -178,7 +178,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
                   </>
                 )}
                 {typeof alert.queuedCount === 'number' && alert.queuedCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#7FFFD4]/15 border border-[#7FFFD4]/35 text-[#7FFFD4] font-bold text-xs">
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#7FFFD4]/15 border border-[#7FFFD4]/35 text-[var(--dr-aqua)] font-bold text-xs">
                     +{alert.queuedCount} في الانتظار
                   </span>
                 )}
@@ -243,7 +243,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
             <button
               type="button"
               onClick={() => onSnoozeAlert?.(alert, snoozeMin)}
-              className="min-h-[46px] sm:min-h-[40px] px-3 py-2 rounded-xl border border-[#7FFFD4]/45 bg-[#7FFFD4]/12 text-[#7FFFD4] hover:bg-[#7FFFD4]/22 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
+              className="min-h-[46px] sm:min-h-[40px] px-3 py-2 rounded-xl border border-[#7FFFD4]/45 bg-[#7FFFD4]/12 text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/22 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
               title={`تأجيل التنبيه وإعادة التذكير بعد ${snoozeMin} دقيقة`}
             >
               <Clock strokeWidth={1.75} className="w-3.5 h-3.5" />
@@ -256,7 +256,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
             onClick={onDismiss}
             className={`min-h-[46px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
               alert.isContinuous
-                ? 'bg-[#7FFFD4] text-black hover:bg-[#66eec2]'
+                ? 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
                 : 'border border-white/15 bg-white/[0.06] text-zinc-100 hover:bg-white/15'
             }`}
           >

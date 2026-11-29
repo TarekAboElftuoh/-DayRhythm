@@ -116,7 +116,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={() => onSelectTab('dashboard')}
-              className="text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-[#7FFFD4] transition-colors cursor-pointer min-h-[44px] sm:min-h-[40px] flex items-center gap-2"
+              className="text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer min-h-[44px] sm:min-h-[40px] flex items-center gap-2"
             >
               {brandLogoSrc && (
                 <img
@@ -148,7 +148,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   aria-current={active ? 'page' : undefined}
                   className={`relative min-h-[38px] px-4 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none ${
                     active
-                      ? 'text-[#7FFFD4] font-semibold'
+                      ? 'text-[var(--dr-aqua)] font-semibold'
                       : 'text-zinc-400 hover:text-zinc-100'
                   }`}
                 >
@@ -174,7 +174,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 onClick={onCheckAppUpdates}
                 disabled={isCheckingUpdates}
-                className="relative min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] sm:w-10 sm:h-10 rounded-xl text-zinc-400 hover:text-[#7FFFD4] hover:bg-white/[0.05] flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 disabled:opacity-60"
+                className="relative min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] sm:w-10 sm:h-10 rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-white/[0.05] flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 disabled:opacity-60"
                 title={
                   availableUpdate?.hasUpdate
                     ? language === 'ar'
@@ -187,12 +187,12 @@ export const TopBar: React.FC<TopBarProps> = ({
                 aria-label={language === 'ar' ? 'فحص التحديثات' : 'Check for updates'}
               >
                 <RefreshCw strokeWidth={1.75}
-                  className={`w-4 h-4 ${isCheckingUpdates ? 'animate-spin text-[#7FFFD4]' : ''}`}
+                  className={`w-4 h-4 ${isCheckingUpdates ? 'animate-spin text-[var(--dr-aqua)]' : ''}`}
                 />
                 {availableUpdate?.hasUpdate && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-2 end-2 w-2 h-2 rounded-full bg-[#7FFFD4] ring-2 ring-[var(--bg-surface)]"
+                    className="absolute top-2 end-2 w-2 h-2 rounded-full bg-[var(--dr-aqua)] ring-2 ring-[var(--bg-surface)]"
                   />
                 )}
               </button>
@@ -202,7 +202,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={onToggleSunMode}
-                className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] sm:w-10 sm:h-10 rounded-xl text-zinc-400 hover:text-[#7FFFD4] hover:bg-white/[0.05] flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0"
+                className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] sm:w-10 sm:h-10 rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-white/[0.05] flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0"
                 title={sunMode ? 'الرجوع للوضع الليلي' : 'الوضع النهاري (للقراءة في النور)'}
                 aria-label={sunMode ? 'الوضع الليلي' : 'الوضع النهاري'}
                 aria-pressed={sunMode}
@@ -225,7 +225,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={onOpenCatchUp}
-              className="min-h-[44px] sm:min-h-[40px] px-3.5 sm:px-4 py-1.5 text-xs font-bold rounded-xl bg-[#7FFFD4] text-black hover:bg-[#66eec2] transition-all active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[40px] px-3.5 sm:px-4 py-1.5 text-xs font-bold rounded-xl bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)] transition-all active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span className="sm:hidden">{language === 'ar' ? 'تدارك' : 'Catch-Up'}</span>
               <span className="hidden sm:inline">{t(language, 'ctaCatchUp').replace(/⚡\s*/g, '')}</span>
@@ -259,7 +259,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onClick={() => onSelectTab(item.id)}
                 aria-current={active ? 'page' : undefined}
                 className={`relative min-h-[48px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-colors active:scale-[0.97] cursor-pointer select-none ${
-                  active ? 'text-[#7FFFD4] font-bold' : 'text-zinc-500 hover:text-zinc-200'
+                  active ? 'text-[var(--dr-aqua)] font-bold' : 'text-zinc-500 hover:text-zinc-200'
                 }`}
               >
                 {active && (

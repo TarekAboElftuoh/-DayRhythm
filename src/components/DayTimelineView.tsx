@@ -181,7 +181,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
               aria-pressed={viewMode === viewKey}
               onClick={() => setViewMode(viewKey)}
               className={`relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 cursor-pointer transition-colors ${
-                viewMode === viewKey ? 'text-[#7FFFD4]' : 'text-[#94B8B2] hover:text-white'
+                viewMode === viewKey ? 'text-[var(--dr-aqua)]' : 'text-[#94B8B2] hover:text-white'
               }`}
             >
               {viewMode === viewKey && (
@@ -200,7 +200,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
               aria-pressed={showBackgroundEvents}
               onClick={handleToggleShowBackground}
               className={`glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                showBackgroundEvents ? 'text-[#7FFFD4]' : ''
+                showBackgroundEvents ? 'text-[var(--dr-aqua)]' : ''
               }`}
             >
               <span>{language === 'ar' ? 'مواعيد النظام' : 'System items'}</span>

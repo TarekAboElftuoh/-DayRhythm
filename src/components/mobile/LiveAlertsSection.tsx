@@ -71,7 +71,7 @@ export const LiveAlertsSection: React.FC<{
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
-              <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4] shrink-0" />
+              <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
               <span>كبسولة شريط الحالة (Live Alerts)</span>
             </h2>
             <p className="text-xs text-zinc-400 leading-relaxed">
@@ -86,7 +86,7 @@ export const LiveAlertsSection: React.FC<{
             }
             className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               deviceSettings.liveAlertsEnabled
-                ? 'bg-[#7FFFD4] text-black'
+                ? 'bg-[var(--dr-aqua)] text-black'
                 : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]'
             }`}
           >
@@ -117,7 +117,7 @@ export const LiveAlertsSection: React.FC<{
 
         {isAndroid && promotedGranted === true && deviceSettings.liveAlertsEnabled && (
           <div className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-3.5 py-2.5 flex items-center justify-between gap-3">
-            <span className="text-xs text-[#4ADE80] font-semibold flex items-center gap-1.5">
+            <span className="text-xs text-[var(--dr-success)] font-semibold flex items-center gap-1.5">
               <CheckCircle2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
               <span>إذن Live Alerts مفعّل في النظام ✓</span>
             </span>
@@ -146,10 +146,10 @@ export const LiveAlertsSection: React.FC<{
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-                      <Clock strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
+                      <Clock strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
                       <span>تبدأ الكبسولة بالظهور قبل الموعد بـ</span>
                     </span>
-                    <span className="font-mono-tabular text-xs font-medium text-[#7FFFD4]">
+                    <span className="font-mono-tabular text-xs font-medium text-[var(--dr-aqua)]">
                       {alwaysOn ? 'ظهور مستمر طوال اليوم' : `قبل ${deviceSettings.liveAlertsLeadMinutes} دقائق`}
                     </span>
                   </div>
@@ -169,7 +169,7 @@ export const LiveAlertsSection: React.FC<{
                             })
                           }
                           className={`relative min-h-[44px] px-2 rounded-xl text-xs font-bold font-mono-tabular transition-colors cursor-pointer select-none ${
-                            selected ? 'text-[#7FFFD4]' : 'text-zinc-300 hover:text-white'
+                            selected ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
                           }`}
                         >
                           {selected && (
@@ -192,7 +192,7 @@ export const LiveAlertsSection: React.FC<{
                         })
                       }
                       className={`relative min-h-[44px] px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer select-none ${
-                        alwaysOn ? 'text-[#7FFFD4]' : 'text-zinc-300 hover:text-white'
+                        alwaysOn ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
                       }`}
                     >
                       {alwaysOn && (
@@ -211,7 +211,7 @@ export const LiveAlertsSection: React.FC<{
                 <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] px-4 py-3">
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                      <BatteryCharging strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4] shrink-0" />
+                      <BatteryCharging strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)] shrink-0" />
                       <span>إظهار كبسولة الشحن المباشرة</span>
                     </div>
                     <div className="text-xs text-zinc-400 mt-0.5">
@@ -226,7 +226,7 @@ export const LiveAlertsSection: React.FC<{
                     }
                     className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                       showChargingPill
-                        ? 'bg-[#7FFFD4] text-black'
+                        ? 'bg-[var(--dr-aqua)] text-black'
                         : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]'
                     }`}
                   >
@@ -238,7 +238,7 @@ export const LiveAlertsSection: React.FC<{
                 <div className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-xs text-zinc-400">معاينة شريط الحالة وستارة الإشعارات</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/35 bg-[var(--bg-card)] px-3 py-1 text-xs font-bold font-mono-tabular text-[#7FFFD4]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/35 bg-[var(--bg-card)] px-3 py-1 text-xs font-bold font-mono-tabular text-[var(--dr-aqua)]">
                       <span>{upcomingPreview?.emoji || '💧'}</span>
                       <span dir="ltr">
                         {upcomingPreview?.countdownText ||
@@ -253,7 +253,7 @@ export const LiveAlertsSection: React.FC<{
                         {upcomingPreview?.emoji || '📅'} {upcomingPreview?.title || 'المهمة القادمة'}
                         {upcomingPreview?.clockLabel ? ` · ${upcomingPreview.clockLabel}` : ''}
                       </span>
-                      <span className="font-mono-tabular text-xs text-[#7FFFD4] shrink-0">
+                      <span className="font-mono-tabular text-xs text-[var(--dr-aqua)] shrink-0">
                         {upcomingPreview?.clockLabel || '12h'}
                       </span>
                     </div>

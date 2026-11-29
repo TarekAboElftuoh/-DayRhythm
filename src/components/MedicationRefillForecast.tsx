@@ -30,7 +30,7 @@ export const MedicationRefillForecast: React.FC<{
     <div className="rounded-xl border border-white/[0.08] bg-black/45 p-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-bold text-zinc-200 flex items-center gap-1.5">
-          <ShoppingBag strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
+          <ShoppingBag strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
           توقّع موعد إعادة الشراء
         </span>
         <span className="text-xs text-zinc-400">
@@ -68,7 +68,7 @@ export const MedicationRefillForecast: React.FC<{
                     className={`font-bold flex items-center gap-1 rounded px-1.5 py-0.5 ${
                       item.urgency === 'soon'
                         ? 'bg-amber-400/15 text-amber-300'
-                        : 'bg-[#7FFFD4]/10 text-[#7FFFD4]'
+                        : 'bg-[#7FFFD4]/10 text-[var(--dr-aqua)]'
                     }`}
                   >
                     <CalendarClock strokeWidth={1.75} className="w-3 h-3" />

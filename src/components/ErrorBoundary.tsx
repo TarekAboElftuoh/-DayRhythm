@@ -66,7 +66,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         }`}
       >
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#7FFFD4]/10 border border-[#7FFFD4]/35 flex items-center justify-center shrink-0 text-[#7FFFD4]">
+          <div className="w-9 h-9 rounded-xl bg-[#7FFFD4]/10 border border-[#7FFFD4]/35 flex items-center justify-center shrink-0 text-[var(--dr-aqua)]">
             <AlertTriangle strokeWidth={1.75} className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
@@ -83,7 +83,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
           <button
             type="button"
             onClick={this.handleReset}
-            className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw strokeWidth={1.75} className="w-3.5 h-3.5" />
             <span>إعادة المحاولة</span>
@@ -92,7 +92,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="min-h-[38px] px-4 py-1.5 rounded-xl border border-[#7FFFD4]/35 text-[#7FFFD4] text-xs font-bold hover:bg-[#7FFFD4]/10 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-4 py-1.5 rounded-xl border border-[#7FFFD4]/35 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[#7FFFD4]/10 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>تحديث الصفحة</span>

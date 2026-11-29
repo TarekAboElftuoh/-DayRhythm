@@ -22,7 +22,7 @@ export const BatteryTelemetryCard: React.FC<{
               <BatteryCharging strokeWidth={1.75}
                 className={`w-4 h-4 shrink-0 ${
                   batteryAtLimit
-                    ? 'text-[#4ADE80]'
+                    ? 'text-[var(--dr-success)]'
                     : batteryFresh && phoneBattery?.charging
                       ? 'text-amber-300'
                       : 'text-[#7FFFD4]/60'
@@ -42,7 +42,7 @@ export const BatteryTelemetryCard: React.FC<{
                 <div
                   className={`font-mono-tabular text-2xl font-extrabold leading-none tabular-nums ${
                     batteryAtLimit
-                      ? 'text-[#4ADE80]'
+                      ? 'text-[var(--dr-success)]'
                       : phoneBattery.charging
                         ? 'text-amber-300'
                         : 'text-white'
@@ -66,10 +66,10 @@ export const BatteryTelemetryCard: React.FC<{
                 <motion.div
                   className={`h-full rounded-full ${
                     batteryAtLimit
-                      ? 'bg-[#4ADE80]'
+                      ? 'bg-[var(--dr-success)]'
                       : phoneBattery.charging
                         ? 'bg-amber-400'
-                        : 'bg-[#7FFFD4]'
+                        : 'bg-[var(--dr-aqua)]'
                   }`}
                   initial={false}
                   animate={{ width: `${Math.min(100, Math.max(2, phoneBattery.levelPct))}%` }}
@@ -84,7 +84,7 @@ export const BatteryTelemetryCard: React.FC<{
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.2 }}
-                    className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-3 py-2 text-xs text-[#4ADE80] font-semibold"
+                    className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-3 py-2 text-xs text-[var(--dr-success)] font-semibold"
                   >
                     وصل إلى الحد المحدد ({phoneBattery.chargeLimitPct}%) — افصل الشاحن.
                   </motion.div>
@@ -109,7 +109,7 @@ export const BatteryTelemetryCard: React.FC<{
                       type="button"
                       onClick={() => onChangeChargeLimit(pct)}
                       className={`relative min-h-[40px] rounded-xl font-mono-tabular text-xs font-bold transition-colors cursor-pointer select-none ${
-                        active ? 'text-[#7FFFD4]' : 'text-zinc-400 hover:text-zinc-200'
+                        active ? 'text-[var(--dr-aqua)]' : 'text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
                       {active && (

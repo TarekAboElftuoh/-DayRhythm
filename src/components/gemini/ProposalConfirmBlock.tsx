@@ -83,13 +83,13 @@ export const ProposalConfirmBlock: React.FC<{
   return (
     <div dir="rtl" className="mt-3 pt-3 border-t border-[#7FFFD4]/30 space-y-2.5">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-bold text-[#7FFFD4]">
+        <span className="font-bold text-[var(--dr-aqua)]">
           {hasSettingsInput ? 'تأكيد تعديل الإعدادات' : 'تأكيد التعديلات'} ({totalProposalCount})
         </span>
         <span
           className={`text-xs font-medium ${
             proposal.status === 'confirmed'
-              ? 'text-[#4ADE80]'
+              ? 'text-[var(--dr-success)]'
               : proposal.status === 'cancelled'
                 ? 'text-zinc-500'
                 : 'text-zinc-400'
@@ -117,7 +117,7 @@ export const ProposalConfirmBlock: React.FC<{
                   <span className="inline-flex items-center gap-1.5 font-mono-tabular">
                     <span className="text-zinc-400 line-through decoration-zinc-500/60">{diff.beforeDisplay}</span>
                     <span className="text-zinc-500">←</span>
-                    <span className="text-[#7FFFD4] font-semibold">{diff.afterDisplay}</span>
+                    <span className="text-[var(--dr-aqua)] font-semibold">{diff.afterDisplay}</span>
                   </span>
                 </li>
               ))}
@@ -176,7 +176,7 @@ export const ProposalConfirmBlock: React.FC<{
                 proposal.habitActions ?? []
               )
             }
-            className="flex-1 min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[#66eec2] cursor-pointer disabled:opacity-50 transition-colors"
+            className="flex-1 min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[var(--dr-aqua-strong)] cursor-pointer disabled:opacity-50 transition-colors"
           >
             {executingProposalId === msgId ? <Loader2 strokeWidth={1.75} className="w-3.5 h-3.5 animate-spin" /> : <Check strokeWidth={1.75} className="w-3.5 h-3.5" />}
             <span>

@@ -41,7 +41,7 @@ export const ScheduleAndAudioSection: React.FC<{
   <>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-sm font-bold text-white flex items-center gap-2">
-        <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
+        <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
         <span>إعدادات الجدول والأصوات والحساب</span>
       </h3>
       {calendarConnected && onGoogleSignOut && (
@@ -61,7 +61,7 @@ export const ScheduleAndAudioSection: React.FC<{
     <div className="space-y-2 pt-2 border-t border-white/10">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-zinc-200">مدة زر التأجيل للتنبيهات (تعمل أيضاً من شات Gemini)</span>
-        <span className="font-mono-tabular text-[#7FFFD4]">الافتراضي: {draft.defaultSnoozeMinutes ?? 5} د</span>
+        <span className="font-mono-tabular text-[var(--dr-aqua)]">الافتراضي: {draft.defaultSnoozeMinutes ?? 5} د</span>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {([5, 10, 15] as const).map((mins) => {
@@ -72,7 +72,7 @@ export const ScheduleAndAudioSection: React.FC<{
               type="button"
               onClick={() => updateDraft((p) => ({ ...p, defaultSnoozeMinutes: mins }))}
               className={`py-2 rounded-xl border font-mono-tabular text-xs font-bold cursor-pointer transition-colors ${
-                active ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-300 hover:border-white/25 hover:text-white'
+                active ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-black/40 text-zinc-300 hover:border-white/25 hover:text-white'
               }`}
             >
               {mins} دقائق
@@ -95,7 +95,7 @@ export const ScheduleAndAudioSection: React.FC<{
             <div className="text-xs text-zinc-400">تخصيص عدد رنات كل تنبيه</div>
           </div>
           <ChevronDown strokeWidth={1.75}
-            className={`w-4 h-4 text-[#7FFFD4] shrink-0 transition-transform duration-200 ${
+            className={`w-4 h-4 text-[var(--dr-aqua)] shrink-0 transition-transform duration-200 ${
               isRingAccordionOpen ? 'rotate-180' : ''
             }`}
           />
@@ -118,7 +118,7 @@ export const ScheduleAndAudioSection: React.FC<{
                   aria-label="الوقت بين كل رنة"
                   className="w-24 accent-[#7FFFD4] cursor-pointer"
                 />
-                <span className="font-mono-tabular text-[#7FFFD4] font-bold w-8 text-start">
+                <span className="font-mono-tabular text-[var(--dr-aqua)] font-bold w-8 text-start">
                   {draft.ringPauseSeconds ?? 2} ث
                 </span>
               </div>
@@ -138,7 +138,7 @@ export const ScheduleAndAudioSection: React.FC<{
                     <button
                       type="button"
                       onClick={() => onTriggerTaskAlert?.(meta.labelAr, cat, { bypassSanctuary: true })}
-                      className="flex items-center gap-1.5 text-zinc-200 hover:text-[#7FFFD4] cursor-pointer"
+                      className="flex items-center gap-1.5 text-zinc-200 hover:text-[var(--dr-aqua)] cursor-pointer"
                       title="تجربة النغمة الآن"
                     >
                       <span>{meta.icon}</span>
@@ -154,7 +154,7 @@ export const ScheduleAndAudioSection: React.FC<{
                             type="button"
                             onClick={() => onUpdateSoundRepeat(cat, opt)}
                             className={`px-2 py-0.5 rounded-xl border text-xs cursor-pointer transition-colors ${
-                              selected ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold' : 'border-white/10 text-zinc-400 hover:text-zinc-200'
+                              selected ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)] font-bold' : 'border-white/10 text-zinc-400 hover:text-zinc-200'
                             }`}
                           >
                             {opt === 'continuous' ? '∞' : `${opt}×`}
@@ -190,7 +190,7 @@ export const ScheduleAndAudioSection: React.FC<{
         <button
           type="button"
           onClick={onOpenLogoPicker}
-          className="px-3.5 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[#7FFFD4]/50 hover:text-[#7FFFD4] cursor-pointer whitespace-nowrap"
+          className="px-3.5 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[#7FFFD4]/50 hover:text-[var(--dr-aqua)] cursor-pointer whitespace-nowrap"
         >
           تغيير اللوجو
         </button>

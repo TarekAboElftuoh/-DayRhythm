@@ -32,8 +32,8 @@ type Pane = 'auto' | 'postpone' | 'cancel';
 const ACTION_BASE =
   'min-h-[52px] rounded-xl border px-1 py-2 flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
 const ACTION_TONE = {
-  accent: 'border-[#7FFFD4]/25 bg-[#7FFFD4]/[0.07] text-[#7FFFD4] hover:bg-[#7FFFD4]/12',
-  accentActive: 'border-[#7FFFD4]/60 bg-[#7FFFD4]/15 text-[#7FFFD4]',
+  accent: 'border-[#7FFFD4]/25 bg-[#7FFFD4]/[0.07] text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/12',
+  accentActive: 'border-[#7FFFD4]/60 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]',
   neutral: 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-zinc-200 hover:border-[var(--border-active)] hover:text-white',
   neutralActive: 'border-[var(--border-active)] bg-white/[0.06] text-white',
   danger: 'border-rose-400/20 bg-rose-400/[0.06] text-rose-300 hover:bg-rose-400/12',
@@ -84,7 +84,7 @@ const UnplacedRow: React.FC<{
           type="button"
           onClick={() => { haptic('click'); onConfirm(); setPane(null); }}
           disabled={isSyncingAutoPlace}
-          className="min-h-[40px] px-3.5 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+          className="min-h-[40px] px-3.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
         >
           {confirmLabel}
         </button>
@@ -164,7 +164,7 @@ const UnplacedRow: React.FC<{
         </div>
         <div className="font-mono-tabular text-xs shrink-0">
           {slot ? (
-            <span className="inline-flex items-center gap-1 rounded-xl border border-[#7FFFD4]/25 bg-[#7FFFD4]/10 px-2 py-1 text-[#7FFFD4] font-medium">
+            <span className="inline-flex items-center gap-1 rounded-xl border border-[#7FFFD4]/25 bg-[#7FFFD4]/10 px-2 py-1 text-[var(--dr-aqua)] font-medium">
               <span>المقترح:</span>
               <span>{formatMinutes12h(slot.startMin, language)}</span>
             </span>
@@ -297,7 +297,7 @@ export const UnplacedTray: React.FC<{
               className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer disabled:cursor-not-allowed ${
                 bulkLocked
                   ? 'border border-white/5 bg-white/[0.03] text-zinc-500'
-                  : 'bg-[#7FFFD4] text-black hover:bg-[#66eec2] active:scale-[0.98]'
+                  : 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98]'
               } disabled:opacity-60`}
             >
               {bulkLocked ? <Lock strokeWidth={1.75} className="w-4 h-4 shrink-0" /> : <Sparkles strokeWidth={1.75} className="w-4 h-4 shrink-0" />}

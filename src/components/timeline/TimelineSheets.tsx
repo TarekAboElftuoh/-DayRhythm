@@ -62,7 +62,7 @@ export const TimelineSheets: React.FC<{
                 <h3 id="scope-confirm-sheet-title" className="text-sm font-bold text-white truncate">
                   نقل «{pendingMove.target.title}»
                 </h3>
-                <div className="font-mono-tabular text-xs text-[#7FFFD4] mt-0.5">
+                <div className="font-mono-tabular text-xs text-[var(--dr-aqua)] mt-0.5">
                   {formatMinutes12h(pendingMove.startMin, language)} –{' '}
                   {formatMinutes12h(pendingMove.endMin, language)} · {pendingMove.windowLabel}
                 </div>
@@ -87,7 +87,7 @@ export const TimelineSheets: React.FC<{
                   className="w-full min-h-[52px] rounded-xl border border-[var(--border-active)] bg-[#7FFFD4]/12 hover:bg-[#7FFFD4]/20 px-4 py-2.5 text-end flex items-center justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <CalendarClock strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4] shrink-0" />
+                    <CalendarClock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                     <div className="min-w-0">
                       <div className="text-xs sm:text-sm font-bold text-white">اليوم فقط</div>
                       <div className="text-xs text-zinc-400 truncate">
@@ -104,7 +104,7 @@ export const TimelineSheets: React.FC<{
                   className="w-full min-h-[52px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-active)] px-4 py-2.5 text-end flex items-center justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <Repeat strokeWidth={1.75} className="w-4 h-4 text-[#4ADE80] shrink-0" />
+                    <Repeat strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
                     <div className="min-w-0">
                       <div className="text-xs sm:text-sm font-bold text-white">
                         تعديل دائم ديناميكي
@@ -123,7 +123,7 @@ export const TimelineSheets: React.FC<{
                 type="button"
                 onClick={() => void onCommitPendingMove('today')}
                 disabled={isApplyingMove}
-                className="w-full min-h-[44px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#66eec2] cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[44px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer disabled:opacity-50"
               >
                 {isApplyingMove ? 'جارٍ الحفظ...' : 'تأكيد النقل'}
               </button>
@@ -168,7 +168,7 @@ export const TimelineSheets: React.FC<{
 
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
+                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                 <h3 id="auto-place-sheet-title" className="text-sm font-bold text-white">
                   تأكيد التوزيع العلمي التلقائي
                 </h3>
@@ -196,7 +196,7 @@ export const TimelineSheets: React.FC<{
                       {item.emoji} {item.title}
                     </span>
                     {item.suggestedSlot && (
-                      <span className="font-mono-tabular text-[#7FFFD4] font-semibold shrink-0">
+                      <span className="font-mono-tabular text-[var(--dr-aqua)] font-semibold shrink-0">
                         {formatMinutes12h(item.suggestedSlot.startMin, language)} –{' '}
                         {formatMinutes12h(item.suggestedSlot.endMin, language)}
                       </span>
@@ -216,7 +216,7 @@ export const TimelineSheets: React.FC<{
                 type="button"
                 onClick={() => void onApplyAutoPlace()}
                 disabled={isSyncingAutoPlace}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#66eec2] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+                className="flex-1 min-h-[44px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
               >
                 {isSyncingAutoPlace ? 'جارٍ التوزيع...' : 'تأكيد التوزيع'}
               </button>

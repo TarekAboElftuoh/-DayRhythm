@@ -123,7 +123,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
               travelState.active
-                ? 'border-[#7FFFD4]/45 bg-[#7FFFD4]/15 text-[#7FFFD4]'
+                ? 'border-[#7FFFD4]/45 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]'
                 : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300'
             }`}
           >
@@ -152,7 +152,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       {travelState.active && (
         <div className="mt-4 rounded-2xl border border-[#7FFFD4]/30 bg-[#7FFFD4]/[0.07] p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs space-y-0.5">
-            <div className="font-semibold text-[#7FFFD4]">أنت الآن في وضع السفر</div>
+            <div className="font-semibold text-[var(--dr-aqua)]">أنت الآن في وضع السفر</div>
             <div className="text-zinc-300 font-mono-tabular">
               {travelState.returnDate
                 ? `ينتهي تلقائياً بتاريخ ${travelState.returnDate}`
@@ -162,7 +162,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
           <button
             type="button"
             onClick={handleReturnNow}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#4ADE80] text-black text-xs font-bold hover:bg-[#3ccf71] transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--dr-success)] text-black text-xs font-bold hover:bg-[#3ccf71] transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
             <span>رجعت من السفر</span>
@@ -173,7 +173,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       {/* GPS Auto Prayer Sync Info (no preset cities, no -3m text) */}
       <div className="mt-4 rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
         <span className="flex items-center gap-2 text-zinc-300">
-          <MapPin strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4] shrink-0" />
+          <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
           <span>
             الموقع الحالي:{' '}
             <strong className="text-white font-semibold">{activeLoc.nameAr}</strong>
@@ -210,7 +210,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
         <button
           type="button"
           onClick={handleConfirm}
-          className="min-h-[44px] px-6 py-2 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] transition-colors cursor-pointer"
+          className="min-h-[44px] px-6 py-2 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors cursor-pointer"
         >
           {travelState.active ? 'حفظ التعديلات' : 'تفعيل وضع السفر'}
         </button>

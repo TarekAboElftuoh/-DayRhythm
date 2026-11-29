@@ -38,7 +38,7 @@ export const PrayerSettingsSection: React.FC<{
   <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3.5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-sm font-bold text-white flex items-center gap-2">
-        <VolumeX strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
+        <VolumeX strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
         <span>إعدادات الصلاة</span>
       </h3>
       <span className="text-xs text-zinc-400">المراسي، الكتم، الجمعة، وحساب المواقيت</span>
@@ -50,7 +50,7 @@ export const PrayerSettingsSection: React.FC<{
           type="button"
           onClick={onToggleIncludePrayerAnchors}
           className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-            includePrayerAnchors ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]' : 'border-white/10 text-zinc-400 hover:text-white'
+            includePrayerAnchors ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:text-white'
           }`}
         >
           🕌 مراسي الصلاة (-3 د)
@@ -61,7 +61,7 @@ export const PrayerSettingsSection: React.FC<{
           type="button"
           onClick={() => onToggleFridayMode(!isFridayMode)}
           className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-            isFridayMode ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]' : 'border-white/10 text-zinc-400 hover:text-white'
+            isFridayMode ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:text-white'
           }`}
         >
           🕌 طقوس الجمعة
@@ -89,7 +89,7 @@ export const PrayerSettingsSection: React.FC<{
           value={rawInputs.adhanLeadMinutes ?? String(draft.adhanLeadMinutes)}
           onChange={(e) => handleNumericChange('adhanLeadMinutes', e.target.value)}
           onBlur={() => handleNumericBlur('adhanLeadMinutes')}
-          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
         />
       </label>
       <label className="space-y-1">
@@ -99,7 +99,7 @@ export const PrayerSettingsSection: React.FC<{
           value={rawInputs.prayerSilenceMinutes ?? String(draft.prayerSilenceMinutes)}
           onChange={(e) => handleNumericChange('prayerSilenceMinutes', e.target.value)}
           onBlur={() => handleNumericBlur('prayerSilenceMinutes')}
-          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
         />
       </label>
       <label className="space-y-1">
@@ -109,7 +109,7 @@ export const PrayerSettingsSection: React.FC<{
           value={rawInputs.fajrSilenceMinutes ?? String(draft.fajrSilenceMinutes)}
           onChange={(e) => handleNumericChange('fajrSilenceMinutes', e.target.value)}
           onBlur={() => handleNumericBlur('fajrSilenceMinutes')}
-          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
         />
       </label>
     </div>
@@ -131,7 +131,7 @@ export const PrayerSettingsSection: React.FC<{
               key={opt.id} type="button" aria-pressed={active}
               onClick={() => updateDraft((p) => ({ ...p, sanctuarySilenceMode: opt.id }))}
               className={`rounded-xl border p-2.5 text-end transition-colors cursor-pointer ${
-                active ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/12 text-[#7FFFD4]' : 'border-white/[0.08] bg-[var(--bg-card)] text-zinc-300 hover:border-white/20'
+                active ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/12 text-[var(--dr-aqua)]' : 'border-white/[0.08] bg-[var(--bg-card)] text-zinc-300 hover:border-white/20'
               }`}
             >
               <div className="font-semibold">{opt.title}</div>
@@ -149,12 +149,12 @@ export const PrayerSettingsSection: React.FC<{
     <div className="pt-3 border-t border-white/10 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-white flex items-center gap-1.5">
-          <Compass strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
+          <Compass strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
           <span>حساب المواقيت أوفلاين والموقع (GPS)</span>
         </span>
         <button
           type="button" onClick={() => void onDetectGpsLocation()} disabled={isDetectingGps}
-          className="px-3 py-1.5 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/40 text-[#7FFFD4] text-xs font-semibold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="px-3 py-1.5 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/40 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <MapPin strokeWidth={1.75} className="w-3.5 h-3.5" />
           <span>{isDetectingGps ? 'جارٍ الكشف...' : 'تحديث الموقع الآن'}</span>

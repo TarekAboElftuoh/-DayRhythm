@@ -15,7 +15,7 @@ export const TopBarUpdateBanner: React.FC<{
   >
     <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-2 text-xs">
       <div className="flex items-center gap-2 min-w-0">
-        <span className="px-2 py-0.5 rounded-full bg-[#7FFFD4]/15 border border-[#7FFFD4]/30 font-mono-tabular text-xs font-bold text-[#7FFFD4] shrink-0">
+        <span className="px-2 py-0.5 rounded-full bg-[#7FFFD4]/15 border border-[#7FFFD4]/30 font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] shrink-0">
           {availableUpdate.latestVersion}
         </span>
         <span className="text-zinc-200 truncate">
@@ -29,7 +29,7 @@ export const TopBarUpdateBanner: React.FC<{
           href={availableUpdate.downloadUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="min-h-[32px] px-3 py-1 rounded-xl bg-[#7FFFD4] text-black font-bold hover:bg-[#66eec2] transition-colors inline-flex items-center gap-1.5"
+          className="min-h-[32px] px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors inline-flex items-center gap-1.5"
         >
           <Download strokeWidth={1.75} className="w-3.5 h-3.5" />
           <span>

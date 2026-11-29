@@ -57,7 +57,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                 key={logo.id}
                 className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 transition-colors ${
                   isSelected
-                    ? 'border-[#7FFFD4] bg-[#7FFFD4]/[0.07]'
+                    ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/[0.07]'
                     : 'border-white/10 bg-black/60 hover:border-white/25'
                 }`}
               >
@@ -70,11 +70,11 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
-                    <span className="absolute top-2.5 end-2.5 rounded-xl bg-black/80 border border-white/15 px-2 py-0.5 font-digits text-xs font-bold text-[#7FFFD4]">
+                    <span className="absolute top-2.5 end-2.5 rounded-xl bg-black/80 border border-white/15 px-2 py-0.5 font-digits text-xs font-bold text-[var(--dr-aqua)]">
                       #{logo.number}
                     </span>
                     {isSelected && (
-                      <span className="absolute top-2.5 start-2.5 rounded-xl bg-[#7FFFD4] px-2 py-0.5 text-xs font-bold text-black flex items-center gap-1">
+                      <span className="absolute top-2.5 start-2.5 rounded-xl bg-[var(--dr-aqua)] px-2 py-0.5 text-xs font-bold text-black flex items-center gap-1">
                         <Check strokeWidth={1.75} className="w-3 h-3" />
                         <span>نشط</span>
                       </span>
@@ -102,7 +102,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                       />
                       <div className="text-xs text-zinc-400 leading-tight">
                         <div className="flex items-center gap-1 text-zinc-200 font-semibold">
-                          <Smartphone strokeWidth={1.75} className="w-3 h-3 text-[#7FFFD4]" />
+                          <Smartphone strokeWidth={1.75} className="w-3 h-3 text-[var(--dr-aqua)]" />
                           <span>الموبايل</span>
                         </div>
                         <span>أيقونة الشاشة</span>
@@ -119,7 +119,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                           referrerPolicy="no-referrer"
                           className="w-5 h-5 rounded object-cover"
                         />
-                        <span className="h-1 w-2 rounded-full bg-[#7FFFD4]" />
+                        <span className="h-1 w-2 rounded-full bg-[var(--dr-aqua)]" />
                       </div>
                       <div className="text-xs text-zinc-400 leading-tight">
                         <div className="flex items-center gap-1 text-zinc-200 font-semibold">
@@ -137,8 +137,8 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                   onClick={() => onSelectLogo(logo.id)}
                   className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#7FFFD4] text-black'
-                      : 'border border-[#7FFFD4]/40 bg-[#7FFFD4]/10 text-[#7FFFD4] hover:bg-[#7FFFD4] hover:text-black'
+                      ? 'bg-[var(--dr-aqua)] text-black'
+                      : 'border border-[#7FFFD4]/40 bg-[#7FFFD4]/10 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)] hover:text-black'
                   }`}
                 >
                   {isSelected

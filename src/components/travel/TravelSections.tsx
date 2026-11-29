@@ -28,7 +28,7 @@ export const TravelSections: React.FC<{
       {/* Section 1: Duration Quick Chips */}
       <div className="mt-5">
         <div className="flex items-center gap-2 mb-2.5">
-          <Clock strokeWidth={1.75} className="w-4 h-4 text-[#7FFFD4]" />
+          <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
           <h3 className="text-sm font-semibold text-zinc-100">مدة السفر</h3>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -42,7 +42,7 @@ export const TravelSections: React.FC<{
                 onClick={() => setDurationMode(chip.id)}
                 className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
                   selected
-                    ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/12 text-[#7FFFD4]'
+                    ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/12 text-[var(--dr-aqua)]'
                     : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:border-white/20 hover:text-white'
                 }`}
               >
@@ -63,7 +63,7 @@ export const TravelSections: React.FC<{
               min={resolvedTodayIso}
               value={customDate}
               onChange={(e) => setCustomDate(e.target.value)}
-              className="flex-1 min-h-[44px] sm:min-h-[40px] rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 text-xs text-white font-mono-tabular focus:outline-none focus:border-[#7FFFD4]"
+              className="flex-1 min-h-[44px] sm:min-h-[40px] rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 text-xs text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
             />
           </div>
         )}
@@ -94,7 +94,7 @@ export const TravelSections: React.FC<{
               className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] hover:border-amber-400/40 hover:bg-amber-400/[0.05] text-end transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2.5">
-                <Icon className="w-4 h-4 text-[#7FFFD4] shrink-0" />
+                <Icon className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                 <span>
                   <span className="block text-xs font-medium text-white">{labelAr}</span>
                   <span className="block text-xs text-zinc-400">{descAr}</span>

@@ -114,7 +114,7 @@ const TimeScrubber: React.FC<{
       aria-valuenow={startMin}
       aria-valuetext={formatMinutes12h(startMin, language)}
       onKeyDown={onKeyDown}
-      className={`relative h-14 overflow-hidden rounded-xl border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[#7FFFD4] ${
+      className={`relative h-14 overflow-hidden rounded-xl border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] ${
         conflict ? 'border-amber-400/60' : 'border-white/10'
       }`}
     >
@@ -173,7 +173,7 @@ const TimeScrubber: React.FC<{
         className={`pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 transition-colors duration-100 ${
           conflict
             ? 'bg-amber-400'
-            : 'bg-[#7FFFD4]'
+            : 'bg-[var(--dr-aqua)]'
         }`}
       />
     </div>
@@ -233,7 +233,7 @@ const DurationBar: React.FC<{
         e.preventDefault();
         setDuration(snapDur(value + (e.key === 'ArrowRight' ? STEP : -STEP)));
       }}
-      className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-white/15 bg-black/60 focus:outline-none focus-visible:border-[#7FFFD4]"
+      className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-white/15 bg-black/60 focus:outline-none focus-visible:border-[var(--dr-aqua)]"
     >
       <motion.div
         className="absolute inset-y-0 left-0 bg-[#7FFFD4]/20"
@@ -241,9 +241,9 @@ const DurationBar: React.FC<{
         animate={{ width: `${fillPct}%` }}
         transition={SPRING_SNAPPY}
       >
-        <div className="absolute inset-y-0 right-0 w-0.5 bg-[#7FFFD4]" />
+        <div className="absolute inset-y-0 right-0 w-0.5 bg-[var(--dr-aqua)]" />
       </motion.div>
-      <span className="relative z-10 flex-1 text-center font-mono-tabular text-sm font-bold text-[#7FFFD4]">
+      <span className="relative z-10 flex-1 text-center font-mono-tabular text-sm font-bold text-[var(--dr-aqua)]">
         {formatDurationAr(value)}
       </span>
       <span className="relative z-10 pe-3 font-mono-tabular text-xs text-zinc-400">
@@ -337,7 +337,7 @@ export const BlockEditorSheet: React.FC<{
                 <span className="text-lg shrink-0" aria-hidden="true">{item.emoji}</span>
                 <div className="min-w-0">
                   <h3 id="block-editor-sheet-title" className="text-sm font-bold text-white truncate">{item.title}</h3>
-                  <div className="font-mono-tabular text-xs text-[#7FFFD4]">
+                  <div className="font-mono-tabular text-xs text-[var(--dr-aqua)]">
                     {formatMinutes12h(startMin, language)} – {formatMinutes12h(startMin + durationMin, language)} · {formatDurationAr(durationMin)}
                   </div>
                 </div>
@@ -347,7 +347,7 @@ export const BlockEditorSheet: React.FC<{
                   <button
                     type="button" onClick={() => { onToggleComplete(item); onClose(); }}
                     className={`min-h-[40px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 cursor-pointer ${
-                      item.completed ? 'border-[#4ADE80]/40 bg-[#4ADE80]/15 text-[#4ADE80]' : 'border-white/10 text-zinc-300 hover:border-[#7FFFD4]/40'
+                      item.completed ? 'border-[#4ADE80]/40 bg-[#4ADE80]/15 text-[var(--dr-success)]' : 'border-white/10 text-zinc-300 hover:border-[#7FFFD4]/40'
                     }`}
                   >
                     <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
@@ -362,7 +362,7 @@ export const BlockEditorSheet: React.FC<{
 
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
-                <Clock strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4]" />
+                <Clock strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" />
                 <span>وقت البداية</span>
               </div>
               <TimeScrubber
@@ -395,7 +395,7 @@ export const BlockEditorSheet: React.FC<{
                       type="button"
                       whileTap={{ scale: 0.94 }}
                       onClick={applySuggestedTime}
-                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 px-3 py-1.5 text-xs font-bold text-[#7FFFD4] cursor-pointer"
+                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 px-3 py-1.5 text-xs font-bold text-[var(--dr-aqua)] cursor-pointer"
                     >
                       <Sparkles strokeWidth={1.75} className="w-3.5 h-3.5" />
                       <span>تطبيق المقترح ({formatTime24To12h(conflict.suggestedTime24, language)})</span>
@@ -414,14 +414,14 @@ export const BlockEditorSheet: React.FC<{
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'today' })}
-                  className="min-h-[46px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#66eec2] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="min-h-[46px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <CalendarClock strokeWidth={1.75} className="w-4 h-4" />
                   <span>{isSaving ? 'جارٍ الحفظ...' : 'تطبيق لليوم فقط'}</span>
                 </button>
                 <button
                   type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'permanent' })}
-                  className="min-h-[46px] rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/12 text-[#7FFFD4] text-xs sm:text-sm font-bold hover:bg-[#7FFFD4]/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="min-h-[46px] rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/12 text-[var(--dr-aqua)] text-xs sm:text-sm font-bold hover:bg-[#7FFFD4]/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Repeat strokeWidth={1.75} className="w-4 h-4" />
                   <span>تعديل دائم</span>
@@ -430,7 +430,7 @@ export const BlockEditorSheet: React.FC<{
             ) : (
               <button
                 type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'today' })}
-                className="w-full min-h-[46px] rounded-xl bg-[#7FFFD4] text-black text-xs sm:text-sm font-bold hover:bg-[#66eec2] cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[46px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer disabled:opacity-50"
               >
                 {isSaving ? 'جارٍ الحفظ...' : 'حفظ ومزامنة'}
               </button>
