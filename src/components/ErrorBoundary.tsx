@@ -59,12 +59,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       <div
         dir="rtl"
         role="alert"
-        className={`w-full rounded-2xl border border-amber-500/25 bg-[var(--bg-card,#090C11)]/95 p-5 space-y-3.5 text-zinc-100 shadow-lg ${
+        className={`w-full rounded-2xl border border-[#7FFFD4]/35 bg-[var(--bg-card,#000000)]/95 p-5 space-y-3.5 text-zinc-100 shadow-lg ${
           compact ? '' : 'max-w-md'
         }`}
       >
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center shrink-0 text-amber-300">
+          <div className="w-9 h-9 rounded-xl bg-[#7FFFD4]/10 border border-[#7FFFD4]/35 flex items-center justify-center shrink-0 text-[#7FFFD4]">
             <AlertTriangle className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
@@ -86,6 +86,16 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <RefreshCw className="w-3.5 h-3.5" />
             <span>إعادة المحاولة</span>
           </button>
+          {!compact && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="min-h-[38px] px-4 py-1.5 rounded-xl border border-[#7FFFD4]/35 text-[#7FFFD4] text-xs font-bold hover:bg-[#7FFFD4]/10 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>تحديث الصفحة</span>
+            </button>
+          )}
         </div>
 
         {(this.state.errorMessage || this.state.errorDetails) && (
@@ -112,7 +122,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-[#070A0F] text-zinc-100 flex items-center justify-center p-6"
+        className="min-h-screen bg-black text-zinc-100 flex items-center justify-center p-6"
       >
         {card}
       </div>
