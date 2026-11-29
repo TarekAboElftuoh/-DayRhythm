@@ -65,7 +65,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     id: ActiveTab;
     label: string;
     mobileLabel: string;
-    Icon: React.ComponentType<{ className?: string }>;
+    Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   }> = isMobileEnv
     ? [
         {
