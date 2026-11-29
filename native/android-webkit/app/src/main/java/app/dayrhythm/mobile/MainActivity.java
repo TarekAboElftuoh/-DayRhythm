@@ -714,13 +714,28 @@ public class MainActivity extends Activity {
                 ReminderAlarmReceiver.stopRinging();
             }
 
-            /** Light per-step tick for grid drags (CLOCK_TICK is subtle and needs no permission). */
+            /**
+             * Per-step tick for grid drags. performHapticFeedback(CLOCK_TICK) is silently dropped when the
+             * user has touch vibration disabled and is near-imperceptible on many devices, so drive the
+             * Vibrator directly (VIBRATE permission is declared in AndroidManifest).
+             */
             @JavascriptInterface
             public void hapticTick() {
                 runOnUiThread(() -> {
                     try {
-                        getWindow().getDecorView().performHapticFeedback(
-                                android.view.HapticFeedbackConstants.CLOCK_TICK);
+                        android.os.Vibrator v =
+                                (android.os.Vibrator) MainActivity.this.getSystemService(VIBRATOR_SERVICE);
+                        if (v != null && v.hasVibrator()) {
+                            if (Build.VERSION.SDK_INT >= 26) {
+                                v.vibrate(android.os.VibrationEffect.createOneShot(
+                                        8, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                            } else {
+                                v.vibrate(8);
+                            }
+                        } else {
+                            getWindow().getDecorView().performHapticFeedback(
+                                    android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                        }
                     } catch (Exception ignored) {
                     }
                 });
