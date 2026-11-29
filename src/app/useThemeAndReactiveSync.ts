@@ -93,7 +93,7 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     themeWaveTimerRef.current = window.setTimeout(() => {
       themeWaveTimerRef.current = null;
       setThemeWaveDirection(null);
-    }, 860);
+    }, 570);
   }, [appSettingsRef, setThemeWaveDirection, themeWaveTimerRef, updateAppSettings]);
 
   useEffect(() => {

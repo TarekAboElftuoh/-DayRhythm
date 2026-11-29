@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { MotionConfig } from 'framer-motion';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { completePermanentLinkIfReturning } from './services/googleOfflineAccess';
@@ -38,7 +39,9 @@ async function boot() {
 
   createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
-      <App />
+      <MotionConfig reducedMotion="user">
+        <App />
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

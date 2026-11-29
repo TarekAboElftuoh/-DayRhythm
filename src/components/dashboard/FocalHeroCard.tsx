@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { motion } from 'framer-motion';
+import { Pressable } from '../ui/Pressable';
 import { Timer, Volume2, MessageSquare } from 'lucide-react';
 import { SunlightCard } from '../SunlightCard';
 import { ErrorBoundary } from '../ErrorBoundary';
@@ -138,18 +139,16 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
             >
               {/* Fixed-time items (prayers/anchors) can never be marked done */}
               {nextAlarmBlock && !nextAlarmBlock.isAnchor && (
-                <motion.button
-                  {...PRESS}
+                <Pressable
                   type="button"
                   onClick={() => setConfirmHeroCompleteId(nextAlarmBlock.id)}
                   className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[38px] px-2 sm:px-4 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm font-bold cursor-pointer whitespace-nowrap flex items-center justify-center"
                 >
                   ✓ تم الإنجاز
-                </motion.button>
+                </Pressable>
               )}
 
-              <motion.button
-                {...PRESS}
+              <Pressable
                 type="button"
                 onClick={onOpenPomodoro}
                 className="glass-btn min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap font-mono-tabular"
@@ -160,10 +159,9 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                     ? `${Math.floor(pomodoro.remainingSeconds / 60)}:${String(pomodoro.remainingSeconds % 60).padStart(2, '0')}`
                     : 'بومودورو'}
                 </span>
-              </motion.button>
+              </Pressable>
 
-              <motion.button
-                {...PRESS}
+              <Pressable
                 type="button"
                 onClick={onOpenAssistant}
                 className={`glass-btn min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
@@ -173,7 +171,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <MessageSquare className="w-3.5 h-3.5 shrink-0" />
                 <span className="sm:hidden">Gemini</span>
                 <span className="hidden sm:inline">شات Gemini</span>
-              </motion.button>
+              </Pressable>
             </div>
           </div>
 
