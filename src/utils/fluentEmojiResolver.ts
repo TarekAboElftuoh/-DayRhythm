@@ -15,15 +15,15 @@ const VARIANT_MAP: Record<string, string> = {
   '☑': '☑️',
   '\u{1F5D3}': '\u{1F5D3}️',
   '⚡': '⚡',
-  '🕋': '🕌',
-  '📿': '🕌',
-  '💦': '💧',
-  '🥤': '💧',
-  '💉': '💊',
-  '🌄': '🌅',
-  '🌆': '🌇',
+  '\u{1F54B}': '\u{1F54C}',
+  '\u{1F4FF}': '\u{1F54C}',
+  '\u{1F4A6}': '\u{1F4A7}',
+  '\u{1F964}': '\u{1F4A7}',
+  '\u{1F489}': '\u{1F48A}',
+  '\u{1F304}': '\u{1F305}',
+  '\u{1F306}': '\u{1F307}',
   '\u{1F31E}': '☀️',
-  '📆': '📅',
+  '\u{1F4C6}': '\u{1F4C5}',
 };
 
 /** Removes U+FE0F (VS16) so bare and emoji-presentation forms share one key. */
