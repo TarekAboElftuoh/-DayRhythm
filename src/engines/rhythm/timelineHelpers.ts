@@ -253,6 +253,51 @@ export function pickScientificFreeSlot(params: {
 }
 
 /**
+ * Nearest valid slot for one unplaced item: the start closest to `targetStartMin` (earlier or later)
+ * that fits the full duration inside a free window, never before `earliestMin`. Searches every
+ * window of the day, so a full neighbourhood falls through to the nearest gap elsewhere.
+ * Returns null when nothing fits (the UI then locks auto-place for that item).
+ */
+export function findNearestFreeSlot(params: {
+  durationMin: number;
+  targetStartMin: number;
+  earliestMin: number;
+  remainingWindows: FreeWindow[];
+  prayers: PrayerTimeItem[];
+  plan: DailyRhythmPlan;
+  claim?: boolean;
+}): DayTimelineSuggestedSlot | null {
+  const { targetStartMin, earliestMin, remainingWindows, prayers, plan } = params;
+  const dur = Math.max(5, Math.round(params.durationMin || 30));
+  let bestDist = Infinity;
+  let bestIdx = -1;
+  let bestStart = 0;
+  for (let i = 0; i < remainingWindows.length; i++) {
+    const win = remainingWindows[i];
+    const lo = Math.max(win.startMin, earliestMin);
+    const hi = win.endMin - dur;
+    if (hi < lo) continue;
+    const start = Math.min(hi, Math.max(lo, targetStartMin));
+    const dist = Math.abs(start - targetStartMin);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestIdx = i;
+      bestStart = start;
+    }
+  }
+  if (bestIdx === -1) return null;
+  if (params.claim) claimFreeInterval(remainingWindows, bestIdx, bestStart, dur, prayers, plan, 0);
+  return {
+    startMin: bestStart,
+    endMin: bestStart + dur,
+    time24: formatMinutes24h(bestStart),
+    windowLabel: getFreeWindowPeriodLabelAr(bestStart, prayers, plan),
+    suggestedAnchor: mapMinutesToHabitAnchor(bestStart, prayers, plan),
+    scientificNoteAr: bestDist === 0 ? 'الوقت المطلوب متاح' : `أقرب نافذة متاحة (${bestDist} د من الموعد)`,
+  };
+}
+
+/**
  * Builds the 24h vertical day timeline (Wake -> Bedtime) with:
  * - Locked immutable blocks (5 prayers, Suhoor on fasting days, Seasonal Sleep, active Recovery Naps)
  * - Placed movable habits/tasks/events inside valid non-locked slots
