@@ -73,6 +73,10 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
   const isCompact = heightPx < 54;
   // Micro tier for 5–25 min slices (below the 30-min card). Leaves isTiny thresholds untouched.
   const isMicro = heightPx < 30;
+  // Pill tier for 5–19 min slices: a single row, fully rounded. Under 12px the label is dropped
+  // rather than clipped, so the bar stays readable without spilling text into neighbours.
+  const isPill = heightPx < 20;
+  const showText = heightPx >= 12;
 
   if (props.variant === 'locked') {
     const { block } = props;
@@ -201,7 +205,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
         ...(hasDocked ? { paddingLeft: `${DOCKED_RESERVE_PX}px` } : {}),
       }}
       aria-label={`${item.title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center rounded-xl border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isMicro ? 'ps-1.5 pe-[calc(0.375rem_+_2px)]' : isTiny ? 'ps-2 pe-[calc(0.5rem_+_2px)]' : 'ps-2.5 pe-[calc(0.625rem_+_2px)]'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
+      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isMicro ? 'ps-1.5 pe-[calc(0.375rem_+_2px)]' : isTiny ? 'ps-2 pe-[calc(0.5rem_+_2px)]' : 'ps-2.5 pe-[calc(0.625rem_+_2px)]'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
         isNow
           ? 'border-[#7FFFD4]/60 shadow-[0_0_16px_rgba(127,255,212,0.16)]'
           : 'border-[#7FFFD4]/25'
@@ -231,18 +235,22 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
               }`}
             />
           </div>
-          <span className="text-xs leading-none shrink-0" aria-hidden="true">
-            {item.emoji}
-          </span>
-          <span
-            className={`truncate ${isMicro ? 'text-[10px]' : 'text-xs'} font-semibold ${
-              item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
-            }`}
-          >
-            {item.title}
-          </span>
-          {item.completed && (
-            <Check className="h-3 w-3 shrink-0 text-[#7FFFD4]" aria-hidden="true" />
+          {showText && (
+            <>
+              <span className="text-xs leading-none shrink-0" aria-hidden="true">
+                {item.emoji}
+              </span>
+              <span
+                className={`truncate ${isMicro ? 'text-[10px]' : 'text-xs'} font-semibold ${
+                  item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
+                }`}
+              >
+                {item.title}
+              </span>
+              {item.completed && (
+                <Check className="h-3 w-3 shrink-0 text-[#7FFFD4]" aria-hidden="true" />
+              )}
+            </>
           )}
         </div>
 
@@ -252,13 +260,15 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
             {formatMinutes12h(item.startMin, language)}
           </span>
         )}
-        <span
-          className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-semibold text-[#7FFFD4] ${
-            isMicro ? 'px-1 text-[8px] leading-3' : isTiny ? 'px-1.5 text-[9px] leading-3' : 'px-2 py-px text-[10px] leading-4'
-          }`}
-        >
-          {formatDurationAr(item.durationMin)}
-        </span>
+        {showText && (
+          <span
+            className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-semibold text-[#7FFFD4] ${
+              isMicro ? 'px-1 text-[8px] leading-3' : isTiny ? 'px-1.5 text-[9px] leading-3' : 'px-2 py-px text-[10px] leading-4'
+            }`}
+          >
+            {formatDurationAr(item.durationMin)}
+          </span>
+        )}
       </div>
 
       {!isCompact && (

@@ -26,7 +26,6 @@ import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
 import { clampVisualSliceToLocked, getClampedDragPreviewRect, type VisualLockedBound } from './timelineCollision';
 
 const MINUTES_PER_DAY = 24 * 60;
-const MIN_BLOCK_PX = 26;
 /** Time-scale multiplier while a block is being dragged in the grid. */
 const DRAG_ZOOM = 3;
 /** Gap tap zoom: the gap is scaled to fill this share of the viewport height. */
@@ -349,8 +348,9 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
           {dragState?.hasMoved && (() => {
             const topPx = yMap.minToY(dragState.startMin);
-            const rawH = Math.max(MIN_BLOCK_PX, yMap.minToY(dragState.startMin + dragState.durationMin) - topPx);
-            const r = getClampedDragPreviewRect(dragState.startMin, dragState.durationMin, MIN_BLOCK_PX, PX_PER_MIN * zoom, lockedBounds, gridHeightPx);
+            // Exact preview height: a 5-min drag previews 5 min, with no 26px floor spilling into neighbours.
+            const rawH = yMap.minToY(dragState.startMin + dragState.durationMin) - topPx;
+            const r = getClampedDragPreviewRect(dragState.startMin, dragState.durationMin, 0, PX_PER_MIN * zoom, lockedBounds, gridHeightPx);
             const previewTop = topPx;
             const previewH = Math.min(r.heightPx, rawH);
             return (
