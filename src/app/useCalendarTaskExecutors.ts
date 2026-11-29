@@ -36,7 +36,7 @@ export interface UseCalendarTaskExecutorsParams {
   fetchGoogleTasks: (tokenOverride?: string) => Promise<void>;
   emitCrossDeviceSync: EmitCrossDeviceSync;
   appendChangelog: (device: SharedChangelogEntry['device'], noteAr: string, noteEn: string) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {

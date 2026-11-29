@@ -27,7 +27,7 @@ export interface UseAndroidQuickActionsEffectParams {
   setPersistentAlert: React.Dispatch<React.SetStateAction<PersistentAlertItem | null>>;
   setAlarmRinging: React.Dispatch<React.SetStateAction<boolean>>;
   setSmartChargeAudioActive: React.Dispatch<React.SetStateAction<boolean>>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectParams): void {

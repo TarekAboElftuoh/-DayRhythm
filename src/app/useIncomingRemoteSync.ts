@@ -15,7 +15,7 @@ export interface UseIncomingRemoteSyncParams {
   setAlarmRinging: React.Dispatch<React.SetStateAction<boolean>>;
   acknowledgedBlockIdsRef: React.MutableRefObject<Set<string>>;
   setCompletedOverrides: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
   triggerTaskAlert: (
     emoji: string,
     category: TaskSoundCategory,
@@ -72,7 +72,7 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
           p.acknowledgedBlockIdsRef.current.add(extraDismiss.blockId);
           p.setCompletedOverrides((prev) => ({ ...prev, [extraDismiss.blockId!]: true }));
         }
-        p.showToast('🔕 تم إيقاف التنبيه تلقائياً من جهازك الآخر ✓');
+        p.showToast('🔕 تم إيقاف التنبيه تلقائياً من جهازك الآخر ✓', 'success');
         return;
       }
 

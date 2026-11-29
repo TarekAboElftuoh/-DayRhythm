@@ -34,7 +34,7 @@ export function useAlertSnoozeHandler(p: {
     }
   ) => void;
   onAfterSnooze?: () => boolean;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }) {
   const {
     lifeProfile,

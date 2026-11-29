@@ -8,7 +8,7 @@ export function useMedicationProposalExecutor(params: {
   activeTimeZone: string;
   setMedications: Dispatch<SetStateAction<MedicationItem[]>>;
   persistAndSyncMedications: (next: MedicationItem[], newlyDeletedIds?: string[]) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }) {
   const { activeTimeZone, setMedications, persistAndSyncMedications, showToast } = params;
 

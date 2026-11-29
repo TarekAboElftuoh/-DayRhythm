@@ -59,6 +59,7 @@ export function useAppBaseState() {
   const clock = useClockAndNativeAuthEffects({
     activeBrandLogo: sunlightUi.activeBrandLogo,
     setToastMessage: hydrationBattery.setToastMessage,
+    setToastTone: hydrationBattery.setToastTone,
     phoneChargeNotifiedCycleRef: hydrationBattery.phoneChargeNotifiedCycleRef,
     setPhoneChargeAlertDismissed: hydrationBattery.setPhoneChargeAlertDismissed,
     updateAppSettings: hydrationBattery.updateAppSettings,

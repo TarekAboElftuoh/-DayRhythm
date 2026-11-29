@@ -31,7 +31,7 @@ export interface UseMemoryAndSleepHandlersParams {
   setChatMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
   pushFullCloudBackupImmediately: () => Promise<boolean>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
@@ -54,7 +54,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
       if (mode === 'reset') {
         p.updateLifeProfileLocal((prev) => sanitizeLifeProfile({ ...prev, sleepDebtMinutes: 0, sleepDebtLogDateKey: todayIso }));
         triggerHapticWaveform('water_cup');
-        p.showToast('😴 تم تصفير رصيد النوم — نومك متوازن الآن ✓');
+        p.showToast('😴 تم تصفير رصيد النوم — نومك متوازن الآن ✓', 'success');
         return;
       }
       if (mode === 'good') {
@@ -107,7 +107,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
         try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
-      p.showToast('🧠 تم حفظ القاعدة في ذاكرة Gemini الدائمة (Google Cloud) ✓');
+      p.showToast('🧠 تم حفظ القاعدة في ذاكرة Gemini الدائمة (Google Cloud) ✓', 'success');
     },
     [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories, p.showToast]
   );
@@ -140,7 +140,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
         try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
-      p.showToast('✏️ تم حفظ تعديل القاعدة في ذاكرة Gemini الدائمة ✓');
+      p.showToast('✏️ تم حفظ تعديل القاعدة في ذاكرة Gemini الدائمة ✓', 'success');
     },
     [p.memories, p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories, p.showToast]
   );

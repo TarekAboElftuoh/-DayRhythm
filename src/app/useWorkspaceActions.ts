@@ -42,7 +42,7 @@ export interface UseWorkspaceActionsParams {
     taskActions: TaskActionProposal[],
     options?: { isUndoRestore?: boolean; alreadyResolved?: boolean }
   ) => Promise<{ googleSynced: boolean; results: TaskExecutionResult[] }>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
@@ -160,7 +160,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
             done += 1;
           } catch (err: unknown) {
             if (isNetworkFailure(err)) break;
-            p.showToast(`تعذر تنفيذ تعديل محفوظ: ${err instanceof Error ? err.message : ''}`);
+            p.showToast(`تعذر تنفيذ تعديل محفوظ: ${err instanceof Error ? err.message : ''}`, 'error');
           }
           const rest = readGoogleOfflineQueue().filter((q) => q.id !== op.id);
           writeGoogleOfflineQueue(rest);
@@ -208,7 +208,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
       }
     } catch {
       p.restoredOpIdsRef.current.delete(snap.opId);
-      p.showToast('تعذر الاسترجاع — تأكد من الاتصال بحساب Google');
+      p.showToast('تعذر الاسترجاع — تأكد من الاتصال بحساب Google', 'error');
     }
   }, [p.activeTimeZone, handleExecuteCalendarActions, handleExecuteTaskActions, p.lastDeletedWorkspaceItem, p.restoredOpIdsRef, p.setLastDeletedWorkspaceItem, p.showToast]);
 

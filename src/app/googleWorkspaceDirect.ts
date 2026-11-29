@@ -12,7 +12,7 @@ export async function executeCalendarDirect(
   token: string,
   activeTimeZone: string,
   handleWorkspaceUnauthorized: () => void,
-  showToast: (msg: string) => void
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void
 ): Promise<CalendarExecutionResult[]> {
   const directResults: CalendarExecutionResult[] = [];
   for (const act of actions) {
@@ -105,7 +105,7 @@ export async function executeTasksDirect(
   taskActions: TaskActionProposal[],
   token: string,
   handleWorkspaceUnauthorized: () => void,
-  showToast: (msg: string) => void
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void
 ): Promise<TaskExecutionResult[]> {
   const directResults: TaskExecutionResult[] = [];
   for (const act of taskActions) {

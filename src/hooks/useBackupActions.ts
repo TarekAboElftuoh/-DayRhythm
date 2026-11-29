@@ -58,7 +58,7 @@ export interface UseBackupActionsParams {
   setMemories: Dispatch<SetStateAction<MemoryItem[]>>;
   setSelectedLogoId: Dispatch<SetStateAction<string>>;
   setStreaks: Dispatch<SetStateAction<DualStreaks>>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
   streaks: DualStreaks;
   surfaceTheme: SurfaceTheme;
   targetCups: number;

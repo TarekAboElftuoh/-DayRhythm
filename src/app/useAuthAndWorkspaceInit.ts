@@ -81,7 +81,7 @@ export interface UseAuthAndWorkspaceInitParams {
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;
   fetchGmailDigest: (tokenOverride?: string, options?: { silent?: boolean }) => Promise<void>;
   clearGmailRetryTimers: () => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void {
@@ -93,7 +93,7 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
     if (result.ok) {
       p.setPermanentLinkActive(true);
       p.setWorkspaceTokenExpired(false);
-      p.showToast('🔗 تم الربط الدائم مع Google — مش هتحتاج تجدد الربط تاني على الجهاز ده ✓');
+      p.showToast('🔗 تم الربط الدائم مع Google — مش هتحتاج تجدد الربط تاني على الجهاز ده ✓', 'success');
       void p.hydrateGoogleDriveOnce();
     } else if (result.error) {
       p.showToast(result.error);

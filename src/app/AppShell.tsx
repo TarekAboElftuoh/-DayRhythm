@@ -11,7 +11,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
     themeWaveDirection, activeTab, handleSelectTab, setIsCatchUpModalOpen,
     language, setLanguage, activeBrandLogo, handleCheckAppUpdates, isCheckingUpdates,
-    availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage,
+    availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage, toastTone,
     authUser, needsAuth, workspaceTokenExpired, permanentLinkActive, permanentLinkHintDismissed,
     isStartingPermanentLink, handleStartPermanentLink, handleRefreshWorkspaceToken,
     isRefreshingWorkspaceToken, setPermanentLinkHintDismissed, queuedGoogleOpsCount,
@@ -66,7 +66,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         onToggleSunMode={handleToggleSunMode}
       />
 
-      {toastMessage && <Toast message={toastMessage} />}
+      {toastMessage && <Toast message={toastMessage} tone={toastTone} />}
 
       <main className={activeTab === 'assistant' ? 'md:pb-8' : 'pb-24 md:pb-8'}>
         {authUser && !needsAuth && (workspaceTokenExpired || (!permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed)) && (

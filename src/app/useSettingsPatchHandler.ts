@@ -72,7 +72,7 @@ export interface UseSettingsPatchHandlerParams {
   handleExecuteMedicationActions: (actions: MedicationActionProposal[]) => Promise<MedicationExecutionResult[]>;
   saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
   pushFullCloudBackupImmediately: (customToken?: string, overrides?: Partial<FullDayRhythmCloudBackup> & { travelState?: TravelState }) => Promise<boolean>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
@@ -270,7 +270,7 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
 
       if (Object.keys(cloudPatch).length > 0) void p.saveCloudUserSettingsImmediately(cloudPatch);
       void p.pushFullCloudBackupImmediately(undefined, driveOverrides);
-      p.showToast('⚙️ تم تطبيق التغييرات وحفظها ومزامنتها ✓');
+      p.showToast('⚙️ تم تطبيق التغييرات وحفظها ومزامنتها ✓', 'success');
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [

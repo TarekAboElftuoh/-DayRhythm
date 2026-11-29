@@ -60,7 +60,7 @@ export interface UseScheduleAndTravelHandlersParams {
   emitCrossDeviceSync: EmitCrossDeviceSync;
   handleAddMemory: (input: { category: MemoryCategory; ruleText: string; source?: MemoryItem['source'] }) => void;
   appendChangelog: (device: SharedChangelogEntry['device'], noteAr: string, noteEn: string) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersParams) {
@@ -121,7 +121,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(resetTravel)); } catch { /* ignore */ }
     p.setReflowedBlocksOverride(null);
     p.rebuildOfflineSchedule(p.effectiveDayMode, resetTravel, p.isFridayMode, p.includeBiweeklyPcCleanup);
-    p.showToast('تم إنهاء وضع السفر واستعادة جميع التنبيهات ✓');
+    p.showToast('تم إنهاء وضع السفر واستعادة جميع التنبيهات ✓', 'success');
     void p.saveCloudUserSettingsImmediately({ travelState: resetTravel });
   };
 
@@ -169,7 +169,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
         return next;
       });
       p.appendChangelog('Web/PC', `تسجيل إتمام المهمة الدورية (${id})`, `Completed periodic ritual ${id}`);
-      p.showToast('تم تسجيل إنجاز المهمة الدورية وتصفير العداد ✓');
+      p.showToast('تم تسجيل إنجاز المهمة الدورية وتصفير العداد ✓', 'success');
     },
     [p.activeTimeZone, p.appendChangelog, p.pushToTasksVaultImmediately, p.setPeriodicRituals, p.showToast]
   );

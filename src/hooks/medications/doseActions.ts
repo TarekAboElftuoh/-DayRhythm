@@ -14,7 +14,7 @@ export function useMedicationDoseActions(params: {
   clientIdRef: MutableRefObject<string>;
   onMedicationConfirmedAlertCleanup: (medicationId: string, doseTime24?: string, fromRemote?: boolean) => void;
   triggerHapticWaveform: (pattern: 'water_cup' | 'shake_undo') => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }) {
   const {
     activeTimeZone, medications, setMedications, persistAndSyncMedications,

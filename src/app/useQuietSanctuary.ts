@@ -16,7 +16,7 @@ export interface UseQuietSanctuaryParams {
   setQuietUntilTs: React.Dispatch<React.SetStateAction<number | null>>;
   setQuietRemainingSec: React.Dispatch<React.SetStateAction<number>>;
   appendChangelog: (device: SharedChangelogEntry['device'], noteAr: string, noteEn: string) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useQuietSanctuary({

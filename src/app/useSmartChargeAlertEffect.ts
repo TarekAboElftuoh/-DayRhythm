@@ -17,7 +17,7 @@ export interface UseSmartChargeAlertEffectParams {
   setSmartChargeAudioActive: React.Dispatch<React.SetStateAction<boolean>>;
   setPersistentAlert: React.Dispatch<React.SetStateAction<PersistentAlertItem | null>>;
   setPhoneChargeAlertDismissed: React.Dispatch<React.SetStateAction<boolean>>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): void {

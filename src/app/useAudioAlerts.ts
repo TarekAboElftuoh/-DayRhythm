@@ -47,7 +47,7 @@ export interface UseAudioAlertsParams {
     undoSnapshotPayload?: DeletedWorkspaceSnapshot,
     extra?: Record<string, unknown>
   ) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 interface QueuedAlertEntry {
