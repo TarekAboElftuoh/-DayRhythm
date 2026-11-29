@@ -112,7 +112,7 @@ export const DoseTimeControls: React.FC<{
                   );
                 }
               }}
-              className={`px-2.5 py-1 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 rounded-full border text-xs font-semibold cursor-pointer transition-colors ${
                 on
                   ? 'border-[var(--dr-success)] bg-[var(--dr-success)]/15 text-[var(--dr-success)]'
                   : 'border-white/12 text-zinc-300 hover:border-[var(--dr-aqua)]/45'
@@ -130,7 +130,7 @@ export const DoseTimeControls: React.FC<{
               prev.includes(current) ? prev : [...prev, current].slice(0, 6)
             );
           }}
-          className="px-2.5 py-1 rounded-full border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-[11px] font-bold text-[var(--dr-aqua)] cursor-pointer flex items-center gap-1"
+          className="px-2.5 py-1 rounded-full border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-xs font-bold text-[var(--dr-aqua)] cursor-pointer flex items-center gap-1"
         >
           <Plus className="w-3 h-3" />
           <span>جرعة</span>
@@ -154,7 +154,7 @@ export const DoseTimeControls: React.FC<{
           className="flex-1 accent-[var(--dr-aqua)] cursor-pointer"
           aria-label="اختيار الميعاد"
         />
-        <span className="font-mono-tabular text-[11px] text-[var(--dr-aqua)] shrink-0 w-[4.5rem] text-left">
+        <span className="font-mono-tabular text-xs text-[var(--dr-aqua)] shrink-0 w-[4.5rem] text-left">
           {formatTime24To12h(current, p.language)}
         </span>
       </div>
@@ -164,7 +164,7 @@ export const DoseTimeControls: React.FC<{
           {p.times24.map((t24) => (
             <span
               key={t24}
-              className="inline-flex items-center gap-1 rounded-md border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-2 py-0.5 text-[11px] font-mono-tabular text-[var(--dr-aqua)]"
+              className="inline-flex items-center gap-1 rounded-md border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-2 py-0.5 text-xs font-mono-tabular text-[var(--dr-aqua)]"
             >
               {formatTime24To12h(t24, p.language)}
               <button
@@ -192,7 +192,7 @@ export const LockedConflictNotice: React.FC<{ conflict: { time24: string; anchor
   return (
     <span
       role="alert"
-      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200"
+      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-200"
     >
       <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-300" />
       <span>يتعارض مع {conflict.anchorLabel}</span>
@@ -236,7 +236,7 @@ export const StockPill: React.FC<{ value: string; onChange: (v: string) => void 
         }}
         style={{ touchAction: 'none' }}
         aria-label="المخزون: اسحب يمين أو يسار للتعديل"
-        className="flex-1 min-h-[34px] rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-3 py-1 text-[11px] font-bold text-[var(--dr-aqua)] font-mono-tabular select-none cursor-ew-resize"
+        className="flex-1 min-h-[34px] rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-3 py-1 text-xs font-bold text-[var(--dr-aqua)] font-mono-tabular select-none cursor-ew-resize"
       >
         💊 {num === null ? 'مخزون' : `${num} جرعات`}
       </button>
@@ -246,7 +246,7 @@ export const StockPill: React.FC<{ value: string; onChange: (v: string) => void 
           tick('click');
           onChange(String(Math.min(500, (num ?? 0) + 30)));
         }}
-        className="min-h-[34px] px-2.5 rounded-full border border-white/15 text-[11px] font-bold text-zinc-200 hover:text-[var(--dr-aqua)] cursor-pointer"
+        className="min-h-[34px] px-2.5 rounded-full border border-white/15 text-xs font-bold text-zinc-200 hover:text-[var(--dr-aqua)] cursor-pointer"
       >
         +30
       </button>
@@ -302,7 +302,7 @@ export const DayPaintRow: React.FC<{ days: number[]; setDays: AnySetter }> = ({ 
               data-day={day.id}
               role="checkbox"
               aria-checked={on}
-              className={`w-8 h-8 rounded-full border text-[11px] font-bold flex items-center justify-center ${
+              className={`w-8 h-8 rounded-full border text-xs font-bold flex items-center justify-center ${
                 on ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-black' : 'border-white/12 text-zinc-400'
               }`}
             >
@@ -311,7 +311,7 @@ export const DayPaintRow: React.FC<{ days: number[]; setDays: AnySetter }> = ({ 
           );
         })}
       </div>
-      <span className="text-[10px] text-zinc-500 shrink-0">{days.length === 0 ? 'كل يوم' : ''}</span>
+      <span className="text-xs text-zinc-500 shrink-0">{days.length === 0 ? 'كل يوم' : ''}</span>
     </div>
   );
 };
@@ -343,7 +343,7 @@ export const FastingPolicyBar: React.FC<{
             tick();
             onChange(s.value);
           }}
-          className={`flex flex-col items-center gap-0.5 rounded-lg border py-1.5 text-[10px] cursor-pointer transition-colors ${
+          className={`flex flex-col items-center gap-0.5 rounded-lg border py-1.5 text-xs cursor-pointer transition-colors ${
             on
               ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
               : 'border-white/10 text-zinc-400 hover:text-white'

@@ -32,7 +32,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 <FluentEmoji emoji={nextAlarmBlock.emojiPair} size={16} />
                 <span>{nextAlarmDisplay.title}</span>
               </div>
-              <div className="font-mono-tabular text-[11px] md:text-xs text-zinc-400">
+              <div className="font-mono-tabular text-xs md:text-xs text-zinc-400">
                 {nextAlarmBlock.isAllDay
                   ? 'طوال اليوم'
                   : nextAlarmBlock.durationMin === 0

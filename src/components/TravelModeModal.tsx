@@ -179,7 +179,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
             <strong className="text-white font-semibold">{activeLoc.nameAr}</strong>
           </span>
         </span>
-        <span className="font-mono-tabular text-[11px] text-zinc-400">
+        <span className="font-mono-tabular text-xs text-zinc-400">
           {adhanLeadMinutes > 0
             ? `مواقيت GPS · تنبيه -${adhanLeadMinutes} د`
             : 'مواقيت GPS دقيقة'}

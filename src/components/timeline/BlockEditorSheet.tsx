@@ -161,7 +161,7 @@ const TimeScrubber: React.FC<{
         {HOURS.map((h) => (
           <div key={h} className="absolute top-0 bottom-0" style={{ left: h * 60 * PX_PER_MIN }}>
             <div className="absolute top-0 bottom-0 w-px bg-white/45" />
-            <span className="absolute top-1 left-1 whitespace-nowrap text-[9px] font-mono-tabular text-zinc-400">
+            <span className="absolute top-1 left-1 whitespace-nowrap text-xs font-mono-tabular text-zinc-400">
               {formatTime24To12h(`${String(h).padStart(2, '0')}:00`, 'ar')}
             </span>
           </div>
@@ -246,7 +246,7 @@ const DurationBar: React.FC<{
       <span className="relative z-10 flex-1 text-center font-mono-tabular text-sm font-bold text-[#7FFFD4]">
         {formatDurationAr(value)}
       </span>
-      <span className="relative z-10 pe-3 font-mono-tabular text-[11px] text-zinc-400">
+      <span className="relative z-10 pe-3 font-mono-tabular text-xs text-zinc-400">
         → {formatMinutes12h((startMin + value) % DAY_MIN, language)}
       </span>
     </div>
@@ -384,7 +384,7 @@ export const BlockEditorSheet: React.FC<{
             <div className="flex h-11 items-center gap-2" aria-live="polite">
               {conflict.hasConflict ? (
                 <>
-                  <div className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] text-amber-200">
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-amber-200">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-300" aria-hidden="true" />
                     <span className="truncate" title={conflict.warnings.join(' · ')}>
                       {conflict.warnings[0] ?? 'تعارض في الوقت'}
@@ -395,7 +395,7 @@ export const BlockEditorSheet: React.FC<{
                       type="button"
                       whileTap={{ scale: 0.94 }}
                       onClick={applySuggestedTime}
-                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 px-3 py-1.5 text-[11px] font-bold text-[#7FFFD4] shadow-[0_0_12px_rgba(127,255,212,0.25)] cursor-pointer"
+                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 px-3 py-1.5 text-xs font-bold text-[#7FFFD4] shadow-[0_0_12px_rgba(127,255,212,0.25)] cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>تطبيق المقترح ({formatTime24To12h(conflict.suggestedTime24, language)})</span>
@@ -403,7 +403,7 @@ export const BlockEditorSheet: React.FC<{
                   )}
                 </>
               ) : (
-                <div className="flex items-center gap-1.5 text-[11px] text-[#7FFFD4]/70">
+                <div className="flex items-center gap-1.5 text-xs text-[#7FFFD4]/70">
                   <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>الوقت فاضي</span>
                 </div>

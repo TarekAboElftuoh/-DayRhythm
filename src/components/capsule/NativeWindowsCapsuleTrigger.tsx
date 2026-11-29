@@ -29,7 +29,7 @@ export const NativeWindowsCapsuleTrigger: React.FC<{
         <button
           type="button"
           onClick={showNative}
-          className="rounded-full px-3 py-1.5 text-[11px] font-medium text-zinc-200 hover:bg-white/[0.06] hover:text-[#7FFFD4] flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="rounded-full px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.06] hover:text-[#7FFFD4] flex items-center gap-1.5 transition-colors cursor-pointer"
           title="إظهار الكبسولة العائمة على سطح المكتب"
         >
           <PictureInPicture2 className="w-3.5 h-3.5 text-[#7FFFD4]" />

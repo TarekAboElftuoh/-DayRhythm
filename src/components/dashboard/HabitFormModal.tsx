@@ -176,7 +176,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           >
             <span className="inline-flex items-center justify-center gap-2">
               {isEditing ? 'حفظ التعديل' : 'حفظ العادة'}
-              {!isEditing && <span className="text-[10px] font-medium opacity-70">· مطولاً: مؤجلة</span>}
+              {!isEditing && <span className="text-xs font-medium opacity-70">· مطولاً: مؤجلة</span>}
               <svg className="w-4 h-4 -rotate-90" viewBox="0 0 24 24" aria-hidden>
                 <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
                 <motion.circle

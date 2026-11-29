@@ -27,7 +27,7 @@ export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: Med
                     ? `الموعد الأصلي: ${formatTime24To12h(dose.originalTime24, language)}`
                     : undefined
                 }
-                className={`px-2 py-0.5 rounded-md border font-mono-tabular text-[11px] cursor-pointer transition-colors ${
+                className={`px-2 py-0.5 rounded-md border font-mono-tabular text-xs cursor-pointer transition-colors ${
                   doseDone
                     ? 'border-[var(--dr-success)]/45 bg-[var(--dr-success)]/15 text-[var(--dr-success)] font-bold'
                     : dose.wasShifted
@@ -42,7 +42,7 @@ export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: Med
             );
           })}
           {resolvedMed.skippedCount > 0 && (
-            <span className="text-[10px] text-amber-300/80">
+            <span className="text-xs text-amber-300/80">
               (تخطي {resolvedMed.skippedCount} للصيام)
             </span>
           )}
@@ -50,7 +50,7 @@ export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: Med
       )}
 
       {doseTimes.length === 0 && (
-        <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500">
+        <div className="flex items-center justify-between gap-2 text-xs text-zinc-500">
           <span>بدون ميعاد محدد</span>
           <button
             type="button"

@@ -172,7 +172,7 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
           <TrendingUp className="w-3.5 h-3.5 text-[#7FFFD4]" />
           <h4 className="text-xs font-bold text-white">استهلاك الجرعات (آخر 14 يوماً)</h4>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tabular">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular">
           <span className="rounded-md bg-[#4ADE80]/10 px-1.5 py-0.5 text-[#4ADE80] font-semibold">
             {totalTaken14d} جرعة
           </span>
@@ -193,7 +193,7 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
           <button
             type="button"
             onClick={() => setSelectedMedId('all')}
-            className={`px-2 py-0.5 rounded-lg border text-[10px] transition-colors cursor-pointer ${
+            className={`px-2 py-0.5 rounded-lg border text-xs transition-colors cursor-pointer ${
               effectiveMedId === 'all'
                 ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold'
                 : 'border-white/10 bg-black/40 text-zinc-400 hover:text-zinc-200'
@@ -206,7 +206,7 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
               key={med.id}
               type="button"
               onClick={() => setSelectedMedId(med.id)}
-              className={`px-2 py-0.5 rounded-lg border text-[10px] truncate max-w-[140px] transition-colors cursor-pointer ${
+              className={`px-2 py-0.5 rounded-lg border text-xs truncate max-w-[140px] transition-colors cursor-pointer ${
                 effectiveMedId === med.id
                   ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold'
                   : 'border-white/10 bg-black/40 text-zinc-400 hover:text-zinc-200'
@@ -226,7 +226,7 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
         setHoveredIdx={setHoveredIdx}
       />
         {/* Compact Chart Legend */}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-zinc-400">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
           <div className="flex flex-wrap items-center gap-3">
             <span className="flex items-center gap-1.5">
               <span className="inline-block w-2 h-2 rounded-xs bg-[#4ADE80]" />

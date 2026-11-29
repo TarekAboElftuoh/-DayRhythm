@@ -108,7 +108,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                     resetKey={liveNowMs}
                   />
                 </div>
-                <div className="text-[11px] font-medium text-zinc-400 whitespace-nowrap">
+                <div className="text-xs font-medium text-zinc-400 whitespace-nowrap">
                   {countdownMeta.caption}
                 </div>
               </div>
@@ -142,7 +142,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   {...PRESS}
                   type="button"
                   onClick={() => setConfirmHeroCompleteId(nextAlarmBlock.id)}
-                  className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[38px] px-2 sm:px-4 py-1.5 rounded-xl text-[11.5px] sm:text-xs md:text-sm font-bold cursor-pointer whitespace-nowrap flex items-center justify-center"
+                  className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[38px] px-2 sm:px-4 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm font-bold cursor-pointer whitespace-nowrap flex items-center justify-center"
                 >
                   ✓ تم الإنجاز
                 </motion.button>
@@ -152,7 +152,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 {...PRESS}
                 type="button"
                 onClick={onOpenPomodoro}
-                className="glass-btn min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-[11.5px] sm:text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap font-mono-tabular"
+                className="glass-btn min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap font-mono-tabular"
               >
                 <Timer className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                 <span>
@@ -166,7 +166,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 {...PRESS}
                 type="button"
                 onClick={onOpenAssistant}
-                className={`glass-btn min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-[11.5px] sm:text-xs md:text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                className={`glass-btn min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   nextAlarmBlock ? 'font-medium' : 'glass-btn--primary font-bold'
                 }`}
               >
@@ -200,14 +200,14 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       )}
                       <FluentEmoji emoji={p.emojiPair.split(' ')[1] ?? p.emojiPair} size={16} />
                       <div
-                        className={`text-[11px] md:text-xs mt-1.5 truncate ${
+                        className={`text-xs md:text-xs mt-1.5 truncate ${
                           isNextPrayer ? 'font-bold text-white' : 'font-medium text-zinc-400'
                         }`}
                       >
                         {language === 'ar' ? p.nameAr : p.nameEn}
                       </div>
                       <div
-                        className={`font-mono-tabular text-[11px] sm:text-sm font-semibold mt-0.5 whitespace-nowrap tracking-tight sm:tracking-normal ${
+                        className={`font-mono-tabular text-xs sm:text-sm font-semibold mt-0.5 whitespace-nowrap tracking-tight sm:tracking-normal ${
                           showLivePrayer
                             ? isNextPrayer
                               ? 'text-[var(--dr-aqua)]'
@@ -217,7 +217,7 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       >
                         {showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '00:00'}
                       </div>
-                      <div className="font-mono-tabular text-[10px] sm:text-xs text-zinc-500 mt-0.5 whitespace-nowrap">
+                      <div className="font-mono-tabular text-xs sm:text-xs text-zinc-500 mt-0.5 whitespace-nowrap">
                         {showLivePrayer ? formatMinutes12h(p.adhanMinutes, language) : '00:00'}
                       </div>
                     </div>
@@ -226,14 +226,14 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
             </div>
 
             {!(prayersReady ?? calendarConnected) && (
-              <div className="mt-2 text-[11px] text-zinc-500 text-center">
+              <div className="mt-2 text-xs text-zinc-500 text-center">
                 {locationResolutionState === 'resolving_gps'
                   ? 'جارٍ تحديد الموقع لحساب المواقيت...'
                   : 'بانتظار تحديد الموقع'}
               </div>
             )}
 
-            <div className="mt-3 flex items-center justify-between gap-2 text-[11px]">
+            <div className="mt-3 flex items-center justify-between gap-2 text-xs">
               <button
                 type="button"
                 onClick={onToggleAdhanOverrideSilent}

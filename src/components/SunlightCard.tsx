@@ -107,18 +107,18 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
                 {currentSession.labelAr}
               </h2>
               {isActive && !currentSession.isCloudBlocked && (
-                <span className="inline-flex items-center rounded-full border border-emerald-400/35 bg-emerald-400/12 px-1.5 py-px text-[10px] font-semibold text-emerald-300 leading-tight">
+                <span className="inline-flex items-center rounded-full border border-emerald-400/35 bg-emerald-400/12 px-1.5 py-px text-xs font-semibold text-emerald-300 leading-tight">
                   الآن
                 </span>
               )}
             </div>
             {currentSession.isCloudBlocked ? (
-              <div className="flex items-center gap-1 mt-0.5 text-[11px] text-zinc-500">
+              <div className="flex items-center gap-1 mt-0.5 text-xs text-zinc-500">
                 <Cloud className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span>{isActive ? 'غيوم كثيفة' : 'توقع غيوم'}</span>
               </div>
             ) : (
-              <p className="text-[11px] text-zinc-500 mt-0.5 truncate">{currentSession.descAr}</p>
+              <p className="text-xs text-zinc-500 mt-0.5 truncate">{currentSession.descAr}</p>
             )}
           </div>
         </div>
@@ -137,7 +137,7 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
             <Clock className="w-3 h-3 opacity-60" aria-hidden="true" />
             <span>{formatCountdown(remainingSec)}</span>
           </div>
-          <div className="text-[10px] text-zinc-600 font-mono-tabular text-left leading-tight">
+          <div className="text-xs text-zinc-600 font-mono-tabular text-left leading-tight">
             {isActive ? 'للانتهاء' : 'يبدأ خلال'}
           </div>
         </div>

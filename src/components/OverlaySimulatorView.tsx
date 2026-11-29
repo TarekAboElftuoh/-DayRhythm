@@ -149,7 +149,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
                 )}
                 <span>وضع الصوت فقط (بدون نافذة منبثقة)</span>
               </div>
-              <div className="text-[11px] text-zinc-400 mt-0.5">
+              <div className="text-xs text-zinc-400 mt-0.5">
                 مفيد أثناء الاجتماعات أو مشاركة الشاشة
               </div>
             </div>
@@ -174,7 +174,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
                   <Power className={`w-3.5 h-3.5 ${winAutoLaunch ? 'text-[#7FFFD4]' : 'text-zinc-400'}`} />
                   <span>التشغيل تلقائياً مع ويندوز</span>
                 </div>
-                <div className="text-[11px] text-zinc-400 mt-0.5">
+                <div className="text-xs text-zinc-400 mt-0.5">
                   يبدأ مصغّراً في شريط النظام لتبقى الكبسولة والتنبيهات 24/7
                 </div>
               </div>

@@ -103,7 +103,7 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
                   {phoneBattery.charging &&
                     typeof phoneBattery.chargeTimeRemainingMin === 'number' &&
                     phoneBattery.chargeTimeRemainingMin > 0 && (
-                      <span className="text-[11px] text-zinc-400">
+                      <span className="text-xs text-zinc-400">
                         ·{' '}
                         {phoneBattery.chargeTimeRemainingMin >= 60
                           ? `${Math.floor(phoneBattery.chargeTimeRemainingMin / 60)}س ${phoneBattery.chargeTimeRemainingMin % 60}د`

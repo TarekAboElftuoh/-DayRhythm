@@ -14,7 +14,7 @@ export const TimeGridHeader: React.FC<TimeGridHeaderProps> = ({
   backgroundCount,
   onToggleBackgroundEvents,
 }) => (
-  <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#7FFFD4]/15 bg-[#000000] px-3.5 py-2.5 text-[11px]">
+  <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#7FFFD4]/15 bg-[#000000] px-3.5 py-2.5 text-xs">
     <span className="font-semibold text-zinc-200">
       {language === 'ar' ? 'المخطط الزمني (٢٤ ساعة)' : '24h Time Grid'}
     </span>
@@ -23,7 +23,7 @@ export const TimeGridHeader: React.FC<TimeGridHeaderProps> = ({
         type="button"
         aria-pressed={showBackgroundEvents}
         onClick={onToggleBackgroundEvents}
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium transition-colors cursor-pointer ${
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
           showBackgroundEvents
             ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4]'
             : 'border-white/15 bg-white/[0.03] text-zinc-400 hover:text-zinc-200'

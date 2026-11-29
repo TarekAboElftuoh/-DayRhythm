@@ -124,7 +124,7 @@ export const LiveAlertsSection: React.FC<{
             <button
               type="button"
               onClick={openLiveAlertSettings}
-              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-[11px] font-medium text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer flex items-center gap-1"
+              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer flex items-center gap-1"
             >
               <span>فتح الإعدادات</span>
               <ExternalLink className="w-3 h-3" />
@@ -149,7 +149,7 @@ export const LiveAlertsSection: React.FC<{
                       <Clock className="w-3.5 h-3.5 text-[#7FFFD4]" />
                       <span>تبدأ الكبسولة بالظهور قبل الموعد بـ</span>
                     </span>
-                    <span className="font-mono-tabular text-[11px] font-medium text-[#7FFFD4]">
+                    <span className="font-mono-tabular text-xs font-medium text-[#7FFFD4]">
                       {alwaysOn ? 'ظهور مستمر طوال اليوم' : `قبل ${deviceSettings.liveAlertsLeadMinutes} دقائق`}
                     </span>
                   </div>
@@ -214,7 +214,7 @@ export const LiveAlertsSection: React.FC<{
                       <BatteryCharging className="w-3.5 h-3.5 text-[#7FFFD4] shrink-0" />
                       <span>إظهار كبسولة الشحن المباشرة</span>
                     </div>
-                    <div className="text-[11px] text-zinc-400 mt-0.5">
+                    <div className="text-xs text-zinc-400 mt-0.5">
                       تعرض نسبة البطارية والوقت المتبقي للحد المحدد في شريط الحالة عند توصيل الشاحن
                     </div>
                   </div>
@@ -253,15 +253,15 @@ export const LiveAlertsSection: React.FC<{
                         {upcomingPreview?.emoji || '📅'} {upcomingPreview?.title || 'المهمة القادمة'}
                         {upcomingPreview?.clockLabel ? ` · ${upcomingPreview.clockLabel}` : ''}
                       </span>
-                      <span className="font-mono-tabular text-[11px] text-[#7FFFD4] shrink-0">
+                      <span className="font-mono-tabular text-xs text-[#7FFFD4] shrink-0">
                         {upcomingPreview?.clockLabel || '12h'}
                       </span>
                     </div>
-                    <div className="font-mono-tabular text-[11px] text-zinc-300">
+                    <div className="font-mono-tabular text-xs text-zinc-300">
                       ⏳ {upcomingPreview?.statusLabel || `يبدأ قبل الموعد بـ ${deviceSettings.liveAlertsLeadMinutes} د`} · 💧 {hydrationToday.cupsLogged}/{hydrationToday.targetCups} كوب
                     </div>
                     {upcomingPreview?.nextUpText && (
-                      <div className="text-[11px] text-zinc-400 truncate">
+                      <div className="text-xs text-zinc-400 truncate">
                         ⏭ التالي: {upcomingPreview.nextUpText}
                       </div>
                     )}

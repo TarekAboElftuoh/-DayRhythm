@@ -18,7 +18,7 @@ export const LifeProfileModalFooter: React.FC<{
           فحص التحديثات
         </button>
       )}
-      <span className="text-[10.5px] font-mono-tabular text-zinc-500/70 select-none px-2 py-1 rounded bg-white/[0.03] border border-white/[0.06]">
+      <span className="text-xs font-mono-tabular text-zinc-500/70 select-none px-2 py-1 rounded bg-white/[0.03] border border-white/[0.06]">
         {APP_VERSION}
       </span>
     </div>

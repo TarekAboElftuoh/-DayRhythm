@@ -81,7 +81,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     <span className="relative z-10">المهام</span>
                     {openTasksCount > 0 && (
                       <span
-                        className={`relative z-10 px-1.5 py-0.2 rounded-full text-[10px] font-mono-tabular font-bold ${
+                        className={`relative z-10 px-1.5 py-0.2 rounded-full text-xs font-mono-tabular font-bold ${
                           scheduleCardMode === 'tasks'
                             ? 'bg-[var(--dr-aqua)]/25 text-[var(--dr-aqua)]'
                             : 'bg-white/[0.08] text-zinc-300'
@@ -194,14 +194,14 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     )}
                     <span className="relative z-10">{tab.label}</span>
                     {'count' in tab && tab.count > 0 && (
-                      <span className="relative z-10 font-mono-tabular text-[11px] opacity-75">
+                      <span className="relative z-10 font-mono-tabular text-xs opacity-75">
                         {tab.count}
                       </span>
                     )}
                     {tab.id === 'today' && dayTimelineModel.unplacedBlocks.length > 0 && (
                       <span
                         aria-label={`${dayTimelineModel.unplacedBlocks.length} عناصر تحتاج توظيف`}
-                        className="relative z-10 px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-mono-tabular font-bold"
+                        className="relative z-10 px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 text-xs font-mono-tabular font-bold"
                       >
                         {dayTimelineModel.unplacedBlocks.length}
                       </span>
@@ -252,7 +252,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                 <button
                   type="button"
                   onClick={onToggleOfflineDemo}
-                  className="px-3 py-1.5 rounded-lg border border-white/15 text-[11px] text-zinc-400 hover:text-white cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-white/15 text-xs text-zinc-400 hover:text-white cursor-pointer"
                 >
                   عرض نموذج مؤقت
                 </button>

@@ -41,7 +41,7 @@ export const PrayerSettingsSection: React.FC<{
         <VolumeX className="w-4 h-4 text-[#7FFFD4]" />
         <span>إعدادات الصلاة</span>
       </h3>
-      <span className="text-[11px] text-zinc-400">المراسي، الكتم، الجمعة، وحساب المواقيت</span>
+      <span className="text-xs text-zinc-400">المراسي، الكتم، الجمعة، وحساب المواقيت</span>
     </div>
 
     <div className="flex flex-wrap items-center gap-2">
@@ -71,7 +71,7 @@ export const PrayerSettingsSection: React.FC<{
         <button
           type="button"
           onClick={() => onToggleBiweeklyPcCleanup(!includeBiweeklyPcCleanup)}
-          className={`px-2.5 py-1.5 rounded-lg border text-[11px] cursor-pointer ${
+          className={`px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer ${
             includeBiweeklyPcCleanup ? 'border-indigo-400/50 bg-indigo-400/15 text-indigo-200' : 'border-white/10 text-zinc-400'
           }`}
           title="تذكير دوري بصيانة ونظافة جهاز الكمبيوتر"
@@ -135,14 +135,14 @@ export const PrayerSettingsSection: React.FC<{
               }`}
             >
               <div className="font-semibold">{opt.title}</div>
-              <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">{opt.desc}</div>
+              <div className="text-xs text-zinc-400 mt-0.5 leading-snug">{opt.desc}</div>
             </button>
           );
         })}
       </div>
     </div>
 
-    <p className="text-[11px] text-zinc-500">
+    <p className="text-xs text-zinc-500">
       وقت صلاة الجمعة يُمدّد الكتم تلقائياً إلى 50 دقيقة، وفي وقت النوم يُكتم الصوت كلياً حتى الاستيقاظ مع حفظ التنبيهات الصامتة.
     </p>
 

@@ -51,7 +51,7 @@ export const ScheduleAndAudioSection: React.FC<{
             void onGoogleSignOut();
             onClose();
           }}
-          className="px-2.5 py-1 rounded-lg border border-rose-500/30 text-[11px] text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+          className="px-2.5 py-1 rounded-lg border border-rose-500/30 text-xs text-rose-300 hover:bg-rose-500/10 cursor-pointer"
         >
           فصل حساب Google
         </button>
@@ -59,7 +59,7 @@ export const ScheduleAndAudioSection: React.FC<{
     </div>
 
     <div className="space-y-2 pt-2 border-t border-white/10">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-zinc-200">مدة زر التأجيل للتنبيهات (تعمل أيضاً من شات Gemini)</span>
         <span className="font-mono-tabular text-[#7FFFD4]">الافتراضي: {draft.defaultSnoozeMinutes ?? 5} د</span>
       </div>
@@ -92,7 +92,7 @@ export const ScheduleAndAudioSection: React.FC<{
         >
           <div className="min-w-0">
             <div className="text-xs font-bold text-white">إعدادات الرنين والتكرار</div>
-            <div className="text-[11px] text-zinc-400">تخصيص عدد رنات كل تنبيه</div>
+            <div className="text-xs text-zinc-400">تخصيص عدد رنات كل تنبيه</div>
           </div>
           <ChevronDown
             className={`w-4 h-4 text-[#7FFFD4] shrink-0 transition-transform duration-200 ${
@@ -123,7 +123,7 @@ export const ScheduleAndAudioSection: React.FC<{
                 </span>
               </div>
             </div>
-            <div className="flex items-center justify-between text-[11px] text-zinc-400">
+            <div className="flex items-center justify-between text-xs text-zinc-400">
               <span>اضغط على أي نوع لتجربة النغمة · ∞ = مستمر حتى الإيقاف</span>
             </div>
             <div className="divide-y divide-white/[0.06]">
@@ -153,7 +153,7 @@ export const ScheduleAndAudioSection: React.FC<{
                             key={String(opt)}
                             type="button"
                             onClick={() => onUpdateSoundRepeat(cat, opt)}
-                            className={`px-2 py-0.5 rounded-md border text-[11px] cursor-pointer transition-colors ${
+                            className={`px-2 py-0.5 rounded-md border text-xs cursor-pointer transition-colors ${
                               selected ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] font-bold' : 'border-white/10 text-zinc-400 hover:text-zinc-200'
                             }`}
                           >
@@ -184,7 +184,7 @@ export const ScheduleAndAudioSection: React.FC<{
           )}
           <div className="min-w-0">
             <div className="font-semibold text-white">شعار البرنامج: {activeBrandLogo?.titleAr ?? 'أفق الشروق الزجاجي'}</div>
-            <p className="text-[11px] text-zinc-400">الشعار الافتراضي «أفق الشروق الزجاجي»، ويمكنك التبديل لبقية التصميمات بأي وقت من هنا.</p>
+            <p className="text-xs text-zinc-400">الشعار الافتراضي «أفق الشروق الزجاجي»، ويمكنك التبديل لبقية التصميمات بأي وقت من هنا.</p>
           </div>
         </div>
         <button

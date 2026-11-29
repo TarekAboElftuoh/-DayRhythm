@@ -108,7 +108,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             </summary>
             <pre
               dir="ltr"
-              className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-zinc-400"
+              className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono-tabular text-xs leading-relaxed text-zinc-400"
             >
               {this.state.errorDetails || this.state.errorMessage}
             </pre>

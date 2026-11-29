@@ -30,7 +30,7 @@ export const BatteryTelemetryCard: React.FC<{
               />
               <div className="min-w-0">
                 <h2 className="text-sm font-bold text-white leading-tight">بطارية الهاتف</h2>
-                <p className="text-[11px] text-zinc-500 leading-tight truncate">
+                <p className="text-xs text-zinc-500 leading-tight truncate">
                   {phoneBattery?.deviceLabel
                     ? phoneBattery.deviceLabel
                     : 'مباشر عبر التطبيق'}
@@ -50,7 +50,7 @@ export const BatteryTelemetryCard: React.FC<{
                 >
                   {phoneBattery.levelPct}%
                 </div>
-                <div className="font-mono-tabular text-[10px] text-zinc-500 mt-0.5 text-left">
+                <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 text-left">
                   {phoneBattery.charging
                     ? batteryEtaLabel || 'يشحن الآن'
                     : 'غير متصل'}
@@ -92,14 +92,14 @@ export const BatteryTelemetryCard: React.FC<{
               </AnimatePresence>
             </div>
           ) : (
-            <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2.5 text-[11px] text-zinc-500 leading-relaxed">
+            <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2.5 text-xs text-zinc-500 leading-relaxed">
               افتح التطبيق على هاتفك بحساب Google نفسه لعرض الشحن هنا.
             </div>
           )}
 
           {onChangeChargeLimit && (
             <div className="space-y-1.5 pt-2 border-t border-white/[0.05]">
-              <div className="text-[11px] text-zinc-500">تنبيه عند</div>
+              <div className="text-xs text-zinc-500">تنبيه عند</div>
               <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-black/40 border border-white/[0.05]">
                 {[80, 85, 90, 95].map((pct) => {
                   const active = (phoneBattery?.chargeLimitPct ?? 90) === pct;

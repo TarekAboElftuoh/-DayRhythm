@@ -87,7 +87,7 @@ export const ProposalConfirmBlock: React.FC<{
           {hasSettingsInput ? 'تأكيد تعديل الإعدادات' : 'تأكيد التعديلات'} ({totalProposalCount})
         </span>
         <span
-          className={`text-[11px] font-medium ${
+          className={`text-xs font-medium ${
             proposal.status === 'confirmed'
               ? 'text-[#4ADE80]'
               : proposal.status === 'cancelled'
@@ -108,7 +108,7 @@ export const ProposalConfirmBlock: React.FC<{
       <p className="text-xs text-zinc-300">{proposal.summaryAr}</p>
 
       {hasSettingsInput && (
-        <div className="rounded-xl border border-white/[0.08] bg-black/25 px-3 py-2.5 space-y-2 text-[11px]">
+        <div className="rounded-xl border border-white/[0.08] bg-black/25 px-3 py-2.5 space-y-2 text-xs">
           {displayedDiffs.length > 0 ? (
             <ul className="divide-y divide-white/[0.06]">
               {displayedDiffs.map((diff) => (
@@ -139,7 +139,7 @@ export const ProposalConfirmBlock: React.FC<{
       )}
 
       {needsAuth && proposal.status === 'pending' && proposal.actions.length > 0 && (
-        <p className="text-[11px] text-amber-300">
+        <p className="text-xs text-amber-300">
           ملاحظة: لتعديل Google Calendar الفعلي، سجّل الدخول بحساب Google أولاً.
         </p>
       )}

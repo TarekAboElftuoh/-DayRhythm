@@ -36,7 +36,7 @@ export const ChatComposer: React.FC<{
                 key={idx}
                 type="button"
                 onClick={() => onSendMessage(chip.prompt)}
-                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] text-[11px] text-zinc-300 hover:border-[#7FFFD4]/45 hover:bg-[#7FFFD4]/10 hover:text-[#7FFFD4] whitespace-nowrap shrink-0 cursor-pointer transition-all active:scale-95 flex items-center gap-1.5 select-none"
+                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] text-xs text-zinc-300 hover:border-[#7FFFD4]/45 hover:bg-[#7FFFD4]/10 hover:text-[#7FFFD4] whitespace-nowrap shrink-0 cursor-pointer transition-all active:scale-95 flex items-center gap-1.5 select-none"
               >
                 <span>{chip.emoji}</span>
                 <span>{chip.label}</span>
@@ -47,7 +47,7 @@ export const ChatComposer: React.FC<{
                 key={idx}
                 type="button"
                 onClick={() => onSendMessage(prompt)}
-                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] text-[11px] text-zinc-300 hover:border-[#7FFFD4]/45 hover:text-white whitespace-nowrap shrink-0 cursor-pointer transition-all active:scale-95 select-none"
+                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] text-xs text-zinc-300 hover:border-[#7FFFD4]/45 hover:text-white whitespace-nowrap shrink-0 cursor-pointer transition-all active:scale-95 select-none"
               >
                 {prompt}
               </button>

@@ -100,13 +100,13 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             {med.name}
                           </span>
                           {doseTimes.length === 1 && resolvedMed.doses.length === 0 && resolvedMed.skippedCount > 0 && (
-                            <span className="text-[11px] text-amber-300/80 shrink-0">
+                            <span className="text-xs text-amber-300/80 shrink-0">
                               · متخطى (صيام)
                             </span>
                           )}
                           {doseTimes.length === 1 && resolvedMed.doses[0] && (
                             <span
-                              className={`font-mono-tabular text-[11px] shrink-0 ${
+                              className={`font-mono-tabular text-xs shrink-0 ${
                                 resolvedMed.doses[0].wasShifted ? 'text-[var(--dr-aqua)]' : 'text-zinc-400'
                               }`}
                               title={
@@ -120,7 +120,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             </span>
                           )}
                           {daysLabel && (
-                            <span className="text-[11px] text-zinc-500 shrink-0">
+                            <span className="text-xs text-zinc-500 shrink-0">
                               ({daysLabel})
                             </span>
                           )}
@@ -130,7 +130,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                             type="button"
                             onClick={() => onToggleMedication(med.id)}
                             aria-pressed={takenToday}
-                            className={`min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer select-none ${
+                            className={`min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border text-xs font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer select-none ${
                               takenToday
                                 ? 'border-[var(--dr-success)] bg-[var(--dr-success)] text-black'
                                 : 'border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)] hover:text-black'

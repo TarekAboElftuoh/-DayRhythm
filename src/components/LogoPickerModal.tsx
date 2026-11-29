@@ -74,7 +74,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                       #{logo.number}
                     </span>
                     {isSelected && (
-                      <span className="absolute top-2.5 left-2.5 rounded-lg bg-[#7FFFD4] px-2 py-0.5 text-[11px] font-bold text-black flex items-center gap-1">
+                      <span className="absolute top-2.5 left-2.5 rounded-lg bg-[#7FFFD4] px-2 py-0.5 text-xs font-bold text-black flex items-center gap-1">
                         <Check className="w-3 h-3" />
                         <span>نشط</span>
                       </span>
@@ -86,7 +86,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                     <h3 className="text-sm font-bold text-white">
                       {logo.number}. {logo.titleAr}
                     </h3>
-                    <p className="text-[11px] text-zinc-400 leading-relaxed">
+                    <p className="text-xs text-zinc-400 leading-relaxed">
                       {logo.descriptionAr}
                     </p>
                   </div>
@@ -100,7 +100,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                         referrerPolicy="no-referrer"
                         className="w-10 h-10 rounded-[11px] object-cover border border-white/15 shadow-md shrink-0"
                       />
-                      <div className="text-[11px] text-zinc-400 leading-tight">
+                      <div className="text-xs text-zinc-400 leading-tight">
                         <div className="flex items-center gap-1 text-zinc-200 font-semibold">
                           <Smartphone className="w-3 h-3 text-[#7FFFD4]" />
                           <span>الموبايل</span>
@@ -121,7 +121,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                         />
                         <span className="h-1 w-2 rounded-full bg-[#7FFFD4]" />
                       </div>
-                      <div className="text-[11px] text-zinc-400 leading-tight">
+                      <div className="text-xs text-zinc-400 leading-tight">
                         <div className="flex items-center gap-1 text-zinc-200 font-semibold">
                           <Monitor className="w-3 h-3 text-sky-300" />
                           <span>ويندوز</span>

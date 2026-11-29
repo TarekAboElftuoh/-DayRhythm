@@ -109,7 +109,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
             <span className="font-mono-tabular text-4xl font-bold text-white tracking-tight">
               {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
             </span>
-            <span className="font-mono-tabular text-[11px] text-zinc-500 mt-1">
+            <span className="font-mono-tabular text-xs text-zinc-500 mt-1">
               الدورات المكتملة: {state.completedCycles}
             </span>
           </div>

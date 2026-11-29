@@ -53,15 +53,15 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                               />
                               <span className="font-semibold text-white break-words">{title}</span>
                               {ev.calendarTitle && ev.calendarTitle !== calendarUserEmail && (
-                                <span className="text-[11px] text-zinc-500">· {ev.calendarTitle}</span>
+                                <span className="text-xs text-zinc-500">· {ev.calendarTitle}</span>
                               )}
                             </div>
                             {detail && (
-                              <div className="text-[11px] text-zinc-400 mt-1 leading-relaxed line-clamp-2">
+                              <div className="text-xs text-zinc-400 mt-1 leading-relaxed line-clamp-2">
                                 {detail}
                               </div>
                             )}
-                            <div className="font-mono-tabular text-[11px] text-[var(--dr-aqua)] mt-1 whitespace-nowrap">
+                            <div className="font-mono-tabular text-xs text-[var(--dr-aqua)] mt-1 whitespace-nowrap">
                               {ev.isAllDay
                                 ? 'طوال اليوم'
                                 : `${formatIsoTo12h(ev.start, language, { includeDate: false, timeZone: activeTimeZone })}${
@@ -132,19 +132,19 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 style={{ backgroundColor: ev.calendarColor || 'var(--dr-aqua)' }}
                               />
                               <span className="font-semibold text-white break-words">{title}</span>
-                              <span className="text-[11px] font-medium text-amber-300">
+                              <span className="text-xs font-medium text-amber-300">
                                 · {dayLabel}
                               </span>
                               {ev.calendarTitle && ev.calendarTitle !== calendarUserEmail && (
-                                <span className="text-[11px] text-zinc-500">· {ev.calendarTitle}</span>
+                                <span className="text-xs text-zinc-500">· {ev.calendarTitle}</span>
                               )}
                             </div>
                             {detail && (
-                              <div className="text-[11px] text-zinc-400 mt-1 leading-relaxed line-clamp-2">
+                              <div className="text-xs text-zinc-400 mt-1 leading-relaxed line-clamp-2">
                                 {detail}
                               </div>
                             )}
-                            <div className="font-mono-tabular text-[11px] text-[var(--dr-aqua)] mt-1 whitespace-nowrap">
+                            <div className="font-mono-tabular text-xs text-[var(--dr-aqua)] mt-1 whitespace-nowrap">
                               {ev.isAllDay
                                 ? `${dayLabel} · طوال اليوم`
                                 : `${formatIsoTo12h(ev.start, language, { timeZone: activeTimeZone })}${

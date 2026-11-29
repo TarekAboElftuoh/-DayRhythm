@@ -24,7 +24,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                               return (
                                 <span
                                   key={day.dateIso}
-                                  className="w-6 h-5 rounded border border-white/[0.05] text-[10px] text-zinc-500 flex items-center justify-center"
+                                  className="w-6 h-5 rounded border border-white/[0.05] text-xs text-zinc-500 flex items-center justify-center"
                                   title={`${day.dateIso} — راحة`}
                                 >
                                   –
@@ -36,7 +36,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                                 key={day.dateIso}
                                 type="button"
                                 onClick={() => onToggleMedicationDate(med.id, day.dateIso)}
-                                className={`h-5 min-w-[22px] px-1 rounded border text-[10px] font-bold flex items-center justify-center cursor-pointer transition-colors ${
+                                className={`h-5 min-w-[22px] px-1 rounded border text-xs font-bold flex items-center justify-center cursor-pointer transition-colors ${
                                   wasTaken
                                     ? 'border-[var(--dr-success)]/40 bg-[var(--dr-success)]/15 text-[var(--dr-success)]'
                                     : day.isToday
@@ -78,7 +78,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                               setEditStockAlertDays(med.refillAlertDays ?? 3);
                             }
                           }}
-                          className="text-[11px] text-zinc-500 hover:text-[var(--dr-aqua)] cursor-pointer shrink-0 transition-colors"
+                          className="text-xs text-zinc-500 hover:text-[var(--dr-aqua)] cursor-pointer shrink-0 transition-colors"
                         >
                           {typeof med.remainingDoses === 'number' && med.remainingDoses >= 0
                             ? 'المخزون'
@@ -88,7 +88,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
 
                       {((typeof med.remainingDoses === 'number' && med.remainingDoses >= 0) ||
                         Boolean(med.courseEndDate)) && (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono-tabular text-zinc-500">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono-tabular text-zinc-500">
                           {typeof med.remainingDoses === 'number' && med.remainingDoses >= 0 && (() => {
                             const daysLeft = computeMedicationDaysLeft(
                               med.remainingDoses,
@@ -131,7 +131,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                       )}
 
                       {editingStockMedId === med.id && (
-                        <div className="mt-2 rounded-lg border border-[var(--dr-aqua)]/25 bg-black/75 p-2.5 space-y-2 text-[11px]">
+                        <div className="mt-2 rounded-lg border border-[var(--dr-aqua)]/25 bg-black/75 p-2.5 space-y-2 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
                             <label className="text-zinc-400">المتبقي:</label>
                             <input
@@ -148,7 +148,7 @@ export const MedicationItemFooter: React.FC<{ d: DashboardController; med: Medic
                                 key={d}
                                 type="button"
                                 onClick={() => setEditStockAlertDays(d)}
-                                className={`px-1.5 py-0.5 rounded border text-[11px] cursor-pointer ${
+                                className={`px-1.5 py-0.5 rounded border text-xs cursor-pointer ${
                                   editStockAlertDays === d
                                     ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)] font-bold'
                                     : 'border-white/10 text-zinc-400'

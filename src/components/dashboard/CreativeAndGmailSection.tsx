@@ -58,7 +58,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                               <div className="font-semibold text-white truncate">
                                 {activity.name}
                               </div>
-                              <div className="text-[11px] text-zinc-500 font-mono-tabular">
+                              <div className="text-xs text-zinc-500 font-mono-tabular">
                                 {sessionsInPeriod}/{goalInPeriod} {periodLabelAr} · {activity.sessionMinutes} د
                                 {activity.expiresOnDate ? ` · حتى ${activity.expiresOnDate}` : ''}
                               </div>
@@ -69,7 +69,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                             <button
                               type="button"
                               onClick={() => onToggleCreativeToday(activity.id)}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                              className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                                 doneToday
                                   ? 'border border-[var(--dr-success)]/40 bg-[var(--dr-success)]/12 text-[var(--dr-success)]'
                                   : 'border border-white/10 text-zinc-200 hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)]'
@@ -81,7 +81,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                               <button
                                 type="button"
                                 onClick={() => setPendingCreativeCalendarConfirm(placement)}
-                                className="px-2.5 py-1 rounded-lg border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-[11px] font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
                               >
                                 تثبيت {formatMinutes12h(suggestedSlot.startMin, language)}
                               </button>

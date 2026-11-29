@@ -29,7 +29,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                       : 'التأكيد النهائي — المرحلة 2 من 2'}
                   </span>
                 </h3>
-                <p className="mt-1 text-[11px] text-zinc-400">
+                <p className="mt-1 text-xs text-zinc-400">
                   حماية ضد الحذف بالخطأ من قائمتك اليومية والسحابة.
                 </p>
               </div>
@@ -60,14 +60,14 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                       ? [pendingDeleteMed.time24]
                       : [];
                 return times.length > 0 ? (
-                  <div className="font-mono-tabular text-[11px] text-zinc-300">
+                  <div className="font-mono-tabular text-xs text-zinc-300">
                     المواعيد: {times.map((t24) => formatTime24To12h(t24, language)).join(' · ')}
                   </div>
                 ) : null;
               })()}
               {typeof pendingDeleteMed.remainingDoses === 'number' &&
                 pendingDeleteMed.remainingDoses >= 0 && (
-                  <div className="font-mono-tabular text-[11px] text-zinc-400">
+                  <div className="font-mono-tabular text-xs text-zinc-400">
                     الجرعات المتبقية المسجلة: {pendingDeleteMed.remainingDoses}
                   </div>
                 )}

@@ -41,7 +41,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
             </div>
 
             {weatherInfo && weatherInfo.heatBonusMl > 0 && (
-              <div className="text-[11px] font-mono-tabular text-amber-300">
+              <div className="text-xs font-mono-tabular text-amber-300">
                 {weatherInfo.icon} +{weatherInfo.heatBonusMl} مل إضافية لحرارة اليوم ({weatherInfo.maxTempC}°C)
               </div>
             )}
@@ -56,7 +56,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                     type="button"
                     onClick={() => onToggleWaterSlot(idx)}
                     title={`كوب ${idx + 1} · ${formatMinutes12h(slotPlan.timeMinutes, language)}`}
-                    className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:flex-1 sm:h-9 sm:min-h-[36px] rounded-xl sm:rounded-lg font-mono-tabular text-xs sm:text-[11px] font-bold flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none ${
+                    className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:flex-1 sm:h-9 sm:min-h-[36px] rounded-xl sm:rounded-lg font-mono-tabular text-xs sm:text-xs font-bold flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none ${
                       filled
                         ? 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
                         : 'bg-white/[0.04] border border-[var(--border-subtle)] text-zinc-400 hover:bg-white/[0.1] hover:text-white'
@@ -92,7 +92,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <button
                   type="button"
                   onClick={onToggleWaterReminders}
-                  className={`min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                  className={`min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
                     waterRemindersEnabled
                       ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
                       : 'border-white/10 text-zinc-500 hover:text-zinc-200'
@@ -104,7 +104,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                   <button
                     type="button"
                     onClick={() => void onRequestNotificationPermission()}
-                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-lg border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[11px] font-medium text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-lg border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-xs font-medium text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
                   >
                     الإشعارات
                   </button>
@@ -129,7 +129,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
             {/* Rolling 7-Day Water Log (always visible, auto-drops day 8) */}
             {hydrationHistory.length > 0 && (
               <div className="pt-2.5 border-t border-white/[0.06] space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                <div className="flex items-center justify-between text-xs text-zinc-400">
                   <span>سجل آخر 7 أيام</span>
                   <span className="font-mono-tabular text-[var(--dr-aqua)]">
                     {hydrationHistory.reduce((acc, d) => acc + d.cupsLogged, 0)} كوب ·{' '}
@@ -154,7 +154,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                         }`}
                       >
                         <div
-                          className={`text-[10px] truncate ${
+                          className={`text-xs truncate ${
                             isTodayCell ? 'text-[var(--dr-aqua)] font-bold' : 'text-zinc-500'
                           }`}
                         >
@@ -169,7 +169,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                           />
                         </div>
                         <div
-                          className={`font-mono-tabular text-[11px] font-bold ${
+                          className={`font-mono-tabular text-xs font-bold ${
                             hitGoal
                               ? 'text-[var(--dr-success)]'
                               : day.cupsLogged > 0
@@ -187,7 +187,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
             )}
 
             {/* On-Demand Expanders: Cup Schedule & 7-Day Detailed Chart */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06] text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06] text-xs">
               <button
                 type="button"
                 onClick={() => setShowHydrationSchedule((v) => !v)}
@@ -225,7 +225,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                       key={slot.cupIndex}
                       type="button"
                       onClick={() => onToggleWaterSlot(idx)}
-                      className={`rounded-lg border px-2.5 py-2 text-right text-[11px] transition-colors cursor-pointer ${
+                      className={`rounded-lg border px-2.5 py-2 text-right text-xs transition-colors cursor-pointer ${
                         done
                           ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
                           : 'border-white/[0.07] bg-white/[0.02] text-zinc-300 hover:border-[var(--dr-aqua)]/40'
@@ -238,7 +238,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                         <span>{formatMinutes12h(slot.timeMinutes, language)}</span>
                       </div>
                       {slot.windowAr ? (
-                        <div className="text-[11px] text-zinc-500 truncate mt-0.5">
+                        <div className="text-xs text-zinc-500 truncate mt-0.5">
                           {slot.windowAr}
                         </div>
                       ) : null}

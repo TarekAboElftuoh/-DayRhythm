@@ -73,15 +73,15 @@ const PlacedRow = React.memo<{
                 {item.title}
               </span>
               {isNow && (
-                <span className="text-[11px] font-bold text-[#4ADE80]">· الآن</span>
+                <span className="text-xs font-bold text-[#4ADE80]">· الآن</span>
               )}
               {item.isTodayOverride && (
-                <span className="rounded-md bg-[#7FFFD4]/12 border border-[#7FFFD4]/25 px-1.5 py-0.2 text-[10px] text-[#7FFFD4]">
+                <span className="rounded-md bg-[#7FFFD4]/12 border border-[#7FFFD4]/25 px-1.5 py-0.2 text-xs text-[#7FFFD4]">
                   اليوم فقط
                 </span>
               )}
             </div>
-            <div className="font-mono-tabular text-[11px] text-zinc-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+            <div className="font-mono-tabular text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
               <span className="text-[#7FFFD4]/90">
                 {formatMinutes12h(item.startMin, language)} –{' '}
                 {formatMinutes12h(item.endMin, language)}
@@ -93,18 +93,18 @@ const PlacedRow = React.memo<{
 
         {onRestore && confirmingDelete && (
           <div className="flex items-center gap-1.5 min-h-[40px] -me-1 shrink-0 whitespace-nowrap">
-            <span className="text-[11px] text-zinc-300">حذف؟</span>
+            <span className="text-xs text-zinc-300">حذف؟</span>
             <button
               type="button"
               onClick={() => { haptic('click'); setConfirmingDelete(false); onDelete?.(item); }}
-              className="min-h-[36px] px-2.5 rounded-lg border border-rose-400/45 bg-rose-400/15 text-[11px] font-bold text-rose-200 cursor-pointer"
+              className="min-h-[36px] px-2.5 rounded-lg border border-rose-400/45 bg-rose-400/15 text-xs font-bold text-rose-200 cursor-pointer"
             >
               تأكيد
             </button>
             <button
               type="button"
               onClick={() => { haptic('tick'); setConfirmingDelete(false); }}
-              className="min-h-[36px] px-2.5 rounded-lg border border-[var(--border-subtle)] text-[11px] text-zinc-300 cursor-pointer"
+              className="min-h-[36px] px-2.5 rounded-lg border border-[var(--border-subtle)] text-xs text-zinc-300 cursor-pointer"
             >
               إلغاء
             </button>

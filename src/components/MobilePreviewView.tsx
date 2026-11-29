@@ -228,7 +228,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
                       >
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-white">{item.title}</div>
-                          <div className="text-[11px] text-zinc-400 mt-0.5">{item.desc}</div>
+                          <div className="text-xs text-zinc-400 mt-0.5">{item.desc}</div>
                         </div>
                         <button
                           type="button"

@@ -62,7 +62,7 @@ export const HydrationAndSleepSection: React.FC<{
           <label className="space-y-1">
             <span className="text-[#7FFFD4] font-semibold flex items-center justify-between">
               <span>الوزن (كجم)</span>
-              <span className="text-[11px] text-zinc-400 font-normal">متغيّر · يدوي أو شات</span>
+              <span className="text-xs text-zinc-400 font-normal">متغيّر · يدوي أو شات</span>
             </span>
             <input
               type="number" min={40} max={200} step={0.5}
@@ -78,7 +78,7 @@ export const HydrationAndSleepSection: React.FC<{
               <span>الطول (سم)</span>
               <button
                 type="button" onClick={() => setUnlockHeight((v) => !v)}
-                className="text-[11px] text-zinc-400 hover:text-[#7FFFD4] flex items-center gap-0.5 cursor-pointer"
+                className="text-xs text-zinc-400 hover:text-[#7FFFD4] flex items-center gap-0.5 cursor-pointer"
               >
                 {unlockHeight ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
                 <span>{unlockHeight ? 'قفل' : 'تعديل'}</span>
@@ -107,7 +107,7 @@ export const HydrationAndSleepSection: React.FC<{
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap gap-1.5">
             {[177, 200, 250, 330, 500].map((presetMl) => (
               <button
@@ -124,7 +124,7 @@ export const HydrationAndSleepSection: React.FC<{
               </button>
             ))}
           </div>
-          <span className="text-[11px] text-zinc-500">يمكنك تعديل الوزن أو حجم الكوب لأي رقم عبر شات Gemini</span>
+          <span className="text-xs text-zinc-500">يمكنك تعديل الوزن أو حجم الكوب لأي رقم عبر شات Gemini</span>
         </div>
       </section>
 
@@ -144,7 +144,7 @@ export const HydrationAndSleepSection: React.FC<{
               return (
                 <button
                   key={day.id} type="button" onClick={() => toggleFastingDay(day.id)}
-                  className={`py-2 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
+                  className={`py-2 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
                     active ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'
                   }`}
                 >
@@ -210,7 +210,7 @@ export const HydrationAndSleepSection: React.FC<{
             </div>
           </div>
         </div>
-        <p className="text-[11px] text-zinc-400">
+        <p className="text-xs text-zinc-400">
           التكيّف مع تغيّر الفصول والنوم الليلي يعمل تلقائياً في الخلفية؛ وعند الأرق أو النوم المتأخر أخبر Gemini في الشات ليرتّب يومك أو يفرّغ وقتاً لقيلولة استثنائية.
         </p>
       </section>

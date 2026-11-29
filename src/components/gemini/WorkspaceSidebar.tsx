@@ -137,13 +137,13 @@ export const WorkspaceSidebar: React.FC<{
               <button
                 type="button"
                 onClick={onOpenLifeProfile}
-                className="min-h-[44px] sm:min-h-[32px] px-2 -mx-2 rounded-lg text-[11px] text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[32px] px-2 -mx-2 rounded-lg text-xs text-[#7FFFD4] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <SlidersHorizontal className="w-3 h-3" />
                 <span>تعديل الدستور</span>
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-400 font-mono-tabular">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400 font-mono-tabular">
               <span>الوزن {lifeProfile.weightKg} كجم</span>
               <span aria-hidden="true">·</span>
               <span>الكوب {lifeProfile.cupSizeMl} مل</span>
@@ -153,7 +153,7 @@ export const WorkspaceSidebar: React.FC<{
               <span>{firestoreSynced ? 'متزامن سحابياً مع الحساب' : 'محفوظ محلياً'}</span>
             </div>
             {lifeProfile.priorityOrderAr && (
-              <p className="text-[11px] text-zinc-300 leading-relaxed line-clamp-2">
+              <p className="text-xs text-zinc-300 leading-relaxed line-clamp-2">
                 {lifeProfile.priorityOrderAr}
               </p>
             )}
@@ -168,7 +168,7 @@ export const WorkspaceSidebar: React.FC<{
                 value={newMemoryCat}
                 onChange={(e) => setNewMemoryCat(e.target.value as MemoryCategory)}
                 aria-label="تصنيف القاعدة"
-                className="min-h-[36px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-zinc-200 focus:outline-none focus:border-[#7FFFD4]"
+                className="min-h-[36px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:border-[#7FFFD4]"
               >
                 {MEMORY_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>
@@ -243,7 +243,7 @@ export const WorkspaceSidebar: React.FC<{
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between gap-2 text-[11px] pb-2 border-b border-white/[0.06]">
+              <div className="flex items-center justify-between gap-2 text-xs pb-2 border-b border-white/[0.06]">
                 <span className="text-[#4ADE80] truncate">{authUser?.email ?? 'حساب Google متصل'}</span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button type="button" onClick={() => void onRefreshWorkspace()} className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer" title="تحديث التقويم والمهام" aria-label="تحديث التقويم والمهام">
