@@ -40,6 +40,11 @@ extracted_user_root.json
 extracted_subcollections.json
 *.db
 
-# Graphify generated graph viewer
+# Graphify generated graph viewer & cache
 graphify-out/graph.html
+graphify-out/cache/
+
+# Service account / admin credentials (never commit)
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
 
