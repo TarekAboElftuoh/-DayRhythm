@@ -5,7 +5,7 @@ import { LockedConflictNotice } from './MedicationFormControls';
 
 export const MedicationAdvancedFields: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    calendarConnected, onOpenAssistantWithPrompt, setShowAddMedForm, showMedAdvanced, setShowMedAdvanced, newMedName, newMedNote, newMedRefillAlertDays, setNewMedRefillAlertDays, newMedSyncCalendar, setNewMedSyncCalendar, newMedCurrentTime24, newMedLockedConflict,
+    onOpenAssistantWithPrompt, setShowAddMedForm, showMedAdvanced, setShowMedAdvanced, newMedName, newMedNote, newMedRefillAlertDays, setNewMedRefillAlertDays, newMedCurrentTime24, newMedLockedConflict,
   } = d;
   return (
     <>
@@ -29,20 +29,7 @@ export const MedicationAdvancedFields: React.FC<{ d: DashboardController }> = ({
                           </button>
                         ))}
                       </div>
-                    </div>
-
-                    {calendarConnected && (
-                      <label className="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none pt-0.5">
-                        <input
-                          type="checkbox"
-                          checked={newMedSyncCalendar}
-                          onChange={(e) => setNewMedSyncCalendar(e.target.checked)}
-                          className="accent-[#7FFFD4] rounded"
-                        />
-                        <span>إضافة تلقائية للتقويم</span>
-                      </label>
-                    )}
-                  </div>
+                    </div>                  </div>
                 )}
 
                 <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/[0.08]">

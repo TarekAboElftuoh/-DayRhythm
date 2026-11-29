@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import { auth } from '../firebase';
 import { useAppMiscHandlers } from './useAppMiscHandlers';
 import { useMedicationActions } from '../hooks/useMedications';
@@ -210,18 +209,6 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
           medicationId,
           doseTime24,
         });
-      }
-    },
-    onDeleteLinkedCalendarEvent: async (calendarEventId) => {
-      try {
-        const token = await getOrRefreshCalendarAccessToken();
-        if (!token || !calendarEventId) return;
-        await fetch(
-          `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(calendarEventId)}`,
-          { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }
-        );
-      } catch {
-        // non-blocking calendar cleanup
       }
     },
     triggerHapticWaveform,

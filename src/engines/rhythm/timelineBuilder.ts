@@ -7,6 +7,7 @@ import {
   ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
   SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
 } from '../../types/dayrhythm';
+import { filterOutLegacyMedicationEvents } from './medicationCalendarFilter';
 import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
@@ -100,7 +101,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     plan,
     profile,
     occupiedBlocks: validFixedBlocks,
-    calendarEvents,
+    calendarEvents: filterOutLegacyMedicationEvents(calendarEvents),
     todayIso,
     timeZone,
     minGapMinutes: 15,

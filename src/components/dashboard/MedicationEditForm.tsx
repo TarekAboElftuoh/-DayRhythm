@@ -14,7 +14,7 @@ import type { DashboardController } from './useDashboardController';
 
 export const MedicationEditForm: React.FC<{ d: DashboardController; med: MedicationItem; doseTimes: string[]; resolvedMed: ReturnType<typeof resolveMedicationDosesForDay>; takenDoses: string[] }> = ({ d, med, doseTimes, resolvedMed, takenDoses }) => {
   const {
-    language, onUpdateMedication, calendarConnected, onExecuteCalendarActions, todayCairoIso, editingMedId, setEditingMedId, editMedName, setEditMedName, editMedHour12, setEditMedHour12, editMedMinute, setEditMedMinute, editMedPeriod, setEditMedPeriod, editMedTimes24, setEditMedTimes24, editMedDaysOfWeek, setEditMedDaysOfWeek, editMedFastingPolicy, setEditMedFastingPolicy, editMedNote, setEditMedNote, editMedRemainingDoses, setEditMedRemainingDoses, editMedRefillAlertDays, applyTime24To12hPicker, editMedLockedConflict,
+    language, onUpdateMedication, todayCairoIso, editingMedId, setEditingMedId, editMedName, setEditMedName, editMedHour12, setEditMedHour12, editMedMinute, setEditMedMinute, editMedPeriod, setEditMedPeriod, editMedTimes24, setEditMedTimes24, editMedDaysOfWeek, setEditMedDaysOfWeek, editMedFastingPolicy, setEditMedFastingPolicy, editMedNote, setEditMedNote, editMedRemainingDoses, setEditMedRemainingDoses, editMedRefillAlertDays, applyTime24To12hPicker, editMedLockedConflict,
   } = d;
   const [noteOpen, setNoteOpen] = useState(false);
   const showNote = noteOpen || editMedNote.trim().length > 0;
@@ -48,29 +48,6 @@ export const MedicationEditForm: React.FC<{ d: DashboardController; med: Medicat
               remainingDoses: Number.isFinite(parsedRem) ? parsedRem : -1,
               refillAlertDays: editMedRefillAlertDays,
             });
-            if (calendarConnected && med.calendarEventId) {
-              const DAY_CODE_MAP = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-              const byDays =
-                editMedDaysOfWeek.length > 0
-                  ? editMedDaysOfWeek.map((d) => DAY_CODE_MAP[d]).filter(Boolean)
-                  : undefined;
-              void onExecuteCalendarActions([
-                {
-                  operation: 'update',
-                  eventId: med.calendarEventId,
-                  calendarId: 'primary',
-                  title: `💊 ⏰ ${editMedName.trim()}`,
-                  dateIso: todayCairoIso,
-                  startTime24: finalTimes[0],
-                  durationMinutes: 15,
-                  recurrenceRule: byDays && byDays.length > 0 ? 'WEEKLY' : 'DAILY',
-                  byDays,
-                  description: editMedNote.trim()
-                    ? `موعد علاج/مكمل: ${editMedName.trim()} · ${editMedNote.trim()}`
-                    : `موعد علاج/مكمل مجدول عبر إيقاع اليوم | DayRhythm`,
-                },
-              ]);
-            }
             setEditingMedId(null);
           }}
           className="mt-2.5 rounded-xl border border-[#7FFFD4]/30 bg-black/70 p-3 space-y-2.5 text-xs"
