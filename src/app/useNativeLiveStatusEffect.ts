@@ -13,6 +13,7 @@ import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { formatMinutes12h } from '../engines/prayerEngine';
 import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/apiClient';
 import { cleanCompactNote, formatCompactTimeRange, sanitizeEmojis } from './capsuleTextHelpers';
+import { resolveFluentEmojiString } from '../utils/fluentEmojiResolver';
 
 export interface UseNativeLiveStatusEffectParams {
   capsuleTimerState: ReturnType<typeof buildCapsuleTimerState>;
@@ -38,7 +39,7 @@ const resolveScheduleEmojiPair = (rawEmoji: string, title: string): string => {
   if (title.includes('العصر') || lower.includes('asr')) return '🕌 🌤️';
   if (title.includes('المغرب') || lower.includes('maghrib')) return '🕌 🌇';
   if (title.includes('العشاء') || lower.includes('isha')) return '🕌 🌙';
-  return sanitizeEmojis(rawEmoji || '📅', 2) || '📅';
+  return resolveFluentEmojiString(sanitizeEmojis(rawEmoji || '📅', 2) || '📅', 2);
 };
 
 export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): void {
@@ -60,7 +61,7 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
       ? sanitizeEmojis(`${secondQueueItem.emoji} ${secondQueueItem.title} (${secondQueueItem.clockLabel || secondQueueItem.countdownText})`, 2)
       : '';
 
-    const capsuleEmoji = sanitizeEmojis(p.capsuleTimerState.emoji, 1) || '📅';
+    const capsuleEmoji = resolveFluentEmojiString(sanitizeEmojis(p.capsuleTimerState.emoji, 1) || '📅', 1);
     const cleanTitle = sanitizeEmojis(p.capsuleTimerState.title, 2);
     const cleanStatusLabel = sanitizeEmojis(p.capsuleTimerState.statusLabel, 2);
 

@@ -13,6 +13,7 @@ import type { CapsuleTrackInfo } from '../components/FloatingPiPCapsule';
 import { formatCountdown } from '../hooks/useCountdown';
 import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/apiClient';
 import { collectCapsuleCandidates, type UnifiedCapsuleCandidate } from './capsuleCandidates';
+import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
 
 export function buildCapsuleTimerState(args: {
   needsAuth: boolean;
@@ -71,6 +72,11 @@ export function buildCapsuleTimerState(args: {
   candidates.sort((a, b) => a.targetSec - b.targetSec);
   const activeCandidates = candidates.filter((c) => c.targetSec > nowSecOfDay);
 
+  const resolveEmoji = (raw: string): string => {
+    const { canonical } = resolveFluentEmoji(raw);
+    return canonical || raw;
+  };
+
   const buildTrack = (c: UnifiedCapsuleCandidate): CapsuleTrackInfo => {
     const remSec = Math.max(0, c.targetSec - nowSecOfDay);
     const countdownText = formatCountdown(remSec * 1000);
@@ -83,7 +89,7 @@ export function buildCapsuleTimerState(args: {
             ? c.isNow ? 'مهمة الآن' : `مهمة · ${c.clockLabel}`
             : c.isNow ? 'جارٍ الآن' : `موعد · ${c.clockLabel}`;
     return {
-      emoji: c.emoji,
+      emoji: resolveEmoji(c.emoji),
       title: c.title,
       statusLabel,
       clockLabel: c.clockLabel,
