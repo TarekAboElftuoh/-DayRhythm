@@ -72,6 +72,13 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                         autoFocus
                         className="w-full min-h-[44px] rounded-xl border border-white/15 bg-black/70 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#7FFFD4]"
                       />
+                      <button
+                        type="button"
+                        onClick={() => setNewEvTitle('تنبية')}
+                        className="mt-1.5 rounded-lg border border-white/15 bg-black/60 px-2.5 py-1 text-[11px] text-zinc-200 hover:border-[#7FFFD4] hover:text-[#7FFFD4]"
+                      >
+                        تنبية
+                      </button>
                     </div>
 
                     {/* 1-Tap Date Presets + Optional Date Picker */}
