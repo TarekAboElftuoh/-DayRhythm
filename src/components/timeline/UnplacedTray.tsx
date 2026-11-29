@@ -100,7 +100,9 @@ const UnplacedRow: React.FC<{
       () => onAutoPlaceItem(item)
     );
   } else if (pane === 'cancel') {
-    paneBody = confirmBar(`إلغاء «${item.title}»؟ سينتقل إلى المنتهي`, 'تأكيد الإلغاء', () => onCancelItem(item));
+    paneBody = item.kind === 'event'
+      ? confirmBar(`حذف «${item.title}» نهائياً؟`, 'تأكيد الحذف', () => onCancelItem(item))
+      : confirmBar(`إلغاء «${item.title}»؟ سينتقل إلى المنتهي`, 'تأكيد الإلغاء', () => onCancelItem(item));
   } else if (pane === 'postpone') {
     paneBody = (
       <div className="space-y-2.5">
