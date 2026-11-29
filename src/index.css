@@ -473,7 +473,7 @@ html.theme-anim *::after {
 
 html.theme-sweep-to-sun::view-transition-new(root) {
   z-index: 9999;
-  animation: dayrhythm-sunrise-sweep 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dayrhythm-sunrise-sweep 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 html.theme-sweep-to-sun::view-transition-old(root) {
@@ -482,7 +482,7 @@ html.theme-sweep-to-sun::view-transition-old(root) {
 
 html.theme-sweep-to-night::view-transition-new(root) {
   z-index: 9999;
-  animation: dayrhythm-sunset-sweep 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dayrhythm-sunset-sweep 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 html.theme-sweep-to-night::view-transition-old(root) {
@@ -550,7 +550,7 @@ html.theme-sweep-to-night::view-transition-old(root) {
     rgba(255, 255, 255, 0.44) 55%,
     rgba(255, 243, 196, 0) 100%
   );
-  animation: dayrhythm-wave-down 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: dayrhythm-wave-down 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .theme-wave-overlay--night {
@@ -561,7 +561,7 @@ html.theme-sweep-to-night::view-transition-old(root) {
     rgba(7, 10, 15, 0.55) 55%,
     rgba(15, 23, 42, 0) 100%
   );
-  animation: dayrhythm-wave-up 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: dayrhythm-wave-up 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
