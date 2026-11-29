@@ -13,6 +13,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
+import { isSystemBlockId } from './timelineTypes';
 
 export interface ComputeFreeWindowsInput {
   prayers: PrayerTimeItem[];
@@ -118,7 +119,8 @@ export function computeFreeWindows(input: ComputeFreeWindowsInput): FreeWindow[]
 
   // 6. Fixed scheduled blocks (excluding auto-placed creative blocks, prayer anchors, deleted & all-day)
   for (const blk of occupiedBlocks) {
-    if (blk.deleted || blk.isAllDay || blk.source === 'creative' || blk.source === 'prayer') {
+    // System items are visual overlays only: they never become busy time, so free slots stay continuous.
+    if (blk.deleted || blk.isAllDay || blk.source === 'creative' || blk.source === 'prayer' || isSystemBlockId(blk.id)) {
       continue;
     }
     const dur = blk.durationMin > 0 ? blk.durationMin : 15;
