@@ -97,7 +97,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
         className={`pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-xl border px-2.5 overflow-hidden ${
           isSleep
             ? 'bg-[#05070A]/95 border-white/15'
-            : `bg-[#040807]/95 ${isNow ? 'border-[#7FFFD4]/50 shadow-[0_0_12px_rgba(127,255,212,0.12)]' : 'border-[#7FFFD4]/20'}`
+            : `bg-[#040807]/95 ${isNow ? 'border-[#7FFFD4]/50' : 'border-[#7FFFD4]/20'}`
         }`}
       >
         <div className="flex items-center justify-between gap-2 min-w-0">
@@ -207,7 +207,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
       aria-label={`${item.title} (${rangeText})`}
       className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isMicro ? 'ps-1.5 pe-[calc(0.375rem_+_2px)]' : isTiny ? 'ps-2 pe-[calc(0.5rem_+_2px)]' : 'ps-2.5 pe-[calc(0.625rem_+_2px)]'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
         isNow
-          ? 'border-[#7FFFD4]/60 shadow-[0_0_16px_rgba(127,255,212,0.16)]'
+          ? 'border-[#7FFFD4]/60'
           : 'border-[#7FFFD4]/25'
       } ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
     >
@@ -230,7 +230,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
               aria-hidden="true"
               className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-all ${
                 isDragging
-                  ? 'bg-[#7FFFD4] shadow-[0_0_8px_#7FFFD4]'
+                  ? 'bg-[#7FFFD4]'
                   : 'bg-zinc-500/45 group-hover:bg-[#7FFFD4]/70'
               }`}
             />
