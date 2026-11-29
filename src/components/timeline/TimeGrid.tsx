@@ -15,27 +15,37 @@ import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
 import { assignColumns, splitSystemSlices } from './timelineColumns';
 import { isSystemBlockId } from '../../engines/rhythm/timelineTypes';
-import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
+import { createDayYMapper, SLEEP_CAP_PX, type PxSpan } from './dayYMapper';
 import {
   formatHourRulerLabel,
   isBackgroundTimelineItem,
   type BackgroundGridItem,
 } from './types';
-import { PX_PER_HOUR, PX_PER_MIN, useTimelineDrag } from './useTimelineDrag';
+import { PX_PER_MIN, useTimelineDrag } from './useTimelineDrag';
 import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
-import { clampVisualSliceToLocked, getClampedDragPreviewRect, type VisualLockedBound } from './timelineCollision';
+import {
+  clampVisualSliceToLocked,
+  getClampedDragPreviewRect,
+  normalizeLockedIntervals,
+  type LockedInterval,
+  type VisualLockedBound,
+} from './timelineCollision';
 
 const MINUTES_PER_DAY = 24 * 60;
 /** Time-scale multiplier while a block is being dragged in the grid. */
 const DRAG_ZOOM = 3;
-/** Gap tap zoom: the gap is scaled to fill this share of the viewport height. */
-const GAP_FILL_RATIO = 0.7;
-const GAP_ZOOM_MIN = 1.5;
-const GAP_ZOOM_MAX = 24;
-/** Where the zoomed gap's top edge lands in the viewport (share of its height). */
+/** Idle gaps collapse to this many px by default (like the sleep cap); never taller than their natural height. */
+const GAP_COLLAPSED_PX = 24;
+/** An expanded gap fills this share of the viewport height, whatever its duration. */
+const GAP_EXPAND_RATIO = 0.6;
+/** Where an expanded gap's top edge lands in the viewport (share of its height). */
 const GAP_TOP_RATIO = 0.15;
+/** Standalone short blocks (5–17 min) are held to this many px so the pill stays readable. */
+const PILL_MIN_PX = 18;
 /** Visual free-slot minimum on the grid (5–14 min gaps render instead of leaving dark holes). */
 const VISUAL_GAP_MIN_MIN = 5;
+/** Ruler labels need at least this much height to avoid stacking. */
+const LABEL_MIN_PX = 14;
 const isBackgroundLockedBlock = (blk: DayTimelineLockedBlock): boolean => isSystemBlockId(blk.id);
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
@@ -53,6 +63,72 @@ interface TimeGridProps {
   ) => Promise<void> | void;
 }
 
+/** Gap identity: stable across renders while the gap's edges stay put. */
+const gapKey = (g: { startMin: number; endMin: number }): string => `${g.startMin}-${g.endMin}`;
+
+/** Everything that decides the grid's shape, computed in minutes (never from pixels). */
+interface GridStructure {
+  gaps: FreeWindow[];
+  /** Standalone active items too short for their own height: they get a PILL_MIN_PX floor. */
+  pills: LockedInterval[];
+}
+
+function buildGridStructure(
+  hardLocked: DayTimelineLockedBlock[],
+  placed: DayTimelinePlacedItem[],
+  overrides: Record<string, { startMin: number; durationMin: number }>
+): GridStructure {
+  const blockers = normalizeLockedIntervals(hardLocked);
+  const active = placed
+    .filter((p) => !isBackgroundTimelineItem(p))
+    .map((item) => {
+      const ov = overrides[item.id];
+      const startMin = ov ? ov.startMin : item.startMin;
+      const durationMin = ov ? ov.durationMin : item.durationMin;
+      const s = ((startMin % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+      const e = Math.min(MINUTES_PER_DAY, s + Math.max(1, durationMin));
+      return { start: s, end: e };
+    });
+
+  const occupied = [...blockers, ...active].sort((a, b) => a.start - b.start);
+  const gaps: FreeWindow[] = [];
+  const pushGap = (startMin: number, endMin: number) => {
+    const durationMin = endMin - startMin;
+    if (durationMin >= VISUAL_GAP_MIN_MIN) gaps.push({ startMin, endMin, durationMin, label: '' });
+  };
+  let cursor = 0;
+  for (const iv of occupied) {
+    if (iv.start > cursor) pushGap(cursor, iv.start);
+    cursor = Math.max(cursor, iv.end);
+  }
+  if (cursor < MINUTES_PER_DAY) pushGap(cursor, MINUTES_PER_DAY);
+
+  // A short item is only floored when nothing else touches its range, so the floor never overlaps a neighbour.
+  const pills = active.filter(
+    (r) =>
+      (r.end - r.start) * PX_PER_MIN < PILL_MIN_PX &&
+      occupied.filter((o) => o.end > r.start && o.start < r.end).length === 1
+  );
+  return { gaps, pills };
+}
+
+/** Pixel spans for the mapper: collapsed gaps, the expanded gap (tweened by t), and pill floors. */
+function buildSpans(structure: GridStructure, focusGap: FreeWindow | null, t: number, zoom: number, vh: number): PxSpan[] {
+  const wakePx = PX_PER_MIN * zoom;
+  const spans: PxSpan[] = structure.gaps.map((g) => {
+    const collapsed = Math.min(wakePx, (GAP_COLLAPSED_PX * zoom) / g.durationMin);
+    if (focusGap && gapKey(g) === gapKey(focusGap)) {
+      const expanded = (GAP_EXPAND_RATIO * vh) / g.durationMin;
+      return { start: g.startMin, end: g.endMin, pxPerMin: collapsed + (expanded - collapsed) * t };
+    }
+    return { start: g.startMin, end: g.endMin, pxPerMin: collapsed };
+  });
+  for (const p of structure.pills) {
+    spans.push({ start: p.start, end: p.end, pxPerMin: PILL_MIN_PX / (p.end - p.start) });
+  }
+  return spans;
+}
+
 export const TimeGrid: React.FC<TimeGridProps> = ({
   model,
   language,
@@ -64,10 +140,6 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   onCommitDragOrResize,
 }) => {
   const [internalShowBg, setInternalShowBg] = useState(false);
-  // Tapping a free gap zooms the grid in place (page grows, so no scroll clamping). The gap is
-  // the zoomed focus; exiting restores the scroll position saved on entry.
-  const [gapFocus, setGapFocus] = useState<FreeWindow | null>(null);
-  const savedScrollRef = useRef(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const showBackgroundEvents = controlledShowBg ?? internalShowBg;
   const toggleBg = onToggleBackgroundEvents ?? (() => setInternalShowBg((prev) => !prev));
@@ -118,66 +190,141 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       onComplete: onDone,
     });
   };
-  useEffect(() => () => zoomAnimRef.current?.stop(), []);
+
+  // Gap expansion: focusKey names the expanded gap; expandT tweens it from compressed (0) to expanded (1).
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+  const [expandT, setExpandT] = useState(0);
+  const expandTRef = useRef(0);
+  const expandAnimRef = useRef<AnimationPlaybackControls | null>(null);
+  const animateExpand = (to: number, duration: number, onDone?: () => void) => {
+    expandAnimRef.current?.stop();
+    expandAnimRef.current = animate(expandTRef.current, to, {
+      duration,
+      ease: 'easeOut',
+      onUpdate: (v) => {
+        expandTRef.current = v;
+        setExpandT(v);
+      },
+      onComplete: onDone,
+    });
+  };
+  useEffect(
+    () => () => {
+      zoomAnimRef.current?.stop();
+      expandAnimRef.current?.stop();
+    },
+    []
+  );
+
+  // Live structure from the current model. While a block is being dragged, the structure is frozen
+  // to its drag-start snapshot so the gap the dragged block sits in does not reflow under the finger.
+  const liveStructure = buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides);
+  const liveStructureRef = useRef(liveStructure);
+  liveStructureRef.current = liveStructure;
+  const frozenStructureRef = useRef<GridStructure | null>(null);
+  const structure = frozenStructureRef.current ?? liveStructure;
+  const structKey = JSON.stringify([structure.gaps.map((g) => [g.startMin, g.endMin]), structure.pills]);
+  const focusGap = structure.gaps.find((g) => gapKey(g) === focusKey) ?? null;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+
+  const yMap = useMemo(
+    () =>
+      createDayYMapper(
+        hardLockedBlocks,
+        PX_PER_MIN * zoom,
+        SLEEP_CAP_PX * zoom,
+        buildSpans(structure, focusGap, expandT, zoom, vh)
+      ),
+    // structKey and focusKey stand in for structure and focusGap: they are the values that change.
+    [hardLockedBlocks, zoom, structKey, focusKey, expandT, vh]
+  );
+
+  // Remember the minute under the finger so zoom transitions can keep it on screen.
+  const anchorMinRef = useRef<number | null>(null);
+
   const { dragState, startMove, startResize, handlePointerMove, handlePointerEnd, consumeClickAllowed } =
     useTimelineDrag({
       lockedBlocks: hardLockedBlocks,
       onCommitDrag: handleCommitDrag,
       pxPerMin: PX_PER_MIN * zoom,
-      // Inside a zoomed gap the zoom is already the working scale: drag must not reset it.
-      tickStepMin: gapFocus ? 1 : undefined,
+      // Drag uses the grid's own mapper, so pointer Y stays in step across compressed gaps and sleep.
+      yScale: { minToY: (m: number) => yMap.minToY(m), yToMin: (y: number) => yMap.yToMin(y) },
+      // Inside an expanded gap the zoom is already the working scale: drag must not reset it.
+      tickStepMin: focusGap ? 1 : undefined,
       onDragStart: () => {
-        if (!gapFocus) animateZoom(DRAG_ZOOM, 0.18);
+        frozenStructureRef.current = liveStructureRef.current;
+        if (!focusGap) animateZoom(DRAG_ZOOM, 0.18);
       },
       onDragEnd: () => {
-        if (!gapFocus) animateZoom(1, 0.22);
+        frozenStructureRef.current = null;
+        if (!focusGap) animateZoom(1, 0.22, () => { anchorMinRef.current = null; });
+        else anchorMinRef.current = null;
       },
     });
 
-  const yMap = useMemo(
-    () => createDayYMapper(hardLockedBlocks, PX_PER_MIN * zoom, SLEEP_CAP_PX * zoom),
-    [hardLockedBlocks, zoom]
-  );
-
-  // Remember the minute under the finger so zoom transitions can keep it on screen.
-  const anchorMinRef = useRef<number | null>(null);
   if (dragState?.hasMoved) anchorMinRef.current = dragState.startMin;
-  const prevZoomRef = useRef(1);
+  // Scroll correction from the old mapper to the new one, measured at the anchor minute. Works for any
+  // mapper shape (gaps, pills, sleep), not only the wake-linear one.
+  const prevYMapRef = useRef(yMap);
   useLayoutEffect(() => {
-    const prev = prevZoomRef.current;
-    prevZoomRef.current = zoom;
+    const prev = prevYMapRef.current;
+    prevYMapRef.current = yMap;
     const min = anchorMinRef.current;
-    if (prev === zoom || min === null) return;
-    const before = createDayYMapper(hardLockedBlocks, PX_PER_MIN * prev, SLEEP_CAP_PX * prev).minToY(min);
-    const after = createDayYMapper(hardLockedBlocks, PX_PER_MIN * zoom, SLEEP_CAP_PX * zoom).minToY(min);
-    const delta = after - before;
+    if (prev === yMap || min === null) return;
+    const delta = yMap.minToY(min) - prev.minToY(min);
     if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
-  }, [zoom, hardLockedBlocks]);
+  }, [yMap]);
   const gridHeightPx = yMap.gridHeightPx;
 
-  // Enter: keep the gap's top edge where it was tapped while zooming, then glide it to the
-  // upper part of the viewport so the whole gap is visible with room to drag inside it.
-  const enterGapZoom = (g: FreeWindow, gapScreenTop: number) => {
-    if (gapFocus) return;
-    savedScrollRef.current = window.scrollY;
-    const vh = window.innerHeight;
-    const gapPx = Math.max(1, g.durationMin) * PX_PER_MIN;
-    const target = Math.min(GAP_ZOOM_MAX, Math.max(GAP_ZOOM_MIN, (vh * GAP_FILL_RATIO) / gapPx));
-    setGapFocus(g);
-    anchorMinRef.current = g.startMin;
-    animateZoom(target, 0.35, () => {
-      const scrollDelta = gapScreenTop - vh * GAP_TOP_RATIO;
-      if (Math.abs(scrollDelta) > 1) window.scrollBy({ top: scrollDelta, behavior: 'smooth' });
-    });
+  // A focused gap that no longer exists (a new event split it) quietly drops its focus.
+  useEffect(() => {
+    if (focusKey && !focusGap) setFocusKey(null);
+  }, [focusKey, focusGap]);
+
+  // Expanded gap is tweened in place: its top edge stays put, so a scroll to its top is all that's needed.
+  const scrollToGap = (key: string) => {
+    const el = rootRef.current?.querySelector<HTMLElement>(`[data-gap-key="${key}"]`);
+    if (!el) return;
+    const delta = el.getBoundingClientRect().top - window.innerHeight * GAP_TOP_RATIO;
+    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'smooth' });
   };
 
-  // Exit: zoom back to the day view, then restore the exact scroll position from entry.
-  const exitGapZoom = () => {
-    if (!gapFocus) return;
-    anchorMinRef.current = gapFocus.startMin;
-    setGapFocus(null);
-    animateZoom(1, 0.3, () => window.scrollTo({ top: savedScrollRef.current, behavior: 'instant' as ScrollBehavior }));
+  const collapseGap = () => {
+    if (!focusKey) return;
+    animateExpand(0, 0.3, () => setFocusKey(null));
   };
+
+  const toggleGap = (g: FreeWindow) => {
+    const key = gapKey(g);
+    if (focusKey === key) {
+      collapseGap();
+      return;
+    }
+    const wasOpen = focusKey !== null;
+    expandAnimRef.current?.stop();
+    expandTRef.current = 0;
+    setExpandT(0);
+    setFocusKey(key);
+    animateExpand(1, wasOpen ? 0.3 : 0.35, () => scrollToGap(key));
+  };
+
+  // Collapse on Escape or on a tap outside the grid. Taps on grid cards are inside, so dragging into the gap keeps it open.
+  useEffect(() => {
+    if (!focusKey) return;
+    const onDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) collapseGap();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') collapseGap();
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [focusKey]);
+
   const clampedNow = ((Math.round(nowMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
   const nowTopPx = yMap.minToY(clampedNow);
 
@@ -218,37 +365,27 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     () => assignColumns([...systemSplit.pooled, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
     [systemSplit, activeSlices]
   );
-  // Per-5-minute marks across the zoomed gap (ruler labels every 15 min), so placement is precise.
-  const gapTicks = gapFocus
-    ? Array.from({ length: Math.floor((gapFocus.endMin - gapFocus.startMin) / 5) + 1 }, (_, i) => gapFocus.startMin + i * 5)
-    : [];
-  // Visual gaps = exact complement of what this grid actually renders as blocking cards
-  // (hard-locked prayers/sleep + active user items). System/background items are excluded so they
-  // never cut a gap. Independent of computeFreeWindows, so no busy-buffer or min-gap voids.
-  const visualGaps = useMemo<FreeWindow[]>(() => {
-    const rendered = [...lockedSlices, ...activeSlices]
-      .map((s) => [s.startMin, s.endMin] as const)
-      .sort((a, b) => a[0] - b[0]);
-    const gaps: FreeWindow[] = [];
-    const pushGap = (startMin: number, endMin: number) => {
-      const durationMin = endMin - startMin;
-      if (durationMin >= VISUAL_GAP_MIN_MIN) {
-        gaps.push({ startMin, endMin, durationMin, label: '' });
-      }
-    };
-    let cursor = 0;
-    for (const [s, e] of rendered) {
-      if (s > cursor) pushGap(cursor, s);
-      cursor = Math.max(cursor, e);
+
+  // Adaptive ruler inside the expanded gap: ≥4h hourly + :30 minors, 1.5–4h hourly + 15/30 minors,
+  // shorter gaps every 5 min with 15-min labels. Aligned to the clock, not to the gap's start.
+  const ticksVisible = focusGap !== null && expandT >= 0.6;
+  const focusTicks = useMemo(() => {
+    if (!focusGap) return [] as Array<{ min: number; major: boolean; labeled: boolean }>;
+    const dur = focusGap.durationMin;
+    const step = dur >= 240 ? 30 : dur >= 90 ? 15 : 5;
+    const ticks: Array<{ min: number; major: boolean; labeled: boolean }> = [];
+    for (let m = Math.ceil(focusGap.startMin / step) * step; m < focusGap.endMin; m += step) {
+      const major = m % 60 === 0;
+      ticks.push({ min: m, major, labeled: dur >= 90 ? major : m % 15 === 0 });
     }
-    if (cursor < MINUTES_PER_DAY) pushGap(cursor, MINUTES_PER_DAY);
-    return gaps;
-  }, [lockedSlices, activeSlices]);
+    return ticks;
+  }, [focusGap]);
+  const activeTicks = ticksVisible ? focusTicks : [];
 
   // Same mapper as every card, so each gap's top/bottom lands exactly on its neighbours' edges.
   const gapSlices = useMemo(
-    () => yMap.mapSlices(visualGaps.map((gap) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}`, data: gap }))),
-    [visualGaps, yMap]
+    () => yMap.mapSlices(structure.gaps.map((gap) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gapKey(gap)}`, data: gap }))),
+    [structure.gaps, yMap]
   );
 
   return (
@@ -270,7 +407,9 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           {HOURS.map((hour) => {
             const top = yMap.minToY(hour * 60);
             const h = yMap.minToY((hour + 1) * 60) - top;
-            const showLabel = h >= 18 || !yMap.isHourInSleep(hour);
+            // Inside the expanded gap the labelled ticks below take over, so hour labels are not doubled.
+            const inFocus = ticksVisible && focusGap !== null && hour * 60 >= focusGap.startMin && hour * 60 < focusGap.endMin;
+            const showLabel = h >= LABEL_MIN_PX && !inFocus;
             return (
               <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end pl-2">
                 {showLabel && (
@@ -281,10 +420,10 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               </div>
             );
           })}
-          {gapTicks.filter((m) => m % 15 === 0).map((m) => (
-            <div key={`gl-${m}`} style={{ top: `${yMap.minToY(m)}px` }} className="absolute inset-x-0 flex items-start justify-end pl-2">
+          {activeTicks.filter((t) => t.labeled).map((t) => (
+            <div key={`gl-${t.min}`} style={{ top: `${yMap.minToY(t.min)}px` }} className="absolute inset-x-0 flex items-start justify-end pl-2">
               <span className="-translate-y-2 font-mono-tabular text-[9px] text-[#7FFFD4]/70">
-                {formatMinutes12h(m, language)}
+                {formatMinutes12h(t.min, language)}
               </span>
             </div>
           ))}
@@ -302,11 +441,13 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               </div>
             );
           })}
-          {gapTicks.map((m) => (
+          {activeTicks.map((t) => (
             <div
-              key={`gm-${m}`}
-              style={{ top: `${yMap.minToY(m)}px` }}
-              className={`pointer-events-none absolute inset-x-0 border-t ${m % 15 === 0 ? 'border-[#7FFFD4]/20' : 'border-white/[0.04]'}`}
+              key={`gm-${t.min}`}
+              style={{ top: `${yMap.minToY(t.min)}px` }}
+              className={`pointer-events-none absolute inset-x-0 border-t ${
+                t.major ? 'border-[#7FFFD4]/30' : t.labeled ? 'border-[#7FFFD4]/20' : 'border-white/[0.04]'
+              }`}
             />
           ))}
 
@@ -317,9 +458,11 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               topPx={slice.topPx}
               heightPx={slice.heightPx}
               language={language}
-              onSelectGap={(g, topScreenY) => {
-                enterGapZoom(g, topScreenY);
-                onSelectFreeGap?.(g);
+              dataGapKey={gapKey(slice.data)}
+              expanded={focusKey === gapKey(slice.data)}
+              onSelectGap={(g) => {
+                toggleGap(g);
+                if (focusKey !== gapKey(g)) onSelectFreeGap?.(g);
               }}
             />
           ))}
@@ -348,7 +491,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
           {dragState?.hasMoved && (() => {
             const topPx = yMap.minToY(dragState.startMin);
-            // Exact preview height: a 5-min drag previews 5 min, with no 26px floor spilling into neighbours.
+            // Exact preview height: a 5-min drag previews 5 min, with no floor spilling into neighbours.
             const rawH = yMap.minToY(dragState.startMin + dragState.durationMin) - topPx;
             const r = getClampedDragPreviewRect(dragState.startMin, dragState.durationMin, 0, PX_PER_MIN * zoom, lockedBounds, gridHeightPx);
             const previewTop = topPx;
@@ -390,12 +533,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           </div>
         </div>
       </div>
-      {gapFocus &&
+      {focusGap &&
         createPortal(
           <motion.button
             type="button"
-            aria-label={language === 'ar' ? 'إغلاق التكبير' : 'Exit zoom'}
-            onClick={exitGapZoom}
+            aria-label={language === 'ar' ? 'طيّ الفجوة' : 'Collapse gap'}
+            onClick={collapseGap}
             initial={{ opacity: 0, x: '-50%', y: 12 }}
             animate={{ opacity: 1, x: '-50%', y: 0 }}
             className="fixed bottom-6 left-1/2 z-[70] flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 text-[#7FFFD4] shadow-[0_0_18px_rgba(127,255,212,0.3)]"

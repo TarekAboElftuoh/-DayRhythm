@@ -5,6 +5,16 @@ import { PX_PER_MIN } from './useTimelineDrag';
 const MINUTES_PER_DAY = 1440;
 export const SLEEP_CAP_PX = 100;
 
+/**
+ * A minute range drawn at its own px/min instead of the wake scale: a compressed idle gap,
+ * the expanded gap, or a short standalone block held to a readable pill height.
+ */
+export interface PxSpan {
+  start: number;
+  end: number;
+  pxPerMin: number;
+}
+
 interface Segment {
   start: number;
   end: number;
@@ -24,10 +34,15 @@ export interface DayYMapper {
   ) => PositionedSlice<T>[];
 }
 
+/**
+ * Piecewise-linear minute → Y mapper. Sleep is compressed to `sleepCapPx`, each PxSpan gets its own
+ * scale, and everything else runs at `wakePxPerMin`. Spans that overlap an earlier one are ignored.
+ */
 export function createDayYMapper(
   lockedBlocks: DayTimelineLockedBlock[],
   wakePxPerMin = PX_PER_MIN,
-  sleepCapPx = SLEEP_CAP_PX
+  sleepCapPx = SLEEP_CAP_PX,
+  spans: PxSpan[] = []
 ): DayYMapper {
   const sleepIntervals: Array<{ start: number; end: number }> = [];
   for (const b of lockedBlocks) {
@@ -57,17 +72,25 @@ export function createDayYMapper(
       ? sleepCapPx / totalSleepMin
       : wakePxPerMin;
 
+  const pieces = [
+    ...merged.map((iv) => ({ start: iv.start, end: iv.end, isSleep: true, pxPerMin: sleepPxPerMin })),
+    ...spans
+      .filter((sp) => sp.end > sp.start && sp.pxPerMin > 0)
+      .map((sp) => ({ start: sp.start, end: sp.end, isSleep: false, pxPerMin: sp.pxPerMin })),
+  ].sort((a, b) => a.start - b.start);
+
   const segments: Segment[] = [];
   let cursor = 0;
   let yCursor = 0;
-  for (const iv of merged) {
-    if (iv.start > cursor) {
-      segments.push({ start: cursor, end: iv.start, isSleep: false, pxPerMin: wakePxPerMin, yStart: yCursor });
-      yCursor += (iv.start - cursor) * wakePxPerMin;
+  for (const p of pieces) {
+    if (p.start < cursor) continue;
+    if (p.start > cursor) {
+      segments.push({ start: cursor, end: p.start, isSleep: false, pxPerMin: wakePxPerMin, yStart: yCursor });
+      yCursor += (p.start - cursor) * wakePxPerMin;
     }
-    segments.push({ start: iv.start, end: iv.end, isSleep: true, pxPerMin: sleepPxPerMin, yStart: yCursor });
-    yCursor += (iv.end - iv.start) * sleepPxPerMin;
-    cursor = iv.end;
+    segments.push({ start: p.start, end: p.end, isSleep: p.isSleep, pxPerMin: p.pxPerMin, yStart: yCursor });
+    yCursor += (p.end - p.start) * p.pxPerMin;
+    cursor = p.end;
   }
   if (cursor < MINUTES_PER_DAY) {
     segments.push({ start: cursor, end: MINUTES_PER_DAY, isSleep: false, pxPerMin: wakePxPerMin, yStart: yCursor });

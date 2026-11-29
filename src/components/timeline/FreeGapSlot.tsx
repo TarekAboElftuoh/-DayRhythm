@@ -8,8 +8,11 @@ interface FreeGapSlotProps {
   topPx: number;
   heightPx: number;
   language: AppLanguage;
-  /** Passes the gap and its on-screen top edge, so the zoom can keep that edge in place. */
-  onSelectGap?: (gap: FreeWindow, topScreenY: number) => void;
+  /** Tapping toggles the gap between compressed and expanded focus. */
+  onSelectGap?: (gap: FreeWindow) => void;
+  /** Stable key on the DOM node, so the grid can scroll to this gap after it expands. */
+  dataGapKey?: string;
+  expanded?: boolean;
 }
 
 export const FreeGapSlot: React.FC<FreeGapSlotProps> = ({
@@ -18,6 +21,8 @@ export const FreeGapSlot: React.FC<FreeGapSlotProps> = ({
   heightPx,
   language,
   onSelectGap,
+  dataGapKey,
+  expanded = false,
 }) => {
   const isMicro = heightPx < 30;
   const rangeText = `${formatMinutes12h(gap.startMin, language)} – ${formatMinutes12h(gap.endMin, language)}`;
@@ -25,10 +30,14 @@ export const FreeGapSlot: React.FC<FreeGapSlotProps> = ({
   return (
     <button
       type="button"
-      onClick={(e) => onSelectGap?.(gap, e.currentTarget.getBoundingClientRect().top)}
+      data-gap-key={dataGapKey}
+      onClick={() => onSelectGap?.(gap)}
       style={{ top: `${topPx}px`, height: `${heightPx}px` }}
       aria-label={rangeText}
-      className="group absolute inset-x-1 z-10 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#7FFFD4]/25 bg-[#030908]/60 px-2 transition-colors hover:border-[#7FFFD4]/65 hover:bg-[#7FFFD4]/[0.07] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] cursor-pointer overflow-hidden"
+      aria-expanded={expanded}
+      className={`group absolute inset-x-1 z-10 flex items-center justify-center gap-1.5 rounded-xl border px-2 transition-colors hover:border-[#7FFFD4]/65 hover:bg-[#7FFFD4]/[0.07] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] cursor-pointer overflow-hidden ${
+        expanded ? 'border-solid border-[#7FFFD4]/50 bg-[#030908]/80' : 'border-dashed border-[#7FFFD4]/25 bg-[#030908]/60'
+      }`}
     >
       <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[#7FFFD4]/15 text-[#7FFFD4] transition-transform group-hover:scale-110">
         <Plus className="h-2 w-2" />
