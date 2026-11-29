@@ -81,7 +81,7 @@ export function sanitizeWeekdayList(raw: unknown, fallback: number[]): number[] 
   return Array.from(unique).slice(0, 7);
 }
 
-export const VALID_CADENCES: readonly CreativeCadence[] = ['daily', 'weekly', 'monthly'];
+export { VALID_CADENCES } from './sanitizeShared';
 export const SOUND_CATEGORIES: readonly TaskSoundCategory[] = [
   'prayer',
   'water',

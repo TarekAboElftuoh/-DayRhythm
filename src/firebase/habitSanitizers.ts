@@ -1,6 +1,7 @@
 import { VALID_QUIET_MODES } from './typesAndDefaults';
 import { sanitizePhoneBattery, sanitizeSyncSignal } from './fieldSanitizers';
 import { sanitizeMedicationId } from './medSanitizers';
+import { DATE_KEY_RE, sanitizeIdToken } from './sanitizeShared';
 import { initializeApp, getApps } from 'firebase/app';
 import {
   browserLocalPersistence,
@@ -81,9 +82,7 @@ const VALID_HABIT_ANCHORS: ReadonlyArray<DynamicHabitAnchor> = [
 ];
 
 export function sanitizeHabitId(rawId: string): string {
-  const clean = rawId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);
-  if (clean.length >= 1) return clean;
-  return `hab_${Date.now().toString(36)}`;
+  return sanitizeIdToken(rawId, 'hab');
 }
 
 export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
@@ -106,7 +105,7 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
   if (Array.isArray(raw.completedDates)) {
     for (const d of raw.completedDates) {
       const s = String(d ?? '').trim();
-      if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s) && !completedDates.includes(s)) {
+      if (DATE_KEY_RE.test(s) && !completedDates.includes(s)) {
         completedDates.push(s);
       }
     }
@@ -115,7 +114,7 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
   let cleanDailyOverrides: DynamicHabit['dailyOverrides'];
   if (raw.dailyOverrides && typeof raw.dailyOverrides === 'object' && !Array.isArray(raw.dailyOverrides)) {
     const entries = Object.entries(raw.dailyOverrides)
-      .filter(([dateKey, ov]) => /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dateKey) && ov && typeof ov === 'object')
+      .filter(([dateKey, ov]) => DATE_KEY_RE.test(dateKey) && ov && typeof ov === 'object')
       .sort(([a], [b]) => a.localeCompare(b))
       .slice(-14);
     const out: NonNullable<DynamicHabit['dailyOverrides']> = {};
@@ -181,7 +180,7 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
 }
 
 export function sanitizeRhythmPayload(payload: SyncedRhythmPayload): SyncedRhythmPayload {
-  const dateOk = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(payload.hydrationDateKey);
+  const dateOk = DATE_KEY_RE.test(payload.hydrationDateKey);
   const safeDateKey = dateOk
     ? payload.hydrationDateKey
     : new Date().toISOString().slice(0, 10);

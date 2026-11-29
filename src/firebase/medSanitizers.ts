@@ -58,11 +58,10 @@ import { DEFAULT_LIFE_PROFILE, DEFAULT_MEMORIES } from '../engines/lifeRhythmEng
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 
 import { clampInt, sanitizeWeekdayList } from './fieldSanitizers';
+import { DATE_KEY_RE, TIME_24_RE, sanitizeIdToken } from './sanitizeShared';
 
 export function sanitizeMedicationId(rawId: string): string {
-  const clean = rawId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);
-  if (clean.length >= 1) return clean;
-  return `med_${Date.now().toString(36)}`;
+  return sanitizeIdToken(rawId, 'med');
 }
 
 function sanitizeTimesList(raw: unknown, fallbackSingle?: string): string[] {
@@ -70,13 +69,13 @@ function sanitizeTimesList(raw: unknown, fallbackSingle?: string): string[] {
   if (Array.isArray(raw)) {
     for (const item of raw) {
       const s = String(item ?? '').trim();
-      if (/^[0-2][0-9]:[0-5][0-9]$/.test(s) && !out.includes(s)) {
+      if (TIME_24_RE.test(s) && !out.includes(s)) {
         out.push(s);
       }
       if (out.length >= 6) break;
     }
   }
-  if (out.length === 0 && fallbackSingle && /^[0-2][0-9]:[0-5][0-9]$/.test(fallbackSingle)) {
+  if (out.length === 0 && fallbackSingle && TIME_24_RE.test(fallbackSingle)) {
     out.push(fallbackSingle);
   }
   return out;
@@ -111,7 +110,7 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>): Medication
   const id = sanitizeMedicationId(raw.id || `med_${Date.now().toString(36)}`);
   const name = String(raw.name ?? '').trim().slice(0, 80) || 'علاج / مكمل';
   const rawTime = String(raw.time24 ?? '').trim();
-  const safeSingle = /^[0-2][0-9]:[0-5][0-9]$/.test(rawTime) ? rawTime : '';
+  const safeSingle = TIME_24_RE.test(rawTime) ? rawTime : '';
   const times24 = sanitizeTimesList(raw.times24, safeSingle);
   const time24 = times24[0] ?? safeSingle;
   const daysOfWeek = sanitizeWeekdayList(raw.daysOfWeek, []);
@@ -119,10 +118,10 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>): Medication
   const takenDosesToday = sanitizeDoseKeysList(raw.takenDosesToday);
   const doseNote = String(raw.doseNote ?? '').trim().slice(0, 120);
   const rawDateKey = String(raw.takenDateKey ?? '').trim();
-  const takenDateKey = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(rawDateKey) ? rawDateKey : '';
+  const takenDateKey = DATE_KEY_RE.test(rawDateKey) ? rawDateKey : '';
   const calendarEventId = String(raw.calendarEventId ?? '').trim().slice(0, 128);
   const rawCourseEnd = String(raw.courseEndDate ?? '').trim();
-  const courseEndDate = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(rawCourseEnd) ? rawCourseEnd : '';
+  const courseEndDate = DATE_KEY_RE.test(rawCourseEnd) ? rawCourseEnd : '';
   const remainingDoses =
     typeof raw.remainingDoses === 'number' && Number.isFinite(raw.remainingDoses)
       ? clampInt(raw.remainingDoses, -1, 500, -1)
@@ -136,7 +135,7 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>): Medication
   if (Array.isArray(raw.takenDates)) {
     for (const d of raw.takenDates) {
       const s = String(d ?? '').trim();
-      if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s)) {
+      if (DATE_KEY_RE.test(s)) {
         takenDatesSet.add(s);
       }
     }
