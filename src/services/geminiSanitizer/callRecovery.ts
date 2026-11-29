@@ -1,5 +1,5 @@
-import { GEMINI_TOOL_KEYS, extractCallsBalanced } from './callParser';
-import type { GeminiFunctionCall } from './callParser';
+import { GEMINI_TOOL_KEYS, extractCallsBalanced } from './callShared';
+import type { GeminiFunctionCall } from './callShared';
 
 const ARRAY_TOOL_KEY: Record<string, string> = {
   propose_calendar_actions: 'actions',
