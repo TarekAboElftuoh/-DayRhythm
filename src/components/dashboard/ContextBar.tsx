@@ -2,7 +2,7 @@ import React from 'react';
 import { MapPin, BatteryCharging, Smartphone } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 
-export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
+export const ContextBar: React.FC<{ d: DashboardController; actions?: React.ReactNode }> = ({ d, actions }) => {
   const {
     language, travelState, phoneBattery, lifeProfile, dailyRhythmPlan, silentNotifications, weatherInfo, todayCalendarMeta, setShowSilentInbox,
   } = d;
@@ -128,6 +128,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
             )}
           </div>
         </div>
+        {actions && <div className="shrink-0">{actions}</div>}
       </header>
     </>
   );

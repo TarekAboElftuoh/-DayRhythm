@@ -3,14 +3,20 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { RefreshCw, SlidersHorizontal, MicOff, Leaf, BatteryCharging, Plane } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 
-export const QuickModesStrip: React.FC<{ d: DashboardController }> = ({ d }) => {
+export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boolean }> = ({ d, compact = false }) => {
   const {
     language, travelState, onOpenTravel, quietMode, onSetQuietMode, calendarConnected, calendarUserEmail, isLoggingIn, loadingCalendarEvents, loadingTasks, onGoogleSignIn, onRefreshWorkspace, phoneBattery, phoneChargeLimitPct, onOpenLifeProfile, lowEnergyActive, onToggleLowEnergyToday, meetingPickerOpen, setMeetingPickerOpen,
   } = d;
   return (
     <>
         {/* Unified Quick Modes Segmented Strip + Compact Utilities */}
-        <div className="flex flex-wrap items-center gap-2 max-w-full w-full sm:w-auto">
+        <div
+          className={
+            compact
+              ? 'flex flex-nowrap items-center gap-2 shrink-0 whitespace-nowrap'
+              : 'flex flex-wrap items-center gap-2 max-w-full w-full sm:w-auto'
+          }
+        >
           <div className="flex items-center justify-between sm:justify-start gap-1.5 flex-nowrap sm:flex-wrap w-full sm:w-auto">
             <div
               role="group"
