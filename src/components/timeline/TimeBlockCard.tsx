@@ -218,7 +218,17 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
           )}
         </div>
 
-        <span className="shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 px-2 py-px font-mono-tabular text-[10px] leading-4 font-semibold text-[#7FFFD4]">
+        {/* Micro mode (very short slices): single row keeps the start time, drops the range line. */}
+        {isTiny && (
+          <span className="shrink-0 font-mono-tabular text-[9px] leading-none text-zinc-400">
+            {formatMinutes12h(item.startMin, language)}
+          </span>
+        )}
+        <span
+          className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-semibold text-[#7FFFD4] ${
+            isTiny ? 'px-1.5 text-[9px] leading-3' : 'px-2 py-px text-[10px] leading-4'
+          }`}
+        >
           {formatDurationAr(item.durationMin)}
         </span>
       </div>

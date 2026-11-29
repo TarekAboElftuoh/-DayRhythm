@@ -714,6 +714,18 @@ public class MainActivity extends Activity {
                 ReminderAlarmReceiver.stopRinging();
             }
 
+            /** Light per-step tick for grid drags (CLOCK_TICK is subtle and needs no permission). */
+            @JavascriptInterface
+            public void hapticTick() {
+                runOnUiThread(() -> {
+                    try {
+                        getWindow().getDecorView().performHapticFeedback(
+                                android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+
             @JavascriptInterface
             public void scheduleExactAlarms(String alarmsJson) {
                 executor.execute(() -> ReminderAlarmReceiver.scheduleBatchFromJson(MainActivity.this, alarmsJson));

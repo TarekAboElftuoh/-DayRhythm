@@ -23,8 +23,22 @@ export interface ActiveTimelineDrag {
 
 const TICK_MIN_INTERVAL_MS = 25;
 
-/** Light vibration tick; silently no-ops where the Vibration API is unavailable. */
+/**
+ * Light haptic tick per snapped step. Inside the Android APK the native bridge owns haptics
+ * (WebView navigator.vibrate shakes erratically there), so only the bridge is used when present.
+ */
 function pulseTick(): void {
+  if (typeof window !== 'undefined') {
+    const native = (window as Window & { DayRhythmNative?: { hapticTick?: () => void } }).DayRhythmNative;
+    if (native) {
+      try {
+        native.hapticTick?.();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+  }
   if (typeof navigator === 'undefined' || !('vibrate' in navigator)) return;
   try {
     navigator.vibrate(6);
@@ -59,6 +73,11 @@ export function useTimelineDrag(params: {
     initialDurationMin: number;
     lastStartMin: number;
     lastDurationMin: number;
+    /** Last pointer Y seen; per-frame deltas are accumulated against it. */
+    lastClientY: number;
+    /** Unsnapped start/duration in minutes, accumulated frame by frame at the current scale. */
+    rawStartMin: number;
+    rawDurationMin: number;
     hasMoved: boolean;
     locked: LockedInterval[];
   } | null>(null);
@@ -92,6 +111,9 @@ export function useTimelineDrag(params: {
       initialDurationMin: durationMin,
       lastStartMin: startMin,
       lastDurationMin: durationMin,
+      lastClientY: e.clientY,
+      rawStartMin: startMin,
+      rawDurationMin: durationMin,
       hasMoved: false,
       locked: normalizeLockedIntervals(lockedBlocks),
     };
@@ -107,6 +129,11 @@ export function useTimelineDrag(params: {
     if (!s.hasMoved) onDragStart?.();
     s.hasMoved = true;
 
+    // Per-frame delta at the current scale: the zoom tween changes pxPerMin mid-drag, so a
+    // total-dy-from-start mapping would drift; accumulating per frame keeps the finger in sync.
+    const frameDeltaMin = (e.clientY - s.lastClientY) / pxPerMin;
+    s.lastClientY = e.clientY;
+
     // Step size the user perceives: 1 min while zoomed in, 5 min at normal scale.
     const tickStep = pxPerMin > PX_PER_MIN ? 1 : 5;
     const maybeTick = (value: number) => {
@@ -118,14 +145,9 @@ export function useTimelineDrag(params: {
       pulseTick();
     };
 
-    const deltaMin = dy / pxPerMin;
     if (s.mode === 'move') {
-      const res = resolveMoveClamped(
-        s.initialStartMin + deltaMin,
-        s.initialDurationMin,
-        s.initialStartMin,
-        s.locked
-      );
+      s.rawStartMin += frameDeltaMin;
+      const res = resolveMoveClamped(s.rawStartMin, s.initialDurationMin, s.initialStartMin, s.locked, tickStep);
       s.lastStartMin = res.startMin;
       s.lastDurationMin = s.initialDurationMin;
       maybeTick(res.startMin);
@@ -138,12 +160,8 @@ export function useTimelineDrag(params: {
         skippedLocked: res.skippedLocked,
       });
     } else {
-      const res = resolveResizeClamped(
-        s.initialStartMin,
-        s.initialDurationMin + deltaMin,
-        s.initialDurationMin,
-        s.locked
-      );
+      s.rawDurationMin += frameDeltaMin;
+      const res = resolveResizeClamped(s.initialStartMin, s.rawDurationMin, s.initialDurationMin, s.locked, tickStep);
       s.lastStartMin = s.initialStartMin;
       s.lastDurationMin = res.durationMin;
       maybeTick(res.durationMin);
