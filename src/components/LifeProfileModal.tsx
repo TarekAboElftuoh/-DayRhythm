@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { AndroidPermissionsCard } from './AndroidPermissionsCard';
+import { isAndroidNative } from '../services/androidPermissions';
 import { isMobileDevice } from '../services/platform';
 import type { LifeProfile } from '../types/dayrhythm';
 import { computeDailyRhythmPlan } from '../engines/lifeRhythmEngine';
@@ -109,6 +111,18 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
       fastingOverride: 'auto',
     });
   }, [draft, prayers]);
+
+  const isDirty = useMemo(
+    () => Object.keys(rawInputs).length > 0 || JSON.stringify(draft) !== JSON.stringify(profile),
+    [draft, rawInputs, profile]
+  );
+
+  const handleRevert = () => {
+    setDraft(profile);
+    setRawInputs({});
+    isDirtyRef.current = false;
+    touchedKeysRef.current.clear();
+  };
 
   const handleNumericChange = (key: NumericProfileKey, raw: string) => {
     setRawInputs((prev) => ({ ...prev, [key]: raw }));
@@ -256,7 +270,43 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
       </section>
 
       <GeminiApiKeySection isOpen={isOpen} />
-      <AndroidPermissionsCard />
+      {isAndroidNative() && (
+        <details className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 text-xs">
+          <summary className="cursor-pointer list-none text-sm font-bold text-white select-none">
+            معلومات وحالة النظام ▾
+          </summary>
+          <div className="mt-3">
+            <AndroidPermissionsCard />
+          </div>
+        </details>
+      )}
+
+      <AnimatePresence>
+        {isDirty && (
+          <motion.div
+            key="settings-dirty-bar"
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="sticky bottom-2 z-20 flex items-center gap-2 rounded-2xl border border-[#7FFFD4]/40 bg-black/80 backdrop-blur-xl p-2 shadow-[0_8px_30px_rgba(0,0,0,0.6)]"
+          >
+            <button
+              type="button"
+              onClick={handleRevert}
+              className="flex-1 min-h-[44px] rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer"
+            >
+              إلغاء
+            </button>
+            <button
+              type="submit"
+              className="flex-1 min-h-[44px] rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] cursor-pointer"
+            >
+              حفظ
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <LifeProfileModalFooter onCheckAppUpdates={onCheckAppUpdates} onClose={handleClose} />
     </form>
