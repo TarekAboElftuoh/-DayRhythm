@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Trash2, RotateCcw, Zap, Calendar, Plus, CheckSquare } from 'lucide-react';
+import { Trash2, RotateCcw, Calendar, Plus, CheckSquare } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { TomorrowSpecialTimeline } from './TomorrowSpecialTimeline';
@@ -10,34 +10,29 @@ import type { DashboardController } from './useDashboardController';
 
 export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, onOpenCatchUp, hasUndoSnapshot, onUndoReflow, calendarConnected, calendarEvents, googleTaskLists, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, selectedTaskListId, setSelectedTaskListId, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, nonRoutineUpcomingEvents, dayTimelineModel, visibleTasks, openTasksCount,
+    language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, hasUndoSnapshot, onUndoReflow, calendarConnected, googleTaskLists, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, selectedTaskListId, setSelectedTaskListId, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, nonRoutineUpcomingEvents, dayTimelineModel, visibleTasks, openTasksCount,
   } = d;
   return (
     <>
           {/* 1. Today's Schedule + Google Tasks (Segmented Switch) */}
           <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
           <section className={`rounded-2xl border p-3.5 sm:p-4 flex-1 ${cardSurface}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[var(--border-subtle)]">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
-                  {scheduleCardMode === 'schedule' ? (
-                    <Calendar className="w-4 h-4 text-[#7FFFD4]" />
-                  ) : (
-                    <CheckSquare className="w-4 h-4 text-[#7FFFD4]" />
-                  )}
-                  <span>{scheduleCardMode === 'schedule' ? 'جدول اليوم' : 'المهام'}</span>
-                  {scheduleCardMode === 'schedule' && calendarConnected && calendarEvents.length > 0 && (
-                    <span className="font-mono-tabular text-xs font-medium text-zinc-500">
-                      · {calendarEvents.length}
-                    </span>
-                  )}
-                  {scheduleCardMode === 'tasks' && (
-                    <span className="font-mono-tabular text-xs font-medium text-zinc-500">
-                      · {visibleTasks.length}
-                    </span>
-                  )}
-                </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+              <h2 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
+                {scheduleCardMode === 'schedule' ? (
+                  <Calendar className="w-4 h-4 text-[#7FFFD4]" />
+                ) : (
+                  <CheckSquare className="w-4 h-4 text-[#7FFFD4]" />
+                )}
+                <span>{scheduleCardMode === 'schedule' ? 'جدول اليوم' : 'المهام'}</span>
+                {scheduleCardMode === 'tasks' && (
+                  <span className="font-mono-tabular text-xs font-medium text-zinc-500">
+                    · {visibleTasks.length}
+                  </span>
+                )}
+              </h2>
 
+              <div className="flex items-center gap-2 flex-wrap">
                 {/* Clean Segmented Switch: الجدول | المهام */}
                 <div
                   role="tablist"
@@ -96,94 +91,81 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     )}
                   </button>
                 </div>
-              </div>
 
-              {scheduleCardMode === 'schedule' ? (
-                <div className="flex flex-wrap items-center gap-1.5">
+                {scheduleCardMode === 'schedule' && calendarConnected && (
                   <button
                     type="button"
-                    onClick={onOpenCatchUp}
-                    className="min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border border-[var(--border-subtle)] text-zinc-300 hover:border-[#7FFFD4]/40 hover:text-[#7FFFD4] text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                    onClick={() => {
+                      setNewEvConfirmStep(false);
+                      setNewEvMinute('');
+                      setNewEventModalOpen(true);
+                    }}
+                    className="min-h-[36px] px-3 py-1 rounded-xl bg-[#7FFFD4] text-black text-xs font-bold hover:bg-[#66eec2] flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
                   >
-                    <Zap className="w-3.5 h-3.5 text-[#7FFFD4]" />
-                    <span>زحزحة</span>
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>حدث</span>
                   </button>
-                  {hasUndoSnapshot && (
-                    <button
-                      type="button"
-                      onClick={onUndoReflow}
-                      className="min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border border-amber-400/35 text-amber-300 text-xs font-medium hover:bg-amber-400/10 flex items-center gap-1 cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>استعادة</span>
-                    </button>
-                  )}
-                  {deletedBlocks.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowTrash((v) => !v)}
-                      className="min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white text-xs flex items-center gap-1 cursor-pointer"
-                      title="المحذوفات"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span className="font-mono-tabular">{deletedBlocks.length}</span>
-                    </button>
-                  )}
-                  {calendarConnected && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewEvConfirmStep(false);
-                        setNewEvMinute('');
-                        setNewEventModalOpen(true);
-                      }}
-                      className="min-h-[44px] sm:min-h-[34px] px-3.5 sm:px-3 py-1 rounded-xl bg-[#7FFFD4] text-black text-xs md:text-sm font-bold hover:bg-[#66eec2] flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>حدث</span>
-                    </button>
-                  )}
+                )}
+                {scheduleCardMode === 'schedule' && hasUndoSnapshot && (
+                  <button
+                    type="button"
+                    onClick={onUndoReflow}
+                    className="min-h-[36px] px-2.5 py-1 rounded-xl border border-amber-400/35 text-amber-300 text-xs font-medium hover:bg-amber-400/10 flex items-center gap-1 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>استعادة</span>
+                  </button>
+                )}
+                {scheduleCardMode === 'schedule' && deletedBlocks.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTrash((v) => !v)}
+                    className="min-h-[36px] px-2.5 py-1 rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white text-xs flex items-center gap-1 cursor-pointer"
+                    title="المحذوفات"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span className="font-mono-tabular">{deletedBlocks.length}</span>
+                  </button>
+                )}
+              </div>
+
+              {scheduleCardMode === 'tasks' && calendarConnected && googleTaskLists.length > 1 && (
+                <div className="flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTaskListId('all')}
+                    className={`px-2.5 py-1 rounded-lg text-xs cursor-pointer transition-colors ${
+                      selectedTaskListId === 'all'
+                        ? 'bg-white/12 text-white font-semibold'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    الكل
+                  </button>
+                  {googleTaskLists
+                    .filter((list) => list.title !== '[DayRhythm Sync Vault]')
+                    .map((list) => (
+                      <button
+                        key={list.id}
+                        type="button"
+                        onClick={() => setSelectedTaskListId(list.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs cursor-pointer transition-colors ${
+                          selectedTaskListId === list.id
+                            ? 'bg-white/12 text-white font-semibold'
+                            : 'text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        {list.title}
+                      </button>
+                    ))}
                 </div>
-              ) : (
-                calendarConnected &&
-                googleTaskLists.length > 1 && (
-                  <div className="flex flex-wrap gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTaskListId('all')}
-                      className={`px-2.5 py-1 rounded-lg text-xs cursor-pointer transition-colors ${
-                        selectedTaskListId === 'all'
-                          ? 'bg-white/12 text-white font-semibold'
-                          : 'text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      الكل
-                    </button>
-                    {googleTaskLists
-                      .filter((list) => list.title !== '[DayRhythm Sync Vault]')
-                      .map((list) => (
-                        <button
-                          key={list.id}
-                          type="button"
-                          onClick={() => setSelectedTaskListId(list.id)}
-                          className={`px-2.5 py-1 rounded-lg text-xs cursor-pointer transition-colors ${
-                            selectedTaskListId === list.id
-                              ? 'bg-white/12 text-white font-semibold'
-                              : 'text-zinc-400 hover:text-zinc-200'
-                          }`}
-                        >
-                          {list.title}
-                        </button>
-                      ))}
-                  </div>
-                )
               )}
             </div>
 
             {scheduleCardMode === 'schedule' ? (
               <>
             {/* Clean Segmented Filter */}
-            <div className="mt-2.5 flex items-center p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-x-auto max-w-full w-fit">
+            <div className="mt-2.5 grid grid-cols-4 w-full p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
               {(
                 [
                   { id: 'today', label: 'اليوم' },
@@ -198,7 +180,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     key={tab.id}
                     type="button"
                     onClick={() => setTimelineFilter(tab.id)}
-                    className={`relative min-h-[40px] sm:min-h-[32px] px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-colors whitespace-nowrap flex items-center gap-1.5 select-none ${
+                    className={`relative min-h-[42px] sm:min-h-[36px] px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-[13px] cursor-pointer transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 select-none ${
                       active ? 'text-[#7FFFD4] font-semibold' : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >

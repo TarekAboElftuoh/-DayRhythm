@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { AlertTriangle, LayoutGrid, List } from 'lucide-react';
-import { formatMinutes12h, formatMinutes24h } from '../engines/prayerEngine';
+import { formatMinutes24h } from '../engines/prayerEngine';
 import {
   mapMinutesToHabitAnchor,
   type DayTimelinePlacedItem,
@@ -45,13 +45,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
   const [pendingMove, setPendingMove] = useState<PendingMoveConfirmation | null>(null);
   const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);
   const [isApplyingMove, setIsApplyingMove] = useState(false);
-
-  const backgroundCount = useMemo(
-    () =>
-      model.lockedBlocks.filter(isBackgroundLockedBlock).length +
-      model.placedBlocks.filter(isBackgroundTimelineItem).length,
-    [model.lockedBlocks, model.placedBlocks]
-  );
 
   const nodes = useMemo<TimelineRenderNode[]>(() => {
     const merged: TimelineRenderNode[] = [
@@ -136,21 +129,30 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
 
   return (
     <div className="mt-3.5 space-y-4" dir="rtl">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border glass-card px-3.5 py-2.5 text-xs">
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 text-zinc-300">
-            <span aria-hidden="true">☀️</span>
-            <span className="text-zinc-500">الاستيقاظ</span>
-            <span className="font-mono-tabular font-semibold text-white">{formatMinutes12h(model.wakeMin, language)}</span>
-          </span>
-          <span className="text-zinc-600" aria-hidden="true">•</span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-300">
-            <span aria-hidden="true">🛏️</span>
-            <span className="text-zinc-500">النوم</span>
-            <span className="font-mono-tabular font-semibold text-white">{formatMinutes12h(model.bedtimeMin, language)}</span>
-          </span>
+      <div className="flex items-center justify-between gap-2 rounded-xl border glass-card px-3.5 py-2.5 text-xs">
+        <div role="group" className="glass-pill inline-flex items-center p-0.5 text-[11px] font-semibold">
+          {([
+            ['list', List, language === 'ar' ? 'عرض القائمة' : 'Today List'],
+            ['grid', LayoutGrid, language === 'ar' ? 'الشبكة' : 'Edit in Grid'],
+          ] as const).map(([mode, Icon, label]) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={viewMode === mode}
+              onClick={() => setViewMode(mode)}
+              className={`relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 cursor-pointer transition-colors ${
+                viewMode === mode ? 'text-[#7FFFD4]' : 'text-[#94B8B2] hover:text-white'
+              }`}
+            >
+              {viewMode === mode && (
+                <motion.span layoutId="timeline-view-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full glass-pill-active" />
+              )}
+              <Icon className="relative w-3.5 h-3.5 shrink-0" />
+              <span className="relative">{label}</span>
+            </button>
+          ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           {viewMode === 'list' && (
             <button
               type="button"
@@ -160,10 +162,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
                 showBackgroundEvents ? 'text-[#7FFFD4]' : ''
               }`}
             >
-              <span>{language === 'ar' ? 'إظهار مواعيد النظام المخفية' : 'System items'}</span>
-              {backgroundCount > 0 && (
-                <span className="font-mono-tabular opacity-80">· {backgroundCount}</span>
-              )}
+              <span>{language === 'ar' ? 'مواعيد النظام' : 'System items'}</span>
             </button>
           )}
           {model.unplacedBlocks.length > 0 && (
@@ -173,28 +172,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
               <span className="font-mono-tabular">· {model.unplacedBlocks.length}</span>
             </span>
           )}
-          <div role="group" className="glass-pill inline-flex items-center p-0.5 text-[11px] font-semibold">
-            {([
-              ['list', List, language === 'ar' ? 'عرض القائمة' : 'Today List'],
-              ['grid', LayoutGrid, language === 'ar' ? 'الشبكة' : 'Edit in Grid'],
-            ] as const).map(([mode, Icon, label]) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={viewMode === mode}
-                onClick={() => setViewMode(mode)}
-                className={`relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 cursor-pointer transition-colors ${
-                  viewMode === mode ? 'text-[#7FFFD4]' : 'text-[#94B8B2] hover:text-white'
-                }`}
-              >
-                {viewMode === mode && (
-                  <motion.span layoutId="timeline-view-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full glass-pill-active" />
-                )}
-                <Icon className="relative w-3.5 h-3.5 shrink-0" />
-                <span className="relative">{label}</span>
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
