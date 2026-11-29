@@ -89,7 +89,7 @@ const PlacedRow = React.memo<{
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`فتح ${item.title} في Google Calendar`}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#4ADE80] hover:bg-[#7FFFD4]/[0.06] transition-colors shrink-0"
+            className="min-h-[40px] min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[#4ADE80] hover:bg-[#7FFFD4]/[0.06] transition-colors shrink-0"
             title="فتح في Google Calendar"
           >
             <ExternalLink className="w-4 h-4" />

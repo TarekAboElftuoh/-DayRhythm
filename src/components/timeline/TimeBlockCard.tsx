@@ -173,7 +173,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
       onPointerCancel={onPointerEnd}
       style={{ top: `${topPx}px`, height: `${heightPx}px`, maxHeight: `${heightPx}px`, ...columnStyle(props.slot) }}
       aria-label={`${item.title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center rounded-xl border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isTiny ? 'px-2' : 'px-2.5'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
+      className={`group absolute z-30 flex flex-col justify-center rounded-xl border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isTiny ? 'ps-2 pe-[calc(0.5rem+2px)]' : 'ps-2.5 pe-[calc(0.625rem+2px)]'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
         isNow
           ? 'border-[#7FFFD4]/60 shadow-[0_0_16px_rgba(127,255,212,0.16)]'
           : 'border-[#7FFFD4]/25'
@@ -192,7 +192,7 @@ export const TimeBlockCard: React.FC<TimeBlockCardProps> = (props) => {
             onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
             onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
             onClick={(e) => e.stopPropagation()}
-            className={`touch-none cursor-grab active:cursor-grabbing shrink-0 -mr-2 min-w-[28px] ${isTiny ? 'self-stretch' : 'min-h-[32px]'} flex items-center justify-center`}
+            className={`touch-none cursor-grab active:cursor-grabbing shrink-0 min-w-[28px] ${isTiny ? 'self-stretch' : 'min-h-[32px]'} flex items-center justify-center`}
           >
             <span
               aria-hidden="true"
