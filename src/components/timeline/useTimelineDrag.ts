@@ -21,7 +21,7 @@ export interface ActiveTimelineDrag {
   skippedLocked: boolean;
 }
 
-const TICK_MIN_INTERVAL_MS = 25;
+const TICK_MIN_INTERVAL_MS = 12;
 
 /**
  * Light haptic tick per snapped step. Inside the Android APK the native bridge owns haptics
@@ -50,6 +50,8 @@ function pulseTick(): void {
 export function useTimelineDrag(params: {
   lockedBlocks: DayTimelineLockedBlock[];
   pxPerMin?: number;
+  /** Forces the snap/tick step in minutes (e.g. 1 while a gap is zoomed). Defaults by scale. */
+  tickStepMin?: number;
   onCommitDrag?: (
     item: DayTimelinePlacedItem,
     next: { startMin: number; durationMin: number }
@@ -59,7 +61,7 @@ export function useTimelineDrag(params: {
   /** Fired when a moved gesture ends (drop or cancel). */
   onDragEnd?: () => void;
 }) {
-  const { lockedBlocks, pxPerMin = PX_PER_MIN, onCommitDrag, onDragStart, onDragEnd } = params;
+  const { lockedBlocks, pxPerMin = PX_PER_MIN, tickStepMin, onCommitDrag, onDragStart, onDragEnd } = params;
   const [dragState, setDragState] = useState<ActiveTimelineDrag | null>(null);
   const suppressNextClickRef = useRef(false);
   const lastTickRef = useRef({ value: NaN, at: 0 });
@@ -135,7 +137,7 @@ export function useTimelineDrag(params: {
     s.lastClientY = e.clientY;
 
     // Step size the user perceives: 1 min while zoomed in, 5 min at normal scale.
-    const tickStep = pxPerMin > PX_PER_MIN ? 1 : 5;
+    const tickStep = tickStepMin ?? (pxPerMin > PX_PER_MIN ? 1 : 5);
     const maybeTick = (value: number) => {
       const bucket = Math.round(value / tickStep);
       const now = Date.now();
