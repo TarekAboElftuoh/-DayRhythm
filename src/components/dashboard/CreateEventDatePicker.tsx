@@ -1,0 +1,116 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+
+const WEEKDAYS = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
+const pad = (n: number) => String(n).padStart(2, '0');
+const monthTitleFmt = new Intl.DateTimeFormat('ar', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** Lightweight popover calendar: no native date input, no focus trap. Values are YYYY-MM-DD. */
+export const CreateEventDatePicker: React.FC<{
+  value: string;
+  todayIso: string;
+  onPick: (iso: string) => void;
+}> = ({ value, todayIso, onPick }) => {
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) });
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const shift = (delta: number) =>
+    setView((v) => {
+      const t = v.m - 1 + delta;
+      return { y: v.y + Math.floor(t / 12), m: ((t % 12) + 12) % 12 + 1 };
+    });
+
+  const firstDow = new Date(Date.UTC(view.y, view.m - 1, 1)).getUTCDay();
+  const daysInMonth = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate();
+  const cells: Array<number | null> = [
+    ...Array.from({ length: firstDow }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ];
+  while (cells.length % 7) cells.push(null);
+  const title = monthTitleFmt.format(new Date(Date.UTC(view.y, view.m - 1, 1)));
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) setView({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) });
+          setOpen((o) => !o);
+        }}
+        className="flex h-full w-full items-center justify-center gap-1 rounded-lg border border-white/12 bg-black/65 py-1.5 text-[11px] font-mono-tabular text-zinc-200 cursor-pointer hover:border-[#7FFFD4]/60 focus-visible:border-[#7FFFD4] focus-visible:outline-none"
+      >
+        <Calendar className="w-3 h-3 text-[#7FFFD4]" />
+        <span>{value.slice(5)}</span>
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="اختر تاريخ"
+          className="absolute left-0 top-full z-30 mt-2 w-[248px] rounded-xl border border-[#7FFFD4]/45 bg-black p-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.9)]"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <button type="button" aria-label="الشهر السابق" onClick={() => shift(-1)} className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <span className="text-[11px] font-bold text-white">{title}</span>
+            <button type="button" aria-label="الشهر التالي" onClick={() => shift(1)} className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="mb-1 grid grid-cols-7 gap-0.5 text-center text-[9px] text-zinc-500">
+            {WEEKDAYS.map((w) => (
+              <span key={w}>{w}</span>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-0.5">
+            {cells.map((day, i) => {
+              if (!day) return <span key={`pad-${i}`} />;
+              const iso = `${view.y}-${pad(view.m)}-${pad(day)}`;
+              const selected = iso === value;
+              const isToday = iso === todayIso;
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  onClick={() => {
+                    onPick(iso);
+                    setOpen(false);
+                  }}
+                  className={`h-7 rounded-md text-[11px] font-mono-tabular cursor-pointer transition-colors ${
+                    selected
+                      ? 'bg-[#7FFFD4] font-bold text-black'
+                      : isToday
+                        ? 'border border-[#7FFFD4]/60 text-[#7FFFD4]'
+                        : 'text-zinc-300 hover:bg-white/10'
+                  }`}
+                >
+                  {day}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

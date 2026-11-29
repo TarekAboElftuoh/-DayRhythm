@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Calendar, X, AlertCircle } from 'lucide-react';
 import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
 import { CreateEventTimePicker } from './CreateEventTimePicker';
+import { CreateEventDatePicker } from './CreateEventDatePicker';
 import type { DashboardController } from './useDashboardController';
 
 const EMOJI_LEAD_RE = /^\p{Extended_Pictographic}/u;
@@ -10,12 +11,23 @@ const EMOJI_DEBOUNCE_MS = 700;
 
 export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, activeTimeZone, onOpenAssistantWithPrompt, todayCairoIso, syncLoading, newEventModalOpen, setNewEventModalOpen, newEvTitle, setNewEvTitle, newEvDate, setNewEvDate, setNewEvHour12, setNewEvMinute, setNewEvPeriod, newEvDuration, newEvConfirmStep, setNewEvConfirmStep, newEventTime24, applyTime24To12hPicker, newEventConflict, handleConfirmCreateGoogleEvent,
+    language, activeTimeZone, onOpenAssistantWithPrompt, todayCairoIso, syncLoading, newEventModalOpen, setNewEventModalOpen, newEvTitle, setNewEvTitle, newEvDate, setNewEvDate, setNewEvHour12, setNewEvMinute, setNewEvPeriod, newEvDuration, setNewEvDuration, newEvConfirmStep, setNewEvConfirmStep, newEventTime24, applyTime24To12hPicker, newEventConflict, handleConfirmCreateGoogleEvent,
   } = d;
 
   // Auto emoji: a local fallback shows instantly, Gemini refines it when it answers in time.
   const [evEmoji, setEvEmoji] = useState('');
   const dismissedBaseRef = useRef('');
+  // True while the time ruler is being dragged: the conflict banner stays hidden until release.
+  const [scrubbing, setScrubbing] = useState(false);
+
+  // Every open starts from the defaults: today + no duration. Layout effect so no stale frame paints.
+  useLayoutEffect(() => {
+    if (!newEventModalOpen) return;
+    setNewEvDate(todayCairoIso);
+    setNewEvDuration(0);
+    setScrubbing(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newEventModalOpen]);
 
   useEffect(() => {
     const base = newEvTitle.trim();
@@ -108,7 +120,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                 />
               </div>
 
-              {/* Compact date row: presets + date trigger, same height and radius */}
+              {/* Compact date row: presets + custom mini calendar, same height and radius */}
               <div className="grid grid-cols-4 gap-1.5">
                 {[
                   { label: 'اليوم', iso: todayCairoIso },
@@ -128,68 +140,61 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                     {dPreset.label}
                   </button>
                 ))}
-                <label className="relative flex items-center justify-center gap-1 rounded-lg border border-white/12 bg-black/65 py-1.5 text-[11px] font-mono-tabular text-zinc-200 cursor-pointer focus-within:border-[#7FFFD4]">
-                  <Calendar className="w-3 h-3 text-[#7FFFD4]" />
-                  <span>{newEvDate.slice(5)}</span>
-                  <input
-                    type="date"
-                    aria-label="اختر تاريخ"
-                    value={newEvDate}
-                    onChange={(e) => setNewEvDate(e.target.value)}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  />
-                </label>
+                <CreateEventDatePicker value={newEvDate} todayIso={todayCairoIso} onPick={setNewEvDate} />
               </div>
 
-              <CreateEventTimePicker d={d} setEvMinutesOfDay={setEvMinutesOfDay} />
+              <CreateEventTimePicker
+                d={d}
+                setEvMinutesOfDay={setEvMinutesOfDay}
+                scrubbing={scrubbing}
+                setScrubbing={setScrubbing}
+              />
 
-              {/* Live Smart Conflict Detection */}
-              {newEventConflict.hasConflict && (
-                <div className="rounded-xl border border-amber-400/45 bg-amber-400/10 p-3 space-y-2 text-[11px] text-amber-100">
-                  <div className="flex items-start gap-1.5 font-semibold text-amber-200">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-300" />
-                    <span>تعارض مع جدولك:</span>
-                  </div>
-                  <ul className="space-y-0.5 pr-4 list-disc text-[11px] text-amber-100/90">
-                    {newEventConflict.warnings.map((w, idx) => (
-                      <li key={idx}>{w}</li>
-                    ))}
-                  </ul>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    {newEventConflict.suggestedTime24 && newEventConflict.suggestedTime12Ar && (
+              {/* Conflict slot: fixed height, always reserved so the modal never jumps.
+                  Hidden while dragging; the message appears on release. */}
+              <div className="h-[78px]">
+                {!scrubbing && newEventConflict.hasConflict && (
+                  <div className="flex h-full flex-col justify-between rounded-xl border border-amber-400/45 bg-amber-400/10 p-2.5 text-[11px] text-amber-100">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+                      <span className="truncate">تعارض: {newEventConflict.warnings.join('، ')}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {newEventConflict.suggestedTime24 && newEventConflict.suggestedTime12Ar && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            applyTime24To12hPicker(
+                              newEventConflict.suggestedTime24!,
+                              setNewEvHour12,
+                              setNewEvMinute,
+                              setNewEvPeriod
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#66eec2] cursor-pointer"
+                        >
+                          تطبيق {newEventConflict.suggestedTime12Ar}
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() =>
-                          applyTime24To12hPicker(
-                            newEventConflict.suggestedTime24!,
-                            setNewEvHour12,
-                            setNewEvMinute,
-                            setNewEvPeriod
-                          )
-                        }
-                        className="px-2.5 py-1 rounded-lg bg-[#7FFFD4] text-black text-[11px] font-bold hover:bg-[#66eec2] cursor-pointer"
+                        onClick={() => {
+                          const titleLabel = newEvTitle.trim() || 'حدث جديد';
+                          const pickedLabel = formatTime24To12h(newEventTime24, 'ar');
+                          const conflictList = newEventConflict.warnings.join('، ');
+                          setNewEventModalOpen(false);
+                          onOpenAssistantWithPrompt(
+                            `عاوز أضيف حدث «${titleLabel}» يوم ${newEvDate} الساعة ${pickedLabel}${newEvDuration === 0 ? ' بدون مدة' : ` لمدة ${newEvDuration} دقيقة`}، بس النظام نبّهني إن فيه تعارض: ${conflictList}. اقترح عليّ أنسب وقت فاضي بدون تضارب مع الصلاة والنوم وأحداثي.`
+                          );
+                        }}
+                        className="px-2.5 py-1 rounded-lg border border-white/15 bg-black/50 text-zinc-200 hover:text-white text-[11px] font-semibold cursor-pointer"
                       >
-                        تطبيق {newEventConflict.suggestedTime12Ar}
+                        💬 رتّبه بـ Gemini
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const titleLabel = newEvTitle.trim() || 'حدث جديد';
-                        const pickedLabel = formatTime24To12h(newEventTime24, 'ar');
-                        const conflictList = newEventConflict.warnings.join('، ');
-                        setNewEventModalOpen(false);
-                        onOpenAssistantWithPrompt(
-                          `عاوز أضيف حدث «${titleLabel}» يوم ${newEvDate} الساعة ${pickedLabel}${newEvDuration === 0 ? ' بدون مدة' : ` لمدة ${newEvDuration} دقيقة`}، بس النظام نبّهني إن فيه تعارض: ${conflictList}. اقترح عليّ أنسب وقت فاضي بدون تضارب مع الصلاة والنوم وأحداثي.`
-                        );
-                      }}
-                      className="px-2.5 py-1 rounded-lg border border-white/15 bg-black/50 text-zinc-200 hover:text-white text-[11px] font-semibold cursor-pointer"
-                    >
-                      💬 رتّبه بـ Gemini
-                    </button>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
 
               <div className="flex items-center gap-2 pt-1">
                 <button
