@@ -60,14 +60,15 @@ import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 
 import { DEFAULT_DEVICE_SETTINGS, VALID_LEAD_MINUTES, VALID_QUIET_MODES, VALID_SLEEP_STRATEGIES, VALID_THEMES, type OnePlusDeviceSettings } from './typesAndDefaults';
 import { clampFloat, clampInt, sanitizeSoundRepeats, sanitizeWeekdayList } from './fieldSanitizers';
+import { DATE_KEY_RE, TIME_24_RE } from './sanitizeShared';
 
 export function sanitizeLifeProfile(
   raw: Partial<LifeProfile> | undefined
 ): LifeProfile {
   const rawStart = String(raw?.workStart24 ?? DEFAULT_LIFE_PROFILE.workStart24).trim();
-  const workStart24 = /^[0-2][0-9]:[0-5][0-9]$/.test(rawStart) ? rawStart : '';
+  const workStart24 = TIME_24_RE.test(rawStart) ? rawStart : '';
   const rawEnd = String(raw?.workEnd24 ?? DEFAULT_LIFE_PROFILE.workEnd24).trim();
-  const workEnd24 = /^[0-2][0-9]:[0-5][0-9]$/.test(rawEnd) ? rawEnd : '';
+  const workEnd24 = TIME_24_RE.test(rawEnd) ? rawEnd : '';
 
   const strategyRaw = raw?.sleepStrategy;
   const sleepStrategy: SleepStrategy = VALID_SLEEP_STRATEGIES.includes(
@@ -86,11 +87,11 @@ export function sanitizeLifeProfile(
       .slice(0, 64) || DEFAULT_LIFE_PROFILE.currentTimeZone;
 
   const rawOneTimeDate = String(raw?.oneTimeSilenceDateKey ?? '').trim();
-  const oneTimeSilenceDateKey = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(rawOneTimeDate)
+  const oneTimeSilenceDateKey = DATE_KEY_RE.test(rawOneTimeDate)
     ? rawOneTimeDate
     : '';
   const rawLowEnergyDate = String(raw?.lowEnergyDateKey ?? '').trim();
-  const lowEnergyDateKey = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(rawLowEnergyDate)
+  const lowEnergyDateKey = DATE_KEY_RE.test(rawLowEnergyDate)
     ? rawLowEnergyDate
     : '';
 
@@ -124,7 +125,7 @@ export function sanitizeLifeProfile(
       480,
       DEFAULT_LIFE_PROFILE.sleepDebtMinutes
     ),
-    sleepDebtLogDateKey: /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(
+    sleepDebtLogDateKey: DATE_KEY_RE.test(
       String(raw?.sleepDebtLogDateKey ?? '').trim()
     )
       ? String(raw?.sleepDebtLogDateKey ?? '').trim()

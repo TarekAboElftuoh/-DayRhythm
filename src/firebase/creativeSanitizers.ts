@@ -1,6 +1,5 @@
 import type { CreativeActivityItem, CreativeCadence } from '../types/dayrhythm';
-
-const VALID_CADENCES: ReadonlyArray<CreativeCadence> = ['daily', 'weekly', 'monthly'];
+import { DATE_KEY_RE, TIME_24_RE, VALID_CADENCES, sanitizeIdToken } from './sanitizeShared';
 
 function clampIntLocal(val: unknown, min: number, max: number, fallback: number): number {
   const n = typeof val === 'number' ? val : Number(val);
@@ -9,8 +8,7 @@ function clampIntLocal(val: unknown, min: number, max: number, fallback: number)
 }
 
 export function sanitizeCreativeActivityId(rawId: string): string {
-  const clean = rawId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);
-  return clean || `act_${Date.now().toString(36)}`;
+  return sanitizeIdToken(rawId, 'act');
 }
 
 export function sanitizeCreativeActivityItem(
@@ -34,7 +32,7 @@ export function sanitizeCreativeActivityItem(
   if (Array.isArray(raw.loggedDates)) {
     for (const d of raw.loggedDates) {
       const s = String(d ?? '').trim();
-      if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s) && !loggedDates.includes(s)) {
+      if (DATE_KEY_RE.test(s) && !loggedDates.includes(s)) {
         loggedDates.push(s);
       }
     }
@@ -42,10 +40,10 @@ export function sanitizeCreativeActivityItem(
   loggedDates.sort();
   const trimmedDates = loggedDates.slice(-31);
   const rawSched = String(raw.scheduledTime24 ?? '').trim();
-  const scheduledTime24 = /^[0-2][0-9]:[0-5][0-9]$/.test(rawSched) ? rawSched : '';
+  const scheduledTime24 = TIME_24_RE.test(rawSched) ? rawSched : '';
   const calendarEventId = String(raw.calendarEventId ?? '').trim().slice(0, 128);
   const rawExpires = String(raw.expiresOnDate ?? '').trim();
-  const expiresOnDate = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(rawExpires) ? rawExpires : '';
+  const expiresOnDate = DATE_KEY_RE.test(rawExpires) ? rawExpires : '';
   return {
     id,
     name,
