@@ -45,13 +45,16 @@ const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boole
   return false;
 };
 
-export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
+export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boolean }> = (props) => {
   const {
     model, prayers, plan, profile, todayIso, language, nowMinutes,
     isSyncingAutoPlace = false, onToggleBlockComplete, onToggleHabitToday, onCompleteTask,
     onConfirmAutoPlace, onCommitHabitMove, onCommitItemMove, onRestoreItem, onDeleteEventBlock, onPostponeUnplaced,
+    listOnly = false,
   } = props;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
+  // المنتهي is list-only: the switcher is hidden and the stored viewMode is left untouched.
+  const mode = listOnly ? 'list' : viewMode;
   const [showBackgroundEvents, setShowBackgroundEvents] = useState(getStoredShowSystemEvents());
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);
   const [pendingMove, setPendingMove] = useState<PendingMoveConfirmation | null>(null);
@@ -166,21 +169,22 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
   return (
     <div className="mt-3.5 space-y-4" dir="rtl">
       <div className="flex items-center justify-between gap-2 rounded-xl border glass-card px-3.5 py-2.5 text-xs">
+        {!listOnly && (
         <div role="group" className="glass-pill inline-flex items-center p-0.5 text-[11px] font-semibold">
           {([
             ['list', List, language === 'ar' ? 'عرض القائمة' : 'Today List'],
             ['grid', LayoutGrid, language === 'ar' ? 'الشبكة' : 'Edit in Grid'],
-          ] as const).map(([mode, Icon, label]) => (
+          ] as const).map(([viewKey, Icon, label]) => (
             <button
-              key={mode}
+              key={viewKey}
               type="button"
-              aria-pressed={viewMode === mode}
-              onClick={() => setViewMode(mode)}
+              aria-pressed={viewMode === viewKey}
+              onClick={() => setViewMode(viewKey)}
               className={`relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 cursor-pointer transition-colors ${
-                viewMode === mode ? 'text-[#7FFFD4]' : 'text-[#94B8B2] hover:text-white'
+                viewMode === viewKey ? 'text-[#7FFFD4]' : 'text-[#94B8B2] hover:text-white'
               }`}
             >
-              {viewMode === mode && (
+              {viewMode === viewKey && (
                 <motion.span layoutId="timeline-view-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full glass-pill-active" />
               )}
               <Icon className="relative w-3.5 h-3.5 shrink-0" />
@@ -188,8 +192,9 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
             </button>
           ))}
         </div>
+        )}
         <div className="flex items-center gap-2">
-          {viewMode === 'list' && (
+          {mode === 'list' && (
             <button
               type="button"
               aria-pressed={showBackgroundEvents}
@@ -219,7 +224,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = (props) => {
         onCancelItem={handleCancelUnplaced} onPostponeItem={handlePostponeUnplacedItem}
       />
 
-      {viewMode === 'grid' ? (
+      {mode === 'grid' ? (
         <TimeGrid
           model={model} language={language} nowMinutes={nowMinutes}
           showBackgroundEvents={showBackgroundEvents}
