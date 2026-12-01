@@ -6,6 +6,7 @@ import { playTaskSignature } from '../engines/audioEngine';
 import { broadcastAlertTrigger, registerActiveAlarm } from '../services/cloudStateService';
 import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
 import { loadCapsulePrefs } from '../components/pip/types';
+import { resolveSoundFamily } from '../engines/audio/soundRegistry';
 
 export interface PresentAlertParams {
   item: PersistentAlertItem;
@@ -47,10 +48,11 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   const isContinuous = repeatCount === 'continuous';
   const ringPauseSeconds = lifeProfile.ringPauseSeconds ?? 2;
   const capsuleSoundKey = loadCapsulePrefs().soundKey;
+  const soundFamily = resolveSoundFamily({ kind: item.category, emoji: item.emoji, soundKey: capsuleSoundKey });
   const playRes = !isAndroidNative
     ? playTaskSignature(item.category, {
         bypassSanctuary: true, repeatCount, alertId: item.id, ringPauseSeconds,
-        soundKey: capsuleSoundKey,
+        soundKey: capsuleSoundKey, family: soundFamily,
       })
     : { playedAudio: false, vibrated: false, isContinuous };
   const defaultSnooze =

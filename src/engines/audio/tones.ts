@@ -2,6 +2,7 @@ import { ActiveSanctuaryState } from '../../types/dayrhythm';
 import { SoundRepeatSetting, TaskSoundCategory } from '../../types/dayrhythm';
 import { DEFAULT_SOUND_REPEATS, audioState, getCtx, stopContinuousAlert } from './state';
 import { vibrateAlertCue, vibratePattern } from '../../services/hapticBridge';
+import { SoundFamily, resolveSoundFamily } from './soundRegistry';
 
 export function scheduleTone(
   ctx: AudioContext,
@@ -10,7 +11,8 @@ export function scheduleTone(
   durationSec: number,
   wave: OscillatorType,
   peakGain: number,
-  slideToFreq?: number
+  slideToFreq?: number,
+  attackSec: number = 0.025
 ) {
   const now = ctx.currentTime + startOffsetSec;
   const osc = ctx.createOscillator();
@@ -21,7 +23,7 @@ export function scheduleTone(
     osc.frequency.exponentialRampToValueAtTime(slideToFreq, now + durationSec * 0.75);
   }
   gain.gain.setValueAtTime(0.0008, now);
-  gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.025);
+  gain.gain.exponentialRampToValueAtTime(peakGain, now + attackSec);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
 
   osc.connect(gain);
@@ -30,61 +32,130 @@ export function scheduleTone(
   osc.stop(now + durationSec + 0.03);
 }
 
-const BURST_DURATION_MS: Record<TaskSoundCategory, number> = {
-  prayer: 1450,
-  water: 480,
-  medication: 520,
-  focus_work: 660,
-  pomodoro: 760,
-  walk_health: 720,
-  sleep_suhoor: 1280,
-  meeting_event: 780,
+/**
+ * Audible length of each family burst (ms). Must cover the last note's end,
+ * since repeat and continuous gaps are derived from it.
+ */
+const FAMILY_BURST_MS: Record<SoundFamily, number> = {
+  prayer: 2300,
+  water: 520,
+  medication: 720,
+  sleep: 2550,
+  wake: 650,
+  sunrise: 1200,
+  noon_sun: 750,
+  sunset: 950,
+  movement: 880,
+  focus: 780,
+  pomodoro: 850,
+  meal: 900,
+  meeting: 780,
+  charge: 900,
   general: 520,
 };
 
-function playSingleBurst(ctx: AudioContext, category: TaskSoundCategory) {
-  switch (category) {
+/** Synthesises one burst of the given family. Each family differs in register, contour and rhythm. */
+export function playFamilyBurst(ctx: AudioContext, family: SoundFamily): void {
+  switch (family) {
     case 'prayer':
-      scheduleTone(ctx, 392.0, 0, 0.75, 'sine', 0.12);
-      scheduleTone(ctx, 587.33, 0.22, 0.85, 'sine', 0.11);
-      scheduleTone(ctx, 783.99, 0.48, 0.95, 'triangle', 0.09);
+      // Hijaz colour on D: D - Eb - F# - G. The Eb -> F# augmented second is the signature.
+      scheduleTone(ctx, 293.66, 0, 0.9, 'sine', 0.07, undefined, 0.06);
+      scheduleTone(ctx, 587.33, 0, 0.9, 'sine', 0.02, undefined, 0.06);
+      scheduleTone(ctx, 311.13, 0.35, 0.7, 'sine', 0.06, undefined, 0.08);
+      scheduleTone(ctx, 369.99, 0.8, 0.75, 'sine', 0.06, undefined, 0.08);
+      scheduleTone(ctx, 392.0, 1.3, 1.0, 'triangle', 0.07, undefined, 0.1);
+      scheduleTone(ctx, 783.99, 1.3, 1.0, 'sine', 0.015, undefined, 0.1);
       break;
     case 'water':
-      scheduleTone(ctx, 520, 0, 0.16, 'sine', 0.11, 980);
-      scheduleTone(ctx, 640, 0.17, 0.18, 'sine', 0.12, 1240);
-      scheduleTone(ctx, 780, 0.34, 0.14, 'sine', 0.07, 1460);
+      // Crisp droplets: short sine plinks with an upward pitch sweep, accelerating.
+      scheduleTone(ctx, 620, 0, 0.12, 'sine', 0.09, 1116, 0.004);
+      scheduleTone(ctx, 740, 0.13, 0.12, 'sine', 0.09, 1332, 0.004);
+      scheduleTone(ctx, 880, 0.23, 0.12, 'sine', 0.09, 1584, 0.004);
+      scheduleTone(ctx, 1040, 0.31, 0.12, 'sine', 0.08, 1872, 0.004);
       break;
     case 'medication':
-      scheduleTone(ctx, 880.0, 0, 0.20, 'triangle', 0.10);
-      scheduleTone(ctx, 1174.66, 0.18, 0.30, 'sine', 0.11);
+      // Two quick pips then a longer ring.
+      scheduleTone(ctx, 987.77, 0, 0.1, 'triangle', 0.09, undefined, 0.005);
+      scheduleTone(ctx, 987.77, 0.14, 0.1, 'triangle', 0.09, undefined, 0.005);
+      scheduleTone(ctx, 1318.5, 0.3, 0.4, 'sine', 0.09, undefined, 0.01);
       break;
-    case 'focus_work':
-      scheduleTone(ctx, 440.0, 0, 0.22, 'triangle', 0.09);
-      scheduleTone(ctx, 554.37, 0.14, 0.22, 'triangle', 0.09);
-      scheduleTone(ctx, 659.25, 0.28, 0.34, 'sine', 0.1);
+    case 'sleep':
+      // Soft low lullaby pad (F-A-C) with a slow swell and a gently falling melody.
+      scheduleTone(ctx, 174.61, 0, 2.0, 'sine', 0.06, undefined, 0.35);
+      scheduleTone(ctx, 220.0, 0, 2.0, 'sine', 0.045, undefined, 0.35);
+      scheduleTone(ctx, 261.63, 0, 2.0, 'triangle', 0.03, undefined, 0.35);
+      scheduleTone(ctx, 392.0, 0.8, 0.9, 'sine', 0.05, undefined, 0.2);
+      scheduleTone(ctx, 329.63, 1.4, 1.1, 'sine', 0.045, undefined, 0.25);
+      break;
+    case 'wake':
+      // Bright, high, fast ascending arpeggio.
+      scheduleTone(ctx, 1046.5, 0, 0.14, 'triangle', 0.09, undefined, 0.006);
+      scheduleTone(ctx, 1318.5, 0.1, 0.14, 'triangle', 0.09, undefined, 0.006);
+      scheduleTone(ctx, 1568.0, 0.2, 0.14, 'triangle', 0.09, undefined, 0.006);
+      scheduleTone(ctx, 2093.0, 0.32, 0.3, 'sine', 0.08, undefined, 0.006);
+      break;
+    case 'sunrise':
+      // Dawn: slow-swelling rising major triad.
+      scheduleTone(ctx, 523.25, 0, 0.6, 'sine', 0.07, undefined, 0.1);
+      scheduleTone(ctx, 659.25, 0.14, 0.7, 'sine', 0.07, undefined, 0.1);
+      scheduleTone(ctx, 783.99, 0.28, 0.9, 'sine', 0.07, undefined, 0.12);
+      break;
+    case 'noon_sun':
+      // Noon: bright solar bell with an octave shimmer.
+      scheduleTone(ctx, 783.99, 0, 0.26, 'triangle', 0.09);
+      scheduleTone(ctx, 1567.98, 0, 0.18, 'sine', 0.025, undefined, 0.004);
+      scheduleTone(ctx, 987.77, 0.12, 0.3, 'sine', 0.09, undefined, 0.004);
+      scheduleTone(ctx, 1174.66, 0.24, 0.48, 'sine', 0.09, undefined, 0.004);
+      break;
+    case 'sunset':
+      // Sunset: descending amber phrase that sinks at the end, over a low warm root.
+      scheduleTone(ctx, 440.0, 0, 0.38, 'sine', 0.08, undefined, 0.06);
+      scheduleTone(ctx, 349.23, 0.16, 0.42, 'sine', 0.08, undefined, 0.06);
+      scheduleTone(ctx, 293.66, 0.34, 0.6, 'sine', 0.075, 277.18, 0.06);
+      scheduleTone(ctx, 146.83, 0.34, 0.6, 'sine', 0.04, undefined, 0.12);
+      break;
+    case 'movement':
+      // Walking rhythm: two steps, then a lift.
+      scheduleTone(ctx, 329.63, 0, 0.12, 'triangle', 0.09, undefined, 0.008);
+      scheduleTone(ctx, 329.63, 0.18, 0.12, 'triangle', 0.09, undefined, 0.008);
+      scheduleTone(ctx, 392.0, 0.36, 0.14, 'triangle', 0.09, undefined, 0.008);
+      scheduleTone(ctx, 523.25, 0.56, 0.3, 'triangle', 0.1, undefined, 0.008);
+      break;
+    case 'focus':
+      // Two crisp clicks, then a steady sustained tone.
+      scheduleTone(ctx, 1760, 0, 0.05, 'sine', 0.07, undefined, 0.003);
+      scheduleTone(ctx, 1760, 0.12, 0.05, 'sine', 0.07, undefined, 0.003);
+      scheduleTone(ctx, 880, 0.26, 0.5, 'sine', 0.09, undefined, 0.03);
+      scheduleTone(ctx, 1760, 0.26, 0.5, 'sine', 0.02, undefined, 0.03);
       break;
     case 'pomodoro':
-      scheduleTone(ctx, 587.33, 0, 0.18, 'triangle', 0.1);
-      scheduleTone(ctx, 783.99, 0.16, 0.2, 'sine', 0.11);
-      scheduleTone(ctx, 1046.5, 0.34, 0.36, 'sine', 0.11);
+      // Kitchen-timer ding: bell-like fundamental and overtone, then a second strike.
+      scheduleTone(ctx, 880, 0, 0.5, 'sine', 0.09, undefined, 0.005);
+      scheduleTone(ctx, 1760, 0, 0.25, 'sine', 0.02, undefined, 0.005);
+      scheduleTone(ctx, 1318.5, 0.22, 0.6, 'sine', 0.08, undefined, 0.005);
+      scheduleTone(ctx, 2637, 0.22, 0.3, 'sine', 0.012, undefined, 0.005);
       break;
-    case 'walk_health':
-      scheduleTone(ctx, 523.25, 0, 0.14, 'sine', 0.09);
-      scheduleTone(ctx, 659.25, 0.12, 0.14, 'sine', 0.09);
-      scheduleTone(ctx, 783.99, 0.24, 0.18, 'sine', 0.1);
-      scheduleTone(ctx, 1046.5, 0.38, 0.26, 'sine', 0.11);
+    case 'meal':
+      // Warm dinner gong, followed by a rising second note.
+      scheduleTone(ctx, 392.0, 0, 0.5, 'sine', 0.09, undefined, 0.01);
+      scheduleTone(ctx, 784.0, 0, 0.3, 'sine', 0.02, undefined, 0.01);
+      scheduleTone(ctx, 523.25, 0.25, 0.6, 'sine', 0.08, undefined, 0.015);
       break;
-    case 'sleep_suhoor':
-      scheduleTone(ctx, 329.63, 0, 0.45, 'sine', 0.1);
-      scheduleTone(ctx, 440.0, 0.28, 0.55, 'sine', 0.11);
-      scheduleTone(ctx, 523.25, 0.6, 0.65, 'triangle', 0.09);
+    case 'meeting':
+      // Calendar ding-dong-ding.
+      scheduleTone(ctx, 698.46, 0, 0.3, 'sine', 0.1, undefined, 0.01);
+      scheduleTone(ctx, 523.25, 0.2, 0.3, 'sine', 0.1, undefined, 0.01);
+      scheduleTone(ctx, 698.46, 0.4, 0.36, 'sine', 0.1, undefined, 0.01);
       break;
-    case 'meeting_event':
-      // Smooth warm calendar triple chime (replaces harsh square buzz)
-      scheduleTone(ctx, 587.33, 0, 0.24, 'sine', 0.10);
-      scheduleTone(ctx, 739.99, 0.16, 0.26, 'sine', 0.10);
-      scheduleTone(ctx, 880.0, 0.32, 0.44, 'triangle', 0.11);
+    case 'charge':
+      // Crystalline ascending E-major power-up.
+      scheduleTone(ctx, 659.25, 0, 0.22, 'triangle', 0.12, undefined, 0.01);
+      scheduleTone(ctx, 830.61, 0.11, 0.24, 'triangle', 0.12, undefined, 0.01);
+      scheduleTone(ctx, 987.77, 0.22, 0.28, 'sine', 0.12, undefined, 0.01);
+      scheduleTone(ctx, 1318.51, 0.34, 0.52, 'sine', 0.13, undefined, 0.01);
+      scheduleTone(ctx, 1975.53, 0.36, 0.42, 'sine', 0.04, undefined, 0.01);
       break;
+    case 'general':
     default:
       scheduleTone(ctx, 587.33, 0, 0.28, 'sine', 0.08);
       scheduleTone(ctx, 880.0, 0.16, 0.32, 'sine', 0.08);
@@ -94,11 +165,11 @@ function playSingleBurst(ctx: AudioContext, category: TaskSoundCategory) {
 
 function playBurstWhenReady(
   ctx: AudioContext,
-  category: TaskSoundCategory,
+  family: SoundFamily,
   gen: number
 ): void {
   if (ctx.state === 'running') {
-    playSingleBurst(ctx, category);
+    playFamilyBurst(ctx, family);
     return;
   }
   if (ctx.state === 'suspended') {
@@ -106,7 +177,7 @@ function playBurstWhenReady(
       .resume()
       .then(() => {
         if (gen === audioState.alertPlayGeneration && ctx.state === 'running') {
-          playSingleBurst(ctx, category);
+          playFamilyBurst(ctx, family);
         }
       })
       .catch(() => {});
@@ -114,8 +185,9 @@ function playBurstWhenReady(
 }
 
 /**
- * Plays a distinct, recognizable audio signature for each task category with smooth breathing gaps
+ * Plays a distinct, recognizable audio signature for each sound family with smooth breathing gaps
  * between repeats so consecutive chimes never clash (1x..4x or continuous up to 60s).
+ * Pass `family` to pick the sound explicitly; otherwise it is resolved from `category`/`soundKey`.
  */
 export function playTaskSignature(
   category: TaskSoundCategory,
@@ -127,6 +199,8 @@ export function playTaskSignature(
     ringPauseSeconds?: number;
     /** Capsule sound pref: 'none' = silent; 'default'/unset = per-kind signature. */
     soundKey?: string;
+    /** Resolved sound family; when omitted it is derived from `category` and `soundKey`. */
+    family?: SoundFamily;
   }
 ): { playedAudio: boolean; vibrated: boolean; isContinuous: boolean } {
   const sanctuary = options?.sanctuary;
@@ -143,14 +217,17 @@ export function playTaskSignature(
   const ctx = getCtx();
   if (!ctx) return { playedAudio: false, vibrated: false, isContinuous: false };
 
+  const family: SoundFamily =
+    options?.family ?? resolveSoundFamily({ kind: category, soundKey: options?.soundKey });
+
   stopContinuousAlert();
   const gen = audioState.alertPlayGeneration;
   audioState.lastPlayedAlertId = options?.alertId ?? null;
 
   const repeat: SoundRepeatSetting = options?.repeatCount ?? 1;
-  playBurstWhenReady(ctx, category, gen);
+  playBurstWhenReady(ctx, family, gen);
 
-  const burstMs = BURST_DURATION_MS[category] ?? 650;
+  const burstMs = FAMILY_BURST_MS[family];
   const pauseSec =
     typeof options?.ringPauseSeconds === 'number' && Number.isFinite(options.ringPauseSeconds)
       ? Math.min(10, Math.max(1, Math.round(options.ringPauseSeconds)))
@@ -161,7 +238,7 @@ export function playTaskSignature(
     const loopMs = burstMs + pauseMs;
     audioState.activeContinuousInterval = window.setInterval(() => {
       const c = getCtx();
-      if (c) playBurstWhenReady(c, category, gen);
+      if (c) playBurstWhenReady(c, family, gen);
       vibratePattern([120, 80, 120]);
     }, loopMs);
     // Stop after 1 minute cleanly so card can auto-snooze for 5 minutes if unacknowledged
@@ -177,7 +254,7 @@ export function playTaskSignature(
     for (let i = 1; i < clamped; i++) {
       const id = window.setTimeout(() => {
         const c = getCtx();
-        if (c) playBurstWhenReady(c, category, gen);
+        if (c) playBurstWhenReady(c, family, gen);
       }, i * gapMs);
       audioState.activeRepeatTimers.push(id);
     }
@@ -185,4 +262,3 @@ export function playTaskSignature(
 
   return { playedAudio: true, vibrated: false, isContinuous: false };
 }
-
