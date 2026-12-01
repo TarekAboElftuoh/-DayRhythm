@@ -1,8 +1,25 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Columns2, Rows2, PictureInPicture2 } from 'lucide-react';
+import { Columns2, Rows2, PictureInPicture2, Play } from 'lucide-react';
 import type { CapsulePrefs } from '../FloatingPiPCapsule';
 import { CAPSULE_SOUND_OPTIONS } from '../pip/types';
+import { getCtx } from '../../engines/audio/state';
+import { playFamilyBurst } from '../../engines/audio/tones';
+import { resolveSoundFamily } from '../../engines/audio/soundRegistry';
+
+/** Plays the family burst for a capsule sound key so the user can audition it. */
+function previewCapsuleSound(soundKey: string): void {
+  if (soundKey === 'none') return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  const family = resolveSoundFamily({ soundKey });
+  const run = () => playFamilyBurst(ctx, family);
+  if (ctx.state === 'suspended') {
+    void ctx.resume().then(run).catch(() => {});
+  } else {
+    run();
+  }
+}
 
 export const CapsuleSettingsCard: React.FC<{
   isNativeWindowsExe: boolean;
@@ -143,7 +160,18 @@ export const CapsuleSettingsCard: React.FC<{
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-xs text-zinc-400">صوت التنبيه</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs text-zinc-400">صوت التنبيه</div>
+                <button
+                  type="button"
+                  aria-label="معاينة الصوت"
+                  onClick={() => previewCapsuleSound(capsulePrefs.soundKey ?? 'default')}
+                  className="min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white border border-white/[0.06] bg-[var(--bg-surface)] flex items-center gap-1 cursor-pointer select-none transition-colors"
+                >
+                  <Play strokeWidth={1.75} className="w-3.5 h-3.5" />
+                  <span>معاينة</span>
+                </button>
+              </div>
               <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
                 {CAPSULE_SOUND_OPTIONS.map((opt) => {
                   const active = (capsulePrefs.soundKey ?? 'default') === opt.key;
