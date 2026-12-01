@@ -16,6 +16,7 @@ export type { CapsuleOrientation, CapsuleSize };
 
 export type { CapsuleShape } from '../../firebase/typesAndDefaults';
 import { DEFAULT_CAPSULE_SHAPE, type CapsuleShape } from '../../firebase/typesAndDefaults';
+import { SOUND_FAMILIES, isSoundFamily, type SoundFamily } from '../../engines/audio/soundRegistry';
 
 export interface CapsulePrefs {
   orientation: CapsuleOrientation;
@@ -24,11 +25,28 @@ export interface CapsulePrefs {
   soundKey?: string;
 }
 
+const FAMILY_SOUND_LABELS: Record<SoundFamily, string> = {
+  prayer: '🕌 صلاة',
+  water: '💧 ماء',
+  medication: '💊 دواء',
+  sleep: '😴 نوم',
+  wake: '⏰ استيقاظ',
+  sunrise: '🌅 شروق',
+  noon_sun: '☀️ ظهيرة',
+  sunset: '🌇 غروب',
+  movement: '🚶 حركة',
+  focus: '🎯 تركيز',
+  pomodoro: '🍅 بومودورو',
+  meal: '🍽️ وجبة',
+  meeting: '📅 اجتماع',
+  charge: '🔋 شحن',
+  general: '🔔 عام',
+};
+
 export const CAPSULE_SOUND_OPTIONS: readonly { key: string; label: string }[] = [
-  { key: 'default', label: 'افتراضي' },
-  { key: 'chime', label: 'جرس' },
-  { key: 'soft', label: 'هادئ' },
-  { key: 'none', label: 'صامت' },
+  { key: 'default', label: '⚙️ تلقائي حسب الحدث' },
+  { key: 'none', label: '🔇 صامت' },
+  ...SOUND_FAMILIES.map((family) => ({ key: family, label: FAMILY_SOUND_LABELS[family] })),
 ];
 
 /** Border radius (px) sent to the native Windows capsule for each shape. */
@@ -59,7 +77,9 @@ export function loadCapsulePrefs(): CapsulePrefs {
     const shape: CapsuleShape =
       parsed.shape === 'pill' || parsed.shape === 'compact' ? parsed.shape : DEFAULT_CAPSULE_SHAPE;
     const soundKey =
-      typeof parsed.soundKey === 'string' && parsed.soundKey ? parsed.soundKey : 'default';
+      parsed.soundKey === 'none' || parsed.soundKey === 'default' || isSoundFamily(parsed.soundKey)
+        ? parsed.soundKey
+        : 'default';
     return { orientation, size, shape, soundKey };
   } catch {
     return defaults;

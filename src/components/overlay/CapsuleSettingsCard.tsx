@@ -12,7 +12,7 @@ function previewCapsuleSound(soundKey: string): void {
   if (soundKey === 'none') return;
   const ctx = getCtx();
   if (!ctx) return;
-  const family = resolveSoundFamily({ soundKey });
+  const family = soundKey === 'default' ? 'general' : resolveSoundFamily({ soundKey });
   const run = () => playFamilyBurst(ctx, family);
   if (ctx.state === 'suspended') {
     void ctx.resume().then(run).catch(() => {});
