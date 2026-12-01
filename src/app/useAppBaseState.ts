@@ -54,6 +54,7 @@ export function useAppBaseState() {
     travelState: core.travelState,
     periodicRituals: core.periodicRituals,
     lifeProfile: core.lifeProfile,
+    dailyRhythmPlan: rhythm.dailyRhythmPlan,
   });
 
   const clock = useClockAndNativeAuthEffects({

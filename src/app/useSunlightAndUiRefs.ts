@@ -22,6 +22,8 @@ import { DEFAULT_LOGO_ID, getLogoConceptById, SELECTED_LOGO_STORAGE_KEY } from '
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { loadSavedCapsulePrefs, loadSavedMemories } from '../utils/appHelpers';
 import type { PrayerTimeEntry } from './buildExactAlarms';
+import { buildSunlightHardBlocks, type MinuteBlock } from '../engines/sunlight/hardBlockShift';
+import type { DailyRhythmPlan } from '../types/rhythm/plan';
 import {
   computeSunlightSessionsWithCloud,
   sanitizeSunlightSettings,
@@ -49,6 +51,7 @@ export interface UseSunlightAndUiRefsParams {
   travelState: TravelState;
   periodicRituals: PeriodicRitualStatus[];
   lifeProfile: LifeProfile;
+  dailyRhythmPlan: DailyRhythmPlan;
 }
 
 export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
@@ -80,18 +83,21 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
     );
   }, [p.todayCairoIso]);
 
-  const sunlightSessions = useMemo<ComputedSunlightSession[]>(
-    () =>
-      computeSunlightSessionsWithCloud(
-        p.prayers,
-        p.weatherInfo,
-        sunlightSettings,
-        p.nowTickMin,
-        sunlightSnooze,
-        p.todayCairoIso
-      ),
-    [p.prayers, p.weatherInfo, sunlightSettings, p.nowTickMin, sunlightSnooze, p.todayCairoIso]
-  );
+  const sunlightSessions = useMemo<ComputedSunlightSession[]>(() => {
+    const weekday = new Date(`${p.todayCairoIso}T00:00:00Z`).getUTCDay();
+    const { bedtimeMin, wakeMin } = p.dailyRhythmPlan;
+    const sleep: MinuteBlock | null = bedtimeMin === wakeMin ? null : [bedtimeMin, wakeMin];
+    const hardBlocks = buildSunlightHardBlocks(p.prayers, p.lifeProfile, weekday, sleep, []);
+    return computeSunlightSessionsWithCloud(
+      p.prayers,
+      p.weatherInfo,
+      sunlightSettings,
+      p.nowTickMin,
+      sunlightSnooze,
+      p.todayCairoIso,
+      hardBlocks
+    );
+  }, [p.prayers, p.lifeProfile, p.dailyRhythmPlan, p.weatherInfo, sunlightSettings, p.nowTickMin, sunlightSnooze, p.todayCairoIso]);
 
   const handleSnoozeSunlight = useCallback(
     (id: SunlightSessionId) => {

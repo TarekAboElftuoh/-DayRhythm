@@ -5,6 +5,7 @@ import {
   type WeatherHydrationInfo,
 } from '../types/dayrhythm';
 import { computeDailySunlightSessions, isSunBlockedByCloud, type ComputedSunlightSession } from '../engines/sunlightEngine';
+import type { MinuteBlock } from '../engines/sunlight/hardBlockShift';
 import type { PrayerTimeEntry } from './buildExactAlarms';
 
 export const SUNLIGHT_SETTINGS_STORAGE_KEY = 'dayrhythm_sunlight_settings_v1';
@@ -62,9 +63,10 @@ export function computeSunlightSessionsWithCloud(
   sunlightSettings: SunlightSettings,
   nowTickMin: number,
   sunlightSnooze: { dateKey: string; offsets: Record<SunlightSessionId, number> },
-  todayCairoIso: string
+  todayCairoIso: string,
+  hardBlocks?: MinuteBlock[]
 ): ComputedSunlightSession[] {
-  const base = computeDailySunlightSessions(prayers, weatherInfo, sunlightSettings, nowTickMin);
+  const base = computeDailySunlightSessions(prayers, weatherInfo, sunlightSettings, nowTickMin, hardBlocks);
   const activeOffsets = sunlightSnooze.dateKey === todayCairoIso ? sunlightSnooze.offsets : null;
   const hourlyList = Array.isArray(weatherInfo?.hourly) ? weatherInfo.hourly : [];
   return base.map((s) => {

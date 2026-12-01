@@ -6,6 +6,7 @@ import {
   SunlightSettings,
   WeatherHydrationInfo,
 } from '../types/dayrhythm';
+import { shiftSessionAvoidingBlocks, type MinuteBlock } from './sunlight/hardBlockShift';
 
 export interface SunlightZoneBounds {
   minUseful: number;
@@ -109,7 +110,8 @@ export function computeDailySunlightSessions(
   prayerTimes: PrayerTimeItem[],
   weatherInfo: WeatherHydrationInfo | null,
   settings: SunlightSettings = DEFAULT_SUNLIGHT_SETTINGS,
-  nowMinutes: number = 0
+  nowMinutes: number = 0,
+  hardBlocks?: MinuteBlock[]
 ): ComputedSunlightSession[] {
   const sunrise = prayerTimes.find((p) => p.id === 'sunrise');
   const dhuhr = prayerTimes.find((p) => p.id === 'dhuhr');
@@ -179,8 +181,15 @@ export function computeDailySunlightSessions(
       durationMinutes = Math.min(durationMinutes, maxBeforeMaghrib);
     }
 
-    const endMinutes = def.startMinutes + durationMinutes;
-    const alertMinutes = Math.max(0, def.startMinutes - leadMinutes);
+    let sessionStart = def.startMinutes;
+    if (def.id === 'noon' && hardBlocks) {
+      const shift = shiftSessionAvoidingBlocks(def.startMinutes, durationMinutes, def.windowEndMinutes, hardBlocks);
+      sessionStart = shift.start;
+      durationMinutes = shift.dur;
+    }
+
+    const endMinutes = sessionStart + durationMinutes;
+    const alertMinutes = Math.max(0, sessionStart - leadMinutes);
     const isCloudBlocked = hourPoint ? isSunBlockedByCloud(cloudCover, hourPoint.uvIndex, def.id) : false;
     const cloudNoteAr = isCloudBlocked ? '☁️ غيوم كثيفة — لا توجد أشعة الآن' : null;
     const canSnooze = nowMinutes + 5 + durationMinutes <= def.windowEndMinutes;
@@ -191,7 +200,7 @@ export function computeDailySunlightSessions(
       labelAr: cfg.labelAr,
       emoji: cfg.emoji,
       descAr: cfg.descAr,
-      startMinutes: def.startMinutes,
+      startMinutes: sessionStart,
       endMinutes,
       windowEndMinutes: def.windowEndMinutes,
       alertMinutes,
