@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Columns2, Rows2, PictureInPicture2 } from 'lucide-react';
 import type { CapsulePrefs } from '../FloatingPiPCapsule';
+import { CAPSULE_SOUND_OPTIONS } from '../pip/types';
 
 export const CapsuleSettingsCard: React.FC<{
   isNativeWindowsExe: boolean;
@@ -96,6 +97,68 @@ export const CapsuleSettingsCard: React.FC<{
                       {active && (
                         <motion.span
                           layoutId="overlay-capsule-size"
+                          transition={{ type: 'spring', stiffness: 460, damping: 35 }}
+                          className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
+                        />
+                      )}
+                      <span className="relative z-10">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-xs text-zinc-400">شكل البطاقة</div>
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
+                {(
+                  [
+                    { id: 'rounded', label: 'مستدير' },
+                    { id: 'pill', label: 'كبسولة' },
+                    { id: 'compact', label: 'مضغوط' },
+                  ] as const
+                ).map((opt) => {
+                  const active = (capsulePrefs.shape ?? 'rounded') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => updateCapsule({ shape: opt.id })}
+                      className={`relative min-h-[44px] rounded-xl text-xs font-semibold transition-colors cursor-pointer select-none ${
+                        active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="overlay-capsule-shape"
+                          transition={{ type: 'spring', stiffness: 460, damping: 35 }}
+                          className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
+                        />
+                      )}
+                      <span className="relative z-10">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-xs text-zinc-400">صوت التنبيه</div>
+              <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
+                {CAPSULE_SOUND_OPTIONS.map((opt) => {
+                  const active = (capsulePrefs.soundKey ?? 'default') === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => updateCapsule({ soundKey: opt.key })}
+                      className={`relative min-h-[44px] rounded-xl text-xs font-semibold transition-colors cursor-pointer select-none ${
+                        active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="overlay-capsule-sound"
                           transition={{ type: 'spring', stiffness: 460, damping: 35 }}
                           className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
                         />

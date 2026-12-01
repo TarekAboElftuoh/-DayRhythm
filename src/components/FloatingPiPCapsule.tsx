@@ -60,6 +60,8 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
     const next: CapsulePrefs = {
       orientation: patch.orientation ?? prefs.orientation,
       size: patch.size ?? prefs.size,
+      shape: patch.shape ?? prefs.shape,
+      soundKey: patch.soundKey ?? prefs.soundKey,
     };
     setLocalPrefs(next);
     try {
@@ -100,6 +102,8 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
   const isVertical = prefs.orientation === 'vertical';
 
   const sizeTokens = getCapsuleSizeTokens(prefs.size, isVertical);
+  const shapeRoundCls =
+    prefs.shape === 'pill' ? 'rounded-full' : prefs.shape === 'compact' ? 'rounded-lg' : 'rounded-2xl';
 
   useNativeWindowsCapsule({
     isNativeWindowsExe,
@@ -225,7 +229,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
       className="hidden md:block fixed bottom-5 start-5 z-40 select-none touch-none"
     >
       <div
-        className={`flex ${isVertical ? 'flex-col items-center rounded-2xl' : 'flex-row items-center rounded-2xl'} ${sizeTokens.shellGap} ${sizeTokens.shellPad} border border-[#7FFFD4]/[0.16] border-t-[#7FFFD4]/[0.32] bg-gradient-to-b from-black to-[rgba(5,14,14,0.92)] shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] hover:border-[#7FFFD4]/40 transition-colors cursor-grab active:cursor-grabbing`}
+        className={`flex ${isVertical ? 'flex-col items-center' : 'flex-row items-center'} ${shapeRoundCls}${sizeTokens.shellGap} ${sizeTokens.shellPad} border border-[#7FFFD4]/[0.16] border-t-[#7FFFD4]/[0.32] bg-gradient-to-b from-black to-[rgba(5,14,14,0.92)] shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] hover:border-[#7FFFD4]/40 transition-colors cursor-grab active:cursor-grabbing`}
         title={
           hasDualTimers && activeTask
             ? `${activePrimary.title} (${activePrimaryClock}) · ${activeTask.title} (${activeTaskClock})`

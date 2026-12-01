@@ -1,6 +1,12 @@
 import { useEffect, useRef } from 'react';
 import type { PhoneBatteryTelemetry } from '../../types/dayrhythm';
-import { resolveDigitalClock, type CapsulePrefs, type CapsuleTrackInfo, type WebView2Bridge } from './types';
+import {
+  CAPSULE_SHAPE_RADIUS,
+  resolveDigitalClock,
+  type CapsulePrefs,
+  type CapsuleTrackInfo,
+  type WebView2Bridge,
+} from './types';
 
 interface UseNativeWindowsCapsuleArgs {
   isNativeWindowsExe: boolean;
@@ -90,6 +96,9 @@ export function useNativeWindowsCapsule({
         })),
         orientation: prefs.orientation,
         size: prefs.size,
+        shape: prefs.shape ?? 'rounded',
+        radius: CAPSULE_SHAPE_RADIUS[prefs.shape ?? 'rounded'],
+        soundKey: prefs.soundKey ?? 'default',
       });
       if (lastPostedCapsuleJsonRef.current === payloadJson) return;
       lastPostedCapsuleJsonRef.current = payloadJson;
@@ -115,6 +124,8 @@ export function useNativeWindowsCapsule({
     phoneBattery,
     prefs.orientation,
     prefs.size,
+    prefs.shape,
+    prefs.soundKey,
     upcomingQueue,
   ]);
 }

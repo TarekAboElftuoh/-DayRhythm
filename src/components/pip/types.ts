@@ -14,28 +14,55 @@ export interface WebView2Bridge {
 
 export type { CapsuleOrientation, CapsuleSize };
 
+export type { CapsuleShape } from '../../firebase/typesAndDefaults';
+import { DEFAULT_CAPSULE_SHAPE, type CapsuleShape } from '../../firebase/typesAndDefaults';
+
 export interface CapsulePrefs {
   orientation: CapsuleOrientation;
   size: CapsuleSize;
+  shape?: CapsuleShape;
+  soundKey?: string;
 }
+
+export const CAPSULE_SOUND_OPTIONS: readonly { key: string; label: string }[] = [
+  { key: 'default', label: 'افتراضي' },
+  { key: 'chime', label: 'جرس' },
+  { key: 'soft', label: 'هادئ' },
+  { key: 'none', label: 'صامت' },
+];
+
+/** Border radius (px) sent to the native Windows capsule for each shape. */
+export const CAPSULE_SHAPE_RADIUS: Record<CapsuleShape, number> = {
+  rounded: 16,
+  pill: 999,
+  compact: 10,
+};
 
 export const CAPSULE_PREFS_KEY = 'dayrhythm_capsule_prefs_v1';
 
 export function loadCapsulePrefs(): CapsulePrefs {
-  if (typeof window === 'undefined') {
-    return { orientation: 'horizontal', size: 'md' };
-  }
+  const defaults: CapsulePrefs = {
+    orientation: 'horizontal',
+    size: 'md',
+    shape: DEFAULT_CAPSULE_SHAPE,
+    soundKey: 'default',
+  };
+  if (typeof window === 'undefined') return defaults;
   try {
     const raw = window.localStorage.getItem(CAPSULE_PREFS_KEY);
-    if (!raw) return { orientation: 'horizontal', size: 'md' };
+    if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<CapsulePrefs>;
     const orientation: CapsuleOrientation =
       parsed.orientation === 'vertical' ? 'vertical' : 'horizontal';
     const size: CapsuleSize =
       parsed.size === 'sm' || parsed.size === 'lg' ? parsed.size : 'md';
-    return { orientation, size };
+    const shape: CapsuleShape =
+      parsed.shape === 'pill' || parsed.shape === 'compact' ? parsed.shape : DEFAULT_CAPSULE_SHAPE;
+    const soundKey =
+      typeof parsed.soundKey === 'string' && parsed.soundKey ? parsed.soundKey : 'default';
+    return { orientation, size, shape, soundKey };
   } catch {
-    return { orientation: 'horizontal', size: 'md' };
+    return defaults;
   }
 }
 
