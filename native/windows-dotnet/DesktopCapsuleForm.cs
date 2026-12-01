@@ -169,7 +169,7 @@ namespace DayRhythm
                 _web = new WebView2
                 {
                     Dock = DockStyle.Fill,
-                    DefaultBackgroundColor = BackColor,
+                    DefaultBackgroundColor = Color.Transparent,
                 };
                 Controls.Add(_web);
                 await _web.EnsureCoreWebView2Async(env);
@@ -244,7 +244,7 @@ namespace DayRhythm
         private void ApplyContentSize(double cssW, double cssH, double cssRadius)
         {
             // Ignore transient/unready sizes instead of shrinking the window to a sliver.
-            if (cssW < 120 || cssH < 40) return;
+            if (cssW < 100 || cssH < 28) return;
             _lastCssW = cssW;
             _lastCssH = cssH;
             _lastCssRadius = cssRadius;

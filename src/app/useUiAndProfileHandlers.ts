@@ -51,7 +51,11 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
         cloudApiUrl: effectiveUrl || undefined,
       }) ?? { selectedLogoId: DEFAULT_LOGO_ID, capsuleOrientation: 'horizontal', capsuleSize: 'md' };
       p.selectedLogoIdRef.current = clean.selectedLogoId;
-      p.capsulePrefsRef.current = { orientation: clean.capsuleOrientation, size: clean.capsuleSize };
+      p.capsulePrefsRef.current = {
+        ...effectiveCapsule,
+        orientation: clean.capsuleOrientation,
+        size: clean.capsuleSize,
+      };
       void p.pushToTasksVaultImmediately({ uiPrefs: clean });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -77,15 +81,18 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
 
   useEffect(() => {
     const onCapsulePrefs = (ev: Event) => {
-      const d = (ev as CustomEvent<{ orientation?: string; size?: string }>).detail || {};
+      const d = (ev as CustomEvent<Partial<CapsulePrefs>>).detail || {};
       handleUpdateCapsulePrefs({
+        ...p.capsulePrefsRef.current,
+        ...(d.shape ? { shape: d.shape } : {}),
+        ...(d.soundKey ? { soundKey: d.soundKey } : {}),
         orientation: d.orientation === 'vertical' ? 'vertical' : 'horizontal',
         size: d.size === 'sm' || d.size === 'lg' ? d.size : 'md',
       });
     };
     window.addEventListener('dayrhythm:capsule-prefs', onCapsulePrefs);
     return () => window.removeEventListener('dayrhythm:capsule-prefs', onCapsulePrefs);
-  }, [handleUpdateCapsulePrefs]);
+  }, [handleUpdateCapsulePrefs, p.capsulePrefsRef]);
 
   const handleSelectBrandLogo = useCallback(
     (id: string) => {

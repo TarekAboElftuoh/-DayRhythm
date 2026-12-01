@@ -46,6 +46,8 @@ namespace DayRhythm
         private bool _isQuitting;
         private bool _isDownloadingUpdate;
         private bool _wasPhoneCharging;
+        private string _capsuleSoundKey = "default";
+        private double _desktopVolume = 1;
         private string _wsStatusText = "متصل 24/7 (Firestore لحظي)";
         private ReleaseUpdateInfo _pendingUpdate;
 
@@ -328,7 +330,7 @@ namespace DayRhythm
                 // The app lives in the tray most of the time: stop Chromium from throttling timers in a
                 // hidden/minimized window, otherwise alerts could fire up to a minute late.
                 var envOptions = new CoreWebView2EnvironmentOptions(
-                    "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows"
+                    "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --autoplay-policy=no-user-gesture-required"
                 );
                 _webViewEnv = await CoreWebView2Environment.CreateAsync(null, userDataDir, envOptions);
                 await _webView.EnsureCoreWebView2Async(_webViewEnv);
@@ -387,6 +389,8 @@ namespace DayRhythm
                                             {
                                                 bool startedCharging = !_wasPhoneCharging && payload.phoneCharging;
                                                 _wasPhoneCharging = payload.phoneCharging;
+                                                _capsuleSoundKey = payload.soundKey ?? "default";
+                                                _desktopVolume = payload.desktopVolume;
                                                 _capsuleForm?.UpdateState(payload);
                                                 if (startedCharging && _capsuleForm != null && !_capsuleForm.Visible)
                                                 {
@@ -896,7 +900,8 @@ namespace DayRhythm
                     })
                 );
                 _activeToastForm.Show();
-                if (_webView?.CoreWebView2?.IsMuted == true || !Visible || WindowState == FormWindowState.Minimized)
+                bool soundOff = _desktopVolume <= 0 || string.Equals(_capsuleSoundKey, "none", StringComparison.OrdinalIgnoreCase);
+                if (!soundOff && (_webView?.CoreWebView2?.IsMuted == true || !Visible || WindowState == FormWindowState.Minimized))
                 {
                     try
                     {

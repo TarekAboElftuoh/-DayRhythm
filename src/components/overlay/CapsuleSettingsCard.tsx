@@ -28,7 +28,7 @@ export const CapsuleSettingsCard: React.FC<{
   const [desktopVolume, setDesktopVolumeState] = React.useState<number>(getDesktopVolume);
 
   React.useEffect(() => {
-    setLocalPrefs(capsulePrefs);
+    setLocalPrefs((prev) => ({ ...prev, ...capsulePrefs }));
   }, [capsulePrefs]);
 
   const applyPrefs = (patch: Partial<CapsulePrefs>) => {

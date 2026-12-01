@@ -41,6 +41,8 @@ interface CapsuleState {
   phoneChargeEtaMin: number;
   orientation: string;
   size: string;
+  shape?: string;
+  radius?: number;
 }
 
 const EMPTY_STATE: CapsuleState = {
@@ -64,6 +66,8 @@ const EMPTY_STATE: CapsuleState = {
   phoneChargeEtaMin: -1,
   orientation: 'horizontal',
   size: 'md',
+  shape: 'rounded',
+  radius: 16,
 };
 
 type WebViewBridge = {
@@ -153,19 +157,23 @@ export const DesktopCapsule: React.FC = () => {
     return () => window.clearInterval(id);
   }, []);
 
+  const shapeRadius = state.shape === 'pill' ? 999 : state.shape === 'compact' ? 10 : 16;
+  const shapeRadiusRef = useRef(shapeRadius);
+  shapeRadiusRef.current = shapeRadius;
+
   useLayoutEffect(() => {
     const el = shellRef.current;
     if (!el) return;
     const report = () => {
       const r = el.getBoundingClientRect();
-      post({ type: 'capsule-size', w: Math.ceil(r.width), h: Math.ceil(r.height), radius: 16 });
+      post({ type: 'capsule-size', w: Math.ceil(r.width), h: Math.ceil(r.height), radius: shapeRadiusRef.current });
     };
     report();
     const ro = new ResizeObserver(report);
     ro.observe(el);
     void document.fonts?.ready.then(report);
     return () => ro.disconnect();
-  }, []);
+  }, [shapeRadius]);
 
   const vertical = state.orientation === 'vertical';
   const size = state.size === 'sm' || state.size === 'lg' ? state.size : 'md';
@@ -247,7 +255,8 @@ export const DesktopCapsule: React.FC = () => {
         e.preventDefault();
         post({ type: 'capsule-menu' });
       }}
-      className={`inline-flex ${vertical ? 'flex-col items-stretch rounded-2xl' : 'flex-row items-center rounded-full'} ${tokens.pad} ${tokens.gap} bg-black border border-[#7FFFD4]/20 border-t-[#7FFFD4]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] cursor-grab active:cursor-grabbing whitespace-nowrap`}
+      style={{ borderRadius: shapeRadius }}
+      className={`inline-flex ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap} bg-black border border-[#7FFFD4]/20 border-t-[#7FFFD4]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] cursor-grab active:cursor-grabbing whitespace-nowrap`}
     >
       <div className="inline-flex items-center gap-1.5">
         <span className={`${tokens.emoji} leading-none`}>{activePrimary.emoji}</span>

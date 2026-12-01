@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { getDesktopVolume } from '../../engines/audio/tones';
 import type { PhoneBatteryTelemetry } from '../../types/dayrhythm';
 import {
   CAPSULE_SHAPE_RADIUS,
@@ -99,6 +100,7 @@ export function useNativeWindowsCapsule({
         shape: prefs.shape ?? 'rounded',
         radius: CAPSULE_SHAPE_RADIUS[prefs.shape ?? 'rounded'],
         soundKey: prefs.soundKey ?? 'default',
+        desktopVolume: getDesktopVolume(),
       });
       if (lastPostedCapsuleJsonRef.current === payloadJson) return;
       lastPostedCapsuleJsonRef.current = payloadJson;

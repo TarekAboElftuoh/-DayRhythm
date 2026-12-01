@@ -42,13 +42,21 @@ function getOutputNode(ctx: AudioContext): GainNode {
   if (!master) {
     master = ctx.createGain();
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -10;
-    comp.knee.value = 6;
-    comp.ratio.value = 12;
+    comp.threshold.value = -3;
+    comp.knee.value = 4;
+    comp.ratio.value = 4;
     comp.attack.value = 0.003;
     comp.release.value = 0.25;
+    // Clean limiter just under full scale so a boosted volume stays loud without clipping.
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -1;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.001;
+    limiter.release.value = 0.1;
     master.connect(comp);
-    comp.connect(ctx.destination);
+    comp.connect(limiter);
+    limiter.connect(ctx.destination);
     outputMasters.set(ctx, master);
   }
   master.gain.value = BASE_OUTPUT_GAIN * (isNativeAndroidRuntime() ? 1 : getDesktopVolume());

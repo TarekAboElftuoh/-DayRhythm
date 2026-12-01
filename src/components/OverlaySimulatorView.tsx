@@ -84,6 +84,8 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
 
   const updateCapsule = (patch: Partial<CapsulePrefs>) => {
     onChangeCapsulePrefs?.({
+      ...capsulePrefs,
+      ...patch,
       orientation: (patch.orientation ?? capsulePrefs.orientation) as CapsuleOrientation,
       size: (patch.size ?? capsulePrefs.size) as CapsuleSize,
     });
