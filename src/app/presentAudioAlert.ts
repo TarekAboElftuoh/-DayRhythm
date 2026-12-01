@@ -5,6 +5,7 @@ import type { DeletedWorkspaceSnapshot, LifeProfile, SoundRepeatSetting, TaskSou
 import { playTaskSignature } from '../engines/audioEngine';
 import { broadcastAlertTrigger, registerActiveAlarm } from '../services/cloudStateService';
 import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
+import { loadCapsulePrefs } from '../components/pip/types';
 
 export interface PresentAlertParams {
   item: PersistentAlertItem;
@@ -45,8 +46,12 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   const isNativeWin = Boolean(wv?.postMessage);
   const isContinuous = repeatCount === 'continuous';
   const ringPauseSeconds = lifeProfile.ringPauseSeconds ?? 2;
+  const capsuleSoundKey = loadCapsulePrefs().soundKey;
   const playRes = !isAndroidNative
-    ? playTaskSignature(item.category, { bypassSanctuary: true, repeatCount, alertId: item.id, ringPauseSeconds })
+    ? playTaskSignature(item.category, {
+        bypassSanctuary: true, repeatCount, alertId: item.id, ringPauseSeconds,
+        soundKey: capsuleSoundKey,
+      })
     : { playedAudio: false, vibrated: false, isContinuous };
   const defaultSnooze =
     lifeProfile.defaultSnoozeMinutes === 10 || lifeProfile.defaultSnoozeMinutes === 15 ? lifeProfile.defaultSnoozeMinutes : 5;

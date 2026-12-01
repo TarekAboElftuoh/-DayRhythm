@@ -139,9 +139,19 @@ export function applyRemoteListsAndHydration(
         ctx.selectedLogoIdRef.current = cleanUi.selectedLogoId;
         ctx.setSelectedLogoId(cleanUi.selectedLogoId);
       }
-      if (cleanUi.capsuleOrientation !== ctx.capsulePrefsRef.current.orientation || cleanUi.capsuleSize !== ctx.capsulePrefsRef.current.size) {
-        ctx.capsulePrefsRef.current = { orientation: cleanUi.capsuleOrientation, size: cleanUi.capsuleSize };
-        ctx.setCapsulePrefs(ctx.capsulePrefsRef.current);
+      const curCaps = ctx.capsulePrefsRef.current;
+      const nextCaps = {
+        orientation: cleanUi.capsuleOrientation,
+        size: cleanUi.capsuleSize,
+        shape: cleanUi.capsuleShape ?? curCaps.shape ?? 'rounded',
+        soundKey: cleanUi.capsuleSoundKey ?? curCaps.soundKey ?? 'default',
+      } as const;
+      if (
+        nextCaps.orientation !== curCaps.orientation || nextCaps.size !== curCaps.size ||
+        nextCaps.shape !== curCaps.shape || nextCaps.soundKey !== curCaps.soundKey
+      ) {
+        ctx.capsulePrefsRef.current = nextCaps;
+        ctx.setCapsulePrefs(nextCaps);
       }
       if (cleanUi.cloudApiUrl) {
         syncSavedCloudApiUrlFromRemote(cleanUi.cloudApiUrl);
@@ -149,7 +159,7 @@ export function applyRemoteListsAndHydration(
       }
       try {
         window.localStorage.setItem(ctx.SELECTED_LOGO_STORAGE_KEY, cleanUi.selectedLogoId);
-        window.localStorage.setItem(ctx.CAPSULE_PREFS_STORAGE_KEY, JSON.stringify({ orientation: cleanUi.capsuleOrientation, size: cleanUi.capsuleSize }));
+        window.localStorage.setItem(ctx.CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(nextCaps));
       } catch { /* ignore */ }
     }
   }

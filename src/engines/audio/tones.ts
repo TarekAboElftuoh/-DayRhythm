@@ -125,6 +125,8 @@ export function playTaskSignature(
     repeatCount?: SoundRepeatSetting;
     alertId?: string;
     ringPauseSeconds?: number;
+    /** Capsule sound pref: 'none' = silent; 'default'/unset = per-kind signature. */
+    soundKey?: string;
   }
 ): { playedAudio: boolean; vibrated: boolean; isContinuous: boolean } {
   const sanctuary = options?.sanctuary;
@@ -133,6 +135,9 @@ export function playTaskSignature(
       return { playedAudio: false, vibrated: true, isContinuous: false };
     }
     return { playedAudio: false, vibrated: false, isContinuous: false };
+  }
+  if (options?.soundKey === 'none') {
+    return { playedAudio: false, vibrated: false, isContinuous: options?.repeatCount === 'continuous' };
   }
 
   const ctx = getCtx();
