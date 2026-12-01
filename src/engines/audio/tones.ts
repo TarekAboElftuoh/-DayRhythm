@@ -115,13 +115,51 @@ export function scheduleTone(
   osc.stop(now + durationSec + 0.03);
 }
 
+/** One soft wooden tap: a short filtered noise burst plus a brief low body thump. No pitch glide, no overtones. */
+function scheduleWoodTap(ctx: AudioContext, startOffsetSec: number, peakGain: number) {
+  const now = ctx.currentTime + startOffsetSec;
+  const out = getOutputNode(ctx);
+  const len = Math.floor(ctx.sampleRate * 0.06);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  const noise = ctx.createBufferSource();
+  noise.buffer = buf;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 850;
+  bp.Q.value = 3;
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(0.0001, now);
+  nGain.gain.exponentialRampToValueAtTime(peakGain, now + 0.003);
+  nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+  noise.connect(bp);
+  bp.connect(nGain);
+  nGain.connect(out);
+  noise.start(now);
+  noise.stop(now + 0.06);
+
+  const body = ctx.createOscillator();
+  const bGain = ctx.createGain();
+  body.type = 'sine';
+  body.frequency.setValueAtTime(190, now);
+  body.frequency.exponentialRampToValueAtTime(140, now + 0.06);
+  bGain.gain.setValueAtTime(0.0001, now);
+  bGain.gain.exponentialRampToValueAtTime(peakGain * 0.7, now + 0.004);
+  bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+  body.connect(bGain);
+  bGain.connect(out);
+  body.start(now);
+  body.stop(now + 0.08);
+}
+
 /**
  * Audible length of each family burst (ms). Must cover the last note's end,
  * since repeat and continuous gaps are derived from it.
  */
 const FAMILY_BURST_MS: Record<SoundFamily, number> = {
-  prayer: 2300,
-  water: 520,
+  prayer: 450,
+  water: 300,
   medication: 720,
   sleep: 2550,
   wake: 650,
@@ -141,20 +179,13 @@ const FAMILY_BURST_MS: Record<SoundFamily, number> = {
 export function playFamilyBurst(ctx: AudioContext, family: SoundFamily): void {
   switch (family) {
     case 'prayer':
-      // Hijaz colour on D: D - Eb - F# - G. The Eb -> F# augmented second is the signature.
-      scheduleTone(ctx, 293.66, 0, 0.9, 'sine', 0.07, undefined, 0.06);
-      scheduleTone(ctx, 587.33, 0, 0.9, 'sine', 0.02, undefined, 0.06);
-      scheduleTone(ctx, 311.13, 0.35, 0.7, 'sine', 0.06, undefined, 0.08);
-      scheduleTone(ctx, 369.99, 0.8, 0.75, 'sine', 0.06, undefined, 0.08);
-      scheduleTone(ctx, 392.0, 1.3, 1.0, 'triangle', 0.07, undefined, 0.1);
-      scheduleTone(ctx, 783.99, 1.3, 1.0, 'sine', 0.015, undefined, 0.1);
+      // Soft wood tap: two gentle, warm wooden knocks ~180ms apart. No melody, no bell overtones.
+      scheduleWoodTap(ctx, 0, 0.5);
+      scheduleWoodTap(ctx, 0.18, 0.42);
       break;
     case 'water':
-      // Crisp droplets: short sine plinks with an upward pitch sweep, accelerating.
-      scheduleTone(ctx, 620, 0, 0.12, 'sine', 0.09, 1116, 0.004);
-      scheduleTone(ctx, 740, 0.13, 0.12, 'sine', 0.09, 1332, 0.004);
-      scheduleTone(ctx, 880, 0.23, 0.12, 'sine', 0.09, 1584, 0.004);
-      scheduleTone(ctx, 1040, 0.31, 0.12, 'sine', 0.08, 1872, 0.004);
+      // One crisp natural droplet: a single sine pop with a fast upward pitch sweep, no repeat.
+      scheduleTone(ctx, 650, 0, 0.14, 'sine', 0.16, 1500, 0.003);
       break;
     case 'medication':
       // Two quick pips then a longer ring.

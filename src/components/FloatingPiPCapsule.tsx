@@ -104,7 +104,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
 
   const sizeTokens = getCapsuleSizeTokens(prefs.size, isVertical);
   const shapeRoundCls =
-    prefs.shape === 'pill' ? 'rounded-full' : prefs.shape === 'compact' ? 'rounded-lg' : 'rounded-2xl';
+    prefs.shape === 'pill' ? 'rounded-full' : prefs.shape === 'compact' ? 'rounded-sm' : 'rounded-xl';
 
   useNativeWindowsCapsule({
     isNativeWindowsExe,

@@ -169,7 +169,7 @@ namespace DayRhythm
                 _web = new WebView2
                 {
                     Dock = DockStyle.Fill,
-                    DefaultBackgroundColor = Color.Transparent,
+                    DefaultBackgroundColor = BackColor,
                 };
                 Controls.Add(_web);
                 await _web.EnsureCoreWebView2Async(env);

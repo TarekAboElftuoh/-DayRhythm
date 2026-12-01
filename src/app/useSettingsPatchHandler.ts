@@ -189,7 +189,7 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
         }
         if (appP.language === 'ar' || appP.language === 'en') p.setLanguage(appP.language);
         if (appP.capsuleOrientation || appP.capsuleSize) {
-          const nextCaps = { orientation: appP.capsuleOrientation ?? p.capsulePrefs.orientation, size: appP.capsuleSize ?? p.capsulePrefs.size };
+          const nextCaps = { ...p.capsulePrefs, orientation: appP.capsuleOrientation ?? p.capsulePrefs.orientation, size: appP.capsuleSize ?? p.capsulePrefs.size };
           p.handleUpdateCapsulePrefs(nextCaps);
           driveOverrides.capsulePrefs = nextCaps;
         }

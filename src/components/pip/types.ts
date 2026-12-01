@@ -51,9 +51,9 @@ export const CAPSULE_SOUND_OPTIONS: readonly { key: string; label: string }[] = 
 
 /** Border radius (px) sent to the native Windows capsule for each shape. */
 export const CAPSULE_SHAPE_RADIUS: Record<CapsuleShape, number> = {
-  rounded: 16,
+  rounded: 12,
   pill: 999,
-  compact: 10,
+  compact: 4,
 };
 
 export const CAPSULE_PREFS_KEY = 'dayrhythm_capsule_prefs_v1';

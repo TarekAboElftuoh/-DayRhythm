@@ -39,6 +39,7 @@ export function applyAppSettingsPatch(patch: AppSettingsPatch, ctx: ApplyAppSett
   if (patch.language === 'ar' || patch.language === 'en') ctx.setLanguage(patch.language);
   if (patch.capsuleOrientation || patch.capsuleSize) {
     ctx.handleUpdateCapsulePrefs({
+      ...ctx.capsulePrefs,
       orientation: patch.capsuleOrientation ?? ctx.capsulePrefs.orientation,
       size: patch.capsuleSize ?? ctx.capsulePrefs.size,
     });

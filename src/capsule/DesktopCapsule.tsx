@@ -157,7 +157,7 @@ export const DesktopCapsule: React.FC = () => {
     return () => window.clearInterval(id);
   }, []);
 
-  const shapeRadius = state.shape === 'pill' ? 999 : state.shape === 'compact' ? 10 : 16;
+  const shapeRadius = state.shape === 'pill' ? 999 : state.shape === 'compact' ? 4 : 12;
   const shapeRadiusRef = useRef(shapeRadius);
   shapeRadiusRef.current = shapeRadius;
 
