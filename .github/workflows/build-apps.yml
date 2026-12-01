@@ -9,7 +9,6 @@ on:
         default: ''
   push:
     branches: [main, master]
-    tags: ['v*']
 
 permissions:
   contents: write
@@ -29,7 +28,7 @@ jobs:
           ctest --test-dir core/build-linux --output-on-failure
 
   build-web-bundle:
-    name: Build DayRhythm Web Bundle (Zero-SW Standalone)
+    name: Build Web Bundle & Create GitHub Release
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -40,7 +39,7 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Install dependencies cleanly and build standalone web bundle
+      - name: Install dependencies cleanly, test, and build web bundle
         env:
           VITE_APP_VERSION: v2.0.${{ github.run_number }}
           VITE_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || vars.GEMINI_API_KEY }}
@@ -51,47 +50,68 @@ jobs:
           npm run lint
           npm test
           npm run build:native
-          node scripts/png-to-ico.mjs public/pwa-512x512.png dist-icons/app.ico
 
       - name: Package lightweight Web OTA bundle (dayrhythm-web-ota.zip)
         run: |
           mkdir -p release-ota
           (cd dist && zip -qr ../release-ota/dayrhythm-web-ota.zip .)
 
-      - name: Upload built web bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: dayrhythm-web-dist
-          path: dist/
-          retention-days: 1
+      - name: Create GitHub Release with Web OTA bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v2.0.${{ github.run_number }}"
+          cat <<'EOF' > release-notes.md
+          ## إيقاع اليوم | DayRhythm — تحديثات فورية (OTA) + تطبيقات أصلية خفيفة
 
-      - name: Upload Web OTA zip artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: DayRhythm-Web-OTA
-          path: release-ota/dayrhythm-web-ota.zip
-          retention-days: 30
+          - **تحديث فوري بدون إعادة تثبيت (`dayrhythm-web-ota.zip`):**
+            - يقوم كل من تطبيق **الموبايل (Android)** وتطبيق **الكمبيوتر (Windows Setup & Portable)** بتنزيل وتطبيق هذا الملف تلقائياً في ثانيتين داخل التطبيق دون الحاجة لإعادة تحميل APK أو فك ضغط Portable في كل مرة.
+          - **OnePlus 12R (أندرويد):** `DayRhythm-OnePlus12R.apk`
+          - **الكمبيوتر (Windows 64-bit):** `DayRhythm-Setup.exe` و `DayRhythm-Portable.zip`
+          EOF
 
-      - name: Upload generated Windows ICO icon
-        uses: actions/upload-artifact@v4
-        with:
-          name: dayrhythm-win-icon
-          path: dist-icons/app.ico
-          retention-days: 1
+          gh release delete "$TAG" --repo "${{ github.repository }}" --cleanup-tag --yes 2>/dev/null || true
+          for attempt in 1 2 3; do
+            echo "Creating release $TAG (attempt $attempt/3)..."
+            if gh release create "$TAG" \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              release-ota/dayrhythm-web-ota.zip \
+              --title "إيقاع اليوم | DayRhythm ($TAG)" \
+              --notes-file release-notes.md \
+              --latest; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed; retrying in 5s..."
+            gh release delete "$TAG" --repo "${{ github.repository }}" --cleanup-tag --yes 2>/dev/null || true
+            sleep 5
+          done
+          exit 1
 
   build-android-apk:
-    name: Build Android APK (AndroidX WebViewAssetLoader + WorkManager)
+    name: Build & Upload Android APK
     needs: [build-web-bundle]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download pre-built DayRhythm web bundle into APK assets
-        uses: actions/download-artifact@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
         with:
-          name: dayrhythm-web-dist
-          path: native/android-webkit/app/src/main/assets/www
+          node-version: '24'
+
+      - name: Build DayRhythm web bundle into APK assets
+        env:
+          VITE_APP_VERSION: v2.0.${{ github.run_number }}
+          VITE_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || vars.GEMINI_API_KEY }}
+          VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          npm run build:native
+          mkdir -p native/android-webkit/app/src/main/assets/www
+          cp -r dist/. native/android-webkit/app/src/main/assets/www/
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -120,7 +140,7 @@ jobs:
           cp public/pwa-192x192.png native/android-webkit/app/src/main/res/mipmap-xhdpi/ic_launcher.png
           cp public/pwa-192x192.png native/android-webkit/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
 
-      - name: Prepare permanent Android release signing keystore (enables in-place APK upgrades forever)
+      - name: Prepare permanent Android release signing keystore
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -154,42 +174,45 @@ jobs:
             -PVERSION_CODE="$NEXT_VC" \
             -PVERSION_NAME="2.0.${{ github.run_number }}"
 
-      - name: Stage APK artifact
+      - name: Upload Android APK directly to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p release-android
           cp native/android-webkit/app/build/outputs/apk/release/app-release.apk release-android/DayRhythm-OnePlus12R.apk
-
-      - name: Upload Android APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: DayRhythm-Android-APK
-          path: release-android/DayRhythm-OnePlus12R.apk
-          retention-days: 30
+          gh release upload "v2.0.${{ github.run_number }}" release-android/DayRhythm-OnePlus12R.apk --repo "${{ github.repository }}" --clobber
 
   build-windows-exe:
-    name: Build Windows EXE (.NET 8 + Edge WebView2 + Inno Setup)
+    name: Build & Upload Windows EXE
     needs: [build-web-bundle]
     runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Build DayRhythm web bundle & Windows icon
+        shell: pwsh
+        env:
+          VITE_APP_VERSION: v2.0.${{ github.run_number }}
+          VITE_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || vars.GEMINI_API_KEY }}
+          VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          npm run build:native
+          New-Item -ItemType Directory -Force -Path "native/windows-dotnet/www" | Out-Null
+          Copy-Item -Path "dist\*" -Destination "native/windows-dotnet/www" -Recurse -Force
+          node scripts/png-to-ico.mjs public/pwa-512x512.png native/windows-dotnet/app.ico
+
       - name: Set up .NET 8 SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-
-      - name: Download pre-built DayRhythm web bundle into Windows www
-        uses: actions/download-artifact@v4
-        with:
-          name: dayrhythm-web-dist
-          path: native/windows-dotnet/www
-
-      - name: Download generated Windows icon
-        uses: actions/download-artifact@v4
-        with:
-          name: dayrhythm-win-icon
-          path: native/windows-dotnet
 
       - name: Inject version, GitHub repo & WebSocket config
         shell: pwsh
@@ -218,7 +241,6 @@ jobs:
         shell: pwsh
         run: |
           try {
-            # Prefer Ninja for faster builds; fall back to VS generator
             $gen = if (Get-Command ninja -ErrorAction SilentlyContinue) { @("-G","Ninja","-DCMAKE_BUILD_TYPE=Release") } else { @("-A","x64") }
             Write-Host "CMake generator args: $gen"
             cmake -S core -B core/build-win @gen
@@ -262,79 +284,9 @@ jobs:
           & $iscc "/DAppVersion=$ver" "native/windows-dotnet/installer.iss"
           Copy-Item "native/windows-dotnet/installer-out/DayRhythm-Setup.exe" "release-windows/DayRhythm-Setup.exe" -Force
 
-      - name: Upload Windows EXE & Portable artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: DayRhythm-Windows-EXE
-          path: |
-            release-windows/DayRhythm-Setup.exe
-            release-windows/DayRhythm-Portable.zip
-          retention-days: 30
-
-  publish-release:
-    name: Publish GitHub Release (Direct APK & Windows EXE Downloads)
-    needs: [build-android-apk, build-windows-exe]
-    if: always() && (needs.build-android-apk.result == 'success' || needs.build-windows-exe.result == 'success')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download Android APK (if built)
-        if: needs.build-android-apk.result == 'success'
-        uses: actions/download-artifact@v4
-        with:
-          name: DayRhythm-Android-APK
-          path: release-files
-
-      - name: Download Windows EXE (if built)
-        if: needs.build-windows-exe.result == 'success'
-        uses: actions/download-artifact@v4
-        with:
-          name: DayRhythm-Windows-EXE
-          path: release-files
-
-      - name: Download Web OTA bundle
-        uses: actions/download-artifact@v4
-        with:
-          name: DayRhythm-Web-OTA
-          path: release-files
-
-      - name: Create latest GitHub Release
+      - name: Upload Windows EXE & Portable directly to GitHub Release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v2.0.${{ github.run_number }}"
-          cat <<'EOF' > release-notes.md
-          ## إيقاع اليوم | DayRhythm — تحديثات فورية (OTA) + تطبيقات أصلية خفيفة
-
-          - **تحديث فوري بدون إعادة تثبيت (`dayrhythm-web-ota.zip`):**
-            - يقوم كل من تطبيق **الموبايل (Android)** وتطبيق **الكمبيوتر (Windows Setup & Portable)** بتنزيل وتطبيق هذا الملف تلقائياً في ثانيتين داخل التطبيق دون الحاجة لإعادة تحميل APK أو فك ضغط Portable في كل مرة.
-          - **OnePlus 12R (أندرويد):** `DayRhythm-OnePlus12R.apk`
-          - **الكمبيوتر (Windows 64-bit):** `DayRhythm-Setup.exe` و `DayRhythm-Portable.zip`
-          EOF
-
-          FILES=()
-          for f in release-files/dayrhythm-web-ota.zip release-files/DayRhythm-OnePlus12R.apk release-files/DayRhythm-Setup.exe release-files/DayRhythm-Portable.zip; do
-            if [ -f "$f" ]; then FILES+=("$f"); fi
-          done
-
-          if [ ${#FILES[@]} -eq 0 ]; then
-            echo "No release artifacts found!"
-            exit 1
-          fi
-
-          gh release delete "$TAG" --repo "${{ github.repository }}" --cleanup-tag --yes 2>/dev/null || true
-          for attempt in 1 2 3; do
-            echo "Publishing release $TAG (attempt $attempt/3)..."
-            if gh release create "$TAG" \
-              --repo "${{ github.repository }}" \
-              --target "${{ github.sha }}" \
-              "${FILES[@]}" \
-              --title "إيقاع اليوم | DayRhythm ($TAG)" \
-              --notes-file release-notes.md \
-              --latest; then
-              exit 0
-            fi
-            echo "Attempt $attempt failed; cleaning up partial release and retrying in 5s..."
-            gh release delete "$TAG" --repo "${{ github.repository }}" --cleanup-tag --yes 2>/dev/null || true
-            sleep 5
-          done
-          exit 1
+          gh release upload "v2.0.${{ github.run_number }}" "release-windows/DayRhythm-Setup.exe" "release-windows/DayRhythm-Portable.zip" --repo "${{ github.repository }}" --clobber
