@@ -86,7 +86,13 @@ export function applyRemotePayload(
       try { localStorage.setItem(ctx.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(cleanRemoteTravel)); } catch { /* ignore */ }
     }
   }
-  if (remote.pomodoro && JSON.stringify(remote.pomodoro) !== JSON.stringify(ctx.pomodoroRef.current)) {
+  // A running local focus timer is authoritative: a (stale) remote snapshot must not stop or rewind it.
+  const localPomodoroRunning = ctx.pomodoroRef.current.isRunning;
+  if (
+    remote.pomodoro &&
+    !localPomodoroRunning &&
+    JSON.stringify(remote.pomodoro) !== JSON.stringify(ctx.pomodoroRef.current)
+  ) {
     ctx.pomodoroRef.current = remote.pomodoro;
     ctx.setPomodoro(remote.pomodoro);
   }

@@ -491,9 +491,18 @@ public class MainActivity extends Activity {
         if (webView != null) {
             webView.onResume();
             webView.evaluateJavascript(
-                    "window.dispatchEvent(new CustomEvent('dayrhythm:permissions-changed'));",
+                    "window.dispatchEvent(new CustomEvent('dayrhythm:permissions-changed'));"
+                            + "window.dispatchEvent(new CustomEvent('dayrhythm:native-quick-actions'));"
+                            + "document.dispatchEvent(new Event('visibilitychange'));",
                     null
             );
+        }
+        try {
+            // Wake/resume: make sure the live socket is up so remote changes apply instantly.
+            Intent ws = new Intent(this, DayRhythmSyncService.class);
+            ws.setAction("app.dayrhythm.mobile.RECONNECT_WS");
+            startService(ws);
+        } catch (Exception ignored) {
         }
     }
 
@@ -615,6 +624,24 @@ public class MainActivity extends Activity {
         // Expose lightweight JS bridge for OTA updates, Android Exact Alarms, and Notification Quick Actions
         webView.addJavascriptInterface(new Object() {
             @JavascriptInterface
+            public void setThemeChrome(boolean sun) {
+                runOnUiThread(() -> {
+                    int c = sun ? Color.parseColor("#EEF1F4") : Color.BLACK;
+                    if (webView != null) {
+                        webView.setBackgroundColor(c);
+                        if (webView.getParent() instanceof View) ((View) webView.getParent()).setBackgroundColor(c);
+                    }
+                    getWindow().setStatusBarColor(c);
+                    getWindow().setNavigationBarColor(c);
+                    View dv = getWindow().getDecorView();
+                    int f = dv.getSystemUiVisibility();
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        dv.setSystemUiVisibility(sun ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR));
+                    }
+                });
+            }
+
+            @JavascriptInterface
             public void checkForUpdates() {
                 dispatchUpdateStatusToWebView("checking", GitHubUpdater.getEffectiveLocalVersion(MainActivity.this), "");
                 executor.execute(() -> {
@@ -667,6 +694,11 @@ public class MainActivity extends Activity {
                         continuous,
                         snoozeMinutes
                 ));
+            }
+
+            @JavascriptInterface
+            public void setRingPrefs(String kind, int repeats, float gapSec) {
+                ReminderAlarmReceiver.saveRingPrefs(MainActivity.this, kind, repeats, gapSec);
             }
 
             @JavascriptInterface
@@ -788,6 +820,22 @@ public class MainActivity extends Activity {
             @JavascriptInterface
             public void scheduleExactAlarms(String alarmsJson) {
                 executor.execute(() -> ReminderAlarmReceiver.scheduleBatchFromJson(MainActivity.this, alarmsJson));
+            }
+
+            @JavascriptInterface
+            public void scheduleFocusAlarm(String triggerAtMs, String title, String body, int snoozeMinutes) {
+                executor.execute(() -> {
+                    try {
+                        ReminderAlarmReceiver.scheduleFocusAlarm(
+                                MainActivity.this, Long.parseLong(triggerAtMs), title, body, snoozeMinutes);
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+
+            @JavascriptInterface
+            public void cancelFocusAlarm() {
+                executor.execute(() -> ReminderAlarmReceiver.cancelFocusAlarm(MainActivity.this));
             }
 
             @JavascriptInterface

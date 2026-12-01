@@ -123,7 +123,13 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
 
   const applyOrDefer = useCallback(
     (remote: ExtendedRemotePayload) => {
-      const waitMs = localWriteLockUntilRef.current - Date.now();
+      const rawWaitMs = localWriteLockUntilRef.current - Date.now();
+      // Remote that is genuinely newer than our last local write applies right away (Spotify-like sync).
+      const remoteStampMs = Number((remote as { updatedAtMs?: number; hydrationUpdatedAtMs?: number }).updatedAtMs
+        ?? (remote as { hydrationUpdatedAtMs?: number }).hydrationUpdatedAtMs ?? 0);
+      const remoteIsNewer = remoteStampMs > 0 && remoteStampMs > Date.now() - 1500 && rawWaitMs < 3000;
+      // Cap deferral: never hold incoming remote data longer than 1.2s.
+      const waitMs = remoteIsNewer ? 0 : Math.min(rawWaitMs, 1200);
       if (waitMs > 0) {
         pendingRemoteRef.current = mergeSyncedRhythmPayloads(pendingRemoteRef.current, remote);
         if (pendingRemoteTimerRef.current !== null) {

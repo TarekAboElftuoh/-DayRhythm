@@ -47,20 +47,16 @@ export function computeDailyRhythmPlan(
   const isha = prayers.find((p) => p.id === 'isha')?.adhanMinutes ?? 19 * 60;
 
   const tz = options.timeZone ?? profile.currentTimeZone;
-  const whiteDaysEnabled = Boolean(profile.whiteDaysEnabled ?? profile.fastingWhiteDays ?? false);
+  const whiteDaysEnabled = false; // White Days: permanently off (no auto-activation, no prompt)
+  const ramadanNameOnly = (iso?: string) => {
+    const d = iso ? getSpecialFastDay(iso, tz) : null;
+    return d?.id === 'ramadan' ? d.nameAr : null;
+  };
 
   const rawSpecialToday =
-    options.specialFastTodayAr !== undefined
-      ? options.specialFastTodayAr
-      : options.todayIso
-        ? getSpecialFastDay(options.todayIso, tz, { whiteDaysEnabled })?.nameAr ?? null
-        : null;
+    options.specialFastTodayAr !== undefined ? options.specialFastTodayAr : ramadanNameOnly(options.todayIso);
   const rawSpecialTomorrow =
-    options.specialFastTomorrowAr !== undefined
-      ? options.specialFastTomorrowAr
-      : options.tomorrowIso
-        ? getSpecialFastDay(options.tomorrowIso, tz, { whiteDaysEnabled })?.nameAr ?? null
-        : null;
+    options.specialFastTomorrowAr !== undefined ? options.specialFastTomorrowAr : ramadanNameOnly(options.tomorrowIso);
 
   const resolvedSpecialToday =
     !whiteDaysEnabled && rawSpecialToday === 'الأيام البيض' ? null : rawSpecialToday;

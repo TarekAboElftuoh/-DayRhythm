@@ -80,6 +80,28 @@ export function shiftSessionAvoidingBlocks(
 }
 
 /**
+ * Flexible slot search inside [windowStart, windowEnd]: first clean start at/after
+ * `preferred` (right after a conflicting block), else the latest clean start before it,
+ * else the largest free gap in the window.
+ */
+export function findFlexibleSessionSlot(
+  preferred: number,
+  dur: number,
+  windowStart: number,
+  windowEnd: number,
+  blocks: MinuteBlock[]
+): SessionShiftResult {
+  const split = splitWrapping(blocks);
+  for (let t = preferred; t + dur <= windowEnd; t++) {
+    if (!overlapsAny(t, dur, split)) return { start: t, dur, shifted: t !== preferred, conflict: false };
+  }
+  for (let t = Math.min(preferred - 1, windowEnd - dur); t >= windowStart; t--) {
+    if (!overlapsAny(t, dur, split)) return { start: t, dur, shifted: true, conflict: false };
+  }
+  return shiftSessionAvoidingBlocks(windowStart, dur, windowEnd, blocks);
+}
+
+/**
  * Builds the hard-block list for sunlight: obligatory prayer windows, sleep, and
  * caller-supplied item blocks (already filtered to isHardBlock events).
  */

@@ -84,15 +84,13 @@ namespace DayRhythm
             {
                 RightToLeft = RightToLeft.Yes,
                 Renderer = new DayRhythmMenuRenderer(),
-                BackColor = Color.FromArgb(10, 14, 21),
+                BackColor = Color.Black,
                 ForeColor = Color.FromArgb(228, 228, 231),
                 Font = menuFont,
                 ShowImageMargin = true,
                 Padding = new Padding(2, 4, 2, 4),
             };
 
-            ToolStripMenuItem quickWaterItem = CreateMenuItem("💧  تسجيل كوب ماء (+1)", (_, __) => _onQuickWater?.Invoke());
-            ToolStripMenuItem quickMedItem = CreateMenuItem("💊  تسجيل الجرعة القادمة", (_, __) => _onQuickMedication?.Invoke());
             ToolStripMenuItem openMainItem = CreateMenuItem("فتح لوحة إيقاع اليوم", (_, __) => _onOpenMainWindow?.Invoke());
             _orientHorizItem = CreateMenuItem("عرضي (أفقي)", (_, __) => SetOrientation(vertical: false));
             _orientVertItem = CreateMenuItem("طولي (رأسي)", (_, __) => SetOrientation(vertical: true));
@@ -103,9 +101,6 @@ namespace DayRhythm
             ToolStripMenuItem movePrimaryItem = CreateMenuItem("نقل للشاشة الرئيسية", (_, __) => SnapToMonitor(preferSecondary: false));
             ToolStripMenuItem hideItem = CreateMenuItem("إخفاء الكبسولة", (_, __) => HideCapsuleByUser());
 
-            _contextMenu.Items.Add(quickWaterItem);
-            _contextMenu.Items.Add(quickMedItem);
-            _contextMenu.Items.Add(new ToolStripSeparator());
             _contextMenu.Items.Add(openMainItem);
             _contextMenu.Items.Add(new ToolStripSeparator());
             _contextMenu.Items.Add(_orientHorizItem);
@@ -140,7 +135,50 @@ namespace DayRhythm
                 _savePositionTimer.Start();
             };
 
+            // The window is WS_EX_NOACTIVATE, so WinForms never sees "click elsewhere" and the menu
+            // stayed open. Poll the mouse while it is open: any press outside the menu closes it
+            // (covers desktop, other apps and other WebView2 surfaces).
+            _menuDismissTimer = new Timer { Interval = 30 };
+            _menuDismissTimer.Tick += (_, __) =>
+            {
+                if (!_contextMenu.Visible) { _menuDismissTimer.Stop(); return; }
+                bool pressed = (GetAsyncKeyState(0x01) & 0x8000) != 0
+                            || (GetAsyncKeyState(0x02) & 0x8000) != 0
+                            || (GetAsyncKeyState(0x04) & 0x8000) != 0;
+                if (pressed && !_contextMenu.Bounds.Contains(Cursor.Position)) _contextMenu.Close();
+            };
+            _contextMenu.Closed += (_, __) => _menuDismissTimer.Stop();
+
+            // Re-assert topmost: other apps (browsers, Discord) can steal the top of the z-order.
+            _topmostTimer = new Timer { Interval = 2500 };
+            _topmostTimer.Tick += (_, __) => { if (Visible) AssertTopMost(); };
+            _topmostTimer.Start();
+
             RestoreSavedPosition();
+        }
+
+        private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
+
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int vKey);
+
+        private readonly Timer _menuDismissTimer;
+        private readonly Timer _topmostTimer;
+
+        private void AssertTopMost()
+        {
+            if (!IsHandleCreated || IsDisposed) return;
+            SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (Visible) AssertTopMost();
         }
 
         protected override bool ShowWithoutActivation => true;
@@ -233,6 +271,7 @@ namespace DayRhythm
                 case "capsule-menu":
                     SyncMenuCheckmarks();
                     _contextMenu.Show(Cursor.Position);
+                    _menuDismissTimer.Start();
                     break;
                 case "capsule-open":
                     _onOpenMainWindow?.Invoke();
@@ -243,8 +282,10 @@ namespace DayRhythm
         /// <summary>Fits the window to the page's content (CSS px → device px) and rounds the corners.</summary>
         private void ApplyContentSize(double cssW, double cssH, double cssRadius)
         {
-            // Ignore transient/unready sizes instead of shrinking the window to a sliver.
-            if (cssW < 100 || cssH < 28) return;
+            // Reject only degenerate sizes (0, negative, NaN). A real capsule can be narrower than 100px
+            // (vertical, or small horizontal with one short timer); dropping those left the window at the
+            // old bounds and cut the capsule in half.
+            if (!(cssW > 0 && cssH > 0)) return;
             _lastCssW = cssW;
             _lastCssH = cssH;
             _lastCssRadius = cssRadius;
@@ -257,12 +298,13 @@ namespace DayRhythm
         {
             if (!_hasValidSize) return;
             float dpi = DeviceDpi / 96f;
-            int w = (int)Math.Ceiling(_lastCssW * dpi);
-            int h = (int)Math.Ceiling(_lastCssH * dpi);
             Rectangle wa = Screen.FromPoint(Location).WorkingArea;
-            // Keep the bottom-left corner in place when the capsule grows or shrinks.
-            int newX = Location.X;
-            int newY = Math.Max(wa.Top, Location.Y + Height - h);
+            int w = Math.Min((int)Math.Ceiling(_lastCssW * dpi), wa.Width);
+            int h = Math.Min((int)Math.Ceiling(_lastCssH * dpi), wa.Height);
+            // Keep the bottom-left corner in place when the capsule grows or shrinks, but always keep the
+            // whole window inside the working area so growth never pushes part of it off-screen.
+            int newX = Math.Min(Math.Max(Location.X, wa.Left), wa.Right - w);
+            int newY = Math.Min(Math.Max(Location.Y + Height - h, wa.Top), wa.Bottom - h);
             Bounds = new Rectangle(newX, newY, w, h);
             float radius = (float)Math.Min(_lastCssRadius * dpi, Math.Min(w, h) / 2.0);
             using (GraphicsPath path = LayeredWindowHelper.CreateRoundedPath(new RectangleF(0, 0, w, h), radius))
@@ -374,6 +416,7 @@ namespace DayRhythm
         {
             if (!Visible) Show();
             TopMost = true;
+            AssertTopMost();
         }
 
         private void HideCapsuleByUser()
@@ -432,6 +475,8 @@ namespace DayRhythm
             {
                 _savePositionTimer?.Stop();
                 _savePositionTimer?.Dispose();
+                _menuDismissTimer?.Dispose();
+                _topmostTimer?.Dispose();
                 _contextMenu?.Dispose();
                 _web?.Dispose();
             }

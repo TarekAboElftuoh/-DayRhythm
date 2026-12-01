@@ -238,6 +238,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           onToggleMovable={handleToggleMovable}
           onRestoreItem={onRestoreItem}
           onDeleteItem={onDeleteEventBlock}
+          onEditItem={setEditingItem}
         />
       )}
 

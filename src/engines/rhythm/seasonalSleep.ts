@@ -191,19 +191,13 @@ export function isFastingDay(input: FastingDayInput): boolean {
     return true;
   }
   if (input.isRamadan) return true;
-  if (input.isWhiteDay && input.whiteDaysEnabled !== false) return true;
+  // White Days never auto-activate. Arafah/Ashura only count when the caller passes them
+  // explicitly (after the user's yes); date detection alone only auto-activates Ramadan.
   if (input.specialFastAr !== undefined) {
-    if (input.specialFastAr === 'الأيام البيض' && !input.whiteDaysEnabled) {
-      return false;
-    }
-    return Boolean(input.specialFastAr);
+    return input.specialFastAr !== 'الأيام البيض' && Boolean(input.specialFastAr);
   }
   if (input.dateIso) {
-    return Boolean(
-      getSpecialFastDay(input.dateIso, input.timeZone, {
-        whiteDaysEnabled: Boolean(input.whiteDaysEnabled),
-      })
-    );
+    return getSpecialFastDay(input.dateIso, input.timeZone)?.id === 'ramadan';
   }
   return false;
 }

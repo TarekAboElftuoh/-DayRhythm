@@ -28,17 +28,29 @@ export interface UseAndroidQuickActionsEffectParams {
   setAlarmRinging: React.Dispatch<React.SetStateAction<boolean>>;
   setSmartChargeAudioActive: React.Dispatch<React.SetStateAction<boolean>>;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
+  /** True once hydration history is loaded; native pending queue is NOT consumed before this. */
+  hydrationLoaded?: boolean;
+  waterRepeat?: number | 'continuous';
+  ringPauseSeconds?: number;
 }
 
 export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectParams): void {
+  // Keep the native water alarm path in sync with the configured ring count + gap (works while app is closed).
+  useEffect(() => {
+    const nat = (window as Window & { DayRhythmNative?: { setRingPrefs?: (k: string, r: number, g: number) => void } }).DayRhythmNative;
+    if (!nat?.setRingPrefs) return;
+    const rep = p.waterRepeat === undefined || p.waterRepeat === 'continuous' ? 0 : Number(p.waterRepeat) || 1;
+    try { nat.setRingPrefs('water', rep, Math.min(6, Math.max(1, p.ringPauseSeconds ?? 2))); } catch { /* ignore */ }
+  }, [p.waterRepeat, p.ringPauseSeconds]);
+
   useEffect(() => {
     const processAndroidQuickActions = (rawJson?: string | null) => {
       if (!rawJson || rawJson === '[]') return;
       try {
-        const items = JSON.parse(rawJson) as Array<{ kind?: string; medicationId?: string; doseTime24?: string }>;
+        const items = JSON.parse(rawJson) as Array<{ kind?: string; medicationId?: string; doseTime24?: string; waterOpId?: string; hydrationDateKey?: string }>;
         if (!Array.isArray(items) || items.length === 0) return;
         for (const item of items) {
-          if (item.kind === 'water') p.handleLogWaterCup();
+          if (item.kind === 'water') p.handleLogWaterCup({ waterOpId: item.waterOpId || undefined });
           else if (item.kind === 'medication' && item.medicationId) p.handleToggleMedication(item.medicationId, item.doseTime24 || undefined);
         }
         stopContinuousAlert();
@@ -57,6 +69,8 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
 
     const flushAndroidPendingActions = () => {
       const androidBridge = (window as Window & { DayRhythmNative?: { consumePendingNativeActions?: () => string } }).DayRhythmNative;
+      // Do not consume the native queue until hydration history exists, else the cup is lost.
+      if (p.hydrationLoaded === false) return;
       if (androidBridge?.consumePendingNativeActions) {
         try { processAndroidQuickActions(androidBridge.consumePendingNativeActions()); } catch { /* ignore */ }
       }
@@ -158,5 +172,5 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       document.removeEventListener('visibilitychange', onVisible);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.activeTimeZone, p.emitCrossDeviceSync, p.handleAcknowledgeAudioAlert, p.handleLogWaterCup, p.handleSnoozeAlert, p.handleToggleMedication, p.nextMedicationQuick, p.showToast]);
+  }, [p.activeTimeZone, p.emitCrossDeviceSync, p.handleAcknowledgeAudioAlert, p.handleLogWaterCup, p.handleSnoozeAlert, p.handleToggleMedication, p.nextMedicationQuick, p.showToast, p.hydrationLoaded]);
 }

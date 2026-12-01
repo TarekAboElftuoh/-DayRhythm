@@ -23,7 +23,7 @@ export interface SpecialFastDay {
 export function getSpecialFastDay(
   dateIso: string,
   timeZone = 'Africa/Cairo',
-  options?: { whiteDaysEnabled?: boolean }
+  _options?: { whiteDaysEnabled?: boolean }
 ): SpecialFastDay | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) return null;
   // Noon UTC keeps the calendar date stable across time zones.
@@ -39,12 +39,7 @@ export function getSpecialFastDay(
     if (month === 9) return { id: 'ramadan', nameAr: 'شهر رمضان', emoji: '🌙' };
     if (month === 12 && day === 9) return { id: 'arafah', nameAr: 'يوم عرفة', emoji: '🕋' };
     if (month === 1 && day === 10) return { id: 'ashura', nameAr: 'يوم عاشوراء', emoji: '🌙' };
-    if (
-      options?.whiteDaysEnabled &&
-      ((day === 13 && month !== 12) || day === 14 || day === 15)
-    ) {
-      return { id: 'white_days', nameAr: 'الأيام البيض', emoji: '🌕' };
-    }
+    // White Days intentionally never detected: no auto-activation and no suggestion.
   } catch {
     // Intl without the islamic calendar: no special days
   }

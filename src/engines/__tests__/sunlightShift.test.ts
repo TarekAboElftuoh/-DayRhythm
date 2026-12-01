@@ -6,7 +6,7 @@ import { shiftSessionAvoidingBlocks, type MinuteBlock } from '../sunlight/hardBl
 const SUNRISE = 360;
 const DHUHR = 720;
 const MAGHRIB = 1080;
-const NOON_WINDOW_END = DHUHR + 120; // 840
+const NOON_WINDOW_END = DHUHR + 180; // 900
 
 const prayers = [
   { id: 'sunrise', adhanMinutes: SUNRISE },

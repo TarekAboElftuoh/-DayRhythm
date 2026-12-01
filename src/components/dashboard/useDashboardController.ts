@@ -67,7 +67,7 @@ export function useDashboardController(props: DashboardViewProps) {
   const [newEvHour12, setNewEvHour12] = useState<number>(4);
   const [newEvMinute, setNewEvMinute] = useState<string>('');
   const [newEvPeriod, setNewEvPeriod] = useState<'AM' | 'PM'>('PM');
-  const [newEvDuration, setNewEvDuration] = useState<number>(0);
+  const [newEvDuration, setNewEvDuration] = useState<number>(5);
   const [newEvConfirmStep, setNewEvConfirmStep] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskDueIso, setNewTaskDueIso] = useState('');
@@ -236,7 +236,7 @@ export function useDashboardController(props: DashboardViewProps) {
         operation: 'create', calendarId: 'primary', title, dateIso: newEvDate,
         startTime24: newEventTime24, durationMinutes: newEvDuration, description: 'تم الإنشاء عبر لوحة إيقاع اليوم | DayRhythm',
       }]);
-      setNewEventModalOpen(false); setNewEvConfirmStep(false); setNewEvTitle(''); setNewEvDuration(0);
+      setNewEventModalOpen(false); setNewEvConfirmStep(false); setNewEvTitle(''); setNewEvDuration(5);
     } finally { setSyncLoading(false); }
   };
 

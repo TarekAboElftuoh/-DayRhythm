@@ -32,7 +32,7 @@ export const DEFAULT_LIFE_PROFILE: LifeProfile = {
   weightKg: 70,
   heightCm: 177,
   cupSizeMl: 250,
-  fastingDays: [1, 4], // Monday & Thursday default
+  fastingDays: [], // weekly fasting only on days the user selects
   suhoorLeadMinutes: 45,
   sleepTargetMinutes: 450, // 7.5 hours (5 full 90-min circadian cycles)
   enableWakeAlarm: true,

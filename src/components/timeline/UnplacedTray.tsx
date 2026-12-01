@@ -32,8 +32,8 @@ type Pane = 'auto' | 'postpone' | 'cancel';
 const ACTION_BASE =
   'min-h-[52px] rounded-xl border px-1 py-2 flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
 const ACTION_TONE = {
-  accent: 'border-[#7FFFD4]/25 bg-[#7FFFD4]/[0.07] text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/12',
-  accentActive: 'border-[#7FFFD4]/60 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]',
+  accent: 'border-transparent bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98]',
+  accentActive: 'border-transparent bg-[var(--dr-aqua-strong)] text-black font-bold',
   neutral: 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-zinc-200 hover:border-[var(--border-active)] hover:text-white',
   neutralActive: 'border-[var(--border-active)] bg-white/[0.06] text-white',
   danger: 'border-rose-400/20 bg-rose-400/[0.06] text-rose-300 hover:bg-rose-400/12',
@@ -240,28 +240,25 @@ const UnplacedRow: React.FC<{
 
 export const UnplacedTray: React.FC<{
   unplacedBlocks: DayTimelineUnplacedItem[];
-  placeableCount: number;
+  placeableCount?: number;
   language: AppLanguage;
   todayIso: string;
   isSyncingAutoPlace: boolean;
-  onOpenAutoPlaceSheet: () => void;
+  onOpenAutoPlaceSheet?: () => void;
   onAutoPlaceItem: (item: DayTimelineUnplacedItem) => void;
   onEditItem: (item: DayTimelineUnplacedItem) => void;
   onCancelItem: (item: DayTimelineUnplacedItem) => void;
   onPostponeItem: (item: DayTimelineUnplacedItem, targetIso: string) => void;
 }> = ({
   unplacedBlocks,
-  placeableCount,
   language,
   todayIso,
   isSyncingAutoPlace,
-  onOpenAutoPlaceSheet,
   onAutoPlaceItem,
   onEditItem,
   onCancelItem,
   onPostponeItem,
 }) => {
-  const bulkLocked = placeableCount === 0;
   return (
     <AnimatePresence initial={false}>
       {unplacedBlocks.length > 0 && (
@@ -285,24 +282,9 @@ export const UnplacedTray: React.FC<{
                     {unplacedBlocks.length}
                   </span>
                 </h3>
-                <p className="text-xs text-zinc-400">اختر إجراءً لكل عنصر، أو وزّعها كلها تلقائياً.</p>
+                <p className="text-xs text-zinc-400">اختر إجراءً لكل عنصر.</p>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={() => { haptic('tick'); onOpenAutoPlaceSheet(); }}
-              disabled={bulkLocked || isSyncingAutoPlace}
-              title={bulkLocked ? 'لا توجد نافذة اليوم تتسع لهذه العناصر' : undefined}
-              className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer disabled:cursor-not-allowed ${
-                bulkLocked
-                  ? 'border border-white/5 bg-white/[0.03] text-zinc-500'
-                  : 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98]'
-              } disabled:opacity-60`}
-            >
-              {bulkLocked ? <Lock strokeWidth={1.75} className="w-4 h-4 shrink-0" /> : <Sparkles strokeWidth={1.75} className="w-4 h-4 shrink-0" />}
-              <span>وزّعها تلقائياً</span>
-            </button>
           </div>
 
           <div className="divide-y divide-[var(--border-subtle)]">

@@ -344,7 +344,7 @@ export function playTaskSignature(
   const burstMs = FAMILY_BURST_MS[family];
   const pauseSec =
     typeof options?.ringPauseSeconds === 'number' && Number.isFinite(options.ringPauseSeconds)
-      ? Math.min(10, Math.max(1, Math.round(options.ringPauseSeconds)))
+      ? Math.min(6, Math.max(1, Math.round(options.ringPauseSeconds * 2) / 2))
       : 2;
   const pauseMs = pauseSec * 1000;
 

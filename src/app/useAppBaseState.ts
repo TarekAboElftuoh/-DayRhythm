@@ -55,6 +55,8 @@ export function useAppBaseState() {
     periodicRituals: core.periodicRituals,
     lifeProfile: core.lifeProfile,
     dailyRhythmPlan: rhythm.dailyRhythmPlan,
+    calendarEvents: rhythm.calendarEvents,
+    activeTimeZone: rhythm.activeTimeZone,
   });
 
   const clock = useClockAndNativeAuthEffects({

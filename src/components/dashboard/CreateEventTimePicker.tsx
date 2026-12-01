@@ -12,6 +12,7 @@ const DURATION_PX_PER_STEP = 14; // drag distance per 5-minute step in the stepp
 const SPRING = { type: 'spring' as const, stiffness: 420, damping: 42, mass: 0.8 };
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const DURATION_PRESETS: Array<{ value: number; label: string }> = [
+  { value: 5, label: '5د' },
   { value: 15, label: '15د' },
   { value: 30, label: '30د' },
   { value: 60, label: '1س' },

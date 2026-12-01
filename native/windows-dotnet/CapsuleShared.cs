@@ -155,9 +155,9 @@ namespace DayRhythm
 
     internal sealed class DayRhythmMenuColorTable : ProfessionalColorTable
     {
-        private static readonly Color BgSurface = Color.FromArgb(10, 14, 21);
-        private static readonly Color BorderHairline = Color.FromArgb(36, 44, 56);
-        private static readonly Color HoverSurface = Color.FromArgb(20, 32, 42);
+        private static readonly Color BgSurface = Color.Black;
+        private static readonly Color BorderHairline = Color.FromArgb(38, 255, 255, 255);
+        private static readonly Color HoverSurface = Color.FromArgb(24, 24, 27);
         private static readonly Color AccentMint = Color.FromArgb(127, 255, 212);
 
         public override Color MenuBorder => BorderHairline;
@@ -188,7 +188,7 @@ namespace DayRhythm
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             Rectangle rect = new Rectangle(0, 0, e.AffectedBounds.Width - 1, e.AffectedBounds.Height - 1);
-            using (Pen pen = new Pen(Color.FromArgb(46, 56, 70), 1f))
+            using (Pen pen = new Pen(Color.FromArgb(38, 255, 255, 255), 1f))
             {
                 g.DrawRectangle(pen, rect);
             }
@@ -202,11 +202,9 @@ namespace DayRhythm
             if (e.Item.Selected && e.Item.Enabled)
             {
                 using (GraphicsPath p = LayeredWindowHelper.CreateRoundedPath(rc, 7f))
-                using (SolidBrush fill = new SolidBrush(Color.FromArgb(20, 34, 44)))
-                using (Pen border = new Pen(Color.FromArgb(80, 127, 255, 212), 1f))
+                using (SolidBrush fill = new SolidBrush(Color.FromArgb(24, 24, 27)))
                 {
                     g.FillPath(fill, p);
-                    g.DrawPath(border, p);
                 }
             }
         }

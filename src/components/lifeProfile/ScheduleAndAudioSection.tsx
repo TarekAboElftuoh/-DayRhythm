@@ -109,9 +109,9 @@ export const ScheduleAndAudioSection: React.FC<{
                 <input
                   type="range"
                   min={1}
-                  max={10}
-                  step={1}
-                  value={draft.ringPauseSeconds ?? 2}
+                  max={6}
+                  step={0.5}
+                  value={Math.min(6, draft.ringPauseSeconds ?? 2)}
                   onChange={(e) =>
                     updateDraft((p) => ({ ...p, ringPauseSeconds: Number(e.target.value) }))
                   }
@@ -119,7 +119,7 @@ export const ScheduleAndAudioSection: React.FC<{
                   className="w-24 accent-[#7FFFD4] cursor-pointer"
                 />
                 <span className="font-mono-tabular text-[var(--dr-aqua)] font-bold w-8 text-start">
-                  {draft.ringPauseSeconds ?? 2} ث
+                  {Math.min(6, draft.ringPauseSeconds ?? 2)} ث
                 </span>
               </div>
             </div>

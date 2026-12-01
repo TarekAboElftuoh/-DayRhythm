@@ -407,16 +407,25 @@ public class AlarmActivity extends Activity {
     }
 
     private void sendDoneAction() {
-        CloudSignalClient.sendAlarmDismiss(this, "native_done");
+        Intent src = getIntent();
+        boolean isWater = src != null && "water".equals(src.getStringExtra(ReminderAlarmReceiver.EXTRA_KIND));
+        String waterOpId = "w_nat_" + Long.toString(System.currentTimeMillis(), 36);
+        if (isWater) {
+            // Full payload so the desktop logs the cup AND silences itself immediately.
+            CloudSignalClient.sendAlarmDismiss(this, "water_confirmed", "water",
+                    ReminderAlarmReceiver.localDateKey(), waterOpId);
+        } else {
+            CloudSignalClient.sendAlarmDismiss(this, "native_done");
+        }
         if (MainActivity.activeInstance != null) {
             MainActivity.activeInstance.evaluateJavascriptInWebView(
                     "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', { detail: { remote: true } }));"
             );
         }
-        Intent src = getIntent();
         Intent i = new Intent(this, ReminderAlarmReceiver.class);
         i.setAction(ReminderAlarmReceiver.ACTION_MARK_DONE);
         if (src != null) i.putExtras(src);
+        i.putExtra(ReminderAlarmReceiver.EXTRA_WATER_OP_ID, waterOpId);
         sendBroadcast(i);
         finish();
     }

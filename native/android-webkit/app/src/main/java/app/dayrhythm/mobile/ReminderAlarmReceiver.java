@@ -56,6 +56,11 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     public static final String EXTRA_DOSE_TIME = "dose_time";
     public static final String EXTRA_SNOOZE_MIN = "snooze_min";
     public static final String EXTRA_LOCAL_ONLY = "local_only";
+    public static final String EXTRA_WATER_OP_ID = "water_op_id";
+
+    public static String localDateKey() {
+        return new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+    }
 
     public static final String PREFS_ALARMS = "dayrhythm_exact_alarms_prefs";
     public static final String KEY_SCHEDULED_IDS = "scheduled_request_codes";
@@ -302,6 +307,29 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         }
     }
 
+    public static final String KEY_RING_GAP_MS = "ring_gap_ms";
+    private static final String KEY_RING_REPEATS_PREFIX = "ring_repeats_";
+
+    /** repeats: 1..N rings, 0 = continuous. gapSec: seconds between rings (1..6). */
+    public static void saveRingPrefs(Context context, String kind, int repeats, float gapSec) {
+        if (context == null || kind == null || kind.isEmpty()) return;
+        float g = Math.max(1f, Math.min(6f, gapSec));
+        context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE).edit()
+                .putInt(KEY_RING_REPEATS_PREFIX + kind, Math.max(0, Math.min(10, repeats)))
+                .putInt(KEY_RING_GAP_MS, Math.round(g * 1000f))
+                .apply();
+    }
+
+    private static int getRingRepeats(Context context, String kind) {
+        return context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE)
+                .getInt(KEY_RING_REPEATS_PREFIX + kind, 0);
+    }
+
+    private static int getRingGapMs(Context context, int fallback) {
+        return context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE)
+                .getInt(KEY_RING_GAP_MS, fallback);
+    }
+
     public static void playNativeAlarmSound(Context context, boolean continuous, String kind) {
         if (context == null) return;
         lastAppContext = context.getApplicationContext();
@@ -321,6 +349,10 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             synchronized (AUDIO_LOCK) {
                 activeSoundToken = token;
             }
+            // Water honors the user's configured ring count + gap (0/absent = continuous).
+            final int limitRings = "water".equals(kind) ? getRingRepeats(app, kind) : 0;
+            final int gapMs = limitRings > 0 ? getRingGapMs(app, postGapMs) : postGapMs;
+            final int[] played = new int[]{0};
             pulseRunnable = new Runnable() {
                 @Override
                 public void run() {
@@ -331,14 +363,21 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                         synchronized (AUDIO_LOCK) {
                             if (activeSoundToken != token) return;
                         }
-                        mainHandler.postDelayed(this, postGapMs);
+                        played[0]++;
+                        if (limitRings > 0 && played[0] >= limitRings) return; // exact ring count reached
+                        mainHandler.postDelayed(this, gapMs);
                     });
                 }
             };
             mainHandler.post(pulseRunnable);
             mainHandler.removeCallbacks(autoStopRingtoneRunnable);
             // Max 1 minute continuous audio per alert window before 5-minute snooze/wait cycle
-            mainHandler.postDelayed(autoStopRingtoneRunnable, continuous ? 60_000L : 14_000L);
+            if (limitRings > 0) {
+                // Safety cap only: rings * (assume <=15s sound + gap)
+                mainHandler.postDelayed(autoStopRingtoneRunnable, (long) limitRings * (15_000L + gapMs) + 2_000L);
+            } else {
+                mainHandler.postDelayed(autoStopRingtoneRunnable, continuous ? 60_000L : 14_000L);
+            }
         } catch (Exception ignored) {
         }
 
@@ -395,6 +434,9 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     break;
                 case "task":
                     name = "task";
+                    break;
+                case "pomodoro":
+                    name = "focus_work";
                     break;
                 case "charge":
                     name = "charge";
@@ -619,7 +661,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     snoozeAtMs,
                     snoozeMin
             );
-            enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime);
+            enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null);
             Intent notifyIntent = new Intent(ACTION_PENDING_QUEUE_UPDATED);
             notifyIntent.setPackage(context.getPackageName());
             context.sendBroadcast(notifyIntent);
@@ -631,8 +673,17 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             stopRinging();
             cancelNotification(context, notifId);
             closeAlarmUi(context);
-            CloudSignalClient.sendAlarmDismiss(context, "native_done");
-            enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime);
+            if ("water".equals(kind)) {
+                String waterOpId = intent.getStringExtra(EXTRA_WATER_OP_ID);
+                if (waterOpId == null || waterOpId.isEmpty()) {
+                    waterOpId = "w_nat_" + Long.toString(System.currentTimeMillis(), 36);
+                }
+                CloudSignalClient.sendAlarmDismiss(context, "water_confirmed", "water", localDateKey(), waterOpId);
+                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId);
+            } else {
+                CloudSignalClient.sendAlarmDismiss(context, "native_done");
+                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, null);
+            }
             Intent notifyIntent = new Intent(ACTION_PENDING_QUEUE_UPDATED);
             notifyIntent.setPackage(context.getPackageName());
             context.sendBroadcast(notifyIntent);
@@ -663,7 +714,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             }
             try {
                 // Play distinct per-category sound continuously with repeating vibration pulses
-                boolean isContinuous = true;
+                boolean isContinuous = !"water".equals(kind) || getRingRepeats(context, kind) <= 0;
                 playNativeAlarmSound(context, isContinuous, kind);
                 showInteractiveNotification(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fullScreen);
 
@@ -903,6 +954,46 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         editor.apply();
         if (anyAlarmChanged || prevMap.isEmpty() || forceReschedule) {
             DayRhythmSyncService.onScheduleUpdated(context);
+        }
+    }
+
+    private static final int FOCUS_ALARM_REQUEST_CODE = 49950;
+
+    /** Native alarm for the running Focus (Pomodoro) phase end; replaced on each start, cancelled on pause/stop. */
+    public static void scheduleFocusAlarm(Context context, long triggerAtMs, String title, String body, int snoozeMinutes) {
+        if (context == null || triggerAtMs <= System.currentTimeMillis()) return;
+        scheduleSingleExactAlarm(
+                context,
+                FOCUS_ALARM_REQUEST_CODE,
+                "focus_pomodoro",
+                "pomodoro",
+                title,
+                body,
+                "",
+                "",
+                triggerAtMs,
+                snoozeMinutes
+        );
+    }
+
+    public static void cancelFocusAlarm(Context context) {
+        if (context == null) return;
+        try {
+            AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            Intent cancelIntent = new Intent(context, ReminderAlarmReceiver.class);
+            cancelIntent.setAction(ACTION_FIRE_ALARM);
+            PendingIntent pi = PendingIntent.getBroadcast(
+                    context,
+                    FOCUS_ALARM_REQUEST_CODE,
+                    cancelIntent,
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+            );
+            if (pi != null) {
+                am.cancel(pi);
+                pi.cancel();
+            }
+        } catch (Exception ignored) {
         }
     }
 
@@ -1229,7 +1320,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String kind,
             String alarmId,
             String medId,
-            String doseTime
+            String doseTime,
+            String waterOpId
     ) {
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
@@ -1241,6 +1333,10 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             obj.put("medicationId", medId != null ? medId : "");
             obj.put("doseTime24", doseTime != null ? doseTime : "");
             obj.put("timestampMs", System.currentTimeMillis());
+            if ("water".equals(kind)) {
+                obj.put("waterOpId", waterOpId != null && !waterOpId.isEmpty() ? waterOpId : "w_nat_" + Long.toString(System.currentTimeMillis(), 36));
+                obj.put("hydrationDateKey", localDateKey());
+            }
             arr.put(obj);
             prefs.edit().putString(KEY_PENDING_ACTIONS, arr.toString()).apply();
         } catch (Exception ignored) {

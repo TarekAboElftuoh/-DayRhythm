@@ -166,6 +166,7 @@ export const DesktopCapsule: React.FC = () => {
     if (!el) return;
     const report = () => {
       const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
       post({ type: 'capsule-size', w: Math.ceil(r.width), h: Math.ceil(r.height), radius: shapeRadiusRef.current });
     };
     report();
@@ -256,7 +257,7 @@ export const DesktopCapsule: React.FC = () => {
         post({ type: 'capsule-menu' });
       }}
       style={{ borderRadius: shapeRadius }}
-      className={`inline-flex ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap} bg-black border border-[#7FFFD4]/20 border-t-[#7FFFD4]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] cursor-grab active:cursor-grabbing whitespace-nowrap`}
+      className={`inline-flex ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap} bg-black border border-white/10 cursor-grab active:cursor-grabbing whitespace-nowrap`}
     >
       <div className="inline-flex items-center gap-1.5">
         <span className={`${tokens.emoji} leading-none`}>{activePrimary.emoji}</span>

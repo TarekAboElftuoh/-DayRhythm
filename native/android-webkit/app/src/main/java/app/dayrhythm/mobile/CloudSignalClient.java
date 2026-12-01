@@ -141,10 +141,14 @@ public final class CloudSignalClient {
 
     /** Phone stopped/snoozed the alert → tell the PC instantly (<100ms). */
     public static void sendAlarmDismiss(Context context, String action) {
+        sendAlarmDismiss(context, action, null, null, null);
+    }
+
+    public static void sendAlarmDismiss(Context context, String action, String kind, String hydrationDateKey, String waterOpId) {
         final Context app = context.getApplicationContext();
         lastLocalDismissAtMs = System.currentTimeMillis();
         stopWatching();
-        DayRhythmSyncService.sendSpircDismiss(app, action, "all");
+        DayRhythmSyncService.sendSpircDismiss(app, action, "all", hydrationDateKey, waterOpId);
         EXEC.execute(() -> {
             try {
                 JSONObject auth = readAuth(app);
@@ -152,6 +156,18 @@ public final class CloudSignalClient {
                 String token = getIdToken(app, auth);
                 long now = System.currentTimeMillis();
                 String opId = "nat_dism_" + Long.toString(now, 36);
+                JSONObject extraFields = new JSONObject();
+                if (kind != null && !kind.isEmpty()) {
+                    extraFields.put("kind", new JSONObject().put("stringValue", kind));
+                    extraFields.put("alertId", new JSONObject().put("stringValue", kind));
+                }
+                if (hydrationDateKey != null && !hydrationDateKey.isEmpty()) {
+                    extraFields.put("hydrationDateKey", new JSONObject().put("stringValue", hydrationDateKey));
+                }
+                if (waterOpId != null && !waterOpId.isEmpty()) {
+                    extraFields.put("waterOpId", new JSONObject().put("stringValue", waterOpId));
+                }
+                JSONObject extraValue = new JSONObject().put("mapValue", new JSONObject().put("fields", extraFields));
 
                 JSONObject sigFields = new JSONObject()
                         .put("opId", new JSONObject().put("stringValue", opId))
@@ -159,6 +175,7 @@ public final class CloudSignalClient {
                         .put("scope", new JSONObject().put("stringValue", "alarm_dismiss"))
                         .put("action", new JSONObject().put("stringValue", action == null || action.isEmpty() ? "native_dismiss" : action))
                         .put("timestampMs", new JSONObject().put("integerValue", String.valueOf(now)));
+                if (extraFields.length() > 0) sigFields.put("extra", extraValue);
                 JSONObject write1 = new JSONObject()
                         .put("update", new JSONObject()
                                 .put("name", docName(auth))
@@ -194,6 +211,7 @@ public final class CloudSignalClient {
                         .put("action", new JSONObject().put("stringValue", action == null || action.isEmpty() ? "native_dismiss" : action))
                         .put("timestampMs", new JSONObject().put("integerValue", String.valueOf(now)))
                         .put("updatedAtMs", new JSONObject().put("integerValue", String.valueOf(now)));
+                if (extraFields.length() > 0) liveFields.put("extra", extraValue);
                 JSONObject write2 = new JSONObject()
                         .put("update", new JSONObject()
                                 .put("name", docName(auth) + "/sync/live")
@@ -251,6 +269,7 @@ public final class CloudSignalClient {
                         .put("scope", new JSONObject().put("stringValue", "alarm_trigger"))
                         .put("action", new JSONObject().put("stringValue", "trigger"))
                         .put("timestampMs", new JSONObject().put("integerValue", String.valueOf(now)));
+                if (extraFields.length() > 0) sigFields.put("extra", extraValue);
                 JSONObject write1 = new JSONObject()
                         .put("update", new JSONObject()
                                 .put("name", docName(auth))

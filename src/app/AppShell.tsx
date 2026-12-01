@@ -2,6 +2,7 @@ import React from 'react';
 import { TopBar } from '../components/TopBar';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Toast } from '../components/ui/Toast';
+import { SpecialFastPrompt } from '../components/SpecialFastPrompt';
 import { AppModals } from '../components/AppModals';
 import { isPermanentLinkAvailable } from '../services/googleOfflineAccess';
 import { AppMainTabs } from './AppMainTabs';
@@ -67,6 +68,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       />
 
       {toastMessage && <Toast message={toastMessage} tone={toastTone} />}
+      <SpecialFastPrompt todayCairoIso={todayCairoIso} activeTimeZone={activeTimeZone} />
 
       <main className={activeTab === 'assistant' ? 'md:pb-8' : 'pb-24 md:pb-8'}>
         {authUser && !needsAuth && (workspaceTokenExpired || (!permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed)) && (

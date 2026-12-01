@@ -646,6 +646,10 @@ public class DayRhythmSyncService extends Service {
     }
 
     public static void sendSpircDismiss(Context context, String action, String alertId) {
+        sendSpircDismiss(context, action, alertId, null, null);
+    }
+
+    public static void sendSpircDismiss(Context context, String action, String alertId, String hydrationDateKey, String waterOpId) {
         DayRhythmSyncService svc = instance;
         if (svc == null) return;
         WebSocket ws = svc.activeWebSocket;
@@ -660,6 +664,8 @@ public class DayRhythmSyncService extends Service {
             body.put("clientId", CloudSignalClient.CLIENT_ID);
             body.put("dismissedBy", CloudSignalClient.CLIENT_ID);
             body.put("timestampMs", now);
+            if (waterOpId != null && !waterOpId.isEmpty()) body.put("waterOpId", waterOpId);
+            if (hydrationDateKey != null && !hydrationDateKey.isEmpty()) body.put("hydrationDateKey", hydrationDateKey);
             byte[] frameBytes = SpircWireCodec.encodeFrame(
                     SpircWireCodec.ACTION_DISMISS_ALARM,
                     SpircWireCodec.ENTITY_ALARM,
@@ -1049,6 +1055,15 @@ public class DayRhythmSyncService extends Service {
         @Override
         public void run() {
             if (isDestroyed || !chargeAlertFiredThisSession) return;
+            android.os.PowerManager.WakeLock wl = null;
+            try {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                if (pm != null) {
+                    wl = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "dayrhythm:chargeLoop");
+                    wl.acquire(20_000L);
+                }
+            } catch (Exception ignored) {
+            }
             try {
                 Intent sticky = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
                 if (sticky == null) return;
@@ -1072,14 +1087,50 @@ public class DayRhythmSyncService extends Service {
                             true,
                             5
                     );
+                    handler.removeCallbacks(this);
                     handler.postDelayed(this, CHARGE_LOOP_CYCLE_MS);
+                    scheduleChargeLoopAlarm(CHARGE_LOOP_CYCLE_MS);
                 } else if (!charging) {
                     chargeAlertFiredThisSession = false;
+                    cancelChargeLoopAlarm();
                 }
             } catch (Exception ignored) {
             }
         }
     };
+
+    private static final String ACTION_CHARGE_LOOP_TICK = "app.dayrhythm.mobile.CHARGE_LOOP_TICK";
+
+    private PendingIntent chargeLoopPendingIntent() {
+        Intent i = new Intent(getApplicationContext(), DayRhythmSyncService.class);
+        i.setAction(ACTION_CHARGE_LOOP_TICK);
+        return PendingIntent.getService(getApplicationContext(), 9902, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Doze-proof fallback: Handler freezes with screen off, AlarmManager does not. */
+    private void scheduleChargeLoopAlarm(long delayMs) {
+        try {
+            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am == null) return;
+            long at = SystemClock.elapsedRealtime() + delayMs;
+            PendingIntent pi = chargeLoopPendingIntent();
+            try {
+                am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
+            } catch (SecurityException se) {
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void cancelChargeLoopAlarm() {
+        try {
+            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am != null) am.cancel(chargeLoopPendingIntent());
+        } catch (Exception ignored) {
+        }
+    }
 
     /** Called from the web app (JS bridge) whenever the limit or the on/off switch changes. */
     public static void saveChargeLimitSettings(Context context, int limitPct, boolean enabled) {
@@ -1127,6 +1178,7 @@ public class DayRhythmSyncService extends Service {
                 // 1. When disconnected / unplugged:
                 if (!charging) {
                     handler.removeCallbacks(chargeLoopRunnable);
+                    cancelChargeLoopAlarm();
                     chargeSessionStartMs = 0L;
                     chargeSessionStartLevel = -1;
                     if (chargeAlertFiredThisSession) {
@@ -1147,7 +1199,8 @@ public class DayRhythmSyncService extends Service {
                 }
 
                 // 2. When charging: only recompute & notify when %, charging state, or limit actually changed
-                if (pct == lastBroadcastBatteryLevel && lastBroadcastCharging && limit == lastBroadcastLimit) {
+                boolean crossing = enabled && pct >= limit && !chargeAlertFiredThisSession;
+                if (!crossing && pct == lastBroadcastBatteryLevel && lastBroadcastCharging && limit == lastBroadcastLimit) {
                     return;
                 }
 
@@ -1192,6 +1245,7 @@ public class DayRhythmSyncService extends Service {
                             5
                     );
                     handler.postDelayed(chargeLoopRunnable, CHARGE_LOOP_CYCLE_MS);
+                    scheduleChargeLoopAlarm(CHARGE_LOOP_CYCLE_MS);
                     // Broadcast trigger to PC so desktop card pops up simultaneously
                     broadcastBatteryTelemetry(pct, true, 0, limit);
                 }
@@ -1258,6 +1312,12 @@ public class DayRhythmSyncService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_REFRESH_NOTIF.equals(intent.getAction())) {
             startForegroundCompat(buildPersistentNotification());
+            return START_STICKY;
+        }
+
+        if (intent != null && ACTION_CHARGE_LOOP_TICK.equals(intent.getAction())) {
+            handler.removeCallbacks(chargeLoopRunnable);
+            chargeLoopRunnable.run();
             return START_STICKY;
         }
 

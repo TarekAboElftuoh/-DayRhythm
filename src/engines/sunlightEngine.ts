@@ -6,7 +6,7 @@ import {
   SunlightSettings,
   WeatherHydrationInfo,
 } from '../types/dayrhythm';
-import { shiftSessionAvoidingBlocks, type MinuteBlock } from './sunlight/hardBlockShift';
+import { findFlexibleSessionSlot, type MinuteBlock } from './sunlight/hardBlockShift';
 
 export interface SunlightZoneBounds {
   minUseful: number;
@@ -140,7 +140,7 @@ export function computeDailySunlightSessions(
     {
       id: 'noon',
       startMinutes: dhuhrMin,
-      windowEndMinutes: dhuhrMin + 120,
+      windowEndMinutes: dhuhrMin + 180,
     },
     {
       id: 'evening',
@@ -183,9 +183,17 @@ export function computeDailySunlightSessions(
 
     let sessionStart = def.startMinutes;
     if (def.id === 'noon' && hardBlocks) {
-      const shift = shiftSessionAvoidingBlocks(def.startMinutes, durationMinutes, def.windowEndMinutes, hardBlocks);
-      sessionStart = shift.start;
-      durationMinutes = shift.dur;
+      const shift = findFlexibleSessionSlot(
+        def.startMinutes,
+        durationMinutes,
+        dhuhrMin - 60,
+        def.windowEndMinutes,
+        hardBlocks
+      );
+      if (!shift.conflict) {
+        sessionStart = shift.start;
+        durationMinutes = shift.dur;
+      }
     }
 
     const endMinutes = sessionStart + durationMinutes;

@@ -39,6 +39,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
     window as Window & {
       DayRhythmNative?: {
         triggerNativeAlarm?: (title: string, body: string, kind: string, continuous: boolean, snoozeMinutes: number) => void;
+        setRingPrefs?: (kind: string, repeats: number, gapSec: number) => void;
       };
     }
   ).DayRhythmNative;
@@ -47,7 +48,9 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   const isNativeWin = Boolean(wv?.postMessage);
   const isContinuous = repeatCount === 'continuous';
   const ringPauseSeconds = lifeProfile.ringPauseSeconds ?? 2;
-  const capsuleSoundKey = loadCapsulePrefs().soundKey;
+  const rawCapsuleSoundKey = loadCapsulePrefs().soundKey;
+  // Focus completion keeps its own sound; a capsule soundKey only applies if it is explicitly 'none' (muted).
+  const capsuleSoundKey = item.category === 'pomodoro' && rawCapsuleSoundKey !== 'none' ? undefined : rawCapsuleSoundKey;
   const soundFamily = resolveSoundFamily({ kind: item.category, emoji: item.emoji, soundKey: capsuleSoundKey });
   const playRes = !isAndroidNative
     ? playTaskSignature(item.category, {
@@ -88,11 +91,20 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   }
 
   try {
+    // Honor configured ring count (0 = continuous) + gap on the native Android alarm path.
+    androidNative?.setRingPrefs?.(
+      item.category,
+      repeatCount === 'continuous' ? 0 : Number(repeatCount) || 1,
+      Math.min(6, Math.max(1, ringPauseSeconds))
+    );
+  } catch { /* ignore */ }
+
+  try {
     androidNative?.triggerNativeAlarm?.(
       `${item.emoji} ${item.title}`,
       item.description ? `${item.description}\n${item.sourceLabel} · ${item.time12h}` : `${item.sourceLabel} · ${item.time12h}`,
       item.category,
-      Boolean(playRes.isContinuous || isContinuous),
+      item.category === 'water' ? isContinuous : Boolean(playRes.isContinuous || isContinuous),
       defaultSnooze
     );
   } catch { /* ignore */ }

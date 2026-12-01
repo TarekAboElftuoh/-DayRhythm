@@ -24,7 +24,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   useLayoutEffect(() => {
     if (!newEventModalOpen) return;
     setNewEvDate(todayCairoIso);
-    setNewEvDuration(0);
+    setNewEvDuration(5);
     setScrubbing(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newEventModalOpen]);

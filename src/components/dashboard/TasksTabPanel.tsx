@@ -1,297 +1,337 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Trash2, CheckCircle2, Circle, Plus, Clock, CheckSquare } from 'lucide-react';
-import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
-import { Celebrate } from '../ui/Celebrate';
+import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { CalendarClock, CheckCircle2, ChevronDown, Circle, Clock, CheckSquare, Plus, Trash2 } from 'lucide-react';
+import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { EmptyState } from '../ui/EmptyState';
 import type { DashboardController } from './useDashboardController';
+import { newId, sortTasks, useDayTasks, type DayTask, type TaskPriority } from './useDayTasks';
+
+const PRIORITY_DOT: Record<TaskPriority, string> = {
+  high: 'bg-rose-500',
+  medium: 'bg-amber-400',
+  low: 'bg-zinc-500',
+};
+const PRIORITY_NEXT: Record<TaskPriority, TaskPriority> = { high: 'medium', medium: 'low', low: 'high' };
+const PRIORITY_LABEL: Record<TaskPriority, string> = { high: 'عالية', medium: 'متوسطة', low: 'عادية' };
+const SWIPE = 70;
+
+const chipCls = (active: boolean) =>
+  `min-h-[32px] px-2.5 rounded-full border text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
+    active
+      ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
+      : 'border-white/[0.08] bg-black text-zinc-400 hover:text-white'
+  }`;
+
+const TaskCard: React.FC<{
+  task: DayTask;
+  todayIso: string;
+  tomorrowIso: string;
+  onPatch: (id: string, c: Partial<DayTask>) => void;
+  onRemove: (id: string) => void;
+}> = ({ task, todayIso, tomorrowIso, onPatch, onRemove }) => {
+  const [open, setOpen] = useState(false);
+  const [actions, setActions] = useState(false);
+  const [sub, setSub] = useState('');
+  const doneSubs = task.subtasks.filter((s) => s.done).length;
+
+  const addSub = () => {
+    const title = sub.trim();
+    if (!title) return;
+    onPatch(task.id, { subtasks: [...task.subtasks, { id: newId(), title, done: false }] });
+    setSub('');
+  };
+
+  return (
+    <div className="relative">
+      <AnimatePresence initial={false}>
+        {actions && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-y-0 left-0 flex items-center gap-1.5 px-2"
+          >
+            <button
+              type="button"
+              onClick={() => { onPatch(task.id, { dueDate: tomorrowIso, rolledOver: undefined }); setActions(false); }}
+              className="min-h-[40px] px-2.5 rounded-xl border border-white/[0.1] bg-black text-xs text-zinc-200 flex items-center gap-1 cursor-pointer"
+            >
+              <CalendarClock strokeWidth={1.75} className="w-4 h-4" />
+              <span>بكرة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onRemove(task.id)}
+              className="min-h-[40px] px-2.5 rounded-xl border border-rose-400/30 bg-rose-500/10 text-xs text-rose-300 flex items-center gap-1 cursor-pointer"
+            >
+              <Trash2 strokeWidth={1.75} className="w-4 h-4" />
+              <span>حذف</span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <motion.div
+        drag="x"
+        dragDirectionLock
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.35}
+        onDragEnd={(_, info) => {
+          if (info.offset.x > SWIPE) { setActions(false); onPatch(task.id, { completed: !task.completed }); }
+          else if (info.offset.x < -SWIPE) setActions((v) => !v);
+        }}
+        animate={{ x: actions ? 150 : 0 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+        className={`relative rounded-xl border border-white/[0.07] bg-black touch-pan-y ${task.completed ? 'opacity-50' : ''}`}
+      >
+        <div className="flex items-center gap-1 px-1">
+          <button
+            type="button"
+            onClick={() => onPatch(task.id, { completed: !task.completed })}
+            className="min-h-[44px] min-w-[40px] flex items-center justify-center text-zinc-500 hover:text-[var(--dr-success)] cursor-pointer shrink-0"
+            aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}
+          >
+            {task.completed
+              ? <CheckCircle2 strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-success)]" />
+              : <Circle strokeWidth={1.75} className="w-5 h-5" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setActions(false); setOpen((v) => !v); }}
+            className="flex-1 min-w-0 min-h-[44px] text-start cursor-pointer"
+          >
+            <div className={`text-sm font-medium truncate ${task.completed ? 'line-through text-zinc-400' : 'text-zinc-100'}`}>
+              {task.title}
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-zinc-500 mt-0.5 min-w-0">
+              <span className="truncate">{task.listId}</span>
+              {task.dueDate && (
+                <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0">
+                  {task.dueDate === todayIso ? 'اليوم' : task.dueDate.slice(5)}{task.dueTime ? ` ${task.dueTime}` : ''}
+                </span>
+              )}
+              {task.rolledOver && !task.completed && (
+                <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 text-amber-300 shrink-0">مُرحّلة</span>
+              )}
+            </div>
+          </button>
+          {task.subtasks.length > 0 && (
+            <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-xs font-mono-tabular text-zinc-300 shrink-0">
+              {doneSubs}/{task.subtasks.length}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => onPatch(task.id, { priority: PRIORITY_NEXT[task.priority] })}
+            className="min-h-[44px] min-w-[36px] flex items-center justify-center cursor-pointer shrink-0"
+            aria-label={`الأولوية: ${PRIORITY_LABEL[task.priority]}`}
+          >
+            <span className={`w-2.5 h-2.5 rounded-full ${PRIORITY_DOT[task.priority]}`} />
+          </button>
+          <ChevronDown strokeWidth={1.75} className={`w-4 h-4 text-zinc-600 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </div>
+
+        <AnimatePresence initial={false}>
+          {open && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              className="overflow-hidden"
+            >
+              <div className="px-3 pb-3 space-y-1.5">
+                {task.subtasks.map((s) => (
+                  <div key={s.id} className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onPatch(task.id, { subtasks: task.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })}
+                      className="min-h-[36px] min-w-[32px] flex items-center justify-center text-zinc-500 cursor-pointer"
+                    >
+                      {s.done
+                        ? <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)]" />
+                        : <Circle strokeWidth={1.75} className="w-4 h-4" />}
+                    </button>
+                    <span className={`flex-1 min-w-0 text-xs truncate ${s.done ? 'line-through text-zinc-500' : 'text-zinc-200'}`}>{s.title}</span>
+                    <button
+                      type="button"
+                      onClick={() => onPatch(task.id, { subtasks: task.subtasks.filter((x) => x.id !== s.id) })}
+                      className="min-h-[36px] min-w-[32px] flex items-center justify-center text-zinc-600 hover:text-rose-400 cursor-pointer"
+                      aria-label="حذف"
+                    >
+                      <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+                <input
+                  type="text"
+                  value={sub}
+                  onChange={(e) => setSub(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSub(); } }}
+                  placeholder="مهمة فرعية... (Enter)"
+                  className="w-full min-h-[38px] rounded-xl border border-white/[0.08] bg-black px-3 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-[var(--dr-aqua)]"
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    </div>
+  );
+};
 
 export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
-  const {
-    language, prayers, googleTaskLists, onExecuteTaskActions, activeTimeZone, todayCairoIso, showTaskScheduleRow, setShowTaskScheduleRow, creatingTaskNow, setCreatingTaskNow, selectedTaskListId, setPendingTaskConfirmation, newTaskTitle, setNewTaskTitle, newTaskDueIso, setNewTaskDueIso, newTaskTime24, setNewTaskTime24, nowMinutes, visibleTasks,
-  } = d;
-  // Burst only when a task in the same list was just completed and that clears the list:
-  // not on load, list switch, reopen or delete.
-  const doneCount = visibleTasks.filter((tk) => tk.status === 'completed').length;
-  const [celebrateTasks, setCelebrateTasks] = useState(false);
-  const prevTasksRef = useRef({ list: selectedTaskListId, done: doneCount, len: visibleTasks.length });
-  useEffect(() => {
-    const prev = prevTasksRef.current;
-    prevTasksRef.current = { list: selectedTaskListId, done: doneCount, len: visibleTasks.length };
-    const rose = prev.list === selectedTaskListId && prev.len > 0 && doneCount > prev.done;
-    setCelebrateTasks(rose && visibleTasks.length > 0 && doneCount === visibleTasks.length);
-  }, [selectedTaskListId, doneCount, visibleTasks.length]);
+  const { activeTimeZone, todayCairoIso } = d;
+  const { tasks, lists, upsert, patch, remove, addList } = useDayTasks(todayCairoIso);
+
+  const [title, setTitle] = useState('');
+  const [listId, setListId] = useState(lists[0]);
+  const [priority, setPriority] = useState<TaskPriority>('medium');
+  const [dueDate, setDueDate] = useState('');
+  const [dueTime, setDueTime] = useState('');
+  const [showDate, setShowDate] = useState(false);
+  const [filter, setFilter] = useState<string>('all');
+  const [newList, setNewList] = useState<string | null>(null);
+
+  const tomorrowIso = useMemo(
+    () => getDateIsoInTimeZone(activeTimeZone, new Date(Date.now() + 86_400_000)),
+    [activeTimeZone, todayCairoIso]
+  );
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const t = title.trim();
+    if (!t) return;
+    const due = dueDate || (dueTime ? todayCairoIso : '');
+    upsert({
+      id: newId(),
+      title: t,
+      completed: false,
+      listId: lists.includes(listId) ? listId : lists[0],
+      priority,
+      dueDate: due || undefined,
+      dueTime: dueTime || undefined,
+      subtasks: [],
+      createdAt: Date.now(),
+    });
+    setTitle('');
+    setDueDate('');
+    setDueTime('');
+    setShowDate(false);
+  };
+
+  const commitList = () => {
+    const n = (newList ?? '').trim();
+    if (n) { addList(n); setListId(n); setFilter(n); }
+    setNewList(null);
+  };
+
+  const visible = useMemo(
+    () => sortTasks(filter === 'all' ? tasks : tasks.filter((t) => t.listId === filter)),
+    [tasks, filter]
+  );
+
   return (
-    <>
-                <Celebrate active={celebrateTasks} />
-                {(() => {
-                  const getDateOffsetIso = (daysAhead: number): string => {
-                    const dt = new Date(Date.now() + daysAhead * 86_400_000);
-                    return getDateIsoInTimeZone(activeTimeZone, dt);
-                  };
-                  const formatMinTo24 = (totalMin: number): string => {
-                    const wrapped = ((Math.round(totalMin) % 1440) + 1440) % 1440;
-                    const hh = Math.floor(wrapped / 60);
-                    const mm = wrapped % 60;
-                    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-                  };
-                  const upcomingPrayer = prayers.find(
-                    (p) => p.id !== 'sunrise' && p.adhanMinutes > nowMinutes + 5
-                  );
-                  const afterNextPrayerTime24 = upcomingPrayer
-                    ? formatMinTo24(upcomingPrayer.adhanMinutes + 25)
-                    : '20:00';
-                  const afterNextPrayerLabel = upcomingPrayer
-                    ? `بعد ${upcomingPrayer.nameAr}`
-                    : '8 م';
+    <div className="space-y-2.5" dir="rtl">
+      <form onSubmit={submit} className="space-y-2">
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="أضف مهمة... (Enter)"
+            className="flex-1 min-w-0 min-h-[42px] rounded-xl border border-white/[0.1] bg-black px-3.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
+          />
+          <button
+            type="submit"
+            disabled={!title.trim()}
+            className="min-h-[42px] min-w-[42px] rounded-xl bg-[var(--dr-aqua)] text-black flex items-center justify-center disabled:opacity-40 cursor-pointer shrink-0"
+            aria-label="إضافة"
+          >
+            <Plus strokeWidth={2} className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <select
+            value={listId}
+            onChange={(e) => setListId(e.target.value)}
+            className="min-h-[32px] rounded-full border border-white/[0.08] bg-black px-2.5 text-xs text-zinc-300 focus:outline-none cursor-pointer"
+            aria-label="القائمة"
+          >
+            {lists.map((l) => <option key={l} value={l}>{l}</option>)}
+          </select>
+          <button
+            type="button"
+            onClick={() => setPriority((p) => PRIORITY_NEXT[p])}
+            className={`${chipCls(false)} flex items-center gap-1.5`}
+            aria-label="الأولوية"
+          >
+            <span className={`w-2.5 h-2.5 rounded-full ${PRIORITY_DOT[priority]}`} />
+            <span>{PRIORITY_LABEL[priority]}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowDate((v) => !v)}
+            className={`${chipCls(showDate || !!dueDate || !!dueTime)} flex items-center gap-1`}
+          >
+            <Clock strokeWidth={1.75} className="w-3.5 h-3.5" />
+            <span className="font-mono-tabular">{dueTime || (dueDate ? (dueDate === todayCairoIso ? 'اليوم' : dueDate.slice(5)) : 'موعد')}</span>
+          </button>
+        </div>
+        {showDate && (
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className="flex-1 min-w-0 rounded-xl border border-white/[0.09] bg-black px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
+            />
+            <input
+              type="time"
+              value={dueTime}
+              onChange={(e) => setDueTime(e.target.value)}
+              className="w-28 rounded-xl border border-white/[0.09] bg-black px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
+            />
+          </div>
+        )}
+      </form>
 
-                  const submitQuickTask = async (e: React.FormEvent) => {
-                    e.preventDefault();
-                    const cleanTitle = newTaskTitle.trim();
-                    if (!cleanTitle || creatingTaskNow) return;
-                    const resolvedDueIso = newTaskDueIso || (newTaskTime24 ? todayCairoIso : '');
-                    const timeNote = newTaskTime24 ? `⏰ ${newTaskTime24}` : undefined;
-                    setCreatingTaskNow(true);
-                    try {
-                      await onExecuteTaskActions([
-                        {
-                          operation: 'create',
-                          taskListId:
-                            selectedTaskListId !== 'all'
-                              ? selectedTaskListId
-                              : googleTaskLists[0]?.id ?? '@default',
-                          title: cleanTitle,
-                          notes: timeNote,
-                          dueDateIso: resolvedDueIso || undefined,
-                        },
-                      ]);
-                      setNewTaskTitle('');
-                      setNewTaskDueIso('');
-                      setNewTaskTime24('');
-                      setShowTaskScheduleRow(false);
-                    } finally {
-                      setCreatingTaskNow(false);
-                    }
-                  };
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" onClick={() => setFilter('all')} className={chipCls(filter === 'all')}>الكل</button>
+        {lists.map((l) => (
+          <button key={l} type="button" onClick={() => setFilter(l)} className={chipCls(filter === l)}>{l}</button>
+        ))}
+        {newList === null ? (
+          <button type="button" onClick={() => setNewList('')} className={chipCls(false)} aria-label="قائمة جديدة">+</button>
+        ) : (
+          <input
+            autoFocus
+            value={newList}
+            onChange={(e) => setNewList(e.target.value)}
+            onBlur={commitList}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitList(); } else if (e.key === 'Escape') setNewList(null); }}
+            placeholder="اسم القائمة"
+            className="min-h-[32px] w-28 rounded-full border border-[var(--dr-aqua)]/50 bg-black px-3 text-xs text-white focus:outline-none"
+          />
+        )}
+      </div>
 
-                  return (
-                    <form onSubmit={(e) => void submitQuickTask(e)} className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={newTaskTitle}
-                          onChange={(e) => setNewTaskTitle(e.target.value)}
-                          placeholder="أضف مهمة جديدة... (اضغط Enter فوراً)"
-                          className="flex-1 min-w-0 min-h-[42px] rounded-xl border border-white/[0.1] bg-black/55 px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowTaskScheduleRow((v) => !v)}
-                          className={`min-h-[42px] px-2.5 rounded-xl border text-xs flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors ${
-                            showTaskScheduleRow || newTaskDueIso || newTaskTime24
-                              ? 'border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 text-[var(--dr-aqua)]'
-                              : 'border-white/[0.09] bg-black/40 text-zinc-400 hover:text-white'
-                          }`}
-                          title="تحديد موعد سريع (اختياري)"
-                        >
-                          <Clock strokeWidth={1.75} className="w-4 h-4" />
-                          <span className="font-mono-tabular text-xs hidden sm:inline">
-                            {newTaskTime24
-                              ? formatTime24To12h(newTaskTime24, language)
-                              : newTaskDueIso
-                                ? newTaskDueIso === todayCairoIso
-                                  ? 'اليوم'
-                                  : newTaskDueIso === getDateOffsetIso(1)
-                                    ? 'غداً'
-                                    : newTaskDueIso.slice(5)
-                                : 'موعد'}
-                          </span>
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={!newTaskTitle.trim() || creatingTaskNow}
-                          className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
-                        >
-                          <Plus strokeWidth={1.75} className="w-4 h-4" />
-                          <span>{creatingTaskNow ? '...' : 'إضافة'}</span>
-                        </button>
-                      </div>
-
-                      {(showTaskScheduleRow || newTaskDueIso || newTaskTime24) && (
-                        <div className="rounded-xl border border-white/[0.08] bg-black/35 p-2.5 space-y-2">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {[
-                              {
-                                label: 'اليوم',
-                                active: newTaskDueIso === todayCairoIso && !newTaskTime24,
-                                onClick: () => {
-                                  setNewTaskDueIso(todayCairoIso);
-                                },
-                              },
-                              {
-                                label: 'غداً',
-                                active: newTaskDueIso === getDateOffsetIso(1),
-                                onClick: () => {
-                                  setNewTaskDueIso(getDateOffsetIso(1));
-                                },
-                              },
-                              {
-                                label: '+30 د',
-                                active: false,
-                                onClick: () => {
-                                  setNewTaskDueIso(todayCairoIso);
-                                  setNewTaskTime24(formatMinTo24(nowMinutes + 30));
-                                },
-                              },
-                              {
-                                label: '+1 س',
-                                active: false,
-                                onClick: () => {
-                                  setNewTaskDueIso(todayCairoIso);
-                                  setNewTaskTime24(formatMinTo24(nowMinutes + 60));
-                                },
-                              },
-                              {
-                                label: afterNextPrayerLabel,
-                                active: newTaskTime24 === afterNextPrayerTime24,
-                                onClick: () => {
-                                  setNewTaskDueIso(todayCairoIso);
-                                  setNewTaskTime24(afterNextPrayerTime24);
-                                },
-                              },
-                              {
-                                label: '8 م',
-                                active: newTaskTime24 === '20:00',
-                                onClick: () => {
-                                  setNewTaskDueIso(todayCairoIso);
-                                  setNewTaskTime24('20:00');
-                                },
-                              },
-                            ].map((chip) => (
-                              <button
-                                key={chip.label}
-                                type="button"
-                                onClick={chip.onClick}
-                                className={`px-2.5 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-                                  chip.active
-                                    ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                                    : 'border-white/[0.08] bg-white/[0.02] text-zinc-300 hover:border-[var(--dr-aqua)]/40 hover:text-white'
-                                }`}
-                              >
-                                {chip.label}
-                              </button>
-                            ))}
-                            {(newTaskDueIso || newTaskTime24) && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setNewTaskDueIso('');
-                                  setNewTaskTime24('');
-                                }}
-                                className="px-2 py-1 rounded-xl text-xs text-zinc-500 hover:text-rose-300 cursor-pointer"
-                              >
-                                مسح
-                              </button>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="date"
-                              value={newTaskDueIso}
-                              onChange={(e) => setNewTaskDueIso(e.target.value)}
-                              className="flex-1 min-w-0 rounded-xl border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
-                              title="التاريخ"
-                            />
-                            <input
-                              type="time"
-                              value={newTaskTime24}
-                              onChange={(e) => {
-                                setNewTaskTime24(e.target.value);
-                                if (e.target.value && !newTaskDueIso) {
-                                  setNewTaskDueIso(todayCairoIso);
-                                }
-                              }}
-                              className="w-28 rounded-xl border border-white/[0.09] bg-black/55 px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
-                              title="الوقت"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </form>
-                  );
-                })()}
-
-                {visibleTasks.length === 0 ? (
-                  <EmptyState icon={CheckSquare} title="لا توجد مهام حالياً." />
-                ) : (
-                  <div className="divide-y divide-white/[0.06] max-h-[300px] overflow-y-auto">
-                    {visibleTasks.map((tk) => {
-                      const done = tk.status === 'completed';
-                      return (
-                        <div
-                          key={`${tk.taskListId}-${tk.id}`}
-                          className={`py-2.5 px-1 flex items-center justify-between gap-3 ${
-                            done ? 'opacity-45' : ''
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPendingTaskConfirmation({
-                                  operation: done ? 'reopen' : 'complete',
-                                  taskId: tk.id,
-                                  taskListId: tk.taskListId,
-                                  title: tk.title,
-                                });
-                              }}
-                              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-zinc-500 hover:text-[var(--dr-success)] cursor-pointer shrink-0"
-                              title={done ? 'إعادة الفتح' : 'إتمام'}
-                            >
-                              {done ? (
-                                <CheckCircle2 strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-success)]" />
-                              ) : (
-                                <Circle strokeWidth={1.75} className="w-5 h-5" />
-                              )}
-                            </button>
-                            <div className="min-w-0">
-                              <div className={`text-sm font-medium truncate ${done ? 'line-through text-zinc-400' : 'text-zinc-100'}`}>
-                                {tk.title}
-                              </div>
-                              {(tk.due || googleTaskLists.length > 1) && (
-                                <div className="text-xs text-zinc-500 flex items-center gap-2 mt-0.5">
-                                  {googleTaskLists.length > 1 && <span>{tk.taskListTitle}</span>}
-                                  {tk.due && (
-                                    <span className="font-mono-tabular text-[var(--dr-aqua)]">
-                                      {googleTaskLists.length > 1 ? '· ' : ''}
-                                      {tk.due.slice(0, 10)}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPendingTaskConfirmation({
-                                operation: 'delete',
-                                taskId: tk.id,
-                                taskListId: tk.taskListId,
-                                title: tk.title,
-                              })
-                            }
-                            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
-                            title="حذف"
-                          >
-                            <Trash2 strokeWidth={1.75} className="w-4 h-4" />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-    </>
+      {visible.length === 0 ? (
+        <EmptyState icon={CheckSquare} title="لا توجد مهام حالياً." />
+      ) : (
+        <div className="space-y-1.5 max-h-[320px] overflow-y-auto overflow-x-hidden">
+          {visible.map((t) => (
+            <TaskCard
+              key={t.id}
+              task={t}
+              todayIso={todayCairoIso}
+              tomorrowIso={tomorrowIso}
+              onPatch={patch}
+              onRemove={remove}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 };

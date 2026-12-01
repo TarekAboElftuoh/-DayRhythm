@@ -36,6 +36,8 @@ export function handleSanctuaryAlert(params: {
     showToast,
   } = params;
   if (activeSanctuary.type === 'none') return false;
+  // Focus-engine completion must always ring and show its card; never swallow it silently.
+  if (category === 'pomodoro') return false;
 
   const meta = TASK_SOUND_META[category];
   const isPrayerOrSleep = activeSanctuary.type === 'prayer' || activeSanctuary.type === 'sleep';

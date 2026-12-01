@@ -156,7 +156,11 @@ export function sanitizeLifeProfile(
         ? raw.defaultSnoozeMinutes
         : 5,
     soundRepeats: sanitizeSoundRepeats(raw?.soundRepeats),
-    ringPauseSeconds: clampInt(raw?.ringPauseSeconds, 1, 10, DEFAULT_LIFE_PROFILE.ringPauseSeconds ?? 2),
+    ringPauseSeconds: (() => {
+      const n = Number(raw?.ringPauseSeconds);
+      if (!Number.isFinite(n)) return DEFAULT_LIFE_PROFILE.ringPauseSeconds ?? 2;
+      return Math.min(6, Math.max(1, Math.round(n * 2) / 2));
+    })(),
     careerTrack: String(raw?.careerTrack ?? DEFAULT_LIFE_PROFILE.careerTrack)
       .trim()
       .slice(0, 120),

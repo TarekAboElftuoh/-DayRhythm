@@ -108,5 +108,26 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
     return () => window.clearInterval(id);
   }, [p.pomodoro.isRunning, p.quietMode, p.setPomodoro]);
 
+  // Android: schedule a native alarm for the running phase end so it rings with the WebView backgrounded.
+  useEffect(() => {
+    if (!p.pomodoro.isRunning) return;
+    const native = (window as Window & {
+      DayRhythmNative?: {
+        scheduleFocusAlarm?: (triggerAtMs: string, title: string, body: string, snoozeMinutes: number) => void;
+        cancelFocusAlarm?: () => void;
+      };
+    }).DayRhythmNative;
+    if (!native?.scheduleFocusAlarm) return;
+    const isFocus = p.pomodoro.phase === 'focus';
+    const title = isFocus ? '🍅 انتهت جلسة التركيز! حان وقت الاستراحة (5 د)' : '🍅 انتهت الاستراحة! جاهز لجلسة تركيز جديدة';
+    const body = isFocus ? 'مؤقت بومودورو · خذ نفساً عميقاً قبل الدورة القادمة.' : 'مؤقت بومودورو';
+    try {
+      native.scheduleFocusAlarm(String(Date.now() + pomodoroRef.current.remainingSeconds * 1000), title, body, 5);
+    } catch { /* ignore */ }
+    return () => {
+      try { native.cancelFocusAlarm?.(); } catch { /* ignore */ }
+    };
+  }, [p.pomodoro.isRunning, p.pomodoro.phase]);
+
   return { handleTriggerShakeUndo };
 }

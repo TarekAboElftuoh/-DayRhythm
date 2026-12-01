@@ -32,6 +32,10 @@ import {
 import { fetchOpenMeteoWeather, loadCachedWeather } from '../engines/weatherEngine';
 import { loadSavedChats } from '../utils/appHelpers';
 import { computeTomorrowAlert } from './computeTomorrowAlert';
+import {
+  loadSpecialFastDecisions,
+  SPECIAL_FAST_DECISION_EVENT,
+} from '../utils/specialFastDecisions';
 import { sanitizeLifeProfile } from './sanitizers';
 import { readMigratedStorageBundle } from './useCoreStates';
 
@@ -132,11 +136,33 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     return { todayW, tomorrowW: (todayW + 1) % 7, tomorrowIso: nextIso };
   }, [activeLocation.timeZone, p.lifeProfile.currentTimeZone, todayCairoIso]);
 
-  const specialFastToday = useMemo(() => getSpecialFastDay(todayCairoIso, activeTimeZone), [todayCairoIso, activeTimeZone]);
-  const specialFastTomorrow = useMemo(
-    () => getSpecialFastDay(tomorrowInfo.tomorrowIso, activeTimeZone),
-    [tomorrowInfo.tomorrowIso, activeTimeZone]
+  const [specialFastDecisions, setSpecialFastDecisions] = useState(loadSpecialFastDecisions);
+  useEffect(() => {
+    const sync = () => setSpecialFastDecisions(loadSpecialFastDecisions());
+    window.addEventListener(SPECIAL_FAST_DECISION_EVENT, sync);
+    return () => window.removeEventListener(SPECIAL_FAST_DECISION_EVENT, sync);
+  }, []);
+
+  // Ramadan is automatic; Arafah/Ashura count only after the user answered "yes" for that date.
+  const resolveSpecialFast = (iso: string) => {
+    const d = getSpecialFastDay(iso, activeTimeZone);
+    if (!d) return null;
+    if (d.id === 'ramadan') return d;
+    return specialFastDecisions[iso] === 'fasting' ? d : null;
+  };
+  const specialFastToday = useMemo(
+    () => resolveSpecialFast(todayCairoIso),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [todayCairoIso, activeTimeZone, specialFastDecisions]
   );
+  const specialFastTomorrow = useMemo(
+    () => resolveSpecialFast(tomorrowInfo.tomorrowIso),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tomorrowInfo.tomorrowIso, activeTimeZone, specialFastDecisions]
+  );
+  // A "no" for today's Arafah/Ashura wins over weekly fasting days (explicit normal day).
+  const effectiveFastingOverride =
+    specialFastDecisions[todayCairoIso] === 'normal' ? 'normal' : p.fastingOverride;
 
   const dailyRhythmPlan = useMemo(
     () =>
@@ -146,14 +172,14 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
         todayIso: todayCairoIso,
         tomorrowIso: tomorrowInfo.tomorrowIso,
         timeZone: activeTimeZone,
-        fastingOverride: p.fastingOverride,
+        fastingOverride: effectiveFastingOverride,
         heatBonusMl: weatherInfo?.heatBonusMl ?? 0,
         specialFastTodayAr: specialFastToday?.nameAr ?? null,
         specialFastTomorrowAr: specialFastTomorrow?.nameAr ?? null,
       }),
     [
       tomorrowInfo.todayW, tomorrowInfo.tomorrowW, todayCairoIso, tomorrowInfo.tomorrowIso,
-      activeTimeZone, p.fastingOverride, p.lifeProfile, prayers, weatherInfo?.heatBonusMl,
+      activeTimeZone, effectiveFastingOverride, p.lifeProfile, prayers, weatherInfo?.heatBonusMl,
       specialFastToday, specialFastTomorrow,
     ]
   );

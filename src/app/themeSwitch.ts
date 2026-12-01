@@ -17,6 +17,17 @@ import { flushSync } from 'react-dom';
 let sequence = 0;
 let cssCleanupTimer: number | null = null;
 
+/** Keeps the browser/Android chrome (theme-color meta, WebView + status bar) in step with the curtain. */
+function syncThemeChrome(nextSun: boolean) {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', nextSun ? '#eef1f4' : '#000000');
+  try {
+    (window as unknown as { DayRhythmNative?: { setThemeChrome?: (sun: boolean) => void } })
+      .DayRhythmNative?.setThemeChrome?.(nextSun);
+  } catch {
+    // not running inside the Android shell
+  }
+}
+
 export function applyThemeSwitch(
   nextSun: boolean,
   commit: () => void,
@@ -24,6 +35,12 @@ export function applyThemeSwitch(
 ): boolean {
   const rootEl = document.documentElement;
   const id = ++sequence;
+  // Freeze per-element transitions (body's 220ms bg fade) BEFORE anything changes, so the
+  // curtain snapshot and the theme flip never fight each other.
+  if (!reducedMotion) rootEl.classList.add('theme-sweeping');
+  // Native chrome follows the curtain: delayed to mid-sweep so status bar doesn't jump first.
+  if (reducedMotion) syncThemeChrome(nextSun);
+  else window.setTimeout(() => { if (id === sequence) syncThemeChrome(nextSun); }, 180);
   const docWithVT = document as Document & {
     startViewTransition?: (callback: () => void) => { finished: Promise<void> };
   };
@@ -39,10 +56,11 @@ export function applyThemeSwitch(
     rootEl.classList.toggle('theme-sun', nextSun);
     commit();
     if (!reducedMotion) {
+      // Matches the clip-path curtain overlay (themeWaveDirection) that the caller plays on top.
       cssCleanupTimer = window.setTimeout(() => {
         cssCleanupTimer = null;
         rootEl.classList.remove('theme-anim');
-      }, 320);
+      }, 600);
     } else {
       rootEl.classList.remove('theme-anim');
     }

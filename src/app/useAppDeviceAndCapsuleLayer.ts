@@ -199,6 +199,9 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     setAlarmRinging,
     setSmartChargeAudioActive,
     showToast,
+    hydrationLoaded: hydrationHistory.length > 0,
+    waterRepeat: lifeProfile.soundRepeats?.water,
+    ringPauseSeconds: lifeProfile.ringPauseSeconds,
   });
 
   // capsuleNowMs, hasDailyWirdHabit, nextActiveBlock, capsuleTimerState moved to useAppCapsuleAndContext

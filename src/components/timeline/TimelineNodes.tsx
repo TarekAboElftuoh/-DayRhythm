@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle2, Circle, ExternalLink, RotateCcw, Trash2 } from 'lucide-react';
+import { CheckCircle2, Circle, ExternalLink, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
@@ -20,7 +20,8 @@ const PlacedRow = React.memo<{
   onToggleMovable: (item: DayTimelinePlacedItem) => void;
   onRestore?: (item: DayTimelinePlacedItem) => void;
   onDelete?: (item: DayTimelinePlacedItem) => void;
-}>(({ item, language, isNow, onToggleMovable, onRestore, onDelete }) => {
+  onEdit?: (item: DayTimelinePlacedItem) => void;
+}>(({ item, language, isNow, onToggleMovable, onRestore, onDelete, onEdit }) => {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const canDelete = !!onDelete && item.kind === 'event' && !!item.scheduleBlockId;
   return (
@@ -135,6 +136,18 @@ const PlacedRow = React.memo<{
           </div>
         )}
 
+        {onEdit && !confirmingDelete && (
+          <button
+            type="button"
+            onClick={() => { haptic('tick'); onEdit(item); }}
+            aria-label={`تعديل وقت ومدة ${item.title}`}
+            title="تعديل الوقت والمدة"
+            className="min-h-[40px] min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
+          >
+            <Pencil strokeWidth={1.75} className="w-4 h-4" />
+          </button>
+        )}
+
         {item.googleHtmlLink && (
           <a
             href={item.googleHtmlLink}
@@ -160,7 +173,8 @@ export const TimelineNodes: React.FC<{
   onToggleMovable: (item: DayTimelinePlacedItem) => void;
   onRestoreItem?: (item: DayTimelinePlacedItem) => void;
   onDeleteItem?: (item: DayTimelinePlacedItem) => void;
-}> = React.memo(({ nodes, language, nowMinutes, onToggleMovable, onRestoreItem, onDeleteItem }) => (
+  onEditItem?: (item: DayTimelinePlacedItem) => void;
+}> = React.memo(({ nodes, language, nowMinutes, onToggleMovable, onRestoreItem, onDeleteItem, onEditItem }) => (
   <div className="relative pe-4 sm:pe-5 space-y-2.5">
     <div
       aria-hidden="true"
@@ -187,7 +201,7 @@ export const TimelineNodes: React.FC<{
         const isNow = !item.completed && nowMinutes >= item.startMin && nowMinutes < item.endMin;
         return (
           <motion.div key={item.id} layout exit={ROW_EXIT} transition={SPRING_SNAPPY}>
-            <PlacedRow item={item} language={language} isNow={isNow} onToggleMovable={onToggleMovable} onRestore={onRestoreItem} onDelete={onDeleteItem} />
+            <PlacedRow item={item} language={language} isNow={isNow} onToggleMovable={onToggleMovable} onRestore={onRestoreItem} onDelete={onDeleteItem} onEdit={onEditItem} />
           </motion.div>
         );
       })}
