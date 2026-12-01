@@ -158,8 +158,7 @@ export const DesktopCapsule: React.FC = () => {
     if (!el) return;
     const report = () => {
       const r = el.getBoundingClientRect();
-      const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || r.height / 2;
-      post({ type: 'capsule-size', w: Math.ceil(r.width), h: Math.ceil(r.height), radius });
+      post({ type: 'capsule-size', w: Math.ceil(r.width), h: Math.ceil(r.height), radius: 16 });
     };
     report();
     const ro = new ResizeObserver(report);
