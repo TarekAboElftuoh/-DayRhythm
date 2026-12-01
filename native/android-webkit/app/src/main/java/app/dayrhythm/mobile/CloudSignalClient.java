@@ -263,13 +263,21 @@ public final class CloudSignalClient {
                 long now = System.currentTimeMillis();
                 String opId = "nat_trig_" + Long.toString(now, 36);
 
+                JSONObject extraFields = new JSONObject()
+                        .put("title", new JSONObject().put("stringValue", title != null ? title : "تنبيه إيقاع اليوم"))
+                        .put("body", new JSONObject().put("stringValue", bodyText != null ? bodyText : ""))
+                        .put("kind", new JSONObject().put("stringValue", kind != null ? kind : "general"))
+                        .put("snoozeMinutes", new JSONObject().put("integerValue", String.valueOf(snoozeMinutes)));
+
                 JSONObject sigFields = new JSONObject()
                         .put("opId", new JSONObject().put("stringValue", opId))
                         .put("clientId", new JSONObject().put("stringValue", CLIENT_ID))
                         .put("scope", new JSONObject().put("stringValue", "alarm_trigger"))
                         .put("action", new JSONObject().put("stringValue", "trigger"))
                         .put("timestampMs", new JSONObject().put("integerValue", String.valueOf(now)));
-                if (extraFields.length() > 0) sigFields.put("extra", extraValue);
+                if (extraFields.length() > 0) {
+                    sigFields.put("extra", new JSONObject().put("mapValue", new JSONObject().put("fields", extraFields)));
+                }
                 JSONObject write1 = new JSONObject()
                         .put("update", new JSONObject()
                                 .put("name", docName(auth))
@@ -287,12 +295,6 @@ public final class CloudSignalClient {
                             .build();
                     try (Response ignored = HTTP.newCall(req1).execute()) {}
                 } catch (Exception ignored) {}
-
-                JSONObject extraFields = new JSONObject()
-                        .put("title", new JSONObject().put("stringValue", title != null ? title : "تنبيه إيقاع اليوم"))
-                        .put("body", new JSONObject().put("stringValue", bodyText != null ? bodyText : ""))
-                        .put("kind", new JSONObject().put("stringValue", kind != null ? kind : "general"))
-                        .put("snoozeMinutes", new JSONObject().put("integerValue", String.valueOf(snoozeMinutes)));
 
                 JSONObject liveFields = new JSONObject()
                         .put("opId", new JSONObject().put("stringValue", opId))
