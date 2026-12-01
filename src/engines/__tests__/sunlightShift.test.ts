@@ -6,6 +6,7 @@ import { shiftSessionAvoidingBlocks, type MinuteBlock } from '../sunlight/hardBl
 const SUNRISE = 360;
 const DHUHR = 720;
 const MAGHRIB = 1080;
+const NOON_WINDOW_START = DHUHR - 60; // 660 (flexible noon window opens 60 min before Dhuhr)
 const NOON_WINDOW_END = DHUHR + 180; // 900
 
 const prayers = [
@@ -78,14 +79,17 @@ describe('sunlight shift around hard blocks', () => {
   });
 
   it('6. window blocked except a 7-min gap: duration shrinks to 7', () => {
-    // Block [720, 833] leaves free [834, 840] = 7 minutes.
-    const s = noon([[DHUHR, DHUHR + 113]]);
+    // Block the full expanded window [660, 833] + [841, 900] leaves free [834, 840] = 7 minutes.
+    const s = noon([
+      [NOON_WINDOW_START, DHUHR + 113],
+      [DHUHR + 121, NOON_WINDOW_END],
+    ]);
     expect(s.startMinutes).toBe(DHUHR + 114);
     expect(s.durationMinutes).toBe(7);
   });
 
   it('7. window fully blocked: conflict true, start = dhuhr', () => {
-    const blocks: MinuteBlock[] = [[DHUHR, NOON_WINDOW_END]];
+    const blocks: MinuteBlock[] = [[NOON_WINDOW_START, NOON_WINDOW_END]];
     const res = shiftSessionAvoidingBlocks(DHUHR, 15, NOON_WINDOW_END, blocks);
     expect(res.conflict).toBe(true);
     expect(res.start).toBe(DHUHR);
@@ -127,7 +131,14 @@ describe('sunlight shift around hard blocks', () => {
   it('10. canSnooze uses the shifted (shrunk) duration', () => {
     // Shrinks to 7. now + 5 + 7 = 840 <= windowEnd (840) -> true.
     // With the unshrunk 15 min it would be 848 -> false.
-    const s = noon([[DHUHR, DHUHR + 113]], 15, 828);
+    const s = noon(
+      [
+        [NOON_WINDOW_START, DHUHR + 113],
+        [DHUHR + 121, NOON_WINDOW_END],
+      ],
+      15,
+      828
+    );
     expect(s.durationMinutes).toBe(7);
     expect(s.canSnooze).toBe(true);
   });

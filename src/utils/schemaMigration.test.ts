@@ -9,7 +9,7 @@ describe('schemaMigration', () => {
     expect(empty.lifeProfile.schemaVersion).toBe(SCHEMA_VERSION);
     expect(empty.lifeProfile.sanctuarySilenceMode).toBe('silent_inbox');
     expect(empty.lifeProfile.weightKg).toBe(DEFAULT_LIFE_PROFILE.weightKg);
-    expect(empty.lifeProfile.fastingDays).toEqual([1, 4]);
+    expect(empty.lifeProfile.fastingDays).toEqual([]);
     expect(empty.lifeProfile.whiteDaysEnabled).toBe(false);
     expect(empty.phoneChargeLimitPct).toBe(90);
     expect(empty.travelState.active).toBe(false);

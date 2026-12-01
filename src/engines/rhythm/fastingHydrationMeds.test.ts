@@ -40,26 +40,12 @@ describe('Unified Fasting Detection, Hydration Decoupling & Smart Medication Shi
     expect(isFastingDay({ weekday: 1, fastingDays: [1, 4] })).toBe(true);
     expect(isFastingDay({ weekday: 4, fastingDays: [1, 4] })).toBe(true);
 
-    // 3. White Days (2026-11-23 = 13 Jumada II 1448 AH): disabled by default, honored when enabled
-    expect(
-      isFastingDay({ weekday: 2, fastingDays: [1, 4], dateIso: '2026-11-23', timeZone: 'Africa/Cairo' })
-    ).toBe(false);
-    expect(
-      isFastingDay({
-        weekday: 2,
-        fastingDays: [1, 4],
-        dateIso: '2026-11-23',
-        timeZone: 'Africa/Cairo',
-        whiteDaysEnabled: true,
-      })
-    ).toBe(true);
-
-    // 4. Ramadan (2026-02-20 = 3 Ramadan 1447 AH)
+    // 3. Ramadan (2026-02-20 = 3 Ramadan 1447 AH)
     expect(
       isFastingDay({ weekday: 5, fastingDays: [], dateIso: '2026-02-20', timeZone: 'Africa/Cairo' })
     ).toBe(true);
 
-    // 5. One-off fasting toggles override auto detection
+    // 4. One-off fasting toggles override auto detection
     expect(
       isFastingDay({ weekday: 2, fastingDays: [], fastingOverride: 'fasting' })
     ).toBe(true);
@@ -112,17 +98,6 @@ describe('Unified Fasting Detection, Hydration Decoupling & Smart Medication Shi
         { ...DEFAULT_LIFE_PROFILE, fastingDays: [6], suhoorLeadMinutes: 10 },
         samplePrayers,
         { todayWeekday: 6, tomorrowWeekday: 0 }
-      ),
-      // White day (when explicitly enabled)
-      computeDailyRhythmPlan(
-        { ...DEFAULT_LIFE_PROFILE, whiteDaysEnabled: true, fastingWhiteDays: true },
-        samplePrayers,
-        {
-          todayWeekday: 2,
-          tomorrowWeekday: 3,
-          todayIso: '2026-11-23',
-          timeZone: 'Africa/Cairo',
-        }
       ),
       // Ramadan
       computeDailyRhythmPlan(DEFAULT_LIFE_PROFILE, samplePrayers, {

@@ -173,7 +173,7 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
       { id: 'maghrib', nameAr: 'المغرب', nameEn: 'Maghrib', emojiPair: '🌇', adhanMinutes: 19 * 60 + 30, alarmMinutes: 19 * 60 + 30, isObligatory: true },
       { id: 'isha', nameAr: 'العشاء', nameEn: 'Isha', emojiPair: '🌙', adhanMinutes: 20 * 60 + 50, alarmMinutes: 20 * 60 + 50, isObligatory: true },
     ];
-    const monThuSummerPlan = computeDailyRhythmPlan(DEFAULT_LIFE_PROFILE, earlySummerPrayers, {
+    const monThuSummerPlan = computeDailyRhythmPlan({ ...DEFAULT_LIFE_PROFILE, fastingDays: [1, 4] }, earlySummerPrayers, {
       todayWeekday: 1, // Mon fasting
       tomorrowWeekday: 4, // Thu fasting -> Suhoor set
       fastingOverride: 'fasting',

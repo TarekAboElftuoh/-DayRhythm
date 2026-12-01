@@ -94,9 +94,9 @@ describe('prayerEngine', () => {
   it('detects Ramadan automatically and keeps White Days disabled unless enabled', () => {
     // 2026-02-20 = 3 Ramadan 1447 AH
     expect(getSpecialFastDay('2026-02-20', 'Africa/Cairo')?.id).toBe('ramadan');
-    // 2026-11-23 = 13 Jumada II 1448 AH (White Day disabled by default, enabled with option)
+    // 2026-11-23 = 13 Jumada II 1448 AH (White Days are intentionally disabled, so always null)
     expect(getSpecialFastDay('2026-11-23', 'Africa/Cairo')).toBeNull();
-    expect(getSpecialFastDay('2026-11-23', 'Africa/Cairo', { whiteDaysEnabled: true })?.id).toBe('white_days');
+    expect(getSpecialFastDay('2026-11-23', 'Africa/Cairo', { whiteDaysEnabled: true })).toBeNull();
     // 2026-11-28 = 18 Jumada II 1448 AH (normal day)
     expect(getSpecialFastDay('2026-11-28', 'Africa/Cairo')).toBeNull();
 

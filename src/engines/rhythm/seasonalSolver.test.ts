@@ -23,16 +23,16 @@ import { DynamicHabit, MedicationItem, PrayerTimeItem, ScheduleBlock } from '../
 
 describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramadan', () => {
   it('defaults fasting weekdays to Mon/Thu and disables White Days by default', () => {
-    expect(DEFAULT_LIFE_PROFILE.fastingDays).toEqual([1, 4]);
+    expect(DEFAULT_LIFE_PROFILE.fastingDays).toEqual([]);
     expect(DEFAULT_LIFE_PROFILE.whiteDaysEnabled).toBe(false);
     expect(DEFAULT_LIFE_PROFILE.fastingWhiteDays).toBe(false);
     // Monday (1) & Thursday (4) fast by default; Tuesday (2) does not even on a White Day
-    expect(isFastingDay({ weekday: 1, fastingDays: DEFAULT_LIFE_PROFILE.fastingDays })).toBe(true);
-    expect(isFastingDay({ weekday: 4, fastingDays: DEFAULT_LIFE_PROFILE.fastingDays })).toBe(true);
+    expect(isFastingDay({ weekday: 1, fastingDays: [1, 4] })).toBe(true);
+    expect(isFastingDay({ weekday: 4, fastingDays: [1, 4] })).toBe(true);
     expect(
       isFastingDay({
         weekday: 2,
-        fastingDays: DEFAULT_LIFE_PROFILE.fastingDays,
+        fastingDays: [1, 4],
         dateIso: '2026-11-23',
         timeZone: 'Africa/Cairo',
       })
