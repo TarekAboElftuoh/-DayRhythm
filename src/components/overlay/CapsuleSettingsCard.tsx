@@ -2,23 +2,19 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Columns2, Rows2, PictureInPicture2, Play } from 'lucide-react';
 import type { CapsulePrefs } from '../FloatingPiPCapsule';
-import { CAPSULE_SOUND_OPTIONS } from '../pip/types';
-import { getCtx } from '../../engines/audio/state';
-import { playFamilyBurst } from '../../engines/audio/tones';
+import { CAPSULE_PREFS_EVENT, CAPSULE_PREFS_KEY, CAPSULE_SOUND_OPTIONS } from '../pip/types';
+import {
+  getDesktopVolume,
+  isNativeAndroidRuntime,
+  previewFamilyBurst,
+  setDesktopVolume,
+} from '../../engines/audio/tones';
 import { resolveSoundFamily } from '../../engines/audio/soundRegistry';
 
 /** Plays the family burst for a capsule sound key so the user can audition it. */
 function previewCapsuleSound(soundKey: string): void {
   if (soundKey === 'none') return;
-  const ctx = getCtx();
-  if (!ctx) return;
-  const family = soundKey === 'default' ? 'general' : resolveSoundFamily({ soundKey });
-  const run = () => playFamilyBurst(ctx, family);
-  if (ctx.state === 'suspended') {
-    void ctx.resume().then(run).catch(() => {});
-  } else {
-    run();
-  }
+  previewFamilyBurst(soundKey === 'default' ? 'general' : resolveSoundFamily({ soundKey }));
 }
 
 export const CapsuleSettingsCard: React.FC<{
@@ -27,6 +23,26 @@ export const CapsuleSettingsCard: React.FC<{
   capsulePrefs: CapsulePrefs;
   updateCapsule: (patch: Partial<CapsulePrefs>) => void;
 }> = ({ isNativeWindowsExe, webviewBridge, capsulePrefs, updateCapsule }) => {
+  // Local copy so highlights respond on click even if the parent's prop is stale.
+  const [localPrefs, setLocalPrefs] = React.useState<CapsulePrefs>(capsulePrefs);
+  const [desktopVolume, setDesktopVolumeState] = React.useState<number>(getDesktopVolume);
+
+  React.useEffect(() => {
+    setLocalPrefs(capsulePrefs);
+  }, [capsulePrefs]);
+
+  const applyPrefs = (patch: Partial<CapsulePrefs>) => {
+    const next: CapsulePrefs = { ...localPrefs, ...patch };
+    setLocalPrefs(next);
+    try {
+      window.localStorage.setItem(CAPSULE_PREFS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage failure
+    }
+    window.dispatchEvent(new CustomEvent(CAPSULE_PREFS_EVENT, { detail: next }));
+    updateCapsule(patch);
+  };
+
   return (
     <>
         {/* Card 1: Desktop Capsule Shape & Size */}
@@ -66,12 +82,12 @@ export const CapsuleSettingsCard: React.FC<{
                     { id: 'vertical', label: 'طولي (رأسي)', Icon: Rows2 },
                   ] as const
                 ).map(({ id, label, Icon }) => {
-                  const active = capsulePrefs.orientation === id;
+                  const active = localPrefs.orientation === id;
                   return (
                     <button
                       key={id}
                       type="button"
-                      onClick={() => updateCapsule({ orientation: id })}
+                      onClick={() => applyPrefs({ orientation: id })}
                       className={`relative min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer select-none ${
                         active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
                       }`}
@@ -101,12 +117,12 @@ export const CapsuleSettingsCard: React.FC<{
                     { id: 'lg', label: 'كبير' },
                   ] as const
                 ).map((opt) => {
-                  const active = capsulePrefs.size === opt.id;
+                  const active = localPrefs.size === opt.id;
                   return (
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => updateCapsule({ size: opt.id })}
+                      onClick={() => applyPrefs({ size: opt.id })}
                       className={`relative min-h-[44px] rounded-xl text-xs font-semibold transition-colors cursor-pointer select-none ${
                         active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
                       }`}
@@ -135,12 +151,12 @@ export const CapsuleSettingsCard: React.FC<{
                     { id: 'compact', label: 'مضغوط' },
                   ] as const
                 ).map((opt) => {
-                  const active = (capsulePrefs.shape ?? 'rounded') === opt.id;
+                  const active = (localPrefs.shape ?? 'rounded') === opt.id;
                   return (
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => updateCapsule({ shape: opt.id })}
+                      onClick={() => applyPrefs({ shape: opt.id })}
                       className={`relative min-h-[44px] rounded-xl text-xs font-semibold transition-colors cursor-pointer select-none ${
                         active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
                       }`}
@@ -165,7 +181,7 @@ export const CapsuleSettingsCard: React.FC<{
                 <button
                   type="button"
                   aria-label="معاينة الصوت"
-                  onClick={() => previewCapsuleSound(capsulePrefs.soundKey ?? 'default')}
+                  onClick={() => previewCapsuleSound(localPrefs.soundKey ?? 'default')}
                   className="min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white border border-white/[0.06] bg-[var(--bg-surface)] flex items-center gap-1 cursor-pointer select-none transition-colors"
                 >
                   <Play strokeWidth={1.75} className="w-3.5 h-3.5" />
@@ -174,12 +190,12 @@ export const CapsuleSettingsCard: React.FC<{
               </div>
               <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
                 {CAPSULE_SOUND_OPTIONS.map((opt) => {
-                  const active = (capsulePrefs.soundKey ?? 'default') === opt.key;
+                  const active = (localPrefs.soundKey ?? 'default') === opt.key;
                   return (
                     <button
                       key={opt.key}
                       type="button"
-                      onClick={() => updateCapsule({ soundKey: opt.key })}
+                      onClick={() => applyPrefs({ soundKey: opt.key })}
                       className={`relative min-h-[44px] rounded-xl text-xs font-semibold transition-colors cursor-pointer select-none ${
                         active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
                       }`}
@@ -197,6 +213,33 @@ export const CapsuleSettingsCard: React.FC<{
                 })}
               </div>
             </div>
+
+            {!isNativeAndroidRuntime() && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="capsule-desktop-volume" className="text-xs text-zinc-400">
+                    مستوى الصوت (سطح المكتب)
+                  </label>
+                  <span dir="ltr" className="text-xs font-bold text-zinc-300">
+                    {Math.round(desktopVolume * 100)}%
+                  </span>
+                </div>
+                <input
+                  id="capsule-desktop-volume"
+                  type="range"
+                  min={0}
+                  max={150}
+                  step={5}
+                  value={Math.round(desktopVolume * 100)}
+                  onChange={(e) => {
+                    const v = Number(e.target.value) / 100;
+                    setDesktopVolumeState(v);
+                    setDesktopVolume(v);
+                  }}
+                  className="w-full cursor-pointer accent-[var(--dr-aqua)]"
+                />
+              </div>
+            )}
           </div>
         </section>
 

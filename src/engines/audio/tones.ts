@@ -4,6 +4,81 @@ import { DEFAULT_SOUND_REPEATS, audioState, getCtx, stopContinuousAlert } from '
 import { vibrateAlertCue, vibratePattern } from '../../services/hapticBridge';
 import { SoundFamily, resolveSoundFamily } from './soundRegistry';
 
+const DESKTOP_VOLUME_KEY = 'dayrhythm_desktop_volume_v1';
+/** Base output boost (~+7 dB). Per-note peaks stay unchanged; the compressor guards against clipping. */
+const BASE_OUTPUT_GAIN = 2.2;
+const DESKTOP_VOLUME_MAX = 1.5;
+
+/** Desktop/web volume multiplier (0..1.5). Not used on the Android APK. */
+export function getDesktopVolume(): number {
+  if (typeof window === 'undefined') return 1;
+  try {
+    const raw = window.localStorage.getItem(DESKTOP_VOLUME_KEY);
+    const n = raw === null ? NaN : Number(raw);
+    return Number.isFinite(n) ? Math.min(DESKTOP_VOLUME_MAX, Math.max(0, n)) : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export function setDesktopVolume(value: number): void {
+  const v = Math.min(DESKTOP_VOLUME_MAX, Math.max(0, value));
+  try {
+    window.localStorage.setItem(DESKTOP_VOLUME_KEY, String(v));
+  } catch {
+    // ignore storage failure
+  }
+}
+
+export function isNativeAndroidRuntime(): boolean {
+  return typeof window !== 'undefined' && Boolean((window as Window & { DayRhythmNative?: unknown }).DayRhythmNative);
+}
+
+const outputMasters = new WeakMap<AudioContext, GainNode>();
+
+/** Master gain -> compressor -> destination, one per context. Level follows the desktop volume. */
+function getOutputNode(ctx: AudioContext): GainNode {
+  let master = outputMasters.get(ctx);
+  if (!master) {
+    master = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -10;
+    comp.knee.value = 6;
+    comp.ratio.value = 12;
+    comp.attack.value = 0.003;
+    comp.release.value = 0.25;
+    master.connect(comp);
+    comp.connect(ctx.destination);
+    outputMasters.set(ctx, master);
+  }
+  master.gain.value = BASE_OUTPUT_GAIN * (isNativeAndroidRuntime() ? 1 : getDesktopVolume());
+  return master;
+}
+
+let previewCtx: AudioContext | null = null;
+
+/**
+ * Preview for the settings card. Creates/resumes its own context synchronously inside the
+ * click handler, so it works even when the shared alert context was never created.
+ */
+export function previewFamilyBurst(family: SoundFamily): void {
+  if (typeof window === 'undefined') return;
+  if (!previewCtx) {
+    const Ctor =
+      window.AudioContext ??
+      (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    previewCtx = new Ctor();
+  }
+  const ctx = previewCtx;
+  const run = () => playFamilyBurst(ctx, family);
+  if (ctx.state === 'suspended') {
+    void ctx.resume().then(run).catch(() => {});
+  } else {
+    run();
+  }
+}
+
 export function scheduleTone(
   ctx: AudioContext,
   freq: number,
@@ -27,7 +102,7 @@ export function scheduleTone(
   gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
 
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(getOutputNode(ctx));
   osc.start(now);
   osc.stop(now + durationSec + 0.03);
 }

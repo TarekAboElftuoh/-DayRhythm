@@ -57,6 +57,8 @@ export const CAPSULE_SHAPE_RADIUS: Record<CapsuleShape, number> = {
 };
 
 export const CAPSULE_PREFS_KEY = 'dayrhythm_capsule_prefs_v1';
+/** Window event fired by the settings card so a mounted capsule reloads its prefs. */
+export const CAPSULE_PREFS_EVENT = 'dayrhythm:capsule-prefs';
 
 export function loadCapsulePrefs(): CapsulePrefs {
   const defaults: CapsulePrefs = {
