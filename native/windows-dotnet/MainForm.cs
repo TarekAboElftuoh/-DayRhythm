@@ -426,6 +426,10 @@ namespace DayRhythm
                                              CloseActiveScreenAlert();
                                          });
                                      }
+                                    else if (string.Equals(msgType, "alarm_dismiss", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        RunOnUi(() => _capsuleForm?.DismissTemporarily());
+                                    }
                                     else if (string.Equals(msgType, "sync-uid", StringComparison.OrdinalIgnoreCase))
                                     {
                                         string uid = doc.RootElement.TryGetProperty("uid", out JsonElement uidProp) ? (uidProp.GetString() ?? "") : "";

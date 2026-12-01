@@ -50,6 +50,8 @@ namespace DayRhythm
         private CapsuleStatePayload _lastPayload = new CapsuleStatePayload();
         private bool _isVertical;
         private string _sizeMode = "md";
+        private bool _hasValidSize;
+        private double _lastCssW, _lastCssH, _lastCssRadius;
 
         public DesktopCapsuleForm(
             UserSettings settings,
@@ -221,6 +223,9 @@ namespace DayRhythm
                     ApplyContentSize(w, h, r);
                     break;
                 }
+                case "alarm_dismiss":
+                    DismissTemporarily();
+                    break;
                 case "capsule-drag":
                     ReleaseCapture();
                     SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
@@ -238,19 +243,38 @@ namespace DayRhythm
         /// <summary>Fits the window to the page's content (CSS px → device px) and rounds the corners.</summary>
         private void ApplyContentSize(double cssW, double cssH, double cssRadius)
         {
+            // Ignore transient/unready sizes instead of shrinking the window to a sliver.
+            if (cssW < 120 || cssH < 40) return;
+            _lastCssW = cssW;
+            _lastCssH = cssH;
+            _lastCssRadius = cssRadius;
+            _hasValidSize = true;
+            ApplyStoredSize();
+        }
+
+        /// <summary>Re-applies the last valid content size at the current DPI (bounds + rounded region).</summary>
+        private void ApplyStoredSize()
+        {
+            if (!_hasValidSize) return;
             float dpi = DeviceDpi / 96f;
-            int w = Math.Max(40, (int)Math.Ceiling(cssW * dpi));
-            int h = Math.Max(24, (int)Math.Ceiling(cssH * dpi));
+            int w = (int)Math.Ceiling(_lastCssW * dpi);
+            int h = (int)Math.Ceiling(_lastCssH * dpi);
             Rectangle wa = Screen.FromPoint(Location).WorkingArea;
             // Keep the bottom-left corner in place when the capsule grows or shrinks.
             int newX = Location.X;
             int newY = Math.Max(wa.Top, Location.Y + Height - h);
             Bounds = new Rectangle(newX, newY, w, h);
-            float radius = (float)Math.Min(cssRadius * dpi, Math.Min(w, h) / 2.0);
+            float radius = (float)Math.Min(_lastCssRadius * dpi, Math.Min(w, h) / 2.0);
             using (GraphicsPath path = LayeredWindowHelper.CreateRoundedPath(new RectangleF(0, 0, w, h), radius))
             {
                 Region = new Region(path);
             }
+        }
+
+        protected override void OnDpiChanged(DpiChangedEventArgs e)
+        {
+            base.OnDpiChanged(e);
+            ApplyStoredSize();
         }
 
         private void PushStateToWeb()
@@ -358,6 +382,12 @@ namespace DayRhythm
             _settings.ShowDesktopCapsule = false;
             AppConfig.SaveSettings(_settings);
             _onVisibilityChanged?.Invoke(false);
+        }
+
+        /// <summary>Hides until the next alert/show; keeps the saved "show capsule" setting intact.</summary>
+        public void DismissTemporarily()
+        {
+            Hide();
         }
 
         private Screen ResolveTargetScreen(bool preferSecondary)

@@ -128,6 +128,10 @@ export function applyRemoteAlertsAndSettings(
           bridge?.stopNativeAlarmSound?.();
           bridge?.dismissActiveAlerts?.();
         } catch { /* ignore */ }
+        try {
+          const webview = (window as Window & { chrome?: { webview?: { postMessage?: (m: string) => void } } }).chrome?.webview;
+          webview?.postMessage?.(JSON.stringify({ type: 'alarm_dismiss' }));
+        } catch { /* ignore */ }
       }
     }
   }
