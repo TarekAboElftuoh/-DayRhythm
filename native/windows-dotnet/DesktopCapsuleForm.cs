@@ -311,8 +311,9 @@ namespace DayRhythm
             float dpi = DeviceDpi / 96f;
             Rectangle wa = Screen.FromPoint(Location).WorkingArea;
             // Exact rounded size, no slack: the page shell fills the window and draws its own inset ring.
-            int w = Math.Min((int)Math.Round(_lastCssW * dpi), wa.Width);
-            int h = Math.Min((int)Math.Round(_lastCssH * dpi), wa.Height);
+            // Ceiling (with epsilon for float noise): at fractional DPI (125%/150%) rounding down clipped content by 1px.
+            int w = Math.Max(1, Math.Min((int)Math.Ceiling(_lastCssW * dpi - 0.001), wa.Width));
+            int h = Math.Max(1, Math.Min((int)Math.Ceiling(_lastCssH * dpi - 0.001), wa.Height));
             // Keep the bottom-left corner in place when the capsule grows or shrinks, but always keep the
             // whole window inside the working area so growth never pushes part of it off-screen.
             int newX = Math.Min(Math.Max(Location.X, wa.Left), wa.Right - w);
