@@ -49,9 +49,9 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   // 1. Evaluate movable ScheduleBlocks (never force colliding items onto locked time)
   for (const blk of blocks) {
     if (blk.deleted || blk.isAllDay || blk.source === 'prayer' || blk.isAnchor) continue;
-    const dur = Math.max(10, Math.round(blk.durationMin || 30));
     // System items are non-blocking: they never collide, never split free windows, never get unplaced.
     const isSystem = isSystemBlockId(blk.id);
+    const dur = isSystem ? Math.max(0, Math.round(blk.durationMin ?? 30)) : Math.max(10, Math.round(blk.durationMin || 30));
     // Completed items never go back to "تحتاج توظيف"; they stay in المنتهي.
     const collision = isSystem ? null : findLockedCollision(blk.startMin, blk.startMin + dur, collisionIntervals);
     if (collision && !blk.completed) {

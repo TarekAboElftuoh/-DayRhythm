@@ -71,7 +71,8 @@ export const LiveSecClock: React.FC<{ initialSec?: number; fallback: string; res
 };
 
 export function formatDurationLabel(totalMin: number): string {
-  const safe = Math.max(5, Math.round(totalMin));
+  const safe = Math.max(0, Math.round(totalMin));
+  if (safe === 0) return 'بدون مدة';
   const h = Math.floor(safe / 60);
   const m = safe % 60;
   if (h > 0 && m > 0) return `${h} س ${m} د`;

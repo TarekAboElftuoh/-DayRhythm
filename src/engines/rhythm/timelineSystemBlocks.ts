@@ -76,8 +76,8 @@ export function buildSystemBackgroundBlocks(
       titleAr: `كوب ماء ${slot.cupIndex}`,
       emoji: '💧',
       startMin: slot.timeMinutes,
-      endMin: slot.timeMinutes + 10,
-      durationMin: 10,
+      endMin: slot.timeMinutes,
+      durationMin: 0,
       isLocked: true,
       subtitleAr: slot.windowAr || slot.noteAr,
     });
@@ -98,8 +98,8 @@ export function buildSystemBackgroundBlocks(
         titleAr: med.name,
         emoji: '💊',
         startMin: dose.effectiveMin,
-        endMin: dose.effectiveMin + 10,
-        durationMin: 10,
+        endMin: dose.effectiveMin,
+        durationMin: 0,
         isLocked: true,
         subtitleAr: med.doseNote || undefined,
       });

@@ -37,10 +37,13 @@ const getStoredShowSystemEvents = (): boolean => {
 // Items crossing midnight (e.g. sleep 23:00→06:00) never end inside the same day, so they are kept.
 const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boolean => {
   if (node.kind === 'locked') {
+    if (node.data.endMin === node.data.startMin) return node.data.startMin <= nowMin;
     return node.data.endMin > node.data.startMin && node.data.endMin <= nowMin;
   }
   if (node.kind === 'placed') {
-    return isBackgroundTimelineItem(node.data) && node.data.endMin > node.data.startMin && node.data.endMin <= nowMin;
+    if (!isBackgroundTimelineItem(node.data)) return false;
+    if (node.data.endMin === node.data.startMin) return node.data.startMin <= nowMin;
+    return node.data.endMin > node.data.startMin && node.data.endMin <= nowMin;
   }
   return false;
 };

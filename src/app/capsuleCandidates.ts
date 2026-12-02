@@ -114,7 +114,7 @@ export function collectCapsuleCandidates(args: {
     );
     if (nextUpcomingCup) {
       const startSec = nextUpcomingCup.timeMinutes * 60;
-      const durationSec = 5 * 60;
+      const durationSec = 0;
       candidates.push({
         sourceKind: 'water',
         emoji: '💧',
@@ -151,10 +151,10 @@ export function collectCapsuleCandidates(args: {
       if (alreadyTaken) continue;
       const medMin = dose.effectiveMin;
       const startSec = medMin * 60;
-      const durationSec = 10 * 60;
-      const endSec = startSec + durationSec;
-      if (endSec <= nowSecOfDay) continue;
-      const isNow = nowSecOfDay >= startSec && nowSecOfDay < endSec;
+      const durationSec = 0;
+      const endSec = startSec;
+      if (nowSecOfDay >= startSec) continue;
+      const isNow = false;
       candidates.push({
         sourceKind: 'medication',
         emoji: '💊',
@@ -162,7 +162,7 @@ export function collectCapsuleCandidates(args: {
         clockLabel: formatMinutes12h(medMin, 'ar'),
         startSec,
         endSec,
-        targetSec: isNow ? endSec : startSec,
+        targetSec: startSec,
         isNow,
         durationSec,
       });

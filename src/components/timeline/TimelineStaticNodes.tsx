@@ -102,10 +102,16 @@ export const TimelineLockedNode: React.FC<{
                 {isNow && <span className="text-xs font-bold text-[var(--dr-aqua)]">· الآن</span>}
               </div>
               <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                <span>
-                  {formatMinutes12h(blk.startMin, language)} – {formatMinutes12h(blk.endMin, language)}
-                </span>
-                <span>· {formatDurationAr(blk.durationMin)}</span>
+                {blk.durationMin === 0 ? (
+                  <span>{formatMinutes12h(blk.startMin, language)}</span>
+                ) : (
+                  <>
+                    <span>
+                      {formatMinutes12h(blk.startMin, language)} – {formatMinutes12h(blk.endMin, language)}
+                    </span>
+                    <span>· {formatDurationAr(blk.durationMin)}</span>
+                  </>
+                )}
                 {blk.subtitleAr && <span className="text-zinc-500 font-sans">· {blk.subtitleAr}</span>}
               </div>
             </div>
