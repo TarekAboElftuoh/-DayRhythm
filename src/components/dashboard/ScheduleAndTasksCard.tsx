@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Trash2, RotateCcw, Calendar, Plus, CheckSquare } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -8,6 +8,7 @@ import { TodayScheduleList } from './TodayScheduleList';
 import { TasksTabPanel } from './TasksTabPanel';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
+import { SCRUB_SPRING } from '../ui/scrub/tokens';
 
 export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -19,7 +20,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
           {/* 1. Today's Schedule + Google Tasks (Segmented Switch) */}
           <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
           <section className={`relative rounded-2xl border p-4 sm:p-5 flex-1 ${cardSurface}`}>
-            {/* Single header row: title (right) · switcher + actions (left). Nothing sits below the divider. */}
+            {/* Single header row: title (right) · actions + switcher (left; switcher last = pinned far-left). Nothing sits below the divider. */}
             <div className="flex flex-nowrap items-center justify-between gap-2 min-h-[44px] pb-3 border-b border-[var(--border-subtle)]">
               <h2 className="text-base md:text-lg font-bold text-white flex items-center gap-2 min-w-0 truncate">
                 {isSchedule ? (
@@ -36,6 +37,58 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
               </h2>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <AnimatePresence initial={false}>
+                  {isSchedule && calendarConnected && (
+                    <motion.div
+                      key="add-event"
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={SCRUB_SPRING}
+                      className="flex"
+                    >
+                      <button
+                        type="button"
+                        aria-label="إضافة حدث"
+                        title="إضافة حدث"
+                        onClick={() => {
+                          setNewEvConfirmStep(false);
+                          setNewEvMinute('');
+                          setNewEventModalOpen(true);
+                        }}
+                        className="min-h-[36px] min-w-[36px] px-2 sm:px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+                      >
+                        <Plus strokeWidth={2} className="w-4 h-4" />
+                        <span className="hidden sm:inline">حدث</span>
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+                {isSchedule && hasUndoSnapshot && (
+                  <button
+                    type="button"
+                    aria-label="استعادة آخر تعديل"
+                    title="استعادة"
+                    onClick={onUndoReflow}
+                    className="min-h-[36px] min-w-[36px] rounded-xl border border-amber-400/35 text-amber-300 hover:bg-amber-400/10 flex items-center justify-center cursor-pointer"
+                  >
+                    <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
+                  </button>
+                )}
+                {isSchedule && deletedBlocks.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label={`المحذوفات (${deletedBlocks.length})`}
+                    title="المحذوفات"
+                    onClick={() => setShowTrash((v) => !v)}
+                    className="relative min-h-[36px] min-w-[36px] rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <Trash2 strokeWidth={1.75} className="w-4 h-4" />
+                    <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-zinc-800 border border-white/10 text-[10px] leading-4 text-center font-mono-tabular text-zinc-200">
+                      {deletedBlocks.length}
+                    </span>
+                  </button>
+                )}
                 {/* Segmented Switch: الجدول | المهام */}
                 <div
                   role="tablist"
@@ -94,48 +147,6 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     )}
                   </button>
                 </div>
-
-                {isSchedule && calendarConnected && (
-                  <button
-                    type="button"
-                    aria-label="إضافة حدث"
-                    title="إضافة حدث"
-                    onClick={() => {
-                      setNewEvConfirmStep(false);
-                      setNewEvMinute('');
-                      setNewEventModalOpen(true);
-                    }}
-                    className="min-h-[36px] min-w-[36px] px-2 sm:px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
-                  >
-                    <Plus strokeWidth={2} className="w-4 h-4" />
-                    <span className="hidden sm:inline">حدث</span>
-                  </button>
-                )}
-                {isSchedule && hasUndoSnapshot && (
-                  <button
-                    type="button"
-                    aria-label="استعادة آخر تعديل"
-                    title="استعادة"
-                    onClick={onUndoReflow}
-                    className="min-h-[36px] min-w-[36px] rounded-xl border border-amber-400/35 text-amber-300 hover:bg-amber-400/10 flex items-center justify-center cursor-pointer"
-                  >
-                    <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
-                  </button>
-                )}
-                {isSchedule && deletedBlocks.length > 0 && (
-                  <button
-                    type="button"
-                    aria-label={`المحذوفات (${deletedBlocks.length})`}
-                    title="المحذوفات"
-                    onClick={() => setShowTrash((v) => !v)}
-                    className="relative min-h-[36px] min-w-[36px] rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
-                  >
-                    <Trash2 strokeWidth={1.75} className="w-4 h-4" />
-                    <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-zinc-800 border border-white/10 text-[10px] leading-4 text-center font-mono-tabular text-zinc-200">
-                      {deletedBlocks.length}
-                    </span>
-                  </button>
-                )}
               </div>
             </div>
 
