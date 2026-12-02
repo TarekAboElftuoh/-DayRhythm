@@ -2,7 +2,7 @@ import { ActiveSanctuaryState } from '../../types/dayrhythm';
 import { vibrateAlertCue } from '../../services/hapticBridge';
 import { playTaskSignature } from './tones';
 import { getCtx, audioState, stopSmartChargeCompleteAlert } from './state';
-import { playFamilyBurst, scheduleTone } from './tones';
+import { playFamilyBurst } from './tones';
 
 export function playSoftChime(
   type: 'focus_done' | 'break_done' | 'alarm_pulse',
@@ -13,7 +13,7 @@ export function playSoftChime(
   } else if (type === 'break_done') {
     playTaskSignature('walk_health', { sanctuary, repeatCount: 1 });
   } else {
-    playTaskSignature('prayer', { sanctuary, repeatCount: 2 });
+    playTaskSignature('general', { sanctuary, repeatCount: 2, family: 'urgent' });
   }
 }
 
@@ -28,15 +28,13 @@ export function playSunlightChime(
 
   const playNotes = () => {
     if (type === 'morning') {
-      playFamilyBurst(ctx, 'sunrise');
+      void playFamilyBurst(ctx, 'sunrise');
     } else if (type === 'noon') {
-      playFamilyBurst(ctx, 'noon_sun');
+      void playFamilyBurst(ctx, 'noon_sun');
     } else if (type === 'evening') {
-      playFamilyBurst(ctx, 'sunset');
+      void playFamilyBurst(ctx, 'sunset');
     } else {
-      // Gentle completion two-note bell (E5 -> A5)
-      scheduleTone(ctx, 659.25, 0.0, 0.28, 'sine', 0.1);
-      scheduleTone(ctx, 880.0, 0.15, 0.5, 'sine', 0.11);
+      void playFamilyBurst(ctx, 'sunlight_end');
     }
   };
 
@@ -61,7 +59,7 @@ export function playSunlightChime(
 export function playBatteryFullSignature(): boolean {
   const ctx = getCtx();
   if (!ctx) return false;
-  const playChime = () => playFamilyBurst(ctx, 'charge');
+  const playChime = () => void playFamilyBurst(ctx, 'charge');
   if (ctx.state === 'running') {
     playChime();
   } else if (ctx.state === 'suspended') {

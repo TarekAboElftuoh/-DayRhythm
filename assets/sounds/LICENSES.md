@@ -5,8 +5,8 @@ Source clips: Freesound via Openverse, CC0 only. Normalized by `npm run build:so
 | Family | Title | Author | Freesound / Openverse URL | License |
 |---|---|---|---|---|
 | prayer | Wood Knock | Mrguff | https://freesound.org/people/Mrguff/sounds/369710 | CC0 |
-| water | DullThud.wav | TriqyStudio | https://freesound.org/people/TriqyStudio/sounds/653370 | CC0 |
-| medication | 000101_0582S3 008-030 001-028_0 053-061.wav | Gerent | https://freesound.org/people/Gerent/sounds/669253 | CC0 |
+| water | Water_drop_8.wav | deleted_user_2104797 | https://freesound.org/people/deleted_user_2104797/sounds/166322 | CC0 |
+| medication | Glass pill bottle rolling on floor | Play_Pause_Record | https://freesound.org/people/Play_Pause_Record/sounds/554887 | CC0 |
 | sleep | Clothes Rustling Movement 7_12 | Joao_Janz | https://freesound.org/people/Joao_Janz/sounds/493488 | CC0 |
 | wake | Knock knock knock | Lukeo135 | https://freesound.org/people/Lukeo135/sounds/514091 | CC0 |
 | sunrise | Blinds (open) | Braxen | https://freesound.org/people/Braxen/sounds/345487 | CC0 |
@@ -21,5 +21,5 @@ Source clips: Freesound via Openverse, CC0 only. Normalized by `npm run build:so
 | meeting | two door knock.m4a | melakoma | https://freesound.org/people/melakoma/sounds/541271 | CC0 |
 | charge | Power Cord Unplug 1_2 | Joao_Janz | https://freesound.org/people/Joao_Janz/sounds/477641 | CC0 |
 | urgent | Wooden Desk Light Hit 2_4 | Joao_Janz | https://freesound.org/people/Joao_Janz/sounds/485171 | CC0 |
-| snooze | Footsteps, patting | CloverCutieASMR | https://freesound.org/people/CloverCutieASMR/sounds/563734 | CC0 |
-| general | Glass Slide 1 | WasabiWielder | https://freesound.org/people/WasabiWielder/sounds/323416 | CC0 |
+| snooze | Medium Pillow Hit.wav | saturdaysoundguy | https://freesound.org/people/saturdaysoundguy/sounds/388031 | CC0 |
+| general | Object_Drawer_Wood_Close.wav | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/486082 | CC0 |

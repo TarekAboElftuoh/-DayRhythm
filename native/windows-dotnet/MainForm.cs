@@ -872,7 +872,15 @@ namespace DayRhythm
                 bool soundOff = _desktopVolume <= 0 || string.Equals(_capsuleSoundKey, "none", StringComparison.OrdinalIgnoreCase);
                 if (!soundOff && (_webView?.CoreWebView2?.IsMuted == true || !Visible || WindowState == FormWindowState.Minimized))
                 {
-                    System.Media.SystemSounds.Asterisk.Play();
+                    string wav = System.IO.Path.Combine(ResolveWwwDirectory(), "sounds", "dr_general.wav");
+                    if (System.IO.File.Exists(wav))
+                    {
+                        new System.Media.SoundPlayer(wav).Play(); // async; disposing here would cut the clip
+                    }
+                    else
+                    {
+                        System.Media.SystemSounds.Asterisk.Play();
+                    }
                 }
             }
             catch { }

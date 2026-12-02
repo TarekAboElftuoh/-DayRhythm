@@ -35,7 +35,8 @@ const BAD = /speech|speak|voice|talk|word|pronunc|music|song|melody|loop|beat|sy
 const MIN_MS = 300;
 const MAX_MS = 15000;
 const QUERIES: Record<Family, string[]> = {
-  water: ['water drop glass'], medication: ['pill bottle rattle', 'blister pack pop'],
+  water: ['water droplet', 'water drip', 'water pour', 'water drop'],
+  medication: ['pill bottle', 'blister pack pill', 'tablet pill', 'capsule pill', 'bottle cap'],
   prayer: ['wooden beads click', 'wood tap'], wake: ['wooden door knock'],
   sleep: ['fabric rustle soft', 'cup placed on wood'], sunrise: ['window blinds open', 'wooden latch click'],
   noon_sun: ['cloth shake wind', 'wood snap'], sunset: ['wooden shutter close', 'wood latch'],
@@ -43,8 +44,19 @@ const QUERIES: Record<Family, string[]> = {
   habit_done: ['pencil writing paper', 'wood token tap'], focus: ['mechanical keyboard key', 'page turn book'],
   pomodoro: ['mechanical timer tick'], meal: ['ceramic plate cutlery'], meeting: ['door knock twice'],
   charge: ['plug socket click', 'switch click'], urgent: ['desk knock sharp', 'desk knock', 'knock table'],
-  snooze: ['pillow pat', 'soft cloth tap'], general: ['wooden drawer close'],
+  snooze: ['pillow pat', 'pillow', 'cushion fabric', 'bed fabric'],
+  general: ['wooden drawer close', 'drawer close', 'wood tap', 'wood click'],
 };
+
+/** Per-family title gate: every regex must match the clip title (Batch 2 re-fetch). */
+const TITLE_ALL: Partial<Record<Family, RegExp[]>> = {
+  water: [/water/i, /drop|droplet|drip|pour/i],
+  medication: [/pill|tablet|blister|capsule|bottle cap/i],
+  snooze: [/pillow|cushion|bed|fabric/i],
+  general: [/drawer|wood/i, /close|tap|click/i],
+};
+/** Per-family title rejects. */
+const TITLE_NONE: Partial<Record<Family, RegExp>> = { snooze: /footstep/i };
 
 interface SrcInfo { file: string; title: string; page: string; url: string; author: string; license: string; durationMs: number }
 
@@ -70,6 +82,8 @@ async function candidates(family: Family): Promise<SrcInfo[]> {
         const text = `${it.title ?? ''} ${(it.tags ?? []).map((t: any) => t.name).join(' ')}`;
         const dur = Number(it.duration ?? 0);
         if (String(it.license).toLowerCase() !== 'cc0' || !it.url || BAD.test(text)) continue;
+        const title = String(it.title ?? '');
+        if (!(TITLE_ALL[family] ?? []).every((re) => re.test(title)) || TITLE_NONE[family]?.test(title)) continue;
         if (dur < MIN_MS || dur > MAX_MS || out.some((c) => c.file.startsWith(it.id))) continue;
         out.push({
           file: `${it.id}.mp3`, title: String(it.title ?? '').replace(/\s+/g, ' ').trim(), page: it.foreign_landing_url ?? '',
@@ -218,8 +232,13 @@ async function main(): Promise<void> {
   }
   const tmp = mkdtempSync(join(tmpdir(), 'dr-sounds-'));
   const failures: string[] = [];
+  // --only=a,b : drop cached sources for those families and re-fetch; all others stay untouched.
+  const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+  const only = onlyArg ? new Set(onlyArg.slice(7).split(',')) : null;
   try {
     for (const family of FAMILIES) {
+      if (only && !only.has(family)) continue;
+      if (only) rmSync(join(SRC_DIR, family), { recursive: true, force: true });
       try {
         await ensureSources(family, tmp);
         const built = buildFamily(family, tmp);

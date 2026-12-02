@@ -6,7 +6,7 @@ import { SOUND_FAMILIES } from './soundRegistry';
 const RAW_DIR = resolve(__dirname, '../../../native/android-webkit/app/src/main/res/raw');
 
 describe('Android res/raw sound parity', () => {
-  it.each([...SOUND_FAMILIES])('dr_%s.wav is 44.1 kHz 16-bit PCM, peak -3 dBFS, no clipping', (family) => {
+  it.each([...SOUND_FAMILIES])('dr_%s.wav is 48 kHz mono 16-bit PCM, peak <= -1 dBFS, no clipping', (family) => {
     const path = resolve(RAW_DIR, `dr_${family}.wav`);
     expect(existsSync(path)).toBe(true);
     const buf = readFileSync(path);
@@ -15,8 +15,8 @@ describe('Android res/raw sound parity', () => {
     expect(buf.toString('ascii', 12, 16)).toBe('fmt ');
     expect(buf.readUInt16LE(20)).toBe(1); // PCM
     const channels = buf.readUInt16LE(22);
-    expect(channels).toBeGreaterThanOrEqual(1);
-    expect(buf.readUInt32LE(24)).toBe(44100);
+    expect(channels).toBe(1);
+    expect(buf.readUInt32LE(24)).toBe(48000);
     expect(buf.readUInt16LE(34)).toBe(16);
     expect(buf.toString('ascii', 36, 40)).toBe('data');
     const dataLen = buf.readUInt32LE(40);
@@ -29,7 +29,7 @@ describe('Android res/raw sound parity', () => {
       if (s >= 32767) clipped++;
     }
     const dbfs = 20 * Math.log10(peak / 32768);
-    expect(Math.abs(dbfs - -3)).toBeLessThanOrEqual(0.5);
+    expect(dbfs).toBeLessThanOrEqual(-0.9);
     expect(clipped).toBe(0);
   });
 

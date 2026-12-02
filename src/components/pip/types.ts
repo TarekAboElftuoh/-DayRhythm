@@ -41,7 +41,7 @@ const FAMILY_SOUND_LABELS: Record<SoundFamily, string> = {
   meal: '🍽️ وجبة',
   meeting: '📅 اجتماع',
   charge: '🔋 شحن',
-  general: '🔔 عام',
+  general: '🗂️ عام',
 };
 
 export const CAPSULE_SOUND_OPTIONS: readonly { key: string; label: string }[] = [

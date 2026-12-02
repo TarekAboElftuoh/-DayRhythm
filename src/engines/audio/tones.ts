@@ -3,13 +3,9 @@ import { SoundRepeatSetting, TaskSoundCategory } from '../../types/dayrhythm';
 import { DEFAULT_SOUND_REPEATS, audioState, getCtx, stopContinuousAlert } from './state';
 import { vibrateAlertCue, vibratePattern } from '../../services/hapticBridge';
 import { SoundFamily, resolveSoundFamily } from './soundRegistry';
-import {
-  BELL_DECAY_RATIOS, BELL_DETUNE_CENTS, BELL_GAINS, BELL_PANS, BELL_PARTIALS, FAMILY_SPECS,
-  MIN_ATTACK_MS, STOP_PAD_MS, buildEnvelope, familyDurationMs, type VoiceSpec,
-} from './familySpecs';
 
 const DESKTOP_VOLUME_KEY = 'dayrhythm_desktop_volume_v1';
-/** Master gain is volume only; loudness is balanced per family in familySpecs. */
+/** Master gain is volume only; loudness is normalized in the WAV clips (build-sounds). */
 const BASE_OUTPUT_GAIN = 1.0;
 const DESKTOP_VOLUME_MAX = 1.5;
 
@@ -78,7 +74,7 @@ function makeSoftCeilingCurve(): Float32Array {
 }
 
 /**
- * voice bus -> highshelf(-3 dB @ 6 kHz) -> lowpass(7.5 kHz) -> [dry + reverb send] -> master gain (volume only)
+ * clip source -> highshelf(-3 dB @ 6 kHz) -> lowpass(7.5 kHz) -> [dry + reverb send] -> master gain (volume only)
  * -> one compressor -> tanh soft ceiling (-1 dBFS) -> destination. One chain per context.
  */
 function getOutputChain(ctx: AudioContext): OutputChain {
@@ -140,7 +136,7 @@ export function previewFamilyBurst(family: SoundFamily): void {
     previewCtx = new Ctor();
   }
   const ctx = previewCtx;
-  const run = () => playFamilyBurst(ctx, family);
+  const run = () => void playFamilyBurst(ctx, family);
   if (ctx.state === 'suspended') {
     void ctx.resume().then(run).catch(() => {});
   } else {
@@ -148,199 +144,55 @@ export function previewFamilyBurst(family: SoundFamily): void {
   }
 }
 
-function clampPan(p: number): number {
-  return Math.max(-0.2, Math.min(0.2, p));
-}
+const SOUND_BASE_URL = '/sounds';
+/** Used for repeat spacing only when a clip failed to load (offline / missing file). */
+const FALLBACK_BURST_MS = 1200;
+const bufferCache = new Map<SoundFamily, Promise<AudioBuffer | null>>();
 
-/** One sine oscillator with a click-free envelope (starts/ends at exactly 0) into `dest`. */
-function sineLayer(
-  ctx: AudioContext,
-  dest: AudioNode,
-  t0: number,
-  v: VoiceSpec,
-  freq: number,
-  amp: number,
-  decayScale: number,
-  detuneCents: number,
-  pan: number,
-  extra?: { vibrato?: boolean; swell?: boolean }
-): void {
-  const { curve, totalMs } = buildEnvelope(v, decayScale);
-  const dur = totalMs / 1000;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(freq, t0);
-  if (v.slideToHz) {
-    const slideEnd = t0 + (v.slideMs ?? totalMs * 0.75) / 1000;
-    osc.frequency.setValueAtTime(freq, t0);
-    osc.frequency.exponentialRampToValueAtTime(v.slideToHz, slideEnd);
-  }
-  osc.detune.value = detuneCents;
-  const swellDepth = extra?.swell ? v.swellDepth ?? 0.15 : 0;
-  const scaled = new Float32Array(curve.length);
-  const norm = amp / (1 + swellDepth);
-  for (let i = 0; i < curve.length; i++) scaled[i] = curve[i] * norm;
-  gain.gain.setValueAtTime(0, t0);
-  gain.gain.setValueCurveAtTime(scaled, t0, dur);
-  const stopAt = t0 + dur + STOP_PAD_MS / 1000;
-
-  let tail: AudioNode = osc;
-  osc.connect(gain);
-  tail = gain;
-  if (swellDepth > 0) {
-    const swellGain = ctx.createGain();
-    swellGain.gain.value = 1;
-    const lfo = ctx.createOscillator();
-    const lfoAmt = ctx.createGain();
-    lfo.frequency.value = v.swellHz ?? 0.3;
-    lfoAmt.gain.value = swellDepth;
-    lfo.connect(lfoAmt);
-    lfoAmt.connect(swellGain.gain);
-    lfo.start(t0);
-    lfo.stop(stopAt);
-    tail.connect(swellGain);
-    tail = swellGain;
-  }
-  if (extra?.vibrato) {
-    const lfo = ctx.createOscillator();
-    const lfoAmt = ctx.createGain();
-    lfo.frequency.value = 5;
-    lfoAmt.gain.value = 4; // +-4 cents
-    lfo.connect(lfoAmt);
-    lfoAmt.connect(osc.detune);
-    lfo.start(t0);
-    lfo.stop(stopAt);
-  }
-  if (pan !== 0 && typeof ctx.createStereoPanner === 'function') {
-    const p = ctx.createStereoPanner();
-    p.pan.value = clampPan(pan);
-    tail.connect(p);
-    tail = p;
-  }
-  tail.connect(dest);
-  osc.start(t0);
-  osc.stop(stopAt);
-}
-
-/** Schedules one spec voice (pure / bell / pad / marimba) into `dest` at `base` seconds. */
-function playVoice(ctx: AudioContext, dest: AudioNode, base: number, v: VoiceSpec): void {
-  const t0 = base + v.startMs / 1000;
-  const pan = v.pan ?? 0;
-  switch (v.timbre) {
-    case 'bell': {
-      const cap = v.capHz ?? 3800;
-      const sum = BELL_GAINS.reduce((a, b) => a + b, 0);
-      BELL_PARTIALS.forEach((ratio, i) => {
-        const f = v.freq * ratio;
-        if (f > cap) return;
-        sineLayer(ctx, dest, t0, v, f, (v.peak * BELL_GAINS[i]) / sum, BELL_DECAY_RATIOS[i],
-          BELL_DETUNE_CENTS[i], clampPan(pan + BELL_PANS[i]));
-      });
-      break;
-    }
-    case 'marimba': {
-      const sum = 1.3;
-      sineLayer(ctx, dest, t0, v, v.freq, v.peak / sum, 1, 0, pan);
-      sineLayer(ctx, dest, t0, v, v.freq * 2, (v.peak * 0.3) / sum, 0.5, 0, pan);
-      break;
-    }
-    case 'pad':
-      sineLayer(ctx, dest, t0, v, v.freq, v.peak, 1, v.detuneCents ?? 0, pan, { vibrato: true });
-      break;
-    case 'pure':
-    default:
-      sineLayer(ctx, dest, t0, v, v.freq, v.peak, 1, v.detuneCents ?? 0, pan, { swell: Boolean(v.swellHz) });
-      break;
-  }
-}
-
-/** Legacy single-note helper (used by chimes.ts); routed through the click-free pure voice, dry. */
-export function scheduleTone(
-  ctx: AudioContext,
-  freq: number,
-  startOffsetSec: number,
-  durationSec: number,
-  _wave: OscillatorType,
-  peakGain: number,
-  slideToFreq?: number,
-  attackSec: number = 0.025
-) {
-  const chain = getOutputChain(ctx);
-  playVoice(ctx, chain.dryIn, ctx.currentTime, {
-    timbre: 'pure',
-    freq,
-    startMs: startOffsetSec * 1000,
-    peak: Math.min(0.18, peakGain),
-    attackMs: Math.max(MIN_ATTACK_MS, attackSec * 1000),
-    decayMs: durationSec * 1000,
-    shape: 'cos',
-    slideToHz: slideToFreq,
-  });
-}
-
-/** Audible length of each family burst (ms), derived from the spec table. Repeat/continuous gaps use it. */
-const FAMILY_BURST_MS = Object.fromEntries(
-  (Object.keys(FAMILY_SPECS) as SoundFamily[]).map((f) => [f, familyDurationMs(f)])
-) as Record<SoundFamily, number>;
-
-/** Synthesises one burst of the given family from its spec. */
-export function playFamilyBurst(ctx: AudioContext, family: SoundFamily): void {
-  const spec = FAMILY_SPECS[family] ?? FAMILY_SPECS.general;
-  const chain = getOutputChain(ctx);
-  const base = ctx.currentTime + 0.02;
-  const bus = ctx.createGain();
-  let head: AudioNode = bus;
-  if (spec.lowpassHz || spec.lowpassSweep) {
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.Q.value = 0.5;
-    if (spec.lowpassSweep) {
-      const s = spec.lowpassSweep;
-      lp.frequency.setValueAtTime(s.fromHz, base);
-      lp.frequency.exponentialRampToValueAtTime(s.toHz, base + s.ms / 1000);
-    } else {
-      lp.frequency.value = spec.lowpassHz as number;
-    }
-    bus.connect(lp);
-    head = lp;
-  }
-  const wet = Math.min(1, Math.max(0, spec.reverb));
-  if (wet < 1) {
-    const dry = ctx.createGain();
-    dry.gain.value = 1 - wet;
-    head.connect(dry);
-    dry.connect(chain.dryIn);
-  }
-  if (wet > 0) {
-    const send = ctx.createGain();
-    send.gain.value = wet;
-    head.connect(send);
-    send.connect(chain.wetIn);
-  }
-  for (const v of spec.voices) playVoice(ctx, bus, base, v);
-}
-
-
-function playBurstWhenReady(
-  ctx: AudioContext,
-  family: SoundFamily,
-  gen: number
-): void {
-  if (ctx.state === 'running') {
-    playFamilyBurst(ctx, family);
-    return;
-  }
-  if (ctx.state === 'suspended') {
-    void ctx
-      .resume()
-      .then(() => {
-        if (gen === audioState.alertPlayGeneration && ctx.state === 'running') {
-          playFamilyBurst(ctx, family);
-        }
+/** fetch + decode `dr_<family>.wav` once per family; failures are not cached so a later call retries. */
+function loadFamilyBuffer(ctx: AudioContext, family: SoundFamily): Promise<AudioBuffer | null> {
+  let p = bufferCache.get(family);
+  if (!p) {
+    p = fetch(`${SOUND_BASE_URL}/dr_${family}.wav`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.arrayBuffer();
       })
-      .catch(() => {});
+      .then((ab) => ctx.decodeAudioData(ab))
+      .catch(() => {
+        bufferCache.delete(family);
+        return null;
+      });
+    bufferCache.set(family, p);
   }
+  return p;
+}
+
+/**
+ * Plays the family's organic foley clip through the shared output chain.
+ * Resolves with the clip length in ms (from the decoded AudioBuffer), or 0 when it could not load.
+ */
+export async function playFamilyBurst(ctx: AudioContext, family: SoundFamily): Promise<number> {
+  const buf = await loadFamilyBuffer(ctx, family);
+  if (!buf) return 0;
+  const chain = getOutputChain(ctx);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(chain.dryIn);
+  src.start(ctx.currentTime + 0.02);
+  return Math.round(buf.duration * 1000);
+}
+
+async function playBurstWhenReady(ctx: AudioContext, family: SoundFamily, gen: number): Promise<number> {
+  if (ctx.state === 'suspended') {
+    try {
+      await ctx.resume();
+    } catch {
+      return 0;
+    }
+    if (gen !== audioState.alertPlayGeneration) return 0;
+  }
+  return ctx.state === 'running' ? playFamilyBurst(ctx, family) : 0;
 }
 
 /**
@@ -384,40 +236,42 @@ export function playTaskSignature(
   audioState.lastPlayedAlertId = options?.alertId ?? null;
 
   const repeat: SoundRepeatSetting = options?.repeatCount ?? 1;
-  playBurstWhenReady(ctx, family, gen);
-
-  const burstMs = FAMILY_BURST_MS[family];
   const pauseSec =
     typeof options?.ringPauseSeconds === 'number' && Number.isFinite(options.ringPauseSeconds)
       ? Math.min(6, Math.max(1, Math.round(options.ringPauseSeconds * 2) / 2))
       : 2;
   const pauseMs = pauseSec * 1000;
+  const isContinuous = repeat === 'continuous' && typeof window !== 'undefined';
 
-  if (repeat === 'continuous' && typeof window !== 'undefined') {
-    const loopMs = burstMs + pauseMs;
-    audioState.activeContinuousInterval = window.setInterval(() => {
-      const c = getCtx();
-      if (c) playBurstWhenReady(c, family, gen);
-      vibratePattern([120, 80, 120]);
-    }, loopMs);
-    // Stop after 1 minute cleanly so card can auto-snooze for 5 minutes if unacknowledged
-    audioState.activeContinuousSafetyTimeout = window.setTimeout(() => {
-      stopContinuousAlert();
-    }, 60_000);
-    return { playedAudio: true, vibrated: false, isContinuous: true };
-  }
+  // Repeat spacing uses the decoded clip length, so it is known only after the first burst loads.
+  void playBurstWhenReady(ctx, family, gen).then((clipMs) => {
+    if (typeof window === 'undefined' || gen !== audioState.alertPlayGeneration) return;
+    const gapMs = (clipMs || FALLBACK_BURST_MS) + pauseMs;
 
-  if (typeof repeat === 'number' && repeat > 1 && typeof window !== 'undefined') {
-    const gapMs = burstMs + pauseMs;
-    const clamped = Math.min(4, Math.max(1, Math.round(repeat)));
-    for (let i = 1; i < clamped; i++) {
-      const id = window.setTimeout(() => {
+    if (repeat === 'continuous') {
+      audioState.activeContinuousInterval = window.setInterval(() => {
         const c = getCtx();
-        if (c) playBurstWhenReady(c, family, gen);
-      }, i * gapMs);
-      audioState.activeRepeatTimers.push(id);
+        if (c) void playBurstWhenReady(c, family, gen);
+        vibratePattern([120, 80, 120]);
+      }, gapMs);
+      // Stop after 1 minute cleanly so card can auto-snooze for 5 minutes if unacknowledged
+      audioState.activeContinuousSafetyTimeout = window.setTimeout(() => {
+        stopContinuousAlert();
+      }, 60_000);
+      return;
     }
-  }
 
-  return { playedAudio: true, vibrated: false, isContinuous: false };
+    if (typeof repeat === 'number' && repeat > 1) {
+      const clamped = Math.min(4, Math.max(1, Math.round(repeat)));
+      for (let i = 1; i < clamped; i++) {
+        const id = window.setTimeout(() => {
+          const c = getCtx();
+          if (c) void playBurstWhenReady(c, family, gen);
+        }, i * gapMs);
+        audioState.activeRepeatTimers.push(id);
+      }
+    }
+  });
+
+  return { playedAudio: true, vibrated: false, isContinuous };
 }

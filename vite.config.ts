@@ -87,7 +87,7 @@ export default defineConfig(() => {
                 cleanupOutdatedCaches: true,
                 clientsClaim: true,
                 skipWaiting: true,
-                globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+                globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wav}'],
                 navigateFallback: '/index.html',
                 navigateFallbackDenylist: [/^\/api\//, /^\/ws\//, /^\/__\//],
                 runtimeCaching: [
