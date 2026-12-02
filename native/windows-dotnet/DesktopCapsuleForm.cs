@@ -21,14 +21,32 @@ namespace DayRhythm
     {
         private const string CapsuleHost = "gen-lang-client-0625331922.web.app";
         private const string CapsuleUrl = "https://gen-lang-client-0625331922.web.app/capsule.html";
-        private const int WM_NCLBUTTONDOWN = 0xA1;
+        private const int WM_NCLBUTTONDBLCLK = 0xA3;
+        private const int WM_NCRBUTTONUP = 0xA5;
+        private const int WM_CONTEXTMENU = 0x7B;
+        private const int WM_ENTERSIZEMOVE = 0x231;
+        private const int WM_EXITSIZEMOVE = 0x232;
         private const int HTCAPTION = 0x2;
 
-        [DllImport("user32.dll")]
-        private static extern bool ReleaseCapture();
+        private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+        private const int DWMWA_BORDER_COLOR = 34;
+        private const int DWMWCP_DONOTROUND = 1;
+        private const int DWMWCP_ROUND = 2;
+        private const int DWMWCP_ROUNDSMALL = 3;
+        private const uint SWP_NOZORDER = 0x4;
+        private const uint RDW_INVALIDATE = 0x1, RDW_UPDATENOW = 0x100, RDW_ALLCHILDREN = 0x80;
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
         [DllImport("user32.dll")]
-        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool redraw);
+
+        [DllImport("gdi32.dll")]
+        private static extern IntPtr CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
+
+        [DllImport("user32.dll")]
+        private static extern bool RedrawWindow(IntPtr hWnd, IntPtr rect, IntPtr rgn, uint flags);
 
         private readonly UserSettings _settings;
         private readonly Action _onOpenMainWindow;
@@ -52,6 +70,13 @@ namespace DayRhythm
         private string _sizeMode = "md";
         private bool _hasValidSize;
         private double _lastCssW, _lastCssH, _lastCssRadius;
+        private string _lastShape = "rounded";
+        private bool _isMoving;
+        private bool _sizeApplied;
+        private string _appliedKey = "";
+        private bool _showWhenSized;
+        private bool _sizeWaitExpired;
+        private Timer _sizeWaitTimer;
 
         public DesktopCapsuleForm(
             UserSettings settings,
@@ -160,8 +185,18 @@ namespace DayRhythm
 
             // Re-assert topmost: other apps (browsers, Discord) can steal the top of the z-order.
             _topmostTimer = new Timer { Interval = 2500 };
-            _topmostTimer.Tick += (_, __) => { if (Visible) AssertTopMost(); };
+            _topmostTimer.Tick += (_, __) => { if (Visible && !_isMoving) AssertTopMost(); };
             _topmostTimer.Start();
+
+            // Safety net: if the page never reports a size, show anyway after 4s so the capsule can't stay invisible.
+            _sizeWaitTimer = new Timer { Interval = 4000 };
+            _sizeWaitTimer.Tick += (_, __) =>
+            {
+                _sizeWaitTimer.Stop();
+                _sizeWaitExpired = true;
+                if (_showWhenSized) { _showWhenSized = false; Show(); }
+            };
+            _sizeWaitTimer.Start();
 
             RestoreSavedPosition();
         }
@@ -191,6 +226,58 @@ namespace DayRhythm
         }
 
         protected override bool ShowWithoutActivation => true;
+
+        // Stay hidden until the page reports its first real size (no 150x44 placeholder flash).
+        // Not Opacity=0: that makes the window layered, which kills DWM rounding.
+        protected override void SetVisibleCore(bool value)
+        {
+            if (value && !_hasValidSize && !_sizeWaitExpired)
+            {
+                _showWhenSized = true;
+                if (!IsHandleCreated) CreateHandle();
+                base.SetVisibleCore(false);
+                return;
+            }
+            base.SetVisibleCore(value);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            _appliedKey = "";
+            ApplyStoredSize();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            switch (m.Msg)
+            {
+                case WM_NCLBUTTONDBLCLK:
+                    if ((int)m.WParam == HTCAPTION) { _onOpenMainWindow?.Invoke(); m.Result = IntPtr.Zero; return; }
+                    break;
+                case WM_NCRBUTTONUP:
+                    if ((int)m.WParam == HTCAPTION) { ShowContextMenu(); m.Result = IntPtr.Zero; return; }
+                    break;
+                case WM_CONTEXTMENU:
+                    m.Result = IntPtr.Zero; // never show the system menu
+                    return;
+                case WM_ENTERSIZEMOVE:
+                    _isMoving = true;
+                    break;
+                case WM_EXITSIZEMOVE:
+                    _isMoving = false;
+                    ApplyStoredSize();
+                    break;
+            }
+            base.WndProc(ref m);
+        }
+
+        private void ShowContextMenu()
+        {
+            SyncMenuCheckmarks();
+            _contextMenu.Show(Cursor.Position);
+            _menuDismissTimer.Start();
+        }
 
         protected override CreateParams CreateParams
         {
@@ -228,6 +315,7 @@ namespace DayRhythm
                 s.IsStatusBarEnabled = false;
                 s.IsZoomControlEnabled = false;
                 s.AreBrowserAcceleratorKeysEnabled = false;
+                s.IsNonClientRegionSupportEnabled = true; // CSS app-region: drag → native caption drag
                 _web.CoreWebView2.WebMessageReceived += OnWebMessage;
                 _web.CoreWebView2.NavigationCompleted += (_, __) =>
                 {
@@ -269,20 +357,15 @@ namespace DayRhythm
                     double w = msg.GetProperty("w").GetDouble();
                     double h = msg.GetProperty("h").GetDouble();
                     double r = msg.TryGetProperty("radius", out JsonElement rr) ? rr.GetDouble() : h / 2;
-                    ApplyContentSize(w, h, r);
+                    string shape = msg.TryGetProperty("shape", out JsonElement sh) ? sh.GetString() : null;
+                    ApplyContentSize(w, h, r, shape);
                     break;
                 }
                 case "alarm_dismiss":
                     DismissTemporarily();
                     break;
-                case "capsule-drag":
-                    ReleaseCapture();
-                    SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
-                    break;
                 case "capsule-menu":
-                    SyncMenuCheckmarks();
-                    _contextMenu.Show(Cursor.Position);
-                    _menuDismissTimer.Start();
+                    ShowContextMenu();
                     break;
                 case "capsule-open":
                     _onOpenMainWindow?.Invoke();
@@ -291,8 +374,9 @@ namespace DayRhythm
         }
 
         /// <summary>Fits the window to the page's content (CSS px → device px) and rounds the corners.</summary>
-        private void ApplyContentSize(double cssW, double cssH, double cssRadius)
+        private void ApplyContentSize(double cssW, double cssH, double cssRadius, string shape = null)
         {
+            if (!string.IsNullOrWhiteSpace(shape)) _lastShape = shape;
             // Reject only degenerate sizes (0, negative, NaN). A real capsule can be narrower than 100px
             // (vertical, or small horizontal with one short timer); dropping those left the window at the
             // old bounds and cut the capsule in half.
@@ -302,29 +386,90 @@ namespace DayRhythm
             _lastCssRadius = cssRadius;
             _hasValidSize = true;
             ApplyStoredSize();
+            if (_showWhenSized)
+            {
+                _showWhenSized = false;
+                Show();
+            }
+        }
+
+        private bool UseNativeCorners() =>
+            Environment.OSVersion.Version.Build >= 22000
+            && (_lastShape == "rounded" || _lastShape == "compact");
+
+        private void SetDwmInt(int attr, int value)
+        {
+            if (!IsHandleCreated) return;
+            try { DwmSetWindowAttribute(Handle, attr, ref value, sizeof(int)); } catch { }
+        }
+
+        /// <summary>COLORREF (0x00BBGGRR): tint blended over black (DWM border takes no alpha).</summary>
+        private static int Tint(int r, int g, int b, double a) =>
+            (int)Math.Round(r * a) | ((int)Math.Round(g * a) << 8) | ((int)Math.Round(b * a) << 16);
+
+        private void UpdateBorderColor()
+        {
+            if (!UseNativeCorners()) return;
+            int c = _lastPayload.isUrgent ? Tint(0xFF, 0x6B, 0x6B, 0.35)
+                  : _lastPayload.isNow ? Tint(0x4A, 0xDE, 0x80, 0.35)
+                  : Tint(255, 255, 255, 0.08);
+            SetDwmInt(DWMWA_BORDER_COLOR, c);
         }
 
         /// <summary>Re-applies the last valid content size at the current DPI (bounds + rounded region).</summary>
         private void ApplyStoredSize()
         {
-            if (!_hasValidSize) return;
+            // While the user drags, only the size is stored; it is applied on WM_EXITSIZEMOVE.
+            if (!_hasValidSize || _isMoving) return;
             float dpi = DeviceDpi / 96f;
             Rectangle wa = Screen.FromPoint(Location).WorkingArea;
             // Exact rounded size, no slack: the page shell fills the window and draws its own inset ring.
             // Ceiling (with epsilon for float noise): at fractional DPI (125%/150%) rounding down clipped content by 1px.
             int w = Math.Max(1, Math.Min((int)Math.Ceiling(_lastCssW * dpi - 0.001), wa.Width));
             int h = Math.Max(1, Math.Min((int)Math.Ceiling(_lastCssH * dpi - 0.001), wa.Height));
-            // Keep the bottom-left corner in place when the capsule grows or shrinks, but always keep the
-            // whole window inside the working area so growth never pushes part of it off-screen.
-            int newX = Math.Min(Math.Max(Location.X, wa.Left), wa.Right - w);
-            int newY = Math.Min(Math.Max(Location.Y + Height - h, wa.Top), wa.Bottom - h);
-            Bounds = new Rectangle(newX, newY, w, h);
-            // Region uses client coordinates; inset-free rect = exact outer bounds, radius capped to half the short side.
             float radius = Math.Min((float)(_lastCssRadius * dpi), Math.Min(w, h) / 2f);
-            using (GraphicsPath path = LayeredWindowHelper.CreateRoundedPath(new RectangleF(0, 0, w, h), radius))
+            bool native = UseNativeCorners();
+            string key = $"{w}x{h}|{radius:0.##}|{_lastShape}|{native}";
+            if (IsHandleCreated && key == _appliedKey) return;
+
+            // First apply keeps the saved/snapped position (placeholder size must not shift it). Later
+            // resizes anchor the RIGHT edge (RTL) and keep the bottom edge, clamped inside the working area.
+            int newX, newY;
+            if (!_sizeApplied)
             {
-                Region = new Region(path);
+                newX = Math.Min(Math.Max(Location.X, wa.Left), wa.Right - w);
+                newY = Math.Min(Math.Max(Location.Y, wa.Top), wa.Bottom - h);
             }
+            else
+            {
+                newX = Math.Min(Math.Max(Location.X + Width - w, wa.Left), wa.Right - w);
+                newY = Math.Min(Math.Max(Location.Y + Height - h, wa.Top), wa.Bottom - h);
+            }
+
+            if (!IsHandleCreated)
+            {
+                Bounds = new Rectangle(newX, newY, w, h);
+                return; // OnHandleCreated re-applies with the DWM/region state
+            }
+
+            IntPtr hwnd = Handle;
+            if (native)
+            {
+                SetWindowRgn(hwnd, IntPtr.Zero, false);
+                SetDwmInt(DWMWA_WINDOW_CORNER_PREFERENCE, _lastShape == "compact" ? DWMWCP_ROUNDSMALL : DWMWCP_ROUND);
+                UpdateBorderColor();
+            }
+            else
+            {
+                if (Environment.OSVersion.Version.Build >= 22000) SetDwmInt(DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND);
+                int d = Math.Max(1, (int)Math.Round(radius * 2));
+                // The OS owns the HRGN after SetWindowRgn; right/bottom are exclusive, hence +1.
+                SetWindowRgn(hwnd, CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d), false);
+            }
+            SetWindowPos(hwnd, IntPtr.Zero, newX, newY, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+            RedrawWindow(hwnd, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            _appliedKey = key;
+            _sizeApplied = true;
         }
 
         protected override void OnDpiChanged(DpiChangedEventArgs e)
@@ -424,6 +569,7 @@ namespace DayRhythm
             }
             SyncMenuCheckmarks();
             PushStateToWeb();
+            UpdateBorderColor();
         }
 
         public void ShowFloating()
@@ -435,6 +581,7 @@ namespace DayRhythm
 
         private void HideCapsuleByUser()
         {
+            _showWhenSized = false;
             Hide();
             _settings.ShowDesktopCapsule = false;
             AppConfig.SaveSettings(_settings);
@@ -444,6 +591,7 @@ namespace DayRhythm
         /// <summary>Hides until the next alert/show; keeps the saved "show capsule" setting intact.</summary>
         public void DismissTemporarily()
         {
+            _showWhenSized = false;
             Hide();
         }
 
@@ -491,6 +639,7 @@ namespace DayRhythm
                 _savePositionTimer?.Dispose();
                 _menuDismissTimer?.Dispose();
                 _topmostTimer?.Dispose();
+                _sizeWaitTimer?.Dispose();
                 _contextMenu?.Dispose();
                 _web?.Dispose();
             }

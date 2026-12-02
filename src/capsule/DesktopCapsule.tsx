@@ -138,6 +138,7 @@ export const DesktopCapsule: React.FC = () => {
   });
   const [nowMs, setNowMs] = useState(() => Date.now());
   const shellRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const b = bridge();
@@ -157,24 +158,77 @@ export const DesktopCapsule: React.FC = () => {
     return () => window.clearInterval(id);
   }, []);
 
-  const shapeRadius = state.shape === 'pill' ? 999 : state.shape === 'compact' ? 4 : 12;
-  const shapeRadiusRef = useRef(shapeRadius);
-  shapeRadiusRef.current = shapeRadius;
+  // Radii match Win11 DWM native rounding (ROUND = 8px, ROUNDSMALL = 4px).
+  const shapeName = state.shape === 'pill' ? 'pill' : state.shape === 'compact' ? 'compact' : 'rounded';
+  const shapeRadius = shapeName === 'pill' ? 999 : shapeName === 'compact' ? 4 : 8;
 
+  // Natural size comes from measureRef (never the animated shell → no feedback loop).
+  // Grow: report target first, then animate the shell. Shrink: animate first, report after it ends.
   useLayoutEffect(() => {
-    const el = shellRef.current;
-    if (!el) return;
-    const report = () => {
-      const r = el.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) return;
-      post({ type: 'capsule-size', w: Math.ceil(r.width), h: Math.ceil(r.height), radius: shapeRadiusRef.current });
+    const meas = measureRef.current;
+    const shell = shellRef.current;
+    if (!meas || !shell) return;
+    let first = true;
+    let raf = 0;
+    let finishTimer = 0;
+    let cur = { w: 0, h: 0 };
+    let lastKey = '';
+    const report = (w: number, h: number) => {
+      const key = `${w}x${h}|${shapeName}|${shapeRadius}`;
+      if (key === lastKey) return;
+      lastKey = key;
+      post({ type: 'capsule-size', w, h, radius: shapeRadius, shape: shapeName });
     };
-    report();
-    const ro = new ResizeObserver(report);
-    ro.observe(el);
-    void document.fonts?.ready.then(report);
-    return () => ro.disconnect();
-  }, [shapeRadius]);
+    const setShell = (w: number, h: number) => {
+      shell.style.width = `${w}px`;
+      shell.style.height = `${h}px`;
+      cur = { w, h };
+    };
+    const measure = () => {
+      const r = meas.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const nat = { w: Math.ceil(r.width), h: Math.ceil(r.height) };
+      if (first) {
+        // Sync, no animation: the window is hidden (page may not tick rAF) until this first report.
+        first = false;
+        shell.style.transition = 'none';
+        setShell(nat.w, nat.h);
+        report(nat.w, nat.h);
+        requestAnimationFrame(() => {
+          shell.style.transition = '';
+        });
+        return;
+      }
+      if (nat.w === cur.w && nat.h === cur.h) return;
+      window.clearTimeout(finishTimer);
+      report(Math.max(cur.w, nat.w), Math.max(cur.h, nat.h));
+      setShell(nat.w, nat.h);
+      finishTimer = window.setTimeout(() => report(nat.w, nat.h), 220);
+    };
+    const schedule = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        measure();
+      });
+    };
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target !== shell || (e.propertyName !== 'width' && e.propertyName !== 'height')) return;
+      window.clearTimeout(finishTimer);
+      report(cur.w, cur.h);
+    };
+    shell.addEventListener('transitionend', onEnd);
+    measure();
+    const ro = new ResizeObserver(schedule);
+    ro.observe(meas);
+    void document.fonts?.ready.then(schedule);
+    return () => {
+      ro.disconnect();
+      shell.removeEventListener('transitionend', onEnd);
+      if (raf) cancelAnimationFrame(raf);
+      window.clearTimeout(finishTimer);
+    };
+  }, [shapeName, shapeRadius]);
 
   const vertical = state.orientation === 'vertical';
   const size = state.size === 'sm' || state.size === 'lg' ? state.size : 'md';
@@ -252,22 +306,40 @@ export const DesktopCapsule: React.FC = () => {
     .filter(Boolean)
     .join('\n');
 
+  // Status ring ~35% alpha, matching accentClass colours (coral / success / aqua).
+  const ringRgb = primary.urgent ? '255,107,107' : activePrimary.isNow ? '74,222,128' : '127,255,212';
+
+  // Drag, double-click and right-click are handled natively (app-region: drag → HTCAPTION in WndProc).
+  // Note: `title` tooltips don't show inside a drag region.
   return (
     <div
       title={tooltip}
-      onMouseDown={(e) => {
-        if (e.button === 0 && e.detail === 1) post({ type: 'capsule-drag' });
-      }}
-      onDoubleClick={() => post({ type: 'capsule-open' })}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        post({ type: 'capsule-menu' });
-      }}
-      style={{ borderRadius: shapeRadius, boxSizing: 'border-box' }}
-      className="fixed inset-0 flex items-center justify-center bg-black overflow-hidden cursor-grab active:cursor-grabbing whitespace-nowrap"
+      style={
+        {
+          borderRadius: shapeRadius,
+          boxSizing: 'border-box',
+          background: '#000000',
+          WebkitAppRegion: 'drag',
+          appRegion: 'drag',
+        } as React.CSSProperties
+      }
+      className="fixed inset-0 flex items-center justify-center overflow-hidden select-none whitespace-nowrap"
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          borderRadius: shapeRadius,
+          boxShadow: `inset 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.05), inset 0 0 0 2px rgba(${ringRgb},.35)`,
+        }}
+      />
       <div
         ref={shellRef}
+        className="flex shrink-0 items-center justify-center overflow-hidden"
+        style={{ transition: 'width 160ms ease-out, height 160ms ease-out' }}
+      >
+      <div
+        ref={measureRef}
         className={`inline-flex shrink-0 items-center justify-center ${vertical ? 'flex-col' : 'flex-row'} ${tokens.pad} ${pillExtra} ${tokens.gap}`}
       >
       <div className="inline-flex items-center justify-center gap-1.5">
@@ -307,6 +379,7 @@ export const DesktopCapsule: React.FC = () => {
           </div>
         </>
       )}
+      </div>
       </div>
     </div>
   );
