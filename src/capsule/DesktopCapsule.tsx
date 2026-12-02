@@ -67,7 +67,7 @@ const EMPTY_STATE: CapsuleState = {
   orientation: 'horizontal',
   size: 'md',
   shape: 'rounded',
-  radius: 12,
+  radius: 16,
 };
 
 type WebViewBridge = {
@@ -137,8 +137,7 @@ export const DesktopCapsule: React.FC = () => {
     return EMPTY_STATE;
   });
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const downRef = useRef<{ x: number; y: number } | null>(null);
-  const measureRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const b = bridge();
@@ -158,52 +157,32 @@ export const DesktopCapsule: React.FC = () => {
     return () => window.clearInterval(id);
   }, []);
 
-  // Radii match Win11 DWM native rounding (ROUND = 8px, ROUNDSMALL = 4px).
-  const shapeName = state.shape === 'pill' ? 'pill' : state.shape === 'compact' ? 'compact' : 'rounded';
-  const shapeRadius = shapeName === 'pill' ? 999 : shapeName === 'compact' ? 4 : 8;
+  const shapeRadius = state.shape === 'pill' ? 999 : state.shape === 'compact' ? 4 : 12;
+  const shapeRadiusRef = useRef(shapeRadius);
+  shapeRadiusRef.current = shapeRadius;
 
-  // Window hugs the content: report exact ceil'd CSS px; C# scales by DeviceDpi. No animation, no overhang.
   useLayoutEffect(() => {
-    const meas = measureRef.current;
-    if (!meas) return;
-    let raf = 0;
-    let lastKey = '';
-    const measure = () => {
-      const r = meas.getBoundingClientRect();
+    const el = shellRef.current;
+    if (!el) return;
+    const report = () => {
+      const r = el.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return;
-      const w = Math.ceil(r.width);
-      const h = Math.ceil(r.height);
-      const key = `${w}x${h}|${shapeName}|${shapeRadius}`;
-      if (key === lastKey) return;
-      lastKey = key;
-      post({ type: 'capsule-size', w, h, radius: shapeRadius, shape: shapeName });
+      post({ type: 'capsule-size', w: Math.ceil(r.width), h: Math.ceil(r.height), radius: shapeRadiusRef.current });
     };
-    const schedule = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        measure();
-      });
-    };
-    measure();
-    const ro = new ResizeObserver(schedule);
-    ro.observe(meas);
-    void document.fonts?.ready.then(schedule);
-    return () => {
-      ro.disconnect();
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, [shapeName, shapeRadius]);
+    report();
+    const ro = new ResizeObserver(report);
+    ro.observe(el);
+    void document.fonts?.ready.then(report);
+    return () => ro.disconnect();
+  }, [shapeRadius]);
 
   const vertical = state.orientation === 'vertical';
   const size = state.size === 'sm' || state.size === 'lg' ? state.size : 'md';
   const tokens = {
-    sm: { pad: vertical ? 'px-2.5 py-2' : 'px-3 py-1.5', gap: '', emoji: 'text-sm', clock: 'text-xs', chip: 'text-xs' },
-    md: { pad: vertical ? 'px-3 py-2.5' : 'px-3.5 py-1.5', gap: '', emoji: 'text-base', clock: 'text-[13.5px]', chip: 'text-xs' },
-    lg: { pad: vertical ? 'px-4 py-3' : 'px-4 py-2.5', gap: '', emoji: 'text-lg', clock: 'text-base', chip: 'text-xs' },
+    sm: { pad: vertical ? 'px-2.5 py-2' : 'px-3 py-1.5', gap: 'gap-2', emoji: 'text-sm', clock: 'text-xs', chip: 'text-xs' },
+    md: { pad: vertical ? 'px-3 py-2.5' : 'px-3.5 py-2', gap: 'gap-2.5', emoji: 'text-base', clock: 'text-[13.5px]', chip: 'text-xs' },
+    lg: { pad: vertical ? 'px-4 py-3' : 'px-4 py-2.5', gap: 'gap-3', emoji: 'text-lg', clock: 'text-base', chip: 'text-xs' },
   }[size];
-  // Pill: symmetric padding on both axes.
-  const pad = state.shape === 'pill' ? ({ sm: 'p-1.5', md: 'p-2', lg: 'p-2.5' } as const)[size] : tokens.pad;
 
   // Auto-roll to the next event in upcomingQueue immediately when primary finishes
   const activePrimary = pickActiveCountdownItem(
@@ -255,14 +234,7 @@ export const DesktopCapsule: React.FC = () => {
 
   const showBattery = state.phoneCharging && state.phoneBatteryPct >= 0;
   const batteryFull = showBattery && state.phoneBatteryPct >= state.phoneChargeLimitPct;
-  // Thin spacer separator (no border classes): sits inside the same flex gap on both sides,
-  // so spacing around it is identical before and after.
-  const separator = (
-    <span
-      aria-hidden="true"
-      className={`shrink-0 self-center rounded-full bg-white/15 ${vertical ? 'h-px w-5 my-2' : 'h-3.5 w-px mx-2.5'}`}
-    />
-  );
+  const divider = vertical ? 'border-t border-white/[0.1] pt-2' : 'border-r border-white/[0.1] pe-2.5';
 
   const tooltip = [
     `${activePrimary.emoji} ${activePrimary.title || 'إيقاع اليوم'}`,
@@ -272,96 +244,52 @@ export const DesktopCapsule: React.FC = () => {
     .filter(Boolean)
     .join('\n');
 
-  // Single 1px ring: neutral white/12 or subtle status tint.
-  const ring = primary.urgent
-    ? 'rgba(255,107,107,0.4)'
-    : activePrimary.isNow
-      ? 'rgba(74,222,128,0.4)'
-      : 'rgba(255,255,255,0.12)';
-
-  // Drag starts after a few px of movement (so double-click still fires); right-click opens the native menu.
-  const onMouseDown = (e: React.MouseEvent) => {
-    if (e.button === 0) downRef.current = { x: e.screenX, y: e.screenY };
-  };
-  const onMouseMove = (e: React.MouseEvent) => {
-    const d = downRef.current;
-    if (!d || !(e.buttons & 1)) return;
-    if (Math.abs(e.screenX - d.x) + Math.abs(e.screenY - d.y) < 3) return;
-    downRef.current = null;
-    post({ type: 'capsule-drag' });
-  };
-  const onMouseUp = () => {
-    downRef.current = null;
-  };
-  const onDoubleClick = () => post({ type: 'capsule-open' });
-  const onContextMenu = (e: React.MouseEvent) => {
-    e.preventDefault();
-    post({ type: 'capsule-context-menu' });
-  };
-
   return (
     <div
+      ref={shellRef}
       title={tooltip}
-      onMouseDown={onMouseDown}
-      onMouseMove={onMouseMove}
-      onMouseUp={onMouseUp}
-      onDoubleClick={onDoubleClick}
-      onContextMenu={onContextMenu}
-      style={{ borderRadius: shapeRadius, background: '#000000' }}
-      className="fixed inset-0 w-screen h-screen box-border flex items-center justify-center overflow-hidden select-none whitespace-nowrap"
+      onMouseDown={(e) => {
+        if (e.button === 0 && e.detail === 1) post({ type: 'capsule-drag' });
+      }}
+      onDoubleClick={() => post({ type: 'capsule-open' })}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        post({ type: 'capsule-menu' });
+      }}
+      style={{ borderRadius: shapeRadius }}
+      className={`inline-flex ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap} bg-black border border-white/10 cursor-grab active:cursor-grabbing whitespace-nowrap`}
     >
-      <style>{'@keyframes dr-capsule-pulse{0%,100%{opacity:1}50%{opacity:.35}}'}</style>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          borderRadius: shapeRadius,
-          boxShadow: `inset 0 0 0 1px ${ring}`,
-          animation: primary.urgent ? 'dr-capsule-pulse 2s ease-in-out infinite' : undefined,
-        }}
-      />
-      <div
-        ref={measureRef}
-        className={`inline-flex shrink-0 items-center justify-center ${vertical ? 'flex-col' : 'flex-row'} ${pad} ${tokens.gap}`}
-      >
-      <div className="inline-flex items-center justify-center gap-1.5">
-        <span className={`${tokens.emoji} grid h-[1.15em] w-[1.15em] place-items-center leading-none`}>{activePrimary.emoji}</span>
-        <span dir="ltr" className={`font-digits font-bold tracking-tight tabular-nums leading-none ${tokens.clock} ${accentClass(primary.urgent, activePrimary.isNow)}`}>
+      <div className="inline-flex items-center gap-1.5">
+        <span className={`${tokens.emoji} leading-none`}>{activePrimary.emoji}</span>
+        <span className={`font-digits font-bold tracking-tight ${tokens.clock} ${accentClass(primary.urgent, activePrimary.isNow)}`}>
           {primary.text}
         </span>
       </div>
 
       {secondary && secondaryCandidate && (
-        <>
-          {separator}
-          <div className="inline-flex items-center justify-center gap-1.5">
-            <span className={`${tokens.emoji} grid h-[1.15em] w-[1.15em] place-items-center leading-none`}>{secondaryCandidate.emoji}</span>
-            <span
-              dir="ltr"
-              className={`font-digits font-bold tracking-tight tabular-nums leading-none ${tokens.clock} ${accentClass(secondary.urgent, secondaryCandidate.isNow)}`}
-            >
-              {secondary.text}
-            </span>
-          </div>
-        </>
+        <div className={`inline-flex items-center gap-1.5 ${divider}`}>
+          <span className={`${tokens.emoji} leading-none`}>{secondaryCandidate.emoji}</span>
+          <span
+            className={`font-digits font-bold tracking-tight ${tokens.clock} ${accentClass(secondary.urgent, secondaryCandidate.isNow)}`}
+          >
+            {secondary.text}
+          </span>
+        </div>
       )}
 
       {showBattery && (
-        <>
-          {separator}
-          <div className="inline-flex items-center justify-center">
+        <div className={`inline-flex items-center ${divider}`}>
           <span
-            dir="ltr"
-            className={`font-semibold leading-none ${tokens.chip} ${
-              batteryFull ? 'text-[var(--dr-success)]' : 'text-[var(--dr-aqua)]'
+            className={`rounded-full px-2 py-0.5 font-semibold ${tokens.chip} ${
+              batteryFull
+                ? 'bg-[#4ADE80]/15 text-[var(--dr-success)]'
+                : 'bg-[#7FFFD4]/10 text-[var(--dr-aqua)]'
             }`}
           >
             ⚡{state.phoneBatteryPct}%{state.phoneChargeEtaMin > 0 ? ` · ${state.phoneChargeEtaMin}د` : ''}
           </span>
-          </div>
-        </>
+        </div>
       )}
-      </div>
     </div>
   );
 };
