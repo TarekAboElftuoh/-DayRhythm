@@ -43,7 +43,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     aria-label="استعادة آخر تعديل"
                     title="استعادة"
                     onClick={onUndoReflow}
-                    className="min-h-[36px] min-w-[36px] rounded-xl border border-amber-400/35 text-amber-300 hover:bg-amber-400/10 flex items-center justify-center cursor-pointer"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border border-amber-400/35 text-amber-300 hover:bg-amber-400/10 flex items-center justify-center cursor-pointer"
                   >
                     <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
                   </button>
@@ -54,7 +54,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     aria-label={`المحذوفات (${deletedBlocks.length})`}
                     title="المحذوفات"
                     onClick={() => setShowTrash((v) => !v)}
-                    className="relative min-h-[36px] min-w-[36px] rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+                    className="relative min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
                   >
                     <Trash2 strokeWidth={1.75} className="w-4 h-4" />
                     <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-zinc-800 border border-white/10 text-[10px] leading-4 text-center font-mono-tabular text-zinc-200">
@@ -81,7 +81,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                           setNewEvMinute('');
                           setNewEventModalOpen(true);
                         }}
-                        className="min-h-[36px] min-w-[36px] px-2 sm:px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+                        className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2 sm:px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
                       >
                         <Plus strokeWidth={2} className="w-4 h-4" />
                         <span className="hidden sm:inline">حدث</span>
@@ -100,7 +100,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     role="tab"
                     aria-selected={isSchedule}
                     onClick={() => setScheduleCardMode('schedule')}
-                    className={`relative min-h-[36px] sm:min-h-[30px] px-2 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
+                    className={`relative min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0 px-2 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
                       isSchedule
                         ? 'text-[var(--dr-aqua)] font-semibold'
                         : 'text-zinc-400 hover:text-zinc-200'
@@ -120,7 +120,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     role="tab"
                     aria-selected={!isSchedule}
                     onClick={() => setScheduleCardMode('tasks')}
-                    className={`relative min-h-[36px] sm:min-h-[30px] px-2 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
+                    className={`relative min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0 px-2 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
                       !isSchedule
                         ? 'text-[var(--dr-aqua)] font-semibold'
                         : 'text-zinc-400 hover:text-zinc-200'
@@ -168,7 +168,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     key={tab.id}
                     type="button"
                     onClick={() => setTimelineFilter(tab.id)}
-                    className={`relative min-h-[42px] sm:min-h-[36px] px-2 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm cursor-pointer transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 select-none ${
+                    className={`relative min-h-[44px] sm:min-h-[36px] px-2 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm cursor-pointer transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 select-none ${
                       active ? 'text-[var(--dr-aqua)] font-semibold' : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -206,7 +206,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                   <button
                     type="button"
                     onClick={onRestoreAllDeleted}
-                    className="text-xs text-[var(--dr-aqua)] hover:underline cursor-pointer"
+                    className="min-h-[44px] sm:min-h-0 px-2 text-xs text-[var(--dr-aqua)] hover:underline cursor-pointer"
                   >
                     استعادة الكل
                   </button>
@@ -217,7 +217,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                       key={b.id}
                       type="button"
                       onClick={() => onRestoreBlock(b.id)}
-                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] text-xs text-zinc-200 hover:border-[var(--dr-aqua)]/50 cursor-pointer"
+                      className="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] text-xs text-zinc-200 hover:border-[var(--dr-aqua)]/50 cursor-pointer"
                     >
                       <FluentEmoji emoji={b.emojiPair} size={16} />
                       <span className="font-mono-tabular text-zinc-400">
@@ -239,7 +239,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                 <button
                   type="button"
                   onClick={onToggleOfflineDemo}
-                  className="px-3 py-1.5 rounded-xl border border-white/15 text-xs text-zinc-400 hover:text-white cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-xl border border-white/15 text-xs text-zinc-400 hover:text-white cursor-pointer"
                 >
                   عرض نموذج مؤقت
                 </button>

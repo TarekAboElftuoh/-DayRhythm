@@ -211,10 +211,10 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden my-1">
                           <div
-                            className={`h-full rounded-full transition-all ${
-                              hitGoal ? 'bg-[var(--dr-success)]' : 'bg-[var(--dr-aqua)]'
-                            }`}
-                            style={{ width: `${Math.round(ratio * 100)}%` }}
+                            className={`h-full w-full rounded-full transition-transform duration-300 ${
+                              language === 'ar' ? 'origin-right' : 'origin-left'
+                            } ${hitGoal ? 'bg-[var(--dr-success)]' : 'bg-[var(--dr-aqua)]'}`}
+                            style={{ transform: `scaleX(${ratio})` }}
                           />
                         </div>
                         <div
@@ -240,7 +240,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
               <button
                 type="button"
                 onClick={() => setShowHydrationSchedule((v) => !v)}
-                className="text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+                className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <span>مواعيد الأكواب</span>
                 {showHydrationSchedule ? (
@@ -253,7 +253,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
               <button
                 type="button"
                 onClick={() => setShowWaterChart((v) => !v)}
-                className="text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+                className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <BarChart3 strokeWidth={1.75} className="w-4 h-4" />
                 <span>تفاصيل 7 أيام</span>
@@ -274,7 +274,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
                       key={slot.cupIndex}
                       type="button"
                       onClick={() => onToggleWaterSlot(idx)}
-                      className={`rounded-xl border px-2.5 py-2 text-end text-xs transition-colors cursor-pointer ${
+                      className={`min-h-[44px] rounded-xl border px-2.5 py-2 text-end text-xs transition-colors cursor-pointer ${
                         done
                           ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
                           : 'border-white/[0.07] bg-white/[0.02] text-zinc-300 hover:border-[var(--dr-aqua)]/40'

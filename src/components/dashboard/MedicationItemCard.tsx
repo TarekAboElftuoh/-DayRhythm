@@ -152,7 +152,7 @@ export const MedicationItemCard = React.memo(function MedicationItemCard(props: 
                             type="button"
                             onClick={() => onToggleMedication(med.id)}
                             aria-pressed={takenToday}
-                            className={`min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border text-xs font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer select-none ${
+                            className={`min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border text-xs font-bold flex items-center gap-1 transition-[transform,background-color,border-color,color] active:scale-95 cursor-pointer select-none ${
                               takenToday
                                 ? 'border-[var(--dr-success)] bg-[var(--dr-success)] text-black'
                                 : 'border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)] hover:text-black'

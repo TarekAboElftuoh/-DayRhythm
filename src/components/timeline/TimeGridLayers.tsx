@@ -165,7 +165,7 @@ export function TimeGridDragPreview({
     >
       <div
         className={`absolute end-2 ${
-          dragState.startMin < 45 ? 'top-full mt-1.5' : '-top-8'
+          topPx < 36 ? 'top-full mt-1.5' : '-top-8'
         } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
         <span>

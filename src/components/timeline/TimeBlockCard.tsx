@@ -128,7 +128,7 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
         maxHeight: `${heightPx}px`,
         ...columnStyle(props.slot),
         // Docked pill sits on the trailing (left, RTL) edge: keep that side clear of text and badge.
-        ...(hasDocked ? { paddingLeft: `${DOCKED_RESERVE_PX}px` } : {}),
+        ...(hasDocked ? { paddingInlineEnd: `${DOCKED_RESERVE_PX}px` } : {}),
       }}
       aria-label={`${item.title} (${rangeText})`}
       className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isMicro ? 'ps-1.5 pe-[calc(0.375rem_+_2px)]' : isTiny ? 'ps-2 pe-[calc(0.5rem_+_2px)]' : 'ps-2.5 pe-[calc(0.625rem_+_2px)]'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
@@ -150,11 +150,11 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
             onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
             onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
             onClick={(e) => e.stopPropagation()}
-            className={`touch-none cursor-grab active:cursor-grabbing shrink-0 ${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} self-stretch flex items-center justify-center`}
+            className={`relative touch-none cursor-grab active:cursor-grabbing shrink-0 ${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} self-stretch flex items-center justify-center after:content-[''] after:absolute after:-inset-2`}
           >
             <span
               aria-hidden="true"
-              className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-all ${
+              className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-colors ${
                 isDragging
                   ? 'bg-[var(--dr-aqua)]'
                   : 'bg-zinc-500/45 group-hover:bg-[#7FFFD4]/70'
@@ -167,7 +167,7 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
                 {item.emoji}
               </span>
               <span
-                className={`truncate ${isMicro ? 'text-xs' : 'text-xs'} font-semibold ${
+                className={`truncate ${isPill ? 'text-[10px] leading-none' : 'text-xs'} font-semibold ${
                   item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
                 }`}
               >
@@ -186,7 +186,7 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
             {formatMinutes12h(item.startMin, language)}
           </span>
         )}
-        {showText && (
+        {showText && !isPill && (
           <span
             className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-semibold text-[var(--dr-aqua)] ${
               isMicro ? 'px-1 text-xs leading-3' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
@@ -215,7 +215,7 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
         onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
         onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
         onClick={(e) => e.stopPropagation()}
-        className={`absolute inset-x-2 bottom-0 ${isTiny ? 'h-1.5' : 'h-2.5'} cursor-ns-resize touch-none flex items-end justify-center pb-0.5`}
+        className={`absolute inset-x-2 bottom-0 ${isTiny ? 'h-1.5' : 'h-2.5'} cursor-ns-resize touch-none flex items-end justify-center pb-0.5 after:content-[''] after:absolute after:-inset-2`}
       >
         <span className="h-0.5 w-8 rounded-full bg-[#7FFFD4]/30 group-hover:bg-[#7FFFD4]/80 transition-colors" />
       </div>
@@ -229,7 +229,7 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
             top: `${d.relTopPx}px`,
             height: `${DOCKED_PILL_PX}px`,
             width: `${DOCKED_PILL_WIDTH_PX}px`,
-            left: '3px',
+            insetInlineEnd: '3px',
             borderTopLeftRadius: '10px',
             borderBottomLeftRadius: '10px',
             borderTopRightRadius: '4px',

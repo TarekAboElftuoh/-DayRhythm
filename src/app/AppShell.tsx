@@ -40,7 +40,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   return (
     <ErrorBoundary>
     <div
-      className="app-root min-h-[100dvh] overflow-x-clip transition-colors bg-black text-zinc-100"
+      className="app-root min-h-[100dvh] overflow-x-clip bg-black text-zinc-100"
     >
       {themeWaveDirection && (
         <div

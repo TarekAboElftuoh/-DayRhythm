@@ -200,7 +200,7 @@ const DurationBar: React.FC<{
   };
 
   // sqrt keeps short durations visibly filled while the full 8h still reaches the end.
-  const fillPct = Math.sqrt(value / DUR_MAX) * 100;
+  const fillRatio = Math.sqrt(value / DUR_MAX);
 
   return (
     <div
@@ -237,13 +237,11 @@ const DurationBar: React.FC<{
       className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-white/[0.07] bg-black focus:outline-none focus-visible:border-[var(--dr-aqua)]"
     >
       <motion.div
-        className="absolute inset-y-0 left-0 bg-[var(--dr-aqua)]/20"
+        className="absolute inset-0 origin-left bg-[var(--dr-aqua)]/20"
         initial={false}
-        animate={{ width: `${fillPct}%` }}
+        animate={{ scaleX: fillRatio }}
         transition={SPRING_SNAPPY}
-      >
-        <div className="absolute inset-y-0 right-0 w-0.5 bg-[var(--dr-aqua)]" />
-      </motion.div>
+      />
       <span className="relative z-10 flex-1 text-center font-mono-tabular text-sm font-bold text-[var(--dr-aqua)]">
         {formatDurationAr(value)}
       </span>

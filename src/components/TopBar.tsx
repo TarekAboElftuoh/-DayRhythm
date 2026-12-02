@@ -175,7 +175,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 onClick={onCheckAppUpdates}
                 disabled={isCheckingUpdates}
-                className="relative min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] sm:w-10 sm:h-10 rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-white/[0.05] flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 disabled:opacity-60"
+                className="relative min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] sm:w-10 sm:h-10 rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-white/[0.05] flex items-center justify-center transition-[transform,color,background-color] active:scale-95 cursor-pointer shrink-0 disabled:opacity-60"
                 title={
                   availableUpdate?.hasUpdate
                     ? language === 'ar'
@@ -203,7 +203,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={onToggleSunMode}
-                className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] sm:w-10 sm:h-10 rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-white/[0.05] flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0"
+                className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] sm:w-10 sm:h-10 rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-white/[0.05] flex items-center justify-center transition-[transform,color,background-color] active:scale-95 cursor-pointer shrink-0"
                 title={sunMode ? 'الرجوع للوضع الليلي' : 'الوضع النهاري (للقراءة في النور)'}
                 aria-label={sunMode ? 'الوضع الليلي' : 'الوضع النهاري'}
                 aria-pressed={sunMode}
@@ -215,7 +215,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={onToggleLanguage}
-              className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-xl border border-[var(--border-subtle)] bg-white/[0.03] text-zinc-200 hover:border-white/20 hover:text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-all active:scale-95"
+              className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-xl border border-[var(--border-subtle)] bg-white/[0.03] text-zinc-200 hover:border-white/20 hover:text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-[transform,color,background-color,border-color] active:scale-95"
               title="عربي ↔ English"
             >
               <Globe strokeWidth={1.75} className="w-4 h-4 text-zinc-400 shrink-0" />

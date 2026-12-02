@@ -64,7 +64,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                   <button
                     type="button"
                     onClick={() => setShowPlannedHabits((v) => !v)}
-                    className="min-h-[32px] px-2.5 py-1 rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] text-xs font-medium text-zinc-300 hover:border-[var(--dr-aqua)]/40 hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-2.5 py-1 rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] text-xs font-medium text-zinc-300 hover:border-[var(--dr-aqua)]/40 hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
                   >
                     مستقبلية ({plannedHabits.length})
                   </button>
@@ -73,7 +73,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                   <button
                     type="button"
                     onClick={onOpenNewHabitModal}
-                    className="min-h-[32px] px-2.5 py-1 rounded-xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold flex items-center gap-1 hover:bg-[var(--dr-aqua)]/20 cursor-pointer transition-colors"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-2.5 py-1 rounded-xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold flex items-center gap-1 hover:bg-[var(--dr-aqua)]/20 cursor-pointer transition-colors"
                   >
                     <Plus strokeWidth={1.75} className="w-4 h-4" />
                     <span>إضافة</span>
@@ -102,7 +102,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                           type="button"
                           onClick={() => { haptic('click'); onToggleHabitToday?.(habit.id); }}
                           aria-label={completedToday ? `إلغاء إنجاز ${habit.title}` : `إنجاز ${habit.title}`}
-                          className="min-h-[36px] min-w-[36px] -ms-1 flex items-center justify-center rounded-xl cursor-pointer shrink-0 transition-colors hover:bg-white/[0.04]"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] -ms-1 flex items-center justify-center rounded-xl cursor-pointer shrink-0 transition-colors hover:bg-white/[0.04]"
                         >
                           {completedToday ? (
                             <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)]" />
@@ -140,7 +140,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                         <button
                           type="button"
                           onClick={() => onOpenEditHabitModal(habit)}
-                          className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] cursor-pointer shrink-0"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] cursor-pointer shrink-0"
                           title={`تعديل ${habit.title}`}
                         >
                           <Pencil strokeWidth={1.75} className="w-4 h-4" />
@@ -173,7 +173,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                             <button
                               type="button"
                               onClick={() => onToggleHabitStatus?.(ph.id)}
-                              className="px-2.5 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2.5 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
                             >
                               تفعيل
                             </button>
@@ -182,7 +182,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                             <button
                               type="button"
                               onClick={() => onOpenEditHabitModal(ph)}
-                              className="p-1.5 rounded-xl text-zinc-500 hover:text-zinc-200 cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 p-1.5 rounded-xl text-zinc-500 hover:text-zinc-200 flex items-center justify-center cursor-pointer"
                               title={`تعديل ${ph.title}`}
                             >
                               <Pencil strokeWidth={1.75} className="w-4 h-4" />

@@ -84,7 +84,7 @@ const UnplacedRow: React.FC<{
           type="button"
           onClick={() => { haptic('click'); onConfirm(); setPane(null); }}
           disabled={isSyncingAutoPlace}
-          className="min-h-[40px] px-3.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+          className="min-h-[40px] px-3.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98] transition-[transform,background-color,opacity] cursor-pointer disabled:opacity-50"
         >
           {confirmLabel}
         </button>

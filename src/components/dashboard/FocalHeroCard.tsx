@@ -90,7 +90,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                   </span>
                   {nextAlarmBlock?.isAnchor && (
                     <>
-                      <span className="text-zinc-600">·</span>
+                      <span className="text-zinc-500">·</span>
                       <span className="text-zinc-400">{t(language, 'adhanLeadTag')}</span>
                     </>
                   )}
@@ -99,7 +99,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                 <div className="flex items-start gap-3">
                   <FluentEmoji emoji={nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair ?? '✅'} size={32} className="shrink-0 mt-0.5" />
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug break-words">
+                    <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug break-words text-balance">
                       {nextAlarmBlock
                         ? nextAlarmDisplay.title
                         : calendarConnected
@@ -153,9 +153,9 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
               aria-valuemax={100}
             >
               <motion.div
-                className="h-full rounded-full bg-[var(--dr-aqua)]"
+                className={`h-full w-full rounded-full bg-[var(--dr-aqua)] ${language === 'ar' ? 'origin-right' : 'origin-left'}`}
                 initial={false}
-                animate={{ width: `${heroProgressPct}%` }}
+                animate={{ scaleX: Math.max(0, Math.min(1, heroProgressPct / 100)) }}
                 transition={{ duration: 0.6, ease: 'easeOut' }}
               />
             </div>

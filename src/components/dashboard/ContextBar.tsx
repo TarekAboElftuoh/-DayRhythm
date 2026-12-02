@@ -20,7 +20,7 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
             </span>
             {todayCalendarMeta.hijriFullAr && (
               <>
-                <span className="text-zinc-700" aria-hidden="true">·</span>
+                <span className="text-zinc-500" aria-hidden="true">·</span>
                 <span className="text-xs sm:text-sm text-zinc-500">
                   {todayCalendarMeta.hijriFullAr}
                 </span>
@@ -29,7 +29,7 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
             {Boolean(lifeProfile.whiteDaysEnabled ?? lifeProfile.fastingWhiteDays) &&
               todayCalendarMeta.isFullMoonWhiteDay && (
               <>
-                <span className="text-zinc-700" aria-hidden="true">·</span>
+                <span className="text-zinc-500" aria-hidden="true">·</span>
                 <span
                   className="text-xs font-semibold text-zinc-200 inline-flex items-center gap-1"
                   title="الأيام البيض"
@@ -41,7 +41,7 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
             )}
             {(todayCalendarMeta.isRamadan || dailyRhythmPlan.isRamadan) && (
               <>
-                <span className="text-zinc-700" aria-hidden="true">·</span>
+                <span className="text-zinc-500" aria-hidden="true">·</span>
                 <span
                   className="text-xs font-semibold text-[var(--dr-aqua)] inline-flex items-center gap-1"
                   title="شهر رمضان"
@@ -70,7 +70,7 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
 
             {weatherInfo && (
               <>
-                <span className="text-zinc-700" aria-hidden="true">·</span>
+                <span className="text-zinc-500" aria-hidden="true">·</span>
                 <span
                   className="font-mono-tabular text-zinc-300"
                   title={`العظمى ${weatherInfo.maxTempC}°C`}
@@ -83,7 +83,7 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
 
             {phoneBattery && (
               <>
-                <span className="text-zinc-700" aria-hidden="true">·</span>
+                <span className="text-zinc-500" aria-hidden="true">·</span>
                 <span
                   className={`inline-flex items-center gap-1 font-mono-tabular ${
                     phoneBattery.charging && phoneBattery.levelPct >= phoneBattery.chargeLimitPct
@@ -116,7 +116,7 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
 
             {silentNotifications.length > 0 && (
               <>
-                <span className="text-zinc-700" aria-hidden="true">·</span>
+                <span className="text-zinc-500" aria-hidden="true">·</span>
                 <button
                   type="button"
                   onClick={() => setShowSilentInbox((v) => !v)}

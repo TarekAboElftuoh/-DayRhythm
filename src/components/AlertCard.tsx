@@ -97,8 +97,11 @@ export const AlertCard: React.FC<AlertCardProps> = ({
       {fusion && <FusedCardBackdrop primaryHex={fusion.primaryColorHex} secondaryHex={fusion.secondaryColorHex} />}
 
       {typeof progressPct === 'number' && !large && (
-        <div className="relative h-1 w-full bg-white/10">
-          <div className="h-full transition-all duration-1000" style={{ width: `${progressPct}%`, background: accent }} />
+        <div className="relative h-1 w-full bg-white/10 overflow-hidden">
+          <div
+            className="h-full w-full origin-right transition-transform duration-1000 ease-linear"
+            style={{ transform: `scaleX(${Math.max(0, Math.min(1, progressPct / 100))})`, background: accent }}
+          />
         </div>
       )}
 
