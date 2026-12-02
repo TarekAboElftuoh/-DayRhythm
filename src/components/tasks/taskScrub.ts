@@ -1,0 +1,55 @@
+import type { TaskPriority } from '../dashboard/useDayTasks';
+
+export const PRIORITY_ORDER_UP: TaskPriority[] = ['low', 'medium', 'high'];
+export const PRIORITY_NEXT: Record<TaskPriority, TaskPriority> = { high: 'medium', medium: 'low', low: 'high' };
+export const PRIORITY_LABEL: Record<TaskPriority, string> = { high: 'عالية', medium: 'متوسطة', low: 'عادية' };
+export const PRIORITY_HEX: Record<TaskPriority, string> = { high: '#f43f5e', medium: '#fbbf24', low: '#71717a' };
+
+export const PRIORITY_PX = 18;
+/** Vertical drag: up raises priority, down lowers it. */
+export function scrubPriority(start: TaskPriority, dy: number): TaskPriority {
+  const steps = Math.round(-dy / PRIORITY_PX);
+  const i = Math.max(0, Math.min(2, PRIORITY_ORDER_UP.indexOf(start) + steps));
+  return PRIORITY_ORDER_UP[i];
+}
+
+export const QUICK_DATES: Array<{ label: string; days: number | null }> = [
+  { label: 'بدون موعد', days: null },
+  { label: 'اليوم', days: 0 },
+  { label: 'بكرة', days: 1 },
+  { label: 'بعد بكرة', days: 2 },
+  { label: 'الأسبوع الجاي', days: 7 },
+];
+export const DATE_PX = 36;
+/** Horizontal drag across the quick dates. RTL: dragging toward the left moves to a later date. */
+export function scrubIndex(startIdx: number, dx: number, len: number, pxPerStep = DATE_PX): number {
+  return Math.max(0, Math.min(len - 1, startIdx - Math.round(dx / pxPerStep)));
+}
+
+export const TIME_STEP = 15;
+export const MAX_TIME_MIN = 24 * 60 - TIME_STEP;
+export const TIME_PX = 5;
+const pad2 = (n: number) => String(n).padStart(2, '0');
+export const minutesToTime = (m: number): string => `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
+export const timeToMinutes = (t: string): number => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(t);
+  return m ? Math.min(MAX_TIME_MIN, Number(m[1]) * 60 + Number(m[2])) : 0;
+};
+export const snapTime = (min: number): number =>
+  Math.max(0, Math.min(MAX_TIME_MIN, Math.round(min / TIME_STEP) * TIME_STEP));
+/** Horizontal slide on the time track (LTR ruler: right = later), 15-min snaps. */
+export function scrubTime(startMin: number, dx: number, pxPerStep = TIME_PX * 3): number {
+  return snapTime(startMin + Math.round(dx / pxPerStep) * TIME_STEP);
+}
+
+export const SWIPE_DONE = 70;
+export const SWIPE_SNOOZE = 65;
+export const SWIPE_DELETE = 135;
+export type SwipeStage = 'none' | 'done' | 'snooze' | 'delete';
+/** Physical x offset → action stage (not affected by RTL). */
+export function swipeStage(x: number): SwipeStage {
+  if (x > SWIPE_DONE) return 'done';
+  if (x < -SWIPE_DELETE) return 'delete';
+  if (x <= -SWIPE_SNOOZE) return 'snooze';
+  return 'none';
+}

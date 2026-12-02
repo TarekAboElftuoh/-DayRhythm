@@ -1,0 +1,219 @@
+import React, { useRef, useState } from 'react';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
+import { CalendarClock, CheckCircle2, Circle, Trash2 } from 'lucide-react';
+import { haptic } from '../../services/hapticBridge';
+import { previewFamilyBurst } from '../../engines/audio/tones';
+import { newId, type DayTask, type TaskPriority } from '../dashboard/useDayTasks';
+import { DateScrubTrack, TimeScrubTrack } from './ScrubTracks';
+import { PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, scrubPriority, swipeStage, type SwipeStage } from './taskScrub';
+
+export const TaskCard: React.FC<{
+  task: DayTask;
+  lists: string[];
+  dates: string[];
+  todayIso: string;
+  tomorrowIso: string;
+  showList: boolean;
+  onPatch: (id: string, c: Partial<DayTask>) => void;
+  onRemove: (task: DayTask) => void;
+}> = ({ task, lists, dates, todayIso, tomorrowIso, showList, onPatch, onRemove }) => {
+  const [open, setOpen] = useState(false);
+  const [stage, setStage] = useState<SwipeStage>('none');
+  const [sub, setSub] = useState('');
+  const controls = useDragControls();
+  const doneSubs = task.subtasks.filter((s) => s.done).length;
+
+  const toggleDone = () => {
+    haptic('click');
+    if (!task.completed) previewFamilyBurst('habit_done');
+    onPatch(task.id, { completed: !task.completed });
+  };
+
+  const addSub = () => {
+    const title = sub.trim();
+    if (!title) return;
+    onPatch(task.id, { subtasks: [...task.subtasks, { id: newId(), title, done: false }] });
+    setSub('');
+  };
+
+  // Priority strip: tap cycles, vertical drag scrubs.
+  const prio = useRef<{ y: number; start: TaskPriority; moved: boolean } | null>(null);
+
+  const bg =
+    stage === 'delete' ? 'bg-rose-500/25 text-rose-300'
+      : stage === 'snooze' ? 'bg-sky-500/20 text-sky-300'
+        : stage === 'done' ? 'bg-emerald-500/20 text-emerald-300'
+          : 'bg-transparent text-transparent';
+
+  return (
+    <div className="relative overflow-hidden rounded-2xl">
+      {/* reveal layer */}
+      <div className={`absolute inset-0 flex items-center justify-between px-4 text-xs font-semibold transition-colors ${bg}`} dir="rtl">
+        <span className="flex items-center gap-1.5">
+          {stage === 'done' && <><CheckCircle2 strokeWidth={1.75} className="h-4 w-4" />{task.completed ? 'إعادة فتح' : 'تم'}</>}
+        </span>
+        <span className="flex items-center gap-1.5">
+          {stage === 'snooze' && <><CalendarClock strokeWidth={1.75} className="h-4 w-4" />تأجيل لبكرة</>}
+          {stage === 'delete' && <><Trash2 strokeWidth={1.75} className="h-4 w-4" />حذف</>}
+        </span>
+      </div>
+
+      <motion.div
+        drag="x"
+        dragListener={false}
+        dragControls={controls}
+        dragDirectionLock
+        dragSnapToOrigin
+        dragConstraints={{ left: -190, right: 120 }}
+        dragElastic={0.08}
+        onDrag={(_, info) => {
+          const s = swipeStage(info.offset.x);
+          setStage((prev) => {
+            if (prev !== s) {
+              if (s === 'snooze') haptic('tick');
+              else if (s === 'delete') haptic('click');
+            }
+            return s;
+          });
+        }}
+        onDragEnd={(_, info) => {
+          const s = swipeStage(info.offset.x);
+          setStage('none');
+          if (s === 'done') toggleDone();
+          else if (s === 'snooze') onPatch(task.id, { dueDate: tomorrowIso, rolledOver: undefined });
+          else if (s === 'delete') onRemove(task);
+        }}
+        transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+        onPointerDown={(e) => controls.start(e)}
+        className={`relative touch-pan-y rounded-2xl border border-white/[0.07] bg-black ${task.completed ? 'opacity-50' : ''}`}
+      >
+        <div className="flex items-stretch">
+          {/* thin priority edge strip */}
+          <button
+            type="button"
+            aria-label={`الأولوية: ${PRIORITY_LABEL[task.priority]}`}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              prio.current = { y: e.clientY, start: task.priority, moved: false };
+            }}
+            onPointerMove={(e) => {
+              const s = prio.current;
+              if (!s) return;
+              const dy = e.clientY - s.y;
+              if (Math.abs(dy) > 6) s.moved = true;
+              const next = scrubPriority(s.start, dy);
+              if (s.moved && next !== task.priority) { onPatch(task.id, { priority: next }); haptic('tick'); }
+            }}
+            onPointerUp={(e) => {
+              if (prio.current && !prio.current.moved) { onPatch(task.id, { priority: PRIORITY_NEXT[task.priority] }); haptic('tick'); }
+              prio.current = null;
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+            }}
+            onPointerCancel={() => { prio.current = null; }}
+            className="flex min-h-[44px] w-4 shrink-0 touch-none cursor-ns-resize items-stretch justify-center py-2"
+          >
+            <span className="w-[3px] rounded-full" style={{ background: PRIORITY_HEX[task.priority] }} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className="min-h-[48px] min-w-0 flex-1 cursor-pointer px-1 py-1.5 text-start"
+          >
+            <div className={`truncate text-sm font-medium ${task.completed ? 'text-zinc-400 line-through' : 'text-zinc-100'}`}>
+              {task.emoji ? `${task.emoji} ` : ''}{task.title}
+            </div>
+            <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-zinc-500">
+              {showList && <span className="truncate rounded-full bg-white/[0.06] px-1.5">{task.listId}</span>}
+              {task.dueDate && (
+                <span className="shrink-0 font-mono-tabular text-[var(--dr-aqua)]">
+                  {task.dueDate === todayIso ? 'اليوم' : task.dueDate.slice(5)}{task.dueTime ? ` ${task.dueTime}` : ''}
+                </span>
+              )}
+              {task.rolledOver && !task.completed && (
+                <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 text-amber-300">مُرحّلة</span>
+              )}
+              {task.subtasks.length > 0 && (
+                <span className="shrink-0 font-mono-tabular text-zinc-400">{doneSubs}/{task.subtasks.length}</span>
+              )}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleDone}
+            className="flex min-h-[48px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center text-zinc-500 hover:text-[var(--dr-success)]"
+            aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}
+          >
+            {task.completed
+              ? <CheckCircle2 strokeWidth={1.75} className="h-5 w-5 text-[var(--dr-success)]" />
+              : <Circle strokeWidth={1.75} className="h-5 w-5" />}
+          </button>
+        </div>
+
+        <AnimatePresence initial={false}>
+          {open && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+              className="overflow-hidden"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <div className="space-y-2 px-3 pb-3">
+                {task.subtasks.map((s) => (
+                  <div key={s.id} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onPatch(task.id, { subtasks: task.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })}
+                      className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center text-zinc-500"
+                    >
+                      {s.done
+                        ? <CheckCircle2 strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-success)]" />
+                        : <Circle strokeWidth={1.75} className="h-4 w-4" />}
+                    </button>
+                    <span className={`min-w-0 flex-1 truncate text-xs ${s.done ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>{s.title}</span>
+                    <button
+                      type="button"
+                      onClick={() => onPatch(task.id, { subtasks: task.subtasks.filter((x) => x.id !== s.id) })}
+                      className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center text-zinc-600 hover:text-rose-400"
+                      aria-label="حذف"
+                    >
+                      <Trash2 strokeWidth={1.75} className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+                <input
+                  type="text"
+                  value={sub}
+                  onChange={(e) => setSub(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSub(); } }}
+                  placeholder="مهمة فرعية... (Enter)"
+                  className="min-h-[44px] w-full rounded-full border border-white/[0.07] bg-black px-4 text-xs text-white placeholder:text-zinc-600 focus:border-[var(--dr-aqua)] focus:outline-none"
+                />
+                <DateScrubTrack
+                  dates={dates}
+                  value={dates.includes(task.dueDate ?? '') ? (task.dueDate ?? '') : ''}
+                  onChange={(iso) => onPatch(task.id, { dueDate: iso || undefined, dueTime: iso ? task.dueTime : undefined, rolledOver: undefined })}
+                />
+                <TimeScrubTrack
+                  value={task.dueTime ?? ''}
+                  onChange={(t) => onPatch(task.id, { dueTime: t || undefined, dueDate: t && !task.dueDate ? todayIso : task.dueDate })}
+                />
+                <button
+                  type="button"
+                  onClick={() => { onPatch(task.id, { listId: lists[(lists.indexOf(task.listId) + 1) % lists.length] }); haptic('tick'); }}
+                  className="min-h-[44px] cursor-pointer rounded-full border border-white/[0.07] px-4 text-xs text-zinc-300"
+                >
+                  القائمة: <span className="text-[var(--dr-aqua)]">{task.listId}</span>
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    </div>
+  );
+};

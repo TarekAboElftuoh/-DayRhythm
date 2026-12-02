@@ -18,6 +18,7 @@ import { useMedicationsSummary } from './useMedicationsSummary';
 import { useTimelineModel } from './useTimelineModel';
 import { useTimelineMoves } from './useTimelineMoves';
 import { useHeroAndWater } from './useHeroAndWater';
+import { countOpenTasks, useDayTasks } from './useDayTasks';
 import { habitPlacementsToBlocks } from '../../app/habitUpcoming';
 import { buildMedLockedIntervals, findLockedAt, t24ToMin } from './medLockedAnchors';
 
@@ -146,6 +147,8 @@ export function useDashboardController(props: DashboardViewProps) {
     () => habitPlacementsToBlocks(props.resolvedHabits, todayCairoIso),
     [props.resolvedHabits, todayCairoIso]
   );
+
+  const dayTasks = useDayTasks(todayCairoIso);
 
   const heroAndWater = useHeroAndWater({
     remainingTodayBlocks: timelineModelData.remainingTodayBlocks,
@@ -340,6 +343,8 @@ export function useDashboardController(props: DashboardViewProps) {
     handleConfirmCreateGoogleEvent, handleConfirmDeleteGoogleEvent, handleConfirmTaskMutation,
     handleConfirmAddGmailEvent, handleConfirmScheduleCreative,
     ...medSummary, ...timelineModelData, ...timelineMoves, ...heroAndWater,
+    // DayTasks own the المهام tab: badge + header count must match them, not Google Tasks.
+    dayTasks, openTasksCount: countOpenTasks(dayTasks.tasks),
   };
 }
 

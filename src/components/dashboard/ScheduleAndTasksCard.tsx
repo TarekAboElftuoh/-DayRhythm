@@ -11,7 +11,7 @@ import { FluentEmoji } from '../FluentEmoji';
 
 export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, hasUndoSnapshot, onUndoReflow, calendarConnected, googleTaskLists, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, selectedTaskListId, setSelectedTaskListId, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, nonRoutineUpcomingEvents, dayTimelineModel, visibleTasks, openTasksCount,
+    language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, hasUndoSnapshot, onUndoReflow, calendarConnected, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, nonRoutineUpcomingEvents, dayTimelineModel, openTasksCount,
   } = d;
   const isSchedule = scheduleCardMode === 'schedule';
   return (
@@ -30,7 +30,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                 <span className="truncate">{isSchedule ? 'جدول اليوم' : 'المهام'}</span>
                 {!isSchedule && (
                   <span className="font-mono-tabular text-xs font-medium text-zinc-500 shrink-0">
-                    · {visibleTasks.length}
+                    · {openTasksCount}
                   </span>
                 )}
               </h2>
@@ -138,38 +138,6 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                 )}
               </div>
             </div>
-
-            {!isSchedule && calendarConnected && googleTaskLists.length > 1 && (
-              <div className="flex flex-wrap gap-1 pt-2.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedTaskListId('all')}
-                  className={`px-2.5 py-1 rounded-xl text-xs cursor-pointer transition-colors ${
-                    selectedTaskListId === 'all'
-                      ? 'bg-white/12 text-white font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  الكل
-                </button>
-                {googleTaskLists
-                  .filter((list) => list.title !== '[DayRhythm Sync Vault]')
-                  .map((list) => (
-                    <button
-                      key={list.id}
-                      type="button"
-                      onClick={() => setSelectedTaskListId(list.id)}
-                      className={`px-2.5 py-1 rounded-xl text-xs cursor-pointer transition-colors ${
-                        selectedTaskListId === list.id
-                          ? 'bg-white/12 text-white font-semibold'
-                          : 'text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      {list.title}
-                    </button>
-                  ))}
-              </div>
-            )}
 
             {isSchedule ? (
               <>

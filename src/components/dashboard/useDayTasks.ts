@@ -73,12 +73,46 @@ export function sortTasks(list: DayTask[]): DayTask[] {
   });
 }
 
+/** Insert-or-replace by id. Re-inserting a deleted task is the Undo restore. */
+export const insertTask = (prev: DayTask[], t: DayTask): DayTask[] =>
+  prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [t, ...prev];
+
+/** Open (not completed) DayTasks — the single source for the tab badge and header count. */
+export const countOpenTasks = (list: DayTask[]): number => list.filter((t) => !t.completed).length;
+
+export const normalizeListName = (name: string): string => name.trim().slice(0, 24);
+
+/** Rename a custom list. Default/duplicate/empty targets are rejected (returns null). */
+export function applyRenameList(
+  customLists: string[], tasks: DayTask[], from: string, to: string
+): { customLists: string[]; tasks: DayTask[] } | null {
+  const n = normalizeListName(to);
+  if (!n || n === from || DEFAULT_LISTS.includes(from) || DEFAULT_LISTS.includes(n) || customLists.includes(n)) return null;
+  return {
+    customLists: customLists.map((l) => (l === from ? n : l)),
+    tasks: tasks.map((t) => (t.listId === from ? { ...t, listId: n } : t)),
+  };
+}
+
+/** Remove a custom list; its tasks fall back safely to the first default list (`عام`). */
+export function applyRemoveList(
+  customLists: string[], tasks: DayTask[], name: string
+): { customLists: string[]; tasks: DayTask[] } | null {
+  if (DEFAULT_LISTS.includes(name)) return null;
+  return {
+    customLists: customLists.filter((l) => l !== name),
+    tasks: tasks.map((t) => (t.listId === name ? { ...t, listId: DEFAULT_LISTS[0] } : t)),
+  };
+}
+
 export function useDayTasks(todayIso: string) {
   const [tasks, setTasks] = useState<DayTask[]>(() => readLs<DayTask[]>(LS_TASKS, []));
   const [customLists, setCustomLists] = useState<string[]>(() => readLs<string[]>(LS_LISTS, []));
   const [uid, setUid] = useState<string | null>(auth.currentUser?.uid ?? null);
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
+  const customListsRef = useRef(customLists);
+  customListsRef.current = customLists;
   const uidRef = useRef(uid);
   uidRef.current = uid;
 
@@ -117,7 +151,7 @@ export function useDayTasks(todayIso: string) {
   }, []);
 
   const upsert = useCallback((t: DayTask) => {
-    setTasks((prev) => (prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [t, ...prev]));
+    setTasks((prev) => insertTask(prev, t));
     persist(t);
   }, [persist]);
 
@@ -145,6 +179,29 @@ export function useDayTasks(todayIso: string) {
     });
   }, []);
 
+  const saveLists = useCallback((next: string[]) => {
+    const u = uidRef.current;
+    if (u) void setDoc(doc(db, 'users', u, 'dayTaskMeta', 'lists'), { lists: next }).catch(() => undefined);
+  }, []);
+
+  const renameList = useCallback((from: string, to: string) => {
+    const res = applyRenameList(customListsRef.current, tasksRef.current, from, to);
+    if (!res) return;
+    setCustomLists(res.customLists);
+    customListsRef.current = res.customLists;
+    saveLists(res.customLists);
+    for (const t of res.tasks) if (t.listId !== tasksRef.current.find((x) => x.id === t.id)?.listId) upsert(t);
+  }, [saveLists, upsert]);
+
+  const removeList = useCallback((name: string) => {
+    const res = applyRemoveList(customListsRef.current, tasksRef.current, name);
+    if (!res) return;
+    setCustomLists(res.customLists);
+    customListsRef.current = res.customLists;
+    saveLists(res.customLists);
+    for (const t of res.tasks) if (t.listId !== tasksRef.current.find((x) => x.id === t.id)?.listId) upsert(t);
+  }, [saveLists, upsert]);
+
   // Auto-rollover: incomplete tasks with a past due date move to today.
   useEffect(() => {
     if (!todayIso) return;
@@ -160,5 +217,5 @@ export function useDayTasks(todayIso: string) {
     return [...DEFAULT_LISTS, ...customLists, ...Array.from(new Set(extra))];
   }, [tasks, customLists]);
 
-  return { tasks, lists, upsert, patch, remove, addList };
+  return { tasks, lists, upsert, patch, remove, addList, renameList, removeList };
 }
