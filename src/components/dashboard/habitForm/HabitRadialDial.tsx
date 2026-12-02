@@ -2,6 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import type { DynamicHabitAnchor } from '../../../types/dayrhythm';
 import { DYNAMIC_HABIT_ANCHOR_LABELS, getHabitAnchorWindow, mapMinutesToHabitAnchor } from '../../../engines/lifeRhythmEngine';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
+import { getDialMagnetMin } from '../../../engines/rhythm/sunAnchors';
 import { haptic } from '../../../services/hapticBridge';
 import type { DashboardController } from '../useDashboardController';
 import { FluentEmoji } from '../../FluentEmoji';
@@ -18,7 +19,8 @@ const DUR_MIN = 5;
 const DUR_MAX = 180;
 const MAGNET = 15;
 const CONFLICT = '#f59e0b';
-const MAGNET_KEYS: DynamicHabitAnchor[] = ['after-wake', 'after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha', 'before-sleep'];
+const MAGNET_KEYS: DynamicHabitAnchor[] = ['after-wake', 'after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha', 'before-sleep', 'sun-morning', 'sun-noon', 'sun-evening'];
+const SUN_KEYS: ReadonlyArray<DynamicHabitAnchor> = ['sun-morning', 'sun-noon', 'sun-evening'];
 const TINTS: Record<string, string> = {
   'after-wake': '#fbbf24',
   'before-sleep': '#8b5cf6',
@@ -30,6 +32,9 @@ const TINTS: Record<string, string> = {
   'pre-maghrib': '#f472b6',
   'after-maghrib': '#c084fc',
   'after-isha': '#6366f1',
+  'sun-morning': '#fde047',
+  'sun-noon': '#fbbf24',
+  'sun-evening': '#fb923c',
 };
 const HOUR_LABELS: Array<{ h: number; t: string }> = [
   { h: 0, t: '12ص' }, { h: 6, t: '6ص' }, { h: 12, t: '12م' }, { h: 18, t: '6م' },
@@ -58,12 +63,12 @@ type Sector = { key: DynamicHabitAnchor; start: number; end: number; rep: number
 
 type RadialDialProps = Pick<
   DashboardController,
-  'habitAnchor' | 'setHabitAnchor' | 'habitDurationMin' | 'setHabitDurationMin' | 'habitFixedTime24' | 'setHabitFixedTime24' | 'prayers' | 'dailyRhythmPlan' | 'lifeProfile' | 'habitConflict'
+  'habitAnchor' | 'setHabitAnchor' | 'habitDurationMin' | 'setHabitDurationMin' | 'habitFixedTime24' | 'setHabitFixedTime24' | 'prayers' | 'dailyRhythmPlan' | 'lifeProfile' | 'habitConflict' | 'sunlightSessions'
 >;
 
 /** Unified 24h smart clock: drag the handle (5-min snap) → anchor derives from time; tap a period → snaps to its time. */
 export const HabitRadialDial: React.FC<RadialDialProps> = ({
-  habitAnchor, setHabitAnchor, habitDurationMin, setHabitDurationMin, habitFixedTime24, setHabitFixedTime24, prayers, dailyRhythmPlan, lifeProfile, habitConflict,
+  habitAnchor, setHabitAnchor, habitDurationMin, setHabitDurationMin, habitFixedTime24, setHabitFixedTime24, prayers, dailyRhythmPlan, lifeProfile, habitConflict, sunlightSessions,
 }) => {
   const dialRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ sx: number; sy: number; moved: boolean; tapOk: boolean } | null>(null);
@@ -72,9 +77,9 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({
   const conflict = habitConflict as HabitConflictInfo;
 
   const magnets = useMemo<Magnet[]>(() => MAGNET_KEYS.flatMap((key) => {
-    const w = getHabitAnchorWindow(key, prayers, dailyRhythmPlan, lifeProfile);
-    return w ? [{ key, min: ((Math.round(w.ideal) % 1440) + 1440) % 1440 }] : [];
-  }), [prayers, dailyRhythmPlan, lifeProfile]);
+    const w = getHabitAnchorWindow(key, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions);
+    return w ? [{ key, min: ((Math.round(getDialMagnetMin(key, w.ideal)) % 1440) + 1440) % 1440 }] : [];
+  }), [prayers, dailyRhythmPlan, lifeProfile, sunlightSessions]);
 
   const sectors = useMemo<Sector[]>(() => {
     const runs = new Map<DynamicHabitAnchor, { start: number; end: number }>();
@@ -248,9 +253,13 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({
             })}
           </g>
           {magnets.map((m) => {
-            const a = pt(R_HUB + 2, m.min / 4), b = pt(R_IN - 2, m.min / 4);
             const tint = TINTS[m.key] ?? '#94a3b8';
             const on = bound?.key === m.key;
+            if (SUN_KEYS.includes(m.key)) {
+              const d = pt(R_OUT + 4, m.min / 4);
+              return <circle key={m.key} cx={d.x} cy={d.y} r={on ? 4.5 : 2.5} fill={tint} fillOpacity={on ? 1 : 0.5} stroke={on ? '#000' : 'none'} strokeWidth="1" />;
+            }
+            const a = pt(R_HUB + 2, m.min / 4), b = pt(R_IN - 2, m.min / 4);
             return <line key={m.key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={tint} strokeLinecap="round" strokeWidth={on ? 2.5 : 1.5} strokeOpacity={on ? 1 : 0.55} />;
           })}
           {Array.from({ length: 24 }, (_, h) => {

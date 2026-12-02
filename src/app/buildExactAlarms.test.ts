@@ -1,0 +1,97 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DailyRhythmPlan, DynamicHabit, PrayerTimeItem, ScheduleBlock } from '../types/dayrhythm';
+import type { ComputedSunlightSession } from '../engines/sunlightEngine';
+import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
+
+vi.mock('../engines/trueClock', () => ({ trueNowMs: () => Date.UTC(2026, 0, 1, 0, 0, 0) }));
+vi.mock('../services/apiClient', () => ({ cleanCalendarText: (t: string) => t }));
+vi.mock('../utils/appHelpers', () => ({ extractTaskTimeMinutesForToday: () => null }));
+
+import { buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
+
+const prayer = (id: string, adhanMinutes: number) =>
+  ({ id, adhanMinutes, alarmMinutes: adhanMinutes, isObligatory: false, nameAr: id, emojiPair: '🕌' }) as unknown as PrayerTimeItem;
+const prayers = [prayer('fajr', 270), prayer('sunrise', 360), prayer('dhuhr', 720), prayer('asr', 915), prayer('maghrib', 1080), prayer('isha', 1170)];
+const plan = {
+  wakeMin: 300, bedtimeMin: 1380, dayStartMin: 300, sunriseMin: 360, maghribMin: 1080,
+  qailulahStartMin: null, qailulahDurationMin: 0, isFastingToday: false, hydrationSlots: [], cupSizeMl: 250,
+} as unknown as DailyRhythmPlan;
+
+const session = (leadMinutes: number): ComputedSunlightSession =>
+  ({
+    id: 'morning', enabled: true, labelAr: 'شمس الصباح', emoji: '🌅', descAr: 'وصف', startMinutes: 375, endMinutes: 395,
+    windowEndMinutes: 435, alertMinutes: 375 - leadMinutes, durationMinutes: 20, leadMinutes, isCloudBlocked: false,
+    cloudNoteAr: null, canSnooze: true,
+  }) as unknown as ComputedSunlightSession;
+
+const habit: DynamicHabit = {
+  id: 'h1', title: '🧘 تأمل', status: 'active', anchor: 'sun-morning', durationMin: 15, completedDates: [],
+} as unknown as DynamicHabit;
+
+const sunBlock = {
+  id: 'sunlight_morning', emojiPair: '🌅', categoryAr: 'شمس الصباح', startMin: 375, durationMin: 20, isAnchor: true,
+  completed: false, deleted: false, source: 'offline',
+} as unknown as ScheduleBlock;
+
+const input = (over: Partial<BuildExactAlarmsInput> = {}): BuildExactAlarmsInput => ({
+  activeTimeZone: 'UTC',
+  todayCairoIso: '2026-01-01',
+  lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: false },
+  dailyRhythmPlan: plan,
+  quietMode: 'normal',
+  quietUntilTs: null,
+  adhanOverrideSilent: false,
+  sanctuaryOverrideUntilMs: 0,
+  lowEnergyActive: false,
+  includePrayerAnchors: false,
+  prayers,
+  sunlightSettings: { enabled: true } as BuildExactAlarmsInput['sunlightSettings'],
+  sunlightSessions: [session(5)],
+  waterRemindersEnabled: false,
+  hydrationToday: undefined,
+  targetCups: 8,
+  travelState: { active: false } as BuildExactAlarmsInput['travelState'],
+  medications: [],
+  liveBlocks: [sunBlock],
+  googleTasks: [],
+  habits: [habit],
+  resolvedHabits: [],
+  ...over,
+});
+
+describe('buildExactAlarms — sun-habit fusion', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('emits ONE fused alarm with fusion payload, no plain habit alarm, no duplicate sun block event', () => {
+    const alarms = buildExactAlarms(input());
+    const fused = alarms.filter((a) => a.habitId === 'h1');
+    expect(fused).toHaveLength(1);
+    expect(fused[0]).toMatchObject({
+      kind: 'event', secondaryEmoji: '🌅', soundFamily: 'sunrise',
+      primaryColorHex: expect.stringMatching(/^#/), secondaryColorHex: expect.stringMatching(/^#/),
+    });
+    expect(fused[0].fusedDescriptionAr).toContain('تأمل');
+    expect(alarms.filter((a) => a.id.startsWith('habit_'))).toHaveLength(1);
+    expect(alarms.some((a) => a.id.startsWith('event_') && a.id.includes('sunlight_morning'))).toBe(false);
+  });
+
+  it('keeps lead (alertMinutes) and end sun alarms', () => {
+    const ids = buildExactAlarms(input()).map((a) => a.id);
+    expect(ids).toContain('sunlight_start_2026-01-01_morning'); // lead alert at start − 5
+    expect(ids).toContain('sunlight_end_2026-01-01_morning');
+  });
+
+  it('suppresses the sun start alarm when there is no lead (fused alarm replaces it)', () => {
+    const ids = buildExactAlarms(input({ sunlightSessions: [session(0)] })).map((a) => a.id);
+    expect(ids).not.toContain('sunlight_start_2026-01-01_morning');
+    expect(ids).toContain('sunlight_end_2026-01-01_morning');
+  });
+
+  it('does not fuse when sunlight is disabled: plain habit alarm without fusion fields', () => {
+    const alarms = buildExactAlarms(input({ sunlightSettings: { enabled: false } as BuildExactAlarmsInput['sunlightSettings'] }));
+    const habitAlarm = alarms.find((a) => a.id.startsWith('habit_'));
+    expect(habitAlarm?.kind).toBe('habit');
+    expect(habitAlarm?.habitId).toBeUndefined();
+    expect(habitAlarm?.secondaryEmoji).toBeUndefined();
+  });
+});

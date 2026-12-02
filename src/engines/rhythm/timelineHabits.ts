@@ -1,3 +1,4 @@
+import type { HabitSunSessions } from '../../types/dayrhythm';
 import { clamp } from './constants';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from './habitAnchors';
 import { pickScientificFreeSlot } from './timelineHelpers';
@@ -31,10 +32,11 @@ export function placeTimelineHabits(params: {
   deepWorkRanges: Array<[number, number]>;
   placedBlocks: DayTimelinePlacedItem[];
   unplacedBlocks: DayTimelineUnplacedItem[];
+  sunSessions?: HabitSunSessions;
 }): void {
   const {
     habits, todayIso, weekday, prayers, profile, plan,
-    collisionIntervals, remaining, deepWorkRanges, placedBlocks, unplacedBlocks,
+    collisionIntervals, remaining, deepWorkRanges, placedBlocks, unplacedBlocks, sunSessions,
   } = params;
   // 4. Evaluate active Dynamic Habits (strictly honoring anchor without forcing onto locked/fallback time)
   const activeHabits = habits.filter((h) => h.status === 'active');
@@ -209,7 +211,7 @@ export function placeTimelineHabits(params: {
       continue;
     }
 
-    const pref = getHabitAnchorWindow(habit.anchor, prayers, plan, profile);
+    const pref = getHabitAnchorWindow(habit.anchor, prayers, plan, profile, sunSessions);
     let placedStart: number | null = null;
     let placedWinIdx = -1;
 

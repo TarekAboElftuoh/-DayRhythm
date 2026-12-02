@@ -7,7 +7,14 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -24,6 +31,8 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -44,6 +53,74 @@ import java.util.Locale;
 public class AlarmActivity extends Activity {
     public static final String ACTION_CLOSE_ALARM_UI = "app.dayrhythm.mobile.ACTION_CLOSE_ALARM_UI";
     public static volatile AlarmActivity activeInstance = null;
+
+    /**
+     * Fused sun-habit card background: two right triangles split along the 135° diagonal
+     * (habit colour top-start, sun-session colour bottom-end) under a dark AMOLED scrim so Arabic RTL text stays crisp.
+     */
+    private static final class FusionTrianglesDrawable extends Drawable {
+        private final int primary;
+        private final int secondary;
+        private final int stroke;
+        private final float radius;
+        private final float strokeWidth;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path clip = new Path();
+        private final Path tri = new Path();
+
+        FusionTrianglesDrawable(int primary, int secondary, int stroke, float radius, float strokeWidth) {
+            this.primary = primary;
+            this.secondary = secondary;
+            this.stroke = stroke;
+            this.radius = radius;
+            this.strokeWidth = strokeWidth;
+        }
+
+        @Override
+        public void draw(Canvas c) {
+            RectF b = new RectF(getBounds());
+            if (b.isEmpty()) return;
+            clip.reset();
+            clip.addRoundRect(b, radius, radius, Path.Direction.CW);
+            int save = c.save();
+            c.clipPath(clip);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(primary);
+            tri.reset();
+            tri.moveTo(b.left, b.top);
+            tri.lineTo(b.right, b.top);
+            tri.lineTo(b.left, b.bottom);
+            tri.close();
+            c.drawPath(tri, paint);
+            paint.setColor(secondary);
+            tri.reset();
+            tri.moveTo(b.right, b.top);
+            tri.lineTo(b.right, b.bottom);
+            tri.lineTo(b.left, b.bottom);
+            tri.close();
+            c.drawPath(tri, paint);
+            paint.setColor(0xB8000000); // AMOLED scrim
+            c.drawRect(b, paint);
+            c.restoreToCount(save);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(strokeWidth);
+            paint.setColor(stroke);
+            float half = strokeWidth / 2f;
+            c.drawRoundRect(new RectF(b.left + half, b.top + half, b.right - half, b.bottom - half), radius, radius, paint);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(ColorFilter cf) { paint.setColorFilter(cf); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    private static int parseHex(String hex, int fallback) {
+        try {
+            return hex == null || hex.isEmpty() ? fallback : (0xFF000000 | Color.parseColor(hex));
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long startedAtMs = 0L;
@@ -132,6 +209,27 @@ public class AlarmActivity extends Activity {
         boolean isCharge = "charge".equals(kind);
         int accentColor = isMed ? 0xFFFB7185 : isCharge ? 0xFF4ADE80 : 0xFF7FFFD4; // Rose for meds, Emerald for battery, Aqua for others
 
+        // Fused sun-habit alarm (optional): diagonal two-triangle card, both emojis, fused description.
+        String fusionRaw = src != null ? src.getStringExtra(ReminderAlarmReceiver.EXTRA_FUSION) : null;
+        String fusedSecondaryEmoji = "";
+        String fusedDescription = "";
+        int fusedPrimary = accentColor;
+        int fusedSecondary = 0xFFF59E0B;
+        boolean isFused = false;
+        if (fusionRaw != null && !fusionRaw.isEmpty()) {
+            try {
+                JSONObject fj = new JSONObject(fusionRaw);
+                fusedSecondaryEmoji = fj.optString("secondaryEmoji", "");
+                isFused = !fj.optString("habitId", "").isEmpty() && !fusedSecondaryEmoji.isEmpty();
+                fusedPrimary = parseHex(fj.optString("primaryColorHex", ""), 0xFF38BDF8);
+                fusedSecondary = parseHex(fj.optString("secondaryColorHex", ""), 0xFFF59E0B);
+                fusedDescription = fj.optString("fusedDescriptionAr", "").trim();
+            } catch (Exception ignored) {
+                isFused = false;
+            }
+        }
+        if (isFused) accentColor = fusedPrimary;
+
         // Extract emoji and clean title
         String emoji = isWater ? "💧" : isMed ? "💊" : isCharge ? "🔋" : "prayer".equals(kind) ? "🕌" : "general".equals(kind) ? "🔔" : "📅";
         String cleanTitle = title == null ? "" : title.trim();
@@ -149,7 +247,9 @@ public class AlarmActivity extends Activity {
             cleanTitle = isWater ? "موعد شرب كوب ماء" : isMed ? "موعد تناول العلاج" : isCharge ? "وصل شحن البطارية للحد المحدد" : "تنبيه إيقاع اليوم";
         }
 
-        String sourceLabel = isWater
+        String sourceLabel = isFused
+                ? "عادات اليوم · الأشعة المفيدة"
+                : isWater
                 ? "ترطيب يومي"
                 : isMed
                     ? "العلاجات والأدوية"
@@ -181,7 +281,11 @@ public class AlarmActivity extends Activity {
         cardBg.setColor(0xFF0B0E14); // Dark obsidian glass
         cardBg.setCornerRadius(dp(30));
         cardBg.setStroke(dp(2), accentColor);
-        card.setBackground(cardBg);
+        if (isFused) {
+            card.setBackground(new FusionTrianglesDrawable(fusedPrimary, fusedSecondary, accentColor, dp(30), dp(2)));
+        } else {
+            card.setBackground(cardBg);
+        }
 
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -234,8 +338,8 @@ public class AlarmActivity extends Activity {
 
         // Inner solid circle
         TextView emojiView = new TextView(this);
-        emojiView.setText(emoji);
-        emojiView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44);
+        emojiView.setText(isFused ? emoji + fusedSecondaryEmoji : emoji);
+        emojiView.setTextSize(TypedValue.COMPLEX_UNIT_SP, isFused ? 30 : 44);
         emojiView.setGravity(Gravity.CENTER);
         GradientDrawable innerRing = new GradientDrawable();
         innerRing.setShape(GradientDrawable.OVAL);
@@ -275,16 +379,17 @@ public class AlarmActivity extends Activity {
         card.addView(titleView, titleLp);
 
         // 4. Structured Description Box (body)
-        if (body != null && !body.trim().isEmpty()) {
+        String shownBody = isFused && !fusedDescription.isEmpty() ? fusedDescription : body;
+        if (shownBody != null && !shownBody.trim().isEmpty()) {
             TextView bodyView = new TextView(this);
-            bodyView.setText(body.trim());
+            bodyView.setText(shownBody.trim());
             bodyView.setTextColor(0xFFE4E4E7);
             bodyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             bodyView.setGravity(Gravity.CENTER);
             bodyView.setLineSpacing(dp(4), 1.05f);
             bodyView.setPadding(dp(14), dp(10), dp(14), dp(10));
             GradientDrawable bodyBg = new GradientDrawable();
-            bodyBg.setColor(0xFF131823);
+            bodyBg.setColor(isFused ? 0x99000000 : 0xFF131823);
             bodyBg.setCornerRadius(dp(16));
             bodyBg.setStroke(dp(1), 0x1FFFFFFF);
             bodyView.setBackground(bodyBg);

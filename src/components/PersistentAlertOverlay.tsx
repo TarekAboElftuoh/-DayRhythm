@@ -4,6 +4,8 @@ import { hasPlayedAlertId, playTaskSignature, unlockAudioContext } from '../engi
 import { SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { FluentEmoji } from './FluentEmoji';
 import { cancelVibration, vibratePattern } from '../services/hapticBridge';
+import type { SunHabitFusionPayload } from '../engines/rhythm/sunHabitFusion';
+import { FusedCardBackdrop, FusedEmojiPair } from './FusedCardBackdrop';
 
 export interface PersistentAlertItem {
   id: string;
@@ -25,6 +27,8 @@ export interface PersistentAlertItem {
   taskListId?: string;
   blockId?: string;
   occurrenceKey?: string;
+  /** Present when a sun-anchored habit and its sun session are fused into this single alert. */
+  fusion?: SunHabitFusionPayload;
 }
 
 interface PersistentAlertOverlayProps {
@@ -83,6 +87,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
           bypassSanctuary: true,
           repeatCount: alert.isContinuous ? 'continuous' : 1,
           alertId: alert.id,
+          family: alert.fusion?.soundFamily,
         });
       }
     }
@@ -134,6 +139,13 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
         : 'bg-[var(--dr-aqua)]';
 
   const canSnooze = Boolean(onSnoozeAlert);
+  const fusion = alert.fusion;
+  const fusedDescription = fusion?.fusedDescriptionAr || alert.description;
+  // "تم" on a fused alert completes the habit for today and dismisses the sun alert in one tap.
+  const handleDone = () => {
+    if (fusion) window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: fusion.habitId } }));
+    onDismiss();
+  };
 
   return (
     <div
@@ -143,24 +155,34 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
         'fixed z-50 transition-all',
         'top-[calc(0.75rem+env(safe-area-inset-top))] inset-x-3',
         'md:top-auto md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
-        'rounded-2xl border bg-[#070B10]/96 overflow-hidden',
+        'relative rounded-2xl border bg-[#070B10]/96 overflow-hidden',
         accentBorder,
       ].join(' ')}
     >
+      {fusion && <FusedCardBackdrop primaryHex={fusion.primaryColorHex} secondaryHex={fusion.secondaryColorHex} />}
       {/* Animated countdown progress bar */}
-      <div className="h-1 w-full bg-white/10">
+      <div className="relative h-1 w-full bg-white/10">
         <div
           className={`h-full transition-all duration-1000 ${barColor}`}
           style={{ width: `${progressPct}%` }}
         />
       </div>
 
-      <div className="p-4 space-y-3">
+      <div className="relative p-4 space-y-3">
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className="w-11 h-11 rounded-xl bg-white/[0.06] border border-white/15 flex items-center justify-center text-xl shrink-0">
-              <FluentEmoji emoji={alert.emoji} size={28} />
-            </div>
+            {fusion ? (
+              <FusedEmojiPair
+                habitEmoji={<FluentEmoji emoji={alert.emoji} size={24} />}
+                sunEmoji={<FluentEmoji emoji={fusion.secondaryEmoji} size={24} />}
+                primaryHex={fusion.primaryColorHex}
+                secondaryHex={fusion.secondaryColorHex}
+              />
+            ) : (
+              <div className="w-11 h-11 rounded-xl bg-white/[0.06] border border-white/15 flex items-center justify-center text-xl shrink-0">
+                <FluentEmoji emoji={alert.emoji} size={28} />
+              </div>
+            )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span className={`inline-flex items-center gap-1 font-bold ${isWater ? 'text-sky-300' : 'text-[var(--dr-aqua)]'}`}>
@@ -186,9 +208,13 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
               <p className="text-sm font-bold text-white leading-snug mt-1 break-words">
                 {alert.title}
               </p>
-              {alert.description && (
-                <p className="mt-1.5 rounded-xl border border-white/[0.07] bg-white/[0.03] px-2.5 py-2 text-xs text-zinc-300 leading-relaxed whitespace-pre-line break-words">
-                  {alert.description}
+              {fusedDescription && (
+                <p
+                  className={`mt-1.5 rounded-xl border border-white/[0.07] px-2.5 py-2 text-xs leading-relaxed whitespace-pre-line break-words ${
+                    fusion ? 'bg-black/40 text-zinc-200' : 'bg-white/[0.03] text-zinc-300'
+                  }`}
+                >
+                  {fusedDescription}
                 </p>
               )}
             </div>
@@ -205,7 +231,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="relative flex flex-wrap items-center justify-end gap-2">
           {isWater && onConfirmWater && (
             <button
               type="button"
@@ -253,7 +279,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
 
           <button
             type="button"
-            onClick={onDismiss}
+            onClick={handleDone}
             className={`min-h-[46px] sm:min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
               alert.isContinuous
                 ? 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'

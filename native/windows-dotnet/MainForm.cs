@@ -809,6 +809,11 @@ namespace DayRhythm
                             isHydration = alertPayload?.isHydration ?? false,
                             medicationId = alertPayload?.medicationId ?? "",
                             medicationDoseTime24 = alertPayload?.medicationDoseTime24 ?? "",
+                            secondaryEmoji = alertPayload?.secondaryEmoji ?? "",
+                            primaryColorHex = alertPayload?.primaryColorHex ?? "",
+                            secondaryColorHex = alertPayload?.secondaryColorHex ?? "",
+                            fusedDescriptionAr = alertPayload?.fusedDescriptionAr ?? "",
+                            habitId = alertPayload?.habitId ?? "",
                             minutes = minutes > 0 ? minutes : fallbackSnooze,
                             localOnly = localOnly,
                         });
@@ -817,6 +822,11 @@ namespace DayRhythm
                     onDismissed: () =>
                     {
                         DispatchToWeb("window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed'));");
+                    },
+                    onHabitCompleted: habitId =>
+                    {
+                        string detailJson = JsonSerializer.Serialize(new { habitId = habitId ?? "" });
+                        DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', {{ detail: {detailJson} }}));");
                     }
                 );
                 _activeScreenAlert = form;
@@ -907,6 +917,11 @@ namespace DayRhythm
                                 isHydration = alertPayload?.isHydration ?? false,
                                 medicationId = alertPayload?.medicationId ?? "",
                                 medicationDoseTime24 = alertPayload?.medicationDoseTime24 ?? "",
+                                secondaryEmoji = alertPayload?.secondaryEmoji ?? "",
+                                primaryColorHex = alertPayload?.primaryColorHex ?? "",
+                                secondaryColorHex = alertPayload?.secondaryColorHex ?? "",
+                                fusedDescriptionAr = alertPayload?.fusedDescriptionAr ?? "",
+                                habitId = alertPayload?.habitId ?? "",
                                 minutes = minutes > 0 ? minutes : fallbackSnooze,
                                 localOnly = localOnly,
                             });

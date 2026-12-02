@@ -205,6 +205,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     deepWorkRanges,
     placedBlocks,
     unplacedBlocks,
+    sunSessions: input.sunSessions,
   });
 
   // 5. Nearest valid slot per unplaced item: closest free position to the requested time (earlier

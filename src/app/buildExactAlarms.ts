@@ -8,6 +8,7 @@ import type {
   QuietModeType,
   ResolvedHabitPlacement,
   ScheduleBlock,
+  SunlightSessionId,
   SunlightSettings,
   TravelState,
 } from '../types/dayrhythm';
@@ -15,6 +16,7 @@ import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { calculateEgyptianPrayerTimes, formatMinutes12h, getNowMinutesInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
 import { buildMedicationAlarmEntries } from '../engines/lifeRhythmEngine';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../engines/rhythm/habitSchedule';
+import { resolveSunHabitFusions, toFusionPayload } from '../engines/rhythm/sunHabitFusion';
 import { cleanCalendarText } from '../services/apiClient';
 import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { trueNowMs } from '../engines/trueClock';
@@ -39,6 +41,13 @@ export interface ExactAlarmEntry {
   snoozeMinutes: number;
   medicationId?: string;
   doseTime24?: string;
+  /** Fused sun-habit alert only: drives the native diagonal two-triangle card + "تم" habit completion. */
+  habitId?: string;
+  secondaryEmoji?: string;
+  primaryColorHex?: string;
+  secondaryColorHex?: string;
+  fusedDescriptionAr?: string;
+  soundFamily?: string;
 }
 
 export interface BuildExactAlarmsInput {
@@ -183,13 +192,32 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     })
   );
 
+  const sunlightDeferred = input.travelState.active && (input.travelState.deferredCategories?.includes('sunlight') ?? false);
+  const fusions = resolveSunHabitFusions({
+    habits: input.habits ?? [],
+    todayIso: input.todayCairoIso,
+    todayWeekday: todayW,
+    isFastingToday: Boolean(input.dailyRhythmPlan.isFastingToday),
+    prayers: input.prayers,
+    plan: input.dailyRhythmPlan,
+    profile: input.lifeProfile,
+    sunEnabled: input.sunlightSettings.enabled,
+    sunSessions: input.sunlightSessions,
+    lowEnergyActive: input.lowEnergyActive,
+    sunlightDeferredByTravel: sunlightDeferred,
+  });
+  const fusionByHabit = new Map(fusions.map((f) => [f.habitId, f] as const));
+  const fusedSessionIds = new Set(fusions.map((f) => f.sessionId));
+
   const deferCalendarAlarm = input.travelState.active && (input.travelState.deferredCategories?.includes('calendar') ?? false);
   for (const block of input.liveBlocks) {
     if (
       block.deleted || block.completed || block.isAllDay || block.source === 'prayer' ||
       block.reflowStatus === 'postponed_travel' ||
       (deferCalendarAlarm && block.source === 'google_calendar') ||
-      (input.lowEnergyActive && !block.isAnchor && block.source !== 'google_calendar')
+      (input.lowEnergyActive && !block.isAnchor && block.source !== 'google_calendar') ||
+      // The fused habit alarm already fires at this sun session's start.
+      (block.id.startsWith('sunlight_') && fusedSessionIds.has(block.id.slice('sunlight_'.length) as SunlightSessionId))
     ) continue;
     const triggerAtMs = msForMinuteToday(block.startMin);
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(block.startMin, triggerAtMs)) {
@@ -236,12 +264,26 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
       if (habit.skipOnFasting && input.dailyRhythmPlan.isFastingToday) continue;
       if (!isHabitCadenceDue(habit, input.todayCairoIso, todayW)) continue;
       const startMin =
-        resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile) ??
+        resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile, input.sunlightSessions) ??
         resolveHabitFallbackStartMin(input.resolvedHabits, habit.id);
       if (startMin === null) continue;
       const triggerAtMs = msForMinuteToday(startMin);
       if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(startMin, triggerAtMs)) {
         const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
+        const fusion = fusionByHabit.get(habit.id);
+        if (fusion) {
+          // ONE fused alarm replaces the habit alarm + the sun "start" alarm. 'event' kind = the sun sessions' native sound.
+          alarms.push({
+            id: `habit_${input.todayCairoIso}_${habit.id}_${startMin}`,
+            kind: 'event',
+            title: `${habitEmoji} ${habitTitle || habit.title} · ${fusion.sessionLabelAr}`,
+            body: fusion.fusedDescriptionAr,
+            triggerAtMs,
+            snoozeMinutes,
+            ...toFusionPayload(fusion),
+          });
+          continue;
+        }
         alarms.push({
           id: `habit_${input.todayCairoIso}_${habit.id}_${startMin}`,
           kind: 'habit',
@@ -254,12 +296,14 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     }
   }
 
-  const deferSunlightAlarm =input.travelState.active && (input.travelState.deferredCategories?.includes('sunlight') ?? false);
+  const deferSunlightAlarm = sunlightDeferred;
   if (input.sunlightSettings.enabled && !deferSunlightAlarm && !input.lowEnergyActive) {
     for (const session of input.sunlightSessions) {
       if (!session.enabled || session.isCloudBlocked) continue;
       const startTriggerAtMs = msForMinuteToday(session.alertMinutes);
-      if (startTriggerAtMs > nowMs + 1_000 && !isSilencedAt(session.alertMinutes, startTriggerAtMs)) {
+      // Fused session: its "start" alert is replaced by the fused habit alarm (lead/end stay untouched).
+      const startFused = fusedSessionIds.has(session.id) && session.leadMinutes <= 0;
+      if (!startFused && startTriggerAtMs > nowMs + 1_000 && !isSilencedAt(session.alertMinutes, startTriggerAtMs)) {
         alarms.push({
           id: `sunlight_start_${input.todayCairoIso}_${session.id}`,
           kind: 'event',

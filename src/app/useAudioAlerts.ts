@@ -10,6 +10,7 @@ import type {
   TaskSoundCategory,
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
+import type { SunHabitFusionPayload } from '../engines/rhythm/sunHabitFusion';
 import { stopContinuousAlert, TASK_SOUND_META } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
@@ -179,6 +180,8 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         isRemoteSignal?: boolean;
         blockId?: string;
         occurrenceKey?: string;
+        /** Sun-habit fusion: habit + sun session merged into this one alert. */
+        fusion?: SunHabitFusionPayload;
       }
     ): boolean => {
       if (options?.occurrenceKey && isOccurrenceDismissed(options.occurrenceKey)) return false;
@@ -215,6 +218,7 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         isContinuous: repeatCount === 'continuous', repeatCount, isHydration: category === 'water',
         medicationId: options?.medicationId, medicationDoseTime24: options?.medicationDoseTime24,
         taskId: options?.taskId, taskListId: options?.taskListId, blockId: options?.blockId, occurrenceKey: options?.occurrenceKey,
+        fusion: options?.fusion,
       };
 
       const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } }).chrome?.webview;

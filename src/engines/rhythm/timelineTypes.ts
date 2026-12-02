@@ -1,3 +1,4 @@
+import type { HabitSunSessions } from '../../types/dayrhythm';
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
   DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
@@ -126,6 +127,8 @@ export interface BuildDayTimelineInput {
   plan: DailyRhythmPlan;
   profile: LifeProfile;
   habits?: DynamicHabit[];
+  /** Computed sun sessions for sun-* habit anchors. */
+  sunSessions?: HabitSunSessions;
   blocks?: ScheduleBlock[];
   /** Current minute of day (Cairo). Suggestions never land before this; omitted = from wake. */
   nowMin?: number;

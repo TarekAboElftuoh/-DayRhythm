@@ -1,4 +1,4 @@
-import type { DailyRhythmPlan, DynamicHabit, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import type { DailyRhythmPlan, DynamicHabit, HabitSunSessions, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
 
 function isoToUtcDay(iso: string): number | null {
@@ -46,13 +46,14 @@ export function resolveHabitAlarmMin(
   todayIso: string,
   prayers: PrayerTimeItem[],
   plan: DailyRhythmPlan,
-  profile?: LifeProfile
+  profile?: LifeProfile,
+  sunSessions?: HabitSunSessions
 ): number | null {
   const ov = habit.dailyOverrides?.[todayIso];
   if (ov?.unplaced) return null;
   if (typeof ov?.startMin === 'number') return ov.startMin;
   const fixed = parseHabitFixedMin(habit);
   if (fixed !== null) return fixed;
-  const win = getHabitAnchorWindow(ov?.anchor ?? habit.anchor, prayers, plan, profile);
+  const win = getHabitAnchorWindow(ov?.anchor ?? habit.anchor, prayers, plan, profile, sunSessions);
   return win ? (win.preferEnd ? Math.max(win.start, win.end - (habit.durationMin || 30)) : win.start) : null;
 }

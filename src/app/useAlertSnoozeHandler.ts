@@ -31,6 +31,7 @@ export function useAlertSnoozeHandler(p: {
       taskId?: string;
       taskListId?: string;
       blockId?: string;
+      fusion?: PersistentAlertItem['fusion'];
     }
   ) => void;
   onAfterSnooze?: () => boolean;
@@ -76,6 +77,7 @@ export function useAlertSnoozeHandler(p: {
           taskId: alertItem.taskId,
           taskListId: alertItem.taskListId,
           blockId: alertItem.blockId,
+          fusion: alertItem.fusion,
         });
       }, safeMin * 60_000);
       snoozeTargetMap.set(timerId, { blockId: alertItem.blockId, taskId: alertItem.taskId });

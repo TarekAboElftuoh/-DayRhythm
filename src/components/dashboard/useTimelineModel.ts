@@ -1,3 +1,4 @@
+import type { HabitSunSessions } from '../../types/dayrhythm';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   AppLanguage,
@@ -31,6 +32,7 @@ export function useTimelineModel({
   autoPlacedBlockStarts,
   autoPlacedBlockDurations = {},
   unplacedLocalBlockIds,
+  sunSessions,
 }: {
   blocks: ScheduleBlock[];
   prayers: PrayerTimeItem[];
@@ -48,6 +50,7 @@ export function useTimelineModel({
   autoPlacedBlockStarts: Record<string, number>;
   autoPlacedBlockDurations?: Record<string, number>;
   unplacedLocalBlockIds: Record<string, boolean>;
+  sunSessions?: HabitSunSessions;
 }) {
   const activeBlocks = useMemo(() => blocks.filter((b) => !b.deleted), [blocks]);
   const deletedBlocks = useMemo(() => blocks.filter((b) => b.deleted), [blocks]);
@@ -260,9 +263,9 @@ export function useTimelineModel({
       buildDayTimelineModel({
         prayers, plan: dailyRhythmPlan, profile: lifeProfile, habits, medications,
         blocks: effectiveBlocksForTimeline, googleTasks, calendarEvents,
-        todayIso: todayCairoIso, weekday: todayWeekday, timeZone: activeTimeZone, nowMin: nowMinutes,
+        todayIso: todayCairoIso, weekday: todayWeekday, timeZone: activeTimeZone, nowMin: nowMinutes, sunSessions,
       }),
-    [prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, googleTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone, nowMinutes]
+    [sunSessions, prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, googleTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone, nowMinutes]
   );
 
   const dayTimelineModel = useMemo(() => {

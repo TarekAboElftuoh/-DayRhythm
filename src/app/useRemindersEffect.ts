@@ -1,3 +1,4 @@
+import type { HabitSunSessions } from '../types/dayrhythm';
 import { useEffect, useRef } from 'react';
 import type React from 'react';
 import type {
@@ -28,7 +29,10 @@ import {
   hasFiredInSession,
   isLiveTransition,
   isOccurrenceDismissed,
+  markFiredInSession,
 } from './alarmOccurrenceGuard';
+import { resolveSunHabitFusions, toFusionPayload } from '../engines/rhythm/sunHabitFusion';
+import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 
 export interface UseRemindersEffectParams {
   activeTimeZone: string;
@@ -45,6 +49,10 @@ export interface UseRemindersEffectParams {
   habits?: DynamicHabit[];
   resolvedHabits?: ResolvedHabitPlacement[];
   lifeProfile?: LifeProfile;
+  sunlightSessions?: HabitSunSessions;
+  /** Sun-habit fusion inputs (full computed sessions + master switch). */
+  fusionSunSessions?: ComputedSunlightSession[];
+  sunlightEnabled?: boolean;
   includePrayerAnchors: boolean;
   adhanOverrideSilent?: boolean;
   adhanLeadMinutes?: number;
@@ -227,18 +235,52 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
 
       // Habit alerts (web/desktop): card + sound at the habit's resolved time today.
       if (p.habits && p.lifeProfile && !p.lowEnergyActive) {
+        const fusionByHabit = new Map(
+          resolveSunHabitFusions({
+            habits: p.habits,
+            todayIso,
+            todayWeekday: todayW,
+            isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
+            prayers: p.prayers,
+            plan: p.dailyRhythmPlan,
+            profile: p.lifeProfile,
+            sunEnabled: Boolean(p.sunlightEnabled),
+            sunSessions: p.fusionSunSessions ?? [],
+            lowEnergyActive: p.lowEnergyActive,
+            sunlightDeferredByTravel: p.travelState.active && (p.travelState.deferredCategories?.includes('sunlight') ?? false),
+          }).map((f) => [f.habitId, f] as const)
+        );
         for (const habit of p.habits) {
           if (habit.status !== 'active' || habit.completedDates.includes(todayIso)) continue;
           if (habit.skipOnFasting && p.dailyRhythmPlan.isFastingToday) continue;
           if (!isHabitCadenceDue(habit, todayIso, todayW)) continue;
           const startMin =
-            resolveHabitAlarmMin(habit, todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile) ??
+            resolveHabitAlarmMin(habit, todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile, p.sunlightSessions) ??
             resolveHabitFallbackStartMin(p.resolvedHabits, habit.id);
           if (startMin === null) continue;
           const occurrenceKeyHabit = buildOccurrenceKey(`habit_${habit.id}`, todayIso, startMin);
           const keyHabit = `${todayIso}:habit:${habit.id}:${startMin}`;
           if (p.firedReminderKeysRef.current.has(keyHabit)) continue;
           if (!canFireScheduled(occurrenceKeyHabit, startMin, 2)) continue;
+          const fusion = fusionByHabit.get(habit.id);
+          if (fusion) {
+            const firedFused = p.triggerTaskAlert(fusion.habitEmoji, 'general', {
+              privacyEmoji: fusion.habitEmoji,
+              displayTitle: `${fusion.habitTitle} · ${fusion.sessionLabelAr}`,
+              sourceLabel: 'عادات اليوم · الأشعة المفيدة',
+              description: fusion.fusedDescriptionAr,
+              blockId: `habit_${habit.id}`,
+              occurrenceKey: occurrenceKeyHabit,
+              fusion: toFusionPayload(fusion),
+            });
+            if (firedFused !== false) {
+              p.firedReminderKeysRef.current.add(keyHabit);
+              // The fused alert replaces the sun "start" alert: mark it fired so it never rings again.
+              p.firedReminderKeysRef.current.add(`${todayIso}:sunlight_start:${fusion.sessionId}:${fusion.sessionStartMinutes}`);
+              markFiredInSession(buildOccurrenceKey(`sunlight_start_${fusion.sessionId}`, todayIso, fusion.sessionStartMinutes));
+            }
+            continue;
+          }
           const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
           const firedHabit = p.triggerTaskAlert(habitEmoji, 'walk_health', {
             privacyEmoji: habitEmoji,
@@ -305,5 +347,6 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
     p.quietMode, p.triggerTaskAlert, p.handleLogWaterCup, p.handleAcknowledgeAudioAlert,
     p.includePrayerAnchors, p.adhanOverrideSilent, p.adhanLeadMinutes, p.lowEnergyActive, p.prayers,
     p.habits, p.resolvedHabits, p.lifeProfile, p.dailyRhythmPlan.dayStartMin,
+    p.fusionSunSessions, p.sunlightEnabled,
   ]);
 }

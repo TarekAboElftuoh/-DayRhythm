@@ -133,6 +133,7 @@ export function useDashboardController(props: DashboardViewProps) {
     calendarEvents: props.calendarEvents, todayCairoIso,
     todayWeekday: medSummary.last7CairoDays[medSummary.last7CairoDays.length - 1]?.weekdayNum,
     activeTimeZone, language: props.language, timelineFilter, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds,
+    sunSessions: props.sunlightSessions,
   });
 
   const timelineMoves = useTimelineMoves({
@@ -193,7 +194,7 @@ export function useDashboardController(props: DashboardViewProps) {
 
   // Same formula as Add Event; only evaluated in Fixed Time mode while the habit modal is open.
   const habitConflict = useMemo(() => {
-    const boundMin = habitFixedTime24 || habitAnchor === 'any-free-slot' ? null : getHabitAnchorWindow(habitAnchor, props.prayers, props.dailyRhythmPlan, props.lifeProfile)?.ideal ?? null;
+    const boundMin = habitFixedTime24 || habitAnchor === 'any-free-slot' ? null : getHabitAnchorWindow(habitAnchor, props.prayers, props.dailyRhythmPlan, props.lifeProfile, props.sunlightSessions)?.ideal ?? null;
     const time24 = habitFixedTime24 || (boundMin == null ? '' : `${String(Math.floor((boundMin % 1440) / 60)).padStart(2, '0')}:${String(Math.round(boundMin) % 60).padStart(2, '0')}`);
     if (!habitModalOpen || !time24) return { hasConflict: false, warnings: [] as string[], suggestedTime24: null, suggestedTime12Ar: null };
     return checkSmartScheduleConflict({
@@ -201,7 +202,7 @@ export function useDashboardController(props: DashboardViewProps) {
       dateIso: todayCairoIso, prayers: props.prayers, plan: props.dailyRhythmPlan, profile: props.lifeProfile,
       occupiedBlocks: timelineModelData.activeBlocks,
     });
-  }, [habitModalOpen, habitFixedTime24, habitAnchor, habitDurationMin, todayCairoIso, props.prayers, props.dailyRhythmPlan, props.lifeProfile, timelineModelData.activeBlocks]);
+  }, [habitModalOpen, habitFixedTime24, habitAnchor, habitDurationMin, todayCairoIso, props.prayers, props.dailyRhythmPlan, props.lifeProfile, props.sunlightSessions, timelineModelData.activeBlocks]);
 
   const newMedConflict = useMemo(() => {
     if (!showAddMedForm) return { hasConflict: false, warnings: [] as string[], suggestedTime24: null, suggestedTime12Ar: null };

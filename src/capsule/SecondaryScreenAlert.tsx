@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FusedCardBackdrop, FusedEmojiPair } from '../components/FusedCardBackdrop';
 
 /**
  * Full-screen alert shown on the secondary monitor by SecondaryScreenAlertForm.cs.
@@ -17,6 +18,12 @@ interface AlertPayload {
   medicationId: string;
   isContinuous: boolean;
   snoozeMinutes: number;
+  /** Sun-habit fusion (optional): when habitId is set the diagonal two-triangle card is shown. */
+  secondaryEmoji?: string;
+  primaryColorHex?: string;
+  secondaryColorHex?: string;
+  fusedDescriptionAr?: string;
+  habitId?: string;
 }
 
 const EMPTY: AlertPayload = {
@@ -85,7 +92,11 @@ export const SecondaryScreenAlert: React.FC = () => {
   const elapsedText = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
   const isMed = alert.isMedication && Boolean(alert.medicationId);
   const primaryLabel = alert.isHydration ? 'شربت كوب ماء' : isMed ? 'أخذت الجرعة' : 'تم';
+  const fused = Boolean(alert.habitId && alert.secondaryEmoji);
+  const primaryHex = alert.primaryColorHex || '#38BDF8';
+  const secondaryHex = alert.secondaryColorHex || '#F59E0B';
   const accent = isMed ? '#FB7185' : '#7FFFD4';
+  const bodyText = fused ? alert.fusedDescriptionAr || alert.description : alert.description;
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/90 p-8" dir="rtl">
@@ -94,7 +105,7 @@ export const SecondaryScreenAlert: React.FC = () => {
         @keyframes dr-breathe { 0%,100% { box-shadow: 0 0 0 1px ${accent}55, 0 0 60px ${accent}22 } 50% { box-shadow: 0 0 0 2px ${accent}aa, 0 0 120px ${accent}44 } }
       `}</style>
       <div
-        className="relative max-h-full w-full max-w-3xl overflow-y-auto overflow-x-hidden rounded-[36px] border bg-[#0B0E14] px-10 py-10 text-center transition-opacity duration-300"
+        className="relative isolate max-h-full w-full max-w-3xl overflow-y-auto overflow-x-hidden rounded-[36px] border bg-[#0B0E14] px-10 py-10 text-center transition-opacity duration-300"
         style={{
           borderColor: `${accent}66`,
           animation: 'dr-breathe 1.6s ease-in-out infinite',
@@ -102,13 +113,26 @@ export const SecondaryScreenAlert: React.FC = () => {
           visibility: ready ? 'visible' : 'hidden',
         }}
       >
-        <div className="relative mx-auto mb-6 h-32 w-32">
-          <span className="absolute inset-0 rounded-full" style={{ background: `${accent}22`, animation: 'dr-ring 1.4s ease-out infinite' }} />
-          <span className="absolute inset-0 rounded-full" style={{ background: `${accent}18`, animation: 'dr-ring 1.4s ease-out .7s infinite' }} />
-          <span className="relative flex h-full w-full items-center justify-center rounded-full border bg-black text-6xl" style={{ borderColor: `${accent}55` }}>
-            {alert.emoji}
-          </span>
-        </div>
+        {fused && <FusedCardBackdrop primaryHex={primaryHex} secondaryHex={secondaryHex} />}
+        {fused ? (
+          <div className="relative mb-6 flex justify-center">
+            <FusedEmojiPair
+              habitEmoji={alert.emoji}
+              sunEmoji={alert.secondaryEmoji}
+              primaryHex={primaryHex}
+              secondaryHex={secondaryHex}
+              size="lg"
+            />
+          </div>
+        ) : (
+          <div className="relative mx-auto mb-6 h-32 w-32">
+            <span className="absolute inset-0 rounded-full" style={{ background: `${accent}22`, animation: 'dr-ring 1.4s ease-out infinite' }} />
+            <span className="absolute inset-0 rounded-full" style={{ background: `${accent}18`, animation: 'dr-ring 1.4s ease-out .7s infinite' }} />
+            <span className="relative flex h-full w-full items-center justify-center rounded-full border bg-black text-6xl" style={{ borderColor: `${accent}55` }}>
+              {alert.emoji}
+            </span>
+          </div>
+        )}
 
         <div
           className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-base font-bold"
@@ -118,9 +142,13 @@ export const SecondaryScreenAlert: React.FC = () => {
           {alert.time12h && <span>· {alert.time12h}</span>}
         </div>
         <h1 className="mt-4 break-words text-4xl font-bold leading-tight text-white">{alert.title || 'تنبيه إيقاع اليوم'}</h1>
-        {alert.description && (
-          <p className="mx-auto mt-5 max-w-2xl rounded-2xl border border-white/[0.08] bg-white/[0.03] px-6 py-4 text-lg leading-relaxed text-zinc-200 whitespace-pre-line">
-            {alert.description}
+        {bodyText && (
+          <p
+            className={`relative mx-auto mt-5 max-w-2xl rounded-2xl border border-white/[0.08] px-6 py-4 text-lg leading-relaxed text-zinc-200 whitespace-pre-line ${
+              fused ? 'bg-black/45' : 'bg-white/[0.03]'
+            }`}
+          >
+            {bodyText}
           </p>
         )}
         <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-zinc-400">

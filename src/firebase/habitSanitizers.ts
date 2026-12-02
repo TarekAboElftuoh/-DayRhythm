@@ -81,6 +81,9 @@ const VALID_HABIT_ANCHORS: ReadonlyArray<DynamicHabitAnchor> = [
   'pre-maghrib',
   'after-maghrib',
   'after-isha',
+  'sun-morning',
+  'sun-noon',
+  'sun-evening',
   'any-free-slot',
 ];
 
@@ -167,12 +170,17 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
     typeof raw.fixedTime24 === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(raw.fixedTime24)
       ? raw.fixedTime24.padStart(5, '0')
       : undefined;
+  const fusedDescriptionAr =
+    anchor.startsWith('sun-') && typeof raw.fusedDescriptionAr === 'string' && raw.fusedDescriptionAr.trim()
+      ? raw.fusedDescriptionAr.trim().slice(0, 280)
+      : undefined;
   return {
     id,
     title,
     status,
     anchor,
     durationMin,
+    ...(fusedDescriptionAr ? { fusedDescriptionAr } : {}),
     ...(cadence ? { cadence } : {}),
     ...(dayOfMonth !== undefined ? { dayOfMonth } : {}),
     ...(biweeklyStartIso ? { biweeklyStartIso } : {}),

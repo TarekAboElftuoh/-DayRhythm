@@ -1,3 +1,4 @@
+import { getSunAnchorWindow, isSunAnchor } from '../../engines/rhythm/sunAnchors';
 import type {
   AppSettingsPatch,
   CalendarActionProposal,
@@ -254,6 +255,11 @@ export function getAnchorBoundsForGuard(
   const pre = Math.max(5, profile.adhanLeadMinutes ?? 0);
   const post = Math.max(20, profile.prayerSilenceMinutes ?? 20);
   const bed = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;
+
+  if (isSunAnchor(anchor)) {
+    const w = getSunAnchorWindow(anchor, { sunrise, dhuhr, asr, maghrib, preBuffer: pre, postBuffer: post });
+    return { start: w.start, end: w.end };
+  }
 
   switch (anchor) {
     case 'after-wake':

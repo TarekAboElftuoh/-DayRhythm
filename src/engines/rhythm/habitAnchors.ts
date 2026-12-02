@@ -1,12 +1,13 @@
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
-  DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
+  DynamicHabit, DynamicHabitAnchor, HabitSunSessions, FreeTimeSlot, FreeWindow, GeoLocation,
   GoogleCalendarEventItem, GoogleTaskItem, HydrationScheduleSlot, LifeProfile,
   MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
   ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
   SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
 } from '../../types/dayrhythm';
 import { parseTime24Minutes } from './freeWindows';
+import { getSunAnchorWindow, isSunAnchor } from './sunAnchors';
 
 export const DYNAMIC_HABIT_ANCHOR_LABELS: Record<
   DynamicHabitAnchor,
@@ -22,6 +23,9 @@ export const DYNAMIC_HABIT_ANCHOR_LABELS: Record<
   'pre-maghrib': { labelAr: 'قبل المغرب', labelEn: 'Pre-Maghrib', emoji: '🌇' },
   'after-maghrib': { labelAr: 'بعد المغرب', labelEn: 'After Maghrib', emoji: '🌆' },
   'after-isha': { labelAr: 'بعد العشاء', labelEn: 'After Isha', emoji: '🌙' },
+  'sun-morning': { labelAr: 'شمس الصباح', labelEn: 'Morning Sun', emoji: '🌞' },
+  'sun-noon': { labelAr: 'شمس الظهيرة', labelEn: 'Noon Sun', emoji: '☀️' },
+  'sun-evening': { labelAr: 'شمس الغروب', labelEn: 'Evening Sun', emoji: '🌇' },
   'any-free-slot': { labelAr: 'أي وقت فاضي', labelEn: 'Any Free Slot', emoji: '✨' },
 };
 
@@ -36,6 +40,8 @@ export interface ResolveHabitsForDayInput {
   todayIso: string;
   weekday?: number;
   timeZone?: string;
+  /** Computed sun sessions; powers sun-morning / sun-noon / sun-evening anchors. */
+  sunSessions?: HabitSunSessions;
 }
 
 export function resolveWeekdayFromIso(todayIso: string): number | null {
@@ -49,7 +55,8 @@ export function getHabitAnchorWindow(
   anchor: DynamicHabitAnchor,
   prayers: PrayerTimeItem[],
   plan: DailyRhythmPlan,
-  profile?: LifeProfile
+  profile?: LifeProfile,
+  sunSessions?: HabitSunSessions
 ): { start: number; end: number; ideal: number; preferEnd: boolean } | null {
   if (anchor === 'any-free-slot') return null;
 
@@ -62,6 +69,10 @@ export function getHabitAnchorWindow(
   const preBuffer = Math.max(5, profile?.adhanLeadMinutes ?? 0);
   const postBuffer = Math.max(20, profile?.prayerSilenceMinutes ?? 20);
   const bedtime = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;
+
+  if (isSunAnchor(anchor)) {
+    return getSunAnchorWindow(anchor, { sunrise, dhuhr, asr, maghrib, preBuffer, postBuffer, sun: sunSessions });
+  }
 
   switch (anchor) {
     case 'after-wake':

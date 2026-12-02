@@ -57,6 +57,36 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     public static final String EXTRA_SNOOZE_MIN = "snooze_min";
     public static final String EXTRA_LOCAL_ONLY = "local_only";
     public static final String EXTRA_WATER_OP_ID = "water_op_id";
+    /** Optional JSON of the fused sun-habit card: habitId, secondaryEmoji, primaryColorHex, secondaryColorHex, fusedDescriptionAr. "" when not fused. */
+    public static final String EXTRA_FUSION = "fusion_json";
+
+    /** Builds the fusion extra from an alarm JSON item; "" unless it carries both habitId and secondaryEmoji. */
+    static String fusionJsonFrom(JSONObject item) {
+        if (item == null) return "";
+        String habitId = item.optString("habitId", "");
+        String secondary = item.optString("secondaryEmoji", "");
+        if (habitId.isEmpty() || secondary.isEmpty()) return "";
+        try {
+            JSONObject o = new JSONObject();
+            o.put("habitId", habitId);
+            o.put("secondaryEmoji", secondary);
+            o.put("primaryColorHex", item.optString("primaryColorHex", ""));
+            o.put("secondaryColorHex", item.optString("secondaryColorHex", ""));
+            o.put("fusedDescriptionAr", item.optString("fusedDescriptionAr", ""));
+            return o.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    static String fusionHabitId(String fusionJson) {
+        if (fusionJson == null || fusionJson.isEmpty()) return "";
+        try {
+            return new JSONObject(fusionJson).optString("habitId", "");
+        } catch (Exception e) {
+            return "";
+        }
+    }
 
     public static String localDateKey() {
         return new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
@@ -177,7 +207,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String title,
             String body,
             String medId,
-            String doseTime
+            String doseTime,
+            String fusionJson
     ) {
         cancelAutoSnooze();
         if (context == null || "charge".equals(kind) || "water".equals(kind)) return;
@@ -198,7 +229,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     medId != null ? medId : "",
                     doseTime != null ? doseTime : "",
                     retryAtMs,
-                    5
+                    5,
+                    fusionJson
             );
         };
         mainHandler.postDelayed(autoSnoozeRunnable, 60_000L);
@@ -591,7 +623,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     "",
                     "",
                     sanitizeSnoozeMinutes(snoozeMinutes),
-                    fullScreen
+                    fullScreen,
+                    ""
             );
             if (fullScreen) {
                 launchAlarmCard(
@@ -615,6 +648,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                         title != null ? title : "تنبيه إيقاع اليوم",
                         body != null ? body : "",
                         "",
+                        "",
                         ""
                 );
             }
@@ -636,6 +670,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         String body = intent.getStringExtra(EXTRA_BODY);
         String medId = intent.getStringExtra(EXTRA_MED_ID);
         String doseTime = intent.getStringExtra(EXTRA_DOSE_TIME);
+        String fusionJson = intent.getStringExtra(EXTRA_FUSION);
+        if (fusionJson == null) fusionJson = "";
         int snoozeMin = sanitizeSnoozeMinutes(intent.getIntExtra(EXTRA_SNOOZE_MIN, 5));
 
         if (ACTION_DISMISS.equals(action)) {
@@ -663,7 +699,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     medId != null ? medId : "",
                     doseTime != null ? doseTime : "",
                     snoozeAtMs,
-                    snoozeMin
+                    snoozeMin,
+                    fusionJson
             );
             enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null);
             Intent notifyIntent = new Intent(ACTION_PENDING_QUEUE_UPDATED);
@@ -686,7 +723,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId);
             } else {
                 CloudSignalClient.sendAlarmDismiss(context, "native_done");
-                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, null);
+                // Fused sun-habit card: the queued action carries habitId so the web completes that habit.
+                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, null, fusionHabitId(fusionJson));
             }
             Intent notifyIntent = new Intent(ACTION_PENDING_QUEUE_UPDATED);
             notifyIntent.setPackage(context.getPackageName());
@@ -720,16 +758,16 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 // Play distinct per-category sound continuously with repeating vibration pulses
                 boolean isContinuous = !"water".equals(kind) || getRingRepeats(context, kind) <= 0;
                 playNativeAlarmSound(context, isContinuous, kind);
-                showInteractiveNotification(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fullScreen);
+                showInteractiveNotification(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fullScreen, fusionJson);
 
                 // Launch desktop-style AlarmActivity card only when screen is off or device is locked
                 if (fullScreen) {
-                    launchAlarmCard(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin);
+                    launchAlarmCard(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
                 }
 
                 // If user does not acknowledge within 1 minute, automatically switch to 5-min snooze loop (skip water)
                 if (!"water".equals(kind)) {
-                    scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime);
+                    scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
                 }
 
                 // Spotify Connect: Ultra-low latency LAN broadcast + cloud trigger (<5ms local)
@@ -756,6 +794,21 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String doseTime,
             int snoozeMin
     ) {
+        launchAlarmCard(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, "");
+    }
+
+    public static void launchAlarmCard(
+            Context context,
+            int notifId,
+            String alarmId,
+            String kind,
+            String title,
+            String body,
+            String medId,
+            String doseTime,
+            int snoozeMin,
+            String fusionJson
+    ) {
         if (context == null) return;
         try {
             Intent fsIntent = new Intent(context, AlarmActivity.class);
@@ -771,6 +824,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             fsIntent.putExtra(EXTRA_MED_ID, medId != null ? medId : "");
             fsIntent.putExtra(EXTRA_DOSE_TIME, doseTime != null ? doseTime : "");
             fsIntent.putExtra(EXTRA_SNOOZE_MIN, sanitizeSnoozeMinutes(snoozeMin));
+            fsIntent.putExtra(EXTRA_FUSION, fusionJson != null ? fusionJson : "");
 
             if (Build.VERSION.SDK_INT >= 34) {
                 android.app.ActivityOptions options = android.app.ActivityOptions.makeBasic();
@@ -872,8 +926,9 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 String medId = item.optString("medicationId", "");
                 String doseTime = item.optString("doseTime24", "");
                 int snoozeMin = sanitizeSnoozeMinutes(item.optInt("snoozeMinutes", 5));
+                String fusionJson = fusionJsonFrom(item);
                 int reqCode = 5000 + Math.abs(alarmId.hashCode() % 40000);
-                String sig = triggerAtMs + "|" + kind + "|" + title + "|" + body + "|" + medId + "|" + doseTime + "|" + snoozeMin;
+                String sig = triggerAtMs + "|" + kind + "|" + title + "|" + body + "|" + medId + "|" + doseTime + "|" + snoozeMin + "|" + fusionJson;
                 nextMap.put(reqCode, sig);
                 nextMapObj.put(String.valueOf(reqCode), sig);
                 if (newIds.length() > 0) newIds.append(",");
@@ -892,7 +947,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                             medId,
                             doseTime,
                             triggerAtMs,
-                            snoozeMin
+                            snoozeMin,
+                            fusionJson
                     );
                 }
             }
@@ -1013,6 +1069,22 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             long triggerAtMs,
             int snoozeMinutes
     ) {
+        scheduleSingleExactAlarm(context, requestCode, alarmId, kind, title, body, medId, doseTime, triggerAtMs, snoozeMinutes, "");
+    }
+
+    public static void scheduleSingleExactAlarm(
+            Context context,
+            int requestCode,
+            String alarmId,
+            String kind,
+            String title,
+            String body,
+            String medId,
+            String doseTime,
+            long triggerAtMs,
+            int snoozeMinutes,
+            String fusionJson
+    ) {
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
 
@@ -1026,6 +1098,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         fireIntent.putExtra(EXTRA_MED_ID, medId);
         fireIntent.putExtra(EXTRA_DOSE_TIME, doseTime);
         fireIntent.putExtra(EXTRA_SNOOZE_MIN, sanitizeSnoozeMinutes(snoozeMinutes));
+        fireIntent.putExtra(EXTRA_FUSION, fusionJson != null ? fusionJson : "");
 
         PendingIntent pi = PendingIntent.getBroadcast(
                 context,
@@ -1079,8 +1152,10 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String medId,
             String doseTime,
             int snoozeMin,
-            boolean fullScreen
+            boolean fullScreen,
+            String fusionJson
     ) {
+        final String fusion = fusionJson != null ? fusionJson : "";
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
@@ -1102,6 +1177,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         doneIntent.putExtra(EXTRA_KIND, kind);
         doneIntent.putExtra(EXTRA_MED_ID, medId);
         doneIntent.putExtra(EXTRA_DOSE_TIME, doseTime);
+        doneIntent.putExtra(EXTRA_FUSION, fusion);
         PendingIntent donePi = PendingIntent.getBroadcast(
                 context,
                 notifId + 100_000,
@@ -1119,6 +1195,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         snoozeIntent.putExtra(EXTRA_MED_ID, medId);
         snoozeIntent.putExtra(EXTRA_DOSE_TIME, doseTime);
         snoozeIntent.putExtra(EXTRA_SNOOZE_MIN, snoozeMin);
+        snoozeIntent.putExtra(EXTRA_FUSION, fusion);
         PendingIntent snoozePi = PendingIntent.getBroadcast(
                 context,
                 notifId + 200_000,
@@ -1138,6 +1215,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         fsIntent.putExtra(EXTRA_MED_ID, medId);
         fsIntent.putExtra(EXTRA_DOSE_TIME, doseTime);
         fsIntent.putExtra(EXTRA_SNOOZE_MIN, snoozeMin);
+        fsIntent.putExtra(EXTRA_FUSION, fusion);
         PendingIntent fullScreenPi = PendingIntent.getActivity(
                 context,
                 notifId + 300_000,
@@ -1329,6 +1407,18 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String doseTime,
             String waterOpId
     ) {
+        enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, "");
+    }
+
+    private static void enqueuePendingQuickAction(
+            Context context,
+            String kind,
+            String alarmId,
+            String medId,
+            String doseTime,
+            String waterOpId,
+            String habitId
+    ) {
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
             String existing = prefs.getString(KEY_PENDING_ACTIONS, "[]");
@@ -1338,6 +1428,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             obj.put("alarmId", alarmId != null ? alarmId : "");
             obj.put("medicationId", medId != null ? medId : "");
             obj.put("doseTime24", doseTime != null ? doseTime : "");
+            if (habitId != null && !habitId.isEmpty()) obj.put("habitId", habitId);
             obj.put("timestampMs", System.currentTimeMillis());
             if ("water".equals(kind)) {
                 obj.put("waterOpId", waterOpId != null && !waterOpId.isEmpty() ? waterOpId : "w_nat_" + Long.toString(System.currentTimeMillis(), 36));

@@ -138,8 +138,9 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
         todayIso: todayCairoIso,
         weekday: getWeekdayInTimeZone(activeTimeZone),
         timeZone: activeTimeZone,
+        sunSessions: sunlightSessions,
       }),
-    [habits, prayers, dailyRhythmPlan, freeSlotsToday, lifeProfile, todayCairoIso, activeTimeZone]
+    [habits, prayers, dailyRhythmPlan, freeSlotsToday, lifeProfile, todayCairoIso, activeTimeZone, sunlightSessions]
   );
 
   const liveBlocks: ScheduleBlock[] = useMemo(() => {

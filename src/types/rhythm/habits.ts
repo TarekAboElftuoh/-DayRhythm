@@ -14,7 +14,18 @@ export type DynamicHabitAnchor =
   | 'pre-maghrib'
   | 'after-maghrib'
   | 'after-isha'
+  | 'sun-morning'
+  | 'sun-noon'
+  | 'sun-evening'
   | 'any-free-slot';
+
+/** Computed sun-session times (structural subset of ComputedSunlightSession) fed to habit anchor consumers. */
+export interface HabitSunSession {
+  id: 'morning' | 'noon' | 'evening';
+  startMinutes: number;
+  windowEndMinutes: number;
+}
+export type HabitSunSessions = ReadonlyArray<HabitSunSession>;
 
 export type HabitCadence = 'daily' | 'weekly' | 'biweekly' | 'monthly';
 
@@ -47,6 +58,8 @@ export interface DynamicHabit extends HabitScheduleFields {
   durationMin: number;
   daysOfWeek?: number[];
   skipOnFasting?: boolean;
+  /** Gemini-fused (habit + sun session) description, cached on the habit and synced to Firestore. */
+  fusedDescriptionAr?: string;
   completedDates: string[];
   /** Date-keyed (YYYY-MM-DD) today-only overrides; preserves permanent dynamic anchor */
   dailyOverrides?: Record<string, DynamicHabitDailyOverride>;

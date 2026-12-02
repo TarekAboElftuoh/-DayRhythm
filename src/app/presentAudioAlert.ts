@@ -51,7 +51,11 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   const rawCapsuleSoundKey = loadCapsulePrefs().soundKey;
   // Focus completion keeps its own sound; a capsule soundKey only applies if it is explicitly 'none' (muted).
   const capsuleSoundKey = item.category === 'pomodoro' && rawCapsuleSoundKey !== 'none' ? undefined : rawCapsuleSoundKey;
-  const soundFamily = resolveSoundFamily({ kind: item.category, emoji: item.emoji, soundKey: capsuleSoundKey });
+  // Fused sun-habit alert always uses the sun session's family (sunrise / noon_sun / sunset), unless muted.
+  const soundFamily =
+    item.fusion && capsuleSoundKey !== 'none'
+      ? item.fusion.soundFamily
+      : resolveSoundFamily({ kind: item.category, emoji: item.emoji, soundKey: capsuleSoundKey });
   const playRes = !isAndroidNative
     ? playTaskSignature(item.category, {
         bypassSanctuary: true, repeatCount, alertId: item.id, ringPauseSeconds,
@@ -127,6 +131,15 @@ export function presentAudioAlert(p: PresentAlertParams): void {
       cupSizeMl: lifeProfile.cupSizeMl,
       durationSeconds: Math.round(item.durationMs / 1000),
       snoozeMinutes: defaultSnooze,
+      ...(item.fusion
+        ? {
+            secondaryEmoji: item.fusion.secondaryEmoji,
+            primaryColorHex: item.fusion.primaryColorHex,
+            secondaryColorHex: item.fusion.secondaryColorHex,
+            fusedDescriptionAr: item.fusion.fusedDescriptionAr,
+            habitId: item.fusion.habitId,
+          }
+        : {}),
     }));
   } catch { /* ignore */ }
 

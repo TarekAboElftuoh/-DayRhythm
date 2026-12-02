@@ -16,7 +16,7 @@ import {
 import { getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
 
 export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHabitPlacement[] {
-  const { habits, prayers, plan, profile, occupiedBlocks, calendarEvents, todayIso, timeZone } =
+  const { habits, prayers, plan, profile, occupiedBlocks, calendarEvents, todayIso, timeZone, sunSessions } =
     input;
   const activeHabits = habits.filter((h) => h.status === 'active');
   if (activeHabits.length === 0) return [];
@@ -149,7 +149,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
       }
     }
 
-    const pref = getHabitAnchorWindow(habit.anchor, prayers, plan, profile);
+    const pref = getHabitAnchorWindow(habit.anchor, prayers, plan, profile, sunSessions);
 
     let chosenWinIdx = -1;
     let chosenStart = 0;

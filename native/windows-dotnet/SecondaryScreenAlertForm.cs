@@ -25,6 +25,7 @@ namespace DayRhythm
         private readonly Action<string, string> _onMedicationConfirmed;
         private readonly Action<NativeAlertPayload, int, bool> _onSnoozed;
         private readonly Action _onDismissed;
+        private readonly Action<string> _onHabitCompleted;
         private WebView2 _web;
         private bool _actionDone;
 
@@ -39,8 +40,10 @@ namespace DayRhythm
             Action onWaterConfirmed,
             Action<string, string> onMedicationConfirmed,
             Action<NativeAlertPayload, int, bool> onSnoozed,
-            Action onDismissed)
+            Action onDismissed,
+            Action<string> onHabitCompleted = null)
         {
+            _onHabitCompleted = onHabitCompleted;
             _payload = payload ?? new NativeAlertPayload();
             _onWaterConfirmed = onWaterConfirmed;
             _onMedicationConfirmed = onMedicationConfirmed;
@@ -143,7 +146,13 @@ namespace DayRhythm
                 case "alert-primary":
                     _actionDone = true;
                     bool isMed = _payload.isMedication || !string.IsNullOrWhiteSpace(_payload.medicationId);
-                    if (_payload.isHydration) _onWaterConfirmed?.Invoke();
+                    if (!string.IsNullOrWhiteSpace(_payload.habitId))
+                    {
+                        // Fused sun-habit alert: one tap completes the habit AND dismisses the sun alert.
+                        _onHabitCompleted?.Invoke(_payload.habitId);
+                        _onDismissed?.Invoke();
+                    }
+                    else if (_payload.isHydration) _onWaterConfirmed?.Invoke();
                     else if (isMed && !string.IsNullOrWhiteSpace(_payload.medicationId)) _onMedicationConfirmed?.Invoke(_payload.medicationId, _payload.medicationDoseTime24 ?? "");
                     else _onDismissed?.Invoke();
                     Close();

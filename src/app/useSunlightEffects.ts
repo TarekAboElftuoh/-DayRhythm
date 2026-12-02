@@ -9,6 +9,10 @@ import {
 } from './alarmOccurrenceGuard';
 import type {
   ActiveSanctuaryState,
+  DailyRhythmPlan,
+  DynamicHabit,
+  LifeProfile,
+  PrayerTimeItem,
   QuietModeType,
   SunlightSessionId,
   SunlightSettings,
@@ -17,7 +21,8 @@ import type {
 } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { playSunlightChime } from '../engines/audioEngine';
-import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { getDateIsoInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
+import { resolveSunHabitFusions } from '../engines/rhythm/sunHabitFusion';
 
 export interface UseSunlightEffectsParams {
   activeTimeZone: string;
@@ -30,6 +35,11 @@ export interface UseSunlightEffectsParams {
   quietMode: QuietModeType;
   firedReminderKeysRef: React.MutableRefObject<Set<string>>;
   triggerTaskAlert: (title: string, category: TaskSoundCategory, opts?: Record<string, unknown>) => void;
+  /** Sun-habit fusion inputs: when a habit fuses with a session, its "start" alert is suppressed here. */
+  habits?: DynamicHabit[];
+  prayers?: PrayerTimeItem[];
+  dailyRhythmPlan?: DailyRhythmPlan;
+  lifeProfile?: LifeProfile;
 }
 
 export function useSunlightEffects(p: UseSunlightEffectsParams) {
@@ -62,6 +72,27 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
     if (p.travelState.active && (p.travelState.deferredCategories?.includes('sunlight') ?? false)) return;
     const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
     const sanctuaryBlocked = p.activeSanctuary.type !== 'none' || p.quietMode === 'silent_all';
+    // The reminders hook (web/desktop) fires the fused alert; native Android owns its own alarms, so don't suppress there.
+    const nativeOwnsReminders = Boolean(
+      (window as Window & { DayRhythmNative?: { scheduleExactAlarms?: unknown } }).DayRhythmNative?.scheduleExactAlarms
+    );
+    const fusedSessionIds = new Set<SunlightSessionId>(
+      !nativeOwnsReminders && p.habits && p.prayers && p.dailyRhythmPlan
+        ? resolveSunHabitFusions({
+            habits: p.habits,
+            todayIso,
+            todayWeekday: getWeekdayInTimeZone(p.activeTimeZone),
+            isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
+            prayers: p.prayers,
+            plan: p.dailyRhythmPlan,
+            profile: p.lifeProfile,
+            sunEnabled: p.sunlightSettings.enabled,
+            sunSessions: p.sunlightSessions,
+            lowEnergyActive: p.lowEnergyActive,
+            sunlightDeferredByTravel: p.travelState.active && (p.travelState.deferredCategories?.includes('sunlight') ?? false),
+          }).map((f) => f.sessionId)
+        : []
+    );
     for (const session of p.sunlightSessions) {
       if (!session.enabled || session.isCloudBlocked) continue;
       if (session.leadMinutes > 0 && p.nowTickMin < session.startMinutes) {
@@ -85,7 +116,7 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
           });
         }
       }
-      if (p.nowTickMin < session.endMinutes) {
+      if (p.nowTickMin < session.endMinutes && !fusedSessionIds.has(session.id)) {
         const occKey = buildOccurrenceKey(`sunlight_start_${session.id}`, todayIso, session.startMinutes);
         const startKey = `${todayIso}:sunlight_start:${session.id}:${session.startMinutes}`;
         if (
@@ -127,7 +158,7 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.sunlightSettings.enabled, p.sunlightSessions, p.nowTickMin, p.activeTimeZone, p.activeSanctuary.type, p.quietMode, p.triggerTaskAlert]);
+  }, [p.sunlightSettings.enabled, p.sunlightSessions, p.nowTickMin, p.activeTimeZone, p.activeSanctuary.type, p.quietMode, p.triggerTaskAlert, p.habits, p.prayers, p.dailyRhythmPlan, p.lifeProfile]);
 
   return { handleSunlightSessionEnd };
 }

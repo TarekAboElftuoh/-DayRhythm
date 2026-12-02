@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
 import type {
   DynamicHabit,
@@ -13,6 +13,8 @@ import type { TasksVaultPayload } from '../types/appTypes';
 import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { HABITS_STORAGE_KEY } from '../utils/appHelpers';
+import { isSunAnchor } from '../engines/rhythm/sunAnchors';
+import { generateHabitFusedDescription } from '../services/gemini/habitFusedDescription';
 
 export interface UseHabitHandlersParams {
   activeTimeZone: string;
@@ -23,10 +25,12 @@ export interface UseHabitHandlersParams {
 }
 
 export function useHabitHandlers(p: UseHabitHandlersParams) {
+  const latestHabitsRef = useRef<DynamicHabit[]>([]);
   const persistHabitsNext = useCallback(
     (updater: (prev: DynamicHabit[]) => DynamicHabit[]) => {
       p.setHabits((prev) => {
         const next = updater(prev);
+        latestHabitsRef.current = next;
         void p.pushToTasksVaultImmediately({ habits: next });
         void p.pushFullCloudBackupImmediately(undefined, { habits: next });
         try { localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
@@ -34,6 +38,22 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       });
     },
     [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setHabits]
+  );
+
+  /** Sun-anchored habits get a Gemini-fused description cached on the habit (synced to all devices). */
+  const attachFusedDescription = useCallback(
+    (id: string, title: string, anchor: DynamicHabitAnchor) => {
+      if (!isSunAnchor(anchor)) return;
+      // Drag-moves re-save the same title/anchor: keep the cached line, skip the network call.
+      const known = latestHabitsRef.current.find((h) => h.id === id);
+      if (known && known.title === title && known.anchor === anchor && known.fusedDescriptionAr) return;
+      void generateHabitFusedDescription(title, anchor).then((fusedDescriptionAr) => {
+        persistHabitsNext((prev) =>
+          prev.map((h) => (h.id === id && h.anchor === anchor && h.title === title ? sanitizeDynamicHabit({ ...h, fusedDescriptionAr }) : h))
+        );
+      });
+    },
+    [persistHabitsNext]
   );
 
   const handleAddHabit = useCallback(
@@ -60,13 +80,14 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         completedDates: [],
       });
       persistHabitsNext((prev) => [...prev, created]);
+      attachFusedDescription(created.id, created.title, created.anchor);
       p.showToast(
         created.status === 'active'
           ? `✓ تمت إضافة العادة «${created.title}» وتسكينها تلقائياً في أوقاتك الفاضية`
           : `✓ تمت إضافة العادة المستقبلية «${created.title}»`
       );
     },
-    [persistHabitsNext, p.showToast]
+    [persistHabitsNext, attachFusedDescription, p.showToast]
   );
 
   const handleUpdateHabit = useCallback(
@@ -96,14 +117,16 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
                 durationMin: patch.durationMin,
                 daysOfWeek: patch.daysOfWeek,
                 skipOnFasting: patch.skipOnFasting,
+                fusedDescriptionAr: h.anchor === patch.anchor && h.title === patch.title ? h.fusedDescriptionAr : undefined,
                 dailyOverrides: patch.dailyOverrides !== undefined ? patch.dailyOverrides : h.dailyOverrides,
               })
             : h
         )
       );
+      attachFusedDescription(id, patch.title, patch.anchor);
       p.showToast('✓ تم تحديث العادة', 'success');
     },
-    [persistHabitsNext, p.showToast]
+    [persistHabitsNext, attachFusedDescription, p.showToast]
   );
 
   const handleToggleHabitToday = useCallback(
@@ -127,6 +150,24 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     },
     [p.activeTimeZone, persistHabitsNext, p.showToast]
   );
+
+  // Fused sun-habit alert "تم" (web card or Windows native): complete the habit for today, idempotently.
+  useEffect(() => {
+    const onComplete = (ev: Event) => {
+      const habitId = (ev as CustomEvent<{ habitId?: string }>).detail?.habitId;
+      if (!habitId) return;
+      const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
+      persistHabitsNext((prev) =>
+        prev.map((h) =>
+          h.id === habitId && !h.completedDates.includes(todayIso)
+            ? { ...h, completedDates: [...h.completedDates, todayIso].slice(-60) }
+            : h
+        )
+      );
+    };
+    window.addEventListener('dayrhythm:habit-complete-today', onComplete);
+    return () => window.removeEventListener('dayrhythm:habit-complete-today', onComplete);
+  }, [p.activeTimeZone, persistHabitsNext]);
 
   const handleDeleteHabit = useCallback(
     (habitId: string) => {

@@ -89,7 +89,11 @@ function parseEmojiPick(text: string): EventEmojiPick | null {
   return { emoji, soundFamily };
 }
 
-async function requestGeminiText(prompt: string, signal: AbortSignal): Promise<string | null> {
+export async function requestGeminiText(
+  prompt: string,
+  signal: AbortSignal,
+  opts: { maxOutputTokens?: number; timeoutMs?: number } = {}
+): Promise<string | null> {
   const apiKey = getGeminiApiKey();
   if (!apiKey || typeof navigator === 'undefined' || !navigator.onLine) return null;
   const models = resolveGeminiModelOrder('fast').slice(0, MAX_MODEL_ATTEMPTS);
@@ -99,12 +103,12 @@ async function requestGeminiText(prompt: string, signal: AbortSignal): Promise<s
     const ctrl = new AbortController();
     const onAbort = () => ctrl.abort();
     signal.addEventListener('abort', onAbort);
-    const timer = setTimeout(() => ctrl.abort(), GEMINI_EMOJI_TIMEOUT_MS);
+    const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? GEMINI_EMOJI_TIMEOUT_MS);
     try {
       const body = withModelConfig(
         {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 64 },
+          generationConfig: { temperature: 0, maxOutputTokens: opts.maxOutputTokens ?? 64 },
         },
         model,
         'fast',
