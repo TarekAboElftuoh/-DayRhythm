@@ -159,10 +159,8 @@ export default defineConfig(() => {
             return undefined;
           },
         },
-        // capsule.html = the Windows desktop capsule (rendered by DesktopCapsuleForm.cs in WebView2)
         input: {
           main: path.resolve(rootDir, 'index.html'),
-          capsule: path.resolve(rootDir, 'capsule.html'),
           // alert.html = full-screen alert on the secondary monitor (SecondaryScreenAlertForm.cs)
           alert: path.resolve(rootDir, 'alert.html'),
         },

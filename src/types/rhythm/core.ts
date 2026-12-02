@@ -12,7 +12,6 @@ export interface UiPrefs {
   selectedLogoId: string;
   capsuleOrientation: CapsuleOrientation;
   capsuleSize: CapsuleSize;
-  capsuleShape?: 'rounded' | 'pill' | 'compact';
   capsuleSoundKey?: string;
   cloudApiUrl?: string;
 }

@@ -14,14 +14,11 @@ export interface WebView2Bridge {
 
 export type { CapsuleOrientation, CapsuleSize };
 
-export type { CapsuleShape } from '../../firebase/typesAndDefaults';
-import { DEFAULT_CAPSULE_SHAPE, type CapsuleShape } from '../../firebase/typesAndDefaults';
 import { SOUND_FAMILIES, isSoundFamily, type SoundFamily } from '../../engines/audio/soundRegistry';
 
 export interface CapsulePrefs {
   orientation: CapsuleOrientation;
   size: CapsuleSize;
-  shape?: CapsuleShape;
   soundKey?: string;
 }
 
@@ -49,13 +46,6 @@ export const CAPSULE_SOUND_OPTIONS: readonly { key: string; label: string }[] = 
   ...SOUND_FAMILIES.map((family) => ({ key: family, label: FAMILY_SOUND_LABELS[family] })),
 ];
 
-/** Border radius (px) sent to the native Windows capsule for each shape. */
-export const CAPSULE_SHAPE_RADIUS: Record<CapsuleShape, number> = {
-  rounded: 12,
-  pill: 999,
-  compact: 4,
-};
-
 export const CAPSULE_PREFS_KEY = 'dayrhythm_capsule_prefs_v1';
 /** Window event fired by the settings card so a mounted capsule reloads its prefs. */
 export const CAPSULE_PREFS_EVENT = 'dayrhythm:capsule-prefs';
@@ -64,7 +54,6 @@ export function loadCapsulePrefs(): CapsulePrefs {
   const defaults: CapsulePrefs = {
     orientation: 'horizontal',
     size: 'md',
-    shape: DEFAULT_CAPSULE_SHAPE,
     soundKey: 'default',
   };
   if (typeof window === 'undefined') return defaults;
@@ -76,13 +65,11 @@ export function loadCapsulePrefs(): CapsulePrefs {
       parsed.orientation === 'vertical' ? 'vertical' : 'horizontal';
     const size: CapsuleSize =
       parsed.size === 'sm' || parsed.size === 'lg' ? parsed.size : 'md';
-    const shape: CapsuleShape =
-      parsed.shape === 'compact' ? 'compact' : 'pill';
     const soundKey =
       parsed.soundKey === 'none' || parsed.soundKey === 'default' || isSoundFamily(parsed.soundKey)
         ? parsed.soundKey
         : 'default';
-    return { orientation, size, shape, soundKey };
+    return { orientation, size, soundKey };
   } catch {
     return defaults;
   }

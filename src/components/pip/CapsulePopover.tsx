@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { resolveDigitalClock, type CapsulePrefs, type CapsuleTrackInfo } from './types';
 
-export const CapsuleShapeControls: React.FC<{
+export const CapsuleLayoutControls: React.FC<{
   prefs: CapsulePrefs;
   onUpdatePrefs: (patch: Partial<CapsulePrefs>) => void;
 }> = ({ prefs, onUpdatePrefs }) => (
@@ -156,7 +156,7 @@ export const CapsulePopover: React.FC<{
       </div>
     )}
 
-    <CapsuleShapeControls prefs={prefs} onUpdatePrefs={onUpdatePrefs} />
+    <CapsuleLayoutControls prefs={prefs} onUpdatePrefs={onUpdatePrefs} />
 
     {upcomingQueue.length > 0 && (
       <div className="border-b border-white/[0.08] pb-2.5 space-y-1.5">

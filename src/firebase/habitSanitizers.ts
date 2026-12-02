@@ -195,12 +195,6 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
     typeof obj.cloudApiUrl === 'string' ? obj.cloudApiUrl.trim().replace(/\/+$/, '').slice(0, 240) : '';
   const cloudApiUrl =
     rawCloudApiUrl && /^https?:\/\//i.test(rawCloudApiUrl) ? rawCloudApiUrl : undefined;
-  const capsuleShape: UiPrefs['capsuleShape'] =
-    obj.capsuleShape === 'compact'
-      ? 'compact'
-      : obj.capsuleShape === 'pill' || obj.capsuleShape === 'rounded'
-        ? 'pill'
-        : undefined;
   const capsuleSoundKey =
     typeof obj.capsuleSoundKey === 'string' && obj.capsuleSoundKey.trim()
       ? obj.capsuleSoundKey.trim().slice(0, 24)
@@ -209,7 +203,6 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
     selectedLogoId,
     capsuleOrientation,
     capsuleSize,
-    ...(capsuleShape ? { capsuleShape } : {}),
     ...(capsuleSoundKey ? { capsuleSoundKey } : {}),
     ...(cloudApiUrl ? { cloudApiUrl } : {}),
   };

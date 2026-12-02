@@ -84,7 +84,6 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       const d = (ev as CustomEvent<Partial<CapsulePrefs>>).detail || {};
       handleUpdateCapsulePrefs({
         ...p.capsulePrefsRef.current,
-        ...(d.shape ? { shape: d.shape } : {}),
         ...(d.soundKey ? { soundKey: d.soundKey } : {}),
         orientation: d.orientation === 'vertical' ? 'vertical' : 'horizontal',
         size: d.size === 'sm' || d.size === 'lg' ? d.size : 'md',
