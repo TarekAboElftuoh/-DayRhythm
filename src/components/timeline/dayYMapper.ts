@@ -77,19 +77,20 @@ export function createDayYMapper(
     ...spans
       .filter((sp) => sp.end > sp.start && sp.pxPerMin > 0)
       .map((sp) => ({ start: sp.start, end: sp.end, isSleep: false, pxPerMin: sp.pxPerMin })),
-  ].sort((a, b) => a.start - b.start);
+  ].sort((a, b) => a.start - b.start || (a.isSleep === b.isSleep ? 0 : a.isSleep ? -1 : 1));
 
   const segments: Segment[] = [];
   let cursor = 0;
   let yCursor = 0;
   for (const p of pieces) {
-    if (p.start < cursor) continue;
-    if (p.start > cursor) {
-      segments.push({ start: cursor, end: p.start, isSleep: false, pxPerMin: wakePxPerMin, yStart: yCursor });
-      yCursor += (p.start - cursor) * wakePxPerMin;
+    const start = Math.max(p.start, cursor);
+    if (start >= p.end) continue;
+    if (start > cursor) {
+      segments.push({ start: cursor, end: start, isSleep: false, pxPerMin: wakePxPerMin, yStart: yCursor });
+      yCursor += (start - cursor) * wakePxPerMin;
     }
-    segments.push({ start: p.start, end: p.end, isSleep: p.isSleep, pxPerMin: p.pxPerMin, yStart: yCursor });
-    yCursor += (p.end - p.start) * p.pxPerMin;
+    segments.push({ start, end: p.end, isSleep: p.isSleep, pxPerMin: p.pxPerMin, yStart: yCursor });
+    yCursor += (p.end - start) * p.pxPerMin;
     cursor = p.end;
   }
   if (cursor < MINUTES_PER_DAY) {

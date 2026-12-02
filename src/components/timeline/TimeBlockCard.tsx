@@ -16,6 +16,9 @@ type TimeBlockCardProps =
       slot?: ColumnSlot;
       topPx: number;
       heightPx: number;
+      sliceStartMin?: number;
+      sliceEndMin?: number;
+      isContinuation?: boolean;
       language: AppLanguage;
       isNow: boolean;
     }
@@ -58,6 +61,9 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
         slot={props.slot}
         topPx={props.topPx}
         heightPx={props.heightPx}
+        sliceStartMin={props.sliceStartMin}
+        sliceEndMin={props.sliceEndMin}
+        isContinuation={props.isContinuation}
         language={props.language}
         isNow={props.isNow}
       />

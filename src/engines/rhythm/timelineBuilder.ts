@@ -19,6 +19,8 @@ import { claimFreeInterval, findNearestFreeSlot, mapMinutesToHabitAnchor, parseT
 import { placeTimelineHabits } from './timelineHabits';
 import { classifyScientificTaskEnergy, isSystemBlockId, type BuildDayTimelineInput, type DayTimelineModel, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
 
+const MIN_DURATION_MIN = 5;
+
 export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimelineModel {
   const {
     prayers,
@@ -51,7 +53,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     if (blk.deleted || blk.isAllDay || blk.source === 'prayer' || blk.isAnchor) continue;
     // System items are non-blocking: they never collide, never split free windows, never get unplaced.
     const isSystem = isSystemBlockId(blk.id);
-    const dur = isSystem ? Math.max(0, Math.round(blk.durationMin ?? 30)) : Math.max(10, Math.round(blk.durationMin || 30));
+    const dur = isSystem ? Math.max(0, Math.round(blk.durationMin ?? 30)) : Math.max(MIN_DURATION_MIN, Math.round(blk.durationMin || 30));
     // Completed items never go back to "تحتاج توظيف"; they stay in المنتهي.
     const collision = isSystem ? null : findLockedCollision(blk.startMin, blk.startMin + dur, collisionIntervals);
     if (collision && !blk.completed) {

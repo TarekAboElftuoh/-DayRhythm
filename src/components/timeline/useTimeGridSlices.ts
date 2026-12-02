@@ -11,6 +11,8 @@ import { clampVisualSliceToLocked, type VisualLockedBound } from './timelineColl
 import { MINUTES_PER_DAY, overlapsRange, type GridStructure } from './timeGridLayout';
 
 const EMPTY_TICKS: FocusTick[] = [];
+const SYSTEM_ROW_PX = 22;
+const SYSTEM_PILL_PX = 20;
 export const isBackgroundLockedBlock = (blk: DayTimelineLockedBlock): boolean => isSystemBlockId(blk.id);
 
 export function useTimeGridSlices({
@@ -70,21 +72,90 @@ export function useTimeGridSlices({
         const durationMin = ov ? ov.durationMin : item.durationMin;
         const endMin = startMin + durationMin;
         const eff = ov ? { ...item, startMin, endMin, durationMin } : item;
-        // Zero-duration day tasks get a render-only 15-min span so they stay visible/tappable (data keeps durationMin 0).
-        const visualEnd = item.dayTaskId ? startMin + 15 : endMin;
+        // Zero-duration day tasks get a render-only 15-min span clamped against locked anchors.
+        const visualEnd = item.dayTaskId && durationMin === 0 ? startMin + 15 : endMin;
         return yMap.mapSlices([{ startMin, endMin: visualEnd, key: item.id, data: eff }])
-          .map((sl) => (item.dayTaskId ? sl : { ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, sl.heightPx, lockedBounds, gridHeightPx) }));
+          .map((sl) => ({ ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, sl.heightPx, lockedBounds, gridHeightPx) }));
       }),
     [model.placedBlocks, optimisticOverrides, lockedBounds, gridHeightPx, yMap]
   );
 
-  // System events never take a user lane: envelopes dock inside their host card (full width kept),
-  // the rest (partial or comparable overlap) share lanes with user events as puzzle pieces.
-  const systemSplit = useMemo(() => splitSystemSlices(bgSlices, activeSlices), [bgSlices, activeSlices]);
+  // Gaps inside the expanded range are replaced by the range's own slot, so they are not drawn twice.
+  const gapSlices = useMemo(
+    () =>
+      yMap.mapSlices(
+        structure.gaps
+          .filter((gap) => !overlapsRange(focusRange, gap.startMin, gap.endMin))
+          .map((gap) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}`, data: gap }))
+      ),
+    [structure, focusRange, yMap]
+  );
 
-  const columnSlots = useMemo(
-    () => assignColumns([...systemSplit.pooled, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
-    [systemSplit, activeSlices]
+  // Collapse colliding system micro-items inside compressed gaps into one summary badge on the gap;
+  // tapping the gap expands it and reveals the individual cards.
+  const { visibleBgSlices, gapSystemCounts } = useMemo(() => {
+    const counts = new Map<string, number>();
+    const collapsed = new Set<string>();
+    const clampedTops = new Map<string, number>();
+    for (const g of gapSlices) {
+      const inGap = bgSlices.filter(
+        (b) =>
+          b.startMin >= g.startMin &&
+          b.startMin < g.endMin &&
+          !activeSlices.some((a) => a.startMin < b.endMin && b.startMin < a.endMin)
+      );
+      if ((inGap.length >= 2 && inGap.length * SYSTEM_ROW_PX > g.heightPx) || (inGap.length === 1 && g.heightPx < SYSTEM_ROW_PX)) {
+        counts.set(g.key, inGap.length);
+        for (const b of inGap) collapsed.add(b.key);
+      } else if (inGap.length === 1) {
+        const b = inGap[0];
+        const maxTop = Math.max(g.topPx, g.topPx + g.heightPx - SYSTEM_PILL_PX);
+        if (b.topPx > maxTop) clampedTops.set(b.key, maxTop);
+      }
+    }
+    const visible = bgSlices
+      .filter((b) => !collapsed.has(b.key))
+      .map((b) => (clampedTops.has(b.key) ? { ...b, topPx: clampedTops.get(b.key)! } : b));
+    return { visibleBgSlices: visible, gapSystemCounts: counts };
+  }, [bgSlices, gapSlices, activeSlices]);
+
+  // System events dock only inside full-width (cols === 1) hosts >= 44px; re-check once if pooled
+  // system siblings push a candidate host into a side-by-side column.
+  const { systemSplit, columnSlots } = useMemo(() => {
+    const activeRects = activeSlices.map((s) => ({ key: s.key, topPx: s.topPx, heightPx: Math.max(18, s.heightPx) }));
+    const activeCols = assignColumns(activeRects);
+    const eligible = new Set(
+      activeSlices.filter((s) => (activeCols.get(s.key)?.cols ?? 1) === 1 && s.heightPx >= 44).map((s) => s.key)
+    );
+    let split = splitSystemSlices(visibleBgSlices, activeSlices, eligible);
+    let slots = assignColumns([
+      ...split.pooled.map((s) => ({ key: s.key, topPx: s.topPx, heightPx: Math.max(SYSTEM_PILL_PX, s.heightPx) })),
+      ...activeRects,
+    ]);
+    let demoted = false;
+    for (const hostKey of split.docked.keys()) {
+      if ((slots.get(hostKey)?.cols ?? 1) > 1) {
+        eligible.delete(hostKey);
+        demoted = true;
+      }
+    }
+    if (demoted) {
+      split = splitSystemSlices(visibleBgSlices, activeSlices, eligible);
+      slots = assignColumns([
+        ...split.pooled.map((s) => ({ key: s.key, topPx: s.topPx, heightPx: Math.max(SYSTEM_PILL_PX, s.heightPx) })),
+        ...activeRects,
+      ]);
+    }
+    return { systemSplit: split, columnSlots: slots };
+  }, [visibleBgSlices, activeSlices]);
+
+  const sizedActiveSlices = useMemo(
+    () =>
+      activeSlices.map((sl) => {
+        if ((columnSlots.get(sl.key)?.cols ?? 1) <= 1 || sl.heightPx >= 18) return sl;
+        return { ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, 18, lockedBounds, gridHeightPx) };
+      }),
+    [activeSlices, columnSlots, lockedBounds, gridHeightPx]
   );
 
   const dockedSystemsByKey = useMemo(() => {
@@ -108,17 +179,6 @@ export function useTimeGridSlices({
   const focusTicks = useMemo(() => buildFocusTicks(focusRange), [focusRange]);
   const activeTicks = ticksVisible ? focusTicks : EMPTY_TICKS;
 
-  // Gaps inside the expanded range are replaced by the range's own slot, so they are not drawn twice.
-  const gapSlices = useMemo(
-    () =>
-      yMap.mapSlices(
-        structure.gaps
-          .filter((gap) => !overlapsRange(focusRange, gap.startMin, gap.endMin))
-          .map((gap) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}`, data: gap }))
-      ),
-    [structure, focusRange, yMap]
-  );
-
   return {
     gridHeightPx,
     clampedNow,
@@ -126,11 +186,12 @@ export function useTimeGridSlices({
     backgroundCount: bgItems.length,
     lockedSlices,
     lockedBounds,
-    activeSlices,
+    activeSlices: sizedActiveSlices,
     pooledBackgroundSlices: systemSplit.pooled,
     columnSlots,
     dockedSystemsByKey,
     activeTicks,
     gapSlices,
+    gapSystemCounts,
   };
 }

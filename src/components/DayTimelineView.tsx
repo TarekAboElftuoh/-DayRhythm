@@ -118,7 +118,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   };
 
   const handleEditUnplaced = (item: DayTimelineUnplacedItem) => {
-    setEditingItem(toPlacedFromUnplaced(item, nowMinutes));
+    setEditingItem(toPlacedFromUnplaced(item, snapTo5(nowMinutes)));
   };
 
   // Cancel on an unplaced event deletes it (it was wrongly routed through the done-toggle, which marked it completed).
@@ -136,11 +136,14 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     item: DayTimelinePlacedItem,
     next: { startMin: number; durationMin: number; scope: 'today' | 'permanent' }
   ) => {
+    const startMin = snapTo5(next.startMin);
+    const durationMin =
+      item.dayTaskId && next.durationMin === 0 ? 0 : Math.max(5, Math.round(next.durationMin / 5) * 5);
     if (item.kind === 'habit' && item.habit && onCommitHabitMove) {
-      const suggestedAnchor = mapMinutesToHabitAnchor(next.startMin, prayers, plan);
+      const suggestedAnchor = mapMinutesToHabitAnchor(startMin, prayers, plan);
       await onCommitHabitMove(item.habit, next.scope, {
-        startMin: next.startMin,
-        durationMin: next.durationMin,
+        startMin,
+        durationMin,
         suggestedAnchor,
       });
     } else if ((item.kind === 'task' || item.kind === 'event') && onCommitItemMove) {
@@ -148,12 +151,12 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
         {
           kind: item.kind,
           title: item.title,
-          durationMin: next.durationMin,
+          durationMin,
           googleTask: item.googleTask,
           scheduleBlock: item.scheduleBlock,
           dayTaskId: item.dayTaskId,
         },
-        { startMin: next.startMin, time24: formatMinutes24h(next.startMin) }
+        { startMin, time24: formatMinutes24h(startMin) }
       );
     }
   };
@@ -240,12 +243,13 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           onToggleBackgroundEvents={handleToggleShowBackground}
           onSelectActiveItem={setEditingItem}
           onCommitDragOrResize={(item, next) => {
+            const startMin = snapTo5(next.startMin);
+            const durationMin = Math.max(5, Math.round(next.durationMin / 5) * 5);
             if (item.kind === 'habit' && item.habit && onCommitHabitMove) {
-              const startMin = snapTo5(next.startMin);
               setPendingMove({
-                target: toPlacementTargetFromPlaced({ ...item, durationMin: next.durationMin }),
+                target: toPlacementTargetFromPlaced({ ...item, durationMin }),
                 startMin,
-                endMin: startMin + next.durationMin,
+                endMin: startMin + durationMin,
                 time24: formatMinutes24h(startMin),
                 windowLabel: '',
                 suggestedAnchor: mapMinutesToHabitAnchor(startMin, prayers, plan),
@@ -253,7 +257,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
               });
               return;
             }
-            return handleCommitBlockChange(item, { ...next, scope: 'today' });
+            return handleCommitBlockChange(item, { startMin, durationMin, scope: 'today' });
           }}
         />
       ) : (

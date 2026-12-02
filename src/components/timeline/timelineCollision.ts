@@ -127,13 +127,14 @@ export function resolveResizeClamped(
     return { durationMin: Math.max(1, Math.min(initialDurationMin, maxDur)), skippedLocked: true };
   }
 
+  const steppedMaxDur = Math.max(MIN_DURATION_MIN, Math.floor(maxDur / 5) * 5);
   const snapped = snapTo(rawDuration, stepMin);
-  if (rawDuration > maxDur || snapped > maxDur) {
-    return { durationMin: maxDur, skippedLocked: true };
+  if (rawDuration > steppedMaxDur || snapped > steppedMaxDur) {
+    return { durationMin: steppedMaxDur, skippedLocked: true };
   }
 
   return {
-    durationMin: Math.max(MIN_DURATION_MIN, Math.min(maxDur, snapped)),
+    durationMin: Math.max(MIN_DURATION_MIN, Math.min(steppedMaxDur, snapped)),
     skippedLocked: false,
   };
 }
@@ -152,6 +153,8 @@ export function clampVisualSliceToLocked(
   for (const lb of lockedBounds) {
     if (lb.endMin <= sliceStartMin) {
       minTopPx = Math.max(minTopPx, lb.bottomPx);
+    } else if (lb.startMin <= sliceStartMin && lb.endMin > sliceStartMin) {
+      minTopPx = Math.max(minTopPx, lb.bottomPx);
     } else if (lb.startMin >= sliceEndMin) {
       maxBottomPx = Math.min(maxBottomPx, lb.topPx);
     } else if (lb.startMin > sliceStartMin) {
@@ -165,6 +168,26 @@ export function clampVisualSliceToLocked(
     topPx: clampedTopPx,
     heightPx: Math.min(heightPx, availablePx),
   };
+}
+
+/** Clamps a minute range against normalized locked intervals (for non-linear yMap drag previews). */
+export function clampRangeToLockedMinutes(
+  startMin: number,
+  endMin: number,
+  locked: LockedInterval[]
+): { startMin: number; endMin: number } {
+  let s = Math.max(0, Math.min(MINUTES_PER_DAY, startMin));
+  let e = Math.max(s, Math.min(MINUTES_PER_DAY, endMin));
+  for (const lb of locked) {
+    if (lb.end <= s) continue;
+    if (lb.start >= e) break;
+    if (lb.start <= s && lb.end > s) {
+      s = Math.min(e, lb.end);
+    } else if (lb.start > s && lb.start < e) {
+      e = lb.start;
+    }
+  }
+  return { startMin: s, endMin: Math.max(s, e) };
 }
 
 export function getClampedDragPreviewRect(

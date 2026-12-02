@@ -134,13 +134,13 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     nowTopPx,
     backgroundCount,
     lockedSlices,
-    lockedBounds,
     activeSlices,
     pooledBackgroundSlices,
     columnSlots,
     dockedSystemsByKey,
     activeTicks,
     gapSlices,
+    gapSystemCounts,
   } = useTimeGridSlices({
     model,
     hardLockedBlocks,
@@ -178,6 +178,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           focusRange={focusRange}
           ticksVisible={ticksVisible}
           activeTicks={activeTicks}
+          nowTopPx={nowTopPx}
+          clampedNow={clampedNow}
         />
 
         <div className="relative flex-1 border-r border-white/10" style={{ height: `${gridHeightPx}px` }}>
@@ -190,6 +192,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               topPx={slice.topPx}
               heightPx={slice.heightPx}
               language={language}
+              systemCount={gapSystemCounts.get(slice.key) ?? 0}
               onSelectGap={toggleGap}
             />
           ))}
@@ -208,7 +211,18 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             <TimeBlockCard key={slice.key} variant="background" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
           ))}
           {lockedSlices.map((slice) => (
-            <TimeBlockCard key={slice.key} variant="locked" block={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
+            <TimeBlockCard
+              key={slice.key}
+              variant="locked"
+              block={slice.data}
+              topPx={slice.topPx}
+              heightPx={slice.heightPx}
+              sliceStartMin={slice.startMin}
+              sliceEndMin={slice.endMin}
+              isContinuation={slice.key.endsWith('-p2')}
+              language={language}
+              isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
+            />
           ))}
           {activeSlices.map((slice) => (
             <TimeBlockCard
@@ -226,14 +240,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             <TimeGridDragPreview
               dragState={dragState}
               yMap={yMap}
-              zoom={zoom}
-              lockedBounds={lockedBounds}
-              gridHeightPx={gridHeightPx}
+              hardLockedBlocks={hardLockedBlocks}
               language={language}
             />
           )}
 
-          <TimeGridNowLine nowTopPx={nowTopPx} clampedNow={clampedNow} language={language} />
+          <TimeGridNowLine nowTopPx={nowTopPx} />
         </div>
       </m.div>
       {focusRange &&

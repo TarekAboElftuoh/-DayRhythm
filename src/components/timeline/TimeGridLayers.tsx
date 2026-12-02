@@ -1,10 +1,10 @@
 import React from 'react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
-import { formatDurationAr } from '../../engines/lifeRhythmEngine';
+import { formatDurationAr, type DayTimelineLockedBlock } from '../../engines/lifeRhythmEngine';
 import type { DayYMapper } from './dayYMapper';
-import { getClampedDragPreviewRect, type VisualLockedBound } from './timelineCollision';
-import { PX_PER_MIN, type ActiveTimelineDrag } from './useTimelineDrag';
+import { clampRangeToLockedMinutes, normalizeLockedIntervals } from './timelineCollision';
+import type { ActiveTimelineDrag } from './useTimelineDrag';
 import { formatHourRulerLabel } from './types';
 
 /** Ruler labels need at least this much height to avoid stacking. */
@@ -38,6 +38,8 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
   focusRange,
   ticksVisible,
   activeTicks,
+  nowTopPx,
+  clampedNow,
 }: {
   yMap: DayYMapper;
   gridHeightPx: number;
@@ -45,9 +47,11 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
   focusRange: FreeWindow | null;
   ticksVisible: boolean;
   activeTicks: FocusTick[];
+  nowTopPx: number;
+  clampedNow: number;
 }) {
   return (
-    <div className="relative w-12 shrink-0 select-none" style={{ height: `${gridHeightPx}px` }}>
+    <div className="relative w-14 shrink-0 select-none" style={{ height: `${gridHeightPx}px` }}>
       {HOURS.map((hour) => {
         const top = yMap.minToY(hour * 60);
         const h = yMap.minToY((hour + 1) * 60) - top;
@@ -57,11 +61,12 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           focusRange !== null &&
           hour * 60 >= focusRange.startMin &&
           hour * 60 < focusRange.endMin;
-        const showLabel = h >= LABEL_MIN_PX && !inFocus;
+        const nearNow = Math.abs(top - nowTopPx) < 14;
+        const showLabel = h >= LABEL_MIN_PX && !inFocus && !nearNow;
         return (
-          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end ps-2">
+          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end ps-1.5">
             {showLabel && (
-              <span className="-translate-y-2 font-mono-tabular text-xs font-medium text-zinc-500">
+              <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-xs font-medium text-zinc-400">
                 {formatHourRulerLabel(hour, language)}
               </span>
             )}
@@ -70,13 +75,26 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
       })}
       {activeTicks
         .filter((t) => t.labeled)
-        .map((t) => (
-          <div key={`gl-${t.min}`} style={{ top: `${yMap.minToY(t.min)}px` }} className="absolute inset-x-0 flex items-start justify-end ps-2">
-            <span className="-translate-y-2 font-mono-tabular text-xs text-[#7FFFD4]/70">
-              {formatMinutes12h(t.min, language)}
-            </span>
-          </div>
-        ))}
+        .map((t) => {
+          const top = yMap.minToY(t.min);
+          if (Math.abs(top - nowTopPx) < 14) return null;
+          return (
+            <div key={`gl-${t.min}`} style={{ top: `${top}px` }} className="absolute inset-x-0 flex items-start justify-end ps-1.5">
+              <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-xs text-[#7FFFD4]/70">
+                {formatMinutes12h(t.min, language)}
+              </span>
+            </div>
+          );
+        })}
+      <div
+        style={{ top: `${nowTopPx}px` }}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 z-40 flex -translate-y-1/2 items-center justify-center px-0.5"
+      >
+        <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1.5 py-0.5 font-mono-tabular font-digits text-[10px] font-bold leading-none text-black">
+          {formatMinutes12h(clampedNow, language)}
+        </span>
+      </div>
     </div>
   );
 });
@@ -95,9 +113,9 @@ export const TimeGridHourLines = React.memo(function TimeGridHourLines({
         const h = yMap.minToY((hour + 1) * 60) - top;
         if (h < HOUR_LINE_MIN_PX) return null;
         return (
-          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="pointer-events-none absolute inset-x-0 border-t border-white/[0.06]">
+          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="pointer-events-none absolute inset-x-0 border-t border-white/[0.08]">
             {h >= 36 && (
-              <div style={{ top: `${yMap.minToY(hour * 60 + 30) - top}px` }} className="absolute inset-x-0 border-t border-dashed border-white/[0.025]" />
+              <div style={{ top: `${yMap.minToY(hour * 60 + 30) - top}px` }} className="absolute inset-x-0 border-t border-dashed border-white/[0.04]" />
             )}
           </div>
         );
@@ -117,47 +135,45 @@ export const TimeGridHourLines = React.memo(function TimeGridHourLines({
 
 export const TimeGridNowLine = React.memo(function TimeGridNowLine({
   nowTopPx,
-  clampedNow,
-  language,
 }: {
   nowTopPx: number;
-  clampedNow: number;
-  language: AppLanguage;
 }) {
   return (
-    <div
-      style={{ top: `${nowTopPx}px` }}
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 z-40 flex items-center"
-    >
-      <span className="h-2.5 w-2.5 -me-[5px] rounded-full bg-[var(--dr-aqua)]" />
-      <div className="h-[1.5px] flex-1 bg-[#7FFFD4]/80" />
-      <span className="me-1.5 rounded-full bg-[var(--dr-aqua)] px-1.5 py-0.5 font-mono-tabular text-xs font-bold text-black">
-        {formatMinutes12h(clampedNow, language)}
-      </span>
-    </div>
+    <>
+      {nowTopPx > 0 && (
+        <div
+          aria-hidden="true"
+          style={{ top: 0, height: `${nowTopPx}px` }}
+          className="pointer-events-none absolute inset-x-0 z-[35] bg-black/40"
+        />
+      )}
+      <div
+        style={{ top: `${nowTopPx}px` }}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 z-40 flex items-center"
+      >
+        <span className="h-2.5 w-2.5 -ms-[5px] shrink-0 rounded-full bg-[var(--dr-aqua)]" />
+        <div className="h-[1.5px] flex-1 bg-[#7FFFD4]/80" />
+      </div>
+    </>
   );
 });
 
 export function TimeGridDragPreview({
   dragState,
   yMap,
-  zoom,
-  lockedBounds,
-  gridHeightPx,
+  hardLockedBlocks,
   language,
 }: {
   dragState: ActiveTimelineDrag;
   yMap: DayYMapper;
-  zoom: number;
-  lockedBounds: VisualLockedBound[];
-  gridHeightPx: number;
+  hardLockedBlocks: DayTimelineLockedBlock[];
   language: AppLanguage;
 }) {
-  const topPx = yMap.minToY(dragState.startMin);
-  const rawH = yMap.minToY(dragState.startMin + dragState.durationMin) - topPx;
-  const r = getClampedDragPreviewRect(dragState.startMin, dragState.durationMin, 0, PX_PER_MIN * zoom, lockedBounds, gridHeightPx);
-  const previewH = Math.min(r.heightPx, rawH);
+  const locked = normalizeLockedIntervals(hardLockedBlocks);
+  const clamped = clampRangeToLockedMinutes(dragState.startMin, dragState.startMin + dragState.durationMin, locked);
+  const topPx = yMap.minToY(clamped.startMin);
+  const previewH = Math.max(0, yMap.minToY(clamped.endMin) - topPx);
   return (
     <div
       style={{ top: `${topPx}px`, height: `${previewH}px`, maxHeight: `${previewH}px` }}
@@ -166,7 +182,7 @@ export function TimeGridDragPreview({
       <div
         className={`absolute end-2 ${
           topPx < 36 ? 'top-full mt-1.5' : '-top-8'
-        } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
+        } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
         <span>
           {formatMinutes12h(dragState.startMin, language)} –{' '}

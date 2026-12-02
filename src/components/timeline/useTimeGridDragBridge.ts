@@ -5,6 +5,12 @@ import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engine
 import type { DayYMapper } from './dayYMapper';
 import { PX_PER_MIN, useTimelineDrag } from './useTimelineDrag';
 import type { GridStructure } from './timeGridLayout';
+import {
+  MIN_DURATION_MIN,
+  normalizeLockedIntervals,
+  resolveMoveClamped,
+  resolveResizeClamped,
+} from './timelineCollision';
 
 /** Time-scale multiplier while a block is being dragged in the grid. */
 const DRAG_ZOOM = 3;
@@ -42,10 +48,21 @@ export function useTimeGridDragBridge({
     [yMap, zoom, zoomMV]
   );
 
+  const commitSnapped = useCallback(
+    (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number }) => {
+      const locked = normalizeLockedIntervals(hardLockedBlocks);
+      const snappedDur = Math.max(MIN_DURATION_MIN, Math.round(next.durationMin / 5) * 5);
+      const moved = resolveMoveClamped(next.startMin, snappedDur, next.startMin, locked, 5);
+      const resized = resolveResizeClamped(moved.startMin, snappedDur, snappedDur, locked, 5);
+      return handleCommitDrag(item, { startMin: moved.startMin, durationMin: resized.durationMin });
+    },
+    [hardLockedBlocks, handleCommitDrag]
+  );
+
   const { dragState, startMove, startResize, handlePointerMove, handlePointerEnd, consumeClickAllowed } =
     useTimelineDrag({
       lockedBlocks: hardLockedBlocks,
-      onCommitDrag: handleCommitDrag,
+      onCommitDrag: commitSnapped,
       pxPerMin: PX_PER_MIN * zoom,
       // Drag uses the grid's own mapper, so pointer Y stays in step across compressed gaps and sleep.
       yScale,

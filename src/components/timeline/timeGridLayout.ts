@@ -22,6 +22,26 @@ export interface GridStructure {
   pills: LockedInterval[];
 }
 
+const clampPointSpanToBlockers = (
+  start: number,
+  dur: number,
+  blockers: LockedInterval[]
+): LockedInterval[] => {
+  let s = start;
+  let e = Math.min(MINUTES_PER_DAY, s + dur);
+  for (const b of blockers) {
+    if (b.end <= s) continue;
+    if (b.start >= e) break;
+    if (b.start <= s && b.end > s) {
+      s = b.end;
+      e = Math.min(MINUTES_PER_DAY, s + dur);
+    } else if (b.start > s && b.start < e) {
+      e = b.start;
+    }
+  }
+  return e > s ? [{ start: s, end: e }] : [];
+};
+
 export function buildGridStructure(
   hardLocked: DayTimelineLockedBlock[],
   placed: DayTimelinePlacedItem[],
@@ -30,13 +50,18 @@ export function buildGridStructure(
   const blockers = normalizeLockedIntervals(hardLocked);
   const active = placed
     .filter((p) => !isBackgroundTimelineItem(p))
-    .map((item) => {
+    .flatMap((item) => {
       const ov = overrides[item.id];
       const startMin = ov ? ov.startMin : item.startMin;
-      const durationMin = ov ? ov.durationMin : item.durationMin;
+      const rawDur = ov ? ov.durationMin : item.durationMin;
       const s = ((startMin % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-      const e = Math.min(MINUTES_PER_DAY, s + Math.max(1, durationMin));
-      return { start: s, end: e };
+      if (item.dayTaskId && rawDur === 0) return clampPointSpanToBlockers(s, 15, blockers);
+      const e = s + Math.max(1, rawDur);
+      if (e <= MINUTES_PER_DAY) return [{ start: s, end: e }];
+      const tail = Math.min(MINUTES_PER_DAY, e - MINUTES_PER_DAY);
+      return tail > 0
+        ? [{ start: s, end: MINUTES_PER_DAY }, { start: 0, end: tail }]
+        : [{ start: s, end: MINUTES_PER_DAY }];
     });
 
   const occupied = [...blockers, ...active].sort((a, b) => a.start - b.start);

@@ -91,12 +91,13 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         ...(hasDocked ? { paddingInlineEnd: `${DOCKED_RESERVE_PX}px` } : {}),
       }}
       aria-label={`${item.title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isMicro ? 'py-0 ps-1.5 pe-[calc(0.375rem_+_2px)]' : isTiny ? 'ps-2 pe-[calc(0.5rem_+_2px)]' : 'ps-2.5 pe-[calc(0.625rem_+_2px)]'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
+      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border bg-[#060E0C] ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
         isNow
           ? 'border-[#7FFFD4]/60'
           : 'border-[#7FFFD4]/25'
       } ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
     >
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full bg-[#7FFFD4]" />
       <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${isMicro ? 'h-full leading-none' : isTiny ? 'h-full' : ''}`}>
         <div className="flex items-center gap-1 min-w-0">
           <div
@@ -142,24 +143,24 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
 
         {/* Micro mode (very short slices): single row keeps the start time, drops the range line. */}
         {isTiny && !isMicro && (
-          <span className="shrink-0 font-mono-tabular text-xs leading-none text-zinc-400">
+          <span className="shrink-0 font-mono-tabular font-digits text-xs leading-none text-zinc-400">
             {formatMinutes12h(item.startMin, language)}
           </span>
         )}
         {showText && !isPill && (
           <span
-            className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-semibold text-[var(--dr-aqua)] ${
+            className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-digits font-semibold text-[var(--dr-aqua)] ${
               isMicro ? 'px-1 py-0 text-[10px] leading-none' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
             }`}
           >
-            {formatDurationAr(item.durationMin)}
+            {item.durationMin > 0 ? formatDurationAr(item.durationMin) : (language === 'ar' ? 'موعد' : 'Point')}
           </span>
         )}
       </div>
 
       {!isCompact && (
         <div className="mt-0.5 flex items-center justify-between gap-2 w-full text-xs text-zinc-400">
-          <span className="font-mono-tabular truncate">{rangeText}</span>
+          <span className="font-mono-tabular font-digits truncate">{rangeText}</span>
           {!isCompact && item.subtitleAr && (
             <span className="truncate text-[#7FFFD4]/70">{item.subtitleAr}</span>
           )}
@@ -202,7 +203,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           <span className="text-xs leading-none shrink-0" aria-hidden="true">
             {d.item.emoji}
           </span>
-          <span className="font-mono-tabular text-xs leading-none text-zinc-400 whitespace-nowrap">
+          <span className="font-mono-tabular font-digits text-xs leading-none text-zinc-400 whitespace-nowrap">
             {formatMinutes12h(d.item.startMin, language)}
           </span>
         </div>

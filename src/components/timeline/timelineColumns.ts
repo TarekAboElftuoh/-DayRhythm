@@ -11,10 +11,17 @@ export interface ColumnSlot {
   cols: number;
 }
 
+/** Minimum visual height enforced in lane clustering so overlapping 5–15 min blocks never crush. */
+export const MIN_LANE_HEIGHT_PX = 18;
+/** Minimum host height required before docking system pills inside it. */
+export const MIN_DOCK_HOST_PX = 44;
+
 /** Side-by-side columns for vertically overlapping rects (interval-graph clustering). */
 export function assignColumns(rects: ColumnRect[]): Map<string, ColumnSlot> {
   const out = new Map<string, ColumnSlot>();
-  const sorted = [...rects].sort((a, b) => a.topPx - b.topPx || b.heightPx - a.heightPx);
+  const sorted = [...rects]
+    .map((r) => ({ ...r, visualH: Math.max(MIN_LANE_HEIGHT_PX, r.heightPx) }))
+    .sort((a, b) => a.topPx - b.topPx || b.visualH - a.visualH);
   let cluster: { key: string; col: number }[] = [];
   let colEnds: number[] = [];
   let clusterEnd = -Infinity;
@@ -29,9 +36,9 @@ export function assignColumns(rects: ColumnRect[]): Map<string, ColumnSlot> {
     if (r.topPx >= clusterEnd) flush();
     let col = colEnds.findIndex((end) => end <= r.topPx);
     if (col === -1) col = colEnds.length;
-    colEnds[col] = r.topPx + r.heightPx;
+    colEnds[col] = r.topPx + r.visualH;
     cluster.push({ key: r.key, col });
-    clusterEnd = Math.max(clusterEnd, r.topPx + r.heightPx);
+    clusterEnd = Math.max(clusterEnd, r.topPx + r.visualH);
   }
   flush();
   return out;
@@ -82,20 +89,27 @@ export interface SplitSystemSlices<B extends TimeSpanSlice> {
 }
 
 /**
- * Splits system slices into docked notches (fully inside one host, under half its length) and pooled
- * puzzle pieces. A docked slice never reaches the column pool, so the host keeps full width.
+ * Splits system slices into docked notches (fully inside one full-width, >=44px host, under half its
+ * length) and pooled puzzle pieces. Sibling docked pills stagger by >= DOCKED_PILL_PX + 2.
  */
 export function splitSystemSlices<B extends TimeSpanSlice, A extends TimeSpanSlice>(
   systemSlices: B[],
-  hostSlices: A[]
+  hostSlices: A[],
+  eligibleHostKeys?: Set<string>
 ): SplitSystemSlices<B> {
   const pooled: B[] = [];
   const docked = new Map<string, DockedSystemSlice<B>[]>();
+  const hostByKey = new Map(hostSlices.map((h) => [h.key, h]));
+
   for (const sys of systemSlices) {
     const overlapping = hostSlices.filter((h) => h.startMin < sys.endMin && sys.startMin < h.endMin);
     const host = overlapping.length === 1 ? overlapping[0] : null;
-    const envelops =
+    const canDockHost =
       host !== null &&
+      host.heightPx >= MIN_DOCK_HOST_PX &&
+      (!eligibleHostKeys || eligibleHostKeys.has(host.key));
+    const envelops =
+      canDockHost &&
       sys.startMin >= host.startMin &&
       sys.endMin <= host.endMin &&
       (sys.endMin - sys.startMin) * 2 < host.endMin - host.startMin;
@@ -108,5 +122,26 @@ export function splitSystemSlices<B extends TimeSpanSlice, A extends TimeSpanSli
     list.push({ slice: sys, relTopPx });
     docked.set(host.key, list);
   }
+
+  const stepPx = DOCKED_PILL_PX + 2;
+  for (const [hostKey, list] of docked) {
+    const host = hostByKey.get(hostKey)!;
+    list.sort((a, b) => a.relTopPx - b.relTopPx || a.slice.startMin - b.slice.startMin);
+    const maxFit = Math.max(1, Math.floor((host.heightPx + 2) / stepPx));
+    if (list.length > maxFit) {
+      for (const overflow of list.splice(maxFit)) pooled.push(overflow.slice);
+    }
+    let minTop = 0;
+    for (const entry of list) {
+      entry.relTopPx = Math.max(entry.relTopPx, minTop);
+      minTop = entry.relTopPx + stepPx;
+    }
+    let maxBottom = host.heightPx;
+    for (let i = list.length - 1; i >= 0; i--) {
+      list[i].relTopPx = Math.max(0, Math.min(list[i].relTopPx, maxBottom - DOCKED_PILL_PX));
+      maxBottom = list[i].relTopPx - 2;
+    }
+  }
+
   return { pooled, docked };
 }
