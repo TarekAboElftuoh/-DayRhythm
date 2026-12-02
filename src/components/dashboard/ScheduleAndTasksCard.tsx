@@ -18,8 +18,8 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
           {/* 1. Today's Schedule + Google Tasks (Segmented Switch) */}
           <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
           <section className={`relative rounded-2xl border p-4 sm:p-5 flex-1 ${cardSurface}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-              <h2 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
+            <div className="flex flex-nowrap items-center justify-between gap-2 min-h-[44px] pb-3 border-b border-[var(--border-subtle)]">
+              <h2 className="text-base md:text-lg font-bold text-white flex items-center gap-2 min-w-0 truncate">
                 {scheduleCardMode === 'schedule' ? (
                   <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                 ) : (
@@ -33,7 +33,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                 )}
               </h2>
 
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-2 shrink-0">
                 {/* Clean Segmented Switch: الجدول | المهام */}
                 <div
                   role="tablist"
@@ -93,6 +93,9 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                   </button>
                 </div>
 
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 min-h-[44px] pt-2.5">
                 {scheduleCardMode === 'schedule' && calendarConnected && (
                   <button
                     type="button"
@@ -128,8 +131,6 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     <span className="font-mono-tabular">{deletedBlocks.length}</span>
                   </button>
                 )}
-              </div>
-
               {scheduleCardMode === 'tasks' && calendarConnected && googleTaskLists.length > 1 && (
                 <div className="flex flex-wrap gap-1">
                   <button

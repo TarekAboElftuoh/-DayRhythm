@@ -224,17 +224,29 @@ export function useTimelineModel({
 
   const nonRoutineUpcomingEvents = useMemo(() => {
     const nowMs = Date.now();
+    const limitDate = new Date(`${todayCairoIso}T00:00:00Z`);
+    limitDate.setUTCDate(limitDate.getUTCDate() + 7);
+    const limitIso = limitDate.toISOString().slice(0, 10);
+    const startKey = (ev: GoogleCalendarEventItem) => {
+      const t = new Date(ev.start).getTime();
+      return Number.isNaN(t) ? 0 : t;
+    };
     return calendarEvents
       .filter((ev) => {
         const dayIso = getEventCairoDateIso(ev.start);
-        if (!dayIso || dayIso < todayCairoIso) return false;
+        if (!dayIso || dayIso < todayCairoIso || dayIso > limitIso) return false;
         if (!ev.isAllDay && ev.end) {
           const endMs = new Date(ev.end).getTime();
           if (!Number.isNaN(endMs) && endMs <= nowMs) return false;
         }
         return !isRoutineEvent(ev);
       })
-      .sort((a, b) => a.start.localeCompare(b.start));
+      .sort((a, b) => {
+        const da = getEventCairoDateIso(a.start) || '';
+        const db = getEventCairoDateIso(b.start) || '';
+        if (da !== db) return da < db ? -1 : 1;
+        return startKey(a) - startKey(b);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calendarEvents, todayCairoIso, isRoutineEvent]);
 

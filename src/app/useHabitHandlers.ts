@@ -7,6 +7,7 @@ import type {
   DynamicHabitStatus,
   HabitActionProposal,
   HabitExecutionResult,
+  HabitScheduleFields,
 } from '../types/dayrhythm';
 import type { TasksVaultPayload } from '../types/appTypes';
 import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase';
@@ -43,9 +44,13 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       durationMin: number;
       daysOfWeek?: number[];
       skipOnFasting?: boolean;
-    }) => {
+    } & HabitScheduleFields) => {
       const created = sanitizeDynamicHabit({
         id: sanitizeHabitId(`hab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`),
+        cadence: input.cadence,
+        dayOfMonth: input.dayOfMonth,
+        biweeklyStartIso: input.biweeklyStartIso,
+        fixedTime24: input.fixedTime24,
         title: input.title,
         status: input.status,
         anchor: input.anchor,
@@ -75,13 +80,16 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         daysOfWeek?: number[];
         skipOnFasting?: boolean;
         dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
-      }
+      } & HabitScheduleFields
     ) => {
       persistHabitsNext((prev) =>
         prev.map((h) =>
           h.id === id
             ? sanitizeDynamicHabit({
                 ...h,
+                // Schedule fields only change when the form sends them (drag moves omit them).
+                ...('cadence' in patch ? { cadence: patch.cadence, dayOfMonth: patch.dayOfMonth, biweeklyStartIso: patch.biweeklyStartIso } : {}),
+                ...('fixedTime24' in patch ? { fixedTime24: patch.fixedTime24 } : {}),
                 title: patch.title,
                 status: patch.status,
                 anchor: patch.anchor,

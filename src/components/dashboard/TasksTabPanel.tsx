@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarClock, CheckCircle2, ChevronDown, Circle, Clock, CheckSquare, Plus, Trash2 } from 'lucide-react';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
@@ -14,6 +15,24 @@ const PRIORITY_DOT: Record<TaskPriority, string> = {
 const PRIORITY_NEXT: Record<TaskPriority, TaskPriority> = { high: 'medium', medium: 'low', low: 'high' };
 const PRIORITY_LABEL: Record<TaskPriority, string> = { high: 'عالية', medium: 'متوسطة', low: 'عادية' };
 const SWIPE = 70;
+
+const DATE_CHIPS: Array<{ label: string; days: number | null }> = [
+  { label: 'بدون وقت', days: null },
+  { label: 'اليوم', days: 0 },
+  { label: 'بكرة', days: 1 },
+  { label: 'بعد بكرة', days: 2 },
+  { label: 'الأسبوع الجاي', days: 7 },
+];
+const PERIODS: Array<{ label: string; hours: number[] }> = [
+  { label: 'صباحاً', hours: [6, 7, 8, 9, 10, 11] },
+  { label: 'ظهراً', hours: [12, 13, 14] },
+  { label: 'عصراً', hours: [15, 16, 17] },
+  { label: 'مساءً', hours: [18, 19, 20] },
+  { label: 'ليلاً', hours: [21, 22, 23, 0, 1] },
+];
+const MINUTES = [0, 15, 30, 45];
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const hour12 = (h: number) => (h % 12 === 0 ? 12 : h % 12);
 
 const chipCls = (active: boolean) =>
   `min-h-[32px] px-2.5 rounded-full border text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
@@ -101,7 +120,7 @@ const TaskCard: React.FC<{
             className="flex-1 min-w-0 min-h-[44px] text-start cursor-pointer"
           >
             <div className={`text-sm font-medium truncate ${task.completed ? 'line-through text-zinc-400' : 'text-zinc-100'}`}>
-              {task.title}
+              {task.emoji ? `${task.emoji} ` : ''}{task.title}
             </div>
             <div className="flex items-center gap-1.5 text-xs text-zinc-500 mt-0.5 min-w-0">
               <span className="truncate">{task.listId}</span>
@@ -197,6 +216,43 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
     () => getDateIsoInTimeZone(activeTimeZone, new Date(Date.now() + 86_400_000)),
     [activeTimeZone, todayCairoIso]
   );
+  const chipDates = useMemo(
+    () => DATE_CHIPS.map((c) => (c.days === null ? '' : getDateIsoInTimeZone(activeTimeZone, new Date(Date.now() + c.days * 86_400_000)))),
+    [activeTimeZone, todayCairoIso]
+  );
+
+  // Auto emoji for the quick-add title: cache → local guess → Gemini. Spaces never re-trigger.
+  const [emoji, setEmoji] = useState('');
+  const dismissedRef = useRef('');
+  const lastQueriedRef = useRef('');
+  const emojiKey = emojiCacheKey(title);
+  useEffect(() => {
+    if (!emojiKey || emojiKey === dismissedRef.current) {
+      if (!emojiKey) { setEmoji(''); dismissedRef.current = ''; }
+      lastQueriedRef.current = '';
+      return undefined;
+    }
+    if (emojiKey === lastQueriedRef.current) return undefined;
+    lastQueriedRef.current = emojiKey;
+    const cached = getCachedEventEmoji(emojiKey);
+    if (cached) { setEmoji(cached); return undefined; }
+    const ac = new AbortController();
+    const timer = window.setTimeout(() => {
+      setEmoji(localEventEmoji(emojiKey));
+      pickEventEmojiWithGemini(emojiKey, ac.signal)
+        .then((g) => { if (g && !ac.signal.aborted) setEmoji(g); })
+        .catch(() => undefined);
+    }, 300);
+    return () => { window.clearTimeout(timer); ac.abort(); lastQueriedRef.current = ''; };
+  }, [emojiKey]);
+
+  const timeH = dueTime ? Number(dueTime.slice(0, 2)) : null;
+  const timeM = dueTime ? Number(dueTime.slice(3, 5)) : 0;
+  const activePeriod = timeH === null ? -1 : PERIODS.findIndex((p) => p.hours.includes(timeH));
+  const [period, setPeriod] = useState(0);
+  const shownPeriod = activePeriod >= 0 ? activePeriod : period;
+  const pickHour = (h: number) => setDueTime(`${pad2(h)}:${pad2(timeM)}`);
+  const pickMinute = (m: number) => setDueTime(`${pad2(timeH ?? PERIODS[shownPeriod].hours[0])}:${pad2(m)}`);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -211,10 +267,14 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
       priority,
       dueDate: due || undefined,
       dueTime: dueTime || undefined,
+      emoji: emoji || undefined,
       subtasks: [],
       createdAt: Date.now(),
     });
     setTitle('');
+    setEmoji('');
+    dismissedRef.current = '';
+    lastQueriedRef.current = '';
     setDueDate('');
     setDueTime('');
     setShowDate(false);
@@ -235,6 +295,16 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
     <div className="space-y-2.5" dir="rtl">
       <form onSubmit={submit} className="space-y-2">
         <div className="flex items-center gap-2">
+          {emoji && (
+            <button
+              type="button"
+              onClick={() => { dismissedRef.current = emojiKey; setEmoji(''); }}
+              className="min-h-[42px] min-w-[42px] rounded-xl border border-white/[0.1] bg-black text-lg cursor-pointer shrink-0"
+              aria-label="إزالة الإيموجي"
+            >
+              {emoji}
+            </button>
+          )}
           <input
             type="text"
             value={title}
@@ -279,19 +349,48 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
           </button>
         </div>
         {showDate && (
-          <div className="flex items-center gap-2">
-            <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="flex-1 min-w-0 rounded-xl border border-white/[0.09] bg-black px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
-            />
-            <input
-              type="time"
-              value={dueTime}
-              onChange={(e) => setDueTime(e.target.value)}
-              className="w-28 rounded-xl border border-white/[0.09] bg-black px-2.5 py-1.5 text-xs font-mono-tabular text-zinc-300 focus:outline-none focus:border-[var(--dr-aqua)]"
-            />
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {DATE_CHIPS.map((c, i) => {
+                const iso = chipDates[i];
+                const active = c.days === null ? !dueDate && !dueTime : dueDate === iso;
+                return (
+                  <button
+                    key={c.label}
+                    type="button"
+                    onClick={() => { setDueDate(iso); if (c.days === null) setDueTime(''); }}
+                    className={chipCls(active)}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {PERIODS.map((p, i) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => { setPeriod(i); pickHour(p.hours.includes(timeH ?? -1) ? (timeH as number) : p.hours[0]); }}
+                  className={chipCls(shownPeriod === i && timeH !== null)}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {PERIODS[shownPeriod].hours.map((h) => (
+                <button key={h} type="button" onClick={() => pickHour(h)} className={`${chipCls(timeH === h)} font-mono-tabular`}>
+                  {hour12(h)}
+                </button>
+              ))}
+              <span className="w-px h-4 bg-white/[0.1] shrink-0" />
+              {MINUTES.map((m) => (
+                <button key={m} type="button" onClick={() => pickMinute(m)} className={`${chipCls(timeH !== null && timeM === m)} font-mono-tabular`}>
+                  :{pad2(m)}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </form>

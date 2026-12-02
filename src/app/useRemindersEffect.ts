@@ -3,8 +3,10 @@ import type React from 'react';
 import type {
   ActiveSanctuaryState,
   DailyRhythmPlan,
+  DynamicHabit,
   GoogleTaskItem,
   HydrationDayLog,
+  LifeProfile,
   MedicationItem,
   QuietModeType,
   ScheduleBlock,
@@ -17,6 +19,7 @@ import { computeMedicationDaysLeft, resolveMedicationDosesForDay } from '../engi
 import { formatMinutes12h, getDateIsoInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
 import { cleanCalendarText } from '../services/apiClient';
 import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
+import { isHabitCadenceDue, resolveHabitAlarmMin } from '../engines/rhythm/habitSchedule';
 import {
   buildOccurrenceKey,
   hasFiredInSession,
@@ -36,6 +39,8 @@ export interface UseRemindersEffectParams {
   medications: MedicationItem[];
   liveBlocks: ScheduleBlock[];
   googleTasks: GoogleTaskItem[];
+  habits?: DynamicHabit[];
+  lifeProfile?: LifeProfile;
   includePrayerAnchors: boolean;
   adhanOverrideSilent?: boolean;
   adhanLeadMinutes?: number;
@@ -193,6 +198,53 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
         });
       }
 
+      // Wake-up alarm (web/desktop): sound + alert card + notification at wake time.
+      const isFullMuteWake = p.quietMode === 'silent_all' || p.quietMode === 'mute_audio';
+      if (p.lifeProfile && p.lifeProfile.enableWakeAlarm !== false && !isFullMuteWake) {
+        const wakeMin = p.dailyRhythmPlan.dayStartMin;
+        const occurrenceKeyWake = buildOccurrenceKey('wake', todayIso, wakeMin);
+        const keyWake = `${todayIso}:wake:${wakeMin}`;
+        if (!p.firedReminderKeysRef.current.has(keyWake) && canFireScheduled(occurrenceKeyWake, wakeMin, 4)) {
+          const suhoor = Boolean(p.dailyRhythmPlan.isFastingToday);
+          const firedWake = p.triggerTaskAlert('⏰', 'general', {
+            bypassSanctuary: true,
+            privacyEmoji: '⏰',
+            displayTitle: suhoor ? 'منبه الاستيقاظ والسحور' : 'منبه الاستيقاظ',
+            sourceLabel: 'منبه الاستيقاظ',
+            description: suhoor
+              ? `حان وقت الاستيقاظ والسحور قبل الفجر (${formatMinutes12h(wakeMin, 'ar')})`
+              : `حان وقت الاستيقاظ لبداية يومك (${formatMinutes12h(wakeMin, 'ar')})`,
+            blockId: 'wake_alarm',
+            occurrenceKey: occurrenceKeyWake,
+          });
+          if (firedWake !== false) p.firedReminderKeysRef.current.add(keyWake);
+        }
+      }
+
+      // Habit alerts (web/desktop): card + sound at the habit's resolved time today.
+      if (p.habits && p.lifeProfile && !p.lowEnergyActive) {
+        for (const habit of p.habits) {
+          if (habit.status !== 'active' || habit.completedDates.includes(todayIso)) continue;
+          if (habit.skipOnFasting && p.dailyRhythmPlan.isFastingToday) continue;
+          if (!isHabitCadenceDue(habit, todayIso, todayW)) continue;
+          const startMin = resolveHabitAlarmMin(habit, todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile);
+          if (startMin === null) continue;
+          const occurrenceKeyHabit = buildOccurrenceKey(`habit_${habit.id}`, todayIso, startMin);
+          const keyHabit = `${todayIso}:habit:${habit.id}:${startMin}`;
+          if (p.firedReminderKeysRef.current.has(keyHabit)) continue;
+          if (!canFireScheduled(occurrenceKeyHabit, startMin, 2)) continue;
+          const firedHabit = p.triggerTaskAlert('🔁', 'walk_health', {
+            privacyEmoji: '🔁',
+            displayTitle: habit.title,
+            sourceLabel: 'عادات اليوم',
+            description: `حان وقت عادتك (${formatMinutes12h(startMin, 'ar')}) · ${habit.durationMin} د`,
+            blockId: `habit_${habit.id}`,
+            occurrenceKey: occurrenceKeyHabit,
+          });
+          if (firedHabit !== false) p.firedReminderKeysRef.current.add(keyHabit);
+        }
+      }
+
       if (p.includePrayerAnchors && !p.lowEnergyActive) {
         const maghribItem = p.prayers.find((x) => x.id === 'maghrib');
         if (maghribItem) {
@@ -245,5 +297,6 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
     p.medications, p.liveBlocks, p.googleTasks, p.activeTimeZone, p.activeSanctuary.type,
     p.quietMode, p.triggerTaskAlert, p.handleLogWaterCup, p.handleAcknowledgeAudioAlert,
     p.includePrayerAnchors, p.adhanOverrideSilent, p.adhanLeadMinutes, p.lowEnergyActive, p.prayers,
+    p.habits, p.lifeProfile, p.dailyRhythmPlan.dayStartMin,
   ]);
 }

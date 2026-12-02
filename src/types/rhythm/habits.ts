@@ -14,14 +14,30 @@ export type DynamicHabitAnchor =
   | 'after-isha'
   | 'any-free-slot';
 
+export type HabitCadence = 'daily' | 'weekly' | 'biweekly' | 'monthly';
+
+/** Cadence + fixed-time fields shared by DynamicHabit and add/update payloads. */
+export interface HabitScheduleFields {
+  /** Defaults to weekly when daysOfWeek is set, otherwise daily. */
+  cadence?: HabitCadence;
+  /** monthly: 1–31 (clamped to the month's last day). */
+  dayOfMonth?: number;
+  /** biweekly: YYYY-MM-DD anchor date; due every 14 days from it (and on the picked weekdays, if any). */
+  biweeklyStartIso?: string;
+  /** Fixed clock time HH:MM; when set it replaces the prayer/sunlight anchor for placement. */
+  fixedTime24?: string;
+}
+
 export interface DynamicHabitDailyOverride {
+  /** Today-only anchor so the period label follows a dragged slot. */
+  anchor?: DynamicHabitAnchor;
   startMin?: number;
   durationMin?: number;
   unplaced?: boolean;
   updatedAtMs?: number;
 }
 
-export interface DynamicHabit {
+export interface DynamicHabit extends HabitScheduleFields {
   id: string;
   title: string;
   status: DynamicHabitStatus;
@@ -49,7 +65,7 @@ export interface ResolvedHabitPlacement {
   isFlexibleUnplaced: boolean;
 }
 
-export interface HabitActionProposal {
+export interface HabitActionProposal extends HabitScheduleFields {
   operation: 'add' | 'update' | 'pause' | 'activate' | 'remove' | 'toggle_today';
   habitId?: string;
   title: string;

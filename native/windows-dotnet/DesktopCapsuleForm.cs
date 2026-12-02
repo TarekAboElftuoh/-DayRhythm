@@ -76,7 +76,7 @@ namespace DayRhythm
             TopMost = true;
             ShowInTaskbar = false;
             // Same surface colour as the app's cards, so nothing flashes while the page loads.
-            BackColor = Color.FromArgb(11, 14, 20);
+            BackColor = Color.Black;
             Size = new Size(150, 44);
 
             Font menuFont = new Font("Segoe UI", 9.2f, FontStyle.Regular, GraphicsUnit.Point);
@@ -299,13 +299,15 @@ namespace DayRhythm
             if (!_hasValidSize) return;
             float dpi = DeviceDpi / 96f;
             Rectangle wa = Screen.FromPoint(Location).WorkingArea;
-            int w = Math.Min((int)Math.Ceiling(_lastCssW * dpi), wa.Width);
-            int h = Math.Min((int)Math.Ceiling(_lastCssH * dpi), wa.Height);
+            // +1 device px of slack so fractional CSS sizes at 125/150% DPI never clip the border/left (RTL) edge.
+            int w = Math.Min((int)Math.Ceiling(_lastCssW * dpi) + 1, wa.Width);
+            int h = Math.Min((int)Math.Ceiling(_lastCssH * dpi) + 1, wa.Height);
             // Keep the bottom-left corner in place when the capsule grows or shrinks, but always keep the
             // whole window inside the working area so growth never pushes part of it off-screen.
             int newX = Math.Min(Math.Max(Location.X, wa.Left), wa.Right - w);
             int newY = Math.Min(Math.Max(Location.Y + Height - h, wa.Top), wa.Bottom - h);
             Bounds = new Rectangle(newX, newY, w, h);
+            // Region uses client coordinates; inset-free rect = exact outer bounds, radius capped to half the short side.
             float radius = (float)Math.Min(_lastCssRadius * dpi, Math.Min(w, h) / 2.0);
             using (GraphicsPath path = LayeredWindowHelper.CreateRoundedPath(new RectangleF(0, 0, w, h), radius))
             {

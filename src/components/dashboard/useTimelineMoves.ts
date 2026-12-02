@@ -140,7 +140,7 @@ export function useTimelineMoves({
     if (scope === 'today') {
       const nextOverrides: Record<string, DynamicHabitDailyOverride> = {
         ...(habit.dailyOverrides ?? {}),
-        [todayCairoIso]: { startMin: slot.startMin, durationMin: slot.durationMin, unplaced: false, updatedAtMs: Date.now() },
+        [todayCairoIso]: { startMin: slot.startMin, durationMin: slot.durationMin, anchor: slot.suggestedAnchor, unplaced: false, updatedAtMs: Date.now() },
       };
       onUpdateHabit(habit.id, {
         title: habit.title, status: habit.status, anchor: habit.anchor, durationMin: habit.durationMin,

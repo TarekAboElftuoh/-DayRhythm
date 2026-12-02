@@ -44,6 +44,7 @@
 
   html {
     overflow-x: clip;
+    scrollbar-gutter: stable;
     max-width: 100%;
     overscroll-behavior-y: contain;
     -webkit-text-size-adjust: 100%;

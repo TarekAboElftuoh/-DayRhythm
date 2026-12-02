@@ -245,6 +245,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     medications,
     liveBlocks,
     googleTasks,
+    habits,
     firebaseUser,
     needsAuth,
     settingsAlarmEpoch,

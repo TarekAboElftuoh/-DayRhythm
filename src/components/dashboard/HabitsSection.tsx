@@ -13,6 +13,7 @@ import { EmptyState } from '../ui/EmptyState';
 export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, habits = [], resolvedHabits = [], onAddHabit, onUpdateHabit, onToggleHabitToday, onToggleHabitStatus, cardSurface, showPlannedHabits, setShowPlannedHabits, setHabitModalOpen, setEditingHabitId, setHabitTitle, setHabitStatus, setHabitAnchor, setHabitDurationMin, setHabitDaysOfWeek, setHabitSkipOnFasting,
+    setHabitCadence, setHabitDayOfMonth, setHabitBiweeklyStartIso, setHabitFixedTime24, todayCairoIso,
   } = d;
   return (
     <>
@@ -30,6 +31,10 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                 setHabitDurationMin(30);
                 setHabitDaysOfWeek([]);
                 setHabitSkipOnFasting(false);
+                setHabitCadence('daily');
+                setHabitDayOfMonth(Number(todayCairoIso.slice(8, 10)) || 1);
+                setHabitBiweeklyStartIso(todayCairoIso);
+                setHabitFixedTime24('');
                 setHabitModalOpen(true);
               };
               const openEditHabitModal = (h: DynamicHabit) => {
@@ -40,6 +45,10 @@ export const HabitsSection: React.FC<{ d: DashboardController }> = ({ d }) => {
                 setHabitDurationMin(h.durationMin || 30);
                 setHabitDaysOfWeek(Array.isArray(h.daysOfWeek) ? h.daysOfWeek : []);
                 setHabitSkipOnFasting(Boolean(h.skipOnFasting));
+                setHabitCadence(h.cadence ?? (h.daysOfWeek && h.daysOfWeek.length > 0 ? 'weekly' : 'daily'));
+                setHabitDayOfMonth(h.dayOfMonth ?? (Number(todayCairoIso.slice(8, 10)) || 1));
+                setHabitBiweeklyStartIso(h.biweeklyStartIso ?? todayCairoIso);
+                setHabitFixedTime24(h.fixedTime24 ?? '');
                 setHabitModalOpen(true);
               };
               return (

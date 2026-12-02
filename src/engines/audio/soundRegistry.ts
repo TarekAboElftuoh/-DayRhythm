@@ -74,6 +74,7 @@ const KIND_TO_SOUND_FAMILY: Readonly<Record<string, SoundFamily>> = {
   walk_health: 'movement',
   sleep_suhoor: 'sleep',
   meeting_event: 'meeting',
+  habit: 'movement',
 };
 
 export interface SoundFamilyInput {

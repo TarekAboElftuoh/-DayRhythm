@@ -6,6 +6,7 @@ import type {
   DynamicHabitStatus,
   GmailDigestItem,
   GoogleCalendarEventItem,
+  HabitCadence,
   MedicationFastingPolicy,
   MedicationItem,
   TaskActionProposal,
@@ -43,6 +44,11 @@ export function useDashboardController(props: DashboardViewProps) {
   const [habitDurationMin, setHabitDurationMin] = useState<number>(30);
   const [habitDaysOfWeek, setHabitDaysOfWeek] = useState<number[]>([]);
   const [habitSkipOnFasting, setHabitSkipOnFasting] = useState<boolean>(false);
+  const [habitCadence, setHabitCadence] = useState<HabitCadence>('daily');
+  const [habitDayOfMonth, setHabitDayOfMonth] = useState<number>(1);
+  const [habitBiweeklyStartIso, setHabitBiweeklyStartIso] = useState<string>('');
+  /** '' = anchor mode; HH:MM = fixed-time mode. */
+  const [habitFixedTime24, setHabitFixedTime24] = useState<string>('');
   const [showHydrationSchedule, setShowHydrationSchedule] = useState(false);
   const [meetingPickerOpen, setMeetingPickerOpen] = useState(false);
   const [showWaterChart, setShowWaterChart] = useState(false);
@@ -178,6 +184,16 @@ export function useDashboardController(props: DashboardViewProps) {
     });
   }, [newEventModalOpen, newEventTime24, newEvDuration, newEvDate, props.prayers, props.dailyRhythmPlan, props.lifeProfile, todayCairoIso, timelineModelData.activeBlocks]);
 
+  // Same formula as Add Event; only evaluated in Fixed Time mode while the habit modal is open.
+  const habitConflict = useMemo(() => {
+    if (!habitModalOpen || !habitFixedTime24) return { hasConflict: false, warnings: [] as string[], suggestedTime24: null, suggestedTime12Ar: null };
+    return checkSmartScheduleConflict({
+      time24: habitFixedTime24, durationMinutes: Math.max(0, Math.min(480, Math.round(habitDurationMin ?? 0))),
+      dateIso: todayCairoIso, prayers: props.prayers, plan: props.dailyRhythmPlan, profile: props.lifeProfile,
+      occupiedBlocks: timelineModelData.activeBlocks,
+    });
+  }, [habitModalOpen, habitFixedTime24, habitDurationMin, todayCairoIso, props.prayers, props.dailyRhythmPlan, props.lifeProfile, timelineModelData.activeBlocks]);
+
   const newMedConflict = useMemo(() => {
     if (!showAddMedForm) return { hasConflict: false, warnings: [] as string[], suggestedTime24: null, suggestedTime12Ar: null };
     const timesToCheck = newMedTimes24.length > 0 ? newMedTimes24 : [newMedCurrentTime24];
@@ -286,6 +302,8 @@ export function useDashboardController(props: DashboardViewProps) {
     showAllCreative, setShowAllCreative, showPlannedHabits, setShowPlannedHabits, habitModalOpen, setHabitModalOpen,
     editingHabitId, setEditingHabitId, habitTitle, setHabitTitle, habitStatus, setHabitStatus, habitAnchor, setHabitAnchor,
     habitDurationMin, setHabitDurationMin, habitDaysOfWeek, setHabitDaysOfWeek, habitSkipOnFasting, setHabitSkipOnFasting,
+    habitCadence, setHabitCadence, habitDayOfMonth, setHabitDayOfMonth, habitBiweeklyStartIso, setHabitBiweeklyStartIso,
+    habitFixedTime24, setHabitFixedTime24, habitConflict,
     showHydrationSchedule, setShowHydrationSchedule, meetingPickerOpen, setMeetingPickerOpen, showWaterChart, setShowWaterChart,
     showMedChart, setShowMedChart, pendingDeleteMed, setPendingDeleteMed, deleteMedStep, setDeleteMedStep,
     deleteMedConfirmed, setDeleteMedConfirmed, showSleepCheckinEdit, setShowSleepCheckinEdit, scheduleCardMode, setScheduleCardMode,

@@ -99,7 +99,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                 )}
               </div>
 ) : (
-              /* Non-Routine / Special Upcoming Events (14 days) */
+              /* Non-Routine / Special Upcoming Events (7 days) */
               <div className="mt-4">
                 {!calendarConnected ? (
                   <div className="py-6 text-center text-xs text-zinc-500">
@@ -107,7 +107,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                   </div>
                 ) : nonRoutineUpcomingEvents.length === 0 ? (
                   <div className="py-6 text-center text-xs text-zinc-500">
-                    لا توجد مواعيد استثنائية خلال الأسبوعين القادمين.
+                    لا توجد مواعيد استثنائية خلال الأيام الـ 7 القادمة.
                   </div>
                 ) : (
                   <div className="divide-y divide-white/[0.06]">

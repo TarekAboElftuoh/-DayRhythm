@@ -15,7 +15,7 @@ export const BatteryTelemetryCard: React.FC<{
   return (
     <>
         {/* Card 2: Live Phone Battery & Charging ETA */}
-        <section className="rounded-2xl border border-[#7FFFD4]/10 bg-[var(--bg-card)] p-4 space-y-3">
+        <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 md:p-5 space-y-4">
           {/* Header row */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
@@ -40,7 +40,7 @@ export const BatteryTelemetryCard: React.FC<{
             {batteryFresh && phoneBattery && (
               <div className="text-start shrink-0">
                 <div
-                  className={`font-mono-tabular text-2xl font-extrabold leading-none tabular-nums ${
+                  className={`font-mono-tabular text-2xl md:text-3xl font-extrabold leading-none tabular-nums ${
                     batteryAtLimit
                       ? 'text-[var(--dr-success)]'
                       : phoneBattery.charging
@@ -50,7 +50,7 @@ export const BatteryTelemetryCard: React.FC<{
                 >
                   {phoneBattery.levelPct}%
                 </div>
-                <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 text-start">
+                <div className="font-mono-tabular text-xs md:text-sm text-zinc-400 mt-1 text-start">
                   {phoneBattery.charging
                     ? batteryEtaLabel || 'يشحن الآن'
                     : 'غير متصل'}
@@ -62,7 +62,7 @@ export const BatteryTelemetryCard: React.FC<{
           {batteryFresh && phoneBattery ? (
             <div className="space-y-2.5">
               {/* Progress bar */}
-              <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+              <div className="h-2 md:h-3 rounded-full bg-white/[0.07] overflow-hidden">
                 <motion.div
                   className={`h-full rounded-full ${
                     batteryAtLimit
@@ -92,8 +92,12 @@ export const BatteryTelemetryCard: React.FC<{
               </AnimatePresence>
             </div>
           ) : (
-            <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2.5 text-xs text-zinc-500 leading-relaxed">
-              افتح التطبيق على هاتفك بحساب Google نفسه لعرض الشحن هنا.
+            <div className="rounded-xl border border-dashed border-white/[0.08] bg-white/[0.02] px-4 py-5 flex flex-col items-center gap-2 text-center">
+              <BatteryCharging strokeWidth={1.5} className="w-6 h-6 text-zinc-600" />
+              <div className="text-sm font-semibold text-zinc-300">الهاتف غير متصل حالياً</div>
+              <div className="text-xs text-zinc-500 leading-relaxed">
+                افتح التطبيق على هاتفك بحساب Google نفسه لعرض الشحن هنا.
+              </div>
             </div>
           )}
 

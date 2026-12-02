@@ -1,13 +1,13 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Calendar, X, AlertCircle } from 'lucide-react';
 import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
-import { localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
+import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
 import { CreateEventTimePicker } from './CreateEventTimePicker';
 import { CreateEventDatePicker } from './CreateEventDatePicker';
 import type { DashboardController } from './useDashboardController';
 
 const EMOJI_LEAD_RE = /^\p{Extended_Pictographic}/u;
-const EMOJI_DEBOUNCE_MS = 700;
+const EMOJI_DEBOUNCE_MS = 300;
 
 export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -17,6 +17,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   // Auto emoji: a local fallback shows instantly, Gemini refines it when it answers in time.
   const [evEmoji, setEvEmoji] = useState('');
   const dismissedBaseRef = useRef('');
+  const lastQueriedRef = useRef('');
   // True while the time ruler is being dragged: the conflict banner stays hidden until release.
   const [scrubbing, setScrubbing] = useState(false);
 
@@ -29,10 +30,20 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newEventModalOpen]);
 
+  // Depends on the normalized title only: stray/trailing spaces never re-trigger or abort a search.
+  const emojiKey = emojiCacheKey(newEvTitle);
   useEffect(() => {
-    const base = newEvTitle.trim();
+    const base = emojiKey;
     if (!newEventModalOpen || !base || EMOJI_LEAD_RE.test(base) || base === dismissedBaseRef.current) {
       setEvEmoji('');
+      lastQueriedRef.current = '';
+      return;
+    }
+    if (base === lastQueriedRef.current) return;
+    lastQueriedRef.current = base;
+    const cached = getCachedEventEmoji(base);
+    if (cached) {
+      setEvEmoji(cached);
       return;
     }
     const ctrl = new AbortController();
@@ -45,13 +56,15 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
     return () => {
       window.clearTimeout(timer);
       ctrl.abort();
+      lastQueriedRef.current = '';
     };
-  }, [newEvTitle, newEventModalOpen]);
+  }, [emojiKey, newEventModalOpen]);
 
   useEffect(() => {
     if (!newEventModalOpen) {
       setEvEmoji('');
       dismissedBaseRef.current = '';
+      lastQueriedRef.current = '';
     }
   }, [newEventModalOpen]);
 
@@ -102,7 +115,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                     aria-label="إزالة الإيموجي"
                     title="إزالة الإيموجي"
                     onClick={() => {
-                      dismissedBaseRef.current = newEvTitle.trim();
+                      dismissedBaseRef.current = emojiKey;
                       setEvEmoji('');
                     }}
                     className="shrink-0 rounded-xl px-1 py-0.5 text-lg leading-none hover:bg-white/10 cursor-pointer"

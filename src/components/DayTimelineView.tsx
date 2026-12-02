@@ -194,7 +194,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
         </div>
         )}
         <div className="flex items-center gap-2">
-          {mode === 'list' && (
+          {mode === 'list' && !listOnly && (
             <button
               type="button"
               aria-pressed={showBackgroundEvents}

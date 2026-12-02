@@ -14,6 +14,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
+import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
 import { findLockedCollision } from './timelineIntervals';
 import { claimFreeInterval, mapMinutesToHabitAnchor } from './timelineHelpers';
 import { classifyScientificTaskEnergy, type DayTimelineLockedBlock, type DayTimelinePlacedItem, type DayTimelineUnplacedItem, type LockedInterval } from './timelineTypes';
@@ -39,11 +40,7 @@ export function placeTimelineHabits(params: {
   const activeHabits = habits.filter((h) => h.status === 'active');
   const dueHabits = activeHabits
     .filter((habit) => {
-      const scheduledToday =
-        !habit.daysOfWeek ||
-        habit.daysOfWeek.length === 0 ||
-        (weekday !== null && habit.daysOfWeek.includes(weekday));
-      if (!scheduledToday) return false;
+      if (!isHabitCadenceDue(habit, todayIso, weekday)) return false;
       if (habit.skipOnFasting && plan.isFastingToday) return false;
       return true;
     })
@@ -53,7 +50,12 @@ export function placeTimelineHabits(params: {
     const todayOv = todayIso ? habit.dailyOverrides?.[todayIso] : undefined;
     const dur = clamp(Math.round(todayOv?.durationMin ?? habit.durationMin ?? 30), 5, 240);
     const completedToday = Boolean(todayIso && habit.completedDates.includes(todayIso));
-    const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[habit.anchor];
+    // Today's dragged slot may carry its own anchor so the period label follows the new slot.
+    const effAnchor = todayOv?.anchor ?? habit.anchor;
+    const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[effAnchor];
+    const fixedMin = parseHabitFixedMin(habit);
+    const placeStartMin = typeof todayOv?.startMin === 'number' ? todayOv.startMin : fixedMin;
+    const isRealOverride = typeof todayOv?.startMin === 'number';
     const energy = classifyScientificTaskEnergy(habit.title);
 
     // Completed habits never fall back into تحتاج توظيف; they stay placed as done (المنتهي).
@@ -74,8 +76,8 @@ export function placeTimelineHabits(params: {
       continue;
     }
 
-    if (typeof todayOv?.startMin === 'number') {
-      const ovStart = todayOv.startMin;
+    if (placeStartMin !== null) {
+      const ovStart = placeStartMin;
       const ovCollision = findLockedCollision(ovStart, ovStart + dur, collisionIntervals);
       if (!ovCollision) {
         const winIdx = remaining.findIndex((w) => ovStart >= w.startMin && ovStart + dur <= w.endMin);
@@ -104,10 +106,10 @@ export function placeTimelineHabits(params: {
           durationMin: dur,
           completed: completedToday,
           energyCategory: energy,
-          subtitleAr: `${anchorMeta.labelAr} · تعديل اليوم`,
+          subtitleAr: isRealOverride ? `${anchorMeta.labelAr} · تعديل اليوم` : `${anchorMeta.labelAr} · وقت ثابت`,
           habitId: habit.id,
-          anchor: habit.anchor,
-          isTodayOverride: true,
+          anchor: effAnchor,
+          isTodayOverride: isRealOverride,
           habit,
         });
         continue;

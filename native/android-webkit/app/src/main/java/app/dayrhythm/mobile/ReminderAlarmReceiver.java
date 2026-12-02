@@ -222,6 +222,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             case "calendar":
                 return R.drawable.ic_notif_calendar;
             case "task":
+            case "habit":
                 return R.drawable.ic_notif_task;
             case "charge":
                 return R.drawable.ic_notif_charge;
@@ -434,6 +435,9 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     break;
                 case "task":
                     name = "task";
+                    break;
+                case "habit":
+                    name = "walk_health";
                     break;
                 case "pomodoro":
                     name = "focus_work";
@@ -1171,7 +1175,9 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                                 ? "تقويم Google"
                                 : "task".equals(kind)
                                     ? "مهام اليوم"
-                                    : "إيقاع اليوم";
+                                    : "habit".equals(kind)
+                                        ? "عادات اليوم"
+                                        : "إيقاع اليوم";
 
         String time12h = new java.text.SimpleDateFormat("hh:mm a", new java.util.Locale("ar")).format(new java.util.Date());
         String displayTitle = (title != null && !title.isEmpty()) ? title : "تنبيه إيقاع اليوم";

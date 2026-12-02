@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, animate, useMotionValue } from 'framer-motion';
 import { CheckCircle2, X } from 'lucide-react';
-import { localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
+import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
 import { haptic } from '../../services/hapticBridge';
+import type { HabitCadence } from '../../types/dayrhythm';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
 import { HabitDayChips } from './habitForm/HabitDayChips';
@@ -14,7 +15,15 @@ type SaveStatus = 'active' | 'planned';
 export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     onAddHabit, onUpdateHabit, onDeleteHabit, habitModalOpen, setHabitModalOpen, editingHabitId, habitTitle, setHabitTitle, habitStatus, habitAnchor, setHabitAnchor, habitDurationMin, setHabitDurationMin, habitDaysOfWeek, setHabitDaysOfWeek, habitSkipOnFasting, setHabitSkipOnFasting,
+    habitCadence, setHabitCadence, habitDayOfMonth, setHabitDayOfMonth, habitBiweeklyStartIso, habitFixedTime24, setHabitFixedTime24, habitConflict,
   } = d;
+  const usesWeekdays = habitCadence === 'weekly' || habitCadence === 'biweekly';
+  const CADENCES: Array<{ id: HabitCadence; label: string }> = [
+    { id: 'daily', label: 'يومي' },
+    { id: 'weekly', label: 'أسبوعي' },
+    { id: 'biweekly', label: 'كل أسبوعين' },
+    { id: 'monthly', label: 'شهري' },
+  ];
 
   const isEditing = Boolean(editingHabitId);
   const [emoji, setEmoji] = useState('📌');
@@ -23,24 +32,36 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const holdProgress = useMotionValue(0);
 
   // Non-blocking emoji: instant local keyword guess, then Gemini refines after typing pauses.
+  const emojiKey = emojiCacheKey(habitTitle);
+  const lastQueriedRef = useRef('');
   useEffect(() => {
-    if (!habitModalOpen || isEditing) return;
-    const text = habitTitle.trim();
-    if (!text) return;
-    setEmoji(localEventEmoji(text));
+    if (!habitModalOpen || isEditing || !emojiKey) {
+      lastQueriedRef.current = '';
+      return;
+    }
+    if (emojiKey === lastQueriedRef.current) return;
+    lastQueriedRef.current = emojiKey;
+    const cached = getCachedEventEmoji(emojiKey);
+    if (cached) {
+      setEmoji(cached);
+      return;
+    }
     const ac = new AbortController();
     const timer = window.setTimeout(() => {
-      pickEventEmojiWithGemini(text, ac.signal)
+      // Local guess only when Gemini is about to be asked; Gemini's pick is never overwritten per keystroke.
+      setEmoji(localEventEmoji(emojiKey));
+      pickEventEmojiWithGemini(emojiKey, ac.signal)
         .then((g) => {
           if (g && !ac.signal.aborted) setEmoji(g);
         })
         .catch(() => undefined);
-    }, 500);
+    }, 300);
     return () => {
       window.clearTimeout(timer);
       ac.abort();
+      lastQueriedRef.current = '';
     };
-  }, [habitTitle, habitModalOpen, isEditing]);
+  }, [emojiKey, habitModalOpen, isEditing]);
 
   useEffect(() => () => {
     if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
@@ -55,8 +76,12 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
       status,
       anchor: habitAnchor,
       durationMin: habitDurationMin,
-      daysOfWeek: habitDaysOfWeek.length > 0 ? habitDaysOfWeek : undefined,
+      daysOfWeek: usesWeekdays && habitDaysOfWeek.length > 0 ? habitDaysOfWeek : undefined,
       skipOnFasting: habitSkipOnFasting || undefined,
+      cadence: habitCadence,
+      dayOfMonth: habitCadence === 'monthly' ? habitDayOfMonth : undefined,
+      biweeklyStartIso: habitCadence === 'biweekly' ? habitBiweeklyStartIso || undefined : undefined,
+      fixedTime24: habitFixedTime24 || undefined,
     };
     if (editingHabitId && onUpdateHabit) {
       onUpdateHabit(editingHabitId, payload);
@@ -149,8 +174,90 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         {/* b) Radial day dial: ring = period, center = duration */}
         <HabitRadialDial habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor} habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin} />
 
-        {/* c) Swipe-to-paint days row */}
-        <HabitDayChips habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek} />
+        {/* b2) Time mode: anchor (prayer/sunlight) or fixed HH:MM */}
+        <div className="space-y-2">
+          <div className="flex gap-1.5" role="group" aria-label="نمط الوقت">
+            {([['', '🕌 مرتكز'], ['fixed', '⏰ وقت ثابت']] as const).map(([id, label]) => {
+              const on = id === '' ? !habitFixedTime24 : Boolean(habitFixedTime24);
+              return (
+                <button
+                  key={id || 'anchor'}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setHabitFixedTime24(id === '' ? '' : habitFixedTime24 || '08:00')}
+                  className={`flex-1 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                    on ? 'bg-[var(--dr-aqua)]/20 border-[var(--dr-aqua)]/50 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:bg-white/5'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          {habitFixedTime24 && (
+            <>
+              <input
+                type="time"
+                value={habitFixedTime24}
+                onChange={(e) => setHabitFixedTime24(e.target.value)}
+                aria-label="وقت العادة"
+                className="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-sm text-white font-mono-tabular text-center focus:outline-none focus:border-[var(--dr-aqua)]/50"
+              />
+              {habitConflict.hasConflict && (
+                <div role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 space-y-1.5">
+                  {habitConflict.warnings.map((w) => (
+                    <p key={w} className="text-xs text-amber-300">⚠️ {w}</p>
+                  ))}
+                  {habitConflict.suggestedTime24 && (
+                    <button
+                      type="button"
+                      onClick={() => setHabitFixedTime24(habitConflict.suggestedTime24 as string)}
+                      className="w-full py-1.5 rounded-lg bg-amber-500/20 text-amber-200 text-xs font-bold hover:bg-amber-500/30 cursor-pointer"
+                    >
+                      نقل للوقت المقترح{habitConflict.suggestedTime12Ar ? ` (${habitConflict.suggestedTime12Ar})` : ''}
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* c) Cadence chips + per-cadence picker */}
+        <div className="space-y-2">
+          <div className="flex gap-1.5" role="group" aria-label="التكرار">
+            {CADENCES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={habitCadence === c.id}
+                onClick={() => setHabitCadence(c.id)}
+                className={`flex-1 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                  habitCadence === c.id ? 'bg-[var(--dr-aqua)]/20 border-[var(--dr-aqua)]/50 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:bg-white/5'
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          {usesWeekdays && <HabitDayChips habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek} />}
+          {habitCadence === 'biweekly' && (
+            <p className="text-[11px] text-zinc-500">يبدأ العدّ من {habitBiweeklyStartIso || 'اليوم'} ويتكرر كل أسبوعين.</p>
+          )}
+          {habitCadence === 'monthly' && (
+            <label className="flex items-center justify-between gap-3 text-xs text-zinc-300">
+              <span>يوم الشهر</span>
+              <input
+                type="number"
+                min={1}
+                max={31}
+                value={habitDayOfMonth}
+                onChange={(e) => setHabitDayOfMonth(Math.min(31, Math.max(1, Math.round(Number(e.target.value) || 1))))}
+                className="w-20 rounded-xl border border-white/10 bg-black/60 px-2 py-1.5 text-sm text-white text-center font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]/50"
+              />
+            </label>
+          )}
+        </div>
 
 
         {/* d) Save: tap = active, hold 450ms = مؤجلة */}

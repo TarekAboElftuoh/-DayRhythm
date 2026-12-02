@@ -1,4 +1,4 @@
-import { getGeminiApiKey, resolveGeminiModelOrder, withModelConfig } from './config';
+import { getGeminiApiKey, markModelUnavailable, resolveGeminiModelOrder, withModelConfig } from './config';
 import {
   SOUND_FAMILIES,
   isSoundFamily,
@@ -8,6 +8,39 @@ import {
 
 const GEMINI_EMOJI_TIMEOUT_MS = 2500;
 const EMOJI_RE = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*/u;
+
+const MAX_MODEL_ATTEMPTS = 3;
+const LS_EMOJI_CACHE = 'dr.emojiCache.v1';
+const CACHE_MAX = 300;
+let emojiCache: Map<string, string> | null = null;
+
+/** Normalized cache key: trimmed, whitespace-collapsed, lowercase. */
+export const emojiCacheKey = (title: string): string => title.trim().replace(/\s+/g, ' ').toLowerCase();
+
+function loadCache(): Map<string, string> {
+  if (emojiCache) return emojiCache;
+  emojiCache = new Map();
+  try {
+    const raw = localStorage.getItem(LS_EMOJI_CACHE);
+    if (raw) for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, string>)) emojiCache.set(k, v);
+  } catch { /* ignore corrupt cache */ }
+  return emojiCache;
+}
+
+/** 0ms lookup of a previously resolved emoji for this title. */
+export function getCachedEventEmoji(title: string): string | null {
+  return loadCache().get(emojiCacheKey(title)) ?? null;
+}
+
+function cacheSet(title: string, emoji: string): void {
+  const key = emojiCacheKey(title);
+  if (!key) return;
+  const c = loadCache();
+  c.delete(key);
+  c.set(key, emoji);
+  if (c.size > CACHE_MAX) c.delete(c.keys().next().value as string);
+  try { localStorage.setItem(LS_EMOJI_CACHE, JSON.stringify(Object.fromEntries(c))); } catch { /* quota */ }
+}
 
 export interface EventEmojiPick {
   emoji: string;
@@ -56,6 +89,52 @@ function parseEmojiPick(text: string): EventEmojiPick | null {
   return { emoji, soundFamily };
 }
 
+async function requestGeminiText(prompt: string, signal: AbortSignal): Promise<string | null> {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey || typeof navigator === 'undefined' || !navigator.onLine) return null;
+  const models = resolveGeminiModelOrder('fast').slice(0, MAX_MODEL_ATTEMPTS);
+
+  for (const model of models) {
+    if (signal.aborted) return null;
+    const ctrl = new AbortController();
+    const onAbort = () => ctrl.abort();
+    signal.addEventListener('abort', onAbort);
+    const timer = setTimeout(() => ctrl.abort(), GEMINI_EMOJI_TIMEOUT_MS);
+    try {
+      const body = withModelConfig(
+        {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 64 },
+        },
+        model,
+        'fast',
+        true
+      );
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: ctrl.signal,
+        }
+      );
+      if (!res.ok) {
+        markModelUnavailable(model);
+        continue; // dead/limited model: try the next fast one
+      }
+      const data = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+      return (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('');
+    } catch {
+      if (signal.aborted) return null;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', onAbort);
+    }
+  }
+  return null;
+}
+
 /**
  * Asks the fastest Gemini model for one emoji plus a sound family. Resolves null on any
  * failure (no key, offline, timeout, abort, bad reply) so the caller keeps its fallback.
@@ -64,54 +143,26 @@ export async function pickEventEmojiAndSoundWithGemini(
   title: string,
   signal: AbortSignal
 ): Promise<EventEmojiPick | null> {
-  const apiKey = getGeminiApiKey();
-  if (!apiKey || typeof navigator === 'undefined' || !navigator.onLine) return null;
-  const model = resolveGeminiModelOrder('fast')[0];
-  if (!model) return null;
-
-  const ctrl = new AbortController();
-  const onAbort = () => ctrl.abort();
-  signal.addEventListener('abort', onAbort);
-  const timer = setTimeout(() => ctrl.abort(), GEMINI_EMOJI_TIMEOUT_MS);
-  try {
-    const body = withModelConfig(
-      {
-        contents: [{
-          role: 'user',
-          parts: [{
-            text:
-              `Reply with ONLY a JSON object: {"emoji": "<exactly one emoji>", "soundFamily": "<one of: ${SOUND_FAMILIES.join(', ')}>"} ` +
-              `that best fits this calendar event title. No other text.\nTitle: ${title}`,
-          }],
-        }],
-        generationConfig: { temperature: 0, maxOutputTokens: 64 },
-      },
-      model,
-      'fast',
-      true
-    );
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: ctrl.signal,
-      }
-    );
-    if (!res.ok) return null;
-    const data = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-    const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('');
-    return parseEmojiPick(text);
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener('abort', onAbort);
-  }
+  const text = await requestGeminiText(
+    `Reply with ONLY a JSON object: {"emoji": "<exactly one emoji>", "soundFamily": "<one of: ${SOUND_FAMILIES.join(', ')}>"} ` +
+      `that best fits this calendar event title. No other text.\nTitle: ${title}`,
+    signal
+  );
+  if (!text) return null;
+  const pick = parseEmojiPick(text);
+  if (pick) cacheSet(title, pick.emoji);
+  return pick;
 }
 
-/** Emoji-only variant used by the event and habit forms. */
+/** Emoji-only variant (forms, tasks): cached, lightweight prompt without the sound list. */
 export async function pickEventEmojiWithGemini(title: string, signal: AbortSignal): Promise<string | null> {
-  return (await pickEventEmojiAndSoundWithGemini(title, signal))?.emoji ?? null;
+  const cached = getCachedEventEmoji(title);
+  if (cached) return cached;
+  const text = await requestGeminiText(
+    `Reply with exactly one emoji that best fits this title. No other text.\nTitle: ${title}`,
+    signal
+  );
+  const emoji = text?.match(EMOJI_RE)?.[0] ?? null;
+  if (emoji) cacheSet(title, emoji);
+  return emoji;
 }

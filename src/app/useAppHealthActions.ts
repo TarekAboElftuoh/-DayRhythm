@@ -123,6 +123,8 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     medications,
     liveBlocks,
     googleTasks,
+    habits: b.habits,
+    lifeProfile,
     includePrayerAnchors,
     adhanOverrideSilent,
     adhanLeadMinutes: lifeProfile.adhanLeadMinutes,

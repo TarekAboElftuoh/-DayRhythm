@@ -39,6 +39,7 @@ import {
   DynamicHabit,
   DynamicHabitAnchor,
   DynamicHabitStatus,
+  HabitCadence,
   LifeProfile,
   MedicationFastingPolicy,
   MedicationItem,
@@ -132,8 +133,11 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
         typeof ov.updatedAtMs === 'number' && Number.isFinite(ov.updatedAtMs)
           ? Math.round(ov.updatedAtMs)
           : undefined;
+      const ovAnchor: DynamicHabitAnchor | undefined =
+        ov.anchor && VALID_HABIT_ANCHORS.includes(ov.anchor) ? ov.anchor : undefined;
       if (startMin !== undefined || unplaced) {
         out[dateKey] = {
+          ...(ovAnchor ? { anchor: ovAnchor } : {}),
           ...(startMin !== undefined ? { startMin } : {}),
           ...(ovDur !== undefined ? { durationMin: ovDur } : {}),
           ...(unplaced ? { unplaced: true } : {}),
@@ -145,13 +149,33 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
       cleanDailyOverrides = out;
     }
   }
+  const cadence: HabitCadence | undefined =
+    raw.cadence === 'daily' || raw.cadence === 'weekly' || raw.cadence === 'biweekly' || raw.cadence === 'monthly'
+      ? raw.cadence
+      : undefined;
+  const dayOfMonth =
+    cadence === 'monthly' && Number.isFinite(Number(raw.dayOfMonth))
+      ? clampInt(raw.dayOfMonth, 1, 31, 1)
+      : undefined;
+  const biweeklyStartIso =
+    cadence === 'biweekly' && typeof raw.biweeklyStartIso === 'string' && DATE_KEY_RE.test(raw.biweeklyStartIso)
+      ? raw.biweeklyStartIso
+      : undefined;
+  const fixedTime24 =
+    typeof raw.fixedTime24 === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(raw.fixedTime24)
+      ? raw.fixedTime24.padStart(5, '0')
+      : undefined;
   return {
     id,
     title,
     status,
     anchor,
     durationMin,
-    ...(daysOfWeek && daysOfWeek.length > 0 ? { daysOfWeek } : {}),
+    ...(cadence ? { cadence } : {}),
+    ...(dayOfMonth !== undefined ? { dayOfMonth } : {}),
+    ...(biweeklyStartIso ? { biweeklyStartIso } : {}),
+    ...(fixedTime24 ? { fixedTime24 } : {}),
+    ...(daysOfWeek && daysOfWeek.length > 0 && cadence !== 'daily' && cadence !== 'monthly' ? { daysOfWeek } : {}),
     ...(raw.skipOnFasting ? { skipOnFasting: true } : {}),
     completedDates: completedDates.slice(-60),
     ...(cleanDailyOverrides ? { dailyOverrides: cleanDailyOverrides } : {}),

@@ -13,6 +13,7 @@ import type {
   DynamicHabit,
   DynamicHabitAnchor,
   DynamicHabitDailyOverride,
+  HabitScheduleFields,
   DynamicHabitStatus,
   FreeTimeSlot,
   GmailDigestItem,
@@ -241,7 +242,7 @@ export interface DashboardViewProps {
     durationMin: number;
     daysOfWeek?: number[];
     skipOnFasting?: boolean;
-  }) => void;
+  } & HabitScheduleFields) => void;
   onUpdateHabit?: (
     id: string,
     patch: {
@@ -252,7 +253,7 @@ export interface DashboardViewProps {
       daysOfWeek?: number[];
       skipOnFasting?: boolean;
       dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
-    }
+    } & HabitScheduleFields
   ) => void;
   onToggleHabitToday?: (habitId: string) => void;
   onDeleteHabit?: (habitId: string) => void;

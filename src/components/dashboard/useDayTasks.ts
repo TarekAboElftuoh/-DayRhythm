@@ -15,6 +15,7 @@ export interface DayTask {
   dueTime?: string;
   subtasks: Subtask[];
   rolledOver?: boolean;
+  emoji?: string;
   createdAt: number;
 }
 
@@ -42,6 +43,7 @@ function clean(t: DayTask): Record<string, unknown> {
   if (t.dueDate) out.dueDate = t.dueDate;
   if (t.dueTime) out.dueTime = t.dueTime;
   if (t.rolledOver) out.rolledOver = true;
+  if (t.emoji) out.emoji = t.emoji;
   return out;
 }
 
@@ -57,6 +59,7 @@ function normalize(raw: Record<string, unknown>, fallbackId: string): DayTask {
     dueTime: typeof raw.dueTime === 'string' && raw.dueTime ? raw.dueTime : undefined,
     subtasks: Array.isArray(raw.subtasks) ? (raw.subtasks as Subtask[]) : [],
     rolledOver: raw.rolledOver === true ? true : undefined,
+    emoji: typeof raw.emoji === 'string' && raw.emoji ? raw.emoji : undefined,
     createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : 0,
   };
 }

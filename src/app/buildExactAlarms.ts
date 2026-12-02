@@ -1,5 +1,6 @@
 import type {
   DailyRhythmPlan,
+  DynamicHabit,
   GoogleTaskItem,
   HydrationDayLog,
   LifeProfile,
@@ -12,16 +13,23 @@ import type {
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { calculateEgyptianPrayerTimes, formatMinutes12h, getNowMinutesInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
 import { buildMedicationAlarmEntries } from '../engines/lifeRhythmEngine';
+import { isHabitCadenceDue, resolveHabitAlarmMin } from '../engines/rhythm/habitSchedule';
 import { cleanCalendarText } from '../services/apiClient';
 import { trueNowMs } from '../engines/trueClock';
 import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
 import { sanitizeEmojis } from './capsuleTextHelpers';
 
+function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 export type PrayerTimeEntry = ReturnType<typeof calculateEgyptianPrayerTimes>[number];
 
 export interface ExactAlarmEntry {
   id: string;
-  kind: 'prayer' | 'water' | 'medication' | 'event' | 'task';
+  kind: 'prayer' | 'water' | 'medication' | 'event' | 'task' | 'habit';
   title: string;
   body: string;
   triggerAtMs: number;
@@ -51,6 +59,7 @@ export interface BuildExactAlarmsInput {
   medications: MedicationItem[];
   liveBlocks: ScheduleBlock[];
   googleTasks: GoogleTaskItem[];
+  habits?: DynamicHabit[];
 }
 
 export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[] {
@@ -217,7 +226,28 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     }
   }
 
-  const deferSunlightAlarm = input.travelState.active && (input.travelState.deferredCategories?.includes('sunlight') ?? false);
+  if (!input.lowEnergyActive) {
+    for (const habit of input.habits ?? []) {
+      if (habit.status !== 'active' || habit.completedDates.includes(input.todayCairoIso)) continue;
+      if (habit.skipOnFasting && input.dailyRhythmPlan.isFastingToday) continue;
+      if (!isHabitCadenceDue(habit, input.todayCairoIso, todayW)) continue;
+      const startMin = resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile);
+      if (startMin === null) continue;
+      const triggerAtMs = msForMinuteToday(startMin);
+      if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(startMin, triggerAtMs)) {
+        alarms.push({
+          id: `habit_${input.todayCairoIso}_${habit.id}_${startMin}`,
+          kind: 'habit',
+          title: habit.title,
+          body: `حان وقت عادتك · ${formatMinutes12h(startMin, 'ar')} (${habit.durationMin} د)`,
+          triggerAtMs,
+          snoozeMinutes,
+        });
+      }
+    }
+  }
+
+  const deferSunlightAlarm =input.travelState.active && (input.travelState.deferredCategories?.includes('sunlight') ?? false);
   if (input.sunlightSettings.enabled && !deferSunlightAlarm && !input.lowEnergyActive) {
     for (const session of input.sunlightSessions) {
       if (!session.enabled || session.isCloudBlocked) continue;
@@ -249,11 +279,15 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
   if (input.lifeProfile.enableWakeAlarm !== false) {
     const wakeMin = input.dailyRhythmPlan.dayStartMin;
     const suhoorMin = input.dailyRhythmPlan.isFastingToday ? wakeMin : null;
-    const wakeTriggerAtMs = msForMinuteToday(wakeMin);
+    const todayWakeMs = msForMinuteToday(wakeMin);
+    // Today's wake time already passed → always keep tomorrow's wake alarm queued on Android.
+    const wakePassed = todayWakeMs <= nowMs + 1_000;
+    const wakeTriggerAtMs = wakePassed ? msForMinuteToday(wakeMin + 1440) : todayWakeMs;
+    const wakeIso = wakePassed ? addDaysIso(input.todayCairoIso, 1) : input.todayCairoIso;
     if (wakeTriggerAtMs > nowMs + 1_000 && !isMutedByQuietModeAt(wakeTriggerAtMs)) {
       const isCombinedSuhoor = suhoorMin !== null && suhoorMin === wakeMin;
       alarms.push({
-        id: `wake_${input.todayCairoIso}`,
+        id: `wake_${wakeIso}`,
         kind: 'event',
         title: isCombinedSuhoor ? '⏰ منبه الاستيقاظ والسحور' : '⏰ منبه الاستيقاظ',
         body: isCombinedSuhoor
