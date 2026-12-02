@@ -144,7 +144,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
               {/* Compact date row: presets + custom mini calendar, same height and radius */}
               <div className="grid grid-cols-4 gap-1.5">
                 <ScrubTrack
-                  aria-label="التاريخ" value={datePresetIdx} min={0} max={2} step={1} relative={false} rtl
+                  aria-label="التاريخ" value={datePresetIdx} min={0} max={2} step={1} rtl
                   toValue={(f) => Math.min(2, Math.floor(f * 3))}
                   onChange={(i) => setNewEvDate(datePresets[i].iso)}
                   className="col-span-3 flex h-[34px] cursor-pointer rounded-full"

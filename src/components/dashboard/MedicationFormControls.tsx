@@ -134,7 +134,6 @@ export const DoseTimeControls: React.FC<{
           max={1435}
           step={5}
           span={1440}
-          pxPerStep={6}
           resolve={(prev, next) => resolveDragTarget(prev, next, p.locked)}
           onChange={(v) => {
             tick();

@@ -61,13 +61,13 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
         <div className="space-y-3.5 pt-1">
           {/* Lead Minutes + Skin Tone + Exposure Mode */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label className="space-y-1">
+            <div className="space-y-1">
               <span className="text-zinc-400 block">تنبيه قبل البدء (د)</span>
               <NumberScrub
                 label="تنبيه قبل البدء" value={settings.leadMinutes} min={0} max={15} step={1} unit="د"
                 onChange={(val) => { haptic('tick'); onChange({ ...settings, leadMinutes: val }); }}
               />
-            </label>
+            </div>
 
             <div className="space-y-1">
               <span className="text-zinc-400 block">لون البشرة</span>
@@ -237,9 +237,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                           aria-hidden="true"
                         />
                         <ScrubTrack
-                          value={clampedCustom} min={zones.minUseful} max={zones.maxSafe} step={1} pxPerStep={5} relative={false}
-                          span={zones.maxSafe}
-                          toValue={(f) => Math.round(zones.minUseful + f * (zones.maxSafe - zones.minUseful))}
+                          value={clampedCustom} min={zones.minUseful} max={zones.maxSafe} step={1}
                           onChange={(m) => { haptic('tick'); updateSession(id, { customMinutes: m }); }}
                           aria-label={`مدة ${cfg.labelAr} بالدقائق`}
                           className="absolute inset-0 h-full w-full !border-0 !bg-transparent"

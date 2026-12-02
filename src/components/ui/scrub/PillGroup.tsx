@@ -13,7 +13,7 @@ export function PillGroup<T extends string | number>({ options, value, onChange,
   const idx = Math.max(0, options.findIndex((o) => o.id === value));
   return (
     <ScrubTrack
-      value={idx} min={0} max={Math.max(0, len - 1)} step={1} relative={false} rtl
+      value={idx} min={0} max={Math.max(0, len - 1)} step={1} rtl
       toValue={(f) => Math.min(len - 1, Math.floor(f * len))}
       onChange={(i) => { if (options[i] && options[i].id !== value) { onChange(options[i].id); haptic('tick'); } }}
       aria-label={label}

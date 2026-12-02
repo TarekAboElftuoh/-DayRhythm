@@ -4,31 +4,42 @@ export type Resolve = (prev: number, next: number) => number;
 export const clampSnap = (v: number, min: number, max: number, step: number): number =>
   Math.max(min, Math.min(max, min + Math.round((v - min) / step) * step));
 
-/** Relative scrub: `dx` px from `start` → snapped, clamped value. `resolve` may adjust (e.g. skip anchors). */
-export function relativeValue(
-  start: number, dx: number, pxPerStep: number, step: number, min: number, max: number, resolve?: Resolve,
-): number {
-  const next = clampSnap(start + Math.round(dx / pxPerStep) * step, min, max, step);
-  return resolve ? clampSnap(resolve(start, next), min, max, step) : next;
+/** Pixels the pointer must leave the track vertically before fine-scrub engages. */
+export const FINE_OFFSET_PX = 48;
+export const FINE_RATE = 0.25;
+
+/** Physical pointer position on the track: 0 = left edge, 1 = right edge. */
+export const pointerRatio = (clientX: number, rect: { left: number; width: number }): number =>
+  Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+
+/** 1:1 absolute mapping. `span` defaults to max - min (time rulers use 1440). */
+export const absoluteValue = (ratio: number, min: number, max: number, step: number, span = max - min): number =>
+  clampSnap(min + ratio * span, min, max, step);
+
+/** Vertical distance of the pointer outside the track (0 while on it). */
+export const offTrack = (clientY: number, rect: { top: number; bottom: number }): number =>
+  Math.max(0, rect.top - clientY, clientY - rect.bottom);
+
+/** Fine scrub: 0.25x of the 1:1 rate, measured from where the pointer pulled away. */
+export const fineValue = (
+  anchorValue: number, dx: number, width: number, min: number, max: number, step: number, span = max - min,
+): number => clampSnap(anchorValue + (dx / Math.max(1, width)) * span * FINE_RATE, min, max, step);
+
+/** `resolve` may adjust a move (e.g. skip locked anchors); result stays snapped and clamped. */
+export const resolveStep = (
+  prev: number, next: number, min: number, max: number, step: number, resolve?: Resolve,
+): number => (resolve ? clampSnap(resolve(prev, next), min, max, step) : next);
+
+/** One stepper press: ±1 step, snapped and clamped. */
+export const stepBy = (value: number, dir: 1 | -1, min: number, max: number, step: number): number =>
+  clampSnap(value + dir * step, min, max, step);
+
+/** Typed number (Latin or Arabic digits) → snapped, clamped value; null if not a number. */
+export function parseTyped(text: string, min: number, max: number, step: number): number | null {
+  const latin = text
+    .replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 0xf))
+    .replace(/[٫,]/g, '.')
+    .trim();
+  const n = latin ? Number(latin) : NaN;
+  return Number.isFinite(n) ? clampSnap(n, min, max, step) : null;
 }
-
-/** Absolute tap/direct drag: physical track fraction (0 = left) → snapped value. Default span = max - min. */
-export const absoluteValue = (frac: number, span: number | undefined, min: number, max: number, step: number): number =>
-  clampSnap(min + frac * (span ?? max - min), min, max, step);
-
-/** Ranges up to this many steps map 1:1 to the track width; denser ones scrub by velocity. */
-export const DIRECT_MAX_STEPS = 100;
-
-const SLOW_PX_MS = 0.25;
-const FAST_PX_MS = 1.5;
-const MAX_MULT = 4.5;
-
-/** Pointer speed (px/ms) → drag multiplier: 1x when slow, smoothstep up to 4.5x. */
-export function velocityMultiplier(pxPerMs: number): number {
-  const t = Math.max(0, Math.min(1, (pxPerMs - SLOW_PX_MS) / (FAST_PX_MS - SLOW_PX_MS)));
-  return 1 + (MAX_MULT - 1) * t * t * (3 - 2 * t);
-}
-
-/** Add one pointer move to the accelerated drag distance. [lo, hi] stops overshoot past the range ends. */
-export const accelerate = (acc: number, dx: number, dt: number, lo: number, hi: number): number =>
-  Math.max(lo, Math.min(hi, acc + dx * velocityMultiplier(Math.abs(dx) / Math.max(1, dt))));

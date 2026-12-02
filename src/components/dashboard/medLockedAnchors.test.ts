@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildMedLockedIntervals, findLockedAt, resolveDragTarget } from './medLockedAnchors';
-import { clampSnap, relativeValue } from '../ui/scrub/scrubMath';
+import { absoluteValue, clampSnap } from '../ui/scrub/scrubMath';
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 
 // Dhuhr at 12:00 with a 10-min silence → locked [12:00, 12:10).
@@ -83,11 +83,11 @@ describe('ScrubTrack resolve wiring (resolveDragTarget)', () => {
     }
   });
 
-  it('incremental relative scrub into the prayer window stops at the free edge', () => {
+  it('incremental 1:1 drag into the prayer window stops at the free edge', () => {
     let v = 700;
     const seen = new Set<number>();
-    for (let dx = 7; dx <= 140; dx += 7) {
-      v = clampSnap(resolve(v, relativeValue(700, dx, 7, 5, 0, 1435)), 0, 1435, 5);
+    for (let x = 700; x <= 800; x += 5) {
+      v = clampSnap(resolve(v, absoluteValue(x / 1440, 0, 1435, 5, 1440)), 0, 1435, 5);
       seen.add(v);
       expect(findLockedAt(v, locked)).toBeNull();
     }

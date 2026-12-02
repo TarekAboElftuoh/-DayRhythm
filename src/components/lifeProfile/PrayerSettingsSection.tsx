@@ -82,18 +82,18 @@ export const PrayerSettingsSection: React.FC<{
     </div>
 
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-      <label className="space-y-1">
+      <div className="space-y-1">
         <span className="text-zinc-400 block">تنبيه قبل الأذان (د)</span>
         <NumberScrub label="adhanLeadMinutes" value={draft.adhanLeadMinutes} min={0} max={30} step={1} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('adhanLeadMinutes', String(n)); }} />
-      </label>
-      <label className="space-y-1">
+      </div>
+      <div className="space-y-1">
         <span className="text-zinc-400 block">كتم الصلاة من الأذان (د)</span>
         <NumberScrub label="prayerSilenceMinutes" value={draft.prayerSilenceMinutes} min={0} max={60} step={5} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('prayerSilenceMinutes', String(n)); }} />
-      </label>
-      <label className="space-y-1">
+      </div>
+      <div className="space-y-1">
         <span className="text-zinc-400 block">كتم الفجر من الأذان (د)</span>
         <NumberScrub label="fajrSilenceMinutes" value={draft.fajrSilenceMinutes} min={0} max={90} step={5} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('fajrSilenceMinutes', String(n)); }} />
-      </label>
+      </div>
     </div>
 
     <div className="space-y-2 pt-1">

@@ -1,66 +1,60 @@
 import { describe, expect, it } from 'vitest';
-import { absoluteValue, accelerate, clampSnap, relativeValue, velocityMultiplier } from './scrubMath';
+import { absoluteValue, clampSnap, fineValue, offTrack, pointerRatio, resolveStep } from './scrubMath';
 
-describe('scrubMath', () => {
-  it('relative dx → steps', () => {
-    expect(relativeValue(540, 14, 7, 5, 0, 1435)).toBe(550);
-    expect(relativeValue(540, -7, 7, 5, 0, 1435)).toBe(535);
-    expect(relativeValue(540, 3, 7, 5, 0, 1435)).toBe(540);
+const rect = { left: 100, width: 300, top: 200, bottom: 244 };
+const at = (x: number, min = 0, max = 150, step = 5) => absoluteValue(pointerRatio(x, rect), min, max, step);
+
+describe('1:1 absolute mapping', () => {
+  it('left → min, middle → mid, right → max', () => {
+    expect(at(rect.left)).toBe(0);
+    expect(at(rect.left + rect.width / 2)).toBe(75);
+    expect(at(rect.left + rect.width)).toBe(150);
+    expect(at(rect.left, 80, 100)).toBe(80);
+    expect(at(rect.left + rect.width / 2, 80, 100)).toBe(90);
   });
-  it('clamps', () => {
-    expect(relativeValue(10, -700, 7, 5, 0, 1435)).toBe(0);
-    expect(relativeValue(1430, 700, 7, 5, 0, 1435)).toBe(1435);
+  it('clamps outside the track and survives zero width', () => {
+    expect(at(-999)).toBe(0);
+    expect(at(9999)).toBe(150);
+    expect(pointerRatio(100, { left: 100, width: 0 })).toBe(0);
+  });
+  it('snaps to step', () => {
+    expect(at(rect.left + 7)).toBe(5); // raw 3.5
+    expect(at(rect.left + 4)).toBe(0); // raw 2
     expect(clampSnap(542, 0, 1435, 5)).toBe(540);
   });
-  it('resolve hook adjusts result', () => {
-    const skip = (_p: number, n: number) => (n >= 600 && n < 615 ? 615 : n);
-    expect(relativeValue(590, 21, 7, 5, 0, 1435, skip)).toBe(615);
-    expect(relativeValue(500, 7, 7, 5, 0, 1435, skip)).toBe(505);
+  it('time ruler: span 1440, never past 23:55 (no midnight rollover)', () => {
+    expect(absoluteValue(0.5, 0, 1435, 5, 1440)).toBe(720);
+    expect(absoluteValue(1, 0, 1435, 5, 1440)).toBe(1435);
   });
-  it('absolute tap', () => {
-    expect(absoluteValue(0.5, 1440, 0, 1435, 5)).toBe(720);
-    expect(absoluteValue(1, 1440, 0, 1435, 5)).toBe(1435);
+  it('same position → same value regardless of drag history', () => {
+    expect(at(250)).toBe(at(250));
   });
 });
 
-describe('velocity scrubbing', () => {
-  // Same composition ScrubTrack uses: accumulate accelerated px, then relativeValue from the drag base.
-  const drag = (moves: [dx: number, dt: number][], base = 700) => {
-    const acc = moves.reduce((a, [dx, dt]) => accelerate(a, dx, dt, (-base * 7) / 5, ((1435 - base) * 7) / 5), 0);
-    return relativeValue(base, acc, 7, 5, 0, 1435);
-  };
-  it('ramps smoothly from 1x to 4.5x', () => {
-    expect(velocityMultiplier(0.1)).toBe(1);
-    expect(velocityMultiplier(0.25)).toBe(1);
-    expect(velocityMultiplier(1.5)).toBe(4.5);
-    expect(velocityMultiplier(9)).toBe(4.5);
-    let prev = 1;
-    for (let v = 0.25; v <= 1.5; v += 0.05) {
-      expect(velocityMultiplier(v)).toBeGreaterThanOrEqual(prev);
-      prev = velocityMultiplier(v);
-    }
+describe('vertical fine-scrub', () => {
+  it('measures distance outside the track', () => {
+    expect(offTrack(220, rect)).toBe(0);
+    expect(offTrack(150, rect)).toBe(50);
+    expect(offTrack(300, rect)).toBe(56);
   });
-  it('slow drag → exact fine step', () => {
-    expect(drag([[7, 100]])).toBe(705);
-    expect(drag([[7, 100], [7, 100]])).toBe(710);
+  it('moves at 0.25x from the pull-away anchor', () => {
+    // 1:1 rate is 4.8 min/px; fine is 1.2 min/px.
+    expect(fineValue(720, 0, 300, 0, 1435, 5, 1440)).toBe(720);
+    expect(fineValue(720, 4, 300, 0, 1435, 5, 1440)).toBe(725);
+    expect(fineValue(720, -4, 300, 0, 1435, 5, 1440)).toBe(715);
+    expect(fineValue(1430, 500, 300, 0, 1435, 5, 1440)).toBe(1435);
   });
-  it('fast drag → accelerated up to 4.5x', () => {
-    expect(drag([[70, 20]])).toBe(700 + 45 * 5);
-    expect(drag([[14, 16]])).toBeGreaterThan(drag([[14, 100]]));
+});
+
+describe('resolve hook', () => {
+  const skip = (_p: number, n: number) => (n >= 600 && n < 615 ? 615 : n);
+  it('adjusts a locked target, passes others through', () => {
+    expect(resolveStep(590, 605, 0, 1435, 5, skip)).toBe(615);
+    expect(resolveStep(500, 505, 0, 1435, 5, skip)).toBe(505);
+    expect(resolveStep(500, 505, 0, 1435, 5)).toBe(505);
   });
-  it('physical LTR sign: +dx increases, -dx decreases', () => {
-    for (const dt of [100, 10]) {
-      expect(drag([[14, dt]])).toBeGreaterThan(700);
-      expect(drag([[-14, dt]])).toBeLessThan(700);
-    }
-    expect(absoluteValue(0.75, undefined, 0, 150, 5)).toBeGreaterThan(absoluteValue(0.25, undefined, 0, 150, 5));
-  });
-  it('no dead travel after overshooting an end', () => {
-    expect(drag([[5000, 10], [-7, 100]])).toBe(1430);
-  });
-  it('direct mapping covers min..max in one track width', () => {
-    expect(absoluteValue(0, undefined, 80, 100, 5)).toBe(80);
-    expect(absoluteValue(0.5, undefined, 80, 100, 5)).toBe(90);
-    expect(absoluteValue(1, undefined, 80, 100, 5)).toBe(100);
+  it('re-clamps and snaps the resolved value', () => {
+    expect(resolveStep(0, 5, 0, 1435, 5, () => 9999)).toBe(1435);
+    expect(resolveStep(0, 5, 0, 1435, 5, () => 12)).toBe(10);
   });
 });

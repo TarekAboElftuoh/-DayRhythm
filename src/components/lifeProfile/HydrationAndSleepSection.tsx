@@ -59,13 +59,13 @@ export const HydrationAndSleepSection: React.FC<{
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-          <label className="space-y-1">
+          <div className="space-y-1">
             <span className="text-[var(--dr-aqua)] font-semibold flex items-center justify-between">
               <span>الوزن (كجم)</span>
               <span className="text-xs text-zinc-400 font-normal">متغيّر · يدوي أو شات</span>
             </span>
             <NumberScrub label="الوزن" value={draft.weightKg} min={40} max={200} step={0.5} onChange={(n) => { haptic('tick'); handleNumericChange('weightKg', String(n)); }} />
-          </label>
+          </div>
 
           <div className="space-y-1">
             <span className="text-zinc-400 flex items-center justify-between">
@@ -83,10 +83,10 @@ export const HydrationAndSleepSection: React.FC<{
             </div>
           </div>
 
-          <label className="space-y-1">
+          <div className="space-y-1">
             <span className="text-zinc-400 block">حجم الكوب (100–1000 مل)</span>
-            <NumberScrub label="حجم الكوب" value={draft.cupSizeMl} min={100} max={1000} step={1} unit="مل" pxPerStep={4} onChange={(n) => { haptic('tick'); handleNumericChange('cupSizeMl', String(n)); }} />
-          </label>
+            <NumberScrub label="حجم الكوب" value={draft.cupSizeMl} min={100} max={1000} step={1} unit="مل" onChange={(n) => { haptic('tick'); handleNumericChange('cupSizeMl', String(n)); }} />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -141,7 +141,7 @@ export const HydrationAndSleepSection: React.FC<{
           <div className="space-y-1.5">
             <label className="text-zinc-400 block">السحور قبل أذان الفجر (دقيقة · مرن 10–120):</label>
             <div className="flex items-center gap-1.5">
-              <div className="w-24"><NumberScrub label="السحور" value={draft.suhoorLeadMinutes} min={10} max={120} step={5} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('suhoorLeadMinutes', String(n)); }} /></div>
+              <div className="w-28"><NumberScrub label="السحور" value={draft.suhoorLeadMinutes} min={10} max={120} step={5} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('suhoorLeadMinutes', String(n)); }} /></div>
               {[40, 50, 60].map((mins) => (
                 <button
                   key={mins} type="button"
@@ -162,7 +162,7 @@ export const HydrationAndSleepSection: React.FC<{
           <div className="space-y-1.5">
             <label className="text-zinc-400 block">هدف النوم الليلي (دقائق · مرن 240–720):</label>
             <div className="flex items-center gap-1.5">
-              <div className="w-24"><NumberScrub label="هدف النوم" value={draft.sleepTargetMinutes} min={240} max={720} step={15} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('sleepTargetMinutes', String(n)); }} /></div>
+              <div className="w-28"><NumberScrub label="هدف النوم" value={draft.sleepTargetMinutes} min={240} max={720} step={15} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('sleepTargetMinutes', String(n)); }} /></div>
               {[{ min: 420, label: '7 س' }, { min: 450, label: '7.5 س' }, { min: 480, label: '8 س' }].map((opt) => (
                 <button
                   key={opt.min} type="button"
@@ -191,7 +191,7 @@ export const HydrationAndSleepSection: React.FC<{
             <Moon strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
             <span>إيقاع النوم التلقائي</span>
           </h3>
-          <div className="w-24"><NumberScrub label="ساعات النوم المستهدفة" value={targetHours} min={5} max={10} step={0.5} unit="س" pxPerStep={14} onChange={(n) => { haptic('tick'); stepTargetHours(n - targetHours); }} /></div>
+          <div className="w-28"><NumberScrub label="ساعات النوم المستهدفة" value={targetHours} min={5} max={10} step={0.5} unit="س" onChange={(n) => { haptic('tick'); stepTargetHours(n - targetHours); }} /></div>
         </div>
         <label className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-black/30 px-3 py-2.5 text-xs cursor-pointer">
           <span className="text-zinc-200 font-semibold">منبه الاستيقاظ</span>

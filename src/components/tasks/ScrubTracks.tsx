@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { anchorHit, nudgeAfterAnchor, type AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
@@ -7,7 +6,7 @@ import { formatHourRulerLabel } from '../timeline/types';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { PillSegment } from '../ui/scrub/PillSegment';
 import { AnchorWhisper } from '../ui/scrub/AnchorWhisper';
-import { MAX_TIME_MIN, QUICK_DATES, TIME_PX, TIME_STEP, minutesToTime, timeToMinutes } from './taskScrub';
+import { MAX_TIME_MIN, QUICK_DATES, TIME_STEP, minutesToTime, timeToMinutes } from './taskScrub';
 
 /** Horizontal date scrub strip. `dates[i]` is the ISO for QUICK_DATES[i] ('' = no date). RTL: first = right. */
 export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange: (iso: string) => void }> = ({ dates, value, onChange }) => {
@@ -19,7 +18,6 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
       min={0}
       max={len - 1}
       step={1}
-      relative={false}
       rtl
       toValue={(f) => Math.min(len - 1, Math.floor(f * len))}
       onChange={(i) => { if (dates[i] !== value) { onChange(dates[i]); haptic('tick'); } }}
@@ -33,7 +31,7 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
   );
 };
 
-/** Smooth relative time-of-day scrub in 5-min steps + quick clear. */
+/** 1:1 time-of-day scrub in 5-min steps + quick clear. */
 export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => void; anchors?: AnchorLike[] }> = ({ value, onChange, anchors }) => {
   const min = value ? timeToMinutes(value) : 0;
   const pct = (min / 1440) * 100;
@@ -50,7 +48,6 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
         max={MAX_TIME_MIN}
         step={TIME_STEP}
         span={1440}
-        pxPerStep={TIME_PX}
         onChange={(m) => { onChange(minutesToTime(m)); haptic('tick'); }}
         aria-label="الوقت"
         aria-valuetext={value ? formatTime24To12h(value, 'ar') : ''}
@@ -69,9 +66,8 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           </span>
         ))}
         {value && (
-          <motion.span
-            animate={{ left: `${pct}%` }}
-            transition={{ type: 'spring', stiffness: 600, damping: 40 }}
+          <span
+            style={{ left: `${pct}%` }}
             className="pointer-events-none absolute top-1 bottom-1 w-1 -translate-x-1/2 rounded-full bg-[var(--dr-aqua)] shadow-[0_0_8px_var(--dr-aqua)]"
           />
         )}
