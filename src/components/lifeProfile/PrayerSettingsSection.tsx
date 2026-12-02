@@ -3,6 +3,8 @@ import { Compass, MapPin, VolumeX } from 'lucide-react';
 import type { LifeProfile } from '../../types/dayrhythm';
 import type { SanctuarySilenceMode } from '../../services/cloudStateService';
 import type { NumericProfileKey } from './types';
+import { NumberScrub } from '../ui/scrub/NumberScrub';
+import { haptic } from '../../services/hapticBridge';
 
 export const PrayerSettingsSection: React.FC<{
   draft: LifeProfile;
@@ -21,10 +23,8 @@ export const PrayerSettingsSection: React.FC<{
   isDetectingGps: boolean;
 }> = ({
   draft,
-  rawInputs,
   updateDraft,
   handleNumericChange,
-  handleNumericBlur,
   isMobile,
   includePrayerAnchors,
   onToggleIncludePrayerAnchors,
@@ -35,7 +35,7 @@ export const PrayerSettingsSection: React.FC<{
   onDetectGpsLocation,
   isDetectingGps,
 }) => (
-  <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3.5">
+  <section className="rounded-2xl border border-white/[0.07] bg-black p-4 space-y-3.5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-sm font-bold text-white flex items-center gap-2">
         <VolumeX strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
@@ -84,33 +84,15 @@ export const PrayerSettingsSection: React.FC<{
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
       <label className="space-y-1">
         <span className="text-zinc-400 block">تنبيه قبل الأذان (د)</span>
-        <input
-          type="number" min={0} max={30} step={1}
-          value={rawInputs.adhanLeadMinutes ?? String(draft.adhanLeadMinutes)}
-          onChange={(e) => handleNumericChange('adhanLeadMinutes', e.target.value)}
-          onBlur={() => handleNumericBlur('adhanLeadMinutes')}
-          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
-        />
+        <NumberScrub label="adhanLeadMinutes" value={draft.adhanLeadMinutes} min={0} max={30} step={1} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('adhanLeadMinutes', String(n)); }} />
       </label>
       <label className="space-y-1">
         <span className="text-zinc-400 block">كتم الصلاة من الأذان (د)</span>
-        <input
-          type="number" min={0} max={60} step={5}
-          value={rawInputs.prayerSilenceMinutes ?? String(draft.prayerSilenceMinutes)}
-          onChange={(e) => handleNumericChange('prayerSilenceMinutes', e.target.value)}
-          onBlur={() => handleNumericBlur('prayerSilenceMinutes')}
-          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
-        />
+        <NumberScrub label="prayerSilenceMinutes" value={draft.prayerSilenceMinutes} min={0} max={60} step={5} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('prayerSilenceMinutes', String(n)); }} />
       </label>
       <label className="space-y-1">
         <span className="text-zinc-400 block">كتم الفجر من الأذان (د)</span>
-        <input
-          type="number" min={0} max={90} step={5}
-          value={rawInputs.fajrSilenceMinutes ?? String(draft.fajrSilenceMinutes)}
-          onChange={(e) => handleNumericChange('fajrSilenceMinutes', e.target.value)}
-          onBlur={() => handleNumericBlur('fajrSilenceMinutes')}
-          className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
-        />
+        <NumberScrub label="fajrSilenceMinutes" value={draft.fajrSilenceMinutes} min={0} max={90} step={5} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('fajrSilenceMinutes', String(n)); }} />
       </label>
     </div>
 

@@ -32,6 +32,8 @@ import {
 } from '../../types/dayrhythm';
 import { LiveAlertsLeadMinutes, OnePlusDeviceSettings } from '../../firebase';
 import { QUIET_MODE_LABELS } from '../../engines/i18n';
+import { ScrubTrack } from '../ui/scrub/ScrubTrack';
+import { haptic } from '../../services/hapticBridge';
 import { AndroidPermissionsCard } from '../AndroidPermissionsCard';
 import {
   type AndroidPermissionsStatus,
@@ -203,21 +205,17 @@ export const GpsAndHardwareSection: React.FC<{
               </div>
 
               <div className="relative flex items-center py-1">
-                <input
-                  type="range"
-                  min={80}
-                  max={100}
-                  step={5}
-                  dir="rtl"
+                <ScrubTrack
+                  value={Math.max(80, Math.min(100, Math.round(phoneChargeLimitPct / 5) * 5))} min={80} max={100} step={5} pxPerStep={14} rtl
+                  onChange={(nextPct) => { haptic('tick'); onUpdatePhoneChargeLimit(nextPct); onToggleBypassCharging(nextPct); }}
                   aria-label="حد الشحن التجاوزي"
-                  value={Math.max(80, Math.min(100, Math.round(phoneChargeLimitPct / 5) * 5))}
-                  onChange={(e) => {
-                    const nextPct = Number(e.target.value);
-                    onUpdatePhoneChargeLimit(nextPct);
-                    onToggleBypassCharging(nextPct);
-                  }}
-                  className="w-full h-2 rounded-full appearance-none cursor-pointer bg-white/15 accent-[#7FFFD4]"
-                />
+                  className="relative h-8 w-full rounded-full"
+                >
+                  <span
+                    className="pointer-events-none absolute inset-y-0 end-0 rounded-full bg-[var(--dr-aqua)]/25"
+                    style={{ width: `${((Math.max(80, Math.min(100, phoneChargeLimitPct)) - 80) / 20) * 100}%` }}
+                  />
+                </ScrubTrack>
               </div>
 
               <div className="grid grid-cols-5 gap-2">

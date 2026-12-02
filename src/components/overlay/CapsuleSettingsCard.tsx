@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Columns2, Rows2, PictureInPicture2, Play } from 'lucide-react';
+import { PictureInPicture2, Play } from 'lucide-react';
 import type { CapsulePrefs } from '../FloatingPiPCapsule';
 import { CAPSULE_PREFS_EVENT, CAPSULE_PREFS_KEY, CAPSULE_SOUND_OPTIONS } from '../pip/types';
 import {
@@ -9,6 +9,9 @@ import {
   previewFamilyBurst,
   setDesktopVolume,
 } from '../../engines/audio/tones';
+import { PillGroup } from '../ui/scrub/PillGroup';
+import { ScrubTrack } from '../ui/scrub/ScrubTrack';
+import { haptic } from '../../services/hapticBridge';
 import { resolveSoundFamily } from '../../engines/audio/soundRegistry';
 
 /** Plays the family burst for a capsule sound key so the user can audition it. */
@@ -75,70 +78,22 @@ export const CapsuleSettingsCard: React.FC<{
           <div className="space-y-3 pt-1">
             <div className="space-y-1.5">
               <div className="text-xs text-zinc-400">الاتجاه</div>
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
-                {(
-                  [
-                    { id: 'horizontal', label: 'عرضي (أفقي)', Icon: Columns2 },
-                    { id: 'vertical', label: 'طولي (رأسي)', Icon: Rows2 },
-                  ] as const
-                ).map(({ id, label, Icon }) => {
-                  const active = localPrefs.orientation === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => applyPrefs({ orientation: id })}
-                      className={`relative min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer select-none ${
-                        active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="overlay-capsule-orientation"
-                          transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                          className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
-                        />
-                      )}
-                      <Icon className="relative z-10 w-3.5 h-3.5" />
-                      <span className="relative z-10">{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <PillGroup
+                layoutId="overlay-capsule-orientation" label="الاتجاه"
+                options={[{ id: 'horizontal', label: 'عرضي (أفقي)' }, { id: 'vertical', label: 'طولي (رأسي)' }] as const}
+                value={localPrefs.orientation}
+                onChange={(id) => applyPrefs({ orientation: id })}
+              />
             </div>
 
             <div className="space-y-1.5">
               <div className="text-xs text-zinc-400">الحجم</div>
-              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
-                {(
-                  [
-                    { id: 'sm', label: 'صغير' },
-                    { id: 'md', label: 'متوسط' },
-                    { id: 'lg', label: 'كبير' },
-                  ] as const
-                ).map((opt) => {
-                  const active = localPrefs.size === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => applyPrefs({ size: opt.id })}
-                      className={`relative min-h-[44px] rounded-xl text-xs font-semibold transition-colors cursor-pointer select-none ${
-                        active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="overlay-capsule-size"
-                          transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                          className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
-                        />
-                      )}
-                      <span className="relative z-10">{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <PillGroup
+                layoutId="overlay-capsule-size" label="الحجم"
+                options={[{ id: 'sm', label: 'صغير' }, { id: 'md', label: 'متوسط' }, { id: 'lg', label: 'كبير' }] as const}
+                value={localPrefs.size}
+                onChange={(id) => applyPrefs({ size: id })}
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -154,7 +109,7 @@ export const CapsuleSettingsCard: React.FC<{
                   <span>معاينة</span>
                 </button>
               </div>
-              <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
+              <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-black border border-white/[0.07]">
                 {CAPSULE_SOUND_OPTIONS.map((opt) => {
                   const active = (localPrefs.soundKey ?? 'default') === opt.key;
                   return (
@@ -190,20 +145,17 @@ export const CapsuleSettingsCard: React.FC<{
                     {Math.round(desktopVolume * 100)}%
                   </span>
                 </div>
-                <input
-                  id="capsule-desktop-volume"
-                  type="range"
-                  min={0}
-                  max={150}
-                  step={5}
-                  value={Math.round(desktopVolume * 100)}
-                  onChange={(e) => {
-                    const v = Number(e.target.value) / 100;
-                    setDesktopVolumeState(v);
-                    setDesktopVolume(v);
-                  }}
-                  className="w-full cursor-pointer accent-[var(--dr-aqua)]"
-                />
+                <ScrubTrack
+                  value={Math.round(desktopVolume * 100)} min={0} max={150} step={5} pxPerStep={6}
+                  onChange={(pct) => { haptic('tick'); const v = pct / 100; setDesktopVolumeState(v); setDesktopVolume(v); }}
+                  aria-label="مستوى الصوت (سطح المكتب)"
+                  className="relative h-8 w-full rounded-full"
+                >
+                  <span
+                    className="pointer-events-none absolute inset-y-0 start-0 rounded-full bg-[var(--dr-aqua)]/25"
+                    style={{ width: `${(Math.round(desktopVolume * 100) / 150) * 100}%` }}
+                  />
+                </ScrubTrack>
               </div>
             )}
           </div>
