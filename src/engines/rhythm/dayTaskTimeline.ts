@@ -51,7 +51,7 @@ export function anchorHit<A extends AnchorLike>(min: number, anchors: A[]): A | 
 }
 
 /** First free `step`-aligned minute after the anchor chain; null when it runs past midnight. */
-export function nudgeAfterAnchor(min: number, anchors: AnchorLike[], step = 15): number | null {
+export function nudgeAfterAnchor(min: number, anchors: AnchorLike[], step = 5): number | null {
   let m = min;
   for (let guard = 0; guard < 64; guard++) {
     const hit = anchorHit(m, anchors);

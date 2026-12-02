@@ -26,9 +26,9 @@ export function scrubIndex(startIdx: number, dx: number, len: number, pxPerStep 
   return Math.max(0, Math.min(len - 1, startIdx - Math.round(dx / pxPerStep)));
 }
 
-export const TIME_STEP = 15;
+export const TIME_STEP = 5;
 export const MAX_TIME_MIN = 24 * 60 - TIME_STEP;
-export const TIME_PX = 5;
+export const TIME_PX = 7;
 const pad2 = (n: number) => String(n).padStart(2, '0');
 export const minutesToTime = (m: number): string => `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
 export const timeToMinutes = (t: string): number => {
@@ -37,8 +37,8 @@ export const timeToMinutes = (t: string): number => {
 };
 export const snapTime = (min: number): number =>
   Math.max(0, Math.min(MAX_TIME_MIN, Math.round(min / TIME_STEP) * TIME_STEP));
-/** Horizontal slide on the time track (LTR ruler: right = later), 15-min snaps. */
-export function scrubTime(startMin: number, dx: number, pxPerStep = TIME_PX * 3): number {
+/** Horizontal relative slide on the time track (LTR ruler: right = later), 5-min snaps, ~7px/step. */
+export function scrubTime(startMin: number, dx: number, pxPerStep = TIME_PX): number {
   return snapTime(startMin + Math.round(dx / pxPerStep) * TIME_STEP);
 }
 
