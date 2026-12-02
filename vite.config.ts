@@ -1,6 +1,5 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
@@ -83,29 +82,20 @@ export default defineConfig(() => {
                 ],
               },
               workbox: {
-                maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+                maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
                 cleanupOutdatedCaches: true,
                 clientsClaim: true,
                 skipWaiting: true,
-                globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wav}'],
+                globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
                 navigateFallback: '/index.html',
                 navigateFallbackDenylist: [/^\/api\//, /^\/ws\//, /^\/__\//],
                 runtimeCaching: [
                   {
-                    urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+                    urlPattern: /^\/sounds\/.*/i,
                     handler: 'CacheFirst',
                     options: {
-                      cacheName: 'google-fonts-cache',
-                      expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-                      cacheableResponse: { statuses: [0, 200] },
-                    },
-                  },
-                  {
-                    urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-                    handler: 'CacheFirst',
-                    options: {
-                      cacheName: 'gstatic-fonts-cache',
-                      expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                      cacheName: 'dayrhythm-sounds-cache',
+                      expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
                       cacheableResponse: { statuses: [0, 200] },
                     },
                   },
@@ -127,35 +117,19 @@ export default defineConfig(() => {
             }),
           ]
         : []),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(rootDir, 'dist');
-          const srcAssets = path.resolve(rootDir, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
     ],
     build: {
       rollupOptions: {
         output: {
           manualChunks(id: string) {
             if (!id.includes('node_modules')) return undefined;
-            if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor-react';
-            if (/node_modules\/(@?firebase)\//.test(id)) return 'vendor-firebase';
-            if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return 'vendor-motion';
-            if (id.includes('node_modules/lucide-react')) return 'vendor-icons';
-            if (id.includes('node_modules/@google/genai')) return 'vendor-ai';
+            if (/node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'vendor-react';
+            if (/node_modules[\\/](@?firebase)[\\/]/.test(id)) return 'vendor-firebase';
+            if (/node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'vendor-motion';
+            if (/node_modules[\\/]lucide-react[\\/]/.test(id)) return 'vendor-icons';
+            if (/node_modules[\\/]@google[\\/]genai[\\/]/.test(id)) return 'vendor-ai';
+            if (/node_modules[\\/]@sentry[\\/]/.test(id)) return 'vendor-sentry';
+            if (/node_modules[\\/]vaul[\\/]/.test(id)) return 'vendor-ui';
             return undefined;
           },
         },
