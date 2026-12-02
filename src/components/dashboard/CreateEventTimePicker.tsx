@@ -19,7 +19,7 @@ const DURATION_PRESETS: Array<{ value: number; label: string }> = [
 ];
 
 const clampStep = (min: number) => Math.max(0, Math.min(MAX_MIN, Math.round(min / STEP) * STEP));
-const clampDuration = (min: number) => Math.max(0, Math.min(DURATION_MAX, Math.round(min / STEP) * STEP));
+const clampDuration = (min: number, lo = 0) => Math.max(lo, Math.min(DURATION_MAX, Math.round(min / STEP) * STEP));
 const formatDuration = (min: number) => {
   if (min <= 0) return 'بدون';
   if (min < 60) return `${min}د`;
@@ -34,7 +34,7 @@ export function scrubTick() {
 }
 
 /** `− [ بدون ] +` pill: tap steps by 5 min, horizontal drag scrubs by 5 min. */
-const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void }> = ({ value, onChange }) => {
+export const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void; min?: number }> = ({ value, onChange, min = 0 }) => {
   const dragRef = useRef<{ startX: number; startVal: number } | null>(null);
 
   const setDuration = (next: number) => {
@@ -54,8 +54,8 @@ const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void }
       <button
         type="button"
         aria-label="تقليل المدة"
-        disabled={value <= 0}
-        onClick={() => setDuration(clampDuration(value - STEP))}
+        disabled={value <= min}
+        onClick={() => setDuration(clampDuration(value - STEP, min))}
         className={sideBtn}
       >
         −
@@ -64,7 +64,7 @@ const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void }
         role="slider"
         tabIndex={0}
         aria-label="المدة"
-        aria-valuemin={0}
+        aria-valuemin={min}
         aria-valuemax={DURATION_MAX}
         aria-valuenow={value}
         aria-valuetext={formatDuration(value)}
@@ -76,7 +76,7 @@ const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void }
           const s = dragRef.current;
           if (!s) return;
           const steps = Math.round((e.clientX - s.startX) / DURATION_PX_PER_STEP);
-          setDuration(clampDuration(s.startVal + steps * STEP));
+          setDuration(clampDuration(s.startVal + steps * STEP, min));
         }}
         onPointerUp={(e) => {
           dragRef.current = null;
@@ -88,7 +88,7 @@ const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void }
         onKeyDown={(e) => {
           if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
           e.preventDefault();
-          setDuration(clampDuration(value + (e.key === 'ArrowRight' ? STEP : -STEP)));
+          setDuration(clampDuration(value + (e.key === 'ArrowRight' ? STEP : -STEP), min));
         }}
         className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] focus:outline-none focus-visible:bg-white/5"
       >

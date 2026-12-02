@@ -37,7 +37,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     pushToTasksVaultImmediately,
   } = p1;
   const {
-    freeSlotsToday, creativePlacements, liveBlocks,
+    freeSlotsToday, creativePlacements, liveBlocks, resolvedHabits,
   } = p2;
   const {
     handleExecuteCalendarActions, handleLogWaterCup, handleToggleMedication, hydrationToday, 
@@ -131,6 +131,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     creativeActivities,
     memories,
     liveBlocks,
+    resolvedHabits,
     acknowledgedBlockIdsRef,
     sunlightSessions,
     lifeProfile,
@@ -246,6 +247,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     liveBlocks,
     googleTasks,
     habits,
+    resolvedHabits,
     firebaseUser,
     needsAuth,
     settingsAlarmEpoch,

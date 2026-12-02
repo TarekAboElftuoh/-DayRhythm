@@ -14,6 +14,7 @@ import {
   MedicationItem,
   MemoryItem,
   PrayerTimeItem,
+  ResolvedHabitPlacement,
   ScheduleBlock,
   TodayCalendarMeta,
   TomorrowAlertInfo,
@@ -31,6 +32,7 @@ import {
 } from '../engines/lifeRhythmEngine';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { buildCapsuleTimerState } from './buildCapsuleTimerState';
+import { habitPlacementsToBlocks } from './habitUpcoming';
 
 export interface UseAppCapsuleAndContextParams {
   activeTimeZone: string;
@@ -61,6 +63,7 @@ export interface UseAppCapsuleAndContextParams {
   tomorrowAlert: TomorrowAlertInfo | null;
   activeSanctuary: ActiveSanctuaryState;
   activeLocation: { nameAr: string };
+  resolvedHabits?: ResolvedHabitPlacement[];
 }
 
 export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
@@ -93,7 +96,13 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
     tomorrowAlert,
     activeSanctuary,
     activeLocation,
+    resolvedHabits,
   } = p;
+
+  const habitBlocks = useMemo(
+    () => habitPlacementsToBlocks(resolvedHabits, todayCairoIso),
+    [resolvedHabits, todayCairoIso]
+  );
 
   const nextMedicationQuick = useMemo(() => {
     const todayW = getWeekdayInTimeZone(activeTimeZone);
@@ -150,21 +159,25 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
   const nextActiveBlock = useMemo(() => {
     if (needsAuth && !useOfflineDemo) return null;
     const nowMin = getNowMinutesInTimeZone(activeTimeZone, new Date(capsuleNowMs));
-    return (
-      liveBlocks.find(
-        (b) => !b.completed && !b.deleted && (b.isAllDay || b.startMin + Math.max(1, b.durationMin) > nowMin)
-      ) ?? null
-    );
-  }, [needsAuth, useOfflineDemo, liveBlocks, activeTimeZone, capsuleNowMs]);
+    const isUpcoming = (b: ScheduleBlock) =>
+      !b.completed && !b.deleted && (b.isAllDay || b.startMin + Math.max(1, b.durationMin) > nowMin);
+    const nextLive = liveBlocks.find(isUpcoming) ?? null;
+    if (nextLive?.isAllDay) return nextLive;
+    const nextHabit = habitBlocks
+      .filter((b) => isUpcoming(b) && !acknowledgedBlockIdsRef.current.has(b.id))
+      .sort((a, b) => a.startMin - b.startMin)[0];
+    if (nextHabit && (!nextLive || nextHabit.startMin < nextLive.startMin)) return nextHabit;
+    return nextLive;
+  }, [needsAuth, useOfflineDemo, liveBlocks, habitBlocks, acknowledgedBlockIdsRef, activeTimeZone, capsuleNowMs]);
 
   const capsuleTimerState = useMemo(
     () =>
       buildCapsuleTimerState({
         needsAuth, useOfflineDemo, activeTimeZone, capsuleNowMs, todayCairoIso, travelState,
         liveBlocks, acknowledgedBlockIds: acknowledgedBlockIdsRef.current, sunlightSessions,
-        lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, googleTasks, nextActiveBlock,
+        lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, googleTasks, nextActiveBlock, habitBlocks,
       }),
-    [needsAuth, useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, googleTasks, todayCairoIso, nextActiveBlock, capsuleNowMs, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef]
+    [habitBlocks, needsAuth,useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, googleTasks, todayCairoIso, nextActiveBlock, capsuleNowMs, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef]
   );
 
   useEffect(() => {

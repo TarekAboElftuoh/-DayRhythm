@@ -15,7 +15,7 @@ import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/apiClien
 import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
 
 export interface UnifiedCapsuleCandidate {
-  sourceKind: 'calendar' | 'water' | 'medication' | 'task';
+  sourceKind: 'calendar' | 'water' | 'medication' | 'task' | 'habit';
   emoji: string;
   title: string;
   clockLabel: string;
@@ -40,14 +40,35 @@ export function collectCapsuleCandidates(args: {
   prayers: PrayerTimeItem[];
   medications: MedicationItem[];
   googleTasks: GoogleTaskItem[];
+  habitBlocks?: ScheduleBlock[];
 }): { candidates: UnifiedCapsuleCandidate[]; untimedTaskFallback: GoogleTaskItem | null } {
   const {
     activeTimeZone, nowSecOfDay, todayCairoIso, travelState, liveBlocks,
     acknowledgedBlockIds, sunlightSessions, lifeProfile, hydrationHistory,
-    dailyRhythmPlan, prayers, medications, googleTasks,
+    dailyRhythmPlan, prayers, medications, googleTasks, habitBlocks,
   } = args;
 
   const candidates: UnifiedCapsuleCandidate[] = [];
+
+  for (const hb of habitBlocks ?? []) {
+    if (acknowledgedBlockIds.has(hb.id)) continue;
+    const startSec = hb.startMin * 60;
+    const durationSec = Math.max(60, hb.durationMin * 60);
+    const endSec = startSec + durationSec;
+    if (endSec <= nowSecOfDay) continue;
+    const isNow = nowSecOfDay >= startSec;
+    candidates.push({
+      sourceKind: 'habit',
+      emoji: '🔁',
+      title: hb.categoryAr,
+      clockLabel: formatMinutes12h(hb.startMin, 'ar'),
+      startSec,
+      endSec,
+      targetSec: isNow ? endSec : startSec,
+      isNow,
+      durationSec,
+    });
+  }
 
   const deferCalendarCapsule = travelState.active && (travelState.deferredCategories?.includes('calendar') ?? false);
   for (const block of liveBlocks) {

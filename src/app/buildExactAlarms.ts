@@ -6,6 +6,7 @@ import type {
   LifeProfile,
   MedicationItem,
   QuietModeType,
+  ResolvedHabitPlacement,
   ScheduleBlock,
   SunlightSettings,
   TravelState,
@@ -18,6 +19,7 @@ import { cleanCalendarText } from '../services/apiClient';
 import { trueNowMs } from '../engines/trueClock';
 import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
 import { sanitizeEmojis } from './capsuleTextHelpers';
+import { resolveHabitFallbackStartMin } from './habitUpcoming';
 
 function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T12:00:00Z`);
@@ -60,6 +62,7 @@ export interface BuildExactAlarmsInput {
   liveBlocks: ScheduleBlock[];
   googleTasks: GoogleTaskItem[];
   habits?: DynamicHabit[];
+  resolvedHabits?: ResolvedHabitPlacement[];
 }
 
 export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[] {
@@ -231,7 +234,9 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
       if (habit.status !== 'active' || habit.completedDates.includes(input.todayCairoIso)) continue;
       if (habit.skipOnFasting && input.dailyRhythmPlan.isFastingToday) continue;
       if (!isHabitCadenceDue(habit, input.todayCairoIso, todayW)) continue;
-      const startMin = resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile);
+      const startMin =
+        resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile) ??
+        resolveHabitFallbackStartMin(input.resolvedHabits, habit.id);
       if (startMin === null) continue;
       const triggerAtMs = msForMinuteToday(startMin);
       if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(startMin, triggerAtMs)) {

@@ -7,6 +7,8 @@ import type { HabitCadence } from '../../types/dayrhythm';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
 import { HabitDayChips } from './habitForm/HabitDayChips';
+import { HabitTimeRuler } from './habitForm/HabitTimeRuler';
+import { HabitMonthDayGrid } from './habitForm/HabitMonthDayGrid';
 
 const HOLD_MS = 450;
 
@@ -126,7 +128,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-        className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--dr-aqua)]/30 glass-elevated p-4 sm:p-5 space-y-5"
+        className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--dr-aqua)]/30 bg-black p-4 sm:p-5 space-y-5"
       >
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
@@ -171,12 +173,9 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           </button>
         </div>
 
-        {/* b) Radial day dial: ring = period, center = duration */}
-        <HabitRadialDial habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor} habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin} />
-
-        {/* b2) Time mode: anchor (prayer/sunlight) or fixed HH:MM */}
-        <div className="space-y-2">
-          <div className="flex gap-1.5" role="group" aria-label="نمط الوقت">
+        {/* b) Unified control: mode pill + (dial | ruler) + duration */}
+        <div className="space-y-3">
+          <div className="flex p-0.5 rounded-full border border-white/10 bg-black" role="group" aria-label="نمط الوقت">
             {([['', '🕌 مرتكز'], ['fixed', '⏰ وقت ثابت']] as const).map(([id, label]) => {
               const on = id === '' ? !habitFixedTime24 : Boolean(habitFixedTime24);
               return (
@@ -185,8 +184,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setHabitFixedTime24(id === '' ? '' : habitFixedTime24 || '08:00')}
-                  className={`flex-1 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
-                    on ? 'bg-[var(--dr-aqua)]/20 border-[var(--dr-aqua)]/50 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:bg-white/5'
+                  className={`flex-1 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                    on ? 'bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)]' : 'text-zinc-400 hover:text-white'
                   }`}
                 >
                   {label}
@@ -194,15 +193,11 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
               );
             })}
           </div>
-          {habitFixedTime24 && (
+          {!habitFixedTime24 ? (
+            <HabitRadialDial habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor} habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin} />
+          ) : (
             <>
-              <input
-                type="time"
-                value={habitFixedTime24}
-                onChange={(e) => setHabitFixedTime24(e.target.value)}
-                aria-label="وقت العادة"
-                className="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-sm text-white font-mono-tabular text-center focus:outline-none focus:border-[var(--dr-aqua)]/50"
-              />
+              <HabitTimeRuler time24={habitFixedTime24} setTime24={setHabitFixedTime24} durationMin={habitDurationMin} setDurationMin={setHabitDurationMin} />
               {habitConflict.hasConflict && (
                 <div role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 space-y-1.5">
                   {habitConflict.warnings.map((w) => (
@@ -245,17 +240,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             <p className="text-[11px] text-zinc-500">يبدأ العدّ من {habitBiweeklyStartIso || 'اليوم'} ويتكرر كل أسبوعين.</p>
           )}
           {habitCadence === 'monthly' && (
-            <label className="flex items-center justify-between gap-3 text-xs text-zinc-300">
-              <span>يوم الشهر</span>
-              <input
-                type="number"
-                min={1}
-                max={31}
-                value={habitDayOfMonth}
-                onChange={(e) => setHabitDayOfMonth(Math.min(31, Math.max(1, Math.round(Number(e.target.value) || 1))))}
-                className="w-20 rounded-xl border border-white/10 bg-black/60 px-2 py-1.5 text-sm text-white text-center font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]/50"
-              />
-            </label>
+            <HabitMonthDayGrid value={habitDayOfMonth} onChange={setHabitDayOfMonth} />
           )}
         </div>
 

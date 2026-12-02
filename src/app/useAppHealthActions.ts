@@ -50,6 +50,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     handleUpdateCapsulePrefs, handleChangeFastingOverride, handleUpdateDeviceSettings, 
     handleUpdateSoundRepeat, freeSlotsToday, liveBlocks, handleToggleAdhanOverrideSilent, 
     handleApplyTravel, handleDisableTravel, executeCalendarActionsNow, executeTaskActionsNow,
+    resolvedHabits,
   } = p2;
 
   const {
@@ -124,6 +125,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     liveBlocks,
     googleTasks,
     habits: b.habits,
+    resolvedHabits,
     lifeProfile,
     includePrayerAnchors,
     adhanOverrideSilent,

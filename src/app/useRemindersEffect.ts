@@ -9,6 +9,7 @@ import type {
   LifeProfile,
   MedicationItem,
   QuietModeType,
+  ResolvedHabitPlacement,
   ScheduleBlock,
   TaskSoundCategory,
   TravelState,
@@ -20,6 +21,7 @@ import { formatMinutes12h, getDateIsoInTimeZone, getWeekdayInTimeZone } from '..
 import { cleanCalendarText } from '../services/apiClient';
 import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../engines/rhythm/habitSchedule';
+import { resolveHabitFallbackStartMin } from './habitUpcoming';
 import {
   buildOccurrenceKey,
   hasFiredInSession,
@@ -40,6 +42,7 @@ export interface UseRemindersEffectParams {
   liveBlocks: ScheduleBlock[];
   googleTasks: GoogleTaskItem[];
   habits?: DynamicHabit[];
+  resolvedHabits?: ResolvedHabitPlacement[];
   lifeProfile?: LifeProfile;
   includePrayerAnchors: boolean;
   adhanOverrideSilent?: boolean;
@@ -227,7 +230,9 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
           if (habit.status !== 'active' || habit.completedDates.includes(todayIso)) continue;
           if (habit.skipOnFasting && p.dailyRhythmPlan.isFastingToday) continue;
           if (!isHabitCadenceDue(habit, todayIso, todayW)) continue;
-          const startMin = resolveHabitAlarmMin(habit, todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile);
+          const startMin =
+            resolveHabitAlarmMin(habit, todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile) ??
+            resolveHabitFallbackStartMin(p.resolvedHabits, habit.id);
           if (startMin === null) continue;
           const occurrenceKeyHabit = buildOccurrenceKey(`habit_${habit.id}`, todayIso, startMin);
           const keyHabit = `${todayIso}:habit:${habit.id}:${startMin}`;
@@ -297,6 +302,6 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
     p.medications, p.liveBlocks, p.googleTasks, p.activeTimeZone, p.activeSanctuary.type,
     p.quietMode, p.triggerTaskAlert, p.handleLogWaterCup, p.handleAcknowledgeAudioAlert,
     p.includePrayerAnchors, p.adhanOverrideSilent, p.adhanLeadMinutes, p.lowEnergyActive, p.prayers,
-    p.habits, p.lifeProfile, p.dailyRhythmPlan.dayStartMin,
+    p.habits, p.resolvedHabits, p.lifeProfile, p.dailyRhythmPlan.dayStartMin,
   ]);
 }

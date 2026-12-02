@@ -32,6 +32,7 @@ export function buildCapsuleTimerState(args: {
   medications: MedicationItem[];
   googleTasks: GoogleTaskItem[];
   nextActiveBlock: ScheduleBlock | null;
+  habitBlocks?: ScheduleBlock[];
 }) {
   const { needsAuth, useOfflineDemo, activeTimeZone, capsuleNowMs, nextActiveBlock } = args;
   const display = resolveBlockDisplayInfo(nextActiveBlock);
@@ -87,7 +88,9 @@ export function buildCapsuleTimerState(args: {
           ? c.isNow ? 'موعد الجرعة الآن' : `جرعة قادمة · ${c.clockLabel}`
           : c.sourceKind === 'task'
             ? c.isNow ? 'مهمة الآن' : `مهمة · ${c.clockLabel}`
-            : c.isNow ? 'جارٍ الآن' : `موعد · ${c.clockLabel}`;
+            : c.sourceKind === 'habit'
+              ? c.isNow ? 'عادة الآن' : `عادة · ${c.clockLabel}`
+              : c.isNow ? 'جارٍ الآن' : `موعد · ${c.clockLabel}`;
     return {
       emoji: resolveEmoji(c.emoji),
       title: c.title,

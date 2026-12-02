@@ -18,6 +18,7 @@ import { useMedicationsSummary } from './useMedicationsSummary';
 import { useTimelineModel } from './useTimelineModel';
 import { useTimelineMoves } from './useTimelineMoves';
 import { useHeroAndWater } from './useHeroAndWater';
+import { habitPlacementsToBlocks } from '../../app/habitUpcoming';
 import { buildMedLockedIntervals, findLockedAt, t24ToMin } from './medLockedAnchors';
 
 export function useDashboardController(props: DashboardViewProps) {
@@ -140,6 +141,11 @@ export function useDashboardController(props: DashboardViewProps) {
     onExecuteCalendarActions: props.onExecuteCalendarActions, onExecuteTaskActions: props.onExecuteTaskActions,
   });
 
+  const habitBlocks = useMemo(
+    () => habitPlacementsToBlocks(props.resolvedHabits, todayCairoIso),
+    [props.resolvedHabits, todayCairoIso]
+  );
+
   const heroAndWater = useHeroAndWater({
     remainingTodayBlocks: timelineModelData.remainingTodayBlocks,
     finishedTodayBlocks: timelineModelData.finishedTodayBlocks,
@@ -147,6 +153,7 @@ export function useDashboardController(props: DashboardViewProps) {
     nowMinutes: timelineModelData.nowMinutes, nowSecOfDay: timelineModelData.liveClockParts.nowSecOfDay,
     language: props.language, dailyRhythmPlan: props.dailyRhythmPlan, hydrationToday: props.hydrationToday,
     googleTasks: props.googleTasks, selectedTaskListId,
+    habitBlocks,
   });
 
   const newEventTime24 = useMemo(() => {

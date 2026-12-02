@@ -15,7 +15,7 @@ interface UseNativeWindowsCapsuleArgs {
   nextEmoji: string;
   nextTitle: string;
   statusLabel: string;
-  sourceKind: 'calendar' | 'task' | 'water' | 'medication' | 'none';
+  sourceKind: 'calendar' | 'task' | 'water' | 'medication' | 'habit' | 'none';
   countdownText: string;
   isNow: boolean;
   isUrgent: boolean;

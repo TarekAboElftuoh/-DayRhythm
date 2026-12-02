@@ -47,7 +47,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 onClick={() => {
                   const id = confirmHeroCompleteId;
                   setConfirmHeroCompleteId(null);
-                  onToggleComplete(id, true);
+                  if (id.startsWith('habit_')) d.onToggleHabitToday?.(id.slice('habit_'.length));
+                  else onToggleComplete(id, true);
                 }}
                 className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs md:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer transition-colors"
               >

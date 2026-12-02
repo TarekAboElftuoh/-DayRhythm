@@ -23,7 +23,9 @@ export function useHeroAndWater({
   hydrationToday,
   googleTasks,
   selectedTaskListId,
+  habitBlocks,
 }: {
+  habitBlocks?: ScheduleBlock[];
   remainingTodayBlocks: ScheduleBlock[];
   finishedTodayBlocks: ScheduleBlock[];
   prayers: PrayerTimeItem[];
@@ -37,7 +39,15 @@ export function useHeroAndWater({
   googleTasks: GoogleTaskItem[];
   selectedTaskListId: string;
 }) {
-  const nextAlarmBlock = useMemo(() => remainingTodayBlocks[0] ?? null, [remainingTodayBlocks]);
+  const nextAlarmBlock = useMemo(() => {
+    const first = remainingTodayBlocks[0] ?? null;
+    if (first?.isAllDay) return first;
+    const nextHabit = (habitBlocks ?? [])
+      .filter((b) => b.startMin + Math.max(1, b.durationMin) > nowMinutes)
+      .sort((a, b) => a.startMin - b.startMin)[0];
+    if (nextHabit && (!first || nextHabit.startMin < first.startMin)) return nextHabit;
+    return first;
+  }, [remainingTodayBlocks, habitBlocks, nowMinutes]);
 
   const nextObligatoryPrayerId = useMemo(() => {
     const obligatory = prayers.filter((p) => p.isObligatory);

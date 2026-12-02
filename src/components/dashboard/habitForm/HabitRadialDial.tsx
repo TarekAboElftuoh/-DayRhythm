@@ -7,7 +7,7 @@ import type { DashboardController } from '../useDashboardController';
 import { FluentEmoji } from '../../FluentEmoji';
 
 /** Ring order, clockwise from the top: fajr → night. */
-const ANCHOR_KEYS = Object.keys(DYNAMIC_HABIT_ANCHOR_LABELS) as DynamicHabitAnchor[];
+const ANCHOR_KEYS = (Object.keys(DYNAMIC_HABIT_ANCHOR_LABELS) as DynamicHabitAnchor[]).filter((k) => k !== 'any-free-slot');
 const DIAL_SIZE = 212;
 const ICON_RADIUS = 80;
 const ICON_BOX = 34;
@@ -61,14 +61,15 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({ habitAnchor, setHab
   const endDurationDrag = () => {
     durDrag.current = null;
   };
-  const selectedIdx = Math.max(0, ANCHOR_KEYS.indexOf(habitAnchor));
+  const selectedIdx = ANCHOR_KEYS.indexOf(habitAnchor as (typeof ANCHOR_KEYS)[number]);
+  const anyFree = habitAnchor === 'any-free-slot';
   const selectedLabel = DYNAMIC_HABIT_ANCHOR_LABELS[habitAnchor]?.labelAr ?? '';
 
   return (
         <div className="flex flex-col items-center gap-2">
           <div
             ref={dialRef}
-            className="relative rounded-full border-2 border-[var(--dr-aqua)]/60 bg-black/50 select-none"
+            className="relative rounded-full border-2 border-[var(--dr-aqua)]/60 bg-black select-none"
             style={{ width: DIAL_SIZE, height: DIAL_SIZE, touchAction: 'none' }}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -131,7 +132,18 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({ habitAnchor, setHab
               <span className="text-xs text-zinc-500">اسحب</span>
             </div>
           </div>
-          <p className="text-xs text-zinc-400">{selectedLabel}</p>
+          <button
+            type="button"
+            aria-pressed={anyFree}
+            onClick={() => { setHabitAnchor('any-free-slot'); haptic('tick'); }}
+            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border text-xs font-bold cursor-pointer transition-colors ${
+              anyFree ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-black text-zinc-400 hover:text-white'
+            }`}
+          >
+            <FluentEmoji emoji={DYNAMIC_HABIT_ANCHOR_LABELS['any-free-slot'].emoji} size={14} />
+            {DYNAMIC_HABIT_ANCHOR_LABELS['any-free-slot'].labelAr}
+          </button>
+          {!anyFree && <p className="text-xs text-zinc-400">{selectedLabel}</p>}
         </div>
   );
 };
