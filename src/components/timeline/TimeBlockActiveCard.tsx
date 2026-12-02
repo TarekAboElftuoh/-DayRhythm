@@ -14,7 +14,7 @@ export interface DockedSystemView {
   isNow: boolean;
 }
 
-const DOCKED_PILL_WIDTH_PX = 56;
+const DOCKED_PILL_WIDTH_PX = 76;
 /** Left-side room kept clear on the host card: pill width + inset + breathing gap. */
 const DOCKED_RESERVE_PX = DOCKED_PILL_WIDTH_PX + 3 + 6;
 
@@ -91,13 +91,13 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         ...(hasDocked ? { paddingInlineEnd: `${DOCKED_RESERVE_PX}px` } : {}),
       }}
       aria-label={`${item.title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isMicro ? 'ps-1.5 pe-[calc(0.375rem_+_2px)]' : isTiny ? 'ps-2 pe-[calc(0.5rem_+_2px)]' : 'ps-2.5 pe-[calc(0.625rem_+_2px)]'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
+      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border border-r-[3px] border-r-[#7FFFD4] bg-[#060E0C] ${isMicro ? 'py-0 ps-1.5 pe-[calc(0.375rem_+_2px)]' : isTiny ? 'ps-2 pe-[calc(0.5rem_+_2px)]' : 'ps-2.5 pe-[calc(0.625rem_+_2px)]'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
         isNow
           ? 'border-[#7FFFD4]/60'
           : 'border-[#7FFFD4]/25'
       } ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
     >
-      <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${isTiny ? 'h-full' : ''}`}>
+      <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${isMicro ? 'h-full leading-none' : isTiny ? 'h-full' : ''}`}>
         <div className="flex items-center gap-1 min-w-0">
           <div
             role="button"
@@ -110,7 +110,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
             onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
             onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
             onClick={(e) => e.stopPropagation()}
-            className={`relative touch-none cursor-grab active:cursor-grabbing shrink-0 ${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} self-stretch flex items-center justify-center after:content-[''] after:absolute after:-inset-2`}
+            className={`relative touch-none cursor-grab active:cursor-grabbing shrink-0 ${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} self-stretch flex items-center justify-center after:content-[''] after:absolute after:-inset-x-2 after:-inset-y-5 max-sm:after:min-h-[44px]`}
           >
             <span
               aria-hidden="true"
@@ -123,11 +123,11 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           </div>
           {showText && (
             <>
-              <span className="text-xs leading-none shrink-0" aria-hidden="true">
+              <span className={`${isMicro ? 'text-[10px]' : 'text-xs'} leading-none shrink-0`} aria-hidden="true">
                 {item.emoji}
               </span>
               <span
-                className={`truncate ${isPill ? 'text-[10px] leading-none' : 'text-xs'} font-semibold ${
+                className={`truncate ${isPill ? 'text-[10px] leading-none' : isMicro ? 'text-[11px] leading-none' : 'text-xs'} font-semibold ${
                   item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
                 }`}
               >
@@ -149,7 +149,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         {showText && !isPill && (
           <span
             className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-semibold text-[var(--dr-aqua)] ${
-              isMicro ? 'px-1 text-xs leading-3' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
+              isMicro ? 'px-1 py-0 text-[10px] leading-none' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
             }`}
           >
             {formatDurationAr(item.durationMin)}
@@ -175,7 +175,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
         onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
         onClick={(e) => e.stopPropagation()}
-        className={`absolute inset-x-2 bottom-0 ${isTiny ? 'h-1.5' : 'h-2.5'} cursor-ns-resize touch-none flex items-end justify-center pb-0.5 after:content-[''] after:absolute after:-inset-2`}
+        className={`absolute inset-x-2 bottom-0 ${isTiny ? 'h-1.5' : 'h-2.5'} cursor-ns-resize touch-none flex items-end justify-center pb-0.5 after:content-[''] after:absolute after:-inset-x-2 after:-inset-y-5 max-sm:after:min-h-[44px]`}
       >
         <span className="h-0.5 w-8 rounded-full bg-[#7FFFD4]/30 group-hover:bg-[#7FFFD4]/80 transition-colors" />
       </div>
@@ -202,7 +202,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           <span className="text-xs leading-none shrink-0" aria-hidden="true">
             {d.item.emoji}
           </span>
-          <span className="font-mono-tabular text-xs leading-none text-zinc-400 truncate">
+          <span className="font-mono-tabular text-xs leading-none text-zinc-400 whitespace-nowrap">
             {formatMinutes12h(d.item.startMin, language)}
           </span>
         </div>

@@ -21,6 +21,7 @@ function getNativeBridge(): NativeHapticBridge | undefined {
 
 function webVibrate(pattern: number | number[]): boolean {
   if (typeof navigator === 'undefined' || !('vibrate' in navigator)) return false;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
   try {
     return navigator.vibrate(pattern);
   } catch {

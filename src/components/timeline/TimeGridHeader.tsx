@@ -23,7 +23,7 @@ export const TimeGridHeader: React.FC<TimeGridHeaderProps> = ({
         type="button"
         aria-pressed={showBackgroundEvents}
         onClick={onToggleBackgroundEvents}
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 max-sm:min-h-[44px] text-xs font-medium transition-colors cursor-pointer ${
           showBackgroundEvents
             ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]'
             : 'border-white/15 bg-white/[0.03] text-zinc-400 hover:text-zinc-200'

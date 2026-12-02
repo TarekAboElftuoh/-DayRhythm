@@ -189,7 +189,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
               type="button"
               aria-pressed={viewMode === viewKey}
               onClick={() => setViewMode(viewKey)}
-              className={`relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 cursor-pointer transition-colors ${
+              className={`relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 max-sm:min-h-[44px] cursor-pointer transition-colors ${
                 viewMode === viewKey ? 'text-[var(--dr-aqua)]' : 'text-[#94B8B2] hover:text-white'
               }`}
             >
