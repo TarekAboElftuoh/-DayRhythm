@@ -97,8 +97,8 @@ export function useNativeWindowsCapsule({
         })),
         orientation: prefs.orientation,
         size: prefs.size,
-        shape: prefs.shape ?? 'rounded',
-        radius: CAPSULE_SHAPE_RADIUS[prefs.shape ?? 'rounded'],
+        shape: prefs.shape ?? 'pill',
+        radius: CAPSULE_SHAPE_RADIUS[prefs.shape ?? 'pill'],
         soundKey: prefs.soundKey ?? 'default',
         desktopVolume: getDesktopVolume(),
       });

@@ -196,9 +196,11 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
   const cloudApiUrl =
     rawCloudApiUrl && /^https?:\/\//i.test(rawCloudApiUrl) ? rawCloudApiUrl : undefined;
   const capsuleShape: UiPrefs['capsuleShape'] =
-    obj.capsuleShape === 'pill' || obj.capsuleShape === 'compact' || obj.capsuleShape === 'rounded'
-      ? obj.capsuleShape
-      : undefined;
+    obj.capsuleShape === 'compact'
+      ? 'compact'
+      : obj.capsuleShape === 'pill' || obj.capsuleShape === 'rounded'
+        ? 'pill'
+        : undefined;
   const capsuleSoundKey =
     typeof obj.capsuleSoundKey === 'string' && obj.capsuleSoundKey.trim()
       ? obj.capsuleSoundKey.trim().slice(0, 24)

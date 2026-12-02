@@ -109,7 +109,7 @@ export const CapsuleSettingsCard: React.FC<{
 
             <div className="space-y-1.5">
               <div className="text-xs text-zinc-400">الحجم</div>
-              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
                 {(
                   [
                     { id: 'sm', label: 'صغير' },
@@ -143,15 +143,14 @@ export const CapsuleSettingsCard: React.FC<{
 
             <div className="space-y-1.5">
               <div className="text-xs text-zinc-400">شكل البطاقة</div>
-              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
                 {(
                   [
-                    { id: 'rounded', label: 'مستدير' },
                     { id: 'pill', label: 'كبسولة' },
                     { id: 'compact', label: 'مضغوط' },
                   ] as const
                 ).map((opt) => {
-                  const active = (localPrefs.shape ?? 'rounded') === opt.id;
+                  const active = (localPrefs.shape === 'compact' ? 'compact' : 'pill') === opt.id;
                   return (
                     <button
                       key={opt.id}

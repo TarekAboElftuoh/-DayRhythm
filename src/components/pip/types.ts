@@ -77,7 +77,7 @@ export function loadCapsulePrefs(): CapsulePrefs {
     const size: CapsuleSize =
       parsed.size === 'sm' || parsed.size === 'lg' ? parsed.size : 'md';
     const shape: CapsuleShape =
-      parsed.shape === 'pill' || parsed.shape === 'compact' ? parsed.shape : DEFAULT_CAPSULE_SHAPE;
+      parsed.shape === 'compact' ? 'compact' : 'pill';
     const soundKey =
       parsed.soundKey === 'none' || parsed.soundKey === 'default' || isSoundFamily(parsed.soundKey)
         ? parsed.soundKey

@@ -110,7 +110,7 @@ export interface UnifiedAlertCardPayload {
   snoozeMin?: number;
 }
 
-export const DEFAULT_CAPSULE_SHAPE: CapsuleShape = 'rounded';
+export const DEFAULT_CAPSULE_SHAPE: CapsuleShape = 'pill';
 
 export interface SyncedRhythmPayload {
   capsuleShape?: CapsuleShape;

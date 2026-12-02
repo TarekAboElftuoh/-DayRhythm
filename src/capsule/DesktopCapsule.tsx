@@ -66,7 +66,7 @@ const EMPTY_STATE: CapsuleState = {
   phoneChargeEtaMin: -1,
   orientation: 'horizontal',
   size: 'md',
-  shape: 'rounded',
+  shape: 'pill',
   radius: 16,
 };
 
@@ -157,7 +157,7 @@ export const DesktopCapsule: React.FC = () => {
     return () => window.clearInterval(id);
   }, []);
 
-  const shapeRadius = state.shape === 'pill' ? 999 : state.shape === 'compact' ? 4 : 12;
+  const shapeRadius = state.shape === 'compact' ? 4 : 999;
   const shapeRadiusRef = useRef(shapeRadius);
   shapeRadiusRef.current = shapeRadius;
 
@@ -167,7 +167,7 @@ export const DesktopCapsule: React.FC = () => {
     const report = () => {
       const r = el.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return;
-      post({ type: 'capsule-size', w: r.width, h: r.height, radius: shapeRadiusRef.current });
+      post({ type: 'capsule-size', w: Math.ceil(r.width), h: Math.ceil(r.height), radius: shapeRadiusRef.current });
     };
     report();
     const ro = new ResizeObserver(report);
