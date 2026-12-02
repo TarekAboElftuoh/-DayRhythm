@@ -21,6 +21,7 @@ namespace DayRhythm
     {
         private const string CapsuleHost = "gen-lang-client-0625331922.web.app";
         private const string CapsuleUrl = "https://gen-lang-client-0625331922.web.app/capsule.html";
+        private const int WM_NCLBUTTONDOWN = 0xA1;
         private const int WM_NCLBUTTONDBLCLK = 0xA3;
         private const int WM_NCRBUTTONUP = 0xA5;
         private const int WM_CONTEXTMENU = 0x7B;
@@ -210,6 +211,12 @@ namespace DayRhythm
         [DllImport("user32.dll")]
         private static extern short GetAsyncKeyState(int vKey);
 
+        [DllImport("user32.dll")]
+        private static extern bool ReleaseCapture();
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
         private readonly Timer _menuDismissTimer;
         private readonly Timer _topmostTimer;
 
@@ -315,7 +322,6 @@ namespace DayRhythm
                 s.IsStatusBarEnabled = false;
                 s.IsZoomControlEnabled = false;
                 s.AreBrowserAcceleratorKeysEnabled = false;
-                s.IsNonClientRegionSupportEnabled = true; // CSS app-region: drag → native caption drag
                 _web.CoreWebView2.WebMessageReceived += OnWebMessage;
                 _web.CoreWebView2.NavigationCompleted += (_, __) =>
                 {
@@ -365,7 +371,16 @@ namespace DayRhythm
                     DismissTemporarily();
                     break;
                 case "capsule-menu":
+                case "capsule-context-menu":
                     ShowContextMenu();
+                    break;
+                case "capsule-drag":
+                    BeginInvoke(new Action(() =>
+                    {
+                        if (!IsHandleCreated || IsDisposed) return;
+                        ReleaseCapture();
+                        SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
+                    }));
                     break;
                 case "capsule-open":
                     _onOpenMainWindow?.Invoke();

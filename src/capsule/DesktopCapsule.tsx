@@ -137,7 +137,7 @@ export const DesktopCapsule: React.FC = () => {
     return EMPTY_STATE;
   });
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const shellRef = useRef<HTMLDivElement>(null);
+  const downRef = useRef<{ x: number; y: number } | null>(null);
   const measureRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -162,48 +162,21 @@ export const DesktopCapsule: React.FC = () => {
   const shapeName = state.shape === 'pill' ? 'pill' : state.shape === 'compact' ? 'compact' : 'rounded';
   const shapeRadius = shapeName === 'pill' ? 999 : shapeName === 'compact' ? 4 : 8;
 
-  // Natural size comes from measureRef (never the animated shell → no feedback loop).
-  // Grow: report target first, then animate the shell. Shrink: animate first, report after it ends.
+  // Window hugs the content: report exact ceil'd CSS px; C# scales by DeviceDpi. No animation, no overhang.
   useLayoutEffect(() => {
     const meas = measureRef.current;
-    const shell = shellRef.current;
-    if (!meas || !shell) return;
-    let first = true;
+    if (!meas) return;
     let raf = 0;
-    let finishTimer = 0;
-    let cur = { w: 0, h: 0 };
     let lastKey = '';
-    const report = (w: number, h: number) => {
+    const measure = () => {
+      const r = meas.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const w = Math.ceil(r.width);
+      const h = Math.ceil(r.height);
       const key = `${w}x${h}|${shapeName}|${shapeRadius}`;
       if (key === lastKey) return;
       lastKey = key;
       post({ type: 'capsule-size', w, h, radius: shapeRadius, shape: shapeName });
-    };
-    const setShell = (w: number, h: number) => {
-      shell.style.width = `${w}px`;
-      shell.style.height = `${h}px`;
-      cur = { w, h };
-    };
-    const measure = () => {
-      const r = meas.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) return;
-      const nat = { w: Math.ceil(r.width), h: Math.ceil(r.height) };
-      if (first) {
-        // Sync, no animation: the window is hidden (page may not tick rAF) until this first report.
-        first = false;
-        shell.style.transition = 'none';
-        setShell(nat.w, nat.h);
-        report(nat.w, nat.h);
-        requestAnimationFrame(() => {
-          shell.style.transition = '';
-        });
-        return;
-      }
-      if (nat.w === cur.w && nat.h === cur.h) return;
-      window.clearTimeout(finishTimer);
-      report(Math.max(cur.w, nat.w), Math.max(cur.h, nat.h));
-      setShell(nat.w, nat.h);
-      finishTimer = window.setTimeout(() => report(nat.w, nat.h), 220);
     };
     const schedule = () => {
       if (raf) return;
@@ -212,30 +185,22 @@ export const DesktopCapsule: React.FC = () => {
         measure();
       });
     };
-    const onEnd = (e: TransitionEvent) => {
-      if (e.target !== shell || (e.propertyName !== 'width' && e.propertyName !== 'height')) return;
-      window.clearTimeout(finishTimer);
-      report(cur.w, cur.h);
-    };
-    shell.addEventListener('transitionend', onEnd);
     measure();
     const ro = new ResizeObserver(schedule);
     ro.observe(meas);
     void document.fonts?.ready.then(schedule);
     return () => {
       ro.disconnect();
-      shell.removeEventListener('transitionend', onEnd);
       if (raf) cancelAnimationFrame(raf);
-      window.clearTimeout(finishTimer);
     };
   }, [shapeName, shapeRadius]);
 
   const vertical = state.orientation === 'vertical';
   const size = state.size === 'sm' || state.size === 'lg' ? state.size : 'md';
   const tokens = {
-    sm: { pad: vertical ? 'px-2.5 py-2' : 'px-3 py-1.5', gap: 'gap-2', emoji: 'text-sm', clock: 'text-xs', chip: 'text-xs' },
-    md: { pad: vertical ? 'px-3 py-2.5' : 'px-3.5 py-2', gap: 'gap-2.5', emoji: 'text-base', clock: 'text-[13.5px]', chip: 'text-xs' },
-    lg: { pad: vertical ? 'px-4 py-3' : 'px-4 py-2.5', gap: 'gap-3', emoji: 'text-lg', clock: 'text-base', chip: 'text-xs' },
+    sm: { pad: vertical ? 'px-2.5 py-2' : 'px-3 py-1.5', gap: '', emoji: 'text-sm', clock: 'text-xs', chip: 'text-xs' },
+    md: { pad: vertical ? 'px-3 py-2.5' : 'px-3.5 py-1.5', gap: '', emoji: 'text-base', clock: 'text-[13.5px]', chip: 'text-xs' },
+    lg: { pad: vertical ? 'px-4 py-3' : 'px-4 py-2.5', gap: '', emoji: 'text-lg', clock: 'text-base', chip: 'text-xs' },
   }[size];
   // Pill: symmetric padding on both axes.
   const pad = state.shape === 'pill' ? ({ sm: 'p-1.5', md: 'p-2', lg: 'p-2.5' } as const)[size] : tokens.pad;
@@ -295,7 +260,7 @@ export const DesktopCapsule: React.FC = () => {
   const separator = (
     <span
       aria-hidden="true"
-      className={`shrink-0 self-center rounded-full bg-white/15 ${vertical ? 'h-px w-5' : 'h-3.5 w-px'}`}
+      className={`shrink-0 self-center rounded-full bg-white/15 ${vertical ? 'h-px w-5 my-2' : 'h-3.5 w-px mx-2.5'}`}
     />
   );
 
@@ -307,24 +272,43 @@ export const DesktopCapsule: React.FC = () => {
     .filter(Boolean)
     .join('\n');
 
-  // Status ring ~35% alpha, matching accentClass colours (coral / success / aqua).
-  const ringRgb = primary.urgent ? '255,107,107' : activePrimary.isNow ? '74,222,128' : '127,255,212';
+  // Single 1px ring: neutral white/12 or subtle status tint.
+  const ring = primary.urgent
+    ? 'rgba(255,107,107,0.4)'
+    : activePrimary.isNow
+      ? 'rgba(74,222,128,0.4)'
+      : 'rgba(255,255,255,0.12)';
 
-  // Drag, double-click and right-click are handled natively (app-region: drag → HTCAPTION in WndProc).
-  // Note: `title` tooltips don't show inside a drag region.
+  // Drag starts after a few px of movement (so double-click still fires); right-click opens the native menu.
+  const onMouseDown = (e: React.MouseEvent) => {
+    if (e.button === 0) downRef.current = { x: e.screenX, y: e.screenY };
+  };
+  const onMouseMove = (e: React.MouseEvent) => {
+    const d = downRef.current;
+    if (!d || !(e.buttons & 1)) return;
+    if (Math.abs(e.screenX - d.x) + Math.abs(e.screenY - d.y) < 3) return;
+    downRef.current = null;
+    post({ type: 'capsule-drag' });
+  };
+  const onMouseUp = () => {
+    downRef.current = null;
+  };
+  const onDoubleClick = () => post({ type: 'capsule-open' });
+  const onContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    post({ type: 'capsule-context-menu' });
+  };
+
   return (
     <div
       title={tooltip}
-      style={
-        {
-          borderRadius: shapeRadius,
-          boxSizing: 'border-box',
-          background: '#000000',
-          WebkitAppRegion: 'drag',
-          appRegion: 'drag',
-        } as React.CSSProperties
-      }
-      className="fixed inset-0 flex items-center justify-center overflow-hidden select-none whitespace-nowrap"
+      onMouseDown={onMouseDown}
+      onMouseMove={onMouseMove}
+      onMouseUp={onMouseUp}
+      onDoubleClick={onDoubleClick}
+      onContextMenu={onContextMenu}
+      style={{ borderRadius: shapeRadius, background: '#000000' }}
+      className="fixed inset-0 w-screen h-screen box-border flex items-center justify-center overflow-hidden select-none whitespace-nowrap"
     >
       <style>{'@keyframes dr-capsule-pulse{0%,100%{opacity:1}50%{opacity:.35}}'}</style>
       <span
@@ -332,15 +316,10 @@ export const DesktopCapsule: React.FC = () => {
         className="pointer-events-none absolute inset-0"
         style={{
           borderRadius: shapeRadius,
-          boxShadow: `inset 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.05), inset 0 0 0 2px rgba(${ringRgb},.35)`,
+          boxShadow: `inset 0 0 0 1px ${ring}`,
           animation: primary.urgent ? 'dr-capsule-pulse 2s ease-in-out infinite' : undefined,
         }}
       />
-      <div
-        ref={shellRef}
-        className="flex shrink-0 items-center justify-center overflow-hidden"
-        style={{ transition: 'width 160ms ease-out, height 160ms ease-out' }}
-      >
       <div
         ref={measureRef}
         className={`inline-flex shrink-0 items-center justify-center ${vertical ? 'flex-col' : 'flex-row'} ${pad} ${tokens.gap}`}
@@ -382,7 +361,6 @@ export const DesktopCapsule: React.FC = () => {
           </div>
         </>
       )}
-      </div>
       </div>
     </div>
   );
