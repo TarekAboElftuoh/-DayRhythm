@@ -70,6 +70,21 @@ function stripPairEmojisFromTitle(title: string, emojiOnly: string): string {
   return stripEmojisOnly(result).length > 0 ? result : original;
 }
 
+/** Leading emoji cluster: flags, keycaps, ZWJ sequences, VS16 and skin tones. Digits/letters never match. */
+const LEADING_EMOJI =
+  /^(?:\p{Regional_Indicator}{2}|[0-9#*]️?⃣|\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})*(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})*)*)/u;
+
+/** Splits a leading emoji off a title: `"✍️ كتابة"` → `{ emoji: "✍️", cleanTitle: "كتابة" }`. */
+export function splitLeadingEmoji(
+  title: string,
+  fallback = '📌'
+): { emoji: string; cleanTitle: string } {
+  const trimmed = (title ?? '').trim();
+  const match = LEADING_EMOJI.exec(trimmed);
+  if (!match) return { emoji: fallback, cleanTitle: trimmed };
+  return { emoji: match[0], cleanTitle: trimmed.slice(match[0].length).trim() };
+}
+
 export interface BlockDisplayInfo {
   title: string;
   detail: string;

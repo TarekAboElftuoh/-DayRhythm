@@ -13,28 +13,30 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
   const {
     language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, hasUndoSnapshot, onUndoReflow, calendarConnected, googleTaskLists, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, selectedTaskListId, setSelectedTaskListId, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, nonRoutineUpcomingEvents, dayTimelineModel, visibleTasks, openTasksCount,
   } = d;
+  const isSchedule = scheduleCardMode === 'schedule';
   return (
     <>
           {/* 1. Today's Schedule + Google Tasks (Segmented Switch) */}
           <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
           <section className={`relative rounded-2xl border p-4 sm:p-5 flex-1 ${cardSurface}`}>
+            {/* Single header row: title (right) · switcher + actions (left). Nothing sits below the divider. */}
             <div className="flex flex-nowrap items-center justify-between gap-2 min-h-[44px] pb-3 border-b border-[var(--border-subtle)]">
               <h2 className="text-base md:text-lg font-bold text-white flex items-center gap-2 min-w-0 truncate">
-                {scheduleCardMode === 'schedule' ? (
-                  <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
+                {isSchedule ? (
+                  <Calendar strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
                 ) : (
-                  <CheckSquare strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
+                  <CheckSquare strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
                 )}
-                <span>{scheduleCardMode === 'schedule' ? 'جدول اليوم' : 'المهام'}</span>
-                {scheduleCardMode === 'tasks' && (
-                  <span className="font-mono-tabular text-xs font-medium text-zinc-500">
+                <span className="truncate">{isSchedule ? 'جدول اليوم' : 'المهام'}</span>
+                {!isSchedule && (
+                  <span className="font-mono-tabular text-xs font-medium text-zinc-500 shrink-0">
                     · {visibleTasks.length}
                   </span>
                 )}
               </h2>
 
-              <div className="flex items-center gap-2 shrink-0">
-                {/* Clean Segmented Switch: الجدول | المهام */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {/* Segmented Switch: الجدول | المهام */}
                 <div
                   role="tablist"
                   aria-label="عرض الجدول أو المهام"
@@ -43,15 +45,15 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                   <button
                     type="button"
                     role="tab"
-                    aria-selected={scheduleCardMode === 'schedule'}
+                    aria-selected={isSchedule}
                     onClick={() => setScheduleCardMode('schedule')}
-                    className={`relative min-h-[34px] sm:min-h-[30px] px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
-                      scheduleCardMode === 'schedule'
+                    className={`relative min-h-[36px] sm:min-h-[30px] px-2 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
+                      isSchedule
                         ? 'text-[var(--dr-aqua)] font-semibold'
                         : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
-                    {scheduleCardMode === 'schedule' && (
+                    {isSchedule && (
                       <motion.span
                         layoutId="schedule-tasks-switch-pill"
                         transition={{ type: 'spring', stiffness: 460, damping: 35 }}
@@ -63,15 +65,15 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                   <button
                     type="button"
                     role="tab"
-                    aria-selected={scheduleCardMode === 'tasks'}
+                    aria-selected={!isSchedule}
                     onClick={() => setScheduleCardMode('tasks')}
-                    className={`relative min-h-[34px] sm:min-h-[30px] px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
-                      scheduleCardMode === 'tasks'
+                    className={`relative min-h-[36px] sm:min-h-[30px] px-2 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
+                      !isSchedule
                         ? 'text-[var(--dr-aqua)] font-semibold'
                         : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
-                    {scheduleCardMode === 'tasks' && (
+                    {!isSchedule && (
                       <motion.span
                         layoutId="schedule-tasks-switch-pill"
                         transition={{ type: 'spring', stiffness: 460, damping: 35 }}
@@ -82,7 +84,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     {openTasksCount > 0 && (
                       <span
                         className={`relative z-10 px-1.5 py-0.2 rounded-full text-xs font-mono-tabular font-bold ${
-                          scheduleCardMode === 'tasks'
+                          !isSchedule
                             ? 'bg-[var(--dr-aqua)]/25 text-[var(--dr-aqua)]'
                             : 'bg-white/[0.08] text-zinc-300'
                         }`}
@@ -93,78 +95,83 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                   </button>
                 </div>
 
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 min-h-[44px] pt-2.5">
-                {scheduleCardMode === 'schedule' && calendarConnected && (
+                {isSchedule && calendarConnected && (
                   <button
                     type="button"
+                    aria-label="إضافة حدث"
+                    title="إضافة حدث"
                     onClick={() => {
                       setNewEvConfirmStep(false);
                       setNewEvMinute('');
                       setNewEventModalOpen(true);
                     }}
-                    className="min-h-[36px] px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+                    className="min-h-[36px] min-w-[36px] px-2 sm:px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
                   >
-                    <Plus strokeWidth={1.75} className="w-4 h-4" />
-                    <span>حدث</span>
+                    <Plus strokeWidth={2} className="w-4 h-4" />
+                    <span className="hidden sm:inline">حدث</span>
                   </button>
                 )}
-                {scheduleCardMode === 'schedule' && hasUndoSnapshot && (
+                {isSchedule && hasUndoSnapshot && (
                   <button
                     type="button"
+                    aria-label="استعادة آخر تعديل"
+                    title="استعادة"
                     onClick={onUndoReflow}
-                    className="min-h-[36px] px-2.5 py-1 rounded-xl border border-amber-400/35 text-amber-300 text-xs font-medium hover:bg-amber-400/10 flex items-center gap-1 cursor-pointer"
+                    className="min-h-[36px] min-w-[36px] rounded-xl border border-amber-400/35 text-amber-300 hover:bg-amber-400/10 flex items-center justify-center cursor-pointer"
                   >
                     <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
-                    <span>استعادة</span>
                   </button>
                 )}
-                {scheduleCardMode === 'schedule' && deletedBlocks.length > 0 && (
+                {isSchedule && deletedBlocks.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setShowTrash((v) => !v)}
-                    className="min-h-[36px] px-2.5 py-1 rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white text-xs flex items-center gap-1 cursor-pointer"
+                    aria-label={`المحذوفات (${deletedBlocks.length})`}
                     title="المحذوفات"
+                    onClick={() => setShowTrash((v) => !v)}
+                    className="relative min-h-[36px] min-w-[36px] rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
                   >
                     <Trash2 strokeWidth={1.75} className="w-4 h-4" />
-                    <span className="font-mono-tabular">{deletedBlocks.length}</span>
+                    <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-zinc-800 border border-white/10 text-[10px] leading-4 text-center font-mono-tabular text-zinc-200">
+                      {deletedBlocks.length}
+                    </span>
                   </button>
                 )}
-              {scheduleCardMode === 'tasks' && calendarConnected && googleTaskLists.length > 1 && (
-                <div className="flex flex-wrap gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTaskListId('all')}
-                    className={`px-2.5 py-1 rounded-xl text-xs cursor-pointer transition-colors ${
-                      selectedTaskListId === 'all'
-                        ? 'bg-white/12 text-white font-semibold'
-                        : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    الكل
-                  </button>
-                  {googleTaskLists
-                    .filter((list) => list.title !== '[DayRhythm Sync Vault]')
-                    .map((list) => (
-                      <button
-                        key={list.id}
-                        type="button"
-                        onClick={() => setSelectedTaskListId(list.id)}
-                        className={`px-2.5 py-1 rounded-xl text-xs cursor-pointer transition-colors ${
-                          selectedTaskListId === list.id
-                            ? 'bg-white/12 text-white font-semibold'
-                            : 'text-zinc-400 hover:text-zinc-200'
-                        }`}
-                      >
-                        {list.title}
-                      </button>
-                    ))}
-                </div>
-              )}
+              </div>
             </div>
 
-            {scheduleCardMode === 'schedule' ? (
+            {!isSchedule && calendarConnected && googleTaskLists.length > 1 && (
+              <div className="flex flex-wrap gap-1 pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTaskListId('all')}
+                  className={`px-2.5 py-1 rounded-xl text-xs cursor-pointer transition-colors ${
+                    selectedTaskListId === 'all'
+                      ? 'bg-white/12 text-white font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  الكل
+                </button>
+                {googleTaskLists
+                  .filter((list) => list.title !== '[DayRhythm Sync Vault]')
+                  .map((list) => (
+                    <button
+                      key={list.id}
+                      type="button"
+                      onClick={() => setSelectedTaskListId(list.id)}
+                      className={`px-2.5 py-1 rounded-xl text-xs cursor-pointer transition-colors ${
+                        selectedTaskListId === list.id
+                          ? 'bg-white/12 text-white font-semibold'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      {list.title}
+                    </button>
+                  ))}
+              </div>
+            )}
+
+            {isSchedule ? (
               <>
             {/* Clean Segmented Filter */}
             <div className="mt-2.5 grid grid-cols-4 w-full p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">

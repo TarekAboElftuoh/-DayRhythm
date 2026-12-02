@@ -19,6 +19,7 @@ import { classifyTaskSound } from '../engines/audioEngine';
 import { computeMedicationDaysLeft, resolveMedicationDosesForDay } from '../engines/lifeRhythmEngine';
 import { formatMinutes12h, getDateIsoInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
 import { cleanCalendarText } from '../services/apiClient';
+import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../engines/rhythm/habitSchedule';
 import { resolveHabitFallbackStartMin } from './habitUpcoming';
@@ -238,9 +239,10 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
           const keyHabit = `${todayIso}:habit:${habit.id}:${startMin}`;
           if (p.firedReminderKeysRef.current.has(keyHabit)) continue;
           if (!canFireScheduled(occurrenceKeyHabit, startMin, 2)) continue;
-          const firedHabit = p.triggerTaskAlert('🔁', 'walk_health', {
-            privacyEmoji: '🔁',
-            displayTitle: habit.title,
+          const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
+          const firedHabit = p.triggerTaskAlert(habitEmoji, 'walk_health', {
+            privacyEmoji: habitEmoji,
+            displayTitle: habitTitle || habit.title,
             sourceLabel: 'عادات اليوم',
             description: `حان وقت عادتك (${formatMinutes12h(startMin, 'ar')}) · ${habit.durationMin} د`,
             blockId: `habit_${habit.id}`,

@@ -59,7 +59,7 @@ export function collectCapsuleCandidates(args: {
     const isNow = nowSecOfDay >= startSec;
     candidates.push({
       sourceKind: 'habit',
-      emoji: '🔁',
+      emoji: hb.emojiPair || '📌',
       title: hb.categoryAr,
       clockLabel: formatMinutes12h(hb.startMin, 'ar'),
       startSec,

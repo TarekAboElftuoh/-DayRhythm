@@ -16,6 +16,7 @@ import { calculateEgyptianPrayerTimes, formatMinutes12h, getNowMinutesInTimeZone
 import { buildMedicationAlarmEntries } from '../engines/lifeRhythmEngine';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../engines/rhythm/habitSchedule';
 import { cleanCalendarText } from '../services/apiClient';
+import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { trueNowMs } from '../engines/trueClock';
 import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
 import { sanitizeEmojis } from './capsuleTextHelpers';
@@ -240,10 +241,11 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
       if (startMin === null) continue;
       const triggerAtMs = msForMinuteToday(startMin);
       if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(startMin, triggerAtMs)) {
+        const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
         alarms.push({
           id: `habit_${input.todayCairoIso}_${habit.id}_${startMin}`,
           kind: 'habit',
-          title: habit.title,
+          title: `${habitEmoji} ${habitTitle || habit.title}`,
           body: `حان وقت عادتك · ${formatMinutes12h(startMin, 'ar')} (${habit.durationMin} د)`,
           triggerAtMs,
           snoozeMinutes,
