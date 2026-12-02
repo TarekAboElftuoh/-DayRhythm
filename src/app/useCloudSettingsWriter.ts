@@ -149,7 +149,6 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
             selectedLogoId: p.selectedLogoId,
             capsuleOrientation: p.capsulePrefs.orientation,
             capsuleSize: p.capsulePrefs.size,
-            capsuleShape: p.capsulePrefs.shape,
             capsuleSoundKey: p.capsulePrefs.soundKey,
             cloudApiUrl: getSavedCloudApiUrl() || undefined,
           }),

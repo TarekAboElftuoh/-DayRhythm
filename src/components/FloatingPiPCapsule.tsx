@@ -61,7 +61,6 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
     const next: CapsulePrefs = {
       orientation: patch.orientation ?? prefs.orientation,
       size: patch.size ?? prefs.size,
-      shape: patch.shape ?? prefs.shape,
       soundKey: patch.soundKey ?? prefs.soundKey,
     };
     setLocalPrefs(next);
@@ -103,8 +102,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
   const isVertical = prefs.orientation === 'vertical';
 
   const sizeTokens = getCapsuleSizeTokens(prefs.size, isVertical);
-  const shapeRoundCls =
-    prefs.shape === 'pill' ? 'rounded-full' : prefs.shape === 'compact' ? 'rounded-sm' : 'rounded-xl';
+  const shapeRoundCls = 'rounded-xl';
 
   useNativeWindowsCapsule({
     isNativeWindowsExe,

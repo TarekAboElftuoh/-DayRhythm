@@ -143,12 +143,11 @@ export function applyRemoteListsAndHydration(
       const nextCaps = {
         orientation: cleanUi.capsuleOrientation,
         size: cleanUi.capsuleSize,
-        shape: cleanUi.capsuleShape ?? curCaps.shape ?? 'rounded',
         soundKey: cleanUi.capsuleSoundKey ?? curCaps.soundKey ?? 'default',
       } as const;
       if (
         nextCaps.orientation !== curCaps.orientation || nextCaps.size !== curCaps.size ||
-        nextCaps.shape !== curCaps.shape || nextCaps.soundKey !== curCaps.soundKey
+        nextCaps.soundKey !== curCaps.soundKey
       ) {
         ctx.capsulePrefsRef.current = nextCaps;
         ctx.setCapsulePrefs(nextCaps);

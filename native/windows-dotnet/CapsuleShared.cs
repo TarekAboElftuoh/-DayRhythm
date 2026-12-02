@@ -47,7 +47,6 @@ namespace DayRhythm
         public int phoneChargeEtaMin { get; set; } = -1;
         public string orientation { get; set; } = "";
         public string size { get; set; } = "";
-        public string shape { get; set; } = "rounded";
         public double radius { get; set; } = 16;
         public string soundKey { get; set; } = "default";
         public double desktopVolume { get; set; } = 1;

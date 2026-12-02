@@ -41,7 +41,6 @@ interface CapsuleState {
   phoneChargeEtaMin: number;
   orientation: string;
   size: string;
-  shape?: string;
   radius?: number;
 }
 
@@ -66,7 +65,6 @@ const EMPTY_STATE: CapsuleState = {
   phoneChargeEtaMin: -1,
   orientation: 'horizontal',
   size: 'md',
-  shape: 'rounded',
   radius: 16,
 };
 
@@ -157,7 +155,7 @@ export const DesktopCapsule: React.FC = () => {
     return () => window.clearInterval(id);
   }, []);
 
-  const shapeRadius = state.shape === 'pill' ? 999 : state.shape === 'compact' ? 4 : 12;
+  const shapeRadius = 12;
   const shapeRadiusRef = useRef(shapeRadius);
   shapeRadiusRef.current = shapeRadius;
 
