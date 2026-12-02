@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { getDesktopVolume } from '../../engines/audio/tones';
 import type { PhoneBatteryTelemetry } from '../../types/dayrhythm';
 import {
+  CAPSULE_SHAPE_RADIUS,
   resolveDigitalClock,
   type CapsulePrefs,
   type CapsuleTrackInfo,
@@ -96,6 +97,8 @@ export function useNativeWindowsCapsule({
         })),
         orientation: prefs.orientation,
         size: prefs.size,
+        shape: prefs.shape ?? 'pill',
+        radius: CAPSULE_SHAPE_RADIUS[prefs.shape ?? 'pill'],
         soundKey: prefs.soundKey ?? 'default',
         desktopVolume: getDesktopVolume(),
       });
@@ -123,6 +126,7 @@ export function useNativeWindowsCapsule({
     phoneBattery,
     prefs.orientation,
     prefs.size,
+    prefs.shape,
     prefs.soundKey,
     upcomingQueue,
   ]);

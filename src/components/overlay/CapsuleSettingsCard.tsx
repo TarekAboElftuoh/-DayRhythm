@@ -142,6 +142,39 @@ export const CapsuleSettingsCard: React.FC<{
             </div>
 
             <div className="space-y-1.5">
+              <div className="text-xs text-zinc-400">شكل البطاقة</div>
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
+                {(
+                  [
+                    { id: 'pill', label: 'كبسولة' },
+                    { id: 'compact', label: 'مضغوط' },
+                  ] as const
+                ).map((opt) => {
+                  const active = (localPrefs.shape === 'compact' ? 'compact' : 'pill') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => applyPrefs({ shape: opt.id })}
+                      className={`relative min-h-[44px] rounded-xl text-xs font-semibold transition-colors cursor-pointer select-none ${
+                        active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="overlay-capsule-shape"
+                          transition={{ type: 'spring', stiffness: 460, damping: 35 }}
+                          className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
+                        />
+                      )}
+                      <span className="relative z-10">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs text-zinc-400">صوت التنبيه</div>
                 <button

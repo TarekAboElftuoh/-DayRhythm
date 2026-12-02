@@ -95,6 +95,9 @@ export const DEFAULT_CREATIVE_ACTIVITIES: CreativeActivityItem[] = [];
 
 export const DEFAULT_HABITS: DynamicHabit[] = [];
 
+/** Shared card shape for capsule/native alert cards (Web/Windows + Android bridge). */
+export type CapsuleShape = 'rounded' | 'pill' | 'compact';
+
 /** Unified alert card contract: prayers, habits, tasks and anchors share one shape. */
 export interface UnifiedAlertCardPayload {
   id: string;
@@ -102,11 +105,15 @@ export interface UnifiedAlertCardPayload {
   title: string;
   body?: string;
   targetEpochMs?: number;
+  shape: CapsuleShape;
   soundKey?: string;
   snoozeMin?: number;
 }
 
+export const DEFAULT_CAPSULE_SHAPE: CapsuleShape = 'pill';
+
 export interface SyncedRhythmPayload {
+  capsuleShape?: CapsuleShape;
   capsuleSoundKey?: string;
   hydrationDateKey: string;
   cupsLogged: number;

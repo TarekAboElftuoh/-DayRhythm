@@ -47,6 +47,8 @@ namespace DayRhythm
         public int phoneChargeEtaMin { get; set; } = -1;
         public string orientation { get; set; } = "";
         public string size { get; set; } = "";
+        public string shape { get; set; } = "pill";
+        public double radius { get; set; } = 16;
         public string soundKey { get; set; } = "default";
         public double desktopVolume { get; set; } = 1;
     }
@@ -101,13 +103,6 @@ namespace DayRhythm
 
         public static void ApplyPremultipliedBitmap(Form form, Bitmap bmp, byte opacity = 255)
         {
-            if (form == null || form.IsDisposed || !form.IsHandleCreated) return;
-            ApplyPremultipliedBitmap(form, bmp, new Point(form.Left, form.Top), opacity);
-        }
-
-        /// <summary>Sets bitmap, size and screen position of a layered form in one atomic call.</summary>
-        public static void ApplyPremultipliedBitmap(Form form, Bitmap bmp, Point screenPos, byte opacity = 255)
-        {
             if (form == null || form.IsDisposed || !form.IsHandleCreated || bmp == null) return;
             IntPtr screenDc = GetDC(IntPtr.Zero);
             IntPtr memDc = CreateCompatibleDC(screenDc);
@@ -121,7 +116,7 @@ namespace DayRhythm
 
                 SIZE size = new SIZE { cx = bmp.Width, cy = bmp.Height };
                 POINT pointSource = new POINT { x = 0, y = 0 };
-                POINT topPos = new POINT { x = screenPos.X, y = screenPos.Y };
+                POINT topPos = new POINT { x = form.Left, y = form.Top };
                 BLENDFUNCTION blend = new BLENDFUNCTION
                 {
                     BlendOp = AC_SRC_OVER,
