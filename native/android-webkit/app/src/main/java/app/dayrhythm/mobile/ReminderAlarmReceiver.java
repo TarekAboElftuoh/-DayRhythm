@@ -383,7 +383,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
     private static int getRingRepeats(Context context, String kind) {
         return context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE)
-                .getInt(KEY_RING_REPEATS_PREFIX + kind, 0);
+                .getInt(KEY_RING_REPEATS_PREFIX + kind, -1); // -1 = never configured
     }
 
     private static int getRingGapMs(Context context, int fallback) {
@@ -414,9 +414,10 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             synchronized (AUDIO_LOCK) {
                 activeSoundToken = token;
             }
-            // Water honors the user's configured ring count + gap (0/absent = continuous).
-            final int limitRings = "water".equals(kind) ? getRingRepeats(app, kind) : 0;
-            final int gapMs = limitRings > 0 ? getRingGapMs(app, postGapMs) : postGapMs;
+            // Every kind honors the user's ring count + gap (0 = continuous, absent = caller's flag).
+            final int configuredRings = getRingRepeats(app, kind);
+            final int limitRings = Math.max(0, configuredRings);
+            final int gapMs = getRingGapMs(app, postGapMs);
             final int[] played = new int[]{0};
             pulseRunnable = new Runnable() {
                 @Override
@@ -441,7 +442,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 // Safety cap only: rings * (assume <=15s sound + gap)
                 mainHandler.postDelayed(autoStopRingtoneRunnable, (long) limitRings * (15_000L + gapMs) + 2_000L);
             } else {
-                mainHandler.postDelayed(autoStopRingtoneRunnable, continuous ? 60_000L : 14_000L);
+                mainHandler.postDelayed(autoStopRingtoneRunnable, continuous || configuredRings == 0 ? 60_000L : 14_000L);
             }
         } catch (Exception ignored) {
         }

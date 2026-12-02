@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Droplets, Pill } from 'lucide-react';
 import { hasPlayedAlertId, playTaskSignature, unlockAudioContext } from '../engines/audioEngine';
 import { SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
+import type { SoundFamily } from '../engines/audio/soundRegistry';
 import { FluentEmoji } from './FluentEmoji';
 import { cancelVibration, vibratePattern } from '../services/hapticBridge';
 import type { SunHabitFusionPayload } from '../engines/rhythm/sunHabitFusion';
@@ -19,6 +20,10 @@ export interface PersistentAlertItem {
   durationMs: number;
   isContinuous?: boolean;
   repeatCount?: SoundRepeatSetting;
+  /** Sound settings resolved at present time, so a replay honors them. */
+  ringPauseSeconds?: number;
+  soundKey?: string;
+  soundFamily?: SoundFamily;
   queuedCount?: number;
   isHydration?: boolean;
   medicationId?: string;
@@ -85,9 +90,11 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
         unlockAudioContext();
         playTaskSignature(alert.category, {
           bypassSanctuary: true,
-          repeatCount: alert.isContinuous ? 'continuous' : 1,
+          repeatCount: alert.isContinuous ? 'continuous' : alert.repeatCount ?? 1,
+          ringPauseSeconds: alert.ringPauseSeconds,
+          soundKey: alert.soundKey,
           alertId: alert.id,
-          family: alert.fusion?.soundFamily,
+          family: alert.soundFamily ?? alert.fusion?.soundFamily,
         });
       }
     }

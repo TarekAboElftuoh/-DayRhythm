@@ -1,11 +1,9 @@
 [
   {
-    "file": "3821cdc8-b1c0-4235-8182-6d2718df0ce7.mp3",
-    "title": "Glass pill bottle rolling on floor",
-    "page": "https://freesound.org/people/Play_Pause_Record/sounds/554887",
-    "url": "https://cdn.freesound.org/previews/554/554887_7945789-hq.mp3",
-    "author": "Play_Pause_Record",
-    "license": "CC0",
-    "durationMs": 10802
+    "file": "aosp_NFCSuccess.wav",
+    "title": "NFCSuccess",
+    "page": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/",
+    "author": "Android Open Source Project",
+    "license": "Apache-2.0 (unverified)"
   }
 ]

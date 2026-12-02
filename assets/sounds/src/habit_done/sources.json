@@ -1,11 +1,9 @@
 [
   {
-    "file": "3b3e26c7-630d-47d9-8507-f55044498492.mp3",
-    "title": "Draw.wav",
-    "page": "https://freesound.org/people/BitzHawk/sounds/524004",
-    "url": "https://cdn.freesound.org/previews/524/524004_3703780-hq.mp3",
-    "author": "BitzHawk",
-    "license": "CC0",
-    "durationMs": 1938
+    "file": "fdB_complete.wav",
+    "title": "complete (freedesktop)",
+    "page": "https://gitlab.freedesktop.org/xdg/xdg-sound-theme",
+    "author": "Dr. Richard Boulanger et al.",
+    "license": "CC-BY-3.0"
   }
 ]

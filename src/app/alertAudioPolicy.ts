@@ -8,6 +8,22 @@ export function resolveAlertRepeatCount(lifeProfile: LifeProfile, category: Task
   return (lifeProfile.soundRepeats ?? DEFAULT_SOUND_REPEATS)[category] ?? DEFAULT_SOUND_REPEATS[category] ?? 1;
 }
 
+/** Scheduled native alarms use their own kind names; each follows a task sound category. */
+const NATIVE_KIND_ALIASES: Record<string, TaskSoundCategory> = { event: 'meeting_event', task: 'general', habit: 'general' };
+
+/** [native kind, ring count] pairs for DayRhythmNative.setRingPrefs (0 = continuous). */
+export function nativeRingPrefs(soundRepeats: LifeProfile['soundRepeats']): [string, number][] {
+  const repeats = { ...DEFAULT_SOUND_REPEATS, ...soundRepeats };
+  const kinds: [string, TaskSoundCategory][] = [
+    ...(Object.keys(DEFAULT_SOUND_REPEATS) as TaskSoundCategory[]).map((c): [string, TaskSoundCategory] => [c, c]),
+    ...Object.entries(NATIVE_KIND_ALIASES),
+  ];
+  return kinds.map(([kind, category]) => {
+    const rep = repeats[category];
+    return [kind, rep === 'continuous' ? 0 : Number(rep) || 1];
+  });
+}
+
 /** Visible source label used when the caller does not provide one. */
 export function resolveDefaultAlertSourceLabel(category: TaskSoundCategory): string {
   return category === 'water' ? 'ترطيب يومي' : category === 'medication' ? 'موعد العلاج' : 'تقويم ومهام اليوم';

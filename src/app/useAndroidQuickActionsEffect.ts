@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
-import type { TaskSoundCategory } from '../types/dayrhythm';
+import type { SoundRepeatMap, TaskSoundCategory } from '../types/dayrhythm';
+import { nativeRingPrefs } from './alertAudioPolicy';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { EmitCrossDeviceSync } from '../types/appTypes';
 import { auth } from '../firebase';
@@ -35,18 +36,20 @@ export interface UseAndroidQuickActionsEffectParams {
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
   /** True once hydration history is loaded; native pending queue is NOT consumed before this. */
   hydrationLoaded?: boolean;
-  waterRepeat?: number | 'continuous';
+  soundRepeats?: SoundRepeatMap;
   ringPauseSeconds?: number;
 }
 
 export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectParams): void {
-  // Keep the native water alarm path in sync with the configured ring count + gap (works while app is closed).
+  // Keep native alarm paths in sync with the configured ring counts + gap (works while app is closed).
   useEffect(() => {
     const nat = (window as Window & { DayRhythmNative?: { setRingPrefs?: (k: string, r: number, g: number) => void } }).DayRhythmNative;
     if (!nat?.setRingPrefs) return;
-    const rep = p.waterRepeat === undefined || p.waterRepeat === 'continuous' ? 0 : Number(p.waterRepeat) || 1;
-    try { nat.setRingPrefs('water', rep, Math.min(6, Math.max(1, p.ringPauseSeconds ?? 2))); } catch { /* ignore */ }
-  }, [p.waterRepeat, p.ringPauseSeconds]);
+    const gap = Math.min(6, Math.max(1, p.ringPauseSeconds ?? 2));
+    for (const [kind, rep] of nativeRingPrefs(p.soundRepeats)) {
+      try { nat.setRingPrefs(kind, rep, gap); } catch { /* ignore */ }
+    }
+  }, [p.soundRepeats, p.ringPauseSeconds]);
 
   useEffect(() => {
     const processAndroidQuickActions = (rawJson?: string | null) => {

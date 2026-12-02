@@ -36,7 +36,7 @@ describe('sound manifest', () => {
     expect(SOUND_FAMILIES).toHaveLength(19);
   });
 
-  it.each([...SOUND_FAMILIES])('dr_%s.wav: web == android, 0.6-2.4 s, licensed', (family) => {
+  it.each([...SOUND_FAMILIES])('dr_%s.wav: web == android, 0.6-2.4 s, attributed', (family) => {
     const web = resolve(WEB_DIR, `dr_${family}.wav`);
     const android = resolve(RAW_DIR, `dr_${family}.wav`);
     expect(existsSync(web)).toBe(true);
@@ -46,6 +46,6 @@ describe('sound manifest', () => {
     const sec = wavSeconds(a);
     expect(sec).toBeGreaterThanOrEqual(0.6 - EPS);
     expect(sec).toBeLessThanOrEqual(2.4 + EPS);
-    expect(LICENSES).toMatch(new RegExp(`^\| ${family} \| .+\| CC0 \|$`, 'm'));
+    expect(LICENSES).toMatch(new RegExp(`^\\| ${family} \\| .+\\| (CC0|CC-BY|Apache-2\\.0|GPL-2\\.0)[^|]*\\|\\r?$`, 'm'));
   });
 });

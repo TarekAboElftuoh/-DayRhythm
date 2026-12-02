@@ -66,6 +66,8 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   const defaultSnooze =
     lifeProfile.defaultSnoozeMinutes === 10 || lifeProfile.defaultSnoozeMinutes === 15 ? lifeProfile.defaultSnoozeMinutes : 5;
 
+  const alertSound = { ringPauseSeconds, soundKey: capsuleSoundKey, soundFamily };
+
   p.setActiveAudioAlert({
     id: item.id,
     title: item.emoji,
@@ -88,7 +90,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   }
 
   // Unified AlertCard everywhere (web, Android WebView incl. screen-on); Windows renders it in its own WebView2 form.
-  if (!isNativeWin) p.setPersistentAlert({ ...item, isContinuous: Boolean(playRes.isContinuous || isContinuous) });
+  if (!isNativeWin) p.setPersistentAlert({ ...item, ...alertSound, isContinuous: Boolean(playRes.isContinuous || isContinuous) });
 
   try {
     // Honor configured ring count (0 = continuous) + gap on the native Android alarm path.

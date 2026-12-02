@@ -179,6 +179,8 @@ export async function playFamilyBurst(ctx: AudioContext, family: SoundFamily): P
   const src = ctx.createBufferSource();
   src.buffer = buf;
   src.connect(chain.dryIn);
+  audioState.activeSources.add(src);
+  src.onended = () => audioState.activeSources.delete(src);
   src.start(ctx.currentTime + 0.02);
   return Math.round(buf.duration * 1000);
 }
@@ -192,7 +194,23 @@ async function playBurstWhenReady(ctx: AudioContext, family: SoundFamily, gen: n
     }
     if (gen !== audioState.alertPlayGeneration) return 0;
   }
+  // A slow first fetch/decode must not let a dismissed or superseded alert sound afterwards.
+  await loadFamilyBuffer(ctx, family);
+  if (gen !== audioState.alertPlayGeneration) return 0;
   return ctx.state === 'running' ? playFamilyBurst(ctx, family) : 0;
+}
+
+/** Repeat spacing for one alert: pause clamped to 1–6 s (0.5 steps, default 2), numeric repeats capped at 4. */
+export function planRings(repeat: SoundRepeatSetting, ringPauseSeconds: number | undefined, clipMs: number) {
+  const pauseSec =
+    typeof ringPauseSeconds === 'number' && Number.isFinite(ringPauseSeconds)
+      ? Math.min(6, Math.max(1, Math.round(ringPauseSeconds * 2) / 2))
+      : 2;
+  const gapMs = (clipMs || FALLBACK_BURST_MS) + pauseSec * 1000;
+  const count = repeat === 'continuous' ? 1 : Math.min(4, Math.max(1, Math.round(repeat)));
+  /** Start offsets of the rings after the first, relative to the first. */
+  const offsetsMs = Array.from({ length: count - 1 }, (_, i) => (i + 1) * gapMs);
+  return { gapMs, offsetsMs };
 }
 
 /**
@@ -222,6 +240,7 @@ export function playTaskSignature(
     return { playedAudio: false, vibrated: false, isContinuous: false };
   }
   if (options?.soundKey === 'none') {
+    stopContinuousAlert(); // a muted alert still supersedes the one ringing
     return { playedAudio: false, vibrated: false, isContinuous: options?.repeatCount === 'continuous' };
   }
 
@@ -236,17 +255,12 @@ export function playTaskSignature(
   audioState.lastPlayedAlertId = options?.alertId ?? null;
 
   const repeat: SoundRepeatSetting = options?.repeatCount ?? 1;
-  const pauseSec =
-    typeof options?.ringPauseSeconds === 'number' && Number.isFinite(options.ringPauseSeconds)
-      ? Math.min(6, Math.max(1, Math.round(options.ringPauseSeconds * 2) / 2))
-      : 2;
-  const pauseMs = pauseSec * 1000;
   const isContinuous = repeat === 'continuous' && typeof window !== 'undefined';
 
   // Repeat spacing uses the decoded clip length, so it is known only after the first burst loads.
   void playBurstWhenReady(ctx, family, gen).then((clipMs) => {
     if (typeof window === 'undefined' || gen !== audioState.alertPlayGeneration) return;
-    const gapMs = (clipMs || FALLBACK_BURST_MS) + pauseMs;
+    const { gapMs, offsetsMs } = planRings(repeat, options?.ringPauseSeconds, clipMs);
 
     if (repeat === 'continuous') {
       audioState.activeContinuousInterval = window.setInterval(() => {
@@ -261,15 +275,12 @@ export function playTaskSignature(
       return;
     }
 
-    if (typeof repeat === 'number' && repeat > 1) {
-      const clamped = Math.min(4, Math.max(1, Math.round(repeat)));
-      for (let i = 1; i < clamped; i++) {
-        const id = window.setTimeout(() => {
-          const c = getCtx();
-          if (c) void playBurstWhenReady(c, family, gen);
-        }, i * gapMs);
-        audioState.activeRepeatTimers.push(id);
-      }
+    for (const offset of offsetsMs) {
+      const id = window.setTimeout(() => {
+        const c = getCtx();
+        if (c) void playBurstWhenReady(c, family, gen);
+      }, offset);
+      audioState.activeRepeatTimers.push(id);
     }
   });
 

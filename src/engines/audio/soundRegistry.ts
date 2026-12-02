@@ -27,6 +27,29 @@ export const SOUND_FAMILIES = [
 
 export type SoundFamily = (typeof SOUND_FAMILIES)[number];
 
+/** The nine approved clips. Every family's dr_<family>.wav is a byte copy of dr_<palette>.wav. */
+export const SOUND_PALETTE: Readonly<Record<SoundFamily, SoundFamily>> = {
+  prayer: 'prayer',
+  water: 'water',
+  medication: 'medication',
+  sleep: 'sleep',
+  wake: 'wake',
+  sunrise: 'wake',
+  noon_sun: 'general',
+  sunset: 'sleep',
+  sunlight_end: 'habit_done',
+  movement: 'general',
+  habit_done: 'habit_done',
+  focus: 'focus',
+  pomodoro: 'focus',
+  meal: 'sleep',
+  meeting: 'urgent',
+  charge: 'habit_done',
+  urgent: 'urgent',
+  snooze: 'sleep',
+  general: 'general',
+};
+
 export function isSoundFamily(value: unknown): value is SoundFamily {
   return typeof value === 'string' && (SOUND_FAMILIES as readonly string[]).includes(value);
 }

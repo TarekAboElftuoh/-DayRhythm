@@ -4,6 +4,8 @@ import { cancelVibration } from '../../services/hapticBridge';
 export const audioState = {
   audioCtx: null as AudioContext | null,
   activeRepeatTimers: [] as number[],
+  /** Bursts currently sounding, so dismiss / supersede can cut them mid-clip. */
+  activeSources: new Set<AudioBufferSourceNode>(),
   activeContinuousInterval: null as number | null,
   activeContinuousSafetyTimeout: null as number | null,
   alertPlayGeneration: 0,
@@ -44,6 +46,14 @@ export function stopSmartChargeCompleteAlert(): void {
 export function stopContinuousAlert(): void {
   audioState.alertPlayGeneration += 1;
   audioState.lastPlayedAlertId = null;
+  for (const src of audioState.activeSources) {
+    try {
+      src.stop();
+    } catch {
+      // already ended
+    }
+  }
+  audioState.activeSources.clear();
   if (typeof window === 'undefined') return;
   for (const t of audioState.activeRepeatTimers) {
     window.clearTimeout(t);
