@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { absoluteValue, clampSnap, fineValue, offTrack, pointerRatio, resolveStep } from './scrubMath';
+import { absoluteValue, clampSnap, fineEngaged, fineValue, offTrack, pointerRatio, resolveStep } from './scrubMath';
 
 const rect = { left: 100, width: 300, top: 200, bottom: 244 };
 const at = (x: number, min = 0, max = 150, step = 5) => absoluteValue(pointerRatio(x, rect), min, max, step);
@@ -36,6 +36,12 @@ describe('vertical fine-scrub', () => {
     expect(offTrack(220, rect)).toBe(0);
     expect(offTrack(150, rect)).toBe(50);
     expect(offTrack(300, rect)).toBe(56);
+  });
+  it('engages past 48px, releases only back on the track', () => {
+    expect(fineEngaged(false, 48)).toBe(false);
+    expect(fineEngaged(false, 49)).toBe(true);
+    expect(fineEngaged(true, 30)).toBe(true);
+    expect(fineEngaged(true, 0)).toBe(false);
   });
   it('moves at 0.25x from the pull-away anchor', () => {
     // 1:1 rate is 4.8 min/px; fine is 1.2 min/px.

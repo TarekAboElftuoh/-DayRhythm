@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import {
-  FINE_OFFSET_PX, absoluteValue, clampSnap, fineValue, offTrack, pointerRatio, resolveStep, type Resolve,
+  absoluteValue, clampSnap, fineEngaged, fineValue, offTrack, pointerRatio, resolveStep, type Resolve,
 } from './scrubMath';
 import { SCRUB_TRACK_CLS } from './tokens';
 
@@ -60,7 +60,7 @@ export const ScrubTrack: React.FC<ScrubTrackProps> = ({
         const s = st.current;
         if (!s) return;
         const rect = e.currentTarget.getBoundingClientRect();
-        if (!rtl && !toValue && offTrack(e.clientY, rect) > FINE_OFFSET_PX) {
+        if (!rtl && !toValue && fineEngaged(!!s.fine, offTrack(e.clientY, rect))) {
           s.fine ??= { x: e.clientX, v: s.v };
           s.v = emit(fineValue(s.fine.v, e.clientX - s.fine.x, rect.width, min, max, step, span), s.v);
           return;

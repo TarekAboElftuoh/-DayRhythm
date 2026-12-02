@@ -20,6 +20,9 @@ export const absoluteValue = (ratio: number, min: number, max: number, step: num
 export const offTrack = (clientY: number, rect: { top: number; bottom: number }): number =>
   Math.max(0, rect.top - clientY, clientY - rect.bottom);
 
+/** Engage past the offset; once engaged, stay until the pointer is back on the track. */
+export const fineEngaged = (active: boolean, off: number): boolean => off > (active ? 0 : FINE_OFFSET_PX);
+
 /** Fine scrub: 0.25x of the 1:1 rate, measured from where the pointer pulled away. */
 export const fineValue = (
   anchorValue: number, dx: number, width: number, min: number, max: number, step: number, span = max - min,
