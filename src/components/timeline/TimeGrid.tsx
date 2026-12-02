@@ -106,8 +106,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     [hardLockedBlocks, structure, focusRange, vh]
   );
 
-  const { dragState, stableStartMove, stableStartResize, stablePointerMove, stablePointerEnd, handleSelectActive } =
-    useTimeGridDragBridge({ hardLockedBlocks, yMap, focusRange, liveStructureRef, frozenStructureRef, handleCommitDrag, onSelectActiveItem });
+  const { dragState, shiftById, stableStartMove, stableStartResize, stablePointerMove, stablePointerEnd, handleSelectActive } =
+    useTimeGridDragBridge({ placedBlocks: model.placedBlocks, hardLockedBlocks, yMap, liveStructureRef, frozenStructureRef, handleCommitDrag, onSelectActiveItem });
 
   const resolveExternalSlot = useCallback(
     (item: DayTimelineUnplacedItem, clientX: number, clientY: number) => {
@@ -247,6 +247,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 variant="active" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language}
                 isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
                 isDragging={Boolean(dragState?.hasMoved && dragState.item.id === slice.data.id)}
+                shiftPx={shiftById && dragState?.item.id !== slice.data.id ? (shiftById.get(slice.data.id) ?? 0) : undefined}
                 dockedSystems={dockedSystemsByKey.get(slice.key)} onSelect={handleSelectActive}
                 onMovePointerDown={stableStartMove} onResizePointerDown={stableStartResize}
                 onPointerMove={stablePointerMove} onPointerEnd={stablePointerEnd}

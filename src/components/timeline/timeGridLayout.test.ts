@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { buildGridStructure, MINUTES_PER_DAY, VISUAL_GAP_MIN_MIN } from './timeGridLayout';
+import {
+  buildGridStructure,
+  buildSpans,
+  computeDragDisplacement,
+  MIN_VISIBLE_GAP_MIN,
+  MINUTES_PER_DAY,
+} from './timeGridLayout';
 import { createDayYMapper } from './dayYMapper';
 import { assignColumns, DOCKED_PILL_PX, splitSystemSlices } from './timelineColumns';
 import {
@@ -28,11 +34,11 @@ describe('buildGridStructure (visual free gaps)', () => {
     expect(gapsOf([])).toEqual([[0, MINUTES_PER_DAY]]);
   });
 
-  it('respects the minimum visual gap of 5 minutes', () => {
-    expect(VISUAL_GAP_MIN_MIN).toBe(5);
-    // 4-minute tail (1436–1440) is dropped; 5-minute tail (1435–1440) is kept.
-    expect(gapsOf([locked(0, 1436)])).toEqual([]);
-    expect(gapsOf([locked(0, 1435)])).toEqual([[1435, 1440]]);
+  it('never renders a gap shorter than 10 minutes', () => {
+    expect(MIN_VISIBLE_GAP_MIN).toBe(10);
+    // 9-minute tail is dropped; 10-minute tail is kept.
+    expect(gapsOf([locked(0, 1431)])).toEqual([]);
+    expect(gapsOf([locked(0, 1430)])).toEqual([[1430, 1440]]);
     // 4-minute hole between two blockers is dropped.
     expect(gapsOf([locked(100, 200), locked(204, 400)])).toEqual([
       [0, 100],
@@ -183,5 +189,65 @@ describe('timelineCollision 5-min floor & locked clamping', () => {
       skippedLocked: true,
       clampedAtBoundary: false,
     });
+  });
+});
+
+const anchor = (id: string, kind: string, startMin: number, endMin: number) =>
+  ({ ...locked(startMin, endMin), id, kind }) as unknown as DayTimelineLockedBlock;
+const fajr = anchor('locked_prayer_fajr', 'prayer', 280, 325);
+const mapperFor = (blocks: DayTimelineLockedBlock[], placed: DayTimelinePlacedItem[] = []) => {
+  const structure = buildGridStructure(blocks, placed, {});
+  const y = createDayYMapper(blocks, 64 / 60, undefined, buildSpans(structure, null, 0, 1, 800));
+  return { structure, height: (a: number, b: number) => y.minToY(b) - y.minToY(a) };
+};
+
+describe('compact anchor heights', () => {
+  it('draws sleep slices at 44px, Suhoor at 36px (ending at Fajr) and prayers at 38px', () => {
+    const { structure, height } = mapperFor([
+      anchor('locked_seasonal_sleep', 'sleep', 1320, 1440 + 240),
+      anchor('locked_suhoor', 'suhoor', 240, 285),
+      fajr,
+    ]);
+    expect(height(0, 240)).toBeCloseTo(44, 4);
+    expect(height(1320, 1440)).toBeCloseTo(44, 4);
+    expect(height(240, 280)).toBeCloseTo(36, 4);
+    expect(height(280, 325)).toBeCloseTo(38, 4);
+    expect(structure.anchors.find((a) => a.id === 'locked_suhoor')?.end).toBe(280);
+  });
+});
+
+describe('<10m gap absorption before Fajr', () => {
+  const sleep = anchor('locked_seasonal_sleep', 'sleep', 1320, 1440 + 240);
+  const wake = (durationMin: number) => ({ ...task('w', 240, durationMin), title: 'استيقاظ الصباح' });
+
+  it('stretches a wake item up to Fajr', () => {
+    expect(mapperFor([sleep, fajr], [wake(33)]).structure.displayEnds).toEqual({ w: 280 });
+  });
+
+  it('squeezes the empty hole between sleep and Fajr', () => {
+    const { height } = mapperFor([anchor('locked_seasonal_sleep', 'sleep', 1320, 1440 + 273), fajr]);
+    expect(height(273, 280)).toBeLessThan(0.1);
+  });
+
+  it('leaves a 10m gap alone', () => {
+    const { structure } = mapperFor([sleep, fajr], [wake(30)]);
+    expect(structure.displayEnds).toEqual({});
+    expect(structure.absorbed).toEqual([]);
+  });
+});
+
+describe('computeDragDisplacement', () => {
+  const moves = (placed: DayTimelinePlacedItem[], blocks: DayTimelineLockedBlock[] = []) =>
+    computeDragDisplacement('drag', 600, 60, placed, blocks).map((d) => [d.item.id, d.startMin]);
+
+  it('cascades colliding siblings and jumps over locked anchors', () => {
+    expect(moves([task('a', 630, 30), task('b', 660, 30), task('far', 900, 30)], [locked(690, 720)])).toEqual([
+      ['a', 660],
+      ['b', 720],
+    ]);
+  });
+
+  it('leaves completed and non-colliding items in place', () => {
+    expect(moves([{ ...task('done', 630, 30), completed: true }, task('free', 660, 30)])).toEqual([]);
   });
 });

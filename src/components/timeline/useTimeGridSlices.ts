@@ -8,7 +8,7 @@ import { assignColumns, splitSystemSlices } from './timelineColumns';
 import type { DayYMapper } from './dayYMapper';
 import { isBackgroundTimelineItem, type BackgroundGridItem } from './types';
 import { clampVisualSliceToLocked, type VisualLockedBound } from './timelineCollision';
-import { MINUTES_PER_DAY, overlapsRange, type GridStructure } from './timeGridLayout';
+import { isDawnAnchorTitle, MINUTES_PER_DAY, overlapsRange, type GridStructure } from './timeGridLayout';
 
 const EMPTY_TICKS: FocusTick[] = [];
 const SYSTEM_ROW_PX = 22;
@@ -50,13 +50,20 @@ export function useTimeGridSlices({
   ], [model.lockedBlocks, model.placedBlocks]);
 
   const bgSlices = useMemo(
-    () => (showBackgroundEvents ? yMap.mapSlices(bgItems.map((b) => ({ startMin: b.startMin, endMin: b.endMin, key: `bg-${b.id}`, data: b }))) : []),
+    // Suhoor / wake anchors stay visible even while system items are hidden.
+    () => yMap.mapSlices(bgItems.filter((b) => showBackgroundEvents || isDawnAnchorTitle(b.title)).map((b) => ({ startMin: b.startMin, endMin: b.endMin, key: `bg-${b.id}`, data: b }))),
     [showBackgroundEvents, bgItems, yMap]
   );
 
+  // Anchors take their height from the display range; startMin/endMin stay real for the card text.
   const lockedSlices = useMemo(
-    () => yMap.mapSlices(hardLockedBlocks.map((blk) => ({ startMin: blk.startMin, endMin: blk.endMin, key: blk.id, data: blk }))),
-    [hardLockedBlocks, yMap]
+    () =>
+      yMap.mapSlices(hardLockedBlocks.map((blk) => ({ startMin: blk.startMin, endMin: blk.endMin, key: blk.id, data: blk })))
+        .map((sl) => {
+          const anchor = structure.anchors.find((a) => a.id === sl.data.id);
+          return anchor ? { ...sl, heightPx: Math.max(0, yMap.minToY(anchor.end) - sl.topPx) } : sl;
+        }),
+    [hardLockedBlocks, structure, yMap]
   );
 
   const lockedBounds = useMemo<VisualLockedBound[]>(
@@ -73,11 +80,11 @@ export function useTimeGridSlices({
         const endMin = startMin + durationMin;
         const eff = ov ? { ...item, startMin, endMin, durationMin } : item;
         // Zero-duration day tasks get a render-only 15-min span clamped against locked anchors.
-        const visualEnd = item.dayTaskId && durationMin === 0 ? startMin + 15 : endMin;
+        const visualEnd = item.dayTaskId && durationMin === 0 ? startMin + 15 : (structure.displayEnds[item.id] ?? endMin);
         return yMap.mapSlices([{ startMin, endMin: visualEnd, key: item.id, data: eff }])
           .map((sl) => ({ ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, sl.heightPx, lockedBounds, gridHeightPx) }));
       }),
-    [model.placedBlocks, optimisticOverrides, lockedBounds, gridHeightPx, yMap]
+    [model.placedBlocks, optimisticOverrides, structure, lockedBounds, gridHeightPx, yMap]
   );
 
   // Gaps inside the expanded range are replaced by the range's own slot, so they are not drawn twice.
@@ -102,6 +109,7 @@ export function useTimeGridSlices({
         (b) =>
           b.startMin >= g.startMin &&
           b.startMin < g.endMin &&
+          !isDawnAnchorTitle(b.data.title) &&
           !activeSlices.some((a) => a.startMin < b.endMin && b.startMin < a.endMin)
       );
       if (inGap.length >= 1 && inGap.length * SYSTEM_ROW_PX + SYSTEM_PILL_PX > g.heightPx) {

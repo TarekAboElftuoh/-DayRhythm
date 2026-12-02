@@ -36,6 +36,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   const isTiny = heightPx < 34;
   const isCompact = heightPx < 54;
   const isSleep = block.kind === 'sleep';
+  const isSuhoor = block.kind === 'suhoor';
   const isLane = (slot?.cols ?? 1) > 1;
   const segStart = sliceStartMin ?? block.startMin;
   const segEnd = sliceEndMin ?? block.endMin;
@@ -48,7 +49,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       style={{
         top: `${topPx}px`,
         height: `${heightPx}px`,
-        backgroundImage: isSleep ? undefined : HATCH_PATTERN,
+        backgroundImage: isSleep || isSuhoor ? undefined : HATCH_PATTERN,
         ...columnStyle(slot),
       }}
       title={isLane ? title : undefined}
@@ -58,6 +59,8 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
           ? `${isSleep ? 'bg-[#06090D]' : 'bg-[#091210]'} border-amber-300/90 ring-2 ring-amber-400/40`
           : isSleep
             ? 'bg-[#06090D] border-white/15'
+            : isSuhoor
+              ? 'bg-[#120E05] border-amber-300/40'
             : `bg-[#091210] ${isNow ? 'border-[#7FFFD4]/50' : 'border-[#7FFFD4]/25'}`
       }`}
     >

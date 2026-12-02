@@ -3,7 +3,8 @@ import { clampToDaySlices, type PositionedSlice } from './types';
 import { PX_PER_MIN } from './useTimelineDrag';
 
 const MINUTES_PER_DAY = 1440;
-export const SLEEP_CAP_PX = 100;
+/** Fixed visual height of every sleep slice (head and tail of the night). */
+export const SLEEP_CAP_PX = 44;
 
 /**
  * A minute range drawn at its own px/min instead of the wake scale: a compressed idle gap,
@@ -35,7 +36,7 @@ export interface DayYMapper {
 }
 
 /**
- * Piecewise-linear minute → Y mapper. Sleep is compressed to `sleepCapPx`, each PxSpan gets its own
+ * Piecewise-linear minute → Y mapper. Each sleep slice is exactly `sleepCapPx` tall, each PxSpan gets its own
  * scale, and everything else runs at `wakePxPerMin`. Spans that overlap an earlier one are ignored.
  */
 export function createDayYMapper(
@@ -66,14 +67,8 @@ export function createDayYMapper(
     else merged.push({ ...iv });
   }
 
-  const totalSleepMin = merged.reduce((acc, iv) => acc + (iv.end - iv.start), 0);
-  const sleepPxPerMin =
-    totalSleepMin > 0 && totalSleepMin * wakePxPerMin > sleepCapPx
-      ? sleepCapPx / totalSleepMin
-      : wakePxPerMin;
-
   const pieces = [
-    ...merged.map((iv) => ({ start: iv.start, end: iv.end, isSleep: true, pxPerMin: sleepPxPerMin })),
+    ...merged.map((iv) => ({ start: iv.start, end: iv.end, isSleep: true, pxPerMin: sleepCapPx / (iv.end - iv.start) })),
     ...spans
       .filter((sp) => sp.end > sp.start && sp.pxPerMin > 0)
       .map((sp) => ({ start: sp.start, end: sp.end, isSleep: false, pxPerMin: sp.pxPerMin })),

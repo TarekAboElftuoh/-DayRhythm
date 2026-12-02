@@ -10,46 +10,14 @@ import {
   type LockedInterval,
 } from './timelineCollision';
 import { useEdgeAutoScroll } from './useEdgeAutoScroll';
+import type { ActiveTimelineDrag, DragSession, PendingTouchHold } from './timelineDragTypes';
+
+export type { ActiveTimelineDrag } from './timelineDragTypes';
 
 export const PX_PER_HOUR = 64;
 export const PX_PER_MIN = PX_PER_HOUR / 60;
 const LONG_PRESS_MS = 220;
 const LONG_PRESS_SLOP_PX = 8;
-
-export interface ActiveTimelineDrag {
-  mode: 'move' | 'resize';
-  item: DayTimelinePlacedItem;
-  startMin: number;
-  durationMin: number;
-  hasMoved: boolean;
-  skippedLocked: boolean;
-  blockedInterval: LockedInterval | null;
-}
-
-interface DragSession {
-  mode: 'move' | 'resize';
-  item: DayTimelinePlacedItem;
-  pointerId: number;
-  targetEl: HTMLElement | null;
-  startClientY: number;
-  initialStartMin: number;
-  initialDurationMin: number;
-  lastStartMin: number;
-  lastDurationMin: number;
-  lastClientY: number;
-  rawStartMin: number;
-  rawDurationMin: number;
-  hasMoved: boolean;
-  locked: LockedInterval[];
-}
-
-interface PendingTouchHold {
-  pointerId: number;
-  target: HTMLElement;
-  startClientX: number;
-  startClientY: number;
-  timerId: number;
-}
 
 export function useTimelineDrag(params: {
   lockedBlocks: DayTimelineLockedBlock[];

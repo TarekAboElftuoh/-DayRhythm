@@ -26,6 +26,8 @@ export interface ActiveTimeBlockCardProps {
   language: AppLanguage;
   isNow: boolean;
   isDragging?: boolean;
+  /** Live displacement preview; defined (0 included) only while a sibling card is being dragged. */
+  shiftPx?: number;
   /** System pills docked inside this card; they take no lane and never shrink the card. */
   dockedSystems?: DockedSystemView[];
   onSelect?: (item: DayTimelinePlacedItem) => void;
@@ -47,6 +49,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   language,
   isNow,
   isDragging,
+  shiftPx,
   dockedSystems,
   onSelect,
   onMovePointerDown,
@@ -92,12 +95,13 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         height: `${heightPx}px`,
         maxHeight: `${heightPx}px`,
         touchAction: isDragging ? 'none' : 'pan-y',
+        transform: shiftPx ? `translateY(${shiftPx}px)` : undefined,
         ...columnStyle(slot),
         // Docked pill sits on the trailing (left, RTL) edge: keep that side clear of text and badge.
         ...(hasDocked ? { paddingInlineEnd: `${DOCKED_RESERVE_PX}px` } : {}),
       }}
       aria-label={`${item.title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border bg-[#060E0C] ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right transition-colors overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
+      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border bg-[#060E0C] ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
         isNow
           ? 'border-[#7FFFD4]/60'
           : 'border-[#7FFFD4]/25'
