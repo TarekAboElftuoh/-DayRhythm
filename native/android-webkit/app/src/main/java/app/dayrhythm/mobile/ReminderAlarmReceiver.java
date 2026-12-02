@@ -60,20 +60,36 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     /** Optional JSON of the fused sun-habit card: habitId, secondaryEmoji, primaryColorHex, secondaryColorHex, fusedDescriptionAr. "" when not fused. */
     public static final String EXTRA_FUSION = "fusion_json";
 
-    /** Builds the fusion extra from an alarm JSON item; "" unless it carries both habitId and secondaryEmoji. */
+    /**
+     * Builds the fusion extra from an alarm JSON item. Also carries the resolved soundFamily (one of the 15 dr_<family>
+     * raw sounds) so it survives snooze / auto-snooze. "" unless it has a soundFamily or both habitId and secondaryEmoji.
+     */
     static String fusionJsonFrom(JSONObject item) {
         if (item == null) return "";
         String habitId = item.optString("habitId", "");
         String secondary = item.optString("secondaryEmoji", "");
-        if (habitId.isEmpty() || secondary.isEmpty()) return "";
+        String family = item.optString("soundFamily", "");
+        boolean fused = !habitId.isEmpty() && !secondary.isEmpty();
+        if (!fused && family.isEmpty()) return "";
         try {
             JSONObject o = new JSONObject();
+            o.put("soundFamily", family);
+            if (!fused) return o.toString();
             o.put("habitId", habitId);
             o.put("secondaryEmoji", secondary);
             o.put("primaryColorHex", item.optString("primaryColorHex", ""));
             o.put("secondaryColorHex", item.optString("secondaryColorHex", ""));
             o.put("fusedDescriptionAr", item.optString("fusedDescriptionAr", ""));
             return o.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    static String soundFamilyFrom(String fusionJson) {
+        if (fusionJson == null || fusionJson.isEmpty()) return "";
+        try {
+            return new JSONObject(fusionJson).optString("soundFamily", "");
         } catch (Exception e) {
             return "";
         }
@@ -364,6 +380,10 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     }
 
     public static void playNativeAlarmSound(Context context, boolean continuous, String kind) {
+        playNativeAlarmSound(context, continuous, kind, null);
+    }
+
+    public static void playNativeAlarmSound(Context context, boolean continuous, String kind, String soundFamily) {
         if (context == null) return;
         lastAppContext = context.getApplicationContext();
         stopRinging();
@@ -375,7 +395,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
             // The app's own sound for this category — the exact signature the web app plays
             // (rendered from audioEngine.ts into res/raw), strictly routed to STREAM_ALARM.
-            final int soundRes = soundResForKind(context, kind);
+            final int soundRes = soundResForKind(context, kind, soundFamily);
             final int postGapMs = postGapMsForKind(kind);
             final Context app = context.getApplicationContext();
             final Object token = new Object();
@@ -455,33 +475,42 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     private static Object activeSoundToken = null;
     private static MediaPlayer activePlayer = null;
 
-    private static int soundResForKind(Context context, String kind) {
-        String name;
-        if (kind == null) {
-            name = "general";
-        } else {
-            switch (kind) {
-                case "event":
-                case "calendar":
-                    name = "meeting_event";
-                    break;
-                case "task":
-                    name = "task";
-                    break;
-                case "habit":
-                    name = "walk_health";
-                    break;
-                case "pomodoro":
-                    name = "focus_work";
-                    break;
-                case "charge":
-                    name = "charge";
-                    break;
-                default:
-                    name = kind; // already one of the app's categories (prayer, water, medication, ...)
-            }
+    /** Resolved soundFamily first (dr_<family>); legacy kind map only for old alarms that carry no family. */
+    private static int soundResForKind(Context context, String kind, String soundFamily) {
+        int id = 0;
+        if (soundFamily != null && !soundFamily.isEmpty()) {
+            id = context.getResources().getIdentifier("dr_" + soundFamily, "raw", context.getPackageName());
         }
-        int id = context.getResources().getIdentifier("dr_" + name, "raw", context.getPackageName());
+        if (id == 0) {
+            String name;
+            if (kind == null) {
+                name = "general";
+            } else {
+                switch (kind) {
+                    case "event":
+                    case "calendar":
+                    case "meeting_event":
+                        name = "meeting";
+                        break;
+                    case "task":
+                        name = "general";
+                        break;
+                    case "habit":
+                    case "walk_health":
+                        name = "movement";
+                        break;
+                    case "focus_work":
+                        name = "focus";
+                        break;
+                    case "sleep_suhoor":
+                        name = "sleep";
+                        break;
+                    default:
+                        name = kind; // prayer, water, medication, pomodoro, charge, ...
+                }
+            }
+            id = context.getResources().getIdentifier("dr_" + name, "raw", context.getPackageName());
+        }
         return id != 0 ? id : R.raw.dr_general;
     }
 
@@ -757,7 +786,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             try {
                 // Play distinct per-category sound continuously with repeating vibration pulses
                 boolean isContinuous = !"water".equals(kind) || getRingRepeats(context, kind) <= 0;
-                playNativeAlarmSound(context, isContinuous, kind);
+                playNativeAlarmSound(context, isContinuous, kind, soundFamilyFrom(fusionJson));
                 showInteractiveNotification(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fullScreen, fusionJson);
 
                 // Launch desktop-style AlarmActivity card only when screen is off or device is locked

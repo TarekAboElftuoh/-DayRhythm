@@ -23,11 +23,26 @@ import { trueNowMs } from '../engines/trueClock';
 import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
 import { sanitizeEmojis } from './capsuleTextHelpers';
 import { resolveHabitFallbackStartMin } from './habitUpcoming';
+import { isSoundFamily, type SoundFamily } from '../engines/audio/soundRegistry';
 
 function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
+}
+
+const SUN_SESSION_FAMILY: Record<string, SoundFamily> = { morning: 'sunrise', noon: 'noon_sun', evening: 'sunset' };
+const KIND_FAMILY: Record<ExactAlarmEntry['kind'], SoundFamily> = {
+  prayer: 'prayer', water: 'water', medication: 'medication', event: 'meeting', task: 'general', habit: 'movement',
+};
+
+/** Resolved sound family (one of the 15 res/raw families) the native receiver plays for this alarm. */
+function resolveAlarmFamily(a: ExactAlarmEntry): SoundFamily {
+  if (isSoundFamily(a.soundFamily)) return a.soundFamily;
+  if (a.id.startsWith('sunlight_')) return SUN_SESSION_FAMILY[a.id.slice(a.id.lastIndexOf('_') + 1)] ?? 'general';
+  if (a.id.startsWith('wake_') || a.id.startsWith('suhoor_')) return 'wake';
+  if (a.id.startsWith('solar_')) return 'sunset';
+  return KIND_FAMILY[a.kind] ?? 'general';
 }
 
 export type PrayerTimeEntry = ReturnType<typeof calculateEgyptianPrayerTimes>[number];
@@ -366,6 +381,7 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
   alarms.sort((a, b) => a.triggerAtMs - b.triggerAtMs);
   return alarms.slice(0, 60).map((alarm) => ({
     ...alarm,
+    soundFamily: resolveAlarmFamily(alarm),
     title: sanitizeEmojis(alarm.title, 2),
     body: sanitizeEmojis(alarm.body, 2),
   }));

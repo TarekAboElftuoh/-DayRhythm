@@ -3,10 +3,14 @@ import { SoundRepeatSetting, TaskSoundCategory } from '../../types/dayrhythm';
 import { DEFAULT_SOUND_REPEATS, audioState, getCtx, stopContinuousAlert } from './state';
 import { vibrateAlertCue, vibratePattern } from '../../services/hapticBridge';
 import { SoundFamily, resolveSoundFamily } from './soundRegistry';
+import {
+  BELL_DECAY_RATIOS, BELL_DETUNE_CENTS, BELL_GAINS, BELL_PANS, BELL_PARTIALS, FAMILY_SPECS,
+  MIN_ATTACK_MS, STOP_PAD_MS, buildEnvelope, familyDurationMs, type VoiceSpec,
+} from './familySpecs';
 
 const DESKTOP_VOLUME_KEY = 'dayrhythm_desktop_volume_v1';
-/** Base output boost (~+7 dB). Per-note peaks stay unchanged; the compressor guards against clipping. */
-const BASE_OUTPUT_GAIN = 2.2;
+/** Master gain is volume only; loudness is balanced per family in familySpecs. */
+const BASE_OUTPUT_GAIN = 1.0;
 const DESKTOP_VOLUME_MAX = 1.5;
 
 /** Desktop/web volume multiplier (0..1.5). Not used on the Android APK. */
@@ -34,34 +38,91 @@ export function isNativeAndroidRuntime(): boolean {
   return typeof window !== 'undefined' && Boolean((window as Window & { DayRhythmNative?: unknown }).DayRhythmNative);
 }
 
-const outputMasters = new WeakMap<AudioContext, GainNode>();
+const SOFT_CEILING = Math.pow(10, -1 / 20); // -1 dBFS
 
-/** Master gain -> compressor -> destination, one per context. Level follows the desktop volume. */
-function getOutputNode(ctx: AudioContext): GainNode {
-  let master = outputMasters.get(ctx);
-  if (!master) {
-    master = ctx.createGain();
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -3;
-    comp.knee.value = 4;
-    comp.ratio.value = 4;
-    comp.attack.value = 0.003;
-    comp.release.value = 0.25;
-    // Clean limiter just under full scale so a boosted volume stays loud without clipping.
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -1;
-    limiter.knee.value = 0;
-    limiter.ratio.value = 20;
-    limiter.attack.value = 0.001;
-    limiter.release.value = 0.1;
-    master.connect(comp);
-    comp.connect(limiter);
-    limiter.connect(ctx.destination);
-    outputMasters.set(ctx, master);
-  }
-  master.gain.value = BASE_OUTPUT_GAIN * (isNativeAndroidRuntime() ? 1 : getDesktopVolume());
-  return master;
+interface OutputChain {
+  /** Dry voice-sum bus (shelf -> lowpass -> master). */
+  dryIn: GainNode;
+  /** Reverb send (convolver -> 4 kHz lowpass -> master). */
+  wetIn: ConvolverNode;
+  master: GainNode;
 }
+
+const outputChains = new WeakMap<AudioContext, OutputChain>();
+
+function makeReverbIR(ctx: AudioContext): AudioBuffer {
+  const len = Math.floor(ctx.sampleRate * 0.9);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  let seed = 12345;
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const noise = (seed / 4294967296) * 2 - 1;
+      lp += 0.35 * (noise - lp);
+      d[i] = lp * Math.pow(1 - i / len, 3);
+    }
+  }
+  return buf;
+}
+
+function makeSoftCeilingCurve(): Float32Array {
+  const n = 2048;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    curve[i] = SOFT_CEILING * Math.tanh(x / SOFT_CEILING);
+  }
+  return curve;
+}
+
+/**
+ * voice bus -> highshelf(-3 dB @ 6 kHz) -> lowpass(7.5 kHz) -> [dry + reverb send] -> master gain (volume only)
+ * -> one compressor -> tanh soft ceiling (-1 dBFS) -> destination. One chain per context.
+ */
+function getOutputChain(ctx: AudioContext): OutputChain {
+  let chain = outputChains.get(ctx);
+  if (!chain) {
+    const dryIn = ctx.createGain();
+    const shelf = ctx.createBiquadFilter();
+    shelf.type = 'highshelf';
+    shelf.frequency.value = 6000;
+    shelf.gain.value = -3;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 7500;
+    lp.Q.value = 0.5;
+    const wetIn = ctx.createConvolver();
+    wetIn.buffer = makeReverbIR(ctx);
+    const wetLp = ctx.createBiquadFilter();
+    wetLp.type = 'lowpass';
+    wetLp.frequency.value = 4000;
+    const master = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.knee.value = 12;
+    comp.ratio.value = 2.5;
+    comp.attack.value = 0.01;
+    comp.release.value = 0.25;
+    const ceiling = ctx.createWaveShaper();
+    ceiling.curve = makeSoftCeilingCurve() as Float32Array<ArrayBuffer>;
+    ceiling.oversample = '2x';
+    dryIn.connect(shelf);
+    shelf.connect(lp);
+    lp.connect(master);
+    wetIn.connect(wetLp);
+    wetLp.connect(master);
+    master.connect(comp);
+    comp.connect(ceiling);
+    ceiling.connect(ctx.destination);
+    chain = { dryIn, wetIn, master };
+    outputChains.set(ctx, chain);
+  }
+  chain.master.gain.value = BASE_OUTPUT_GAIN * (isNativeAndroidRuntime() ? 1 : getDesktopVolume());
+  return chain;
+}
+
 
 let previewCtx: AudioContext | null = null;
 
@@ -87,157 +148,179 @@ export function previewFamilyBurst(family: SoundFamily): void {
   }
 }
 
+function clampPan(p: number): number {
+  return Math.max(-0.2, Math.min(0.2, p));
+}
+
+/** One sine oscillator with a click-free envelope (starts/ends at exactly 0) into `dest`. */
+function sineLayer(
+  ctx: AudioContext,
+  dest: AudioNode,
+  t0: number,
+  v: VoiceSpec,
+  freq: number,
+  amp: number,
+  decayScale: number,
+  detuneCents: number,
+  pan: number,
+  extra?: { vibrato?: boolean; swell?: boolean }
+): void {
+  const { curve, totalMs } = buildEnvelope(v, decayScale);
+  const dur = totalMs / 1000;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, t0);
+  if (v.slideToHz) {
+    const slideEnd = t0 + (v.slideMs ?? totalMs * 0.75) / 1000;
+    osc.frequency.setValueAtTime(freq, t0);
+    osc.frequency.exponentialRampToValueAtTime(v.slideToHz, slideEnd);
+  }
+  osc.detune.value = detuneCents;
+  const swellDepth = extra?.swell ? v.swellDepth ?? 0.15 : 0;
+  const scaled = new Float32Array(curve.length);
+  const norm = amp / (1 + swellDepth);
+  for (let i = 0; i < curve.length; i++) scaled[i] = curve[i] * norm;
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.setValueCurveAtTime(scaled, t0, dur);
+  const stopAt = t0 + dur + STOP_PAD_MS / 1000;
+
+  let tail: AudioNode = osc;
+  osc.connect(gain);
+  tail = gain;
+  if (swellDepth > 0) {
+    const swellGain = ctx.createGain();
+    swellGain.gain.value = 1;
+    const lfo = ctx.createOscillator();
+    const lfoAmt = ctx.createGain();
+    lfo.frequency.value = v.swellHz ?? 0.3;
+    lfoAmt.gain.value = swellDepth;
+    lfo.connect(lfoAmt);
+    lfoAmt.connect(swellGain.gain);
+    lfo.start(t0);
+    lfo.stop(stopAt);
+    tail.connect(swellGain);
+    tail = swellGain;
+  }
+  if (extra?.vibrato) {
+    const lfo = ctx.createOscillator();
+    const lfoAmt = ctx.createGain();
+    lfo.frequency.value = 5;
+    lfoAmt.gain.value = 4; // +-4 cents
+    lfo.connect(lfoAmt);
+    lfoAmt.connect(osc.detune);
+    lfo.start(t0);
+    lfo.stop(stopAt);
+  }
+  if (pan !== 0 && typeof ctx.createStereoPanner === 'function') {
+    const p = ctx.createStereoPanner();
+    p.pan.value = clampPan(pan);
+    tail.connect(p);
+    tail = p;
+  }
+  tail.connect(dest);
+  osc.start(t0);
+  osc.stop(stopAt);
+}
+
+/** Schedules one spec voice (pure / bell / pad / marimba) into `dest` at `base` seconds. */
+function playVoice(ctx: AudioContext, dest: AudioNode, base: number, v: VoiceSpec): void {
+  const t0 = base + v.startMs / 1000;
+  const pan = v.pan ?? 0;
+  switch (v.timbre) {
+    case 'bell': {
+      const cap = v.capHz ?? 3800;
+      const sum = BELL_GAINS.reduce((a, b) => a + b, 0);
+      BELL_PARTIALS.forEach((ratio, i) => {
+        const f = v.freq * ratio;
+        if (f > cap) return;
+        sineLayer(ctx, dest, t0, v, f, (v.peak * BELL_GAINS[i]) / sum, BELL_DECAY_RATIOS[i],
+          BELL_DETUNE_CENTS[i], clampPan(pan + BELL_PANS[i]));
+      });
+      break;
+    }
+    case 'marimba': {
+      const sum = 1.3;
+      sineLayer(ctx, dest, t0, v, v.freq, v.peak / sum, 1, 0, pan);
+      sineLayer(ctx, dest, t0, v, v.freq * 2, (v.peak * 0.3) / sum, 0.5, 0, pan);
+      break;
+    }
+    case 'pad':
+      sineLayer(ctx, dest, t0, v, v.freq, v.peak, 1, v.detuneCents ?? 0, pan, { vibrato: true });
+      break;
+    case 'pure':
+    default:
+      sineLayer(ctx, dest, t0, v, v.freq, v.peak, 1, v.detuneCents ?? 0, pan, { swell: Boolean(v.swellHz) });
+      break;
+  }
+}
+
+/** Legacy single-note helper (used by chimes.ts); routed through the click-free pure voice, dry. */
 export function scheduleTone(
   ctx: AudioContext,
   freq: number,
   startOffsetSec: number,
   durationSec: number,
-  wave: OscillatorType,
+  _wave: OscillatorType,
   peakGain: number,
   slideToFreq?: number,
   attackSec: number = 0.025
 ) {
-  const now = ctx.currentTime + startOffsetSec;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = wave;
-  osc.frequency.setValueAtTime(freq, now);
-  if (slideToFreq) {
-    osc.frequency.exponentialRampToValueAtTime(slideToFreq, now + durationSec * 0.75);
-  }
-  gain.gain.setValueAtTime(0.0008, now);
-  gain.gain.exponentialRampToValueAtTime(peakGain, now + attackSec);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-
-  osc.connect(gain);
-  gain.connect(getOutputNode(ctx));
-  osc.start(now);
-  osc.stop(now + durationSec + 0.03);
+  const chain = getOutputChain(ctx);
+  playVoice(ctx, chain.dryIn, ctx.currentTime, {
+    timbre: 'pure',
+    freq,
+    startMs: startOffsetSec * 1000,
+    peak: Math.min(0.18, peakGain),
+    attackMs: Math.max(MIN_ATTACK_MS, attackSec * 1000),
+    decayMs: durationSec * 1000,
+    shape: 'cos',
+    slideToHz: slideToFreq,
+  });
 }
 
-/**
- * Audible length of each family burst (ms). Must cover the last note's end,
- * since repeat and continuous gaps are derived from it.
- */
-const FAMILY_BURST_MS: Record<SoundFamily, number> = {
-  prayer: 1150,
-  water: 300,
-  medication: 720,
-  sleep: 2550,
-  wake: 650,
-  sunrise: 1200,
-  noon_sun: 750,
-  sunset: 950,
-  movement: 880,
-  focus: 780,
-  pomodoro: 850,
-  meal: 900,
-  meeting: 780,
-  charge: 900,
-  general: 520,
-};
+/** Audible length of each family burst (ms), derived from the spec table. Repeat/continuous gaps use it. */
+const FAMILY_BURST_MS = Object.fromEntries(
+  (Object.keys(FAMILY_SPECS) as SoundFamily[]).map((f) => [f, familyDurationMs(f)])
+) as Record<SoundFamily, number>;
 
-/** Synthesises one burst of the given family. Each family differs in register, contour and rhythm. */
+/** Synthesises one burst of the given family from its spec. */
 export function playFamilyBurst(ctx: AudioContext, family: SoundFamily): void {
-  switch (family) {
-    case 'prayer':
-      // Warm calm two-step alert: two pure-sine pulses (G4 then A4), soft attack, smooth decay. No noise, no overtones.
-      scheduleTone(ctx, 392, 0, 0.59, 'sine', 0.55, undefined, 0.04);
-      scheduleTone(ctx, 440, 0.55, 0.59, 'sine', 0.55, undefined, 0.04);
-      break;
-    case 'water':
-      // One crisp natural droplet: a single sine pop with a fast upward pitch sweep, no repeat.
-      scheduleTone(ctx, 650, 0, 0.14, 'sine', 0.16, 1500, 0.003);
-      break;
-    case 'medication':
-      // Two quick pips then a longer ring.
-      scheduleTone(ctx, 987.77, 0, 0.1, 'triangle', 0.09, undefined, 0.005);
-      scheduleTone(ctx, 987.77, 0.14, 0.1, 'triangle', 0.09, undefined, 0.005);
-      scheduleTone(ctx, 1318.5, 0.3, 0.4, 'sine', 0.09, undefined, 0.01);
-      break;
-    case 'sleep':
-      // Soft low lullaby pad (F-A-C) with a slow swell and a gently falling melody.
-      scheduleTone(ctx, 174.61, 0, 2.0, 'sine', 0.06, undefined, 0.35);
-      scheduleTone(ctx, 220.0, 0, 2.0, 'sine', 0.045, undefined, 0.35);
-      scheduleTone(ctx, 261.63, 0, 2.0, 'triangle', 0.03, undefined, 0.35);
-      scheduleTone(ctx, 392.0, 0.8, 0.9, 'sine', 0.05, undefined, 0.2);
-      scheduleTone(ctx, 329.63, 1.4, 1.1, 'sine', 0.045, undefined, 0.25);
-      break;
-    case 'wake':
-      // Bright, high, fast ascending arpeggio.
-      scheduleTone(ctx, 1046.5, 0, 0.14, 'triangle', 0.09, undefined, 0.006);
-      scheduleTone(ctx, 1318.5, 0.1, 0.14, 'triangle', 0.09, undefined, 0.006);
-      scheduleTone(ctx, 1568.0, 0.2, 0.14, 'triangle', 0.09, undefined, 0.006);
-      scheduleTone(ctx, 2093.0, 0.32, 0.3, 'sine', 0.08, undefined, 0.006);
-      break;
-    case 'sunrise':
-      // Dawn: slow-swelling rising major triad.
-      scheduleTone(ctx, 523.25, 0, 0.6, 'sine', 0.07, undefined, 0.1);
-      scheduleTone(ctx, 659.25, 0.14, 0.7, 'sine', 0.07, undefined, 0.1);
-      scheduleTone(ctx, 783.99, 0.28, 0.9, 'sine', 0.07, undefined, 0.12);
-      break;
-    case 'noon_sun':
-      // Noon: bright solar bell with an octave shimmer.
-      scheduleTone(ctx, 783.99, 0, 0.26, 'triangle', 0.09);
-      scheduleTone(ctx, 1567.98, 0, 0.18, 'sine', 0.025, undefined, 0.004);
-      scheduleTone(ctx, 987.77, 0.12, 0.3, 'sine', 0.09, undefined, 0.004);
-      scheduleTone(ctx, 1174.66, 0.24, 0.48, 'sine', 0.09, undefined, 0.004);
-      break;
-    case 'sunset':
-      // Sunset: descending amber phrase that sinks at the end, over a low warm root.
-      scheduleTone(ctx, 440.0, 0, 0.38, 'sine', 0.08, undefined, 0.06);
-      scheduleTone(ctx, 349.23, 0.16, 0.42, 'sine', 0.08, undefined, 0.06);
-      scheduleTone(ctx, 293.66, 0.34, 0.6, 'sine', 0.075, 277.18, 0.06);
-      scheduleTone(ctx, 146.83, 0.34, 0.6, 'sine', 0.04, undefined, 0.12);
-      break;
-    case 'movement':
-      // Walking rhythm: two steps, then a lift.
-      scheduleTone(ctx, 329.63, 0, 0.12, 'triangle', 0.09, undefined, 0.008);
-      scheduleTone(ctx, 329.63, 0.18, 0.12, 'triangle', 0.09, undefined, 0.008);
-      scheduleTone(ctx, 392.0, 0.36, 0.14, 'triangle', 0.09, undefined, 0.008);
-      scheduleTone(ctx, 523.25, 0.56, 0.3, 'triangle', 0.1, undefined, 0.008);
-      break;
-    case 'focus':
-      // Two crisp clicks, then a steady sustained tone.
-      scheduleTone(ctx, 1760, 0, 0.05, 'sine', 0.07, undefined, 0.003);
-      scheduleTone(ctx, 1760, 0.12, 0.05, 'sine', 0.07, undefined, 0.003);
-      scheduleTone(ctx, 880, 0.26, 0.5, 'sine', 0.09, undefined, 0.03);
-      scheduleTone(ctx, 1760, 0.26, 0.5, 'sine', 0.02, undefined, 0.03);
-      break;
-    case 'pomodoro':
-      // Kitchen-timer ding: bell-like fundamental and overtone, then a second strike.
-      scheduleTone(ctx, 880, 0, 0.5, 'sine', 0.09, undefined, 0.005);
-      scheduleTone(ctx, 1760, 0, 0.25, 'sine', 0.02, undefined, 0.005);
-      scheduleTone(ctx, 1318.5, 0.22, 0.6, 'sine', 0.08, undefined, 0.005);
-      scheduleTone(ctx, 2637, 0.22, 0.3, 'sine', 0.012, undefined, 0.005);
-      break;
-    case 'meal':
-      // Warm dinner gong, followed by a rising second note.
-      scheduleTone(ctx, 392.0, 0, 0.5, 'sine', 0.09, undefined, 0.01);
-      scheduleTone(ctx, 784.0, 0, 0.3, 'sine', 0.02, undefined, 0.01);
-      scheduleTone(ctx, 523.25, 0.25, 0.6, 'sine', 0.08, undefined, 0.015);
-      break;
-    case 'meeting':
-      // Calendar ding-dong-ding.
-      scheduleTone(ctx, 698.46, 0, 0.3, 'sine', 0.1, undefined, 0.01);
-      scheduleTone(ctx, 523.25, 0.2, 0.3, 'sine', 0.1, undefined, 0.01);
-      scheduleTone(ctx, 698.46, 0.4, 0.36, 'sine', 0.1, undefined, 0.01);
-      break;
-    case 'charge':
-      // Crystalline ascending E-major power-up.
-      scheduleTone(ctx, 659.25, 0, 0.22, 'triangle', 0.12, undefined, 0.01);
-      scheduleTone(ctx, 830.61, 0.11, 0.24, 'triangle', 0.12, undefined, 0.01);
-      scheduleTone(ctx, 987.77, 0.22, 0.28, 'sine', 0.12, undefined, 0.01);
-      scheduleTone(ctx, 1318.51, 0.34, 0.52, 'sine', 0.13, undefined, 0.01);
-      scheduleTone(ctx, 1975.53, 0.36, 0.42, 'sine', 0.04, undefined, 0.01);
-      break;
-    case 'general':
-    default:
-      scheduleTone(ctx, 587.33, 0, 0.28, 'sine', 0.08);
-      scheduleTone(ctx, 880.0, 0.16, 0.32, 'sine', 0.08);
-      break;
+  const spec = FAMILY_SPECS[family] ?? FAMILY_SPECS.general;
+  const chain = getOutputChain(ctx);
+  const base = ctx.currentTime + 0.02;
+  const bus = ctx.createGain();
+  let head: AudioNode = bus;
+  if (spec.lowpassHz || spec.lowpassSweep) {
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 0.5;
+    if (spec.lowpassSweep) {
+      const s = spec.lowpassSweep;
+      lp.frequency.setValueAtTime(s.fromHz, base);
+      lp.frequency.exponentialRampToValueAtTime(s.toHz, base + s.ms / 1000);
+    } else {
+      lp.frequency.value = spec.lowpassHz as number;
+    }
+    bus.connect(lp);
+    head = lp;
   }
+  const wet = Math.min(1, Math.max(0, spec.reverb));
+  if (wet < 1) {
+    const dry = ctx.createGain();
+    dry.gain.value = 1 - wet;
+    head.connect(dry);
+    dry.connect(chain.dryIn);
+  }
+  if (wet > 0) {
+    const send = ctx.createGain();
+    send.gain.value = wet;
+    head.connect(send);
+    send.connect(chain.wetIn);
+  }
+  for (const v of spec.voices) playVoice(ctx, bus, base, v);
 }
+
 
 function playBurstWhenReady(
   ctx: AudioContext,
