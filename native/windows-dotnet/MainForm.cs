@@ -822,7 +822,7 @@ namespace DayRhythm
                 _activeScreenAlert = form;
                 form.FormClosed += (_, __) => { if (_activeScreenAlert == form) _activeScreenAlert = null; };
                 form.Show();
-                _ = form.LoadAsync(_webViewEnv, ResolveWwwDirectory());
+                _ = LoadScreenAlertAsync(form, payload);
                 return true;
             }
             catch
@@ -831,9 +831,35 @@ namespace DayRhythm
             }
         }
 
+        private async Task LoadScreenAlertAsync(SecondaryScreenAlertForm form, NativeAlertPayload payload)
+        {
+            try
+            {
+                await form.LoadAsync(_webViewEnv, ResolveWwwDirectory());
+            }
+            catch
+            {
+                try
+                {
+                    if (_activeScreenAlert == form) _activeScreenAlert = null;
+                    if (!form.IsDisposed) { form.Close(); form.Dispose(); }
+                }
+                catch
+                {
+                    // ignore
+                }
+                ShowToastFallback(payload);
+            }
+        }
+
         private void ShowSecondaryMonitorAlert(NativeAlertPayload payload)
         {
             if (TryShowFullScreenSecondaryAlert(payload)) return;
+            ShowToastFallback(payload);
+        }
+
+        private void ShowToastFallback(NativeAlertPayload payload)
+        {
             try
             {
                 if (_activeToastForm != null && !_activeToastForm.IsDisposed)

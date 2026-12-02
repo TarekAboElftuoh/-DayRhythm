@@ -73,6 +73,10 @@ namespace DayRhythm
 
         private readonly List<HitButton> _buttons = new List<HitButton>();
         private string _hoveredKey;
+        private readonly Size _logicalSize;
+        private readonly float _scale;
+
+        private PointF ToLogical(Point p) => new PointF(p.X / _scale, p.Y / _scale);
 
         public SecondaryMonitorToastForm(
             NativeAlertPayload payload,
@@ -109,6 +113,7 @@ namespace DayRhythm
             bool hasMultipleMonitors = Screen.AllScreens.Length > 1;
             bool useSecondary = preferSecondaryScreen && hasMultipleMonitors;
 
+            AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             TopMost = true;
@@ -118,7 +123,9 @@ namespace DayRhythm
             int cardH = string.IsNullOrWhiteSpace(_title)
                 ? 116
                 : string.IsNullOrWhiteSpace(_description) ? 136 : 162;
-            Size = new Size(cardW + ShadowPad * 2, cardH + ShadowPad * 2);
+            _logicalSize = new Size(cardW + ShadowPad * 2, cardH + ShadowPad * 2);
+            _scale = Math.Max(1f, DeviceDpi / 96f);
+            Size = new Size((int)Math.Ceiling(_logicalSize.Width * _scale), (int)Math.Ceiling(_logicalSize.Height * _scale));
 
             BuildHitButtons(cardW, cardH);
             PositionOnTargetMonitor(useSecondary);
@@ -305,7 +312,7 @@ namespace DayRhythm
             string hitKey = null;
             foreach (HitButton btn in _buttons)
             {
-                if (btn.Rect.Contains(e.Location))
+                if (btn.Rect.Contains(ToLogical(e.Location)))
                 {
                     hitKey = btn.Key;
                     break;
@@ -324,7 +331,7 @@ namespace DayRhythm
             if (e.Button != MouseButtons.Left) return;
             foreach (HitButton btn in _buttons)
             {
-                if (btn.Rect.Contains(e.Location))
+                if (btn.Rect.Contains(ToLogical(e.Location)))
                 {
                     btn.OnClick?.Invoke();
                     return;
@@ -368,12 +375,13 @@ namespace DayRhythm
             using (Graphics g = Graphics.FromImage(bmp))
             {
                 g.Clear(Color.Transparent);
+                g.ScaleTransform(_scale, _scale);
                 g.SmoothingMode = SmoothingMode.HighQuality;
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
 
-                RectangleF cardRect = new RectangleF(ShadowPad, ShadowPad, Width - ShadowPad * 2, Height - ShadowPad * 2);
+                RectangleF cardRect = new RectangleF(ShadowPad, ShadowPad, _logicalSize.Width - ShadowPad * 2, _logicalSize.Height - ShadowPad * 2);
                 float radius = 18f;
 
                 // Feathered ambient drop shadow

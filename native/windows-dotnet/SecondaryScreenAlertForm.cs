@@ -47,6 +47,7 @@ namespace DayRhythm
             _onSnoozed = onSnoozed;
             _onDismissed = onDismissed;
 
+            AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
@@ -81,11 +82,7 @@ namespace DayRhythm
             s.IsZoomControlEnabled = false;
             _web.CoreWebView2.SetVirtualHostNameToFolderMapping(AlertHost, wwwDir, CoreWebView2HostResourceAccessKind.Allow);
             _web.CoreWebView2.WebMessageReceived += OnWebMessage;
-            // NavigationCompleted fires before the page's React code has attached its message
-            // listener, so the alert data posted there was usually dropped and the screen showed
-            // the empty default (🔔 with no title). The page now asks for it with "alert-ready";
-            // this post stays only as a backup.
-            _web.CoreWebView2.NavigationCompleted += (_, __) => PostAlertState();
+            // The page requests its data with "alert-ready" once its listener is attached.
             _web.CoreWebView2.Navigate(AlertUrl + "?v=" + DateTime.UtcNow.Ticks);
 
             int seconds = _payload.durationSeconds > 0 ? Math.Min(_payload.durationSeconds, 60) : 60;
