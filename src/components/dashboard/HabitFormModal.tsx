@@ -7,7 +7,7 @@ import type { HabitCadence } from '../../types/dayrhythm';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
 import { HabitDayChips } from './habitForm/HabitDayChips';
-import { HabitTimeRuler } from './habitForm/HabitTimeRuler';
+import { mapMinutesToHabitAnchor } from '../../engines/lifeRhythmEngine';
 import { HabitMonthDayGrid } from './habitForm/HabitMonthDayGrid';
 
 const HOLD_MS = 450;
@@ -18,6 +18,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     onAddHabit, onUpdateHabit, onDeleteHabit, habitModalOpen, setHabitModalOpen, editingHabitId, habitTitle, setHabitTitle, habitStatus, habitAnchor, setHabitAnchor, habitDurationMin, setHabitDurationMin, habitDaysOfWeek, setHabitDaysOfWeek, habitSkipOnFasting, setHabitSkipOnFasting,
     habitCadence, setHabitCadence, habitDayOfMonth, setHabitDayOfMonth, habitBiweeklyStartIso, habitFixedTime24, setHabitFixedTime24, habitConflict,
+    prayers, dailyRhythmPlan, lifeProfile,
   } = d;
   const usesWeekdays = habitCadence === 'weekly' || habitCadence === 'biweekly';
   const CADENCES: Array<{ id: HabitCadence; label: string }> = [
@@ -173,48 +174,34 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           </button>
         </div>
 
-        {/* b) Unified control: mode pill + (dial | ruler) + duration */}
+        {/* b) Unified 24h smart clock: time + period + duration */}
         <div className="space-y-3">
-          <div className="flex p-0.5 rounded-full border border-white/10 bg-black" role="group" aria-label="نمط الوقت">
-            {([['', '🕌 مرتكز'], ['fixed', '⏰ وقت ثابت']] as const).map(([id, label]) => {
-              const on = id === '' ? !habitFixedTime24 : Boolean(habitFixedTime24);
-              return (
+          <HabitRadialDial
+            habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor}
+            habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
+            habitFixedTime24={habitFixedTime24} setHabitFixedTime24={setHabitFixedTime24}
+            prayers={prayers} dailyRhythmPlan={dailyRhythmPlan} lifeProfile={lifeProfile}
+          />
+          {habitConflict.hasConflict && (
+            <div role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 space-y-1.5">
+              {habitConflict.warnings.map((w) => (
+                <p key={w} className="text-xs text-amber-300">⚠️ {w}</p>
+              ))}
+              {habitConflict.suggestedTime24 && (
                 <button
-                  key={id || 'anchor'}
                   type="button"
-                  aria-pressed={on}
-                  onClick={() => setHabitFixedTime24(id === '' ? '' : habitFixedTime24 || '08:00')}
-                  className={`flex-1 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
-                    on ? 'bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)]' : 'text-zinc-400 hover:text-white'
-                  }`}
+                  onClick={() => {
+                    const t = habitConflict.suggestedTime24 as string;
+                    const [h, m] = t.split(':').map(Number);
+                    setHabitFixedTime24(t);
+                    setHabitAnchor(mapMinutesToHabitAnchor((h || 0) * 60 + (m || 0), prayers, dailyRhythmPlan));
+                  }}
+                  className="w-full py-1.5 rounded-lg bg-amber-500/20 text-amber-200 text-xs font-bold hover:bg-amber-500/30 cursor-pointer"
                 >
-                  {label}
+                  نقل للوقت المقترح{habitConflict.suggestedTime12Ar ? ` (${habitConflict.suggestedTime12Ar})` : ''}
                 </button>
-              );
-            })}
-          </div>
-          {!habitFixedTime24 ? (
-            <HabitRadialDial habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor} habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin} />
-          ) : (
-            <>
-              <HabitTimeRuler time24={habitFixedTime24} setTime24={setHabitFixedTime24} durationMin={habitDurationMin} setDurationMin={setHabitDurationMin} />
-              {habitConflict.hasConflict && (
-                <div role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 space-y-1.5">
-                  {habitConflict.warnings.map((w) => (
-                    <p key={w} className="text-xs text-amber-300">⚠️ {w}</p>
-                  ))}
-                  {habitConflict.suggestedTime24 && (
-                    <button
-                      type="button"
-                      onClick={() => setHabitFixedTime24(habitConflict.suggestedTime24 as string)}
-                      className="w-full py-1.5 rounded-lg bg-amber-500/20 text-amber-200 text-xs font-bold hover:bg-amber-500/30 cursor-pointer"
-                    >
-                      نقل للوقت المقترح{habitConflict.suggestedTime12Ar ? ` (${habitConflict.suggestedTime12Ar})` : ''}
-                    </button>
-                  )}
-                </div>
               )}
-            </>
+            </div>
           )}
         </div>
 
