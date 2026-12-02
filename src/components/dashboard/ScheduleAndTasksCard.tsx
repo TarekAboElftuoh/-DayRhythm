@@ -37,6 +37,31 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
               </h2>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {isSchedule && hasUndoSnapshot && (
+                  <button
+                    type="button"
+                    aria-label="استعادة آخر تعديل"
+                    title="استعادة"
+                    onClick={onUndoReflow}
+                    className="min-h-[36px] min-w-[36px] rounded-xl border border-amber-400/35 text-amber-300 hover:bg-amber-400/10 flex items-center justify-center cursor-pointer"
+                  >
+                    <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
+                  </button>
+                )}
+                {isSchedule && deletedBlocks.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label={`المحذوفات (${deletedBlocks.length})`}
+                    title="المحذوفات"
+                    onClick={() => setShowTrash((v) => !v)}
+                    className="relative min-h-[36px] min-w-[36px] rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <Trash2 strokeWidth={1.75} className="w-4 h-4" />
+                    <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-zinc-800 border border-white/10 text-[10px] leading-4 text-center font-mono-tabular text-zinc-200">
+                      {deletedBlocks.length}
+                    </span>
+                  </button>
+                )}
                 <AnimatePresence initial={false}>
                   {isSchedule && calendarConnected && (
                     <motion.div
@@ -64,31 +89,6 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     </motion.div>
                   )}
                 </AnimatePresence>
-                {isSchedule && hasUndoSnapshot && (
-                  <button
-                    type="button"
-                    aria-label="استعادة آخر تعديل"
-                    title="استعادة"
-                    onClick={onUndoReflow}
-                    className="min-h-[36px] min-w-[36px] rounded-xl border border-amber-400/35 text-amber-300 hover:bg-amber-400/10 flex items-center justify-center cursor-pointer"
-                  >
-                    <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
-                  </button>
-                )}
-                {isSchedule && deletedBlocks.length > 0 && (
-                  <button
-                    type="button"
-                    aria-label={`المحذوفات (${deletedBlocks.length})`}
-                    title="المحذوفات"
-                    onClick={() => setShowTrash((v) => !v)}
-                    className="relative min-h-[36px] min-w-[36px] rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
-                  >
-                    <Trash2 strokeWidth={1.75} className="w-4 h-4" />
-                    <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-zinc-800 border border-white/10 text-[10px] leading-4 text-center font-mono-tabular text-zinc-200">
-                      {deletedBlocks.length}
-                    </span>
-                  </button>
-                )}
                 {/* Segmented Switch: الجدول | المهام */}
                 <div
                   role="tablist"
