@@ -256,6 +256,10 @@ export function getAnchorBoundsForGuard(
   const bed = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;
 
   switch (anchor) {
+    case 'after-wake':
+      return { start: plan.wakeMin, end: plan.wakeMin + 90 };
+    case 'before-sleep':
+      return { start: Math.max(plan.wakeMin, bed - 60), end: bed - 5 };
     case 'after-fajr':
       return { start: fajr + Math.max(post, profile.fajrSilenceMinutes ?? 30), end: sunrise };
     case 'sunrise-light':

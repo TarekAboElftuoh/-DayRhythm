@@ -71,6 +71,8 @@ import { sanitizeCreativeActivityId, sanitizeCreativeActivityItem } from './crea
 export { sanitizeCreativeActivityId, sanitizeCreativeActivityItem };
 
 const VALID_HABIT_ANCHORS: ReadonlyArray<DynamicHabitAnchor> = [
+  'after-wake',
+  'before-sleep',
   'after-fajr',
   'sunrise-light',
   'duha',

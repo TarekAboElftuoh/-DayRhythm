@@ -12,6 +12,8 @@ export const DYNAMIC_HABIT_ANCHOR_LABELS: Record<
   DynamicHabitAnchor,
   { labelAr: string; labelEn: string; emoji: string }
 > = {
+  'after-wake': { labelAr: 'أول ما أصحى', labelEn: 'After Wake', emoji: '⏰' },
+  'before-sleep': { labelAr: 'قبل النوم', labelEn: 'Before Sleep', emoji: '😴' },
   'after-fajr': { labelAr: 'بعد الفجر', labelEn: 'After Fajr', emoji: '🌌' },
   'sunrise-light': { labelAr: 'ضوء الشروق', labelEn: 'Sunrise Light', emoji: '🌅' },
   'duha': { labelAr: 'الضحى', labelEn: 'Duha', emoji: '☀️' },
@@ -62,6 +64,15 @@ export function getHabitAnchorWindow(
   const bedtime = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;
 
   switch (anchor) {
+    case 'after-wake':
+      return { start: plan.wakeMin, end: plan.wakeMin + 90, ideal: plan.wakeMin, preferEnd: false };
+    case 'before-sleep':
+      return {
+        start: Math.max(plan.wakeMin, bedtime - 60),
+        end: bedtime - 5,
+        ideal: bedtime - 5,
+        preferEnd: true,
+      };
     case 'after-fajr':
       return { start: fajr + postBuffer, end: sunrise, ideal: fajr + postBuffer, preferEnd: false };
     case 'sunrise-light':

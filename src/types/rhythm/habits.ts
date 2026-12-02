@@ -4,6 +4,8 @@ import type { CreativeActivityItem } from './integrations';
 export type DynamicHabitStatus = 'active' | 'planned';
 
 export type DynamicHabitAnchor =
+  | 'after-wake'
+  | 'before-sleep'
   | 'after-fajr'
   | 'sunrise-light'
   | 'duha'

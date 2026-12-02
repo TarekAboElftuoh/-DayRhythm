@@ -182,6 +182,8 @@ export const GEMINI_CORE_TOOLS = [
                   anchor: {
                     type: 'STRING',
                     enum: [
+                      'after-wake',
+                      'before-sleep',
                       'after-fajr',
                       'sunrise-light',
                       'duha',

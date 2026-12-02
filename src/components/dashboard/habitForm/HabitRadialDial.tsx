@@ -1,5 +1,4 @@
 import React, { useMemo, useRef } from 'react';
-import { Minus, Plus } from 'lucide-react';
 import type { DynamicHabitAnchor } from '../../../types/dayrhythm';
 import { DYNAMIC_HABIT_ANCHOR_LABELS, getHabitAnchorWindow, mapMinutesToHabitAnchor } from '../../../engines/lifeRhythmEngine';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
@@ -17,7 +16,12 @@ const R_HANDLE = 127;
 const SNAP = 5;
 const DUR_MIN = 5;
 const DUR_MAX = 180;
+const MAGNET = 15;
+const CONFLICT = '#f59e0b';
+const MAGNET_KEYS: DynamicHabitAnchor[] = ['after-wake', 'after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha', 'before-sleep'];
 const TINTS: Record<string, string> = {
+  'after-wake': '#fbbf24',
+  'before-sleep': '#8b5cf6',
   'after-fajr': '#818cf8',
   'sunrise-light': '#fb923c',
   duha: '#facc15',
@@ -47,20 +51,30 @@ const arcPath = (d0: number, d1: number) => {
   return `M${a.x} ${a.y}A${R_OUT} ${R_OUT} 0 ${large} 1 ${b.x} ${b.y}L${c.x} ${c.y}A${R_IN} ${R_IN} 0 ${large} 0 ${e.x} ${e.y}Z`;
 };
 
+type Magnet = { key: DynamicHabitAnchor; min: number };
+type HabitConflictInfo = { hasConflict: boolean; suggestedTime24: string | null; suggestedTime12Ar: string | null };
+
 type Sector = { key: DynamicHabitAnchor; start: number; end: number; rep: number };
 
 type RadialDialProps = Pick<
   DashboardController,
-  'habitAnchor' | 'setHabitAnchor' | 'habitDurationMin' | 'setHabitDurationMin' | 'habitFixedTime24' | 'setHabitFixedTime24' | 'prayers' | 'dailyRhythmPlan' | 'lifeProfile'
+  'habitAnchor' | 'setHabitAnchor' | 'habitDurationMin' | 'setHabitDurationMin' | 'habitFixedTime24' | 'setHabitFixedTime24' | 'prayers' | 'dailyRhythmPlan' | 'lifeProfile' | 'habitConflict'
 >;
 
 /** Unified 24h smart clock: drag the handle (5-min snap) → anchor derives from time; tap a period → snaps to its time. */
 export const HabitRadialDial: React.FC<RadialDialProps> = ({
-  habitAnchor, setHabitAnchor, habitDurationMin, setHabitDurationMin, habitFixedTime24, setHabitFixedTime24, prayers, dailyRhythmPlan, lifeProfile,
+  habitAnchor, setHabitAnchor, habitDurationMin, setHabitDurationMin, habitFixedTime24, setHabitFixedTime24, prayers, dailyRhythmPlan, lifeProfile, habitConflict,
 }) => {
   const dialRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ sx: number; sy: number; moved: boolean; tapOk: boolean } | null>(null);
-  const lastMin = useRef(-1);
+  const lastId = useRef('');
+  const durDrag = useRef<{ x: number; y: number; v: number } | null>(null);
+  const conflict = habitConflict as HabitConflictInfo;
+
+  const magnets = useMemo<Magnet[]>(() => MAGNET_KEYS.flatMap((key) => {
+    const w = getHabitAnchorWindow(key, prayers, dailyRhythmPlan, lifeProfile);
+    return w ? [{ key, min: ((Math.round(w.ideal) % 1440) + 1440) % 1440 }] : [];
+  }), [prayers, dailyRhythmPlan, lifeProfile]);
 
   const sectors = useMemo<Sector[]>(() => {
     const runs = new Map<DynamicHabitAnchor, { start: number; end: number }>();
@@ -80,23 +94,55 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({
   const anyFree = habitAnchor === 'any-free-slot';
   const fixedMin = parseMin(habitFixedTime24);
   const repOfAnchor = sectors.find((s) => s.key === habitAnchor)?.rep ?? 8 * 60;
-  const curMin = fixedMin ?? repOfAnchor;
-  const activeKey = anyFree ? null : mapMinutesToHabitAnchor(curMin, prayers, dailyRhythmPlan);
+  const bound = !anyFree && fixedMin === null ? magnets.find((m) => m.key === habitAnchor) ?? null : null;
+  const curMin = fixedMin ?? bound?.min ?? repOfAnchor;
+  const activeKey = anyFree ? null : bound ? bound.key : mapMinutesToHabitAnchor(curMin, prayers, dailyRhythmPlan);
   const activeMeta = activeKey ? DYNAMIC_HABIT_ANCHOR_LABELS[activeKey] : DYNAMIC_HABIT_ANCHOR_LABELS['any-free-slot'];
 
-  const setTime = (min: number) => {
-    const m = ((Math.round(min / SNAP) * SNAP) % 1440 + 1440) % 1440;
-    if (m === lastMin.current && !anyFree) return;
-    lastMin.current = m;
-    setHabitFixedTime24(to24(m));
-    setHabitAnchor(mapMinutesToHabitAnchor(m, prayers, dailyRhythmPlan));
-    haptic('tick');
+  const setTime = (raw: number) => {
+    const wrapped = ((raw % 1440) + 1440) % 1440;
+    let mag: Magnet | null = null;
+    let best = MAGNET + 1;
+    for (const m of magnets) {
+      const d = Math.abs(wrapped - m.min);
+      const dist = Math.min(d, 1440 - d);
+      if (dist <= MAGNET && dist < best) { best = dist; mag = m; }
+    }
+    const t = ((Math.round(wrapped / SNAP) * SNAP) % 1440 + 1440) % 1440;
+    const id = mag ? `m:${mag.key}` : `t:${t}`;
+    if (id === lastId.current && !anyFree) return;
+    lastId.current = id;
+    if (mag) {
+      setHabitFixedTime24('');
+      setHabitAnchor(mag.key);
+      haptic('click');
+    } else {
+      setHabitFixedTime24(to24(t));
+      setHabitAnchor(mapMinutesToHabitAnchor(t, prayers, dailyRhythmPlan));
+      haptic('tick');
+    }
   };
   const snapSector = (s: Sector) => {
-    lastMin.current = s.rep;
-    setHabitFixedTime24(to24(s.rep));
-    setHabitAnchor(s.key);
+    const mag = magnets.find((m) => m.key === s.key);
+    if (mag) {
+      lastId.current = `m:${mag.key}`;
+      setHabitFixedTime24('');
+      setHabitAnchor(mag.key);
+    } else {
+      lastId.current = `t:${s.rep}`;
+      setHabitFixedTime24(to24(s.rep));
+      setHabitAnchor(s.key);
+    }
     haptic('tick');
+  };
+  const jumpToSuggestion = () => {
+    const t = conflict.suggestedTime24;
+    const m = t ? parseMin(t) : null;
+    if (!t || m === null) return;
+    lastId.current = `t:${m}`;
+    setHabitFixedTime24(t);
+    setHabitAnchor(mapMinutesToHabitAnchor(m, prayers, dailyRhythmPlan));
+    haptic('click');
   };
 
   const polar = (cx: number, cy: number) => {
@@ -132,13 +178,33 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({
     if (s) snapSector(s);
   };
 
-  const stepDur = (delta: number) => {
-    const next = clamp(habitDurationMin + delta, DUR_MIN, DUR_MAX);
+  const setDur = (v: number) => {
+    const next = clamp(Math.round(v / DUR_MIN) * DUR_MIN, DUR_MIN, DUR_MAX);
     if (next !== habitDurationMin) {
       setHabitDurationMin(next);
       haptic('tick');
     }
   };
+  const onDurDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    durDrag.current = { x: e.clientX, y: e.clientY, v: habitDurationMin };
+  };
+  const onDurMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = durDrag.current;
+    if (!g) return;
+    setDur(g.v + ((e.clientX - g.x) - (e.clientY - g.y)) / 5);
+  };
+  const onDurKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const up = e.key === 'ArrowRight' || e.key === 'ArrowUp';
+    const down = e.key === 'ArrowLeft' || e.key === 'ArrowDown';
+    if (!up && !down) return;
+    e.preventDefault();
+    setDur(habitDurationMin + (up ? DUR_MIN : -DUR_MIN));
+  };
+
+  const conflicting = conflict.hasConflict && !anyFree;
+  const handleColor = conflicting ? CONFLICT : 'var(--dr-aqua)';
 
   const hdeg = curMin / 4;
   const hp = pt(R_HANDLE, hdeg);
@@ -174,13 +240,19 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({
                   d={arcPath(s.start / 4 + 0.6, s.end / 4 - 0.6)}
                   fill={tint}
                   fillOpacity={on ? 0.38 : 0.13}
-                  stroke={tint}
+                  stroke={on && conflicting ? CONFLICT : tint}
                   strokeOpacity={on ? 0.95 : 0.3}
                   strokeWidth={on ? 1.5 : 0.75}
                 />
               );
             })}
           </g>
+          {magnets.map((m) => {
+            const a = pt(R_HUB + 2, m.min / 4), b = pt(R_IN - 2, m.min / 4);
+            const tint = TINTS[m.key] ?? '#94a3b8';
+            const on = bound?.key === m.key;
+            return <line key={m.key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={tint} strokeLinecap="round" strokeWidth={on ? 2.5 : 1.5} strokeOpacity={on ? 1 : 0.55} />;
+          })}
           {Array.from({ length: 24 }, (_, h) => {
             const a = pt(h % 6 === 0 ? 133 : 137, h * 15), b = pt(142, h * 15);
             return <line key={h} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="rgba(255,255,255,0.4)" strokeWidth={h % 6 === 0 ? 1.5 : 1} />;
@@ -192,8 +264,9 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({
             );
           })}
           <g opacity={anyFree ? 0.3 : 1}>
-            <line x1={hl.x} y1={hl.y} x2={hp.x} y2={hp.y} stroke="var(--dr-aqua)" strokeOpacity="0.45" strokeWidth="1.5" />
-            <circle cx={hp.x} cy={hp.y} r="9" fill="var(--dr-aqua)" stroke="#000" strokeWidth="2.5" />
+            <line x1={hl.x} y1={hl.y} x2={hp.x} y2={hp.y} stroke={handleColor} strokeOpacity="0.45" strokeWidth="1.5" />
+            {(conflicting || bound) && <circle cx={hp.x} cy={hp.y} r="15" fill={handleColor} fillOpacity={conflicting ? 0.28 : 0.18} />}
+            <circle cx={hp.x} cy={hp.y} r="9" fill={handleColor} stroke="#000" strokeWidth="2.5" />
           </g>
         </svg>
 
@@ -231,14 +304,42 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({
             <FluentEmoji emoji={activeMeta.emoji} size={12} />
             {activeMeta.labelAr}
           </span>
-          <div className="flex items-center gap-1.5" role="group" aria-label="المدة">
-            <button type="button" aria-label="أقل" onClick={() => stepDur(-DUR_MIN)} className="w-6 h-6 rounded-full border border-white/15 text-zinc-300 flex items-center justify-center cursor-pointer hover:bg-white/10">
-              <Minus className="w-3 h-3" />
-            </button>
+          <div
+            role="slider"
+            tabIndex={0}
+            aria-label="المدة"
+            aria-valuemin={DUR_MIN}
+            aria-valuemax={DUR_MAX}
+            aria-valuenow={habitDurationMin}
+            aria-valuetext={`${habitDurationMin} دقيقة`}
+            onPointerDown={onDurDown}
+            onPointerMove={onDurMove}
+            onPointerUp={() => { durDrag.current = null; }}
+            onPointerCancel={() => { durDrag.current = null; }}
+            onKeyDown={onDurKey}
+            className="flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-white/10 cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
+            style={{ touchAction: 'none' }}
+          >
+            <span className="text-[10px] text-zinc-600" aria-hidden>‹</span>
             <span className="font-mono-tabular text-xs font-bold text-white min-w-[34px] text-center">{habitDurationMin}د</span>
-            <button type="button" aria-label="أكثر" onClick={() => stepDur(DUR_MIN)} className="w-6 h-6 rounded-full border border-white/15 text-zinc-300 flex items-center justify-center cursor-pointer hover:bg-white/10">
-              <Plus className="w-3 h-3" />
-            </button>
+            <span className="text-[10px] text-zinc-600" aria-hidden>›</span>
+          </div>
+          <div className="h-[18px] flex items-center justify-center" aria-live="polite">
+            {conflicting ? (
+              <button
+                type="button"
+                onClick={jumpToSuggestion}
+                disabled={!conflict.suggestedTime24}
+                className="inline-flex items-center gap-1 px-2 h-[18px] rounded-full border text-[10px] font-bold cursor-pointer disabled:cursor-default"
+                style={{ borderColor: `${CONFLICT}88`, color: CONFLICT, background: `${CONFLICT}1a` }}
+              >
+                ⚠ تعارض{conflict.suggestedTime12Ar ? ` ← ${conflict.suggestedTime12Ar}` : ''}
+              </button>
+            ) : bound ? (
+              <span className="text-[10px] font-bold" style={{ color: TINTS[bound.key] ?? '#a1a1aa' }}>
+                🧲 {DYNAMIC_HABIT_ANCHOR_LABELS[bound.key].labelAr}
+              </span>
+            ) : null}
           </div>
         </div>
       </div>
@@ -249,7 +350,7 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({
         onClick={() => {
           setHabitAnchor('any-free-slot');
           setHabitFixedTime24('');
-          lastMin.current = -1;
+          lastId.current = '';
           haptic('tick');
         }}
         className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border text-xs font-bold cursor-pointer transition-colors ${
