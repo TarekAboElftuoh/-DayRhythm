@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 
 const WEEKDAYS = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -42,11 +43,8 @@ export const CreateEventDatePicker: React.FC<{
   ];
   while (cells.length % 7) cells.push(null);
   const curYear = Number(todayIso.slice(0, 4));
-  const years = Array.from({ length: 11 }, (_, i) => curYear - 1 + i);
-  if (!years.includes(view.y)) years.push(view.y);
-  years.sort((a, b) => a - b);
   const selYear = Number(value.slice(0, 4));
-  const selectCls = 'min-h-[40px] flex-1 rounded-xl border border-white/12 bg-black px-2 text-sm font-bold text-white cursor-pointer focus-visible:border-[var(--dr-aqua)] focus-visible:outline-none';
+  const scrubCls = 'flex min-h-[40px] flex-1 cursor-ew-resize items-center justify-center rounded-xl text-sm font-bold text-white focus-visible:border-[var(--dr-aqua)] focus-visible:outline-none';
 
   return (
     <div ref={rootRef} className="relative">
@@ -58,7 +56,7 @@ export const CreateEventDatePicker: React.FC<{
           if (!open) setView({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) });
           setOpen((o) => !o);
         }}
-        className="flex h-full w-full items-center justify-center gap-1 rounded-xl border border-white/12 bg-black/65 py-1.5 text-xs font-mono-tabular text-zinc-200 cursor-pointer hover:border-[var(--dr-aqua)]/60 focus-visible:border-[var(--dr-aqua)] focus-visible:outline-none"
+        className="flex h-full w-full items-center justify-center gap-1 rounded-xl border border-white/[0.07] bg-black py-1.5 text-xs font-mono-tabular text-zinc-200 cursor-pointer hover:border-[var(--dr-aqua)]/60 focus-visible:border-[var(--dr-aqua)] focus-visible:outline-none"
       >
         <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
         <span>{selYear !== curYear ? value : value.slice(5)}</span>
@@ -71,18 +69,24 @@ export const CreateEventDatePicker: React.FC<{
             aria-modal="true"
             aria-label="اختر تاريخ"
             dir="rtl"
-            className="w-full max-w-[340px] max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--dr-aqua)]/45 bg-black p-3 shadow-[0_12px_32px_rgba(0,0,0,0.9)]"
+            className="w-full max-w-[340px] max-h-[90vh] overflow-y-auto rounded-2xl border border-white/[0.07] bg-black p-3 shadow-[0_12px_32px_rgba(0,0,0,0.9)]"
           >
             <div className="mb-2 flex items-center gap-1.5">
               <button type="button" aria-label="الشهر السابق" onClick={() => shift(-1)} className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
                 <ChevronRight strokeWidth={1.75} className="w-4 h-4" />
               </button>
-              <select aria-label="الشهر" value={view.m} onChange={(e) => setView((v) => ({ ...v, m: Number(e.target.value) }))} className={selectCls}>
-                {MONTHS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
-              </select>
-              <select aria-label="السنة" value={view.y} onChange={(e) => setView((v) => ({ ...v, y: Number(e.target.value) }))} className={`${selectCls} font-mono-tabular`}>
-                {years.map((y) => <option key={y} value={y}>{y}</option>)}
-              </select>
+              <ScrubTrack
+                aria-label="الشهر" aria-valuetext={MONTHS[view.m - 1]} value={view.m} min={1} max={12} step={1} pxPerStep={28} rtl
+                onChange={(m) => setView((v) => ({ ...v, m }))} className={scrubCls}
+              >
+                <span className="pointer-events-none">{MONTHS[view.m - 1]}</span>
+              </ScrubTrack>
+              <ScrubTrack
+                aria-label="السنة" value={view.y} min={Math.min(curYear - 1, view.y)} max={Math.max(curYear + 9, view.y)} step={1} pxPerStep={28} rtl
+                onChange={(y) => setView((v) => ({ ...v, y }))} className={`${scrubCls} font-mono-tabular`}
+              >
+                <span className="pointer-events-none">{view.y}</span>
+              </ScrubTrack>
               <button type="button" aria-label="الشهر التالي" onClick={() => shift(1)} className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
                 <ChevronLeft strokeWidth={1.75} className="w-4 h-4" />
               </button>

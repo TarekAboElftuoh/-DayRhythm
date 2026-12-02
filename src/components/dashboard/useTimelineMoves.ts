@@ -12,6 +12,7 @@ import type {
   TaskExecutionResult,
 } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
+import { buildHabitMovePatch } from '../../engines/rhythm/habitMovePatch';
 
 export function useTimelineMoves({
   todayCairoIso,
@@ -42,6 +43,7 @@ export function useTimelineMoves({
       daysOfWeek?: number[];
       skipOnFasting?: boolean;
       dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
+      fixedTime24?: string;
     }
   ) => void;
   onExecuteCalendarActions: (
@@ -139,23 +141,7 @@ export function useTimelineMoves({
     slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor }
   ) => {
     if (!onUpdateHabit) return;
-    if (scope === 'today') {
-      const nextOverrides: Record<string, DynamicHabitDailyOverride> = {
-        ...(habit.dailyOverrides ?? {}),
-        [todayCairoIso]: { startMin: slot.startMin, durationMin: slot.durationMin, anchor: slot.suggestedAnchor, unplaced: false, updatedAtMs: Date.now() },
-      };
-      onUpdateHabit(habit.id, {
-        title: habit.title, status: habit.status, anchor: habit.anchor, durationMin: habit.durationMin,
-        daysOfWeek: habit.daysOfWeek, skipOnFasting: habit.skipOnFasting, dailyOverrides: nextOverrides,
-      });
-      return;
-    }
-    const nextOverrides = { ...(habit.dailyOverrides ?? {}) };
-    delete nextOverrides[todayCairoIso];
-    onUpdateHabit(habit.id, {
-      title: habit.title, status: habit.status, anchor: slot.suggestedAnchor, durationMin: slot.durationMin,
-      daysOfWeek: habit.daysOfWeek, skipOnFasting: habit.skipOnFasting, dailyOverrides: nextOverrides,
-    });
+    onUpdateHabit(habit.id, buildHabitMovePatch(habit, scope, slot, todayCairoIso));
   };
 
   const handleCommitTimelineItemMove = async (

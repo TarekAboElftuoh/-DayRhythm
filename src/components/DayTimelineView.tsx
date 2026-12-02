@@ -14,8 +14,10 @@ import {
   type PendingMoveConfirmation,
   type TimelineRenderNode,
   toPlacedFromUnplaced,
+  toPlacementTargetFromPlaced,
   SPRING_SNAPPY,
 } from './timeline/types';
+import { snapTo5 } from '../engines/rhythm/habitMovePatch';
 import { BlockEditorSheet } from './timeline/BlockEditorSheet';
 import { UnplacedTray } from './timeline/UnplacedTray';
 import { TimeGrid } from './timeline/TimeGrid';
@@ -235,7 +237,22 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           showBackgroundEvents={showBackgroundEvents}
           onToggleBackgroundEvents={handleToggleShowBackground}
           onSelectActiveItem={setEditingItem}
-          onCommitDragOrResize={(item, next) => handleCommitBlockChange(item, { ...next, scope: 'today' })}
+          onCommitDragOrResize={(item, next) => {
+            if (item.kind === 'habit' && item.habit && onCommitHabitMove) {
+              const startMin = snapTo5(next.startMin);
+              setPendingMove({
+                target: toPlacementTargetFromPlaced({ ...item, durationMin: next.durationMin }),
+                startMin,
+                endMin: startMin + next.durationMin,
+                time24: formatMinutes24h(startMin),
+                windowLabel: '',
+                suggestedAnchor: mapMinutesToHabitAnchor(startMin, prayers, plan),
+                sourceGesture: 'drag',
+              });
+              return;
+            }
+            return handleCommitBlockChange(item, { ...next, scope: 'today' });
+          }}
         />
       ) : (
         <TimelineNodes

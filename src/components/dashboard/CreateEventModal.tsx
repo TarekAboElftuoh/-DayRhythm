@@ -4,6 +4,8 @@ import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEng
 import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
 import { CreateEventTimePicker } from './CreateEventTimePicker';
 import { CreateEventDatePicker } from './CreateEventDatePicker';
+import { ScrubTrack } from '../ui/scrub/ScrubTrack';
+import { PillSegment } from '../ui/scrub/PillSegment';
 import type { DashboardController } from './useDashboardController';
 
 const EMOJI_LEAD_RE = /^\p{Extended_Pictographic}/u;
@@ -74,6 +76,12 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
 
   const getOffsetDate = (daysAhead: number) =>
     getDateIsoInTimeZone(activeTimeZone, new Date(Date.now() + daysAhead * 86_400_000));
+  const datePresets = [
+    { label: 'اليوم', iso: todayCairoIso },
+    { label: 'غداً', iso: getOffsetDate(1) },
+    { label: 'بعد غد', iso: getOffsetDate(2) },
+  ];
+  const datePresetIdx = datePresets.findIndex((x) => x.iso === newEvDate);
   const setEvMinutesOfDay = (totalMin: number) => {
     const wrapped = ((Math.round(totalMin) % 1440) + 1440) % 1440;
     applyTime24To12hPicker(
@@ -87,8 +95,8 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   return (
     <>
       {/* Quick Add Event Modal: emoji title, date row, horizontal time scrubber, duration pills */}
-      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4">
-        <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3">
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-2 sm:p-4">
+        <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/[0.07] bg-black p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
@@ -108,7 +116,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
 
           {!newEvConfirmStep ? (
             <div className="space-y-3.5 text-xs">
-              <div className="flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-black/70 px-2 focus-within:border-[var(--dr-aqua)]">
+              <div className="flex min-h-[44px] items-center gap-2 rounded-xl border border-white/[0.07] bg-black px-2 focus-within:border-[var(--dr-aqua)]">
                 {evEmoji && (
                   <button
                     type="button"
@@ -135,24 +143,14 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
 
               {/* Compact date row: presets + custom mini calendar, same height and radius */}
               <div className="grid grid-cols-4 gap-1.5">
-                {[
-                  { label: 'اليوم', iso: todayCairoIso },
-                  { label: 'غداً', iso: getOffsetDate(1) },
-                  { label: 'بعد غد', iso: getOffsetDate(2) },
-                ].map((dPreset) => (
-                  <button
-                    key={dPreset.label}
-                    type="button"
-                    onClick={() => setNewEvDate(dPreset.iso)}
-                    className={`py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                      newEvDate === dPreset.iso
-                        ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                        : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    {dPreset.label}
-                  </button>
-                ))}
+                <ScrubTrack
+                  aria-label="التاريخ" value={datePresetIdx} min={0} max={2} step={1} relative={false} rtl
+                  toValue={(f) => Math.min(2, Math.floor(f * 3))}
+                  onChange={(i) => setNewEvDate(datePresets[i].iso)}
+                  className="col-span-3 flex h-[34px] cursor-pointer rounded-full"
+                >
+                  <PillSegment labels={datePresets.map((x) => x.label)} index={datePresetIdx} layoutId="ev-date-preset" />
+                </ScrubTrack>
                 <CreateEventDatePicker value={newEvDate} todayIso={todayCairoIso} onPick={setNewEvDate} />
               </div>
 
@@ -200,7 +198,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                             `عاوز أضيف حدث «${titleLabel}» يوم ${newEvDate} الساعة ${pickedLabel}${newEvDuration === 0 ? ' بدون مدة' : ` لمدة ${newEvDuration} دقيقة`}، بس النظام نبّهني إن فيه تعارض: ${conflictList}. اقترح عليّ أنسب وقت فاضي بدون تضارب مع الصلاة والنوم وأحداثي.`
                           );
                         }}
-                        className="px-2.5 py-1 rounded-xl border border-white/15 bg-black/50 text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded-xl border border-white/[0.07] bg-black text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer"
                       >
                         💬 رتّبه بـ Gemini
                       </button>
@@ -231,7 +229,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                 <button
                   type="button"
                   onClick={() => setNewEventModalOpen(false)}
-                  className="min-h-[44px] py-2.5 px-4 rounded-xl border border-white/15 text-zinc-300 cursor-pointer"
+                  className="min-h-[44px] py-2.5 px-4 rounded-xl border border-white/[0.07] text-zinc-300 cursor-pointer"
                 >
                   إلغاء
                 </button>
@@ -239,7 +237,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
             </div>
           ) : (
             <div className="space-y-4 text-xs">
-              <div className="rounded-xl border border-white/10 bg-black/60 p-3.5 space-y-1.5">
+              <div className="rounded-xl border border-white/[0.07] bg-black p-3.5 space-y-1.5">
                 <div className="font-bold text-white">{finalTitle}</div>
                 <div className="font-mono-tabular text-[var(--dr-aqua)]">
                   {newEvDate} · {formatTime24To12h(newEventTime24, language)} ({newEvDuration === 0 ? 'بدون مدة' : `${newEvDuration} دقيقة`})
@@ -257,7 +255,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                 <button
                   type="button"
                   onClick={() => setNewEvConfirmStep(false)}
-                  className="min-h-[44px] py-2.5 px-4 rounded-xl border border-white/15 text-zinc-300 cursor-pointer"
+                  className="min-h-[44px] py-2.5 px-4 rounded-xl border border-white/[0.07] text-zinc-300 cursor-pointer"
                 >
                   تعديل
                 </button>
