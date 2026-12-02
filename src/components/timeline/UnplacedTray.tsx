@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { AlertTriangle, CalendarClock, Lock, Pencil, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, CalendarClock, GripVertical, Lock, Pencil, Sparkles, X } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
@@ -46,11 +46,16 @@ const UnplacedRow: React.FC<{
   language: AppLanguage;
   todayIso: string;
   isSyncingAutoPlace: boolean;
+  isDragging?: boolean;
+  onStartItemDrag?: (item: DayTimelineUnplacedItem, e: React.PointerEvent<HTMLElement>) => void;
   onAutoPlaceItem: (item: DayTimelineUnplacedItem) => void;
   onEditItem: (item: DayTimelineUnplacedItem) => void;
   onCancelItem: (item: DayTimelineUnplacedItem) => void;
   onPostponeItem: (item: DayTimelineUnplacedItem, targetIso: string) => void;
-}> = ({ item, language, todayIso, isSyncingAutoPlace, onAutoPlaceItem, onEditItem, onCancelItem, onPostponeItem }) => {
+}> = ({
+  item, language, todayIso, isSyncingAutoPlace, isDragging = false,
+  onStartItemDrag, onAutoPlaceItem, onEditItem, onCancelItem, onPostponeItem,
+}) => {
   const [pane, setPane] = useState<Pane | null>(null);
   const [postponeMode, setPostponeMode] = useState<'choose' | 'date'>('choose');
   const [postponeIso, setPostponeIso] = useState<string | null>(null);
@@ -73,17 +78,12 @@ const UnplacedRow: React.FC<{
     <div className="flex items-center justify-between gap-2.5">
       <span className="text-xs text-zinc-100 font-medium min-w-0 truncate">{text}</span>
       <div className="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={closePane}
-          className="min-h-[44px] px-3 rounded-xl border border-[var(--border-subtle)] text-xs text-zinc-300 hover:text-white cursor-pointer"
-        >
+        <button type="button" onClick={closePane} className="min-h-[44px] px-3 rounded-xl border border-[var(--border-subtle)] text-xs text-zinc-300 hover:text-white cursor-pointer">
           تراجع
         </button>
         <button
-          type="button"
+          type="button" disabled={isSyncingAutoPlace}
           onClick={() => { haptic('click'); onConfirm(); setPane(null); }}
-          disabled={isSyncingAutoPlace}
           className="min-h-[44px] px-3.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98] transition-[transform,background-color,opacity] cursor-pointer disabled:opacity-50"
         >
           {confirmLabel}
@@ -94,11 +94,7 @@ const UnplacedRow: React.FC<{
 
   let paneBody: React.ReactNode = null;
   if (pane === 'auto' && slot) {
-    paneBody = confirmBar(
-      `نقل إلى ${formatMinutes12h(slot.startMin, language)}؟`,
-      'تأكيد',
-      () => onAutoPlaceItem(item)
-    );
+    paneBody = confirmBar(`نقل إلى ${formatMinutes12h(slot.startMin, language)}؟`, 'تأكيد', () => onAutoPlaceItem(item));
   } else if (pane === 'cancel') {
     paneBody = item.kind === 'event'
       ? confirmBar(`حذف «${item.title}» نهائياً؟`, 'تأكيد الحذف', () => onCancelItem(item))
@@ -108,19 +104,11 @@ const UnplacedRow: React.FC<{
       <div className="space-y-2.5">
         {postponeMode === 'choose' && !postponeIso && (
           <div className={`grid gap-2 ${item.kind === 'habit' ? 'grid-cols-1' : 'grid-cols-2'}`}>
-            <button
-              type="button"
-              onClick={() => { haptic('tick'); setPostponeIso(addDaysIso(todayIso, 1)); }}
-              className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] !flex-row`}
-            >
+            <button type="button" onClick={() => { haptic('tick'); setPostponeIso(addDaysIso(todayIso, 1)); }} className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] !flex-row`}>
               <span>بكرة</span>
             </button>
             {item.kind !== 'habit' && (
-              <button
-                type="button"
-                onClick={() => { haptic('tick'); setPostponeMode('date'); }}
-                className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] !flex-row`}
-              >
+              <button type="button" onClick={() => { haptic('tick'); setPostponeMode('date'); }} className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] !flex-row`}>
                 <CalendarClock strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                 <span>اختيار تاريخ</span>
               </button>
@@ -131,10 +119,8 @@ const UnplacedRow: React.FC<{
           <div className="grid grid-cols-7 gap-1.5">
             {dateOptions.map((iso) => (
               <button
-                key={iso}
-                type="button"
+                key={iso} type="button" aria-label={formatDayLabel(iso, language)}
                 onClick={() => { haptic('tick'); setPostponeIso(iso); }}
-                aria-label={formatDayLabel(iso, language)}
                 className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] px-0.5 py-1.5`}
               >
                 <span className="font-mono-tabular text-xs text-white">{Number(iso.slice(8, 10))}</span>
@@ -143,19 +129,34 @@ const UnplacedRow: React.FC<{
             ))}
           </div>
         )}
-        {postponeIso && confirmBar(
-          `ترحيل إلى ${formatDayLabel(postponeIso, language)}؟`,
-          'تأكيد',
-          () => onPostponeItem(item, postponeIso)
-        )}
+        {postponeIso && confirmBar(`ترحيل إلى ${formatDayLabel(postponeIso, language)}؟`, 'تأكيد', () => onPostponeItem(item, postponeIso))}
       </div>
     );
   }
 
   return (
-    <div className="py-3 space-y-2.5">
-      <div className="flex items-start justify-between gap-2.5 min-w-0">
-        <div className="flex items-start gap-2.5 min-w-0">
+    <div className={`py-3 space-y-2.5 transition-opacity ${isDragging ? 'opacity-45' : ''}`}>
+      <div
+        className={`flex items-start justify-between gap-2.5 min-w-0 ${onStartItemDrag ? 'select-none' : ''}`}
+        onPointerDown={(e) => {
+          if (onStartItemDrag && e.pointerType === 'mouse') onStartItemDrag(item, e);
+        }}
+      >
+        <div className="flex items-start gap-2 min-w-0">
+          {onStartItemDrag && (
+            <button
+              type="button"
+              aria-label={language === 'en' ? `Drag ${item.title} to time grid` : `اسحب ${item.title} للشبكة`}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                onStartItemDrag(item, e);
+              }}
+              style={{ touchAction: 'none' }}
+              className="mt-0.5 flex h-8 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-400 hover:border-[#7FFFD4]/40 hover:text-[var(--dr-aqua)] cursor-grab active:cursor-grabbing touch-none"
+            >
+              <GripVertical strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
           <span className="text-base leading-none mt-0.5 shrink-0" aria-hidden="true">{item.emoji}</span>
           <div className="min-w-0">
             <div className="font-semibold text-zinc-100 text-xs truncate">{item.title}</div>
@@ -176,43 +177,26 @@ const UnplacedRow: React.FC<{
 
       <div className="grid grid-cols-4 gap-2">
         <button
-          type="button"
-          onClick={() => openPane('auto')}
-          disabled={autoLocked || isSyncingAutoPlace}
-          aria-pressed={pane === 'auto'}
-          title={autoLocked ? 'لا توجد نافذة تتسع للمدة اليوم' : undefined}
+          type="button" onClick={() => openPane('auto')} disabled={autoLocked || isSyncingAutoPlace}
+          aria-pressed={pane === 'auto'} title={autoLocked ? 'لا توجد نافذة تتسع للمدة اليوم' : undefined}
           className={`${ACTION_BASE} ${autoLocked ? ACTION_TONE.locked : pane === 'auto' ? ACTION_TONE.accentActive : ACTION_TONE.accent}`}
         >
           {autoLocked ? <Lock strokeWidth={1.75} className="w-4 h-4" /> : <Sparkles strokeWidth={1.75} className="w-4 h-4" />}
           <span>وزّعها تلقائي</span>
         </button>
         <button
-          type="button"
-          onClick={() => openPane('postpone')}
-          disabled={postponeLocked || isSyncingAutoPlace}
-          aria-pressed={pane === 'postpone'}
-          title={postponeLocked ? 'ترحيل الأحداث غير متاح: وقتها الأصلي غير محفوظ' : undefined}
+          type="button" onClick={() => openPane('postpone')} disabled={postponeLocked || isSyncingAutoPlace}
+          aria-pressed={pane === 'postpone'} title={postponeLocked ? 'ترحيل الأحداث غير متاح: وقتها الأصلي غير محفوظ' : undefined}
           className={`${ACTION_BASE} ${postponeLocked ? ACTION_TONE.locked : pane === 'postpone' ? ACTION_TONE.neutralActive : ACTION_TONE.neutral}`}
         >
           {postponeLocked ? <Lock strokeWidth={1.75} className="w-4 h-4" /> : <CalendarClock strokeWidth={1.75} className="w-4 h-4" />}
           <span>ترحيل</span>
         </button>
-        <button
-          type="button"
-          onClick={() => { haptic('tick'); onEditItem(item); }}
-          disabled={isSyncingAutoPlace}
-          className={`${ACTION_BASE} ${ACTION_TONE.neutral}`}
-        >
+        <button type="button" onClick={() => { haptic('tick'); onEditItem(item); }} disabled={isSyncingAutoPlace} className={`${ACTION_BASE} ${ACTION_TONE.neutral}`}>
           <Pencil strokeWidth={1.75} className="w-4 h-4" />
           <span>تعديل</span>
         </button>
-        <button
-          type="button"
-          onClick={() => openPane('cancel')}
-          disabled={isSyncingAutoPlace}
-          aria-pressed={pane === 'cancel'}
-          className={`${ACTION_BASE} ${pane === 'cancel' ? ACTION_TONE.dangerActive : ACTION_TONE.danger}`}
-        >
+        <button type="button" onClick={() => openPane('cancel')} disabled={isSyncingAutoPlace} aria-pressed={pane === 'cancel'} className={`${ACTION_BASE} ${pane === 'cancel' ? ACTION_TONE.dangerActive : ACTION_TONE.danger}`}>
           <X strokeWidth={1.75} className="w-4 h-4" />
           <span>إلغاء</span>
         </button>
@@ -221,16 +205,10 @@ const UnplacedRow: React.FC<{
       <AnimatePresence initial={false}>
         {paneBody && (
           <m.div
-            key={pane ?? 'none'}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="overflow-hidden"
+            key={pane ?? 'none'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18, ease: 'easeOut' }} className="overflow-hidden"
           >
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
-              {paneBody}
-            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">{paneBody}</div>
           </m.div>
         )}
       </AnimatePresence>
@@ -244,66 +222,54 @@ export const UnplacedTray: React.FC<{
   language: AppLanguage;
   todayIso: string;
   isSyncingAutoPlace: boolean;
+  draggingItemId?: string | null;
+  onStartItemDrag?: (item: DayTimelineUnplacedItem, e: React.PointerEvent<HTMLElement>) => void;
   onOpenAutoPlaceSheet?: () => void;
   onAutoPlaceItem: (item: DayTimelineUnplacedItem) => void;
   onEditItem: (item: DayTimelineUnplacedItem) => void;
   onCancelItem: (item: DayTimelineUnplacedItem) => void;
   onPostponeItem: (item: DayTimelineUnplacedItem, targetIso: string) => void;
 }> = ({
-  unplacedBlocks,
-  language,
-  todayIso,
-  isSyncingAutoPlace,
-  onAutoPlaceItem,
-  onEditItem,
-  onCancelItem,
-  onPostponeItem,
-}) => {
-  return (
-    <AnimatePresence initial={false}>
-      {unplacedBlocks.length > 0 && (
-        <m.section
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={SPRING_SNAPPY}
-          aria-label="مهام وعادات تحتاج توظيف"
-          className="rounded-2xl border border-amber-400/25 bg-[var(--bg-card)] p-3.5 sm:p-4 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-300 shrink-0">
-                <AlertTriangle strokeWidth={1.75} className="w-4 h-4" />
-              </span>
-              <div>
-                <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-                  <span>تحتاج توظيف</span>
-                  <span className="rounded-full bg-amber-400/15 px-1.5 py-0.5 text-xs font-mono-tabular text-amber-300">
-                    {unplacedBlocks.length}
-                  </span>
-                </h3>
-                <p className="text-xs text-zinc-400">اختر إجراءً لكل عنصر.</p>
-              </div>
+  unplacedBlocks, language, todayIso, isSyncingAutoPlace, draggingItemId = null,
+  onStartItemDrag, onAutoPlaceItem, onEditItem, onCancelItem, onPostponeItem,
+}) => (
+  <AnimatePresence initial={false}>
+    {unplacedBlocks.length > 0 && (
+      <m.section
+        initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+        transition={SPRING_SNAPPY} aria-label="مهام وعادات تحتاج توظيف"
+        className="rounded-2xl border border-amber-400/25 bg-[var(--bg-card)] p-3.5 sm:p-4 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-300 shrink-0">
+              <AlertTriangle strokeWidth={1.75} className="w-4 h-4" />
+            </span>
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+                <span>تحتاج توظيف</span>
+                <span className="rounded-full bg-amber-400/15 px-1.5 py-0.5 text-xs font-mono-tabular text-amber-300">
+                  {unplacedBlocks.length}
+                </span>
+              </h3>
+              <p className="text-xs text-zinc-400">
+                {onStartItemDrag ? 'اسحب للشبكة مباشرة أو اختر إجراءً لكل عنصر.' : 'اختر إجراءً لكل عنصر.'}
+              </p>
             </div>
           </div>
+        </div>
 
-          <div className="divide-y divide-[var(--border-subtle)]">
-            {unplacedBlocks.map((item) => (
-              <UnplacedRow
-                key={item.id}
-                item={item}
-                language={language}
-                todayIso={todayIso}
-                isSyncingAutoPlace={isSyncingAutoPlace}
-                onAutoPlaceItem={onAutoPlaceItem}
-                onEditItem={onEditItem}
-                onCancelItem={onCancelItem}
-                onPostponeItem={onPostponeItem}
-              />
-            ))}
-          </div>
-        </m.section>
-      )}
-    </AnimatePresence>
-  );
-};
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {unplacedBlocks.map((item) => (
+            <UnplacedRow
+              key={item.id} item={item} language={language} todayIso={todayIso}
+              isSyncingAutoPlace={isSyncingAutoPlace} isDragging={draggingItemId === item.id}
+              onStartItemDrag={onStartItemDrag} onAutoPlaceItem={onAutoPlaceItem}
+              onEditItem={onEditItem} onCancelItem={onCancelItem} onPostponeItem={onPostponeItem}
+            />
+          ))}
+        </div>
+      </m.section>
+    )}
+  </AnimatePresence>
+);

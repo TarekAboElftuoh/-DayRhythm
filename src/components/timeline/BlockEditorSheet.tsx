@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
-import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Repeat, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CheckCircle2, Clock, FastForward, Repeat, Sparkles, X } from 'lucide-react';
 import type { AppLanguage, DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { formatMinutes12h, formatMinutes24h, formatTime24To12h } from '../../engines/prayerEngine';
 import {
@@ -16,6 +16,7 @@ import { SCRUB_SPRING as SHEET_SPRING } from '../ui/scrub/tokens';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { DAY_MIN, DUR_MAX, DUR_MIN, TimeScrubber, toSpans } from './TimeScrubber';
 import { DurationBar } from './DurationBar';
+import { rippleShiftFollowingBlocks, type RippleShiftChange } from './timelineRipple';
 
 export const BlockEditorSheet: React.FC<{
   item: DayTimelinePlacedItem | null;
@@ -32,7 +33,10 @@ export const BlockEditorSheet: React.FC<{
     next: { startMin: number; durationMin: number; scope: 'today' | 'permanent' }
   ) => Promise<void>;
   onToggleComplete?: (item: DayTimelinePlacedItem) => void;
-}> = ({ item, model, prayers, plan, profile, todayIso, language, isSaving, onClose, onSave, onToggleComplete }) => {
+  onRippleShiftFollowing?: (item: DayTimelinePlacedItem, changes: RippleShiftChange[]) => Promise<void> | void;
+}> = ({
+  item, model, prayers, plan, profile, todayIso, language, isSaving, onClose, onSave, onToggleComplete, onRippleShiftFollowing,
+}) => {
   const [startMin, setStartMin] = useState(0);
   const [durationMin, setDurationMin] = useState(30);
   // Close only when the press began on the backdrop, so a drag that ends outside the panel keeps edits.
@@ -68,6 +72,11 @@ export const BlockEditorSheet: React.FC<{
       prayers, plan, profile, occupiedBlocks,
     });
   }, [item, time24, durationMin, todayIso, prayers, plan, profile, occupiedBlocks]);
+
+  const rippleChanges = useMemo(
+    () => (item ? rippleShiftFollowingBlocks({ anchorItem: item, placedBlocks: model.placedBlocks, lockedBlocks: model.lockedBlocks }) : []),
+    [item, model.placedBlocks, model.lockedBlocks]
+  );
 
   const applySuggestedTime = () => {
     const match = conflict.suggestedTime24?.match(/^(\d{1,2}):(\d{2})$/);
@@ -198,6 +207,26 @@ export const BlockEditorSheet: React.FC<{
                 className="w-full min-h-[46px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer disabled:opacity-50"
               >
                 {isSaving ? 'جارٍ الحفظ...' : 'حفظ ومزامنة'}
+              </button>
+            )}
+
+            {onRippleShiftFollowing && (
+              <button
+                type="button"
+                disabled={isSaving || rippleChanges.length === 0}
+                onClick={() => {
+                  haptic('click');
+                  void onRippleShiftFollowing(item, rippleChanges);
+                }}
+                className="w-full min-h-[44px] rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 text-xs font-semibold text-zinc-200 hover:border-[#7FFFD4]/40 hover:text-[var(--dr-aqua)] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                <FastForward strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+                <span>إزاحة ما بعده +15د</span>
+                {rippleChanges.length > 0 && (
+                  <span className="rounded-full bg-[#7FFFD4]/15 px-1.5 py-0.5 font-mono-tabular text-[11px] text-[var(--dr-aqua)]">
+                    {rippleChanges.length}
+                  </span>
+                )}
               </button>
             )}
           </m.div>

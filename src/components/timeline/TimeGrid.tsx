@@ -1,18 +1,30 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
-import type { DayTimelineModel, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import type { DayTimelineModel, DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { FreeGapSlot } from './FreeGapSlot';
 import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
 import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler } from './TimeGridLayers';
+import { JumpToNowChip } from './JumpToNowChip';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
-import { PX_PER_MIN } from './useTimelineDrag';
+import { PX_PER_MIN, type ActiveTimelineDrag } from './useTimelineDrag';
+import { MIN_DURATION_MIN, normalizeLockedIntervals, resolveMoveClamped } from './timelineCollision';
+import { toPlacedFromUnplaced } from './types';
 import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
 import { buildGridStructure, buildSpans, type GridStructure } from './timeGridLayout';
 import { FOCUS_DOM_KEY, useTimeGridFocus } from './useTimeGridFocus';
 import { isBackgroundLockedBlock, useTimeGridSlices } from './useTimeGridSlices';
 import { useTimeGridDragBridge } from './useTimeGridDragBridge';
+
+export interface TimeGridHandle {
+  resolveExternalDrop: (
+    item: DayTimelineUnplacedItem,
+    clientX: number,
+    clientY: number
+  ) => { startMin: number; durationMin: number } | null;
+  scrollToNow: () => void;
+}
 
 interface TimeGridProps {
   model: DayTimelineModel;
@@ -26,20 +38,19 @@ interface TimeGridProps {
     item: DayTimelinePlacedItem,
     next: { startMin: number; durationMin: number }
   ) => Promise<void> | void;
+  externalDrag?: { item: DayTimelineUnplacedItem; clientX: number; clientY: number } | null;
+  gridHandleRef?: React.MutableRefObject<TimeGridHandle | null>;
+  onFocusItem?: (itemId: string | null) => void;
 }
 
 export const TimeGrid: React.FC<TimeGridProps> = ({
-  model,
-  language,
-  nowMinutes,
-  showBackgroundEvents: controlledShowBg,
-  onToggleBackgroundEvents,
-  onSelectFreeGap,
-  onSelectActiveItem,
-  onCommitDragOrResize,
+  model, language, nowMinutes, showBackgroundEvents: controlledShowBg, onToggleBackgroundEvents,
+  onSelectFreeGap, onSelectActiveItem, onCommitDragOrResize, externalDrag, gridHandleRef, onFocusItem,
 }) => {
   const [internalShowBg, setInternalShowBg] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const gridColumnRef = useRef<HTMLDivElement>(null);
+  const nowSentinelRef = useRef<HTMLDivElement>(null);
   const showBackgroundEvents = controlledShowBg ?? internalShowBg;
   const toggleInternalBg = useCallback(() => setInternalShowBg((prev) => !prev), []);
   const toggleBg = onToggleBackgroundEvents ?? toggleInternalBg;
@@ -77,12 +88,10 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   }, [onCommitDragOrResize]);
 
   const hardLockedBlocks = useMemo(() => model.lockedBlocks.filter((blk) => !isBackgroundLockedBlock(blk)), [model.lockedBlocks]);
-
+  const normalizedLocked = useMemo(() => normalizeLockedIntervals(hardLockedBlocks), [hardLockedBlocks]);
   const { focusRange, ticksVisible, toggleGap, collapseRef } = useTimeGridFocus(rootRef);
 
-  // Structure is memoized on its real inputs, so its identity only changes when the grid's shape does.
-  // While a block is being dragged the structure is frozen to its drag-start snapshot, so the gap
-  // the dragged block sits in does not reflow under the finger.
+  // While dragging, structure freezes to drag-start snapshot so the gap under the finger does not reflow.
   const liveStructure = useMemo(
     () => buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides),
     [hardLockedBlocks, model.placedBlocks, optimisticOverrides]
@@ -93,40 +102,48 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   const structure = frozenStructureRef.current ?? liveStructure;
 
   const yMap = useMemo(
-    () =>
-      createDayYMapper(
-        hardLockedBlocks,
-        PX_PER_MIN,
-        SLEEP_CAP_PX,
-        buildSpans(structure, focusRange, focusRange ? 1 : 0, 1, vh)
-      ),
+    () => createDayYMapper(hardLockedBlocks, PX_PER_MIN, SLEEP_CAP_PX, buildSpans(structure, focusRange, focusRange ? 1 : 0, 1, vh)),
     [hardLockedBlocks, structure, focusRange, vh]
   );
 
-  const {
-    dragState,
-    stableStartMove,
-    stableStartResize,
-    stablePointerMove,
-    stablePointerEnd,
-    handleSelectActive,
-  } = useTimeGridDragBridge({
-    hardLockedBlocks,
-    yMap,
-    focusRange,
-    liveStructureRef,
-    frozenStructureRef,
-    handleCommitDrag,
-    onSelectActiveItem,
-  });
+  const { dragState, stableStartMove, stableStartResize, stablePointerMove, stablePointerEnd, handleSelectActive } =
+    useTimeGridDragBridge({ hardLockedBlocks, yMap, focusRange, liveStructureRef, frozenStructureRef, handleCommitDrag, onSelectActiveItem });
 
-  const blockedKey = dragState?.blockedInterval
-    ? `${dragState.blockedInterval.start}-${dragState.blockedInterval.end}`
+  const resolveExternalSlot = useCallback(
+    (item: DayTimelineUnplacedItem, clientX: number, clientY: number) => {
+      const rect = gridColumnRef.current?.getBoundingClientRect();
+      if (!rect || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+      const rawStart = yMap.yToMin(clientY - rect.top);
+      const durationMin = Math.max(MIN_DURATION_MIN, Math.round(item.durationMin / 5) * 5);
+      const res = resolveMoveClamped(rawStart, durationMin, rawStart, normalizedLocked, 5, rawStart, 0);
+      return { startMin: res.startMin, durationMin, res };
+    },
+    [yMap, normalizedLocked]
+  );
+
+  const externalDragState = useMemo<ActiveTimelineDrag | null>(() => {
+    if (!externalDrag) return null;
+    const hit = resolveExternalSlot(externalDrag.item, externalDrag.clientX, externalDrag.clientY);
+    if (!hit) return null;
+    return {
+      mode: 'move',
+      item: toPlacedFromUnplaced(externalDrag.item, hit.startMin),
+      startMin: hit.startMin,
+      durationMin: hit.durationMin,
+      hasMoved: true,
+      skippedLocked: hit.res.skippedLocked,
+      blockedInterval: hit.res.clampedAtBoundary ? (hit.res.blockingLocked ?? null) : null,
+    };
+  }, [externalDrag, resolveExternalSlot]);
+
+  const activePreviewDrag = dragState?.hasMoved ? dragState : externalDragState;
+  const blockedKey = activePreviewDrag?.blockedInterval
+    ? `${activePreviewDrag.blockedInterval.start}-${activePreviewDrag.blockedInterval.end}`
     : null;
   const [flashInterval, setFlashInterval] = useState<{ start: number; end: number } | null>(null);
   useEffect(() => {
-    if (!dragState?.blockedInterval) return;
-    setFlashInterval(dragState.blockedInterval);
+    if (!activePreviewDrag?.blockedInterval) return;
+    setFlashInterval(activePreviewDrag.blockedInterval);
     const timer = window.setTimeout(() => setFlashInterval(null), 400);
     return () => window.clearTimeout(timer);
     // Re-trigger the border flash only when clamping onto a distinct locked boundary.
@@ -134,91 +151,77 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   }, [blockedKey]);
 
   const {
-    gridHeightPx,
-    clampedNow,
-    nowTopPx,
-    backgroundCount,
-    lockedSlices,
-    activeSlices,
-    pooledBackgroundSlices,
-    columnSlots,
-    dockedSystemsByKey,
-    activeTicks,
-    gapSlices,
-    gapSystemCounts,
+    gridHeightPx, clampedNow, nowTopPx, backgroundCount, lockedSlices, activeSlices,
+    pooledBackgroundSlices, columnSlots, dockedSystemsByKey, activeTicks, gapSlices, gapSystemCounts,
   } = useTimeGridSlices({
-    model,
-    hardLockedBlocks,
-    structure,
-    yMap,
-    nowMinutes,
-    showBackgroundEvents,
-    optimisticOverrides,
-    focusRange,
-    ticksVisible,
+    model, hardLockedBlocks, structure, yMap, nowMinutes, showBackgroundEvents, optimisticOverrides, focusRange, ticksVisible,
   });
+
+  const [nowOutOfView, setNowOutOfView] = useState(false);
+  const [nowDirection, setNowDirection] = useState<'up' | 'down' | null>(null);
+  useEffect(() => {
+    const el = nowSentinelRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        setNowOutOfView(!entry.isIntersecting);
+        setNowDirection(entry.isIntersecting ? null : entry.boundingClientRect.top < 0 ? 'up' : 'down');
+      },
+      { threshold: 0, rootMargin: '-56px 0px -48px 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [nowTopPx]);
+
+  const scrollToNow = useCallback(() => {
+    nowSentinelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
+
+  if (gridHandleRef) {
+    gridHandleRef.current = {
+      resolveExternalDrop: (item, x, y) => {
+        const hit = resolveExternalSlot(item, x, y);
+        return hit ? { startMin: hit.startMin, durationMin: hit.durationMin } : null;
+      },
+      scrollToNow,
+    };
+  }
 
   const focusTopPx = focusRange ? yMap.minToY(focusRange.startMin) : 0;
   const focusHeightPx = focusRange ? yMap.minToY(focusRange.endMin) - focusTopPx : 0;
 
   return (
     <section
-      ref={rootRef}
-      dir="rtl"
-      aria-label={language === 'ar' ? 'الشبكة الزمنية ٢٤ ساعة' : '24h Time Grid'}
+      ref={rootRef} dir="rtl" aria-label={language === 'ar' ? 'الشبكة الزمنية ٢٤ ساعة' : '24h Time Grid'}
+      onBlurCapture={(e) => {
+        if (e.relatedTarget instanceof Node && !rootRef.current?.contains(e.relatedTarget)) onFocusItem?.(null);
+      }}
       className="rounded-2xl border border-[#7FFFD4]/20 bg-[#000000] overflow-hidden"
     >
-      <TimeGridHeader
-        language={language}
-        showBackgroundEvents={showBackgroundEvents}
-        backgroundCount={backgroundCount}
-        onToggleBackgroundEvents={toggleBg}
-      />
+      <TimeGridHeader language={language} showBackgroundEvents={showBackgroundEvents} backgroundCount={backgroundCount} onToggleBackgroundEvents={toggleBg} />
 
       <div className="relative flex bg-[#000000] px-2 py-3">
         <TimeGridRuler
-          yMap={yMap}
-          gridHeightPx={gridHeightPx}
-          language={language}
-          focusRange={focusRange}
-          ticksVisible={ticksVisible}
-          activeTicks={activeTicks}
-          nowTopPx={nowTopPx}
-          clampedNow={clampedNow}
+          yMap={yMap} gridHeightPx={gridHeightPx} language={language} focusRange={focusRange}
+          ticksVisible={ticksVisible} activeTicks={activeTicks} nowTopPx={nowTopPx} clampedNow={clampedNow}
         />
 
-        <div className="relative flex-1 border-r border-white/10" style={{ height: `${gridHeightPx}px` }}>
+        <div ref={gridColumnRef} className="relative flex-1 border-r border-white/10" style={{ height: `${gridHeightPx}px` }}>
           <TimeGridHourLines yMap={yMap} activeTicks={activeTicks} />
 
           {gapSlices.map((slice) => (
             <FreeGapSlot
-              key={slice.key}
-              gap={slice.data}
-              topPx={slice.topPx}
-              heightPx={slice.heightPx}
-              language={language}
-              systemCount={gapSystemCounts.get(slice.key) ?? 0}
-              onSelectGap={toggleGap}
+              key={slice.key} gap={slice.data} topPx={slice.topPx} heightPx={slice.heightPx}
+              language={language} systemCount={gapSystemCounts.get(slice.key) ?? 0} onSelectGap={toggleGap}
             />
           ))}
           {focusRange && (
             <>
-              <FreeGapSlot
-                gap={focusRange}
-                topPx={focusTopPx}
-                heightPx={focusHeightPx}
-                language={language}
-                dataGapKey={FOCUS_DOM_KEY}
-                expanded
-                onSelectGap={onSelectFreeGap}
-              />
+              <FreeGapSlot gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language} dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={onSelectFreeGap} />
               <button
-                type="button"
-                aria-label={language === 'ar' ? 'طيّ الفجوة' : 'Collapse gap'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  collapseRef.current();
-                }}
+                type="button" aria-label={language === 'ar' ? 'طيّ الفجوة' : 'Collapse gap'}
+                onClick={(e) => { e.stopPropagation(); collapseRef.current(); }}
                 style={{ top: `${focusTopPx + 6}px` }}
                 className="absolute end-2 z-30 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 text-xs font-medium text-[var(--dr-aqua)] transition-colors hover:bg-[#7FFFD4]/15 cursor-pointer"
               >
@@ -232,45 +235,35 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           ))}
           {lockedSlices.map((slice) => (
             <TimeBlockCard
-              key={slice.key}
-              variant="locked"
-              block={slice.data}
-              topPx={slice.topPx}
-              heightPx={slice.heightPx}
-              sliceStartMin={slice.startMin}
-              sliceEndMin={slice.endMin}
-              isContinuation={slice.key.endsWith('-p2')}
-              language={language}
-              isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
-              isBlockedFlash={Boolean(
-                flashInterval && slice.startMin < flashInterval.end && flashInterval.start < slice.endMin
-              )}
+              key={slice.key} variant="locked" block={slice.data} topPx={slice.topPx} heightPx={slice.heightPx}
+              sliceStartMin={slice.startMin} sliceEndMin={slice.endMin} isContinuation={slice.key.endsWith('-p2')}
+              language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
+              isBlockedFlash={Boolean(flashInterval && slice.startMin < flashInterval.end && flashInterval.start < slice.endMin)}
             />
           ))}
           {activeSlices.map((slice) => (
-            <TimeBlockCard
-              key={slice.key} variant="active" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language}
-              isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
-              isDragging={Boolean(dragState?.hasMoved && dragState.item.id === slice.data.id)}
-              dockedSystems={dockedSystemsByKey.get(slice.key)}
-              onSelect={handleSelectActive}
-              onMovePointerDown={stableStartMove} onResizePointerDown={stableStartResize}
-              onPointerMove={stablePointerMove} onPointerEnd={stablePointerEnd}
-            />
+            <div key={slice.key} className="contents" data-timeline-item-id={slice.data.id} onFocusCapture={() => onFocusItem?.(slice.data.id)}>
+              <TimeBlockCard
+                variant="active" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language}
+                isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
+                isDragging={Boolean(dragState?.hasMoved && dragState.item.id === slice.data.id)}
+                dockedSystems={dockedSystemsByKey.get(slice.key)} onSelect={handleSelectActive}
+                onMovePointerDown={stableStartMove} onResizePointerDown={stableStartResize}
+                onPointerMove={stablePointerMove} onPointerEnd={stablePointerEnd}
+              />
+            </div>
           ))}
 
-          {dragState?.hasMoved && (
-            <TimeGridDragPreview
-              dragState={dragState}
-              yMap={yMap}
-              hardLockedBlocks={hardLockedBlocks}
-              language={language}
-            />
+          {activePreviewDrag && (
+            <TimeGridDragPreview dragState={activePreviewDrag} yMap={yMap} hardLockedBlocks={hardLockedBlocks} language={language} />
           )}
 
+          <div ref={nowSentinelRef} style={{ top: `${nowTopPx}px` }} aria-hidden="true" className="pointer-events-none absolute inset-x-0 h-px" />
           <TimeGridNowLine nowTopPx={nowTopPx} />
         </div>
       </div>
+
+      <JumpToNowChip visible={nowOutOfView} direction={nowDirection} language={language} onJump={scrollToNow} />
     </section>
   );
 };
