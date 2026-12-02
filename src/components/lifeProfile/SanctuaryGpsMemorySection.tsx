@@ -36,7 +36,7 @@ export const SanctuaryGpsMemorySection: React.FC<{
         <SunlightSettingsSection settings={sunlightSettings} onChange={onUpdateSunlightSettings} />
       )}
 
-      <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3 text-xs">
+      <section className="rounded-2xl border border-white/[0.07] bg-black p-4 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Brain strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
@@ -49,7 +49,7 @@ export const SanctuaryGpsMemorySection: React.FC<{
           <select
             value={newMemoryCategory}
             onChange={(e) => setNewMemoryCategory(e.target.value as MemoryCategory)}
-            className="rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-2.5 py-2 text-zinc-200 focus:outline-none focus:border-[var(--dr-aqua)]"
+            className="rounded-xl border border-white/[0.07] bg-black px-2.5 py-2 text-[var(--dr-aqua)] focus:outline-none focus:border-[var(--dr-aqua)]"
           >
             {(Object.keys(MEMORY_CATEGORY_LABELS) as MemoryCategory[]).map((cat) => (
               <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>

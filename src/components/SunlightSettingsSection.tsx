@@ -6,6 +6,9 @@ import {
   type SunlightSessionId,
   type SunlightSettings,
 } from '../types/dayrhythm';
+import { NumberScrub } from './ui/scrub/NumberScrub';
+import { ScrubTrack } from './ui/scrub/ScrubTrack';
+import { haptic } from '../services/hapticBridge';
 import { SunlightHeaderControls } from './SunlightHeaderControls';
 import type { SunlightZoneBounds } from '../engines/sunlightEngine';
 import {
@@ -60,17 +63,9 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="space-y-1">
               <span className="text-zinc-400 block">تنبيه قبل البدء (د)</span>
-              <input
-                type="number"
-                min={0}
-                max={15}
-                step={1}
-                value={settings.leadMinutes}
-                onChange={(e) => {
-                  const val = Math.max(0, Math.min(15, Math.round(Number(e.target.value) || 0)));
-                  onChange({ ...settings, leadMinutes: val });
-                }}
-                className="w-full rounded-xl border border-white/15 bg-black px-3 py-1.5 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
+              <NumberScrub
+                label="تنبيه قبل البدء" value={settings.leadMinutes} min={0} max={15} step={1} unit="د"
+                onChange={(val) => { haptic('tick'); onChange({ ...settings, leadMinutes: val }); }}
               />
             </label>
 
@@ -241,22 +236,13 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                           style={{ background: buildZoneGradient(zones) }}
                           aria-hidden="true"
                         />
-                        <input
-                          type="range"
-                          min={zones.minUseful}
-                          max={zones.maxSafe}
-                          step={1}
-                          value={clampedCustom}
+                        <ScrubTrack
+                          value={clampedCustom} min={zones.minUseful} max={zones.maxSafe} step={1} pxPerStep={5} relative={false}
+                          span={zones.maxSafe}
+                          toValue={(f) => Math.round(zones.minUseful + f * (zones.maxSafe - zones.minUseful))}
+                          onChange={(m) => { haptic('tick'); updateSession(id, { customMinutes: m }); }}
                           aria-label={`مدة ${cfg.labelAr} بالدقائق`}
-                          onChange={(e) =>
-                            updateSession(id, {
-                              customMinutes: Math.max(
-                                zones.minUseful,
-                                Math.min(zones.maxSafe, Math.round(Number(e.target.value)))
-                              ),
-                            })
-                          }
-                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                          className="absolute inset-0 h-full w-full !border-0 !bg-transparent"
                         />
                         <div
                           className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-[var(--dr-aqua)] border-2 border-black shadow"

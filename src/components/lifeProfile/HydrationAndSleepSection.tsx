@@ -3,6 +3,8 @@ import { Droplets, Lock, Moon, Unlock } from 'lucide-react';
 import type { LifeProfile } from '../../types/dayrhythm';
 import { ARABIC_WEEKDAYS } from '../../engines/lifeRhythmEngine';
 import type { NumericProfileKey } from './types';
+import { NumberScrub } from '../ui/scrub/NumberScrub';
+import { haptic } from '../../services/hapticBridge';
 
 export const HydrationAndSleepSection: React.FC<{
   draft: LifeProfile;
@@ -14,11 +16,9 @@ export const HydrationAndSleepSection: React.FC<{
   onSaveProfile: (next: LifeProfile) => void;
 }> = ({
   draft,
-  rawInputs,
   setRawInputs,
   updateDraft,
   handleNumericChange,
-  handleNumericBlur,
   onSaveProfile,
 }) => {
   const [unlockHeight, setUnlockHeight] = useState(false);
@@ -50,7 +50,7 @@ export const HydrationAndSleepSection: React.FC<{
 
   return (
     <>
-      <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3">
+      <section className="rounded-2xl border border-white/[0.07] bg-black p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Droplets strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
@@ -64,13 +64,7 @@ export const HydrationAndSleepSection: React.FC<{
               <span>الوزن (كجم)</span>
               <span className="text-xs text-zinc-400 font-normal">متغيّر · يدوي أو شات</span>
             </span>
-            <input
-              type="number" min={40} max={200} step={0.5}
-              value={rawInputs.weightKg ?? String(draft.weightKg)}
-              onChange={(e) => handleNumericChange('weightKg', e.target.value)}
-              onBlur={() => handleNumericBlur('weightKg')}
-              className="w-full rounded-xl border border-[#7FFFD4]/45 bg-black px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
-            />
+            <NumberScrub label="الوزن" value={draft.weightKg} min={40} max={200} step={0.5} onChange={(n) => { haptic('tick'); handleNumericChange('weightKg', String(n)); }} />
           </label>
 
           <div className="space-y-1">
@@ -84,26 +78,14 @@ export const HydrationAndSleepSection: React.FC<{
                 <span>{unlockHeight ? 'قفل' : 'تعديل'}</span>
               </button>
             </span>
-            <input
-              type="number" min={120} max={230} step={1} disabled={!unlockHeight}
-              value={rawInputs.heightCm ?? String(draft.heightCm)}
-              onChange={(e) => handleNumericChange('heightCm', e.target.value)}
-              onBlur={() => handleNumericBlur('heightCm')}
-              className={`w-full rounded-xl border px-3 py-2 font-mono-tabular focus:outline-none ${
-                unlockHeight ? 'border-white/25 bg-black text-white focus:border-[var(--dr-aqua)]' : 'border-white/10 bg-white/[0.03] text-zinc-400 cursor-not-allowed'
-              }`}
-            />
+            <div className={unlockHeight ? '' : 'pointer-events-none opacity-40'}>
+              <NumberScrub label="الطول" value={draft.heightCm} min={120} max={230} step={1} onChange={(n) => { haptic('tick'); handleNumericChange('heightCm', String(n)); }} />
+            </div>
           </div>
 
           <label className="space-y-1">
             <span className="text-zinc-400 block">حجم الكوب (100–1000 مل)</span>
-            <input
-              type="number" min={100} max={1000} step={1}
-              value={rawInputs.cupSizeMl ?? String(draft.cupSizeMl)}
-              onChange={(e) => handleNumericChange('cupSizeMl', e.target.value)}
-              onBlur={() => handleNumericBlur('cupSizeMl')}
-              className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
-            />
+            <NumberScrub label="حجم الكوب" value={draft.cupSizeMl} min={100} max={1000} step={1} unit="مل" pxPerStep={4} onChange={(n) => { haptic('tick'); handleNumericChange('cupSizeMl', String(n)); }} />
           </label>
         </div>
 
@@ -128,7 +110,7 @@ export const HydrationAndSleepSection: React.FC<{
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3">
+      <section className="rounded-2xl border border-white/[0.07] bg-black p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Moon strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
@@ -159,13 +141,7 @@ export const HydrationAndSleepSection: React.FC<{
           <div className="space-y-1.5">
             <label className="text-zinc-400 block">السحور قبل أذان الفجر (دقيقة · مرن 10–120):</label>
             <div className="flex items-center gap-1.5">
-              <input
-                type="number" min={10} max={120} step={5}
-                value={rawInputs.suhoorLeadMinutes ?? String(draft.suhoorLeadMinutes)}
-                onChange={(e) => handleNumericChange('suhoorLeadMinutes', e.target.value)}
-                onBlur={() => handleNumericBlur('suhoorLeadMinutes')}
-                className="w-20 rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-2.5 py-2 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
-              />
+              <div className="w-24"><NumberScrub label="السحور" value={draft.suhoorLeadMinutes} min={10} max={120} step={5} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('suhoorLeadMinutes', String(n)); }} /></div>
               {[40, 50, 60].map((mins) => (
                 <button
                   key={mins} type="button"
@@ -186,13 +162,7 @@ export const HydrationAndSleepSection: React.FC<{
           <div className="space-y-1.5">
             <label className="text-zinc-400 block">هدف النوم الليلي (دقائق · مرن 240–720):</label>
             <div className="flex items-center gap-1.5">
-              <input
-                type="number" min={240} max={720} step={15}
-                value={rawInputs.sleepTargetMinutes ?? String(draft.sleepTargetMinutes)}
-                onChange={(e) => handleNumericChange('sleepTargetMinutes', e.target.value)}
-                onBlur={() => handleNumericBlur('sleepTargetMinutes')}
-                className="w-20 rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-2.5 py-2 text-white font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
-              />
+              <div className="w-24"><NumberScrub label="هدف النوم" value={draft.sleepTargetMinutes} min={240} max={720} step={15} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('sleepTargetMinutes', String(n)); }} /></div>
               {[{ min: 420, label: '7 س' }, { min: 450, label: '7.5 س' }, { min: 480, label: '8 س' }].map((opt) => (
                 <button
                   key={opt.min} type="button"
@@ -215,17 +185,13 @@ export const HydrationAndSleepSection: React.FC<{
         </p>
       </section>
 
-      <section dir="rtl" className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3">
+      <section dir="rtl" className="rounded-2xl border border-white/[0.07] bg-black p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Moon strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
             <span>إيقاع النوم التلقائي</span>
           </h3>
-          <div className="flex items-center gap-1.5" aria-label="ساعات النوم المستهدفة">
-            <button type="button" onClick={() => stepTargetHours(-0.5)} disabled={targetHours <= 5} className="w-7 h-7 rounded-xl border border-white/10 bg-black/40 text-zinc-200 hover:border-[#7FFFD4]/60 disabled:opacity-40 cursor-pointer font-mono-tabular text-sm">-</button>
-            <span className="min-w-[3.5rem] text-center font-mono-tabular text-xs font-bold text-[var(--dr-aqua)]">{targetHours} س</span>
-            <button type="button" onClick={() => stepTargetHours(0.5)} disabled={targetHours >= 10} className="w-7 h-7 rounded-xl border border-white/10 bg-black/40 text-zinc-200 hover:border-[#7FFFD4]/60 disabled:opacity-40 cursor-pointer font-mono-tabular text-sm">+</button>
-          </div>
+          <div className="w-24"><NumberScrub label="ساعات النوم المستهدفة" value={targetHours} min={5} max={10} step={0.5} unit="س" pxPerStep={14} onChange={(n) => { haptic('tick'); stepTargetHours(n - targetHours); }} /></div>
         </div>
         <label className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-black/30 px-3 py-2.5 text-xs cursor-pointer">
           <span className="text-zinc-200 font-semibold">منبه الاستيقاظ</span>

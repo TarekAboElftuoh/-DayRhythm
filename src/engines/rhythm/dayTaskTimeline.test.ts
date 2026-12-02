@@ -36,8 +36,10 @@ describe('anchorHit / nudgeAfterAnchor', () => {
     expect(nudgeAfterAnchor(500, [prayer])).toBe(500);
   });
 
-  it('snaps to the next 15-min step after the anchor', () => {
-    expect(nudgeAfterAnchor(601, [prayer])).toBe(615);
+  it('snaps to the next 5-min step after the anchor', () => {
+    expect(nudgeAfterAnchor(601, [prayer])).toBe(610);
+    expect(nudgeAfterAnchor(601, [{ kind: 'prayer', startMin: 600, endMin: 603 }])).toBe(605);
+    expect(nudgeAfterAnchor(601, [prayer], 15)).toBe(615);
     expect(nudgeAfterAnchor(601, [{ kind: 'prayer', startMin: 600, endMin: 615 }])).toBe(615);
   });
 

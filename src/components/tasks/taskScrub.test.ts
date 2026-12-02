@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { minutesToTime, scrubIndex, scrubPriority, scrubTime, snapTime, swipeStage, timeToMinutes } from './taskScrub';
+import { MAX_TIME_MIN, minutesToTime, scrubIndex, scrubPriority, scrubTime, snapTime, swipeStage, timeToMinutes } from './taskScrub';
 
 describe('scrubPriority', () => {
   it('drag up raises, down lowers, clamped', () => {
@@ -22,13 +22,17 @@ describe('scrubIndex (RTL quick dates)', () => {
 });
 
 describe('time scrub', () => {
-  it('snaps to 15 minutes and clamps to the day', () => {
-    expect(snapTime(7)).toBe(0);
-    expect(snapTime(8)).toBe(15);
-    expect(snapTime(5000)).toBe(1425);
+  it('snaps to 5 minutes and clamps to the day', () => {
+    expect(snapTime(2)).toBe(0);
+    expect(snapTime(3)).toBe(5);
+    expect(snapTime(542)).toBe(540);
+    expect(snapTime(5000)).toBe(1435);
+    expect(MAX_TIME_MIN).toBe(1435);
     expect(snapTime(-30)).toBe(0);
-    expect(scrubTime(540, 30)).toBe(570);
-    expect(scrubTime(540, -15)).toBe(525);
+    expect(scrubTime(540, 14)).toBe(550);
+    expect(scrubTime(540, -7)).toBe(535);
+    expect(scrubTime(540, 3)).toBe(540);
+    expect(scrubTime(1430, 700)).toBe(1435);
   });
   it('round-trips HH:MM', () => {
     expect(minutesToTime(545)).toBe('09:05');

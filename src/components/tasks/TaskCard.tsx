@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { CalendarClock, CheckCircle2, Circle, Trash2 } from 'lucide-react';
+import { formatTime24To12h } from '../../engines/prayer/formatting';
 import { haptic } from '../../services/hapticBridge';
 import { previewFamilyBurst } from '../../engines/audio/tones';
 import { newId, type DayTask, type TaskPriority } from '../dashboard/useDayTasks';
@@ -130,7 +131,7 @@ export const TaskCard: React.FC<{
               {showList && <span className="truncate rounded-full bg-white/[0.06] px-1.5">{task.listId}</span>}
               {task.dueDate && (
                 <span className="shrink-0 font-mono-tabular text-[var(--dr-aqua)]">
-                  {task.dueDate === todayIso ? 'اليوم' : task.dueDate.slice(5)}{task.dueTime ? ` ${task.dueTime}` : ''}
+                  {task.dueDate === todayIso ? 'اليوم' : task.dueDate.slice(5)}{task.dueTime ? ` ${formatTime24To12h(task.dueTime, 'ar')}` : ''}
                 </span>
               )}
               {task.rolledOver && !task.completed && (

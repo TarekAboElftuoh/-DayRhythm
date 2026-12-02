@@ -6,6 +6,9 @@ import type {
   SoundRepeatSetting,
   TaskSoundCategory,
 } from '../../types/dayrhythm';
+import { PillGroup } from '../ui/scrub/PillGroup';
+import { ScrubTrack } from '../ui/scrub/ScrubTrack';
+import { haptic } from '../../services/hapticBridge';
 import { TASK_SOUND_META } from '../../engines/audioEngine';
 
 export const ScheduleAndAudioSection: React.FC<{
@@ -63,23 +66,12 @@ export const ScheduleAndAudioSection: React.FC<{
         <span className="font-semibold text-zinc-200">مدة زر التأجيل للتنبيهات (تعمل أيضاً من شات Gemini)</span>
         <span className="font-mono-tabular text-[var(--dr-aqua)]">الافتراضي: {draft.defaultSnoozeMinutes ?? 5} د</span>
       </div>
-      <div className="grid grid-cols-3 gap-2">
-        {([5, 10, 15] as const).map((mins) => {
-          const active = (draft.defaultSnoozeMinutes ?? 5) === mins;
-          return (
-            <button
-              key={mins}
-              type="button"
-              onClick={() => updateDraft((p) => ({ ...p, defaultSnoozeMinutes: mins }))}
-              className={`py-2 rounded-xl border font-mono-tabular text-xs font-bold cursor-pointer transition-colors ${
-                active ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-black/40 text-zinc-300 hover:border-white/25 hover:text-white'
-              }`}
-            >
-              {mins} دقائق
-            </button>
-          );
-        })}
-      </div>
+      <PillGroup
+        layoutId="sched-snooze-pill" label="مدة التأجيل"
+        options={([5, 10, 15] as const).map((m) => ({ id: m, label: `${m} دقائق` }))}
+        value={draft.defaultSnoozeMinutes ?? 5}
+        onChange={(mins) => updateDraft((p) => ({ ...p, defaultSnoozeMinutes: mins }))}
+      />
     </div>
 
     {soundRepeats && onUpdateSoundRepeat && (
@@ -106,18 +98,17 @@ export const ScheduleAndAudioSection: React.FC<{
             <div className="flex items-center justify-between gap-3 py-1.5 border-b border-white/[0.06] text-xs">
               <span className="font-medium text-zinc-200">الوقت بين كل رنة</span>
               <div className="flex items-center gap-2">
-                <input
-                  type="range"
-                  min={1}
-                  max={6}
-                  step={0.5}
-                  value={Math.min(6, draft.ringPauseSeconds ?? 2)}
-                  onChange={(e) =>
-                    updateDraft((p) => ({ ...p, ringPauseSeconds: Number(e.target.value) }))
-                  }
+                <ScrubTrack
+                  value={Math.min(6, draft.ringPauseSeconds ?? 2)} min={1} max={6} step={0.5} pxPerStep={12}
+                  onChange={(v) => { haptic('tick'); updateDraft((p) => ({ ...p, ringPauseSeconds: v })); }}
                   aria-label="الوقت بين كل رنة"
-                  className="w-24 accent-[#7FFFD4] cursor-pointer"
-                />
+                  className="relative h-8 w-24 rounded-full"
+                >
+                  <span
+                    className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-black bg-[var(--dr-aqua)]"
+                    style={{ left: `${((Math.min(6, draft.ringPauseSeconds ?? 2) - 1) / 5) * 100}%` }}
+                  />
+                </ScrubTrack>
                 <span className="font-mono-tabular text-[var(--dr-aqua)] font-bold w-8 text-start">
                   {Math.min(6, draft.ringPauseSeconds ?? 2)} ث
                 </span>

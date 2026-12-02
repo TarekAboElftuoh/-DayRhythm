@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, animate, useMotionValue } from 'framer-motion';
 import { CheckCircle2, X } from 'lucide-react';
 import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
+import { SCRUB_BORDER, SCRUB_SPRING } from '../ui/scrub/tokens';
 import { haptic } from '../../services/hapticBridge';
 import type { HabitCadence } from '../../types/dayrhythm';
 import type { DashboardController } from './useDashboardController';
@@ -128,8 +129,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-        className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--dr-aqua)]/30 bg-black p-4 sm:p-5 space-y-5"
+        transition={SCRUB_SPRING}
+        className={`w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black p-4 sm:p-5 space-y-5`}
       >
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
@@ -156,7 +157,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             value={habitTitle}
             onChange={(e) => setHabitTitle(e.target.value)}
             placeholder="مثال: مشي صباحي أو قراءة 20 صفحة"
-            className="w-full rounded-xl border border-white/10 bg-black/60 ps-11 pe-11 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[var(--dr-aqua)]/50"
+            className="w-full rounded-xl border border-white/[0.07] bg-black ps-11 pe-11 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[var(--dr-aqua)]/50"
           />
           <button
             type="button"
@@ -265,7 +266,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           <button
             type="button"
             onClick={() => setHabitModalOpen(false)}
-            className="py-2.5 px-4 rounded-xl border border-white/15 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer"
+            className="py-2.5 px-4 rounded-xl border border-white/[0.07] bg-black text-xs text-zinc-300 hover:border-[var(--dr-aqua)]/40 cursor-pointer"
           >
             إلغاء
           </button>

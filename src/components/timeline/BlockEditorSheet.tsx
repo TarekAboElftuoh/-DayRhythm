@@ -11,6 +11,7 @@ import {
 } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { SPRING_SNAPPY, toOccupiedScheduleBlocks } from './types';
+import { SCRUB_SPRING as SHEET_SPRING } from '../ui/scrub/tokens';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 
 const DAY_MIN = 1440;
@@ -114,8 +115,8 @@ const TimeScrubber: React.FC<{
       aria-valuenow={startMin}
       aria-valuetext={formatMinutes12h(startMin, language)}
       onKeyDown={onKeyDown}
-      className={`relative h-14 overflow-hidden rounded-xl border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] ${
-        conflict ? 'border-amber-400/60' : 'border-white/10'
+      className={`relative h-14 overflow-hidden rounded-xl border bg-black select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] ${
+        conflict ? 'border-amber-400/60' : 'border-white/[0.07]'
       }`}
     >
       <motion.div
@@ -233,10 +234,10 @@ const DurationBar: React.FC<{
         e.preventDefault();
         setDuration(snapDur(value + (e.key === 'ArrowRight' ? STEP : -STEP)));
       }}
-      className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-white/15 bg-black/60 focus:outline-none focus-visible:border-[var(--dr-aqua)]"
+      className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-white/[0.07] bg-black focus:outline-none focus-visible:border-[var(--dr-aqua)]"
     >
       <motion.div
-        className="absolute inset-y-0 left-0 bg-[#7FFFD4]/20"
+        className="absolute inset-y-0 left-0 bg-[var(--dr-aqua)]/20"
         initial={false}
         animate={{ width: `${fillPct}%` }}
         transition={SPRING_SNAPPY}
@@ -317,7 +318,7 @@ export const BlockEditorSheet: React.FC<{
       {item && (
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-0 sm:p-4"
           onPointerDown={(e) => {
             pressOnBackdropRef.current = e.target === e.currentTarget;
           }}
@@ -328,8 +329,8 @@ export const BlockEditorSheet: React.FC<{
           <motion.div
             role="dialog" aria-modal="true" aria-labelledby="block-editor-sheet-title" dir="rtl"
             initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 32, opacity: 0, scale: 0.98 }}
-            transition={SPRING_SNAPPY} onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4"
+            transition={SHEET_SPRING} onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/[0.07] bg-black p-4 sm:p-5 space-y-4"
           >
             <div className="w-10 h-1 rounded-full bg-white/20 mx-auto sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between gap-2">
@@ -347,7 +348,7 @@ export const BlockEditorSheet: React.FC<{
                   <button
                     type="button" onClick={() => { onToggleComplete(item); onClose(); }}
                     className={`min-h-[40px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 cursor-pointer ${
-                      item.completed ? 'border-[#4ADE80]/40 bg-[#4ADE80]/15 text-[var(--dr-success)]' : 'border-white/10 text-zinc-300 hover:border-[#7FFFD4]/40'
+                      item.completed ? 'border-[#4ADE80]/40 bg-[#4ADE80]/15 text-[var(--dr-success)]' : 'border-white/[0.07] text-zinc-300 hover:border-[var(--dr-aqua)]/40'
                     }`}
                   >
                     <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
@@ -421,7 +422,7 @@ export const BlockEditorSheet: React.FC<{
                 </button>
                 <button
                   type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'permanent' })}
-                  className="min-h-[46px] rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/12 text-[var(--dr-aqua)] text-xs sm:text-sm font-bold hover:bg-[#7FFFD4]/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="min-h-[46px] rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua)]/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Repeat strokeWidth={1.75} className="w-4 h-4" />
                   <span>تعديل دائم</span>

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildMedLockedIntervals, findLockedAt } from './medLockedAnchors';
+import { buildMedLockedIntervals, findLockedAt, resolveDragTarget } from './medLockedAnchors';
+import { clampSnap, relativeValue } from '../ui/scrub/scrubMath';
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 
 // Dhuhr at 12:00 with a 10-min silence → locked [12:00, 12:10).
@@ -64,5 +65,32 @@ describe('medication hard blocks', () => {
 
   it('keeps prayer and sleep locks unchanged when no blocks are passed', () => {
     expect(buildMedLockedIntervals(prayers, plan, profile)).toEqual(buildMedLockedIntervals(prayers, plan, profile, []));
+  });
+});
+
+describe('ScrubTrack resolve wiring (resolveDragTarget)', () => {
+  const locked = buildMedLockedIntervals(prayers, plan, profile);
+  // Same composition ScrubTrack.emit uses: clampSnap(resolve(prev, next), min, max, step).
+  const resolve = (prev: number, next: number) => resolveDragTarget(prev, next, locked);
+
+  it('never lands inside a locked window for any prev/next pair', () => {
+    for (let prev = 0; prev <= 1435; prev += 5) {
+      if (findLockedAt(prev, locked)) continue;
+      for (let next = 0; next <= 1435; next += 5) {
+        const r = clampSnap(resolve(prev, next), 0, 1435, 5);
+        expect(findLockedAt(r, locked)).toBeNull();
+      }
+    }
+  });
+
+  it('incremental relative scrub into the prayer window stops at the free edge', () => {
+    let v = 700;
+    const seen = new Set<number>();
+    for (let dx = 7; dx <= 140; dx += 7) {
+      v = clampSnap(resolve(v, relativeValue(700, dx, 7, 5, 0, 1435)), 0, 1435, 5);
+      seen.add(v);
+      expect(findLockedAt(v, locked)).toBeNull();
+    }
+    expect(seen.has(715)).toBe(true);
   });
 });

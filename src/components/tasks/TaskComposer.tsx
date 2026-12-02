@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, Clock } from 'lucide-react';
 import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { formatTime24To12h } from '../../engines/prayer/formatting';
 import { haptic } from '../../services/hapticBridge';
 import type { TaskPriority } from '../dashboard/useDayTasks';
 import { DateScrubTrack, TimeScrubTrack } from './ScrubTracks';
@@ -123,7 +124,7 @@ export const TaskComposer: React.FC<{
   };
 
   const dateLabel = dueDate ? (dueDate === todayIso ? 'اليوم' : QUICK_DATES[dates.indexOf(dueDate)]?.label ?? dueDate.slice(5)) : 'بدون موعد';
-  const pillText = dueTime ? `${dateLabel} ${dueTime}` : dateLabel;
+  const pillText = dueTime ? `${dateLabel} ${formatTime24To12h(dueTime, 'ar')}` : dateLabel;
 
   return (
     <form onSubmit={submit} className="space-y-1.5" dir="rtl">

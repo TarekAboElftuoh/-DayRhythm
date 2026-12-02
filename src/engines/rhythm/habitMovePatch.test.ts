@@ -1,0 +1,50 @@
+import { describe, it, expect } from 'vitest';
+import { buildHabitMovePatch, snapTo5 } from './habitMovePatch';
+import type { DynamicHabit } from '../../types/dayrhythm';
+
+const TODAY = '2026-12-02';
+const base: DynamicHabit = {
+  id: 'h1', title: 'قراءة', status: 'active', anchor: 'duha', durationMin: 30, completedDates: [],
+};
+const slot = (startMin: number) => ({ startMin, durationMin: 30, suggestedAnchor: 'after-asr' as const });
+
+describe('buildHabitMovePatch', () => {
+  it('rounds start to 5-minute steps', () => {
+    expect(snapTo5(603)).toBe(605);
+    expect(snapTo5(602)).toBe(600);
+    expect(snapTo5(1439)).toBe(0);
+  });
+
+  it('today: writes snapped override, keeps anchor and other dates', () => {
+    const habit: DynamicHabit = {
+      ...base,
+      dailyOverrides: { '2026-12-01': { startMin: 480, durationMin: 30, updatedAtMs: 1 } },
+    };
+    const p = buildHabitMovePatch(habit, 'today', slot(603), TODAY, 42);
+    expect(p.anchor).toBe('duha');
+    expect(p.fixedTime24).toBeUndefined();
+    expect(p.dailyOverrides?.[TODAY]?.startMin).toBe(605);
+    expect(p.dailyOverrides?.['2026-12-01']?.startMin).toBe(480);
+  });
+
+  it('permanent on fixed-time habit updates fixedTime24 and clears today override', () => {
+    const habit: DynamicHabit = {
+      ...base,
+      fixedTime24: '07:00',
+      dailyOverrides: { [TODAY]: { startMin: 480, durationMin: 30, updatedAtMs: 1 } },
+    };
+    const p = buildHabitMovePatch(habit, 'permanent', slot(14 * 60 + 17), TODAY);
+    expect(p.fixedTime24).toBe('14:15');
+    expect(p.dailyOverrides?.[TODAY]).toBeUndefined();
+  });
+
+  it('permanent on anchored habit converts to fixedTime24 at the exact minute', () => {
+    const p = buildHabitMovePatch(base, 'permanent', slot(9 * 60 + 5), TODAY);
+    expect(p.fixedTime24).toBe('09:05');
+    expect(p.anchor).toBe('after-asr');
+  });
+
+  it('wraps rounding past midnight', () => {
+    expect(buildHabitMovePatch(base, 'permanent', slot(1438), TODAY).fixedTime24).toBe('00:00');
+  });
+});

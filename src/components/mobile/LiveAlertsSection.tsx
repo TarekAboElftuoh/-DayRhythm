@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PillGroup } from '../ui/scrub/PillGroup';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BatteryCharging,
@@ -154,57 +155,16 @@ export const LiveAlertsSection: React.FC<{
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06]">
-                    {([5, 10, 15, 20, 30] as const).map((mins) => {
-                      const selected = !alwaysOn && deviceSettings.liveAlertsLeadMinutes === mins;
-                      return (
-                        <button
-                          key={mins}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() =>
-                            onUpdateDeviceSettings({
-                              liveAlertsLeadMinutes: mins,
-                              liveAlertsAlwaysOn: false,
-                            })
-                          }
-                          className={`relative min-h-[44px] px-2 rounded-xl text-xs font-bold font-mono-tabular transition-colors cursor-pointer select-none ${
-                            selected ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
-                          }`}
-                        >
-                          {selected && (
-                            <motion.span
-                              layoutId="mobile-lead-minute-pill"
-                              transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                              className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
-                            />
-                          )}
-                          <span className="relative z-10">{mins} د</span>
-                        </button>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      aria-pressed={alwaysOn}
-                      onClick={() =>
-                        onUpdateDeviceSettings({
-                          liveAlertsAlwaysOn: !alwaysOn,
-                        })
-                      }
-                      className={`relative min-h-[44px] px-2 rounded-xl text-xs font-bold transition-colors cursor-pointer select-none ${
-                        alwaysOn ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
-                      }`}
-                    >
-                      {alwaysOn && (
-                        <motion.span
-                          layoutId="mobile-lead-minute-pill"
-                          transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                          className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
-                        />
-                      )}
-                      <span className="relative z-10">دائماً</span>
-                    </button>
-                  </div>
+                  <PillGroup
+                    layoutId="mobile-lead-minute-pill" label="وقت ظهور الكبسولة"
+                    options={[5, 10, 15, 20, 30, 0].map((m) => ({ id: m, label: m === 0 ? 'دائماً' : `${m} د` }))}
+                    value={alwaysOn ? 0 : deviceSettings.liveAlertsLeadMinutes}
+                    onChange={(m) =>
+                      m === 0
+                        ? onUpdateDeviceSettings({ liveAlertsAlwaysOn: !alwaysOn })
+                        : onUpdateDeviceSettings({ liveAlertsLeadMinutes: m as LiveAlertsLeadMinutes, liveAlertsAlwaysOn: false })
+                    }
+                  />
                 </div>
 
                 {/* Charging Capsule Toggle */}
