@@ -55,11 +55,9 @@ export function loadSavedCapsulePrefs(): CapsulePrefs {
     return {
       orientation: parsed.orientation === 'vertical' ? 'vertical' : 'horizontal',
       size: parsed.size === 'sm' || parsed.size === 'lg' ? parsed.size : 'md',
-      ...(parsed.shape === 'compact'
-        ? { shape: 'compact' as const }
-        : parsed.shape === 'pill' || (parsed.shape as string) === 'rounded'
-          ? { shape: 'pill' as const }
-          : {}),
+      ...(parsed.shape === 'pill' || parsed.shape === 'compact' || parsed.shape === 'rounded'
+        ? { shape: parsed.shape }
+        : {}),
       ...(typeof parsed.soundKey === 'string' ? { soundKey: parsed.soundKey } : {}),
     };
   } catch {

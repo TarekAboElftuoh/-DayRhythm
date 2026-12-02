@@ -66,8 +66,8 @@ const EMPTY_STATE: CapsuleState = {
   phoneChargeEtaMin: -1,
   orientation: 'horizontal',
   size: 'md',
-  shape: 'pill',
-  radius: 16,
+  shape: 'rounded',
+  radius: 12,
 };
 
 type WebViewBridge = {
@@ -157,7 +157,7 @@ export const DesktopCapsule: React.FC = () => {
     return () => window.clearInterval(id);
   }, []);
 
-  const shapeRadius = state.shape === 'compact' ? 4 : 999;
+  const shapeRadius = state.shape === 'pill' ? 999 : state.shape === 'compact' ? 4 : 12;
   const shapeRadiusRef = useRef(shapeRadius);
   shapeRadiusRef.current = shapeRadius;
 
@@ -178,6 +178,7 @@ export const DesktopCapsule: React.FC = () => {
 
   const vertical = state.orientation === 'vertical';
   const size = state.size === 'sm' || state.size === 'lg' ? state.size : 'md';
+  const pillExtra = state.shape === 'pill' ? (vertical ? 'py-1' : 'px-1') : '';
   const tokens = {
     sm: { pad: vertical ? 'px-2.5 py-2' : 'px-3 py-1.5', gap: 'gap-2', emoji: 'text-sm', clock: 'text-xs', chip: 'text-xs' },
     md: { pad: vertical ? 'px-3 py-2.5' : 'px-3.5 py-2', gap: 'gap-2.5', emoji: 'text-base', clock: 'text-[13.5px]', chip: 'text-xs' },
@@ -267,11 +268,11 @@ export const DesktopCapsule: React.FC = () => {
     >
       <div
         ref={shellRef}
-        className={`inline-flex shrink-0 items-center justify-center ${vertical ? 'flex-col' : 'flex-row'} ${tokens.pad} ${tokens.gap}`}
+        className={`inline-flex shrink-0 items-center justify-center ${vertical ? 'flex-col' : 'flex-row'} ${tokens.pad} ${pillExtra} ${tokens.gap}`}
       >
       <div className="inline-flex items-center justify-center gap-1.5">
         <span className={`${tokens.emoji} leading-none`}>{activePrimary.emoji}</span>
-        <span className={`font-digits font-bold tracking-tight ${tokens.clock} ${accentClass(primary.urgent, activePrimary.isNow)}`}>
+        <span className={`font-digits font-bold tracking-tight tabular-nums leading-none ${tokens.clock} ${accentClass(primary.urgent, activePrimary.isNow)}`}>
           {primary.text}
         </span>
       </div>
@@ -282,7 +283,7 @@ export const DesktopCapsule: React.FC = () => {
           <div className="inline-flex items-center justify-center gap-1.5">
             <span className={`${tokens.emoji} leading-none`}>{secondaryCandidate.emoji}</span>
             <span
-              className={`font-digits font-bold tracking-tight ${tokens.clock} ${accentClass(secondary.urgent, secondaryCandidate.isNow)}`}
+              className={`font-digits font-bold tracking-tight tabular-nums leading-none ${tokens.clock} ${accentClass(secondary.urgent, secondaryCandidate.isNow)}`}
             >
               {secondary.text}
             </span>
@@ -295,7 +296,7 @@ export const DesktopCapsule: React.FC = () => {
           {separator}
           <div className="inline-flex items-center justify-center">
           <span
-            className={`rounded-full px-2 py-0.5 font-semibold ${tokens.chip} ${
+            className={`rounded-full px-2 py-0.5 font-semibold leading-none ${tokens.chip} ${
               batteryFull
                 ? 'bg-[#4ADE80]/15 text-[var(--dr-success)]'
                 : 'bg-[#7FFFD4]/10 text-[var(--dr-aqua)]'
