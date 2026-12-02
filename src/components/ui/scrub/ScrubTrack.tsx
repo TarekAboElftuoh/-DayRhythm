@@ -18,6 +18,8 @@ export interface ScrubTrackProps {
   /** Custom absolute fraction→value (overrides default). */
   toValue?: (frac: number) => number;
   resolve?: Resolve;
+  /** Fires on pointer release with the final value. */
+  onRelease?: (v: number) => void;
   onChange: (next: number) => void;
   className?: string;
   'aria-label'?: string;
@@ -29,7 +31,7 @@ const MOVE_PX = 3;
 
 /** Pointer-captured scrub track: tap = absolute jump, drag = smooth relative scrub, arrows = ±step. */
 export const ScrubTrack: React.FC<ScrubTrackProps> = ({
-  value, min, max, step, span, pxPerStep = 7, relative = true, rtl, toValue, resolve, onChange, className = '', children, ...aria
+  value, min, max, step, span, pxPerStep = 7, relative = true, rtl, toValue, resolve, onRelease, onChange, className = '', children, ...aria
 }) => {
   const st = useRef<{ x: number; v: number; base: number; moved: boolean } | null>(null);
   const emit = (next: number, prev: number) => {
@@ -68,7 +70,9 @@ export const ScrubTrack: React.FC<ScrubTrackProps> = ({
         s.v = emit(relativeValue(s.base, dx, pxPerStep, step, min, max), s.v);
       }}
       onPointerUp={(e) => {
+        const fin = st.current?.v;
         st.current = null;
+        if (fin !== undefined) onRelease?.(fin);
         if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
       }}
       onPointerCancel={() => { st.current = null; }}

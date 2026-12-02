@@ -1,5 +1,7 @@
 import React, { Suspense, lazy } from 'react';
+import { motion } from 'framer-motion';
 import { Plus, ChevronDown, ChevronUp, BarChart3, Pill } from 'lucide-react';
+import { SCRUB_BORDER, SCRUB_SPRING } from '../ui/scrub/tokens';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { ChartLoadingFallback } from './DashboardShared';
 import { MedicationAddForm } from './MedicationAddForm';
@@ -41,17 +43,24 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
               </div>
 
               <div className="flex items-center gap-2">
-                <button
+                <motion.button
+                  layout
+                  transition={SCRUB_SPRING}
                   type="button"
+                  aria-expanded={showAddMedForm}
                   onClick={() => {
                     setShowAddMedForm((v) => !v);
                     setShowMedAdvanced(false);
                   }}
-                  className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-xl border border-white/[0.1] bg-white/[0.02] text-xs font-medium text-zinc-200 hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+                  className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-full ${SCRUB_BORDER} bg-black text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+                    showAddMedForm ? 'text-[var(--dr-aqua)] border-[var(--dr-aqua)]/40' : 'text-zinc-200 hover:text-[var(--dr-aqua)]'
+                  }`}
                 >
-                  <Plus strokeWidth={1.75} className="w-4 h-4" />
-                  <span>إضافة</span>
-                </button>
+                  <motion.span animate={{ rotate: showAddMedForm ? 45 : 0 }} transition={SCRUB_SPRING} className="flex">
+                    <Plus strokeWidth={1.75} className="w-4 h-4" />
+                  </motion.span>
+                  <motion.span layout="position">{showAddMedForm ? 'إغلاق' : 'إضافة'}</motion.span>
+                </motion.button>
               </div>
             </div>
 

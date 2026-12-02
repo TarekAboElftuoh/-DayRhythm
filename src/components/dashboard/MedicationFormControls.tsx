@@ -1,8 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import { AlertCircle, Plus } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
+import { ScrubTrack } from '../ui/scrub/ScrubTrack';
+import { PillSegment } from '../ui/scrub/PillSegment';
 import { haptic, type HapticKind } from '../../services/hapticBridge';
 import { ARABIC_WEEKDAYS, computeMedicationDaysLeft } from '../../engines/lifeRhythmEngine';
 import { formatTime24To12h } from '../../engines/prayerEngine';
+import { SCRUB_BORDER } from '../ui/scrub/tokens';
 import type { MedicationFastingPolicy } from '../../types/dayrhythm';
 import type { DashboardController } from './useDashboardController';
 import {
@@ -122,38 +125,42 @@ export const DoseTimeControls: React.FC<{
             </button>
           );
         })}
-        <button
-          type="button"
-          onClick={() => {
-            tick();
-            p.setTimes24((prev: string[]) =>
-              prev.includes(current) ? prev : [...prev, current].slice(0, 6)
-            );
-          }}
-          className="px-2.5 py-1 rounded-full border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-xs font-bold text-[var(--dr-aqua)] cursor-pointer flex items-center gap-1"
-        >
-          <Plus strokeWidth={1.75} className="w-4 h-4" />
-          <span>جرعة</span>
-        </button>
       </div>
 
       <div className="flex items-center gap-2">
-        <input
-          type="range"
+        <ScrubTrack
+          value={sliderVal}
           min={0}
           max={1435}
           step={5}
-          value={sliderVal}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            const next = resolveDragTarget(curMin, v, p.locked);
-            if (next !== v) haptic('click');
-            else tick();
-            setTime(minToT24(next));
+          span={1440}
+          pxPerStep={6}
+          resolve={(prev, next) => resolveDragTarget(prev, next, p.locked)}
+          onChange={(v) => {
+            tick();
+            setTime(minToT24(v));
           }}
-          className="flex-1 accent-[var(--dr-aqua)] cursor-pointer"
+          onRelease={(v) => {
+            const t = minToT24(resolveRelease(v, p.locked));
+            haptic('click');
+            setTime(t);
+            p.setTimes24((prev: string[]) => (prev.includes(t) ? prev : [...prev, t].slice(0, 6)));
+          }}
+          className="relative h-9 flex-1 cursor-pointer overflow-hidden rounded-full"
           aria-label="اختيار الميعاد"
-        />
+          aria-valuetext={formatTime24To12h(current, p.language)}
+        >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 bg-[var(--dr-aqua)]/15"
+            style={{ width: `${(sliderVal / 1440) * 100}%` }}
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 h-5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--dr-aqua)]"
+            style={{ left: `${(sliderVal / 1440) * 100}%` }}
+          />
+        </ScrubTrack>
         <span className="font-mono-tabular text-xs text-[var(--dr-aqua)] shrink-0 w-[4.5rem] text-start">
           {formatTime24To12h(current, p.language)}
         </span>
@@ -329,31 +336,29 @@ export const FastingPolicyBar: React.FC<{
   value: MedicationFastingPolicy;
   onChange: (v: MedicationFastingPolicy) => void;
 }> = ({ value, onChange }) => (
-  <div className="grid grid-cols-5 gap-1" role="radiogroup" aria-label="سياسة الصيام">
-    {FASTING_SEGMENTS.map((s) => {
-      const on = value === s.value;
-      return (
+  <div className={`relative flex h-9 overflow-hidden rounded-full ${SCRUB_BORDER} bg-black`} role="radiogroup" aria-label="سياسة الصيام">
+    <PillSegment
+      labels={FASTING_SEGMENTS.map((s) => `${s.icon} ${s.labelAr}`)}
+      index={FASTING_SEGMENTS.findIndex((s) => s.value === value)}
+      layoutId="med-fasting-pill"
+    />
+    <div className="absolute inset-0 flex">
+      {FASTING_SEGMENTS.map((s) => (
         <button
           key={s.value}
           type="button"
           role="radio"
-          aria-checked={on}
+          aria-checked={value === s.value}
+          aria-label={`سياسة الصيام: ${s.labelAr}`}
           title={`سياسة الصيام: ${s.labelAr}`}
           onClick={() => {
-            if (on) return;
+            if (value === s.value) return;
             tick();
             onChange(s.value);
           }}
-          className={`flex flex-col items-center gap-0.5 rounded-xl border py-1.5 text-xs cursor-pointer transition-colors ${
-            on
-              ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
-              : 'border-white/10 text-zinc-400 hover:text-white'
-          }`}
-        >
-          <span className="text-sm leading-none">{s.icon}</span>
-          <span>{s.labelAr}</span>
-        </button>
-      );
-    })}
+          className="flex-1 cursor-pointer opacity-0"
+        />
+      ))}
+    </div>
   </div>
 );
