@@ -18,6 +18,7 @@ import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { MEMORIES_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers';
 import { sanitizeLifeProfile } from './sanitizers';
+import { sendEntityDiff } from '../services/spircClient';
 
 export interface UseMemoryAndSleepHandlersParams {
   activeTimeZone: string;
@@ -102,6 +103,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
       });
       p.setMemories((prev) => {
         const next = [item, ...prev];
+        sendEntityDiff('memory', prev, next, (m) => m.id);
         void p.pushToTasksVaultImmediately({ memories: next });
         void p.pushFullCloudBackupImmediately();
         try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
@@ -116,6 +118,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
     (id: string) => {
       p.setMemories((prev) => {
         const next = prev.filter((m) => m.id !== id);
+        sendEntityDiff('memory', prev, next, (m) => m.id);
         void p.pushToTasksVaultImmediately({ memories: next });
         void p.pushFullCloudBackupImmediately();
         try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
@@ -135,6 +138,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
       const updatedItem = sanitizeMemoryItem({ ...existing, category: patch.category, ruleText: trimmed });
       p.setMemories((prev) => {
         const next = prev.map((m) => (m.id === id ? updatedItem : m));
+        sendEntityDiff('memory', prev, next, (m) => m.id);
         void p.pushToTasksVaultImmediately({ memories: next });
         void p.pushFullCloudBackupImmediately();
         try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
@@ -184,6 +188,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
             }
           }
         }
+        sendEntityDiff('memory', prev, next, (m) => m.id);
         void p.pushToTasksVaultImmediately({ memories: next });
         void p.pushFullCloudBackupImmediately();
         try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }

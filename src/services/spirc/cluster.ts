@@ -4,16 +4,52 @@ import {
   decodeSpircFrame,
   SPIRC_ACTION,
   SPIRC_ENTITY,
+  SPIRC_ENTITY_KIND_BY_NAME,
+  buildEntityId,
+  parseEntityId,
   textEncoder,
   textDecoder,
+  type SpircEntityName,
 } from './codec';
 import { persistToNativeSqlite } from './sqlite';
+import { EntityVersionMap, OpIdRing, createHlc, createOpId } from './hlc';
 
 export const SPIRC_PONG_TIMEOUT_MS = 5_000;
 export const SPIRC_MAX_BACKOFF_MS = 10_000;
 
+const lastSeqKey = (uid: string) => `dayrhythm_spirc_last_server_seq_${uid}`;
+const pendingKey = (uid: string) => `dayrhythm_spirc_pending_ops_${uid}`;
+
+function readStore(key: string): string | null {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+}
+function writeStore(key: string, value: string): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
+  } catch {
+    // ignore quota / unavailable storage
+  }
+}
+
+/** A v2 entity write awaiting ACK. Replayed verbatim (same opId + HLC) on reconnect; one per entity (LWW). */
+export interface PendingEntityOp {
+  entityId: string;
+  entityKind: number;
+  opId: string;
+  hlc: number;
+  timestampMs: number;
+  deleted: boolean;
+  payloadJson: string;
+}
+
 export interface SpircClusterHandle {
   isOpen: () => boolean;
+  /** v2 single-entity write (obj = null deletes). Queued until ACKed; true when sent on an open socket. */
+  sendEntity: (name: SpircEntityName, id: string, obj: unknown) => boolean;
   sendJsonState: (entityId: string, entityKind: number, action: number, payloadObj: unknown) => boolean;
   sendDismissAlarm: (alertId?: string, action?: string, extra?: Record<string, unknown>) => boolean;
   close: () => void;
@@ -32,6 +68,59 @@ export function connectSpircCluster(
   let retryTimer: number | null = null;
   let pingTimer: number | null = null;
   let pongTimeoutTimer: number | null = null;
+
+  // v2 entity protocol state
+  const hlc = createHlc();
+  const versions = new EntityVersionMap();
+  const opRing = new OpIdRing();
+  const pending = new Map<string, PendingEntityOp>();
+  let lastServerSeq = Number(readStore(lastSeqKey(uid)) || 0) || 0;
+  try {
+    const raw = readStore(pendingKey(uid));
+    const list = raw ? (JSON.parse(raw) as PendingEntityOp[]) : [];
+    if (Array.isArray(list)) for (const op of list) if (op?.entityId && op.opId) pending.set(op.entityId, op);
+  } catch {
+    // ignore corrupt queue
+  }
+  const savePending = () => writeStore(pendingKey(uid), JSON.stringify([...pending.values()]));
+  const advanceServerSeq = (seq: number) => {
+    if (seq > lastServerSeq) {
+      lastServerSeq = seq;
+      writeStore(lastSeqKey(uid), String(seq));
+    }
+  };
+  const transmit = (op: PendingEntityOp): boolean => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+    const bytes = encodeSpircFrame({
+      version: 2,
+      action: op.deleted ? SPIRC_ACTION.DELETE_TOMBSTONE : SPIRC_ACTION.UPSERT,
+      entityKind: op.entityKind,
+      entityId: op.entityId,
+      clientId,
+      opId: op.opId,
+      lamportSeq: op.hlc,
+      timestampMs: op.timestampMs,
+      deleted: op.deleted,
+      payload: op.deleted ? new Uint8Array(0) : textEncoder.encode(op.payloadJson),
+    });
+    ws.send(bytes.buffer as ArrayBuffer);
+    return true;
+  };
+
+  /** Inbound v2 entity frame (live, CATCHUP row, or NACK winner): HLC merge, stale reject, then deliver. */
+  const handleEntityFrame = (frame: SpircFrame, skipDedupe = false) => {
+    if (!skipDedupe && frame.opId && frame.opId !== 'catchup' && frame.opId !== 'sync_snapshot' && opRing.check(frame.opId)) return;
+    hlc.recv(frame.lamportSeq);
+    if (!versions.accept(frame.entityId, frame.lamportSeq, frame.clientId)) return;
+    if (frame.clientId === clientId) return;
+    const deleted = frame.deleted || frame.action === SPIRC_ACTION.DELETE_TOMBSTONE;
+    let parsed: Record<string, unknown> = {};
+    if (!deleted && frame.payload.length > 0) {
+      parsed = JSON.parse(textDecoder.decode(frame.payload)) as Record<string, unknown>;
+    }
+    persistToNativeSqlite(frame.entityId, frame.entityKind, frame.lamportSeq, frame.clientId, frame.timestampMs, deleted, parsed);
+    onRemoteState(frame.entityId, frame.entityKind, parsed, { ...frame, deleted });
+  };
 
   const clearHeartbeat = () => {
     if (pingTimer !== null) {
@@ -81,20 +170,22 @@ export function connectSpircCluster(
             // ignore
           }
         }, 20_000);
-        // Request catch-up delta from Durable Object SQLite
+        // v2: ask only for rows newer than our persisted cursor, then replay un-ACKed writes verbatim.
         const req = encodeSpircFrame({
-          version: 1,
-          action: SPIRC_ACTION.FULL_SYNC_REQUEST,
-          entityKind: SPIRC_ENTITY.STATE_V3,
-          entityId: 'state_v3',
+          version: 2,
+          action: SPIRC_ACTION.CATCHUP,
+          entityKind: 0,
+          entityId: '',
           clientId,
-          opId: `sync_${Date.now()}`,
-          lamportSeq,
+          opId: `catchup_${Date.now()}`,
+          lamportSeq: 0,
           timestampMs: Date.now(),
           deleted: false,
           payload: new Uint8Array(0),
+          serverSeq: lastServerSeq,
         });
         ws?.send(req.buffer as ArrayBuffer);
+        for (const op of [...pending.values()].sort((x, y) => x.hlc - y.hlc)) transmit(op);
       };
       ws.onmessage = (ev) => {
         if (pongTimeoutTimer !== null) {
@@ -104,6 +195,31 @@ export function connectSpircCluster(
         if (!(ev.data instanceof ArrayBuffer)) return;
         try {
           const frame = decodeSpircFrame(new Uint8Array(ev.data));
+          // v2 control frames go before the self-echo filter (ACK/NACK carry our own clientId).
+          if (frame.action === SPIRC_ACTION.ACK) {
+            if (pending.get(frame.entityId)?.opId === frame.opId) {
+              pending.delete(frame.entityId);
+              savePending();
+            }
+            return;
+          }
+          if (frame.action === SPIRC_ACTION.NACK) {
+            if (pending.get(frame.entityId)?.opId === frame.opId) {
+              pending.delete(frame.entityId);
+              savePending();
+            }
+            if (frame.payload.length > 0) {
+              const winner = decodeSpircFrame(frame.payload);
+              if (winner.serverSeq) advanceServerSeq(winner.serverSeq);
+              handleEntityFrame({ ...winner, opId: 'nack' }, true);
+            }
+            return;
+          }
+          if (frame.serverSeq) advanceServerSeq(frame.serverSeq);
+          if (parseEntityId(frame.entityId)) {
+            handleEntityFrame(frame);
+            return;
+          }
           if (frame.clientId === clientId) return;
           if (frame.lamportSeq > lamportSeq) lamportSeq = frame.lamportSeq;
           const isTransientSignal =
@@ -203,6 +319,25 @@ export function connectSpircCluster(
       });
       ws.send(bytes.buffer as ArrayBuffer);
       return true;
+    },
+    sendEntity: (name, id, obj) => {
+      const entityId = buildEntityId(name, id);
+      const stamp = hlc.tick();
+      const deleted = obj === null || obj === undefined;
+      const op: PendingEntityOp = {
+        entityId,
+        entityKind: SPIRC_ENTITY_KIND_BY_NAME[name],
+        opId: createOpId(clientId, stamp),
+        hlc: stamp,
+        timestampMs: Date.now(),
+        deleted,
+        payloadJson: deleted ? '{}' : JSON.stringify(obj),
+      };
+      versions.accept(entityId, stamp, clientId);
+      pending.set(entityId, op);
+      savePending();
+      persistToNativeSqlite(entityId, op.entityKind, stamp, clientId, op.timestampMs, deleted, deleted ? {} : obj);
+      return transmit(op);
     },
     sendDismissAlarm: (alertId = 'all', action = 'dismiss', extra) => {
       lamportSeq = Math.max(lamportSeq + 1, Date.now());

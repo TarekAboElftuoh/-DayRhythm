@@ -14,6 +14,7 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { getSavedCloudApiUrl } from '../services/apiClient';
 import { CAPSULE_PREFS_STORAGE_KEY, STORAGE_KEY } from '../utils/appHelpers';
 import { sanitizeLifeProfile } from './sanitizers';
+import { sendEntity } from '../services/spircClient';
 
 export interface UseUiAndProfileHandlersParams {
   activeTimeZone: string;
@@ -56,6 +57,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
         orientation: clean.capsuleOrientation,
         size: clean.capsuleSize,
       };
+      sendEntity('setting', 'uiPrefs', { value: clean });
       void p.pushToTasksVaultImmediately({ uiPrefs: clean });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,6 +121,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
   const handleChangeFastingOverride = useCallback(
     (next: 'auto' | 'fasting' | 'normal') => {
       p.setFastingOverride(next);
+      sendEntity('setting', 'fastingOverride', { value: next });
       void p.pushToTasksVaultImmediately({ fastingOverride: next });
     },
     [p.pushToTasksVaultImmediately, p.setFastingOverride]
@@ -129,6 +132,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       p.surfaceThemeRef.current = theme;
       p.setSurfaceTheme(theme);
       try { localStorage.setItem(p.SURFACE_THEME_STORAGE_KEY, theme); } catch { /* ignore */ }
+      sendEntity('setting', 'surfaceTheme', { value: theme });
       void p.pushToTasksVaultImmediately({ surfaceTheme: theme });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,6 +150,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
         const parsed = raw ? JSON.parse(raw) : {};
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, deviceSettings: next }));
       } catch { /* ignore */ }
+      sendEntity('setting', 'deviceSettings', { value: next });
       void p.pushToTasksVaultImmediately({ deviceSettings: next });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,6 +170,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       } catch { /* ignore */ }
       p.showToast('تم حفظ وتحديث «الدستور الشخصي» ومزامنته سحابياً ✓', 'success');
       void p.pushFullCloudBackupImmediately(undefined, { lifeProfile: nextProfile });
+      sendEntity('setting', 'lifeProfile', { value: nextProfile });
       void p.pushToTasksVaultImmediately({ lifeProfile: nextProfile });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -185,6 +191,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       } catch { /* ignore */ }
       p.showToast(`⚖️ تم تحديث الوزن إلى ${clamped} كجم وإعادة حساب الماء تلقائياً`);
       void p.pushFullCloudBackupImmediately(undefined, { lifeProfile: nextProfile });
+      sendEntity('setting', 'lifeProfile', { value: nextProfile });
       void p.pushToTasksVaultImmediately({ lifeProfile: nextProfile });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -197,6 +204,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
     const nextProfile = p.updateLifeProfileLocal((prev) =>
       sanitizeLifeProfile({ ...prev, lowEnergyDateKey: nextActive ? todayIso : '' })
     );
+    sendEntity('setting', 'lifeProfile', { value: nextProfile });
     void p.saveCloudUserSettingsImmediately({ lifeProfile: nextProfile });
     void p.pushFullCloudBackupImmediately(undefined, { lifeProfile: nextProfile });
     p.showToast(

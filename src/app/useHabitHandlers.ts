@@ -15,6 +15,7 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { HABITS_STORAGE_KEY } from '../utils/appHelpers';
 import { isSunAnchor } from '../engines/rhythm/sunAnchors';
 import { generateHabitFusedDescription } from '../services/gemini/habitFusedDescription';
+import { sendEntityDiff } from '../services/spircClient';
 
 export interface UseHabitHandlersParams {
   activeTimeZone: string;
@@ -31,7 +32,9 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     (updater: (prev: DynamicHabit[]) => DynamicHabit[]) => {
       // Updater stays pure (StrictMode double-invokes it); side effects flush once per call, outside it.
       let computed: DynamicHabit[] | null = null;
+      let before: DynamicHabit[] = [];
       p.setHabits((prev) => {
+        before = prev;
         computed = updater(prev);
         latestHabitsRef.current = computed;
         return computed;
@@ -45,6 +48,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         if (p.lastServerFieldsRef) {
           try { p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, habits: JSON.stringify(next) }; } catch { /* ignore */ }
         }
+        sendEntityDiff('habit', before, next, (h) => h.id);
         void p.pushToTasksVaultImmediately({ habits: next });
         void p.pushFullCloudBackupImmediately(undefined, { habits: next });
       });

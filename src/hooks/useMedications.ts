@@ -21,6 +21,7 @@ import type {
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt, loadSavedMedications, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY } from './medications/storage';
 import { useMedicationDoseActions } from './medications/doseActions';
 import { useMedicationProposalExecutor } from './medications/proposalHandler';
+import { sendEntityDiff } from '../services/spircClient';
 export { MEDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY, MEDS_DELETED_IDS_STORAGE_KEY, loadDeletedMedicationIds, loadMedicationsUpdatedAt, loadSavedMedications };
 
 export interface UseMedicationActionsOptions {
@@ -64,6 +65,15 @@ export function useMedicationActions({
       const mergedDeletedIds = Array.from(
         new Set([...loadDeletedMedicationIds(), ...(newlyDeletedIds ?? [])])
       ).slice(-100);
+      let prevMeds: MedicationItem[] = [];
+      try {
+        const rawPrev = localStorage.getItem(MEDS_STORAGE_KEY);
+        const parsedPrev = rawPrev ? JSON.parse(rawPrev) : [];
+        if (Array.isArray(parsedPrev)) prevMeds = parsedPrev as MedicationItem[];
+      } catch {
+        // ignore
+      }
+      sendEntityDiff('med', prevMeds, next, (m) => m.id);
       try {
         localStorage.setItem(MEDS_STORAGE_KEY, JSON.stringify(next));
         localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(nowMs));

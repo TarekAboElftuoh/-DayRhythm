@@ -10,6 +10,8 @@ import { getSavedCloudApiUrl } from '../services/apiClient';
 import {
   connectSpircCluster,
   loadFromNativeSqlite,
+  parseEntityId,
+  setActiveSpircHandle,
   SPIRC_ACTION,
   SPIRC_ENTITY,
   type SpircClusterHandle,
@@ -28,6 +30,7 @@ export interface UseSpircAndAlarmsListenerParams {
   handledDismissedAlarmIdsRef: React.MutableRefObject<Set<string>>;
   isLoadingSettingsRef: React.MutableRefObject<boolean>;
   applyOrDeferRef: React.MutableRefObject<(remote: SyncedRhythmPayload) => void>;
+  applyEntityDeltaRef: React.MutableRefObject<(entityId: string, payload: Record<string, unknown>, deleted: boolean) => boolean>;
   handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void>;
   handleToggleMedicationRef: React.MutableRefObject<(medId: string, doseTime?: string, opts?: { fromRemote?: boolean }) => void>;
   showToastRef: React.MutableRefObject<(msg: string) => void>;
@@ -60,6 +63,19 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
     }
 
     const handle = connectSpircCluster(workerUrl, uid, p.clientIdRef.current, (entityId, entityKind, payload, frame) => {
+      // v2 entity frames (habit:/med:/water:/...): patch one entity, no full applyRemotePayload.
+      if (parseEntityId(entityId)) {
+        p.isLoadingSettingsRef.current = true;
+        try {
+          p.applyEntityDeltaRef.current(entityId, payload, frame.deleted);
+        } finally {
+          window.setTimeout(() => {
+            p.isLoadingSettingsRef.current = false;
+          }, 150);
+        }
+        return;
+      }
+
       if (frame.action === SPIRC_ACTION.BATTERY_TELEMETRY || entityId === 'phone_battery') {
         const incoming = sanitizePhoneBattery(payload);
         if (incoming) p.setPhoneBattery(incoming);
@@ -127,8 +143,10 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
       }
     });
     p.spircClusterRef.current = handle;
+    setActiveSpircHandle(handle);
     return () => {
       handle.close();
+      setActiveSpircHandle(null);
       if (p.spircClusterRef.current === handle) p.spircClusterRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

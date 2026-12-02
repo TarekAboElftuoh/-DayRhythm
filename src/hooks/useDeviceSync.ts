@@ -2,7 +2,7 @@ import { useCallback, type MutableRefObject } from 'react';
 import type { User } from 'firebase/auth';
 import { auth, publishWorkspaceSyncSignal } from '../firebase';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
-import { SPIRC_ACTION, SPIRC_ENTITY, type SpircClusterHandle } from '../services/spircClient';
+import { SPIRC_ACTION, SPIRC_ENTITY, sendEntity, type SpircClusterHandle } from '../services/spircClient';
 import { broadcastAlertDismiss, emitCloudLiveSignal } from '../services/cloudStateService';
 import type { EmitCrossDeviceSync, TasksVaultPayload } from '../types/appTypes';
 
@@ -118,6 +118,30 @@ export function useDeviceSync(params: UseDeviceSyncParams): UseDeviceSyncResult 
             extra: extraPayload,
           });
         }
+      } else if (scope === 'tasks' || scope === 'calendar') {
+        // v2: tasks/calendar signals ride Spirc as a single entity; Firestore stays the offline fallback.
+        const sentViaSpirc =
+          scope === 'tasks'
+            ? sendEntity('task', 'sync_signal', { ...packet, type: 'sync' })
+            : sendEntity('setting', 'calendar_sync_signal', { ...packet, type: 'sync' });
+        if (!sentViaSpirc && effectiveSyncUid) {
+          void publishWorkspaceSyncSignal(effectiveSyncUid, {
+            opId,
+            clientId: clientIdRef.current,
+            scope,
+            action,
+            timestampMs,
+            extra: extraPayload,
+          });
+          void emitCloudLiveSignal(effectiveSyncUid, {
+            opId,
+            clientId: clientIdRef.current,
+            timestampMs,
+            type: scope === 'tasks' ? 'tasks' : 'schedule_blocks',
+            action,
+            extra: packet,
+          });
+        }
       } else if (effectiveSyncUid) {
         void publishWorkspaceSyncSignal(effectiveSyncUid, {
           opId,
@@ -131,12 +155,7 @@ export function useDeviceSync(params: UseDeviceSyncParams): UseDeviceSyncResult 
           opId,
           clientId: clientIdRef.current,
           timestampMs,
-          type:
-            scope === 'tasks'
-              ? 'tasks'
-              : scope === 'calendar'
-              ? 'schedule_blocks'
-              : 'settings_patch',
+          type: 'settings_patch',
           action,
           extra: packet,
         });

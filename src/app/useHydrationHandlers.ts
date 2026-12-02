@@ -8,6 +8,7 @@ import { stopContinuousAlert } from '../engines/audioEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { rollOverHydrationHistoryIfNeeded, STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
+import { sendEntity } from '../services/spircClient';
 
 export interface UseHydrationHandlersParams {
   activeTimeZone: string;
@@ -97,6 +98,14 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
         waterTargetDoneToday: JSON.stringify(nextTargetDone),
       };
 
+      sendEntity('water', todayIso, {
+        dateKey: todayIso,
+        cupsLogged: updated.cupsLogged,
+        targetCups: updated.targetCups,
+        slotOpIds: updated.slotOpIds ?? [],
+        removedOpIds: updated.removedOpIds ?? [],
+        hydrationUpdatedAtMs: updated.hydrationUpdatedAtMs ?? nowMs,
+      });
       void p.pushToTasksVaultImmediately({
         hydrationDateKey: todayIso,
         cupsLogged: updated.cupsLogged,

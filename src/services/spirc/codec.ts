@@ -10,6 +10,9 @@ export const SPIRC_ACTION = {
   BATTERY_TELEMETRY: 4,
   FULL_SYNC_REQUEST: 5,
   HEARTBEAT: 6,
+  ACK: 7,
+  NACK: 8,
+  CATCHUP: 9,
 } as const;
 
 export const SPIRC_ENTITY = {
@@ -18,7 +21,44 @@ export const SPIRC_ENTITY = {
   MEMORY: 3,
   CHAT_SESSION: 4,
   ALARM: 5,
+  HABIT: 6,
+  TASK: 7,
+  WATER: 8,
+  COMPLETION: 9,
+  SETTING: 10,
+  TIMER: 11,
+  TRAVEL: 12,
 } as const;
+
+/** v2 per-entity names → entity ids (`habit:<id>`, `water:<date>`, `travel`, `timer:pomodoro`...) and wire kinds. */
+export type SpircEntityName = 'habit' | 'task' | 'med' | 'memory' | 'water' | 'completion' | 'setting' | 'timer' | 'travel';
+
+export const SPIRC_ENTITY_KIND_BY_NAME: Record<SpircEntityName, number> = {
+  habit: SPIRC_ENTITY.HABIT,
+  task: SPIRC_ENTITY.TASK,
+  med: SPIRC_ENTITY.MEDICATION,
+  memory: SPIRC_ENTITY.MEMORY,
+  water: SPIRC_ENTITY.WATER,
+  completion: SPIRC_ENTITY.COMPLETION,
+  setting: SPIRC_ENTITY.SETTING,
+  timer: SPIRC_ENTITY.TIMER,
+  travel: SPIRC_ENTITY.TRAVEL,
+};
+
+export function buildEntityId(name: SpircEntityName, id: string): string {
+  if (name === 'travel') return 'travel';
+  return `${name}:${id}`;
+}
+
+/** Parses a v2 entity id; returns null for legacy ids (state_v3, alarm_trigger, phone_battery...). */
+export function parseEntityId(entityId: string): { name: SpircEntityName; id: string } | null {
+  if (entityId === 'travel') return { name: 'travel', id: '' };
+  const i = entityId.indexOf(':');
+  if (i <= 0) return null;
+  const name = entityId.slice(0, i) as SpircEntityName;
+  if (!(name in SPIRC_ENTITY_KIND_BY_NAME) || name === 'travel') return null;
+  return { name, id: entityId.slice(i + 1) };
+}
 
 export interface SpircFrame {
   version: number;
@@ -31,6 +71,8 @@ export interface SpircFrame {
   timestampMs: number;
   deleted: boolean;
   payload: Uint8Array;
+  /** v2: server-assigned monotonic sequence (ACK / CATCHUP cursor / stored rows). */
+  serverSeq?: number;
 }
 
 export const textEncoder = new TextEncoder();
@@ -79,6 +121,7 @@ export function encodeSpircFrame(frame: SpircFrame): Uint8Array {
   if (frame.payload && frame.payload.length > 0) {
     writeBytes(out, 10, frame.payload);
   }
+  writeUint(out, 11, frame.serverSeq ?? 0);
   return new Uint8Array(out);
 }
 
@@ -121,6 +164,7 @@ export function decodeSpircFrame(data: Uint8Array): SpircFrame {
       else if (fieldNum === 7) frame.lamportSeq = val;
       else if (fieldNum === 8) frame.timestampMs = val;
       else if (fieldNum === 9) frame.deleted = val !== 0;
+      else if (fieldNum === 11) frame.serverSeq = val;
     } else if (wireType === 2) {
       const len = Number(readVarint());
       if (pos + len > data.length) throw new Error('Truncated bytes field');

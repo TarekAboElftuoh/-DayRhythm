@@ -116,6 +116,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
   const {
     applyRemote,
     applyRemoteRef,
+    applyEntityDeltaRef,
     applyOrDefer,
     applyOrDeferRef,
     lastAppliedTasksSyncMsRef,
@@ -174,6 +175,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     handledDismissedAlarmIdsRef,
     isLoadingSettingsRef,
     applyOrDeferRef,
+    applyEntityDeltaRef,
     handleLogWaterCupRef,
     handleToggleMedicationRef,
     showToastRef,

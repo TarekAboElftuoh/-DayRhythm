@@ -1,5 +1,6 @@
 import React, { Suspense } from 'react';
 import type { PomodoroState } from '../../types/dayrhythm';
+import { sendEntity } from '../../services/spircClient';
 import { TravelModeModal, SmartCatchUpModal, PomodoroModal, LogoPickerModal, type AppModalsProps } from './types';
 
 export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
@@ -53,6 +54,7 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
             onToggleRun={() =>
               setPomodoro((p) => {
                 const next = { ...p, isRunning: !p.isRunning };
+                sendEntity('timer', 'pomodoro', next);
                 void pushToTasksVaultImmediately({ pomodoro: next });
                 return next;
               })
@@ -66,6 +68,7 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
                   totalSeconds: p.presetMinutes * 60,
                   isRunning: false,
                 };
+                sendEntity('timer', 'pomodoro', next);
                 void pushToTasksVaultImmediately({ pomodoro: next });
                 return next;
               })
@@ -80,6 +83,7 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
                   totalSeconds: minutes * 60,
                   isRunning: false,
                 };
+                sendEntity('timer', 'pomodoro', next);
                 void pushToTasksVaultImmediately({ pomodoro: next });
                 return next;
               })

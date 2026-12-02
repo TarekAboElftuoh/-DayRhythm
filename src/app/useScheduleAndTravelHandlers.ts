@@ -14,6 +14,7 @@ import { cleanCalendarText } from '../services/apiClient';
 import { CREATIVE_STORAGE_KEY, normalizeSkipPatternKey, SKIP_PATTERN_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { cancelTargetAlarms } from './useAlertSnoozeHandler';
+import { sendEntity } from '../services/spircClient';
 
 export interface UseScheduleAndTravelHandlersParams {
   activeTimeZone: string;
@@ -70,6 +71,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     p.setUndoSnapshot(null);
     p.setReflowedBlocksOverride(null);
     p.rebuildOfflineSchedule(p.effectiveDayMode, p.travelState, v, p.includeBiweeklyPcCleanup);
+    sendEntity('setting', 'isFridayMode', { value: v });
     void p.pushToTasksVaultImmediately({ isFridayMode: v });
   };
 
@@ -79,6 +81,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     p.setUndoSnapshot(null);
     p.setReflowedBlocksOverride(null);
     p.rebuildOfflineSchedule(p.effectiveDayMode, p.travelState, p.isFridayMode, v);
+    sendEntity('setting', 'includeBiweeklyPcCleanup', { value: v });
     void p.pushToTasksVaultImmediately({ includeBiweeklyPcCleanup: v });
   };
 
@@ -86,6 +89,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     p.setAdhanOverrideSilent((prev) => {
       const next = !prev;
       p.adhanOverrideSilentRef.current = next;
+      sendEntity('setting', 'adhanOverrideSilent', { value: next });
       void p.pushToTasksVaultRef.current({ adhanOverrideSilent: next });
       return next;
     });
@@ -101,6 +105,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     p.rebuildOfflineSchedule(p.effectiveDayMode, stamped, p.isFridayMode, p.includeBiweeklyPcCleanup);
     p.appendChangelog('Web/PC', `تفعيل وضع السفر (${stamped.location.nameAr})`, `Activated Travel Mode`);
     p.showToast('تم تفعيل وضع السفر وتحديث التنبيهات.');
+    sendEntity('travel', '', stamped);
     void p.saveCloudUserSettingsImmediately({ travelState: stamped });
   };
 
@@ -122,6 +127,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     p.setReflowedBlocksOverride(null);
     p.rebuildOfflineSchedule(p.effectiveDayMode, resetTravel, p.isFridayMode, p.includeBiweeklyPcCleanup);
     p.showToast('تم إنهاء وضع السفر واستعادة جميع التنبيهات ✓', 'success');
+    sendEntity('travel', '', resetTravel);
     void p.saveCloudUserSettingsImmediately({ travelState: resetTravel });
   };
 
@@ -142,6 +148,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
       p.travelStateRef.current = expiredTravel;
       p.setTravelState(expiredTravel);
       try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(expiredTravel)); } catch { /* ignore */ }
+      sendEntity('travel', '', expiredTravel);
       void p.saveCloudUserSettingsImmediately({ travelState: expiredTravel });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,6 +172,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
       p.setPeriodicRituals((prev) => {
         const next = prev.map((r) => (r.id === id ? { ...r, daysSinceLast: 0, lastCompletedIso: todayIso } : r));
+        sendEntity('setting', 'periodicRituals', { value: next });
         void p.pushToTasksVaultImmediately({ periodicRituals: next });
         return next;
       });
@@ -214,6 +222,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
         if (nextDone) p.acknowledgedBlockIdsRef.current.add(id);
         else p.acknowledgedBlockIdsRef.current.delete(id);
         const next = { ...prev, [id]: nextDone };
+        sendEntity('completion', `${getDateIsoInTimeZone(p.activeTimeZone)}:${id}`, { done: nextDone, blockId: id });
         void p.pushToTasksVaultImmediately({ completedOverrides: next });
         return next;
       });

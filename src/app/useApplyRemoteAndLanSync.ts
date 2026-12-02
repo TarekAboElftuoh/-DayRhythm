@@ -14,6 +14,7 @@ import {
   type SyncedRhythmPayload,
 } from '../firebase';
 import { applyRemotePayload, type ApplyRemoteFullCtx } from './applyRemote';
+import { applyEntityDelta } from './applyEntityDelta';
 import type { LiveSyncSignal } from '../services/cloudStateService';
 
 function mergeSyncedRhythmPayloads(
@@ -207,9 +208,19 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
     applyOrDeferRef.current = applyOrDefer;
   }, [applyOrDefer]);
 
+  // v2 per-entity reducer: patches one entity instead of running the full applyRemotePayload.
+  const applyEntityDeltaRef = useRef<(entityId: string, payload: Record<string, unknown>, deleted: boolean) => boolean>(() => false);
+  applyEntityDeltaRef.current = (entityId, payload, deleted) =>
+    applyEntityDelta(entityId, payload, deleted, {
+      ...applyCtxRef.current,
+      applySetting: (patch) => applyRemoteRef.current(patch as unknown as ExtendedRemotePayload),
+      onWorkspaceSignal: (signal) => callRemoteSync(signal as unknown as LiveSyncSignal),
+    });
+
   return {
     applyRemote,
     applyRemoteRef,
+    applyEntityDeltaRef,
     applyOrDefer,
     applyOrDeferRef,
     lastAppliedTasksSyncMsRef,
