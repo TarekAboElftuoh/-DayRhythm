@@ -99,7 +99,7 @@ export const ScheduleAndAudioSection: React.FC<{
               <span className="font-medium text-zinc-200">الوقت بين كل رنة</span>
               <div className="flex items-center gap-2">
                 <ScrubTrack
-                  value={Math.min(6, draft.ringPauseSeconds ?? 2)} min={1} max={6} step={0.5} pxPerStep={12}
+                  value={Math.min(6, draft.ringPauseSeconds ?? 2)} min={1} max={6} step={0.5}
                   onChange={(v) => { haptic('tick'); updateDraft((p) => ({ ...p, ringPauseSeconds: v })); }}
                   aria-label="الوقت بين كل رنة"
                   className="relative h-8 w-24 rounded-full"

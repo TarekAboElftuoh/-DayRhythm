@@ -76,13 +76,13 @@ export const CreateEventDatePicker: React.FC<{
                 <ChevronRight strokeWidth={1.75} className="w-4 h-4" />
               </button>
               <ScrubTrack
-                aria-label="الشهر" aria-valuetext={MONTHS[view.m - 1]} value={view.m} min={1} max={12} step={1} pxPerStep={28} rtl
+                aria-label="الشهر" aria-valuetext={MONTHS[view.m - 1]} value={view.m} min={1} max={12} step={1}
                 onChange={(m) => setView((v) => ({ ...v, m }))} className={scrubCls}
               >
                 <span className="pointer-events-none">{MONTHS[view.m - 1]}</span>
               </ScrubTrack>
               <ScrubTrack
-                aria-label="السنة" value={view.y} min={Math.min(curYear - 1, view.y)} max={Math.max(curYear + 9, view.y)} step={1} pxPerStep={28} rtl
+                aria-label="السنة" value={view.y} min={Math.min(curYear - 1, view.y)} max={Math.max(curYear + 9, view.y)} step={1}
                 onChange={(y) => setView((v) => ({ ...v, y }))} className={`${scrubCls} font-mono-tabular`}
               >
                 <span className="pointer-events-none">{view.y}</span>

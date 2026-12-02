@@ -206,13 +206,13 @@ export const GpsAndHardwareSection: React.FC<{
 
               <div className="relative flex items-center py-1">
                 <ScrubTrack
-                  value={Math.max(80, Math.min(100, Math.round(phoneChargeLimitPct / 5) * 5))} min={80} max={100} step={5} pxPerStep={14} rtl
+                  value={Math.max(80, Math.min(100, Math.round(phoneChargeLimitPct / 5) * 5))} min={80} max={100} step={5}
                   onChange={(nextPct) => { haptic('tick'); onUpdatePhoneChargeLimit(nextPct); onToggleBypassCharging(nextPct); }}
                   aria-label="حد الشحن التجاوزي"
                   className="relative h-8 w-full rounded-full"
                 >
                   <span
-                    className="pointer-events-none absolute inset-y-0 end-0 rounded-full bg-[var(--dr-aqua)]/25"
+                    className="pointer-events-none absolute inset-y-0 start-0 rounded-full bg-[var(--dr-aqua)]/25"
                     style={{ width: `${((Math.max(80, Math.min(100, phoneChargeLimitPct)) - 80) / 20) * 100}%` }}
                   />
                 </ScrubTrack>

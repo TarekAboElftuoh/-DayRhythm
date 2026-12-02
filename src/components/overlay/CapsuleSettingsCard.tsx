@@ -146,7 +146,7 @@ export const CapsuleSettingsCard: React.FC<{
                   </span>
                 </div>
                 <ScrubTrack
-                  value={Math.round(desktopVolume * 100)} min={0} max={150} step={5} pxPerStep={6}
+                  value={Math.round(desktopVolume * 100)} min={0} max={150} step={5}
                   onChange={(pct) => { haptic('tick'); const v = pct / 100; setDesktopVolumeState(v); setDesktopVolume(v); }}
                   aria-label="مستوى الصوت (سطح المكتب)"
                   className="relative h-8 w-full rounded-full"
