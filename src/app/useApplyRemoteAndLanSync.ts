@@ -2,43 +2,13 @@ import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
 import {
   CreativeActivityItem,
   DynamicHabit,
-  LifeProfile,
   MedicationItem,
   MemoryItem,
-  UiPrefs,
 } from '../types/dayrhythm';
-import {
-  triggerFirestoreRecovery,
-  type AppSyncSettings,
-  type OnePlusDeviceSettings,
-  type SyncedRhythmPayload,
-} from '../firebase';
+import { triggerFirestoreRecovery, type SyncedRhythmPayload } from '../firebase';
 import { applyRemotePayload, type ApplyRemoteFullCtx } from './applyRemote';
 import { applyEntityDelta } from './applyEntityDelta';
 import type { LiveSyncSignal } from '../services/cloudStateService';
-
-function mergeSyncedRhythmPayloads(
-  base: SyncedRhythmPayload | null,
-  incoming: SyncedRhythmPayload
-): SyncedRhythmPayload {
-  if (!base) return incoming;
-  return {
-    ...base,
-    ...incoming,
-    appSettings: incoming.appSettings
-      ? ({ ...(base.appSettings || {}), ...incoming.appSettings } as AppSyncSettings)
-      : base.appSettings,
-    deviceSettings: incoming.deviceSettings
-      ? ({ ...(base.deviceSettings || {}), ...incoming.deviceSettings } as OnePlusDeviceSettings)
-      : base.deviceSettings,
-    uiPrefs: incoming.uiPrefs
-      ? ({ ...(base.uiPrefs || {}), ...incoming.uiPrefs } as UiPrefs)
-      : base.uiPrefs,
-    lifeProfile: incoming.lifeProfile
-      ? ({ ...(base.lifeProfile || {}), ...incoming.lifeProfile } as LifeProfile)
-      : base.lifeProfile,
-  };
-}
 
 export interface UseApplyRemoteAndLanSyncParams {
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;
@@ -57,10 +27,6 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
     refreshWorkspace,
     handleIncomingRemoteSyncRef,
     clientIdRef,
-    localWriteLockUntilRef,
-    pendingRemoteRef,
-    pendingRemoteTimerRef,
-    isLoadingSettingsRef,
     applyCtx,
     activeTimeZone,
   } = p;
@@ -122,41 +88,8 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
   );
   applyRemoteRef.current = applyRemote;
 
-  const applyOrDefer = useCallback(
-    (remote: ExtendedRemotePayload) => {
-      const rawWaitMs = localWriteLockUntilRef.current - Date.now();
-      // Remote that is genuinely newer than our last local write applies right away (Spotify-like sync).
-      const remoteStampMs = Number((remote as { updatedAtMs?: number; hydrationUpdatedAtMs?: number }).updatedAtMs
-        ?? (remote as { hydrationUpdatedAtMs?: number }).hydrationUpdatedAtMs ?? 0);
-      const remoteIsNewer = remoteStampMs > 0 && remoteStampMs > Date.now() - 1500 && rawWaitMs < 3000;
-      // Cap deferral: never hold incoming remote data longer than 1.2s.
-      const waitMs = remoteIsNewer ? 0 : Math.min(rawWaitMs, 1200);
-      if (waitMs > 0) {
-        pendingRemoteRef.current = mergeSyncedRhythmPayloads(pendingRemoteRef.current, remote);
-        if (pendingRemoteTimerRef.current !== null) {
-          window.clearTimeout(pendingRemoteTimerRef.current);
-        }
-        pendingRemoteTimerRef.current = window.setTimeout(() => {
-          pendingRemoteTimerRef.current = null;
-          const latest = pendingRemoteRef.current;
-          pendingRemoteRef.current = null;
-          if (latest) {
-            isLoadingSettingsRef.current = true;
-            try {
-              applyOrDefer(latest as ExtendedRemotePayload);
-            } finally {
-              window.setTimeout(() => {
-                isLoadingSettingsRef.current = false;
-              }, 150);
-            }
-          }
-        }, waitMs + 20);
-        return;
-      }
-      applyRemote(remote);
-    },
-    [applyRemote, isLoadingSettingsRef, localWriteLockUntilRef, pendingRemoteRef, pendingRemoteTimerRef]
-  );
+  // Remote state applies immediately: Spirc is authoritative and Firestore snapshots are version-gated upstream.
+  const applyOrDefer = applyRemote;
 
   const lastAppliedTasksSyncMsRef = useRef<number>(0);
 
@@ -177,7 +110,14 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
         const detail = (ev as CustomEvent<string>).detail;
         if (typeof detail === 'string') {
           const parsed = JSON.parse(detail);
-          if (parsed && typeof parsed === 'object') processIncomingObj(parsed);
+          if (parsed && typeof parsed === 'object') {
+            // Windows host forwards binary Spirc frames as base64: hand them to the Spirc client (HLC + dedupe).
+            if (typeof parsed.spircFrameB64 === 'string') {
+              window.dispatchEvent(new CustomEvent('dayrhythm:spirc-frame', { detail: parsed.spircFrameB64 }));
+            } else {
+              processIncomingObj(parsed);
+            }
+          }
         }
       } catch {
         // ignore malformed native WS payload
@@ -210,12 +150,17 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
 
   // v2 per-entity reducer: patches one entity instead of running the full applyRemotePayload.
   const applyEntityDeltaRef = useRef<(entityId: string, payload: Record<string, unknown>, deleted: boolean) => boolean>(() => false);
-  applyEntityDeltaRef.current = (entityId, payload, deleted) =>
-    applyEntityDelta(entityId, payload, deleted, {
+  applyEntityDeltaRef.current = (entityId, payload, deleted) => {
+    // Entity frames are live state too: raise the watermark so an older Firestore snapshot cannot roll them back.
+    const wm = applyCtxRef.current.lastFirestoreUpdatedAtRef;
+    const nowMs = Date.now();
+    if (nowMs > wm.current) wm.current = nowMs;
+    return applyEntityDelta(entityId, payload, deleted, {
       ...applyCtxRef.current,
       applySetting: (patch) => applyRemoteRef.current(patch as unknown as ExtendedRemotePayload),
       onWorkspaceSignal: (signal) => callRemoteSync(signal as unknown as LiveSyncSignal),
     });
+  };
 
   return {
     applyRemote,

@@ -48,6 +48,21 @@ export function isStaleRemoteTs(remoteTs: unknown, lastAppliedMs: number): boole
   return typeof remoteTs === 'number' && remoteTs > 0 && lastAppliedMs > 0 && remoteTs <= lastAppliedMs;
 }
 
+/**
+ * Firestore is cold-start / offline catch-up only. Before first hydration every snapshot applies;
+ * afterwards only a snapshot strictly newer than the last applied state (Spirc or Firestore) may apply,
+ * so a slow snapshot can never roll back live Spirc state.
+ */
+export function shouldApplyFirestoreSnapshot(
+  remoteTs: unknown,
+  lastAppliedMs: number,
+  hasHydrated: boolean
+): boolean {
+  if (!hasHydrated) return true;
+  if (typeof remoteTs !== 'number' || remoteTs <= 0) return false;
+  return remoteTs > lastAppliedMs;
+}
+
 export function applyRemotePayload(
   remote: SyncedRhythmPayload & {
     medications?: MedicationItem[];

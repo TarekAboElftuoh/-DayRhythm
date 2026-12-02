@@ -97,7 +97,6 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
 
   const handleApplyTravel = (nextTravel: TravelState) => {
     const stamped: TravelState = { ...nextTravel, updatedAt: Date.now() };
-    p.localWriteLockUntilRef.current = Date.now() + 5000;
     p.travelStateRef.current = stamped;
     p.setTravelState(stamped);
     try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(stamped)); } catch { /* ignore */ }
@@ -120,7 +119,6 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
       deferredMedIds: [],
       updatedAt: Date.now(),
     };
-    p.localWriteLockUntilRef.current = Date.now() + 5000;
     p.travelStateRef.current = resetTravel;
     p.setTravelState(resetTravel);
     try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(resetTravel)); } catch { /* ignore */ }
@@ -144,7 +142,6 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
         deferredMedIds: [],
         updatedAt: Date.now(),
       };
-      p.localWriteLockUntilRef.current = Date.now() + 5000;
       p.travelStateRef.current = expiredTravel;
       p.setTravelState(expiredTravel);
       try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(expiredTravel)); } catch { /* ignore */ }

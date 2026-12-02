@@ -99,7 +99,6 @@ export function useQuietSanctuary({
     (mode: QuietModeType, durationMinutes: number) => {
       const nowMs = Date.now();
       const untilTs = mode === 'normal' || durationMinutes <= 0 ? null : nowMs + durationMinutes * 60_000;
-      localWriteLockUntilRef.current = nowMs + 5000;
       quietModeRef.current = mode;
       setQuietMode(mode);
       setQuietUntilTs(untilTs);

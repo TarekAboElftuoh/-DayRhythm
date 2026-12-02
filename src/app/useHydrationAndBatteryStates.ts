@@ -217,7 +217,6 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
       try { localStorage.setItem('dayrhythm_include_prayer_anchors', String(patch.includePrayerAnchors)); } catch { /* ignore */ }
     }
     if (typeof patch.phoneChargeLimitPct === 'number' || typeof patch.smartChargeAlertEnabled === 'boolean') {
-      p.localWriteLockUntilRef.current = Date.now() + 5000;
       try {
         (window as Window & { DayRhythmNative?: { setChargeLimit?: (l: number, e: boolean) => void } })
           .DayRhythmNative?.setChargeLimit?.(next.phoneChargeLimitPct, next.smartChargeAlertEnabled);

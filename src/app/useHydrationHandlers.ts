@@ -62,7 +62,6 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
       const next = [...rolled];
       next[next.length - 1] = updated;
 
-      p.localWriteLockUntilRef.current = nowMs + 2500;
       p.hydrationHistoryRef.current = next;
       p.setHydrationHistory(next);
 

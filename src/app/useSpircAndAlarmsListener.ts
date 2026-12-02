@@ -65,14 +65,7 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
     const handle = connectSpircCluster(workerUrl, uid, p.clientIdRef.current, (entityId, entityKind, payload, frame) => {
       // v2 entity frames (habit:/med:/water:/...): patch one entity, no full applyRemotePayload.
       if (parseEntityId(entityId)) {
-        p.isLoadingSettingsRef.current = true;
-        try {
-          p.applyEntityDeltaRef.current(entityId, payload, frame.deleted);
-        } finally {
-          window.setTimeout(() => {
-            p.isLoadingSettingsRef.current = false;
-          }, 150);
-        }
+        p.applyEntityDeltaRef.current(entityId, payload, frame.deleted);
         return;
       }
 
@@ -132,14 +125,7 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
       }
 
       if (entityId === 'state_v3' || entityKind === SPIRC_ENTITY.STATE_V3) {
-        p.isLoadingSettingsRef.current = true;
-        try {
-          p.applyOrDeferRef.current(payload as unknown as SyncedRhythmPayload);
-        } finally {
-          window.setTimeout(() => {
-            p.isLoadingSettingsRef.current = false;
-          }, 150);
-        }
+        p.applyOrDeferRef.current(payload as unknown as SyncedRhythmPayload);
       }
     });
     p.spircClusterRef.current = handle;

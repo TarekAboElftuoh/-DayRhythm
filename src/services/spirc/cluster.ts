@@ -145,6 +145,63 @@ export function connectSpircCluster(
     return `${wsProto}/ws?uid=${encodeURIComponent(uid)}`;
   };
 
+  /** Decode + dispatch one binary Spirc frame (own socket, or bytes forwarded by the native background service). */
+  const processBinary = (buf: Uint8Array) => {
+    try {
+      const frame = decodeSpircFrame(buf);
+      // v2 control frames go before the self-echo filter (ACK/NACK carry our own clientId).
+      if (frame.action === SPIRC_ACTION.ACK) {
+        if (pending.get(frame.entityId)?.opId === frame.opId) {
+          pending.delete(frame.entityId);
+          savePending();
+        }
+        return;
+      }
+      if (frame.action === SPIRC_ACTION.NACK) {
+        if (pending.get(frame.entityId)?.opId === frame.opId) {
+          pending.delete(frame.entityId);
+          savePending();
+        }
+        if (frame.payload.length > 0) {
+          const winner = decodeSpircFrame(frame.payload);
+          if (winner.serverSeq) advanceServerSeq(winner.serverSeq);
+          handleEntityFrame({ ...winner, opId: 'nack' }, true);
+        }
+        return;
+      }
+      if (frame.serverSeq) advanceServerSeq(frame.serverSeq);
+      if (parseEntityId(frame.entityId)) {
+        handleEntityFrame(frame);
+        return;
+      }
+      if (frame.clientId === clientId) return;
+      if (frame.lamportSeq > lamportSeq) lamportSeq = frame.lamportSeq;
+      const isTransientSignal =
+        frame.action === SPIRC_ACTION.DISMISS_ALARM ||
+        frame.action === SPIRC_ACTION.BATTERY_TELEMETRY ||
+        frame.entityKind === SPIRC_ENTITY.ALARM;
+      if (frame.payload.length > 0) {
+        const parsed = JSON.parse(textDecoder.decode(frame.payload)) as Record<string, unknown>;
+        if (!isTransientSignal) {
+          persistToNativeSqlite(
+            frame.entityId,
+            frame.entityKind,
+            frame.lamportSeq,
+            frame.clientId,
+            frame.timestampMs,
+            frame.deleted,
+            parsed
+          );
+        }
+        onRemoteState(frame.entityId, frame.entityKind, parsed, frame);
+      } else if (frame.action === SPIRC_ACTION.DISMISS_ALARM) {
+        onRemoteState(frame.entityId || 'alarm_dismiss', frame.entityKind || SPIRC_ENTITY.ALARM, {}, frame);
+      }
+    } catch {
+      // ignore malformed wire frame
+    }
+  };
+
   const connect = () => {
     if (closed || !workerBaseUrl || !uid) return;
     try {
@@ -193,59 +250,7 @@ export function connectSpircCluster(
           pongTimeoutTimer = null;
         }
         if (!(ev.data instanceof ArrayBuffer)) return;
-        try {
-          const frame = decodeSpircFrame(new Uint8Array(ev.data));
-          // v2 control frames go before the self-echo filter (ACK/NACK carry our own clientId).
-          if (frame.action === SPIRC_ACTION.ACK) {
-            if (pending.get(frame.entityId)?.opId === frame.opId) {
-              pending.delete(frame.entityId);
-              savePending();
-            }
-            return;
-          }
-          if (frame.action === SPIRC_ACTION.NACK) {
-            if (pending.get(frame.entityId)?.opId === frame.opId) {
-              pending.delete(frame.entityId);
-              savePending();
-            }
-            if (frame.payload.length > 0) {
-              const winner = decodeSpircFrame(frame.payload);
-              if (winner.serverSeq) advanceServerSeq(winner.serverSeq);
-              handleEntityFrame({ ...winner, opId: 'nack' }, true);
-            }
-            return;
-          }
-          if (frame.serverSeq) advanceServerSeq(frame.serverSeq);
-          if (parseEntityId(frame.entityId)) {
-            handleEntityFrame(frame);
-            return;
-          }
-          if (frame.clientId === clientId) return;
-          if (frame.lamportSeq > lamportSeq) lamportSeq = frame.lamportSeq;
-          const isTransientSignal =
-            frame.action === SPIRC_ACTION.DISMISS_ALARM ||
-            frame.action === SPIRC_ACTION.BATTERY_TELEMETRY ||
-            frame.entityKind === SPIRC_ENTITY.ALARM;
-          if (frame.payload.length > 0) {
-            const parsed = JSON.parse(textDecoder.decode(frame.payload)) as Record<string, unknown>;
-            if (!isTransientSignal) {
-              persistToNativeSqlite(
-                frame.entityId,
-                frame.entityKind,
-                frame.lamportSeq,
-                frame.clientId,
-                frame.timestampMs,
-                frame.deleted,
-                parsed
-              );
-            }
-            onRemoteState(frame.entityId, frame.entityKind, parsed, frame);
-          } else if (frame.action === SPIRC_ACTION.DISMISS_ALARM) {
-            onRemoteState(frame.entityId || 'alarm_dismiss', frame.entityKind || SPIRC_ENTITY.ALARM, {}, frame);
-          }
-        } catch {
-          // ignore malformed wire frame
-        }
+        processBinary(new Uint8Array(ev.data));
       };
       ws.onclose = () => {
         clearHeartbeat();
@@ -289,6 +294,21 @@ export function connectSpircCluster(
     window.addEventListener('online', resume);
     document.addEventListener('visibilitychange', onVisibility);
   }
+
+  // Native background service (Android) forwards raw frames here while the WebView is alive.
+  const onNativeFrame = (ev: Event) => {
+    try {
+      const b64 = (ev as CustomEvent<unknown>).detail;
+      if (typeof b64 !== 'string' || !b64) return;
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      processBinary(bytes);
+    } catch {
+      // ignore malformed native frame
+    }
+  };
+  if (typeof window !== 'undefined') window.addEventListener('dayrhythm:spirc-frame', onNativeFrame);
 
   connect();
 
@@ -372,6 +392,7 @@ export function connectSpircCluster(
       closed = true;
       if (typeof window !== 'undefined') {
         window.removeEventListener('online', resume);
+        window.removeEventListener('dayrhythm:spirc-frame', onNativeFrame);
         document.removeEventListener('visibilitychange', onVisibility);
       }
       clearHeartbeat();

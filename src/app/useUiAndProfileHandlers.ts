@@ -141,7 +141,6 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
 
   const handleUpdateDeviceSettings = useCallback(
     (patch: Partial<OnePlusDeviceSettings>) => {
-      p.localWriteLockUntilRef.current = Date.now() + 4000;
       const next = sanitizeDeviceSettings({ ...p.deviceSettingsRef.current, ...patch });
       p.deviceSettingsRef.current = next;
       p.setDeviceSettings(next);
@@ -159,7 +158,6 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
 
   const handleUpdateLifeProfile = useCallback(
     (patch: Partial<LifeProfile>) => {
-      p.localWriteLockUntilRef.current = Date.now() + 4000;
       const nextProfile = sanitizeLifeProfile({ ...p.lifeProfileRef.current, ...patch });
       p.lifeProfileRef.current = nextProfile;
       p.setLifeProfile(nextProfile);

@@ -134,7 +134,6 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
       const driveOverrides: Partial<FullDayRhythmCloudBackup> & { travelState?: TravelState } = {};
 
       if (Object.keys(validated.profilePatch).length > 0) {
-        p.localWriteLockUntilRef.current = Date.now() + 4000;
         const nextProfile = sanitizeLifeProfile({ ...p.lifeProfileRef.current, ...validated.profilePatch });
         p.lifeProfileRef.current = nextProfile;
         p.setLifeProfile(nextProfile);
@@ -219,7 +218,6 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
         p.handleCancelActiveSanctuaryEarly();
       } else if (validated.sanctuaryOverrideUntilMs !== undefined) {
         const untilMs = validated.sanctuaryOverrideUntilMs;
-        p.localWriteLockUntilRef.current = Date.now() + 5000;
         p.sanctuaryOverrideUntilMsRef.current = untilMs;
         p.setSanctuaryOverrideUntilMs(untilMs);
         try { localStorage.setItem('dayrhythm_sanctuary_override_until_v1', String(untilMs)); } catch { /* ignore */ }

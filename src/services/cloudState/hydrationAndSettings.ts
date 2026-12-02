@@ -31,6 +31,7 @@ import {
   WorkspaceSyncSignal,
 } from '../../types/dayrhythm';
 
+import { createPersistQueue, type PersistQueue } from './persistQueue';
 import type { HydrationMergeInput, HydrationMergeResult, UserSettingsPayload } from './types';
 
 function normalizeSlotOpIds(
@@ -262,8 +263,9 @@ export async function fetchCloudUserSettings(uid: string): Promise<UserSettingsP
 }
 
 /**
- * Requirement 1: Save user settings to Firestore cloud with merge: true.
- * Updates both users/{uid}/settings/profile and users/{uid} for maximum compatibility.
+ * Save user settings to Firestore with merge: true.
+ * ONE document only (users/{uid}/settings/profile): it wins over the legacy users/{uid} copy on read,
+ * so the old dual profile+user write is gone.
  */
 export async function saveCloudUserSettings(
   uid: string,
@@ -271,26 +273,54 @@ export async function saveCloudUserSettings(
 ): Promise<boolean> {
   if (!uid) return false;
   try {
-    const nowMs = Date.now();
     const payload = {
       ...patch,
-      updatedAtMs: nowMs,
+      updatedAtMs: Date.now(),
       updatedAt: serverTimestamp(),
     };
-
-    const profileRef = doc(db, 'users', uid, 'settings', 'profile');
-    const userDocRef = doc(db, 'users', uid);
-
-    await Promise.all([
-      setDoc(profileRef, payload, { merge: true }),
-      setDoc(userDocRef, payload, { merge: true }),
-    ]);
-
+    await setDoc(doc(db, 'users', uid, 'settings', 'profile'), payload, { merge: true });
     return true;
   } catch (error) {
     console.error('[CloudSync] Failed saving user settings to cloud:', error);
     return false;
   }
+}
+
+const settingsQueues = new Map<string, PersistQueue<Partial<UserSettingsPayload>>>();
+
+function getSettingsQueue(uid: string): PersistQueue<Partial<UserSettingsPayload>> {
+  let q = settingsQueues.get(uid);
+  if (!q) {
+    q = createPersistQueue<Partial<UserSettingsPayload>>({
+      write: (merged) => saveCloudUserSettings(uid, merged),
+      merge: (base, incoming) => mergeUserSettingsPayloads(base, incoming),
+    });
+    settingsQueues.set(uid, q);
+  }
+  return q;
+}
+
+/** Background persistence: coalesced, flushed ~500ms after the last change. `immediate` flushes right away. */
+export function enqueueCloudSettingsSave(
+  uid: string,
+  patch: Partial<UserSettingsPayload>,
+  immediate = false
+): Promise<boolean> {
+  const q = getSettingsQueue(uid);
+  q.enqueue(patch);
+  return immediate ? q.flush() : Promise.resolve(true);
+}
+
+/** Flush every pending settings batch (tab hidden / pagehide / uid change). */
+export function flushAllCloudSettingsSaves(): Promise<unknown> {
+  return Promise.all([...settingsQueues.values()].map((q) => q.flush()));
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => void flushAllCloudSettingsSaves());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void flushAllCloudSettingsSaves();
+  });
 }
 
 /**

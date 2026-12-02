@@ -168,19 +168,11 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
     } catch { /* ignore */ }
 
     if (p.isLoadingSettingsRef.current || !p.hasHydratedRemoteRef.current) return;
+    // Only fields with NO explicit handler push stay diff-synced (everything else is pushed by its handler).
     const todayEntry = p.hydrationHistory[p.hydrationHistory.length - 1];
     if (!todayEntry) return;
 
-    const payload: TasksVaultPayload & { quietUntilTs?: number | null; quietModeUpdatedAt?: number } = {
-      updatedAtMs: Date.now(),
-      originClientId: p.clientIdRef.current,
-      hydrationDateKey: getDateIsoInTimeZone(p.activeTimeZone),
-      cupsLogged: todayEntry.cupsLogged,
-      targetCups: todayEntry.targetCups,
-      hydrationWeeklyCounts: p.hydrationHistory.map((d) => d.cupsLogged),
-      hydrationSlotOpIds: todayEntry.slotOpIds ?? [],
-      hydrationRemovedOpIds: todayEntry.removedOpIds ?? [],
-      hydrationUpdatedAtMs: todayEntry.hydrationUpdatedAtMs ?? 0,
+    const payload = {
       dailyCommitmentDays: p.streaks.dailyCommitmentDays,
       dailyCommitmentDoneToday: p.streaks.dailyCommitmentDoneToday,
       waterTargetDays: p.streaks.waterTargetDays,
@@ -191,37 +183,27 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
         try { return Number(localStorage.getItem('dayrhythm_quiet_mode_updated_at_v1') || 0) || Date.now(); } catch { return Date.now(); }
       })(),
       adhanOverrideSilent: p.adhanOverrideSilent,
-      surfaceTheme: p.surfaceTheme,
-      deviceSettings: p.deviceSettings,
-      lifeProfile: p.lifeProfile,
-      medications: p.medications,
-      creativeActivities: p.creativeActivities,
-      habits: p.habits,
-      memories: p.memories,
-      appSettings: { ...p.appSettingsRef.current },
-      uiPrefs: sanitizeUiPrefs({
-        selectedLogoId: p.selectedLogoId,
-        capsuleOrientation: p.capsulePrefs.orientation,
-        capsuleSize: p.capsulePrefs.size,
-        cloudApiUrl: getSavedCloudApiUrl() || undefined,
-      }),
-    };
+    } as Record<string, unknown>;
+    const ownedKeys = new Set(Object.keys(payload));
 
-    const localFields = serializeRhythmFields(sanitizeRhythmPayload(payload as SyncedRhythmPayload));
+    const localFields = serializeRhythmFields(sanitizeRhythmPayload(payload as unknown as SyncedRhythmPayload));
     const serverFields = p.lastServerFieldsRef.current;
     const changedKeys: Array<keyof SyncedRhythmPayload> = [];
     for (const group of RHYTHM_FIELD_GROUPS) {
-      if (group.some((key) => localFields[key] !== serverFields[key])) changedKeys.push(...group);
+      if (group.some((key) => ownedKeys.has(key) && localFields[key] !== serverFields[key])) {
+        changedKeys.push(...group.filter((key) => ownedKeys.has(key)));
+      }
     }
     if (changedKeys.length === 0) return;
 
     const patch: Record<string, unknown> = {};
-    const payloadRecord = payload as unknown as Record<string, unknown>;
+    const updatedFields: Record<string, string> = {};
     for (const key of changedKeys) {
-      patch[key] = payloadRecord[key];
+      patch[key] = payload[key];
+      updatedFields[key] = localFields[key];
     }
 
-    p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, ...localFields };
+    p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, ...updatedFields };
     void p.pushToTasksVaultImmediately(patch as Partial<UserSettingsPayload>);
     p.setFirestoreSynced(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps

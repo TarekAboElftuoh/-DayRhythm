@@ -1540,6 +1540,16 @@ public class DayRhythmSyncService extends Service {
         return base;
     }
 
+    /** Delivers a binary Spirc frame to the foreground/backgrounded WebView; no-op when no WebView is alive. */
+    private void forwardSpircFrameToWebView(byte[] raw) {
+        MainActivity activity = MainActivity.activeInstance;
+        if (activity == null || activity.isFinishing() || raw == null || raw.length == 0) return;
+        String b64 = android.util.Base64.encodeToString(raw, android.util.Base64.NO_WRAP);
+        activity.evaluateJavascriptInWebView(
+                "window.dispatchEvent(new CustomEvent('dayrhythm:spirc-frame', { detail: " + JSONObject.quote(b64) + " }));"
+        );
+    }
+
     private void connectBackgroundWebSocket() {
         if (isDestroyed || wsClient == null) return;
         String wsUrl = resolveSyncWsUrl();
@@ -1634,6 +1644,12 @@ public class DayRhythmSyncService extends Service {
                             }
                         } catch (Exception ignored) {
                         }
+                        return;
+                    }
+
+                    // State / entity frames: hand the raw bytes to the WebView's Spirc client (HLC + dedupe live there).
+                    if (frame.action == SpircWireCodec.ACTION_UPSERT || frame.action == SpircWireCodec.ACTION_DELETE_TOMBSTONE) {
+                        forwardSpircFrameToWebView(raw);
                     }
                 });
             }

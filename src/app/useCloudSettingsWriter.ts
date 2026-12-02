@@ -23,8 +23,7 @@ import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import type { AppSyncSettings, OnePlusDeviceSettings, SyncedRhythmPayload } from '../firebase';
 import { sanitizeUiPrefs } from '../firebase';
 import {
-  emitCloudLiveSignal,
-  saveCloudUserSettings,
+  enqueueCloudSettingsSave,
   type UserSettingsPayload,
 } from '../services/cloudStateService';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
@@ -191,14 +190,6 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       }
       p.recentCloudWriteTimestampsRef.current.push(nowBurstMs);
 
-      const liveUid = p.firebaseUser?.uid;
-      if (!sentViaSpirc && liveUid && !p.firebaseUser?.isAnonymous) {
-        const liveOpId = `live_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-        void emitCloudLiveSignal(liveUid, {
-          opId: liveOpId, clientId: p.clientIdRef.current, timestampMs: Date.now(), type: 'settings_patch', patch: payload,
-        });
-      }
-
       if (p.isLoadingSettingsRef.current || !p.hasHydratedRemoteRef.current) {
         console.warn('[CloudSync] Write queued: settings are currently unhydrated or loading from cloud.');
         if (patch) p.pendingPatchesBeforeHydrationRef.current.push(patch);
@@ -209,7 +200,9 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       if (!uid || p.firebaseUser?.isAnonymous) return;
 
       try {
-        const ok = await saveCloudUserSettings(uid, payload);
+        // Background persistence only (live sync already went out via Spirc). Dismiss signals flush immediately.
+        const urgent = 'syncSignal' in payload || 'dismissedKeys' in payload;
+        const ok = await enqueueCloudSettingsSave(uid, payload, urgent);
         if (ok) {
           p.setFirestoreSynced(true);
           try {
@@ -225,7 +218,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           } catch { /* ignore */ }
         }
       } catch (err) {
-        console.error('[CloudSync] saveCloudUserSettings error:', err);
+        console.error('[CloudSync] enqueueCloudSettingsSave error:', err);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

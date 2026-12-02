@@ -251,6 +251,7 @@ export class ClusterDO implements DurableObject {
       frame.entityId === 'alarm_trigger' ||
       frame.action === ACTION_DISMISS_ALARM;
 
+    let liveServerSeq = 0;
     if (!isTransientAlarm && (frame.action === ACTION_UPSERT || frame.action === ACTION_DELETE_TOMBSTONE)) {
       const result = this.applyFrame(frame);
       if (!result.accepted) {
@@ -273,6 +274,7 @@ export class ClusterDO implements DurableObject {
         }
         return;
       }
+      liveServerSeq = result.serverSeq;
       if (frame.version >= 2) {
         ws.send(
           encodeSpircFrame({
@@ -299,10 +301,12 @@ export class ClusterDO implements DurableObject {
       frame.action === ACTION_DISMISS_ALARM ||
       frame.action === ACTION_BATTERY_TELEMETRY
     ) {
+      // Stored frames carry their server_seq so peers advance lastServerSeq live (no re-fetch on reconnect).
+      const out = liveServerSeq > 0 ? encodeSpircFrame({ ...frame, serverSeq: liveServerSeq }) : bytes;
       for (const peer of this.ctx.getWebSockets()) {
         if (peer !== ws) {
           try {
-            peer.send(bytes);
+            peer.send(out);
           } catch {
             // Peer disconnected
           }

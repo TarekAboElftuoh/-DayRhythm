@@ -32,6 +32,7 @@ namespace DayRhythm
 
         private readonly HttpClient _http;
         private readonly CancellationTokenSource _cts = new CancellationTokenSource();
+        private const int MaxWsMessageBytes = 1024 * 1024;
         private readonly Action<string> _onWsStatusChanged;
         private readonly Action<string> _onWsMessageReceived;
         private readonly Action<ReleaseUpdateInfo> _onUpdateAvailable;
@@ -220,19 +221,43 @@ namespace DayRhythm
                                 using (CancellationTokenSource recvTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(sessionCts.Token))
                                 {
                                     recvTimeoutCts.CancelAfter(ReceiveLivenessTimeout);
-                                    WebSocketReceiveResult result = await ws.ReceiveAsync(
-                                        new ArraySegment<byte>(buffer),
-                                        recvTimeoutCts.Token
-                                    ).ConfigureAwait(false);
-
-                                    if (result.MessageType == WebSocketMessageType.Close) break;
-
-                                    if (result.MessageType == WebSocketMessageType.Text && result.Count > 0)
+                                    // Accumulate fragments until EndOfMessage (text and binary alike), capped at 1 MB.
+                                    using (MemoryStream msgStream = new MemoryStream())
                                     {
-                                        string msg = Encoding.UTF8.GetString(buffer, 0, result.Count);
-                                        if (!msg.Contains("\"pong\""))
+                                        WebSocketReceiveResult result;
+                                        bool tooLarge = false;
+                                        do
                                         {
-                                            _onWsMessageReceived?.Invoke(msg);
+                                            result = await ws.ReceiveAsync(
+                                                new ArraySegment<byte>(buffer),
+                                                recvTimeoutCts.Token
+                                            ).ConfigureAwait(false);
+
+                                            if (result.MessageType == WebSocketMessageType.Close) break;
+                                            if (!tooLarge && msgStream.Length + result.Count <= MaxWsMessageBytes)
+                                                msgStream.Write(buffer, 0, result.Count);
+                                            else
+                                                tooLarge = true;
+                                        }
+                                        while (!result.EndOfMessage);
+
+                                        if (result.MessageType == WebSocketMessageType.Close) break;
+                                        if (tooLarge || msgStream.Length == 0) continue;
+
+                                        if (result.MessageType == WebSocketMessageType.Text)
+                                        {
+                                            string msg = Encoding.UTF8.GetString(msgStream.GetBuffer(), 0, (int)msgStream.Length);
+                                            string trimmed = msg.Trim();
+                                            if (trimmed != "pong" && !msg.Contains("\"pong\""))
+                                            {
+                                                _onWsMessageReceived?.Invoke(msg);
+                                            }
+                                        }
+                                        else if (result.MessageType == WebSocketMessageType.Binary)
+                                        {
+                                            // Binary Spirc frame: forward raw bytes (base64) to the WebView Spirc client.
+                                            string b64 = Convert.ToBase64String(msgStream.GetBuffer(), 0, (int)msgStream.Length);
+                                            _onWsMessageReceived?.Invoke("{\"spircFrameB64\":\"" + b64 + "\"}");
                                         }
                                     }
                                 }

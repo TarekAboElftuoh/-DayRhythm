@@ -103,6 +103,20 @@ describe('ClusterDO v2 protocol', () => {
     ]);
   });
 
+  it('live peer broadcast of a stored frame carries server_seq', async () => {
+    const { d, sockets } = makeDo();
+    const a = new FakeWs();
+    const c = new FakeWs();
+    sockets.push(a, c);
+    await d.fetch(new Request('http://x/'));
+    await send(d, a, frame({ entityId: 'e1', opId: 'e1' }));
+    await send(d, a, frame({ entityId: 'e2', opId: 'e2' }));
+    expect(c.frames().map((f) => [f.entityId, f.serverSeq])).toEqual([
+      ['e1', 1],
+      ['e2', 2],
+    ]);
+  });
+
   it('migrates v1 table: backfills server_seq and keeps FULL_SYNC working', async () => {
     const { d, db, sockets } = makeDo();
     db.exec(`CREATE TABLE spirc_entities (entity_id TEXT PRIMARY KEY, entity_kind INTEGER NOT NULL, lamport_seq INTEGER NOT NULL,

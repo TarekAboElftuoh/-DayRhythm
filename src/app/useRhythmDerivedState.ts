@@ -243,7 +243,6 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
         ? endsAtMin >= p.nowTickMin ? endsAtMin - p.nowTickMin : 1440 - p.nowTickMin + endsAtMin
         : 60;
     const untilMs = Date.now() + Math.max(1, deltaMin) * 60_000;
-    p.localWriteLockUntilRef.current = Date.now() + 5000;
     sanctuaryOverrideUntilMsRef.current = untilMs;
     setSanctuaryOverrideUntilMs(untilMs);
     try { localStorage.setItem('dayrhythm_sanctuary_override_until_v1', String(untilMs)); } catch { /* ignore */ }

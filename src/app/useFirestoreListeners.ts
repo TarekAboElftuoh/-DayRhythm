@@ -21,7 +21,7 @@ import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/au
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
-import { isStaleRemoteTs } from './applyRemote';
+import { shouldApplyFirestoreSnapshot } from './applyRemote';
 import { useInitialCloudSettingsLoader } from './useInitialCloudSettingsLoader';
 
 export interface UseFirestoreListenersParams {
@@ -128,8 +128,8 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
 
         const remoteOrigin = remote.originClientId || (remote as unknown as { clientId?: string }).clientId;
         if (remoteOrigin && remoteOrigin === p.clientIdRef.current) return;
-        // Skip stale/duplicate snapshots (already applied via Spirc or an earlier Firestore snapshot).
-        if (p.hasHydratedRemoteRef.current && isStaleRemoteTs(remote.updatedAtMs, p.lastFirestoreUpdatedAtRef.current)) return;
+        // Cold start / offline catch-up only: never apply a snapshot that is not newer than live state.
+        if (!shouldApplyFirestoreSnapshot(remote.updatedAtMs, p.lastFirestoreUpdatedAtRef.current, p.hasHydratedRemoteRef.current)) return;
         p.applyOrDeferRef.current(
           remote as SyncedRhythmPayload & {
             medications?: MedicationItem[];
@@ -261,35 +261,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           return;
         }
 
-        if (signal.patch && Object.keys(signal.patch).length > 0) {
-          p.applyOrDeferRef.current(
-            signal.patch as SyncedRhythmPayload & {
-              medications?: MedicationItem[];
-              creativeActivities?: CreativeActivityItem[];
-              habits?: DynamicHabit[];
-              memories?: MemoryItem[];
-            }
-          );
-        }
-
-        if (signal.extra) {
-          const extra = signal.extra as {
-            scope?: string;
-            action?: string;
-            undoSnapshot?: DeletedWorkspaceSnapshot;
-            extra?: Record<string, unknown>;
-          };
-          if (extra.scope && extra.scope !== 'alarm_dismiss' && extra.scope !== 'alarm_trigger') {
-            p.handleIncomingRemoteSyncRef.current({
-              scope: extra.scope,
-              action: extra.action,
-              undoSnapshot: extra.undoSnapshot,
-              extra: extra.extra,
-              clientId: signal.clientId,
-              opId: signal.opId,
-            });
-          }
-        }
+        // Legacy sync/live non-alert signals (patch / workspace scopes) are retired: Spirc carries live state.
       },
       (err) => console.warn('[CloudLiveSync] subscribeToCloudLiveSignals error:', err)
     );
