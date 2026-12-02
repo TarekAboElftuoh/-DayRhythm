@@ -141,8 +141,7 @@ time,
 }
 
 .font-digits {
-  direction: ltr;
-  unicode-bidi: isolate;
+  unicode-bidi: plaintext;
   white-space: nowrap;
 }
 

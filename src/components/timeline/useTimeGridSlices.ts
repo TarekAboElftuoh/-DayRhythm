@@ -104,7 +104,7 @@ export function useTimeGridSlices({
           b.startMin < g.endMin &&
           !activeSlices.some((a) => a.startMin < b.endMin && b.startMin < a.endMin)
       );
-      if ((inGap.length >= 2 && inGap.length * SYSTEM_ROW_PX > g.heightPx) || (inGap.length === 1 && g.heightPx < SYSTEM_ROW_PX)) {
+      if (inGap.length >= 1 && inGap.length * SYSTEM_ROW_PX + SYSTEM_PILL_PX > g.heightPx) {
         counts.set(g.key, inGap.length);
         for (const b of inGap) collapsed.add(b.key);
       } else if (inGap.length === 1) {

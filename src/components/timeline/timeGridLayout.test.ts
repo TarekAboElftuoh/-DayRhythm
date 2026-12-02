@@ -5,6 +5,7 @@ import { assignColumns, DOCKED_PILL_PX, splitSystemSlices } from './timelineColu
 import {
   clampRangeToLockedMinutes,
   clampVisualSliceToLocked,
+  resolveMoveClamped,
   resolveResizeClamped,
 } from './timelineCollision';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
@@ -162,6 +163,25 @@ describe('timelineCollision 5-min floor & locked clamping', () => {
     expect(clampRangeToLockedMinutes(710, 740, [{ start: 720, end: 745 }])).toEqual({
       startMin: 710,
       endMin: 720,
+    });
+  });
+
+  it('holds at locked boundary within overshoot before jumping across', () => {
+    const dhuhr = [{ start: 720, end: 725 }];
+    // 5-min block held at 715 while overshooting <= 15 min past boundary (715 + 15 = 730)
+    const held = resolveMoveClamped(726, 5, 600, dhuhr, 5, 715, 15);
+    expect(held).toEqual({
+      startMin: 715,
+      skippedLocked: false,
+      clampedAtBoundary: true,
+      blockingLocked: { start: 720, end: 725 },
+    });
+    // Past overshoot (> 730), jumps cleanly across the prayer block
+    const jumped = resolveMoveClamped(732, 5, 600, dhuhr, 5, 715, 15);
+    expect(jumped).toEqual({
+      startMin: 730,
+      skippedLocked: true,
+      clampedAtBoundary: false,
     });
   });
 });

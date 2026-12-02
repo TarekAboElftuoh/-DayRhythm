@@ -64,16 +64,61 @@ function hasLockedBetween(a: number, b: number, locked: LockedInterval[]): boole
   return locked.some((l) => l.end > lo && l.start < hi);
 }
 
+export interface MoveClampResult {
+  startMin: number;
+  skippedLocked: boolean;
+  clampedAtBoundary: boolean;
+  blockingLocked?: LockedInterval;
+}
+
 export function resolveMoveClamped(
   rawStart: number,
   durationMin: number,
   initialStartMin: number,
   locked: LockedInterval[],
-  stepMin = 5
-): { startMin: number; skippedLocked: boolean } {
+  stepMin = 5,
+  holdStartMin = initialStartMin,
+  overshootMin = 15
+): MoveClampResult {
   const fitting = getFreeGaps(locked).filter((g) => g.end - g.start >= durationMin);
   if (fitting.length === 0) {
-    return { startMin: initialStartMin, skippedLocked: false };
+    return { startMin: initialStartMin, skippedLocked: false, clampedAtBoundary: false };
+  }
+
+  const currentGap =
+    fitting.find((g) => holdStartMin >= g.start && holdStartMin + durationMin <= g.end) ??
+    fitting.find((g) => initialStartMin >= g.start && initialStartMin + durationMin <= g.end);
+
+  if (currentGap && overshootMin > 0) {
+    const maxInCurrent = currentGap.end - durationMin;
+    if (rawStart > maxInCurrent && rawStart <= maxInCurrent + overshootMin) {
+      const snappedEdge = snapTo(maxInCurrent, stepMin);
+      const startMin =
+        snappedEdge >= currentGap.start && snappedEdge <= maxInCurrent
+          ? snappedEdge
+          : Math.floor(maxInCurrent);
+      const blockingLocked = locked.find((l) => l.start >= currentGap.end);
+      return {
+        startMin,
+        skippedLocked: hasLockedBetween(initialStartMin, startMin, locked),
+        clampedAtBoundary: Boolean(blockingLocked),
+        blockingLocked,
+      };
+    }
+    if (rawStart < currentGap.start && rawStart >= currentGap.start - overshootMin) {
+      const snappedEdge = snapTo(currentGap.start, stepMin);
+      const startMin =
+        snappedEdge >= currentGap.start && snappedEdge <= maxInCurrent
+          ? snappedEdge
+          : Math.ceil(currentGap.start);
+      const blockingLocked = [...locked].reverse().find((l) => l.end <= currentGap.start);
+      return {
+        startMin,
+        skippedLocked: hasLockedBetween(initialStartMin, startMin, locked),
+        clampedAtBoundary: Boolean(blockingLocked),
+        blockingLocked,
+      };
+    }
   }
 
   const maxStart = Math.max(0, MINUTES_PER_DAY - durationMin);
@@ -81,10 +126,15 @@ export function resolveMoveClamped(
   const fitsSnapped = fitting.some((g) => snapped >= g.start && snapped + durationMin <= g.end);
 
   if (fitsSnapped) {
-    return { startMin: snapped, skippedLocked: hasLockedBetween(initialStartMin, snapped, locked) };
+    return {
+      startMin: snapped,
+      skippedLocked: hasLockedBetween(initialStartMin, snapped, locked),
+      clampedAtBoundary: false,
+    };
   }
 
   let best = initialStartMin;
+  let bestGap: LockedInterval | null = null;
   let bestDist = Infinity;
 
   for (const g of fitting) {
@@ -98,13 +148,22 @@ export function resolveMoveClamped(
     const dist = Math.abs(cand - rawStart);
     if (dist < bestDist || (dist === bestDist && rawStart >= initialStartMin && cand > best)) {
       best = cand;
+      bestGap = g;
       bestDist = dist;
     }
   }
 
+  const blockingLocked = bestGap
+    ? rawStart >= bestGap.end - durationMin
+      ? locked.find((l) => l.start >= bestGap.end)
+      : [...locked].reverse().find((l) => l.end <= bestGap.start)
+    : undefined;
+
   return {
     startMin: best,
     skippedLocked: best !== snapped || hasLockedBetween(initialStartMin, best, locked),
+    clampedAtBoundary: Boolean(blockingLocked),
+    blockingLocked,
   };
 }
 

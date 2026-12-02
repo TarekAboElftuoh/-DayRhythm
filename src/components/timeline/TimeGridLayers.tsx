@@ -184,12 +184,12 @@ export function TimeGridDragPreview({
           topPx < 36 ? 'top-full mt-1.5' : '-top-8'
         } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
-        <span>
+        <span className="font-digits">
           {formatMinutes12h(dragState.startMin, language)} –{' '}
           {formatMinutes12h(dragState.startMin + dragState.durationMin, language)}
         </span>
         <span className="text-zinc-400">·</span>
-        <span className="text-white">{formatDurationAr(dragState.durationMin)}</span>
+        <span className="font-digits text-white">{formatDurationAr(dragState.durationMin)}</span>
         {dragState.skippedLocked && (
           <span className="text-xs text-amber-300">⚡ تخطي مقفل</span>
         )}

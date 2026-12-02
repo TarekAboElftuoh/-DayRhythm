@@ -7,7 +7,7 @@ import {
   DYNAMIC_HABIT_ANCHOR_LABELS,
   type DayTimelineUnplacedItem,
 } from '../../engines/lifeRhythmEngine';
-import type { PendingMoveConfirmation } from './types';
+import type { HabitDragToastState, PendingMoveConfirmation } from './types';
 import { SCRUB_SPRING } from '../ui/scrub/tokens';
 
 export const TimelineSheets: React.FC<{
@@ -21,6 +21,9 @@ export const TimelineSheets: React.FC<{
   placeableItems: DayTimelineUnplacedItem[];
   onCloseAutoPlace: () => void;
   onApplyAutoPlace: () => Promise<void>;
+  habitToast?: HabitDragToastState | null;
+  onUndoHabitDrag?: () => void;
+  onPinHabitDrag?: () => void;
 }> = ({
   language,
   pendingMove,
@@ -32,6 +35,9 @@ export const TimelineSheets: React.FC<{
   placeableItems,
   onCloseAutoPlace,
   onApplyAutoPlace,
+  habitToast,
+  onUndoHabitDrag,
+  onPinHabitDrag,
 }) => (
   <>
     <AnimatePresence>
@@ -230,6 +236,44 @@ export const TimelineSheets: React.FC<{
               </button>
             </div>
           </m.div>
+        </m.div>
+      )}
+    </AnimatePresence>
+
+    <AnimatePresence>
+      {habitToast && (
+        <m.div
+          role="status"
+          aria-live="polite"
+          dir="rtl"
+          initial={{ opacity: 0, y: 16, x: '-50%' }}
+          animate={{ opacity: 1, y: 0, x: '-50%' }}
+          exit={{ opacity: 0, y: 12, x: '-50%' }}
+          transition={SCRUB_SPRING}
+          className="fixed bottom-20 sm:bottom-6 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border border-[#7FFFD4]/45 bg-[#040B09]/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur-md"
+        >
+          <span className="truncate font-medium text-zinc-100">
+            {habitToast.emoji} {habitToast.habit.title}
+          </span>
+          <span className="shrink-0 font-mono-tabular font-digits text-[var(--dr-aqua)]">
+            {formatMinutes12h(habitToast.nextStartMin, language)}
+          </span>
+          <div className="flex shrink-0 items-center gap-1 border-s border-white/15 ps-2">
+            <button
+              type="button"
+              onClick={onUndoHabitDrag}
+              className="rounded-full px-2.5 py-1 text-xs font-semibold text-zinc-300 hover:bg-white/10 hover:text-white cursor-pointer"
+            >
+              تراجع
+            </button>
+            <button
+              type="button"
+              onClick={onPinHabitDrag}
+              className="rounded-full bg-[#7FFFD4]/15 px-2.5 py-1 text-xs font-bold text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/25 cursor-pointer"
+            >
+              تثبيت دائم
+            </button>
+          </div>
         </m.div>
       )}
     </AnimatePresence>

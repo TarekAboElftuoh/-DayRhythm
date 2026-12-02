@@ -64,6 +64,10 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const showText = heightPx >= 12;
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
   const hasDocked = (dockedSystems?.length ?? 0) > 0;
+  const resizeHitPx = Math.max(4, Math.round(Math.min(22, heightPx * 0.35)));
+  const resizeHitStyle: React.CSSProperties & { '--resize-hit-h': string } = {
+    '--resize-hit-h': `${resizeHitPx}px`,
+  };
 
   return (
     // Plain positioned box, like the locked and background cards. A Framer `layout` projection
@@ -78,6 +82,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           onSelect?.(item);
         }
       }}
+      onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => onMovePointerDown?.(e, item)}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
@@ -86,6 +91,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         top: `${topPx}px`,
         height: `${heightPx}px`,
         maxHeight: `${heightPx}px`,
+        touchAction: isDragging ? 'none' : 'pan-y',
         ...columnStyle(slot),
         // Docked pill sits on the trailing (left, RTL) edge: keep that side clear of text and badge.
         ...(hasDocked ? { paddingInlineEnd: `${DOCKED_RESERVE_PX}px` } : {}),
@@ -170,13 +176,16 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
       <div
         role="separator"
         aria-label={language === 'ar' ? 'تغيير المدة' : 'Resize duration'}
+        style={resizeHitStyle}
         onPointerDown={(e) => { e.stopPropagation(); onResizePointerDown?.(e, item); }}
         onPointerMove={(e) => { e.stopPropagation(); onPointerMove?.(e); }}
         onPointerUp={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
         onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
         onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
         onClick={(e) => e.stopPropagation()}
-        className={`absolute inset-x-2 bottom-0 ${isTiny ? 'h-1.5' : 'h-2.5'} cursor-ns-resize touch-none flex items-end justify-center pb-0.5 after:content-[''] after:absolute after:-inset-x-2 after:-inset-y-5 max-sm:after:min-h-[44px]`}
+        className={`absolute inset-x-2 bottom-0 ${isTiny ? 'h-1.5' : 'h-2.5'} cursor-ns-resize touch-none flex items-end justify-center pb-0.5 after:content-[''] after:absolute after:bottom-0 after:top-auto after:start-5 after:end-0 ${
+          isCompact ? 'after:h-[var(--resize-hit-h)]' : 'after:h-[22px] max-sm:after:h-[28px]'
+        }`}
       >
         <span className="h-0.5 w-8 rounded-full bg-[#7FFFD4]/30 group-hover:bg-[#7FFFD4]/80 transition-colors" />
       </div>

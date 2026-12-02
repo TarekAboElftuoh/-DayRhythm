@@ -1,6 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { m, useTransform } from 'framer-motion';
-import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import type { DayTimelineModel, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
@@ -80,9 +78,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
   const hardLockedBlocks = useMemo(() => model.lockedBlocks.filter((blk) => !isBackgroundLockedBlock(blk)), [model.lockedBlocks]);
 
-  const { zoom, zoomMV, animateZoom, focusRange, expandT, expandMV, ticksVisible, toggleGap, collapseRef } = useTimeGridFocus(rootRef, onSelectFreeGap);
-  const zoomScaleY = useTransform(zoomMV, (z) => z / zoom);
-  const expandScaleY = useTransform(expandMV, [0, 1], [0.18, 1]);
+  const { focusRange, ticksVisible, toggleGap, collapseRef } = useTimeGridFocus(rootRef);
 
   // Structure is memoized on its real inputs, so its identity only changes when the grid's shape does.
   // While a block is being dragged the structure is frozen to its drag-start snapshot, so the gap
@@ -100,16 +96,15 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     () =>
       createDayYMapper(
         hardLockedBlocks,
-        PX_PER_MIN * zoom,
-        SLEEP_CAP_PX * zoom,
-        buildSpans(structure, focusRange, expandT, zoom, vh)
+        PX_PER_MIN,
+        SLEEP_CAP_PX,
+        buildSpans(structure, focusRange, focusRange ? 1 : 0, 1, vh)
       ),
-    [hardLockedBlocks, zoom, structure, focusRange, expandT, vh]
+    [hardLockedBlocks, structure, focusRange, vh]
   );
 
   const {
     dragState,
-    anchorOriginY,
     stableStartMove,
     stableStartResize,
     stablePointerMove,
@@ -118,15 +113,25 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   } = useTimeGridDragBridge({
     hardLockedBlocks,
     yMap,
-    zoom,
-    zoomMV,
     focusRange,
-    animateZoom,
     liveStructureRef,
     frozenStructureRef,
     handleCommitDrag,
     onSelectActiveItem,
   });
+
+  const blockedKey = dragState?.blockedInterval
+    ? `${dragState.blockedInterval.start}-${dragState.blockedInterval.end}`
+    : null;
+  const [flashInterval, setFlashInterval] = useState<{ start: number; end: number } | null>(null);
+  useEffect(() => {
+    if (!dragState?.blockedInterval) return;
+    setFlashInterval(dragState.blockedInterval);
+    const timer = window.setTimeout(() => setFlashInterval(null), 400);
+    return () => window.clearTimeout(timer);
+    // Re-trigger the border flash only when clamping onto a distinct locked boundary.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blockedKey]);
 
   const {
     gridHeightPx,
@@ -153,6 +158,9 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     ticksVisible,
   });
 
+  const focusTopPx = focusRange ? yMap.minToY(focusRange.startMin) : 0;
+  const focusHeightPx = focusRange ? yMap.minToY(focusRange.endMin) - focusTopPx : 0;
+
   return (
     <section
       ref={rootRef}
@@ -167,10 +175,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         onToggleBackgroundEvents={toggleBg}
       />
 
-      <m.div
-        style={{ scaleY: zoomScaleY, transformOrigin: `0 ${anchorOriginY}px` }}
-        className="relative flex bg-[#000000] px-2 py-3"
-      >
+      <div className="relative flex bg-[#000000] px-2 py-3">
         <TimeGridRuler
           yMap={yMap}
           gridHeightPx={gridHeightPx}
@@ -197,15 +202,30 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             />
           ))}
           {focusRange && (
-            <FreeGapSlot
-              gap={focusRange}
-              topPx={yMap.minToY(focusRange.startMin)}
-              heightPx={yMap.minToY(focusRange.endMin) - yMap.minToY(focusRange.startMin)}
-              language={language}
-              dataGapKey={FOCUS_DOM_KEY}
-              expanded
-              expandScaleY={expandScaleY}
-            />
+            <>
+              <FreeGapSlot
+                gap={focusRange}
+                topPx={focusTopPx}
+                heightPx={focusHeightPx}
+                language={language}
+                dataGapKey={FOCUS_DOM_KEY}
+                expanded
+                onSelectGap={onSelectFreeGap}
+              />
+              <button
+                type="button"
+                aria-label={language === 'ar' ? 'طيّ الفجوة' : 'Collapse gap'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  collapseRef.current();
+                }}
+                style={{ top: `${focusTopPx + 6}px` }}
+                className="absolute end-2 z-30 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 text-xs font-medium text-[var(--dr-aqua)] transition-colors hover:bg-[#7FFFD4]/15 cursor-pointer"
+              >
+                <X strokeWidth={1.75} className="h-3.5 w-3.5" />
+                <span>{language === 'ar' ? 'طيّ الفجوة' : 'Collapse'}</span>
+              </button>
+            </>
           )}
           {pooledBackgroundSlices.map((slice) => (
             <TimeBlockCard key={slice.key} variant="background" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
@@ -222,6 +242,9 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               isContinuation={slice.key.endsWith('-p2')}
               language={language}
               isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
+              isBlockedFlash={Boolean(
+                flashInterval && slice.startMin < flashInterval.end && flashInterval.start < slice.endMin
+              )}
             />
           ))}
           {activeSlices.map((slice) => (
@@ -247,21 +270,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
           <TimeGridNowLine nowTopPx={nowTopPx} />
         </div>
-      </m.div>
-      {focusRange &&
-        createPortal(
-          <m.button
-            type="button"
-            aria-label={language === 'ar' ? 'طيّ الفجوة' : 'Collapse gap'}
-            onClick={() => collapseRef.current()}
-            initial={{ opacity: 0, x: '-50%', y: 12 }}
-            animate={{ opacity: 1, x: '-50%', y: 0 }}
-            className="fixed bottom-6 left-1/2 z-[70] flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 text-[var(--dr-aqua)]"
-          >
-            <X strokeWidth={1.75} className="h-4 w-4" />
-          </m.button>,
-          document.body
-        )}
+      </div>
     </section>
   );
 };

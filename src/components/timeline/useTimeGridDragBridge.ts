@@ -1,5 +1,4 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
-import type { MotionValue } from 'framer-motion';
 import type { FreeWindow } from '../../types/dayrhythm';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import type { DayYMapper } from './dayYMapper';
@@ -12,16 +11,10 @@ import {
   resolveResizeClamped,
 } from './timelineCollision';
 
-/** Time-scale multiplier while a block is being dragged in the grid. */
-const DRAG_ZOOM = 3;
-
 export function useTimeGridDragBridge({
   hardLockedBlocks,
   yMap,
-  zoom,
-  zoomMV,
   focusRange,
-  animateZoom,
   liveStructureRef,
   frozenStructureRef,
   handleCommitDrag,
@@ -29,30 +22,24 @@ export function useTimeGridDragBridge({
 }: {
   hardLockedBlocks: DayTimelineLockedBlock[];
   yMap: DayYMapper;
-  zoom: number;
-  zoomMV: MotionValue<number>;
   focusRange: FreeWindow | null;
-  animateZoom: (target: number, duration: number, onDone?: () => void) => void;
   liveStructureRef: React.MutableRefObject<GridStructure>;
   frozenStructureRef: React.MutableRefObject<GridStructure | null>;
   handleCommitDrag: (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number }) => Promise<void>;
   onSelectActiveItem?: (item: DayTimelinePlacedItem) => void;
 }) {
-  // Remember the minute under the finger so zoom transitions can keep it on screen.
+  // Remember the dragged start minute so post-drop structure unfreeze preserves scroll position.
   const anchorMinRef = useRef<number | null>(null);
   const yScale = useMemo(
-    () => ({
-      minToY: (m: number) => yMap.minToY(m) * (zoomMV.get() / zoom),
-      yToMin: (y: number) => yMap.yToMin(y / (zoomMV.get() / zoom)),
-    }),
-    [yMap, zoom, zoomMV]
+    () => ({ minToY: yMap.minToY, yToMin: yMap.yToMin }),
+    [yMap]
   );
 
   const commitSnapped = useCallback(
     (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number }) => {
       const locked = normalizeLockedIntervals(hardLockedBlocks);
       const snappedDur = Math.max(MIN_DURATION_MIN, Math.round(next.durationMin / 5) * 5);
-      const moved = resolveMoveClamped(next.startMin, snappedDur, next.startMin, locked, 5);
+      const moved = resolveMoveClamped(next.startMin, snappedDur, next.startMin, locked, 5, next.startMin, 0);
       const resized = resolveResizeClamped(moved.startMin, snappedDur, snappedDur, locked, 5);
       return handleCommitDrag(item, { startMin: moved.startMin, durationMin: resized.durationMin });
     },
@@ -63,19 +50,16 @@ export function useTimeGridDragBridge({
     useTimelineDrag({
       lockedBlocks: hardLockedBlocks,
       onCommitDrag: commitSnapped,
-      pxPerMin: PX_PER_MIN * zoom,
+      pxPerMin: PX_PER_MIN,
       // Drag uses the grid's own mapper, so pointer Y stays in step across compressed gaps and sleep.
       yScale,
-      // Inside an expanded range the zoom is already the working scale: drag must not reset it.
+      // Inside an expanded range the expanded span is already fine-grained (1-min step).
       tickStepMin: focusRange ? 1 : undefined,
       onDragStart: () => {
         frozenStructureRef.current = liveStructureRef.current;
-        if (!focusRange) animateZoom(DRAG_ZOOM, 0.18);
       },
       onDragEnd: () => {
         frozenStructureRef.current = null;
-        if (!focusRange) animateZoom(1, 0.22, () => { anchorMinRef.current = null; });
-        else anchorMinRef.current = null;
       },
     });
 
@@ -102,23 +86,19 @@ export function useTimeGridDragBridge({
     if (dragApiRef.current.consumeClickAllowed()) onSelectActiveRef.current?.(item);
   }, []);
 
-  // Scroll correction from the old mapper to the new one, measured at the anchor minute. Works for any
-  // mapper shape (gaps, pills, sleep), not only the wake-linear one.
   const prevYMapRef = useRef(yMap);
   useLayoutEffect(() => {
     const prev = prevYMapRef.current;
     prevYMapRef.current = yMap;
     const min = anchorMinRef.current;
+    if (!dragState) anchorMinRef.current = null;
     if (prev === yMap || min === null) return;
     const delta = yMap.minToY(min) - prev.minToY(min);
     if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
-  }, [yMap]);
-
-  const anchorOriginY = anchorMinRef.current !== null ? yMap.minToY(anchorMinRef.current) : 0;
+  }, [yMap, dragState]);
 
   return {
     dragState,
-    anchorOriginY,
     stableStartMove,
     stableStartResize,
     stablePointerMove,

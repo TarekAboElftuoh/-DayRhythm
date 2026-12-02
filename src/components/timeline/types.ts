@@ -3,6 +3,7 @@ import type {
   DailyRhythmPlan,
   DynamicHabit,
   DynamicHabitAnchor,
+  FreeWindow,
   GoogleTaskItem,
   LifeProfile,
   PrayerTimeItem,
@@ -55,6 +56,20 @@ export interface DayTimelineViewProps {
   onMoveToUnplaced?: (item: DayTimelinePlacedItem) => Promise<void> | void;
   /** "ترحيل" from تحتاج توظيف: targetIso is the chosen day (YYYY-MM-DD). */
   onPostponeUnplaced?: (item: DayTimelineUnplacedItem, targetIso: string) => Promise<void> | void;
+  /** Tapping an empty free gap opens creation pre-filled with startMin and durationMin. */
+  onSelectFreeGap?: (gap: FreeWindow) => void;
+}
+
+export interface HabitDragToastState {
+  id: number;
+  habit: DynamicHabit;
+  emoji: string;
+  prevStartMin: number;
+  prevDurationMin: number;
+  prevAnchor: DynamicHabitAnchor;
+  nextStartMin: number;
+  nextDurationMin: number;
+  suggestedAnchor: DynamicHabitAnchor;
 }
 
 export type PlacementTarget = {

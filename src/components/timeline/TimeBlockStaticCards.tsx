@@ -19,6 +19,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   isContinuation = false,
   language,
   isNow,
+  isBlockedFlash = false,
 }: {
   block: DayTimelineLockedBlock;
   slot?: ColumnSlot;
@@ -29,6 +30,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   isContinuation?: boolean;
   language: AppLanguage;
   isNow: boolean;
+  isBlockedFlash?: boolean;
 }) {
   const isUltraTiny = heightPx < 24;
   const isTiny = heightPx < 34;
@@ -51,10 +53,12 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       }}
       title={isLane ? title : undefined}
       aria-label={`${title} (${rangeText})`}
-      className={`pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-xl border px-2 overflow-hidden ${
-        isSleep
-          ? 'bg-[#06090D] border-white/15'
-          : `bg-[#091210] ${isNow ? 'border-[#7FFFD4]/50' : 'border-[#7FFFD4]/25'}`
+      className={`pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-xl border px-2 overflow-hidden transition-colors duration-200 ${
+        isBlockedFlash
+          ? `${isSleep ? 'bg-[#06090D]' : 'bg-[#091210]'} border-amber-300/90 ring-2 ring-amber-400/40`
+          : isSleep
+            ? 'bg-[#06090D] border-white/15'
+            : `bg-[#091210] ${isNow ? 'border-[#7FFFD4]/50' : 'border-[#7FFFD4]/25'}`
       }`}
     >
       <div className="flex items-center justify-between gap-1.5 min-w-0">

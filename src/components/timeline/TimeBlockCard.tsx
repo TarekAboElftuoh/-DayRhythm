@@ -21,6 +21,7 @@ type TimeBlockCardProps =
       isContinuation?: boolean;
       language: AppLanguage;
       isNow: boolean;
+      isBlockedFlash?: boolean;
     }
   | {
       variant: 'background';
@@ -30,6 +31,7 @@ type TimeBlockCardProps =
       heightPx: number;
       language: AppLanguage;
       isNow: boolean;
+      isBlockedFlash?: boolean;
     }
   | {
       variant: 'active';
@@ -66,6 +68,7 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
         isContinuation={props.isContinuation}
         language={props.language}
         isNow={props.isNow}
+        isBlockedFlash={props.isBlockedFlash}
       />
     );
   }

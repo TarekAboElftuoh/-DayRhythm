@@ -23,11 +23,13 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   // True while the time ruler is being dragged: the conflict banner stays hidden until release.
   const [scrubbing, setScrubbing] = useState(false);
 
-  // Every open starts from the defaults: today + no duration. Layout effect so no stale frame paints.
+  // Reset duration to 5 on close so pre-filled gap durations survive opening, while + defaults to 5.
   useLayoutEffect(() => {
-    if (!newEventModalOpen) return;
+    if (!newEventModalOpen) {
+      setNewEvDuration(5);
+      return;
+    }
     setNewEvDate(todayCairoIso);
-    setNewEvDuration(5);
     setScrubbing(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newEventModalOpen]);

@@ -15,7 +15,6 @@ import {
   type PendingMoveConfirmation,
   type TimelineRenderNode,
   toPlacedFromUnplaced,
-  toPlacementTargetFromPlaced,
   SPRING_SNAPPY,
 } from './timeline/types';
 import { snapTo5 } from '../engines/rhythm/habitMovePatch';
@@ -24,6 +23,7 @@ import { UnplacedTray } from './timeline/UnplacedTray';
 import { TimeGrid } from './timeline/TimeGrid';
 import { TimelineNodes } from './timeline/TimelineNodes';
 import { TimelineSheets } from './timeline/TimelineSheets';
+import { useHabitDragToast } from './timeline/useHabitDragToast';
 
 export type { DayTimelineViewProps };
 
@@ -56,7 +56,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     model, prayers, plan, profile, todayIso, language, nowMinutes,
     isSyncingAutoPlace = false, onToggleBlockComplete, onToggleHabitToday, onCompleteTask, onToggleDayTask,
     onConfirmAutoPlace, onCommitHabitMove, onCommitItemMove, onRestoreItem, onDeleteEventBlock, onPostponeUnplaced,
-    listOnly = false,
+    onSelectFreeGap, listOnly = false,
   } = props;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   // المنتهي is list-only: the switcher is hidden and the stored viewMode is left untouched.
@@ -66,6 +66,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   const [pendingMove, setPendingMove] = useState<PendingMoveConfirmation | null>(null);
   const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);
   const [isApplyingMove, setIsApplyingMove] = useState(false);
+  const { habitToast, showHabitToast, clearHabitToast } = useHabitDragToast();
 
   const nodes = useMemo<TimelineRenderNode[]>(() => {
     const merged: TimelineRenderNode[] = [
@@ -241,21 +242,25 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           model={model} language={language} nowMinutes={nowMinutes}
           showBackgroundEvents={showBackgroundEvents}
           onToggleBackgroundEvents={handleToggleShowBackground}
+          onSelectFreeGap={onSelectFreeGap}
           onSelectActiveItem={setEditingItem}
           onCommitDragOrResize={(item, next) => {
             const startMin = snapTo5(next.startMin);
             const durationMin = Math.max(5, Math.round(next.durationMin / 5) * 5);
             if (item.kind === 'habit' && item.habit && onCommitHabitMove) {
-              setPendingMove({
-                target: toPlacementTargetFromPlaced({ ...item, durationMin }),
-                startMin,
-                endMin: startMin + durationMin,
-                time24: formatMinutes24h(startMin),
-                windowLabel: '',
-                suggestedAnchor: mapMinutesToHabitAnchor(startMin, prayers, plan),
-                sourceGesture: 'drag',
+              const suggestedAnchor = mapMinutesToHabitAnchor(startMin, prayers, plan);
+              const prevAnchor = item.habit.dailyOverrides?.[todayIso]?.anchor ?? item.habit.anchor;
+              showHabitToast({
+                id: Date.now(),
+                habit: item.habit,
+                emoji: item.emoji,
+                prevStartMin: item.startMin,
+                prevDurationMin: item.durationMin,
+                prevAnchor,
+                nextStartMin: startMin,
+                nextDurationMin: durationMin,
+                suggestedAnchor,
               });
-              return;
             }
             return handleCommitBlockChange(item, { startMin, durationMin, scope: 'today' });
           }}
@@ -276,6 +281,25 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
         confirmSheetOpen={confirmSheetOpen} isSyncingAutoPlace={isSyncingAutoPlace}
         placeableItems={placeableItems} onCloseAutoPlace={() => setConfirmSheetOpen(false)}
         onApplyAutoPlace={handleApplyAutoPlace}
+        habitToast={habitToast}
+        onUndoHabitDrag={() => {
+          if (!habitToast || !onCommitHabitMove) return;
+          void onCommitHabitMove(habitToast.habit, 'today', {
+            startMin: habitToast.prevStartMin,
+            durationMin: habitToast.prevDurationMin,
+            suggestedAnchor: habitToast.prevAnchor,
+          });
+          clearHabitToast();
+        }}
+        onPinHabitDrag={() => {
+          if (!habitToast || !onCommitHabitMove) return;
+          void onCommitHabitMove(habitToast.habit, 'permanent', {
+            startMin: habitToast.nextStartMin,
+            durationMin: habitToast.nextDurationMin,
+            suggestedAnchor: habitToast.suggestedAnchor,
+          });
+          clearHabitToast();
+        }}
       />
       <BlockEditorSheet
         item={editingItem} model={model} prayers={prayers} plan={plan} profile={profile}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { DayTimelineView } from '../DayTimelineView';
+import { formatMinutes24h } from '../../engines/prayerEngine';
 import { nextDayTaskCompleted, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { classifyTaskSound } from '../../engines/audioEngine';
 import type { DashboardController } from './useDashboardController';
@@ -75,6 +76,13 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       }}
       onConfirmAutoPlace={handleConfirmAutoPlace}
       onPostponeUnplaced={handlePostponeUnplaced}
+      onSelectFreeGap={(gap) => {
+        d.setNewEvConfirmStep(false);
+        d.setNewEvDate(todayCairoIso);
+        d.applyTime24To12hPicker(formatMinutes24h(gap.startMin), d.setNewEvHour12, d.setNewEvMinute, d.setNewEvPeriod);
+        d.setNewEvDuration(Math.max(5, Math.min(480, Math.round(gap.durationMin / 5) * 5)));
+        d.setNewEventModalOpen(true);
+      }}
     />
   );
 };
