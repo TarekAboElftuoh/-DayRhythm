@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Droplets, Pill } from 'lucide-react';
 import { AlertCard, type AlertCardAction } from '../components/AlertCard';
+import { FluentEmoji } from '../components/FluentEmoji';
 
 /**
  * Full-screen alert shown on the secondary monitor by SecondaryScreenAlertForm.cs.
@@ -139,6 +140,7 @@ export const SecondaryScreenAlert: React.FC = () => {
                 }
               : undefined,
           }}
+          renderEmoji={(emoji, size) => <FluentEmoji emoji={emoji} size={size} />}
           doneLabel={doneLabel}
           snoozeMinutes={alert.snoozeMinutes || 5}
           confirmActions={stopOnly}

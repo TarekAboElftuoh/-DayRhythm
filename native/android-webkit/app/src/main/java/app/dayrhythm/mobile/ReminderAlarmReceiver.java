@@ -833,7 +833,19 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 }
 
                 // Spotify Connect: Ultra-low latency LAN broadcast + cloud trigger (<5ms local)
-                CloudSignalClient.sendAlarmTrigger(context, title, body, kind, snoozeMin);
+                String trigOcc = fusionOccurrenceKey(fusionJson);
+                if (trigOcc.isEmpty() && alarmId != null) trigOcc = alarmId;
+                String trigEmoji = "";
+                String trigSource = "";
+                try {
+                    if (fusionJson != null && !fusionJson.isEmpty()) {
+                        JSONObject fj = new JSONObject(fusionJson);
+                        trigEmoji = fj.optString("habitEmoji", "");
+                        trigSource = fj.optString("sourceLabel", "");
+                    }
+                } catch (Exception ignored) {
+                }
+                CloudSignalClient.sendAlarmTrigger(context, title, body, kind, snoozeMin, trigEmoji, trigSource, trigOcc);
 
                 // If the PC (or another device) stops this alert, stop it here too.
                 CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis());

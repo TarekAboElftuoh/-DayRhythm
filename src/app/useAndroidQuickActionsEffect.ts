@@ -12,6 +12,7 @@ import { resolveSoundFamily } from '../engines/audio/soundRegistry';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { commitAlertDone } from './commitAlertDone';
+import { buildCloudAlertTrigger, type CloudAlertDetail } from './cloudAlertTrigger';
 
 export interface UseAndroidQuickActionsEffectParams {
   activeTimeZone: string;
@@ -165,22 +166,10 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       p.handleAcknowledgeAudioAlert(detail?.occurrenceKey ? { occurrenceKey: detail.occurrenceKey } : undefined);
     };
     const onCloudAlertTrigger = (ev: Event) => {
-      const detail = (ev as CustomEvent<{
-        title?: string; body?: string; kind?: TaskSoundCategory; emoji?: string;
-        privacyEmoji?: string; sourceLabel?: string; blockId?: string; occurrenceKey?: string; bypassSanctuary?: boolean; action?: string;
-      }>).detail;
+      const detail = (ev as CustomEvent<CloudAlertDetail>).detail;
       p.setAlarmRinging(true);
-      const badge = detail?.privacyEmoji || detail?.emoji || '🔔';
-      p.triggerTaskAlert(badge, detail?.kind || 'general', {
-        privacyEmoji: badge,
-        displayTitle: detail?.title || 'تنبيه متزامن',
-        description: detail?.body,
-        sourceLabel: detail?.sourceLabel || 'مزامنة فورية بين أجهزتك',
-        blockId: detail?.blockId,
-        occurrenceKey: detail?.occurrenceKey,
-        isRemoteSignal: true,
-        bypassSanctuary: Boolean(detail?.bypassSanctuary || detail?.action === 'test_ring'),
-      });
+      const t = buildCloudAlertTrigger(detail);
+      p.triggerTaskAlert(t.badge, t.kind, t.options);
     };
     const onVisible = () => { if (document.visibilityState === 'visible') flushAndroidPendingActions(); };
 

@@ -682,7 +682,8 @@ public class DayRhythmSyncService extends Service {
         }
     }
 
-    public static void sendSpircTrigger(Context context, String title, String bodyText, String kind, int snoozeMinutes, long startedAtMs) {
+    public static void sendSpircTrigger(Context context, String title, String bodyText, String kind, int snoozeMinutes, long startedAtMs,
+                                        String privacyEmoji, String sourceLabel, String occurrenceKey) {
         DayRhythmSyncService svc = instance;
         if (svc == null) return;
         WebSocket ws = svc.activeWebSocket;
@@ -698,6 +699,9 @@ public class DayRhythmSyncService extends Service {
             payload.put("body", bodyText != null ? bodyText : "");
             payload.put("kind", kind != null ? kind : "general");
             payload.put("snoozeMinutes", snoozeMinutes);
+            if (privacyEmoji != null && !privacyEmoji.isEmpty()) payload.put("privacyEmoji", privacyEmoji);
+            if (sourceLabel != null && !sourceLabel.isEmpty()) payload.put("sourceLabel", sourceLabel);
+            if (occurrenceKey != null && !occurrenceKey.isEmpty()) payload.put("occurrenceKey", occurrenceKey);
             payload.put("startedAtMs", now);
             payload.put("clientId", CloudSignalClient.CLIENT_ID);
             byte[] frameBytes = SpircWireCodec.encodeFrame(
@@ -1628,6 +1632,9 @@ public class DayRhythmSyncService extends Service {
                                         .put("title", title)
                                         .put("body", body)
                                         .put("kind", kind)
+                                        .put("privacyEmoji", json.optString("privacyEmoji", ""))
+                                        .put("sourceLabel", json.optString("sourceLabel", ""))
+                                        .put("occurrenceKey", json.optString("occurrenceKey", ""))
                                         .put("bypassSanctuary", bypassSanctuary);
                                 MainActivity.activeInstance.evaluateJavascriptInWebView(
                                         "window.dispatchEvent(new CustomEvent('dayrhythm:cloud-alert-trigger', { detail: " + detail.toString() + " }));"

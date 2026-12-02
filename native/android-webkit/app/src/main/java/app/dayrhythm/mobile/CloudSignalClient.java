@@ -245,10 +245,12 @@ public final class CloudSignalClient {
     }
 
     /** Phone fired an exact native alarm → tell the PC to show its card in the exact same millisecond (<100ms). */
-    public static void sendAlarmTrigger(Context context, String title, String bodyText, String kind, int snoozeMinutes) {
+    public static void sendAlarmTrigger(Context context, String title, String bodyText, String kind, int snoozeMinutes,
+                                        String privacyEmoji, String sourceLabel, String occurrenceKey) {
         final Context app = context.getApplicationContext();
         final long triggeredAtMs = System.currentTimeMillis();
-        DayRhythmSyncService.sendSpircTrigger(app, title, bodyText, kind, snoozeMinutes, triggeredAtMs);
+        DayRhythmSyncService.sendSpircTrigger(app, title, bodyText, kind, snoozeMinutes, triggeredAtMs,
+                privacyEmoji, sourceLabel, occurrenceKey);
         EXEC.execute(() -> {
             try {
                 if (lastLocalDismissAtMs >= triggeredAtMs || lastRemoteDismissAtMs >= triggeredAtMs - 5_000L) {
@@ -611,6 +613,8 @@ public final class CloudSignalClient {
                                     String body = getFirestoreString(docFields, "body", "");
                                     String kind = getFirestoreString(docFields, "kind", "general");
                                     int snoozeMin = getFirestoreInt(docFields, "snoozeMinutes", 5);
+                                    String srcLabel = getFirestoreString(docFields, "sourceLabel", "");
+                                    String occKey = getFirestoreString(docFields, "occurrenceKey", "");
 
                                     if (rawTitle.isEmpty()) {
                                         JSONObject extraMap = docFields.optJSONObject("extra");
@@ -626,10 +630,15 @@ public final class CloudSignalClient {
                                         body = getFirestoreString(payloadFields, "body", "");
                                         kind = getFirestoreString(payloadFields, "kind", "general");
                                         snoozeMin = getFirestoreInt(payloadFields, "snoozeMinutes", 5);
+                                        srcLabel = getFirestoreString(payloadFields, "sourceLabel", "");
+                                        occKey = getFirestoreString(payloadFields, "occurrenceKey", "");
                                     }
 
                                     String title = !emoji.isEmpty() && !rawTitle.contains(emoji) ? emoji + " " + rawTitle : rawTitle;
 
+                                    final String fEmoji = emoji;
+                                    final String fSource = srcLabel;
+                                    final String fOcc = occKey;
                                     final String fTitle = title;
                                     final String fBody = body;
                                     final String fKind = kind;
@@ -641,6 +650,9 @@ public final class CloudSignalClient {
                                                         .put("title", fTitle)
                                                         .put("body", fBody)
                                                         .put("kind", fKind)
+                                                        .put("privacyEmoji", fEmoji)
+                                                        .put("sourceLabel", fSource)
+                                                        .put("occurrenceKey", fOcc)
                                                         .put("bypassSanctuary", true);
                                                 MainActivity.activeInstance.evaluateJavascriptInWebView(
                                                         "window.dispatchEvent(new CustomEvent('dayrhythm:cloud-alert-trigger', { detail: " + detail.toString() + " }));"
