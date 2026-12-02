@@ -17,6 +17,9 @@ export type DynamicHabitAnchor =
   | 'sun-morning'
   | 'sun-noon'
   | 'sun-evening'
+  | 'sun-morning-end'
+  | 'sun-noon-end'
+  | 'sun-evening-end'
   | 'any-free-slot';
 
 /** Computed sun-session times (structural subset of ComputedSunlightSession) fed to habit anchor consumers. */

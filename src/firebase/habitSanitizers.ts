@@ -84,6 +84,9 @@ const VALID_HABIT_ANCHORS: ReadonlyArray<DynamicHabitAnchor> = [
   'sun-morning',
   'sun-noon',
   'sun-evening',
+  'sun-morning-end',
+  'sun-noon-end',
+  'sun-evening-end',
   'any-free-slot',
 ];
 

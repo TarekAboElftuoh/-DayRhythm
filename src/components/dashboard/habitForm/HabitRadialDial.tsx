@@ -19,8 +19,21 @@ const DUR_MIN = 5;
 const DUR_MAX = 180;
 const MAGNET = 15;
 const CONFLICT = '#f59e0b';
-const MAGNET_KEYS: DynamicHabitAnchor[] = ['after-wake', 'after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha', 'before-sleep', 'sun-morning', 'sun-noon', 'sun-evening'];
-const SUN_KEYS: ReadonlyArray<DynamicHabitAnchor> = ['sun-morning', 'sun-noon', 'sun-evening'];
+const MAGNET_KEYS: DynamicHabitAnchor[] = ['after-wake', 'after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha', 'before-sleep', 'sun-morning', 'sun-noon', 'sun-evening', 'sun-morning-end', 'sun-noon-end', 'sun-evening-end'];
+const SUN_KEYS: ReadonlyArray<DynamicHabitAnchor> = ['sun-morning', 'sun-noon', 'sun-evening', 'sun-morning-end', 'sun-noon-end', 'sun-evening-end'];
+const SUN_PAIRS: ReadonlyArray<readonly [DynamicHabitAnchor, DynamicHabitAnchor]> = [
+  ['sun-morning', 'sun-morning-end'], ['sun-noon', 'sun-noon-end'], ['sun-evening', 'sun-evening-end'],
+];
+const SUN_START_LABEL: Partial<Record<DynamicHabitAnchor, string>> = {
+  'sun-morning': 'بداية أشعة الصباح',
+  'sun-noon': 'بداية شمس الظهيرة',
+  'sun-evening': 'بداية أشعة الغروب',
+};
+const SUN_ARC_R = R_OUT + 4;
+const sunArc = (m0: number, m1: number) => {
+  const a = pt(SUN_ARC_R, m0 / 4), b = pt(SUN_ARC_R, m1 / 4);
+  return `M${a.x} ${a.y}A${SUN_ARC_R} ${SUN_ARC_R} 0 ${m1 - m0 > 720 ? 1 : 0} 1 ${b.x} ${b.y}`;
+};
 const TINTS: Record<string, string> = {
   'after-wake': '#fbbf24',
   'before-sleep': '#8b5cf6',
@@ -35,6 +48,9 @@ const TINTS: Record<string, string> = {
   'sun-morning': '#fde047',
   'sun-noon': '#fbbf24',
   'sun-evening': '#fb923c',
+  'sun-morning-end': '#fde047',
+  'sun-noon-end': '#fbbf24',
+  'sun-evening-end': '#fb923c',
 };
 const HOUR_LABELS: Array<{ h: number; t: string }> = [
   { h: 0, t: '12ص' }, { h: 6, t: '6ص' }, { h: 12, t: '12م' }, { h: 18, t: '6م' },
@@ -252,12 +268,17 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({
               );
             })}
           </g>
+          {SUN_PAIRS.map(([sk, ek]) => {
+            const s = magnets.find((m) => m.key === sk), e = magnets.find((m) => m.key === ek);
+            if (!s || !e || e.min <= s.min) return null;
+            return <path key={sk} d={sunArc(s.min, e.min)} fill="none" stroke={TINTS[sk]} strokeOpacity={bound?.key === sk || bound?.key === ek ? 0.6 : 0.3} strokeWidth="1.5" strokeLinecap="round" />;
+          })}
           {magnets.map((m) => {
             const tint = TINTS[m.key] ?? '#94a3b8';
             const on = bound?.key === m.key;
             if (SUN_KEYS.includes(m.key)) {
-              const d = pt(R_OUT + 4, m.min / 4);
-              return <circle key={m.key} cx={d.x} cy={d.y} r={on ? 4.5 : 2.5} fill={tint} fillOpacity={on ? 1 : 0.5} stroke={on ? '#000' : 'none'} strokeWidth="1" />;
+              const d = pt(SUN_ARC_R, m.min / 4);
+              return <circle key={m.key} cx={d.x} cy={d.y} r={on ? 4.5 : 2.5} fill={tint} fillOpacity={on ? 1 : 0.55} stroke={on ? '#000' : 'none'} strokeWidth="1" />;
             }
             const a = pt(R_HUB + 2, m.min / 4), b = pt(R_IN - 2, m.min / 4);
             return <line key={m.key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={tint} strokeLinecap="round" strokeWidth={on ? 2.5 : 1.5} strokeOpacity={on ? 1 : 0.55} />;
@@ -346,7 +367,7 @@ export const HabitRadialDial: React.FC<RadialDialProps> = ({
               </button>
             ) : bound ? (
               <span className="text-[10px] font-bold" style={{ color: TINTS[bound.key] ?? '#a1a1aa' }}>
-                🧲 {DYNAMIC_HABIT_ANCHOR_LABELS[bound.key].labelAr}
+                🧲 {SUN_START_LABEL[bound.key] ?? DYNAMIC_HABIT_ANCHOR_LABELS[bound.key].labelAr}
               </span>
             ) : null}
           </div>

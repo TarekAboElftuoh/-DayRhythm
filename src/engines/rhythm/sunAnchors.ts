@@ -23,6 +23,19 @@ export function isSunAnchor(anchor: DynamicHabitAnchor | undefined | null): anch
   return anchor === 'sun-morning' || anchor === 'sun-noon' || anchor === 'sun-evening';
 }
 
+export type SunEndAnchor = Extract<DynamicHabitAnchor, 'sun-morning-end' | 'sun-noon-end' | 'sun-evening-end'>;
+
+/** End anchor → its start anchor (same sun session). */
+export const SUN_END_TO_START: Record<SunEndAnchor, SunAnchor> = {
+  'sun-morning-end': 'sun-morning',
+  'sun-noon-end': 'sun-noon',
+  'sun-evening-end': 'sun-evening',
+};
+
+export function isSunEndAnchor(anchor: DynamicHabitAnchor | undefined | null): anchor is SunEndAnchor {
+  return anchor === 'sun-morning-end' || anchor === 'sun-noon-end' || anchor === 'sun-evening-end';
+}
+
 export interface SunAnchorContext {
   sunrise: number;
   dhuhr: number;
@@ -39,9 +52,13 @@ export interface SunAnchorContext {
  * session itself starts AT Dhuhr, which would falsely collide with the prayer block).
  */
 export function getSunAnchorWindow(
-  anchor: SunAnchor,
+  anchor: SunAnchor | SunEndAnchor,
   c: SunAnchorContext
 ): { start: number; end: number; ideal: number; preferEnd: boolean } {
+  if (isSunEndAnchor(anchor)) {
+    const w = getSunAnchorWindow(SUN_END_TO_START[anchor], c);
+    return { start: w.end, end: w.end + 5, ideal: w.end, preferEnd: false };
+  }
   const s = c.sun?.find((x) => x.id === SUN_ANCHOR_SESSION[anchor]);
   let start: number;
   let end: number;

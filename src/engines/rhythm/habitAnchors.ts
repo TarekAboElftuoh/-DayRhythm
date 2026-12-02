@@ -7,7 +7,7 @@ import {
   SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
 } from '../../types/dayrhythm';
 import { parseTime24Minutes } from './freeWindows';
-import { getSunAnchorWindow, isSunAnchor } from './sunAnchors';
+import { getSunAnchorWindow, isSunAnchor, isSunEndAnchor } from './sunAnchors';
 
 export const DYNAMIC_HABIT_ANCHOR_LABELS: Record<
   DynamicHabitAnchor,
@@ -26,6 +26,9 @@ export const DYNAMIC_HABIT_ANCHOR_LABELS: Record<
   'sun-morning': { labelAr: 'شمس الصباح', labelEn: 'Morning Sun', emoji: '🌞' },
   'sun-noon': { labelAr: 'شمس الظهيرة', labelEn: 'Noon Sun', emoji: '☀️' },
   'sun-evening': { labelAr: 'شمس الغروب', labelEn: 'Evening Sun', emoji: '🌇' },
+  'sun-morning-end': { labelAr: 'نهاية أشعة الصباح', labelEn: 'Morning Sun End', emoji: '🌞' },
+  'sun-noon-end': { labelAr: 'نهاية شمس الظهيرة', labelEn: 'Noon Sun End', emoji: '☀️' },
+  'sun-evening-end': { labelAr: 'نهاية أشعة الغروب', labelEn: 'Evening Sun End', emoji: '🌇' },
   'any-free-slot': { labelAr: 'أي وقت فاضي', labelEn: 'Any Free Slot', emoji: '✨' },
 };
 
@@ -70,7 +73,7 @@ export function getHabitAnchorWindow(
   const postBuffer = Math.max(20, profile?.prayerSilenceMinutes ?? 20);
   const bedtime = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;
 
-  if (isSunAnchor(anchor)) {
+  if (isSunAnchor(anchor) || isSunEndAnchor(anchor)) {
     return getSunAnchorWindow(anchor, { sunrise, dhuhr, asr, maghrib, preBuffer, postBuffer, sun: sunSessions });
   }
 

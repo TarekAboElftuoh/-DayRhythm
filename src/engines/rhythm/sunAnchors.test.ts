@@ -52,6 +52,24 @@ describe('sun anchors', () => {
     expect(getHabitAnchorWindow('sun-noon', prayers, plan, profile, sun)!.start).toBe(740);
   });
 
+  it('sun-*-end anchors resolve to the exact session end (non-blocking window, dynamic)', () => {
+    const ends = [['sun-morning-end', 435], ['sun-noon-end', 900], ['sun-evening-end', 1075]] as const;
+    for (const [a, end] of ends) {
+      const w = getHabitAnchorWindow(a, prayers, plan, profile, sun)!;
+      expect(w.start).toBe(end);
+      expect(w.ideal).toBe(end);
+      expect(w.end).toBeGreaterThan(w.start);
+      expect(resolveHabitAlarmMin(habit(a), '2026-01-01', prayers, plan, profile, sun)).toBe(end);
+    }
+    const shifted: HabitSunSessions = sun.map((s) => ({ ...s, windowEndMinutes: s.windowEndMinutes - 10 }));
+    expect(getHabitAnchorWindow('sun-morning-end', prayers, plan, profile, shifted)!.ideal).toBe(425);
+    expect(getHabitAnchorWindow('sun-morning-end', prayers, plan, profile)!.ideal).toBe(435);
+  });
+
+  it('sanitizer keeps sun-end anchors', () => {
+    expect(sanitizeDynamicHabit(habit('sun-evening-end')).anchor).toBe('sun-evening-end');
+  });
+
   it('dial magnets stay >15 min from their prayer-anchor twins (visual offset only)', () => {
     const pairs = [['sun-morning', 'sunrise-light'], ['sun-noon', 'after-dhuhr'], ['sun-evening', 'pre-maghrib']] as const;
     for (const [s, p] of pairs) {
