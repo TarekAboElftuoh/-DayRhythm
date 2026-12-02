@@ -167,7 +167,7 @@ export const DesktopCapsule: React.FC = () => {
     const report = () => {
       const r = el.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return;
-      post({ type: 'capsule-size', w: Math.ceil(r.width), h: Math.ceil(r.height), radius: shapeRadiusRef.current });
+      post({ type: 'capsule-size', w: r.width, h: r.height, radius: shapeRadiusRef.current });
     };
     report();
     const ro = new ResizeObserver(report);
@@ -246,7 +246,6 @@ export const DesktopCapsule: React.FC = () => {
 
   return (
     <div
-      ref={shellRef}
       title={tooltip}
       onMouseDown={(e) => {
         if (e.button === 0 && e.detail === 1) post({ type: 'capsule-drag' });
@@ -256,9 +255,13 @@ export const DesktopCapsule: React.FC = () => {
         e.preventDefault();
         post({ type: 'capsule-menu' });
       }}
-      style={{ borderRadius: shapeRadius }}
-      className={`inline-flex ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap} bg-black border border-white/10 cursor-grab active:cursor-grabbing whitespace-nowrap`}
+      style={{ borderRadius: shapeRadius, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.10)' }}
+      className="flex w-full h-full items-center justify-center bg-black overflow-hidden cursor-grab active:cursor-grabbing whitespace-nowrap"
     >
+      <div
+        ref={shellRef}
+        className={`inline-flex ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap}`}
+      >
       <div className="inline-flex items-center gap-1.5">
         <span className={`${tokens.emoji} leading-none`}>{activePrimary.emoji}</span>
         <span className={`font-digits font-bold tracking-tight ${tokens.clock} ${accentClass(primary.urgent, activePrimary.isNow)}`}>
@@ -290,6 +293,7 @@ export const DesktopCapsule: React.FC = () => {
           </span>
         </div>
       )}
+      </div>
     </div>
   );
 };
