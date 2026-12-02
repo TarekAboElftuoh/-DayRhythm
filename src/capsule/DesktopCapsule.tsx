@@ -255,12 +255,12 @@ export const DesktopCapsule: React.FC = () => {
         e.preventDefault();
         post({ type: 'capsule-menu' });
       }}
-      style={{ borderRadius: shapeRadius, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.10)' }}
-      className="flex w-full h-full items-center justify-center bg-black overflow-hidden cursor-grab active:cursor-grabbing whitespace-nowrap"
+      style={{ borderRadius: shapeRadius, boxSizing: 'border-box', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12)' }}
+      className="fixed inset-0 flex items-center justify-center bg-black overflow-hidden cursor-grab active:cursor-grabbing whitespace-nowrap"
     >
       <div
         ref={shellRef}
-        className={`inline-flex ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap}`}
+        className={`inline-flex shrink-0 ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap}`}
       >
       <div className="inline-flex items-center gap-1.5">
         <span className={`${tokens.emoji} leading-none`}>{activePrimary.emoji}</span>

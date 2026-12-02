@@ -141,9 +141,28 @@ namespace DayRhythm
 
         public static GraphicsPath CreateRoundedPath(RectangleF bounds, float radius)
         {
-            float r = Math.Min(radius, Math.Min(bounds.Width, bounds.Height) / 2f);
+            float minSide = Math.Min(bounds.Width, bounds.Height);
+            float r = Math.Min(radius, minSide / 2f);
             float d = Math.Max(1f, r * 2f);
             GraphicsPath path = new GraphicsPath();
+            if (d >= minSide - 0.01f && minSide > 0f)
+            {
+                // True capsule: two semicircles joined by straight edges. Four tangent arcs of
+                // diameter == side produce degenerate segments in GDI+ (jagged/protruding corners).
+                float s = minSide;
+                if (bounds.Width >= bounds.Height)
+                {
+                    path.AddArc(bounds.X, bounds.Y, s, s, 90, 180);
+                    path.AddArc(bounds.Right - s, bounds.Y, s, s, 270, 180);
+                }
+                else
+                {
+                    path.AddArc(bounds.X, bounds.Y, s, s, 180, 180);
+                    path.AddArc(bounds.X, bounds.Bottom - s, s, s, 0, 180);
+                }
+                path.CloseFigure();
+                return path;
+            }
             path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
             path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);
             path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);

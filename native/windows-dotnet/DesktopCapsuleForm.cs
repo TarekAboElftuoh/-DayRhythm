@@ -71,7 +71,16 @@ namespace DayRhythm
             _isVertical = string.Equals(_settings.CapsuleOrientation, "vertical", StringComparison.OrdinalIgnoreCase);
             _sizeMode = NormalizeSize(_settings.CapsuleSize);
 
+            // No hidden WinForms min sizes / font-based rescaling: the page dictates exact pixels.
+            AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.None;
+            ControlBox = false;
+            MinimizeBox = false;
+            MaximizeBox = false;
+            Text = "";
+            Padding = Padding.Empty;
+            MinimumSize = Size.Empty;
+            MaximumSize = Size.Empty;
             StartPosition = FormStartPosition.Manual;
             TopMost = true;
             ShowInTaskbar = false;
@@ -207,6 +216,8 @@ namespace DayRhythm
                 _web = new WebView2
                 {
                     Dock = DockStyle.Fill,
+                    Margin = Padding.Empty,
+                    Padding = Padding.Empty,
                     DefaultBackgroundColor = BackColor,
                 };
                 Controls.Add(_web);
