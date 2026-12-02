@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { AlertTriangle, CalendarClock, Lock, Pencil, Sparkles, X } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -220,7 +220,7 @@ const UnplacedRow: React.FC<{
 
       <AnimatePresence initial={false}>
         {paneBody && (
-          <motion.div
+          <m.div
             key={pane ?? 'none'}
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
@@ -231,7 +231,7 @@ const UnplacedRow: React.FC<{
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
               {paneBody}
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>
@@ -262,7 +262,7 @@ export const UnplacedTray: React.FC<{
   return (
     <AnimatePresence initial={false}>
       {unplacedBlocks.length > 0 && (
-        <motion.section
+        <m.section
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
@@ -302,7 +302,7 @@ export const UnplacedTray: React.FC<{
               />
             ))}
           </div>
-        </motion.section>
+        </m.section>
       )}
     </AnimatePresence>
   );

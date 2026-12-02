@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Plus, ChevronDown, ChevronUp, BarChart3, Pill } from 'lucide-react';
 import { SCRUB_BORDER, SCRUB_SPRING } from '../ui/scrub/tokens';
 import { ErrorBoundary } from '../ErrorBoundary';
@@ -15,7 +16,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
     medications, todayCairoIso, cardSurface, showMedChart, setShowMedChart, showAddMedForm, setShowAddMedForm, setShowMedAdvanced, medAdherenceSummary,
   } = d;
   return (
-    <>
+    <MotionMaxScope>
           {/* 2. Medications & Supplements (Clean Dedicated Card right below Water) */}
           <ErrorBoundary sectionTitle="العلاجات والمكملات" compact>
           <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
@@ -43,7 +44,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
               </div>
 
               <div className="flex items-center gap-2">
-                <motion.button
+                <m.button
                   layout
                   transition={SCRUB_SPRING}
                   type="button"
@@ -56,11 +57,11 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
                     showAddMedForm ? 'text-[var(--dr-aqua)] border-[var(--dr-aqua)]/40' : 'text-zinc-200 hover:text-[var(--dr-aqua)]'
                   }`}
                 >
-                  <motion.span animate={{ rotate: showAddMedForm ? 45 : 0 }} transition={SCRUB_SPRING} className="flex">
+                  <m.span animate={{ rotate: showAddMedForm ? 45 : 0 }} transition={SCRUB_SPRING} className="flex">
                     <Plus strokeWidth={1.75} className="w-4 h-4" />
-                  </motion.span>
-                  <motion.span layout="position">{showAddMedForm ? 'إغلاق' : 'إضافة'}</motion.span>
-                </motion.button>
+                  </m.span>
+                  <m.span layout="position">{showAddMedForm ? 'إغلاق' : 'إضافة'}</m.span>
+                </m.button>
               </div>
             </div>
 
@@ -154,6 +155,6 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
             )}
           </section>
           </ErrorBoundary>
-    </>
+    </MotionMaxScope>
   );
 };

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import {
   BatteryCharging,
   MapPin,
@@ -77,7 +78,7 @@ export const GpsAndHardwareSection: React.FC<{
     hasShakeUndoActive, onTriggerShakeUndo,
   } = props;
   return (
-    <>
+    <MotionMaxScope>
       {/* Primary Section 2: GPS (the phone is the location source for the PC) */}
       <div className="grid grid-cols-1 gap-4">
         {/* GPS Authority -> PC */}
@@ -237,7 +238,7 @@ export const GpsAndHardwareSection: React.FC<{
                       }`}
                     >
                       {active && (
-                        <motion.span
+                        <m.span
                           layoutId="mobile-charge-limit-pill"
                           transition={{ type: 'spring', stiffness: 460, damping: 35 }}
                           className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12"
@@ -277,6 +278,6 @@ export const GpsAndHardwareSection: React.FC<{
         )}
       </section>
 
-    </>
+    </MotionMaxScope>
   );
 };

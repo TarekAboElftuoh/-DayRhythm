@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { prefersReducedMotion } from '../../app/themeSwitch';
 
 // Existing theme tokens only, so the burst matches the current palette in both themes.
@@ -14,7 +14,7 @@ const PARTICLES = Array.from({ length: 16 }, (_, i) => ({
 const Burst: React.FC = () => (
   <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-visible">
     {PARTICLES.map((p) => (
-      <motion.span
+      <m.span
         key={p.id}
         className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full"
         style={{ background: p.color }}

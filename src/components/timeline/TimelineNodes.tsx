@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { CheckCircle2, Circle, ExternalLink, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -44,7 +45,7 @@ const PlacedRow = React.memo<{
       >
         {isNow && (
           // glides to the next row when "now" advances; no blur on scrolling rows
-          <motion.div layoutId="timeline-now-highlight" transition={SPRING_SNAPPY} className="absolute -inset-px -z-10 rounded-2xl glass-pill-active pointer-events-none" />
+          <m.div layoutId="timeline-now-highlight" transition={SPRING_SNAPPY} className="absolute -inset-px -z-10 rounded-2xl glass-pill-active pointer-events-none" />
         )}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
           <button
@@ -175,7 +176,8 @@ export const TimelineNodes: React.FC<{
   onDeleteItem?: (item: DayTimelinePlacedItem) => void;
   onEditItem?: (item: DayTimelinePlacedItem) => void;
 }> = React.memo(({ nodes, language, nowMinutes, onToggleMovable, onRestoreItem, onDeleteItem, onEditItem }) => (
-  <div className="relative pe-4 sm:pe-5 space-y-2.5">
+  <MotionMaxScope>
+    <div className="relative pe-4 sm:pe-5 space-y-2.5">
     <div
       aria-hidden="true"
       className="absolute right-[7px] sm:right-[9px] top-3 bottom-3 w-px bg-[var(--border-subtle)]"
@@ -187,24 +189,25 @@ export const TimelineNodes: React.FC<{
 
         if (node.kind === 'locked') {
           return (
-            <motion.div key={node.data.id} layout exit={ROW_EXIT} transition={SPRING_SNAPPY}>
+            <m.div key={node.data.id} layout exit={ROW_EXIT} transition={SPRING_SNAPPY}>
               <TimelineLockedNode
                 blk={node.data}
                 language={language}
                 nowMinutes={nowMinutes}
               />
-            </motion.div>
+            </m.div>
           );
         }
 
         const item = node.data;
         const isNow = !item.completed && nowMinutes >= item.startMin && nowMinutes < item.endMin;
         return (
-          <motion.div key={item.id} layout exit={ROW_EXIT} transition={SPRING_SNAPPY}>
+          <m.div key={item.id} layout exit={ROW_EXIT} transition={SPRING_SNAPPY}>
             <PlacedRow item={item} language={language} isNow={isNow} onToggleMovable={onToggleMovable} onRestore={onRestoreItem} onDelete={onDeleteItem} onEdit={onEditItem} />
-          </motion.div>
+          </m.div>
         );
       })}
     </AnimatePresence>
   </div>
+  </MotionMaxScope>
 ));

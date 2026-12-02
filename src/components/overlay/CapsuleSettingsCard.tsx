@@ -1,5 +1,6 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { PictureInPicture2, Play } from 'lucide-react';
 import type { CapsulePrefs } from '../FloatingPiPCapsule';
 import { CAPSULE_PREFS_EVENT, CAPSULE_PREFS_KEY, CAPSULE_SOUND_OPTIONS } from '../pip/types';
@@ -47,7 +48,7 @@ export const CapsuleSettingsCard: React.FC<{
   };
 
   return (
-    <>
+    <MotionMaxScope>
         {/* Card 1: Desktop Capsule Shape & Size */}
         <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -122,7 +123,7 @@ export const CapsuleSettingsCard: React.FC<{
                       }`}
                     >
                       {active && (
-                        <motion.span
+                        <m.span
                           layoutId="overlay-capsule-sound"
                           transition={{ type: 'spring', stiffness: 460, damping: 35 }}
                           className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
@@ -161,6 +162,6 @@ export const CapsuleSettingsCard: React.FC<{
           </div>
         </section>
 
-    </>
+    </MotionMaxScope>
   );
 };

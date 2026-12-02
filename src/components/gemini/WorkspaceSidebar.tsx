@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import {
   BookOpen,
   Calendar,
@@ -96,7 +97,8 @@ export const WorkspaceSidebar: React.FC<{
   };
 
   return (
-    <div className="space-y-4">
+    <MotionMaxScope>
+      <div className="space-y-4">
       <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06] text-xs">
         {(
           [
@@ -116,7 +118,7 @@ export const WorkspaceSidebar: React.FC<{
               }`}
             >
               {active && (
-                <motion.span
+                <m.span
                   layoutId="gemini-sidebar-tab-pill"
                   transition={{ type: 'spring', stiffness: 460, damping: 35 }}
                   className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
@@ -268,5 +270,6 @@ export const WorkspaceSidebar: React.FC<{
         </div>
       )}
     </div>
+    </MotionMaxScope>
   );
 };

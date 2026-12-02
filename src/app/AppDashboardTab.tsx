@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { DashboardView } from '../components/DashboardView';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 import type { AppControllerModel } from './useAppController';
@@ -12,7 +12,7 @@ export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   return (
     <>
         {activeTab === 'dashboard' && (
-          <motion.div
+          <m.div
             key="tab-dashboard"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
@@ -168,7 +168,7 @@ export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onDeleteHabit={handleDeleteHabit}
             onToggleHabitStatus={handleToggleHabitStatus}
           />
-          </motion.div>
+          </m.div>
         )}
     </>
   );

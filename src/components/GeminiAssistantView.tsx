@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
+import { MotionMaxScope } from './ui/MotionMaxScope';
 import { MapPin, MessageSquare, PanelLeftOpen, RefreshCw, RotateCcw, Search, WifiOff, Zap } from 'lucide-react';
 import { getGeminiApiKey } from '../services/geminiClient';
 import type { GeminiAssistantViewProps, SidebarTab } from './gemini/types';
@@ -42,7 +43,8 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   };
 
   return (
-    <div className="mx-auto max-w-[1380px] px-3 sm:px-6 py-3 sm:py-5 space-y-4 max-lg:flex max-lg:flex-col max-lg:h-[calc(100dvh-57px-63px-env(safe-area-inset-bottom))] max-lg:space-y-0 max-lg:gap-2 max-lg:py-2 max-lg:px-2">
+    <MotionMaxScope>
+      <div className="mx-auto max-w-[1380px] px-3 sm:px-6 py-3 sm:py-5 space-y-4 max-lg:flex max-lg:flex-col max-lg:h-[calc(100dvh-57px-63px-env(safe-area-inset-bottom))] max-lg:space-y-0 max-lg:gap-2 max-lg:py-2 max-lg:px-2">
       <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3.5 border-b border-white/[0.06] max-lg:gap-2 max-lg:pb-2 max-lg:shrink-0">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -65,7 +67,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
               const active = mode === id;
               return (
                 <button key={id} type="button" onClick={() => setMode(id)} className={`relative min-h-[44px] sm:min-h-[36px] px-3 max-sm:px-1 py-1.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-w-0 select-none ${active ? 'text-[var(--dr-aqua)] font-bold' : 'text-zinc-400 hover:text-white'}`}>
-                  {active && <motion.span layoutId="gemini-mode-pill" transition={{ type: 'spring', stiffness: 460, damping: 35 }} className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25" />}
+                  {active && <m.span layoutId="gemini-mode-pill" transition={{ type: 'spring', stiffness: 460, damping: 35 }} className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25" />}
                   <Icon className="relative z-10 w-3.5 h-3.5 shrink-0 max-sm:hidden" /><span className="relative z-10">{label}</span>
                 </button>
               );
@@ -104,9 +106,9 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
       <AnimatePresence initial={false}>
         {mobilePanelOpen && (
-          <motion.section initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }} className="lg:hidden overflow-hidden rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4">
+          <m.section initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }} className="lg:hidden overflow-hidden rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4">
             <WorkspaceSidebar {...sidebarProps} />
-          </motion.section>
+          </m.section>
         )}
       </AnimatePresence>
 
@@ -145,5 +147,6 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
         </aside>
       </div>
     </div>
+    </MotionMaxScope>
   );
 };

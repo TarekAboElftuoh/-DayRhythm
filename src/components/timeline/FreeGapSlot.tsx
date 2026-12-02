@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, type MotionValue } from 'framer-motion';
+import { m, type MotionValue } from 'framer-motion';
 import { Plus } from 'lucide-react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -50,7 +50,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
 
   if (expandScaleY) {
     return (
-      <motion.button
+      <m.button
         type="button"
         data-gap-key={dataGapKey}
         onClick={() => onSelectGap?.(gap)}
@@ -60,7 +60,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         className={className}
       >
         {content}
-      </motion.button>
+      </m.button>
     );
   }
 

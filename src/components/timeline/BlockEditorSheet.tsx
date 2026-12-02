@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
+import { AnimatePresence, animate, m, useMotionValue } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Repeat, Sparkles, X } from 'lucide-react';
 import type { AppLanguage, DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { formatMinutes12h, formatMinutes24h, formatTime24To12h } from '../../engines/prayerEngine';
@@ -119,7 +120,7 @@ const TimeScrubber: React.FC<{
         conflict ? 'border-amber-400/60' : 'border-white/[0.07]'
       }`}
     >
-      <motion.div
+      <m.div
         style={{ x, width: DAY_MIN * PX_PER_MIN }}
         drag="x"
         dragMomentum={false}
@@ -167,7 +168,7 @@ const TimeScrubber: React.FC<{
             </span>
           </div>
         ))}
-      </motion.div>
+      </m.div>
 
       {/* fixed centre needle: amber while the selected start sits in a conflict */}
       <div
@@ -236,7 +237,7 @@ const DurationBar: React.FC<{
       }}
       className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-white/[0.07] bg-black focus:outline-none focus-visible:border-[var(--dr-aqua)]"
     >
-      <motion.div
+      <m.div
         className="absolute inset-0 origin-left bg-[var(--dr-aqua)]/20"
         initial={false}
         animate={{ scaleX: fillRatio }}
@@ -305,16 +306,17 @@ export const BlockEditorSheet: React.FC<{
   }, [item, time24, durationMin, todayIso, prayers, plan, profile, occupiedBlocks]);
 
   const applySuggestedTime = () => {
-    const m = conflict.suggestedTime24?.match(/^(\d{1,2}):(\d{2})$/);
-    if (!m) return;
+    const match = conflict.suggestedTime24?.match(/^(\d{1,2}):(\d{2})$/);
+    if (!match) return;
     haptic('click');
-    setStartMin(Number(m[1]) * 60 + Number(m[2]));
+    setStartMin(Number(match[1]) * 60 + Number(match[2]));
   };
 
   return (
-    <AnimatePresence>
+    <MotionMaxScope>
+      <AnimatePresence>
       {item && (
-        <motion.div
+        <m.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-0 sm:p-4"
           onPointerDown={(e) => {
@@ -324,7 +326,7 @@ export const BlockEditorSheet: React.FC<{
             if (pressOnBackdropRef.current && !isSaving) onClose();
           }}
         >
-          <motion.div
+          <m.div
             role="dialog" aria-modal="true" aria-labelledby="block-editor-sheet-title" dir="rtl"
             initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 32, opacity: 0, scale: 0.98 }}
             transition={SHEET_SPRING} onClick={(e) => e.stopPropagation()}
@@ -390,7 +392,7 @@ export const BlockEditorSheet: React.FC<{
                     </span>
                   </div>
                   {conflict.suggestedTime24 && (
-                    <motion.button
+                    <m.button
                       type="button"
                       whileTap={{ scale: 0.94 }}
                       onClick={applySuggestedTime}
@@ -398,7 +400,7 @@ export const BlockEditorSheet: React.FC<{
                     >
                       <Sparkles strokeWidth={1.75} className="w-4 h-4" />
                       <span>تطبيق المقترح ({formatTime24To12h(conflict.suggestedTime24, language)})</span>
-                    </motion.button>
+                    </m.button>
                   )}
                 </>
               ) : (
@@ -434,9 +436,10 @@ export const BlockEditorSheet: React.FC<{
                 {isSaving ? 'جارٍ الحفظ...' : 'حفظ ومزامنة'}
               </button>
             )}
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
+    </MotionMaxScope>
   );
 };

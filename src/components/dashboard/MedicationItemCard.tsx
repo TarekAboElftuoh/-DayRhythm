@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { motion, useDragControls } from 'framer-motion';
+import { m, useDragControls } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Trash2, CheckCircle2, Circle, Pencil } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { ARABIC_WEEKDAYS, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
@@ -28,23 +29,25 @@ const SwipeTakeRow: React.FC<{
       fn(...args);
     };
   return (
-    <motion.div
-      drag="x"
-      dragControls={controls}
-      dragListener={false}
-      dragDirectionLock
-      dragSnapToOrigin
-      dragElastic={0.25}
-      dragConstraints={{ left: -120, right: 120 }}
-      onDragEnd={(_, info) => {
-        if (Math.abs(info.offset.x) > 8) suppressTapUntilRef.current = performance.now() + 350;
-        if (enabled && Math.abs(info.offset.x) > 90) onSwipeTake();
-      }}
-      style={{ touchAction: 'pan-y' }}
-      className="flex items-center justify-between gap-2"
-    >
-      {children((e) => controls.start(e), guardTap)}
-    </motion.div>
+    <MotionMaxScope>
+      <m.div
+        drag="x"
+        dragControls={controls}
+        dragListener={false}
+        dragDirectionLock
+        dragSnapToOrigin
+        dragElastic={0.25}
+        dragConstraints={{ left: -120, right: 120 }}
+        onDragEnd={(_, info) => {
+          if (Math.abs(info.offset.x) > 8) suppressTapUntilRef.current = performance.now() + 350;
+          if (enabled && Math.abs(info.offset.x) > 90) onSwipeTake();
+        }}
+        style={{ touchAction: 'pan-y' }}
+        className="flex items-center justify-between gap-2"
+      >
+        {children((e) => controls.start(e), guardTap)}
+      </m.div>
+    </MotionMaxScope>
   );
 };
 

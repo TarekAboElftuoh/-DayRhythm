@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Play, Pause, RotateCcw, FastForward, X } from 'lucide-react';
 import { Drawer } from 'vaul';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
+import { MotionMaxScope } from './ui/MotionMaxScope';
 import { PomodoroState } from '../types/dayrhythm';
 
 function useIsMobileViewport(): boolean {
@@ -138,7 +139,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
               }`}
             >
               {active && (
-                <motion.span
+                <m.span
                   layoutId="pomodoro-preset-pill"
                   transition={{ type: 'spring', stiffness: 460, damping: 35 }}
                   className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
@@ -245,9 +246,11 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
       }}
     >
       <div className="w-full max-w-md rounded-2xl border glass-elevated p-6 text-zinc-100">
-        {renderBody(
-          <h2 className="text-base font-bold text-white">⏱️ محرك التركيز (Cirillo 25/5)</h2>
-        )}
+        <MotionMaxScope>
+          {renderBody(
+            <h2 className="text-base font-bold text-white">⏱️ محرك التركيز (Cirillo 25/5)</h2>
+          )}
+        </MotionMaxScope>
       </div>
     </div>
   );

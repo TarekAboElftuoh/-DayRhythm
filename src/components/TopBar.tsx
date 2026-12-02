@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import {
   Globe,
   LayoutDashboard,
@@ -16,6 +16,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 import type { UpdateCheckResult } from '../services/updateCheckService';
 import { TopBarUpdateBanner } from './TopBarUpdateBanner';
 import { Pressable } from './ui/Pressable';
+import { MotionMaxScope } from './ui/MotionMaxScope';
 
 interface TopBarProps {
   activeTab: ActiveTab;
@@ -109,7 +110,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       ];
 
   return (
-    <>
+    <MotionMaxScope>
       <header className="sticky top-0 z-40 border-b glass-elevated pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6 h-[60px]">
           {/* Zone 1: Brand Lockup */}
@@ -154,7 +155,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   }`}
                 >
                   {active && (
-                    <motion.div
+                    <m.div
                       layoutId="topbar-desktop-active-pill"
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                       className="absolute inset-0 rounded-xl glass-pill-active"
@@ -264,7 +265,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 }`}
               >
                 {active && (
-                  <motion.div
+                  <m.div
                     layoutId="topbar-mobile-active-pill"
                     transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     className="absolute inset-0 rounded-xl glass-pill-active"
@@ -279,6 +280,6 @@ export const TopBar: React.FC<TopBarProps> = ({
           })}
         </div>
       </nav>
-    </>
+    </MotionMaxScope>
   );
 };

@@ -1,5 +1,6 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { RefreshCw, SlidersHorizontal, MicOff, Leaf, BatteryCharging, Plane } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 
@@ -8,7 +9,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
     language, travelState, onOpenTravel, quietMode, onSetQuietMode, calendarConnected, calendarUserEmail, isLoggingIn, loadingCalendarEvents, loadingTasks, onGoogleSignIn, onRefreshWorkspace, phoneBattery, phoneChargeLimitPct, onOpenLifeProfile, lowEnergyActive, onToggleLowEnergyToday, meetingPickerOpen, setMeetingPickerOpen,
   } = d;
   return (
-    <>
+    <MotionMaxScope>
         {/* Unified Quick Modes Segmented Strip + Compact Utilities */}
         <div
           className={
@@ -23,7 +24,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
               aria-label={language === 'ar' ? 'أوضاع اليوم' : 'Daily modes'}
               className="inline-flex flex-nowrap items-center gap-1 p-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] max-w-full"
             >
-              <motion.button
+              <m.button
                 type="button"
                 whileTap={{ scale: 0.97 }}
                 aria-pressed={lowEnergyActive}
@@ -38,7 +39,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
               >
                 <AnimatePresence>
                   {lowEnergyActive && (
-                    <motion.span
+                    <m.span
                       layoutId="mode-pill-calm"
                       initial={{ opacity: 0, scale: 0.94 }}
                       animate={{ opacity: 1, scale: 1 }}
@@ -50,10 +51,10 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                 </AnimatePresence>
                 <Leaf strokeWidth={1.75} className="relative z-10 w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
                 <span className="relative z-10 hidden sm:inline">{lowEnergyActive ? '✓ يوم هادئ' : 'يوم هادئ'}</span>
-              </motion.button>
+              </m.button>
 
               <div className="relative">
-                <motion.button
+                <m.button
                   type="button"
                   whileTap={{ scale: 0.97 }}
                   aria-pressed={quietMode !== 'normal'}
@@ -78,7 +79,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                 >
                   <AnimatePresence>
                     {quietMode !== 'normal' && (
-                      <motion.span
+                      <m.span
                         layoutId="mode-pill-meeting"
                         initial={{ opacity: 0, scale: 0.94 }}
                         animate={{ opacity: 1, scale: 1 }}
@@ -92,11 +93,11 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                   <span className="relative z-10 hidden sm:inline">
                     {quietMode !== 'normal' ? 'إنهاء الاجتماع' : 'وضع الاجتماع'}
                   </span>
-                </motion.button>
+                </m.button>
 
                 <AnimatePresence>
                   {meetingPickerOpen && (
-                    <motion.div
+                    <m.div
                       initial={{ opacity: 0, y: -4, scale: 0.98 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -4, scale: 0.98 }}
@@ -136,12 +137,12 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                       >
                         إلغاء
                       </button>
-                    </motion.div>
+                    </m.div>
                   )}
                 </AnimatePresence>
               </div>
 
-              <motion.button
+              <m.button
                 type="button"
                 whileTap={{ scale: 0.97 }}
                 aria-pressed={travelState.active}
@@ -156,7 +157,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
               >
                 <AnimatePresence>
                   {travelState.active && (
-                    <motion.span
+                    <m.span
                       layoutId="mode-pill-travel"
                       initial={{ opacity: 0, scale: 0.94 }}
                       animate={{ opacity: 1, scale: 1 }}
@@ -176,7 +177,7 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                         (travelState.deferredMedIds?.length ?? 0)}
                     </span>
                   )}
-              </motion.button>
+              </m.button>
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
@@ -278,6 +279,6 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
           </div>
         </div>
       )}
-    </>
+    </MotionMaxScope>
   );
 };

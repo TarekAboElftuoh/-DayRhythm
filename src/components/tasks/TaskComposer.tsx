@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { ArrowUp, Clock } from 'lucide-react';
 import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
@@ -134,7 +134,7 @@ export const TaskComposer: React.FC<{
       >
         <AnimatePresence initial={false}>
           {emoji && (
-            <motion.button
+            <m.button
               key="emoji"
               type="button"
               initial={{ scale: 0.6, opacity: 0 }}
@@ -145,7 +145,7 @@ export const TaskComposer: React.FC<{
               aria-label="إزالة الإيموجي"
             >
               {emoji}
-            </motion.button>
+            </m.button>
           )}
         </AnimatePresence>
         <input
@@ -188,7 +188,7 @@ export const TaskComposer: React.FC<{
         </button>
         <AnimatePresence initial={false}>
           {title.trim() && (
-            <motion.button
+            <m.button
               key="send"
               type="submit"
               initial={{ scale: 0.5, opacity: 0 }}
@@ -198,14 +198,14 @@ export const TaskComposer: React.FC<{
               aria-label="إضافة"
             >
               <ArrowUp strokeWidth={2.25} className="h-4 w-4" />
-            </motion.button>
+            </m.button>
           )}
         </AnimatePresence>
       </div>
 
       <AnimatePresence initial={false}>
         {open && (
-          <motion.div
+          <m.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -216,7 +216,7 @@ export const TaskComposer: React.FC<{
               <DateScrubTrack dates={dates} value={dueDate} onChange={(iso) => { setDueDate(iso); if (!iso) setDueTime(''); }} />
               <TimeScrubTrack value={dueTime} onChange={setDueTime} anchors={anchors} />
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </form>

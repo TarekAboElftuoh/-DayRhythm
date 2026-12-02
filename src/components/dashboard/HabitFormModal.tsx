@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, animate, useMotionValue } from 'framer-motion';
+import { m, animate, useMotionValue } from 'framer-motion';
 import { CheckCircle2, X } from 'lucide-react';
 import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
 import { SCRUB_BORDER, SCRUB_SPRING } from '../ui/scrub/tokens';
@@ -126,7 +126,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
       aria-modal="true"
       aria-label={isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}
     >
-      <motion.div
+      <m.div
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={SCRUB_SPRING}
@@ -238,7 +238,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
               {!isEditing && <span className="text-xs font-medium opacity-70">· مطولاً: مؤجلة</span>}
               <svg className="w-4 h-4 -rotate-90" viewBox="0 0 24 24" aria-hidden>
                 <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
-                <motion.circle
+                <m.circle
                   cx="12"
                   cy="12"
                   r="9"
@@ -271,7 +271,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             إلغاء
           </button>
         </div>
-      </motion.div>
+      </m.div>
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { Lock } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -23,7 +23,7 @@ export const TimelineGhostNode: React.FC<{
     dragState!.snapped!.startMin < ghost.endMin;
 
   return (
-    <motion.div
+    <m.div
       key={ghost.id}
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
@@ -60,7 +60,7 @@ export const TimelineGhostNode: React.FC<{
           ضعها هنا
         </span>
       </button>
-    </motion.div>
+    </m.div>
   );
 };
 

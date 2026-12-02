@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import {
   BellRing,
   BatteryCharging,
@@ -220,7 +220,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
             </button>
             <AnimatePresence>
               {alarmRinging && (
-                <motion.button
+                <m.button
                   initial={{ opacity: 0, scale: 0.96 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.96 }}
@@ -230,7 +230,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
                   className="flex-1 min-h-[44px] px-3 rounded-xl bg-[var(--dr-success)] text-black hover:bg-emerald-300 text-xs font-bold transition-colors cursor-pointer"
                 >
                   إيقاف على الجهازين الآن
-                </motion.button>
+                </m.button>
               )}
             </AnimatePresence>
           </div>

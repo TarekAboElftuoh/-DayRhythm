@@ -1,5 +1,6 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { BatteryCharging } from 'lucide-react';
 import type { PhoneBatteryTelemetry } from '../../types/dayrhythm';
 
@@ -13,7 +14,7 @@ export const BatteryTelemetryCard: React.FC<{
   phoneBattery, batteryFresh, batteryAtLimit, batteryEtaLabel, onChangeChargeLimit,
 }) => {
   return (
-    <>
+    <MotionMaxScope>
         {/* Card 2: Live Phone Battery & Charging ETA */}
         <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 md:p-5 space-y-4">
           {/* Header row */}
@@ -63,7 +64,7 @@ export const BatteryTelemetryCard: React.FC<{
             <div className="space-y-2.5">
               {/* Progress bar */}
               <div className="h-2 md:h-3 rounded-full bg-white/[0.07] overflow-hidden">
-                <motion.div
+                <m.div
                   className={`h-full rounded-full ${
                     batteryAtLimit
                       ? 'bg-[var(--dr-success)]'
@@ -79,7 +80,7 @@ export const BatteryTelemetryCard: React.FC<{
 
               <AnimatePresence>
                 {batteryAtLimit && (
-                  <motion.div
+                  <m.div
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
@@ -87,7 +88,7 @@ export const BatteryTelemetryCard: React.FC<{
                     className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-3 py-2 text-xs text-[var(--dr-success)] font-semibold"
                   >
                     وصل إلى الحد المحدد ({phoneBattery.chargeLimitPct}%) — افصل الشاحن.
-                  </motion.div>
+                  </m.div>
                 )}
               </AnimatePresence>
             </div>
@@ -117,7 +118,7 @@ export const BatteryTelemetryCard: React.FC<{
                       }`}
                     >
                       {active && (
-                        <motion.span
+                        <m.span
                           layoutId="overlay-charge-limit"
                           transition={{ type: 'spring', stiffness: 460, damping: 35 }}
                           className="absolute inset-0 rounded-xl bg-[#7FFFD4]/10 border border-[#7FFFD4]/20"
@@ -132,6 +133,6 @@ export const BatteryTelemetryCard: React.FC<{
           )}
         </section>
 
-    </>
+    </MotionMaxScope>
   );
 };

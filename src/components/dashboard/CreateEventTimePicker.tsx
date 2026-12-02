@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { animate, motion, useMotionValue } from 'framer-motion';
+import { animate, m, useMotionValue } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
 import type { DashboardController } from './useDashboardController';
@@ -199,7 +200,8 @@ export const CreateEventTimePicker: React.FC<{
   };
 
   return (
-    <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/40 p-3">
+    <MotionMaxScope>
+      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/40 p-3">
       <div className="text-center font-mono-tabular text-base font-bold text-[var(--dr-aqua)]" aria-live="polite">
         {formatTime24To12h(newEventTime24, 'ar')}
       </div>
@@ -220,7 +222,7 @@ export const CreateEventTimePicker: React.FC<{
             warnTint ? 'border-amber-400/70' : 'border-white/10'
           }`}
         >
-          <motion.div
+          <m.div
             style={{ x, width: 1440 * PX_PER_MIN }}
             drag="x"
             dragMomentum={false}
@@ -260,7 +262,7 @@ export const CreateEventTimePicker: React.FC<{
                 </span>
               </div>
             ))}
-          </motion.div>
+          </m.div>
 
           {/* fixed centre needle: tints amber while scrubbing over a conflicting slot */}
           <div
@@ -292,5 +294,6 @@ export const CreateEventTimePicker: React.FC<{
         ))}
       </div>
     </div>
+    </MotionMaxScope>
   );
 };

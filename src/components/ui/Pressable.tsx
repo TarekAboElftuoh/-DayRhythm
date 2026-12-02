@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { motion, type HTMLMotionProps } from 'framer-motion';
+import { m, type HTMLMotionProps } from 'framer-motion';
 
 /**
  * Shared press feel for primary buttons and chips: a quick spring on tap and a
@@ -7,7 +7,7 @@ import { motion, type HTMLMotionProps } from 'framer-motion';
  */
 export const Pressable = forwardRef<HTMLButtonElement, HTMLMotionProps<'button'>>(function Pressable(props, ref) {
   return (
-    <motion.button
+    <m.button
       ref={ref}
       whileTap={{ scale: 0.97 }}
       whileHover={{ scale: 1.02 }}

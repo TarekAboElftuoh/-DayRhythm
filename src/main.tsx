@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { MotionConfig } from 'framer-motion';
+import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { completePermanentLinkIfReturning } from './services/googleOfflineAccess';
@@ -37,9 +37,11 @@ async function boot() {
 
   createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
-      <MotionConfig reducedMotion="user">
-        <App />
-      </MotionConfig>
+      <LazyMotion features={domAnimation} strict>
+        <MotionConfig reducedMotion="user">
+          <App />
+        </MotionConfig>
+      </LazyMotion>
     </ErrorBoundary>
   );
 }

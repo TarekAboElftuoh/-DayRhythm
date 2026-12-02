@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import { haptic } from '../../services/hapticBridge';
 import { DEFAULT_LISTS } from '../dashboard/useDayTasks';
@@ -69,7 +70,7 @@ export const ListStrip: React.FC<{
         className={`relative flex min-h-[44px] shrink-0 select-none items-center gap-1.5 rounded-full px-3.5 text-xs font-medium cursor-pointer transition-colors ${on ? 'text-[var(--dr-aqua)]' : 'text-zinc-400 hover:text-zinc-200'}`}
       >
         {on && (
-          <motion.span
+          <m.span
             layoutId="task-list-active"
             transition={{ type: 'spring', stiffness: 460, damping: 36 }}
             className="absolute inset-y-1 inset-x-0 rounded-full border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10"
@@ -118,7 +119,8 @@ export const ListStrip: React.FC<{
   }
 
   return (
-    <div className="no-scrollbar flex items-center overflow-x-auto" dir="rtl">
+    <MotionMaxScope>
+      <div className="no-scrollbar flex items-center overflow-x-auto" dir="rtl">
       {pill('all', 'الكل', total)}
       {lists.map((l) => pill(l, l, counts[l] ?? 0))}
       {adding === null ? (
@@ -131,7 +133,7 @@ export const ListStrip: React.FC<{
           <Plus strokeWidth={1.75} className="h-4 w-4" />
         </button>
       ) : (
-        <motion.input
+        <m.input
           autoFocus
           maxLength={24}
           initial={{ width: 44, opacity: 0 }}
@@ -145,5 +147,6 @@ export const ListStrip: React.FC<{
         />
       )}
     </div>
+    </MotionMaxScope>
   );
 };

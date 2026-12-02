@@ -1,5 +1,6 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Trash2, RotateCcw, Calendar, Plus, CheckSquare } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -16,7 +17,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
   } = d;
   const isSchedule = scheduleCardMode === 'schedule';
   return (
-    <>
+    <MotionMaxScope>
           {/* 1. Today's Schedule + Google Tasks (Segmented Switch) */}
           <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
           <section className={`relative rounded-2xl border p-4 sm:p-5 flex-1 ${cardSurface}`}>
@@ -64,7 +65,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                 )}
                 <AnimatePresence initial={false}>
                   {isSchedule && calendarConnected && (
-                    <motion.div
+                    <m.div
                       key="add-event"
                       initial={{ opacity: 0, scale: 0.85 }}
                       animate={{ opacity: 1, scale: 1 }}
@@ -86,7 +87,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                         <Plus strokeWidth={2} className="w-4 h-4" />
                         <span className="hidden sm:inline">حدث</span>
                       </button>
-                    </motion.div>
+                    </m.div>
                   )}
                 </AnimatePresence>
                 {/* Segmented Switch: الجدول | المهام */}
@@ -107,7 +108,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     }`}
                   >
                     {isSchedule && (
-                      <motion.span
+                      <m.span
                         layoutId="schedule-tasks-switch-pill"
                         transition={{ type: 'spring', stiffness: 460, damping: 35 }}
                         className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
@@ -127,7 +128,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     }`}
                   >
                     {!isSchedule && (
-                      <motion.span
+                      <m.span
                         layoutId="schedule-tasks-switch-pill"
                         transition={{ type: 'spring', stiffness: 460, damping: 35 }}
                         className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
@@ -173,7 +174,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     }`}
                   >
                     {active && (
-                      <motion.span
+                      <m.span
                         layoutId="schedule-filter-pill"
                         transition={{ type: 'spring', stiffness: 460, damping: 35 }}
                         className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/10 border border-[var(--dr-aqua)]/20"
@@ -258,6 +259,6 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
             )}
           </section>
           </ErrorBoundary>
-    </>
+    </MotionMaxScope>
   );
 };

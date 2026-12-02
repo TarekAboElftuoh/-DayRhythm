@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { CheckSquare, Undo2 } from 'lucide-react';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
@@ -101,7 +101,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
 
       <AnimatePresence>
         {undo && (
-          <motion.button
+          <m.button
             key="undo"
             type="button"
             initial={{ y: 40, opacity: 0 }}
@@ -113,7 +113,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
           >
             <span>تم حذف «{undo.title.slice(0, 18)}»</span>
             <span className="flex items-center gap-1 text-[var(--dr-aqua)]"><Undo2 strokeWidth={1.75} className="h-4 w-4" />تراجع</span>
-          </motion.button>
+          </m.button>
         )}
       </AnimatePresence>
     </div>

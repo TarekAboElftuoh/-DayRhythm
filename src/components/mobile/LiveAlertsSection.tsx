@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { PillGroup } from '../ui/scrub/PillGroup';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import {
   BatteryCharging,
   MapPin,
@@ -135,7 +135,7 @@ export const LiveAlertsSection: React.FC<{
 
         <AnimatePresence initial={false}>
           {deviceSettings.liveAlertsEnabled && (
-            <motion.div
+            <m.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
@@ -228,7 +228,7 @@ export const LiveAlertsSection: React.FC<{
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 

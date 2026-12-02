@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { haptic } from '../services/hapticBridge';
 import { AndroidPermissionsCard } from './AndroidPermissionsCard';
 import { isAndroidNative } from '../services/androidPermissions';
@@ -299,7 +299,7 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
   const dirtyBar = createPortal(
     <AnimatePresence>
       {isDirty && (
-        <motion.div
+        <m.div
           key="settings-dirty-bar"
           dir="rtl"
           initial={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -322,7 +322,7 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
           >
             حفظ
           </button>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>,
     document.body

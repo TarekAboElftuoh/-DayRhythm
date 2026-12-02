@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { CalendarClock, Repeat, Sparkles, X } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -36,7 +36,7 @@ export const TimelineSheets: React.FC<{
   <>
     <AnimatePresence>
       {pendingMove && (
-        <motion.div
+        <m.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -44,7 +44,7 @@ export const TimelineSheets: React.FC<{
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-0 sm:p-4"
           onClick={() => !isApplyingMove && onClosePendingMove()}
         >
-          <motion.div
+          <m.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="scope-confirm-sheet-title"
@@ -137,14 +137,14 @@ export const TimelineSheets: React.FC<{
             >
               إلغاء
             </button>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
 
     <AnimatePresence>
       {confirmSheetOpen && (
-        <motion.div
+        <m.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -152,7 +152,7 @@ export const TimelineSheets: React.FC<{
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-0 sm:p-4"
           onClick={() => !isSyncingAutoPlace && onCloseAutoPlace()}
         >
-          <motion.div
+          <m.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="auto-place-sheet-title"
@@ -229,8 +229,8 @@ export const TimelineSheets: React.FC<{
                 إلغاء
               </button>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
   </>

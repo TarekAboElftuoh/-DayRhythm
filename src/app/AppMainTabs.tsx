@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { isMobileDevice } from '../services/platform';
 import { AppDashboardTab } from './AppDashboardTab';
@@ -20,7 +20,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         <AnimatePresence mode="wait" initial={false}>
         <AppDashboardTab a={a} />
         {activeTab === 'mobile' && (
-          <motion.div
+          <m.div
             key="tab-mobile"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
@@ -71,11 +71,11 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onToggleSmartChargeAlertEnabled={handleToggleSmartChargeAlertEnabled}
             firestoreSynced={firestoreSynced || googleDriveSynced}
           /></Suspense>
-          </motion.div>
+          </m.div>
         )}
 
         {activeTab === 'overlay' && (
-          <motion.div
+          <m.div
             key="tab-overlay"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
@@ -111,12 +111,12 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             activeLocation={activeLocation}
             firestoreSynced={firestoreSynced || googleDriveSynced}
           /></Suspense>
-          </motion.div>
+          </m.div>
         )}
         </AnimatePresence>
         {/* Lazy-load GeminiAssistantView on first visit, then keep persistently mounted */}
         {hasOpenedAssistantRef.current && (
-          <motion.div
+          <m.div
             initial={false}
             animate={{ opacity: activeTab === 'assistant' ? 1 : 0 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
@@ -168,7 +168,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onUpdateMemory={handleUpdateMemory}
             onDeleteMemory={handleDeleteMemory}
             onSaveCloudApiUrl={handleSaveCloudApiUrl}
-          /></Suspense></ErrorBoundary></motion.div>)}
+          /></Suspense></ErrorBoundary></m.div>)}
     </>
   );
 };

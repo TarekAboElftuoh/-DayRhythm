@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import {
   BatteryCharging,
   MapPin,
@@ -124,7 +124,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
       {/* Active Ringing Banner (Two-Way Dismiss) */}
       <AnimatePresence>
         {alarmRinging && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
@@ -143,7 +143,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
               <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
               <span>إيقاف التنبيه على الهاتف والكمبيوتر معاً</span>
             </button>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 
@@ -202,7 +202,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
 
         <AnimatePresence initial={false}>
           {advancedOpen && (
-            <motion.div
+            <m.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
@@ -256,7 +256,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
                   </div>
                 )}
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </section>

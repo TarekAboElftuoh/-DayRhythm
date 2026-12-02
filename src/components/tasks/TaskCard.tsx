@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { AnimatePresence, motion, useDragControls } from 'framer-motion';
+import { AnimatePresence, m, useDragControls } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { CalendarClock, CheckCircle2, Circle, Trash2 } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayer/formatting';
 import { haptic } from '../../services/hapticBridge';
@@ -61,7 +62,8 @@ export const TaskCard: React.FC<{
         </span>
       </div>
 
-      <motion.div
+      <MotionMaxScope>
+      <m.div
         drag="x"
         dragListener={false}
         dragControls={controls}
@@ -157,7 +159,7 @@ export const TaskCard: React.FC<{
 
         <AnimatePresence initial={false}>
           {open && (
-            <motion.div
+            <m.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
@@ -214,10 +216,11 @@ export const TaskCard: React.FC<{
                   القائمة: <span className="text-[var(--dr-aqua)]">{task.listId}</span>
                 </button>
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
-      </motion.div>
+      </m.div>
+      </MotionMaxScope>
     </div>
   );
 };

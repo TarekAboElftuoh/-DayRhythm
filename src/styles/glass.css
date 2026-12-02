@@ -1,0 +1,115 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   💎 Specular aquamarine glass. In @layer components so per-element utilities
+   (e.g. danger borders) still win. L1 = no blur (safe on scrolling rows); L2 = blur.
+   ─────────────────────────────────────────────────────────────────────────── */
+@layer components {
+  .glass-card {
+    background: linear-gradient(160deg, rgba(127, 255, 212, 0.08) 0%, rgba(7, 15, 15, 0.9) 35%, rgba(0, 0, 0, 0.98) 100%);
+    border: 1px solid rgba(127, 255, 212, 0.1);
+    border-top-color: rgba(127, 255, 212, 0.3);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+  }
+
+  .glass-elevated {
+    background: rgba(4, 12, 12, 0.72);
+    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    border: 1px solid rgba(127, 255, 212, 0.12);
+    border-top-color: rgba(127, 255, 212, 0.38);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+      0 24px 60px -24px rgba(0, 0, 0, 0.95),
+      0 0 40px -18px rgba(127, 255, 212, 0.18);
+  }
+
+  .glass-btn,
+  .glass-pill {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: linear-gradient(180deg, rgba(127, 255, 212, 0.06), rgba(127, 255, 212, 0.015));
+    border: 1px solid rgba(127, 255, 212, 0.12);
+    border-top-color: rgba(127, 255, 212, 0.24);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+    color: #94b8b2;
+    transition: border-color 200ms ease, color 200ms ease;
+  }
+
+  .glass-pill {
+    border-radius: 999px;
+  }
+
+  /* specular sweep: compositor-only transform, primary CTA only */
+  .glass-btn--primary::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.14) 47%, rgba(127, 255, 212, 0.12) 53%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .glass-btn--primary:active::before {
+    transform: translateX(120%);
+  }
+
+  @media (hover: hover) {
+    .glass-btn:hover,
+    .glass-pill:hover {
+      color: #ffffff;
+      border-color: rgba(127, 255, 212, 0.3);
+    }
+
+    .glass-btn--primary:hover::before {
+      transform: translateX(120%);
+    }
+  }
+
+  .glass-btn--primary {
+    background: linear-gradient(180deg, #a6ffe3 0%, #7fffd4 45%, #2dd4bf 100%);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #000000;
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.55), 0 8px 24px -12px rgba(127, 255, 212, 0.6);
+  }
+
+  @media (hover: hover) {
+    .glass-btn--primary:hover {
+      color: #000000;
+      border-color: rgba(255, 255, 255, 0.55);
+    }
+  }
+
+  /* active glider behind tabs/filters (layoutId) */
+  .glass-pill-active {
+    background: linear-gradient(180deg, rgba(127, 255, 212, 0.16), rgba(127, 255, 212, 0.05));
+    border: 1px solid rgba(127, 255, 212, 0.22);
+    border-top-color: rgba(127, 255, 212, 0.45);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 0 18px -6px rgba(127, 255, 212, 0.35);
+  }
+
+  /* pointer spotlight: --mx/--my set from onPointerMove, paint-only */
+  .glass-spotlight {
+    position: relative;
+  }
+
+  .glass-spotlight::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(127, 255, 212, 0.09), transparent 65%);
+  }
+
+  .text-secondary {
+    color: #94b8b2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-btn--primary::before {
+    transition: none;
+  }
+}

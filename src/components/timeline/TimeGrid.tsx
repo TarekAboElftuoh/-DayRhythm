@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { motion, useTransform } from 'framer-motion';
+import { m, useTransform } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
@@ -269,7 +269,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         onToggleBackgroundEvents={toggleBg}
       />
 
-      <motion.div
+      <m.div
         style={{ scaleY: zoomScaleY, transformOrigin: `0 ${anchorOriginY}px` }}
         className="relative flex bg-[#000000] px-2 py-3"
       >
@@ -337,10 +337,10 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
           <TimeGridNowLine nowTopPx={nowTopPx} clampedNow={clampedNow} language={language} />
         </div>
-      </motion.div>
+      </m.div>
       {focusRange &&
         createPortal(
-          <motion.button
+          <m.button
             type="button"
             aria-label={language === 'ar' ? 'طيّ الفجوة' : 'Collapse gap'}
             onClick={() => collapseRef.current()}
@@ -349,7 +349,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             className="fixed bottom-6 left-1/2 z-[70] flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 text-[var(--dr-aqua)]"
           >
             <X strokeWidth={1.75} className="h-4 w-4" />
-          </motion.button>,
+          </m.button>,
           document.body
         )}
     </section>

@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Pressable } from '../ui/Pressable';
 import { Timer, Volume2, MessageSquare } from 'lucide-react';
 import { SunlightCard } from '../SunlightCard';
@@ -56,7 +57,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
   // rect cached on enter so pointermove only writes CSS vars (no layout reads per frame)
   const heroRect = useRef<DOMRect | null>(null);
   return (
-    <>
+    <MotionMaxScope>
       {/* 3. FOCAL HERO COMMAND CENTER — Swiss-Watch Hero + Ultra-Thin Progress + 5 Prayers */}
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
       <section
@@ -152,7 +153,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
               aria-valuemin={0}
               aria-valuemax={100}
             >
-              <motion.div
+              <m.div
                 className={`h-full w-full rounded-full bg-[var(--dr-aqua)] ${language === 'ar' ? 'origin-right' : 'origin-left'}`}
                 initial={false}
                 animate={{ scaleX: Math.max(0, Math.min(1, heroProgressPct / 100)) }}
@@ -219,7 +220,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                       className={`relative isolate rounded-xl border py-2.5 px-0.5 sm:px-2 min-w-0 glass-card ${isPassed ? 'opacity-40' : ''}`}
                     >
                       {isNextPrayer && (
-                        <motion.div
+                        <m.div
                           layoutId="hero-next-prayer"
                           transition={PRESS.transition}
                           className="absolute -inset-px -z-10 rounded-xl glass-pill-active pointer-events-none"
@@ -296,6 +297,6 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
           onSessionEnd={onSunlightSessionEnd}
         />
       )}
-    </>
+    </MotionMaxScope>
   );
 });
