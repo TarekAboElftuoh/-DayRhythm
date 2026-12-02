@@ -232,12 +232,13 @@ export const DesktopCapsule: React.FC = () => {
 
   const vertical = state.orientation === 'vertical';
   const size = state.size === 'sm' || state.size === 'lg' ? state.size : 'md';
-  const pillExtra = state.shape === 'pill' ? (vertical ? 'py-1' : 'px-1') : '';
   const tokens = {
     sm: { pad: vertical ? 'px-2.5 py-2' : 'px-3 py-1.5', gap: 'gap-2', emoji: 'text-sm', clock: 'text-xs', chip: 'text-xs' },
     md: { pad: vertical ? 'px-3 py-2.5' : 'px-3.5 py-2', gap: 'gap-2.5', emoji: 'text-base', clock: 'text-[13.5px]', chip: 'text-xs' },
     lg: { pad: vertical ? 'px-4 py-3' : 'px-4 py-2.5', gap: 'gap-3', emoji: 'text-lg', clock: 'text-base', chip: 'text-xs' },
   }[size];
+  // Pill: symmetric padding on both axes.
+  const pad = state.shape === 'pill' ? ({ sm: 'p-1.5', md: 'p-2', lg: 'p-2.5' } as const)[size] : tokens.pad;
 
   // Auto-roll to the next event in upcomingQueue immediately when primary finishes
   const activePrimary = pickActiveCountdownItem(
@@ -294,7 +295,7 @@ export const DesktopCapsule: React.FC = () => {
   const separator = (
     <span
       aria-hidden="true"
-      className={`shrink-0 self-center rounded-full bg-white/10 ${vertical ? 'h-px w-5' : 'h-3.5 w-px'}`}
+      className={`shrink-0 self-center rounded-full bg-white/15 ${vertical ? 'h-px w-5' : 'h-3.5 w-px'}`}
     />
   );
 
@@ -325,12 +326,14 @@ export const DesktopCapsule: React.FC = () => {
       }
       className="fixed inset-0 flex items-center justify-center overflow-hidden select-none whitespace-nowrap"
     >
+      <style>{'@keyframes dr-capsule-pulse{0%,100%{opacity:1}50%{opacity:.35}}'}</style>
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           borderRadius: shapeRadius,
           boxShadow: `inset 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.05), inset 0 0 0 2px rgba(${ringRgb},.35)`,
+          animation: primary.urgent ? 'dr-capsule-pulse 2s ease-in-out infinite' : undefined,
         }}
       />
       <div
@@ -340,11 +343,11 @@ export const DesktopCapsule: React.FC = () => {
       >
       <div
         ref={measureRef}
-        className={`inline-flex shrink-0 items-center justify-center ${vertical ? 'flex-col' : 'flex-row'} ${tokens.pad} ${pillExtra} ${tokens.gap}`}
+        className={`inline-flex shrink-0 items-center justify-center ${vertical ? 'flex-col' : 'flex-row'} ${pad} ${tokens.gap}`}
       >
       <div className="inline-flex items-center justify-center gap-1.5">
-        <span className={`${tokens.emoji} leading-none`}>{activePrimary.emoji}</span>
-        <span className={`font-digits font-bold tracking-tight tabular-nums leading-none ${tokens.clock} ${accentClass(primary.urgent, activePrimary.isNow)}`}>
+        <span className={`${tokens.emoji} grid h-[1.15em] w-[1.15em] place-items-center leading-none`}>{activePrimary.emoji}</span>
+        <span dir="ltr" className={`font-digits font-bold tracking-tight tabular-nums leading-none ${tokens.clock} ${accentClass(primary.urgent, activePrimary.isNow)}`}>
           {primary.text}
         </span>
       </div>
@@ -353,8 +356,9 @@ export const DesktopCapsule: React.FC = () => {
         <>
           {separator}
           <div className="inline-flex items-center justify-center gap-1.5">
-            <span className={`${tokens.emoji} leading-none`}>{secondaryCandidate.emoji}</span>
+            <span className={`${tokens.emoji} grid h-[1.15em] w-[1.15em] place-items-center leading-none`}>{secondaryCandidate.emoji}</span>
             <span
+              dir="ltr"
               className={`font-digits font-bold tracking-tight tabular-nums leading-none ${tokens.clock} ${accentClass(secondary.urgent, secondaryCandidate.isNow)}`}
             >
               {secondary.text}
@@ -368,10 +372,9 @@ export const DesktopCapsule: React.FC = () => {
           {separator}
           <div className="inline-flex items-center justify-center">
           <span
-            className={`rounded-full px-2 py-0.5 font-semibold leading-none ${tokens.chip} ${
-              batteryFull
-                ? 'bg-[#4ADE80]/15 text-[var(--dr-success)]'
-                : 'bg-[#7FFFD4]/10 text-[var(--dr-aqua)]'
+            dir="ltr"
+            className={`font-semibold leading-none ${tokens.chip} ${
+              batteryFull ? 'text-[var(--dr-success)]' : 'text-[var(--dr-aqua)]'
             }`}
           >
             ⚡{state.phoneBatteryPct}%{state.phoneChargeEtaMin > 0 ? ` · ${state.phoneChargeEtaMin}د` : ''}
