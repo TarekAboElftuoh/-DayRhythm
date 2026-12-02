@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import {
@@ -51,7 +51,17 @@ export function useTimelineDrag(params: {
   const toMin = yScale ? yScale.yToMin : (y: number) => y / pxPerMin;
   const [dragState, setDragState] = useState<ActiveTimelineDrag | null>(null);
   const suppressNextClickRef = useRef(false);
+  const suppressClickTimerRef = useRef<number | null>(null);
   const lastTickRef = useRef({ value: NaN, at: 0 });
+
+  useEffect(() => {
+    return () => {
+      if (suppressClickTimerRef.current !== null) {
+        window.clearTimeout(suppressClickTimerRef.current);
+        suppressClickTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const sessionRef = useRef<{
     mode: 'move' | 'resize';
@@ -185,7 +195,11 @@ export function useTimelineDrag(params: {
 
     onDragEnd?.();
     suppressNextClickRef.current = true;
-    window.setTimeout(() => {
+    if (suppressClickTimerRef.current !== null) {
+      window.clearTimeout(suppressClickTimerRef.current);
+    }
+    suppressClickTimerRef.current = window.setTimeout(() => {
+      suppressClickTimerRef.current = null;
       suppressNextClickRef.current = false;
     }, 80);
 

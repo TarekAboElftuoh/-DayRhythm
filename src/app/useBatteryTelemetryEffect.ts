@@ -178,6 +178,7 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
       addEventListener: (type: string, listener: () => void) => void;
       removeEventListener: (type: string, listener: () => void) => void;
     };
+    let cancelled = false;
     let batteryManager: BatteryManagerLike | null = null;
     let onWebBatteryChange: (() => void) | null = null;
     let pollTimer: number | null = null;
@@ -187,6 +188,7 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
       navWithBattery
         .getBattery()
         .then((bm) => {
+          if (cancelled) return;
           batteryManager = bm;
           const emitFromWeb = () => {
             const etaMin =
@@ -206,6 +208,7 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
     }
 
     return () => {
+      cancelled = true;
       window.removeEventListener('dayrhythm:native-battery', onNativeBattery);
       if (nativePollTimer !== null) window.clearInterval(nativePollTimer);
       if (batteryManager && onWebBatteryChange) {

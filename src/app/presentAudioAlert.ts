@@ -59,7 +59,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
       : resolveSoundFamily({ kind: item.category, emoji: item.emoji, soundKey: capsuleSoundKey });
   const playRes = !isAndroidNative
     ? playTaskSignature(item.category, {
-        bypassSanctuary: true, repeatCount, alertId: item.id, ringPauseSeconds,
+        bypassSanctuary: p.bypassSanctuary, repeatCount, alertId: item.id, ringPauseSeconds,
         soundKey: capsuleSoundKey, family: soundFamily,
       })
     : { playedAudio: false, vibrated: false, isContinuous };

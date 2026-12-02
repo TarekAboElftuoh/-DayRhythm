@@ -120,22 +120,14 @@ function getOutputChain(ctx: AudioContext): OutputChain {
 }
 
 
-let previewCtx: AudioContext | null = null;
-
 /**
- * Preview for the settings card. Creates/resumes its own context synchronously inside the
- * click handler, so it works even when the shared alert context was never created.
+ * Preview for the settings card. Reuses the shared alert context synchronously inside the
+ * click handler so it never leaks an extra AudioContext or ConvolverNode.
  */
 export function previewFamilyBurst(family: SoundFamily): void {
   if (typeof window === 'undefined') return;
-  if (!previewCtx) {
-    const Ctor =
-      window.AudioContext ??
-      (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return;
-    previewCtx = new Ctor();
-  }
-  const ctx = previewCtx;
+  const ctx = getCtx();
+  if (!ctx) return;
   const run = () => void playFamilyBurst(ctx, family);
   if (ctx.state === 'suspended') {
     void ctx.resume().then(run).catch(() => {});
@@ -147,11 +139,16 @@ export function previewFamilyBurst(family: SoundFamily): void {
 const SOUND_BASE_URL = '/sounds';
 /** Used for repeat spacing only when a clip failed to load (offline / missing file). */
 const FALLBACK_BURST_MS = 1200;
-const bufferCache = new Map<SoundFamily, Promise<AudioBuffer | null>>();
+const bufferCache = new WeakMap<AudioContext, Map<SoundFamily, Promise<AudioBuffer | null>>>();
 
-/** fetch + decode `dr_<family>.wav` once per family; failures are not cached so a later call retries. */
+/** fetch + decode `dr_<family>.wav` once per family per context; failures are not cached so a later call retries. */
 function loadFamilyBuffer(ctx: AudioContext, family: SoundFamily): Promise<AudioBuffer | null> {
-  let p = bufferCache.get(family);
+  let ctxCache = bufferCache.get(ctx);
+  if (!ctxCache) {
+    ctxCache = new Map();
+    bufferCache.set(ctx, ctxCache);
+  }
+  let p = ctxCache.get(family);
   if (!p) {
     p = fetch(`${SOUND_BASE_URL}/dr_${family}.wav`)
       .then((r) => {
@@ -160,10 +157,10 @@ function loadFamilyBuffer(ctx: AudioContext, family: SoundFamily): Promise<Audio
       })
       .then((ab) => ctx.decodeAudioData(ab))
       .catch(() => {
-        bufferCache.delete(family);
+        ctxCache.delete(family);
         return null;
       });
-    bufferCache.set(family, p);
+    ctxCache.set(family, p);
   }
   return p;
 }
@@ -180,7 +177,14 @@ export async function playFamilyBurst(ctx: AudioContext, family: SoundFamily): P
   src.buffer = buf;
   src.connect(chain.dryIn);
   audioState.activeSources.add(src);
-  src.onended = () => audioState.activeSources.delete(src);
+  src.onended = () => {
+    audioState.activeSources.delete(src);
+    try {
+      src.disconnect();
+    } catch {
+      // already disconnected
+    }
+  };
   src.start(ctx.currentTime + 0.02);
   return Math.round(buf.duration * 1000);
 }

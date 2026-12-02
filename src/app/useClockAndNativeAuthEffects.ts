@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { User } from 'firebase/auth';
 import {
   AppLanguage,
@@ -83,11 +83,26 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
     if (link) link.href = activeBrandLogo.src;
   }, [activeBrandLogo]);
 
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const showToast = useCallback(
     (msg: string, tone: 'success' | 'error' | 'warning' | 'info' = 'info') => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
       setToastTone(tone);
       setToastMessage(msg);
-      window.setTimeout(() => {
+      toastTimerRef.current = window.setTimeout(() => {
+        toastTimerRef.current = null;
         setToastMessage((prev) => (prev === msg ? '' : prev));
       }, 4000);
     },
@@ -190,7 +205,6 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
       }, msToNextMinute);
     };
     scheduleNextBoundary();
-    const id = window.setInterval(syncClockNow, 30_000);
     const onVisible = () => {
       if (document.visibilityState === 'visible') syncClockNow();
     };
@@ -198,7 +212,6 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       window.clearTimeout(boundaryTimer);
-      window.clearInterval(id);
       window.removeEventListener('focus', syncClockNow);
       document.removeEventListener('visibilitychange', onVisible);
     };

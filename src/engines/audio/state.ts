@@ -97,6 +97,14 @@ export function unlockAudioContext(): void {
       gain.gain.value = 0;
       const osc = ctx.createOscillator();
       osc.connect(gain).connect(ctx.destination);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch {
+          // already disconnected
+        }
+      };
       osc.start();
       osc.stop(ctx.currentTime + 0.02);
     } catch {
