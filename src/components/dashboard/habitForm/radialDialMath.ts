@@ -1,0 +1,92 @@
+import type { DynamicHabitAnchor } from '../../../types/dayrhythm';
+
+export const V = 320;
+export const C = V / 2;
+export const R_IN = 94;
+export const R_OUT = 120;
+export const R_ICON = 107;
+export const R_HUB = 84;
+export const R_HANDLE = 127;
+export const SNAP = 5;
+export const DUR_MIN = 5;
+export const DUR_MAX = 180;
+export const MAGNET = 15;
+export const CONFLICT = '#f59e0b';
+export const SUN_ARC_R = R_OUT + 4;
+
+export const MAGNET_KEYS: DynamicHabitAnchor[] = [
+  'after-wake', 'after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha', 'before-sleep',
+  'sun-morning', 'sun-noon', 'sun-evening', 'sun-morning-end', 'sun-noon-end', 'sun-evening-end',
+];
+export const SUN_KEYS: ReadonlyArray<DynamicHabitAnchor> = [
+  'sun-morning', 'sun-noon', 'sun-evening', 'sun-morning-end', 'sun-noon-end', 'sun-evening-end',
+];
+export const SUN_PAIRS: ReadonlyArray<readonly [DynamicHabitAnchor, DynamicHabitAnchor]> = [
+  ['sun-morning', 'sun-morning-end'],
+  ['sun-noon', 'sun-noon-end'],
+  ['sun-evening', 'sun-evening-end'],
+];
+export const SUN_START_LABEL: Partial<Record<DynamicHabitAnchor, string>> = {
+  'sun-morning': 'بداية أشعة الصباح',
+  'sun-noon': 'بداية شمس الظهيرة',
+  'sun-evening': 'بداية أشعة الغروب',
+};
+export const TINTS: Record<string, string> = {
+  'after-wake': '#fbbf24',
+  'before-sleep': '#8b5cf6',
+  'after-fajr': '#818cf8',
+  'sunrise-light': '#fb923c',
+  duha: '#facc15',
+  'after-dhuhr': '#34d399',
+  'after-asr': '#38bdf8',
+  'pre-maghrib': '#f472b6',
+  'after-maghrib': '#c084fc',
+  'after-isha': '#6366f1',
+  'sun-morning': '#fde047',
+  'sun-noon': '#fbbf24',
+  'sun-evening': '#fb923c',
+  'sun-morning-end': '#fde047',
+  'sun-noon-end': '#fbbf24',
+  'sun-evening-end': '#fb923c',
+};
+export const HOUR_LABELS: Array<{ h: number; t: string }> = [
+  { h: 0, t: '12ص' }, { h: 6, t: '6ص' }, { h: 12, t: '12م' }, { h: 18, t: '6م' },
+];
+
+export type Magnet = { key: DynamicHabitAnchor; min: number };
+export type HabitConflictInfo = { hasConflict: boolean; suggestedTime24: string | null; suggestedTime12Ar: string | null };
+export type Sector = { key: DynamicHabitAnchor; start: number; end: number; rep: number };
+
+export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+export const to24 = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+export const parseMin = (t: string): number | null => {
+  const m = t.match(/^(\d{1,2}):(\d{2})$/);
+  return m ? (Number(m[1]) * 60 + Number(m[2])) % 1440 : null;
+};
+export const pt = (r: number, deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  return { x: C + r * Math.sin(a), y: C - r * Math.cos(a) };
+};
+export const pct = (v: number) => `${(v / V) * 100}%`;
+
+export const sunArc = (m0: number, m1: number) => {
+  const a = pt(SUN_ARC_R, m0 / 4);
+  const b = pt(SUN_ARC_R, m1 / 4);
+  return `M${a.x} ${a.y}A${SUN_ARC_R} ${SUN_ARC_R} 0 ${m1 - m0 > 720 ? 1 : 0} 1 ${b.x} ${b.y}`;
+};
+
+export const arcPath = (d0: number, d1: number) => {
+  const a = pt(R_OUT, d0);
+  const b = pt(R_OUT, d1);
+  const c = pt(R_IN, d1);
+  const e = pt(R_IN, d0);
+  const large = d1 - d0 > 180 ? 1 : 0;
+  return `M${a.x} ${a.y}A${R_OUT} ${R_OUT} 0 ${large} 1 ${b.x} ${b.y}L${c.x} ${c.y}A${R_IN} ${R_IN} 0 ${large} 0 ${e.x} ${e.y}Z`;
+};
+
+export function polarFromRect(rect: DOMRect, cx: number, cy: number) {
+  const px = ((cx - rect.left) / rect.width) * V - C;
+  const py = ((cy - rect.top) / rect.height) * V - C;
+  const deg = ((Math.atan2(px, -py) * 180) / Math.PI + 360) % 360;
+  return { radius: Math.hypot(px, py), min: deg * 4 };
+}

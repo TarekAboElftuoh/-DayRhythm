@@ -1,0 +1,171 @@
+export const SPIRC_PONG_TIMEOUT_MS = 5_000;
+export const SPIRC_MAX_BACKOFF_MS = 10_000;
+
+export interface SpircTransport {
+  isOpen: () => boolean;
+  sendBytes: (bytes: Uint8Array) => boolean;
+  close: () => void;
+}
+
+interface CreateSpircTransportOpts {
+  workerBaseUrl: string;
+  uid: string;
+  onOpen: () => void;
+  onBinary: (bytes: Uint8Array) => void;
+}
+
+function toWsUrl(base: string, uid: string): string {
+  const clean = base.trim().replace(/\/+$/, '');
+  const wsProto = clean.startsWith('https://')
+    ? clean.replace(/^https:\/\//, 'wss://')
+    : clean.startsWith('http://')
+      ? clean.replace(/^http:\/\//, 'ws://')
+      : clean.startsWith('ws://') || clean.startsWith('wss://')
+        ? clean
+        : `wss://${clean}`;
+  return `${wsProto}/ws?uid=${encodeURIComponent(uid)}`;
+}
+
+/** Manages WebSocket connection, heartbeat ping/pong, exponential backoff, visibility/online resume, and native frame bridge. */
+export function createSpircTransport({
+  workerBaseUrl,
+  uid,
+  onOpen,
+  onBinary,
+}: CreateSpircTransportOpts): SpircTransport {
+  let ws: WebSocket | null = null;
+  let closed = false;
+  let retryMs = 1500;
+  let retryTimer: number | null = null;
+  let pingTimer: number | null = null;
+  let pongTimeoutTimer: number | null = null;
+
+  const clearHeartbeat = () => {
+    if (pingTimer !== null) {
+      window.clearInterval(pingTimer);
+      pingTimer = null;
+    }
+    if (pongTimeoutTimer !== null) {
+      window.clearTimeout(pongTimeoutTimer);
+      pongTimeoutTimer = null;
+    }
+  };
+
+  const connect = () => {
+    if (closed || !workerBaseUrl || !uid) return;
+    try {
+      ws = new WebSocket(toWsUrl(workerBaseUrl, uid));
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => {
+        retryMs = 1500;
+        clearHeartbeat();
+        pingTimer = window.setInterval(() => {
+          if (!ws || ws.readyState !== WebSocket.OPEN) return;
+          try {
+            ws.send('ping');
+            if (pongTimeoutTimer !== null) window.clearTimeout(pongTimeoutTimer);
+            pongTimeoutTimer = window.setTimeout(() => {
+              pongTimeoutTimer = null;
+              try {
+                ws?.close();
+              } catch {
+                // ignore
+              }
+            }, SPIRC_PONG_TIMEOUT_MS);
+          } catch {
+            // ignore
+          }
+        }, 20_000);
+        onOpen();
+      };
+      ws.onmessage = (ev) => {
+        if (pongTimeoutTimer !== null) {
+          window.clearTimeout(pongTimeoutTimer);
+          pongTimeoutTimer = null;
+        }
+        if (!(ev.data instanceof ArrayBuffer)) return;
+        onBinary(new Uint8Array(ev.data));
+      };
+      ws.onclose = () => {
+        clearHeartbeat();
+        if (ws) {
+          ws.onopen = null;
+          ws.onmessage = null;
+          ws.onerror = null;
+          ws.onclose = null;
+        }
+        ws = null;
+        if (!closed && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+          if (retryTimer !== null) window.clearTimeout(retryTimer);
+          retryTimer = window.setTimeout(connect, retryMs);
+          retryMs = Math.min(SPIRC_MAX_BACKOFF_MS, retryMs * 2);
+        }
+      };
+      ws.onerror = () => {
+        clearHeartbeat();
+        ws?.close();
+      };
+    } catch {
+      // ignore socket errors
+    }
+  };
+
+  // Resume (network back / tab visible): drop pending backoff and reconnect now if the socket is dead.
+  const resume = () => {
+    if (closed) return;
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+    retryMs = 1500;
+    if (retryTimer !== null) {
+      window.clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+    connect();
+  };
+
+  const onVisibility = () => {
+    if (typeof document === 'undefined' || document.visibilityState === 'visible') resume();
+  };
+
+  // Native background service (Android) forwards raw frames here while the WebView is alive.
+  const onNativeFrame = (ev: Event) => {
+    try {
+      const b64 = (ev as CustomEvent<unknown>).detail;
+      if (typeof b64 !== 'string' || !b64) return;
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      onBinary(bytes);
+    } catch {
+      // ignore malformed native frame
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', resume);
+    window.addEventListener('dayrhythm:spirc-frame', onNativeFrame);
+    document.addEventListener('visibilitychange', onVisibility);
+  }
+
+  connect();
+
+  return {
+    isOpen: () => ws !== null && ws.readyState === WebSocket.OPEN,
+    sendBytes: (bytes) => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+      ws.send(bytes.buffer as ArrayBuffer);
+      return true;
+    },
+    close: () => {
+      closed = true;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', resume);
+        window.removeEventListener('dayrhythm:spirc-frame', onNativeFrame);
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
+      clearHeartbeat();
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      ws?.close();
+      ws = null;
+    },
+  };
+}
