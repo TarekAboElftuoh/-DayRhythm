@@ -9,6 +9,9 @@ import {
 } from './codec';
 import { persistToNativeSqlite } from './sqlite';
 
+export const SPIRC_PONG_TIMEOUT_MS = 5_000;
+export const SPIRC_MAX_BACKOFF_MS = 10_000;
+
 export interface SpircClusterHandle {
   isOpen: () => boolean;
   sendJsonState: (entityId: string, entityKind: number, action: number, payloadObj: unknown) => boolean;
@@ -73,7 +76,7 @@ export function connectSpircCluster(
               } catch {
                 // ignore
               }
-            }, 10_000);
+            }, SPIRC_PONG_TIMEOUT_MS);
           } catch {
             // ignore
           }
@@ -140,7 +143,7 @@ export function connectSpircCluster(
         if (!closed && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
           if (retryTimer !== null) window.clearTimeout(retryTimer);
           retryTimer = window.setTimeout(connect, retryMs);
-          retryMs = Math.min(120_000, retryMs * 2);
+          retryMs = Math.min(SPIRC_MAX_BACKOFF_MS, retryMs * 2);
         }
       };
       ws.onerror = () => {
@@ -151,6 +154,25 @@ export function connectSpircCluster(
       // ignore socket errors
     }
   };
+
+  // Resume (network back / tab visible): drop pending backoff and reconnect now if the socket is dead.
+  const resume = () => {
+    if (closed) return;
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+    retryMs = 1500;
+    if (retryTimer !== null) {
+      window.clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+    connect();
+  };
+  const onVisibility = () => {
+    if (typeof document === 'undefined' || document.visibilityState === 'visible') resume();
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', onVisibility);
+  }
 
   connect();
 
@@ -213,6 +235,10 @@ export function connectSpircCluster(
     },
     close: () => {
       closed = true;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', resume);
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
       clearHeartbeat();
       if (retryTimer !== null) window.clearTimeout(retryTimer);
       ws?.close();

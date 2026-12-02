@@ -43,6 +43,11 @@ export interface ApplyRemoteFullCtx extends ApplyRemoteCtx, ApplyRemoteListsCtx 
   setPhoneBattery: React.Dispatch<React.SetStateAction<PhoneBatteryTelemetry | null>>;
 }
 
+/** True when a snapshot carries a timestamp not newer than the last applied one (Spirc or Firestore). */
+export function isStaleRemoteTs(remoteTs: unknown, lastAppliedMs: number): boolean {
+  return typeof remoteTs === 'number' && remoteTs > 0 && lastAppliedMs > 0 && remoteTs <= lastAppliedMs;
+}
+
 export function applyRemotePayload(
   remote: SyncedRhythmPayload & {
     medications?: MedicationItem[];

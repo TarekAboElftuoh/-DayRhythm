@@ -10,7 +10,14 @@ export interface SpircFrame {
   timestampMs: number;
   deleted: boolean;
   payload: Uint8Array;
+  /** v2: server-assigned monotonic sequence (ACK / CATCHUP cursor / stored rows). */
+  serverSeq?: number;
 }
+
+// Action codes (proto/spirc.proto). v2 additions: ACK, NACK, CATCHUP.
+export const SPIRC_ACK = 7;
+export const SPIRC_NACK = 8;
+export const SPIRC_CATCHUP = 9;
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
@@ -58,6 +65,7 @@ export function encodeSpircFrame(frame: SpircFrame): Uint8Array {
   if (frame.payload && frame.payload.length > 0) {
     writeBytes(out, 10, frame.payload);
   }
+  if (frame.serverSeq) writeUint(out, 11, frame.serverSeq);
   return new Uint8Array(out);
 }
 
@@ -100,6 +108,7 @@ export function decodeSpircFrame(data: Uint8Array): SpircFrame {
       else if (fieldNum === 7) frame.lamportSeq = val;
       else if (fieldNum === 8) frame.timestampMs = val;
       else if (fieldNum === 9) frame.deleted = val !== 0;
+      else if (fieldNum === 11) frame.serverSeq = val;
     } else if (wireType === 2) {
       const len = Number(readVarint());
       if (pos + len > data.length) throw new Error('Truncated bytes field');

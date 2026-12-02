@@ -194,6 +194,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     isLoadingSettingsRef,
     hasHydratedRemoteRef,
     lastServerFieldsRef,
+    lastFirestoreUpdatedAtRef,
     pendingPatchesBeforeHydrationRef,
     applyOrDeferRef,
     applyOrDefer,

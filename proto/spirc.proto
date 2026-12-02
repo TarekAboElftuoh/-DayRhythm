@@ -9,6 +9,9 @@ enum ActionKind {
   ACTION_BATTERY_TELEMETRY = 4;
   ACTION_FULL_SYNC_REQUEST = 5;
   ACTION_HEARTBEAT = 6;
+  ACTION_ACK = 7;
+  ACTION_NACK = 8;
+  ACTION_CATCHUP = 9;
 }
 
 enum EntityKind {
@@ -31,4 +34,5 @@ message SpircFrame {
   uint64 timestamp_ms = 8;
   bool deleted = 9;
   bytes payload = 10;
+  uint64 server_seq = 11;
 }

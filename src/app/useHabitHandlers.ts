@@ -22,22 +22,34 @@ export interface UseHabitHandlersParams {
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
   pushFullCloudBackupImmediately: (customToken?: string, overrides?: { habits?: DynamicHabit[] }) => Promise<boolean>;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
+  lastServerFieldsRef?: React.MutableRefObject<Record<string, string>>;
 }
 
 export function useHabitHandlers(p: UseHabitHandlersParams) {
   const latestHabitsRef = useRef<DynamicHabit[]>([]);
   const persistHabitsNext = useCallback(
     (updater: (prev: DynamicHabit[]) => DynamicHabit[]) => {
+      // Updater stays pure (StrictMode double-invokes it); side effects flush once per call, outside it.
+      let computed: DynamicHabit[] | null = null;
       p.setHabits((prev) => {
-        const next = updater(prev);
-        latestHabitsRef.current = next;
+        computed = updater(prev);
+        latestHabitsRef.current = computed;
+        return computed;
+      });
+      queueMicrotask(() => {
+        const next = computed;
+        if (!next) return;
+        computed = null;
+        try { localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+        // Record server-known habits BEFORE pushing so the echo of our own write is not treated as remote.
+        if (p.lastServerFieldsRef) {
+          try { p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, habits: JSON.stringify(next) }; } catch { /* ignore */ }
+        }
         void p.pushToTasksVaultImmediately({ habits: next });
         void p.pushFullCloudBackupImmediately(undefined, { habits: next });
-        try { localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-        return next;
       });
     },
-    [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setHabits]
+    [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setHabits, p.lastServerFieldsRef]
   );
 
   /** Sun-anchored habits get a Gemini-fused description cached on the habit (synced to all devices). */

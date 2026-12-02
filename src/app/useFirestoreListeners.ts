@@ -21,6 +21,7 @@ import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/au
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
+import { isStaleRemoteTs } from './applyRemote';
 import { useInitialCloudSettingsLoader } from './useInitialCloudSettingsLoader';
 
 export interface UseFirestoreListenersParams {
@@ -33,6 +34,7 @@ export interface UseFirestoreListenersParams {
   isLoadingSettingsRef: React.MutableRefObject<boolean>;
   hasHydratedRemoteRef: React.MutableRefObject<boolean>;
   lastServerFieldsRef: React.MutableRefObject<Record<string, string>>;
+  lastFirestoreUpdatedAtRef: React.MutableRefObject<number>;
   pendingPatchesBeforeHydrationRef: React.MutableRefObject<Array<Partial<UserSettingsPayload>>>;
   applyOrDeferRef: React.MutableRefObject<(remote: SyncedRhythmPayload) => void>;
   applyOrDefer: (remote: SyncedRhythmPayload) => void;
@@ -126,6 +128,8 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
 
         const remoteOrigin = remote.originClientId || (remote as unknown as { clientId?: string }).clientId;
         if (remoteOrigin && remoteOrigin === p.clientIdRef.current) return;
+        // Skip stale/duplicate snapshots (already applied via Spirc or an earlier Firestore snapshot).
+        if (p.hasHydratedRemoteRef.current && isStaleRemoteTs(remote.updatedAtMs, p.lastFirestoreUpdatedAtRef.current)) return;
         p.applyOrDeferRef.current(
           remote as SyncedRhythmPayload & {
             medications?: MedicationItem[];

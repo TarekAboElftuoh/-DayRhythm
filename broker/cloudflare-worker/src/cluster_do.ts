@@ -1,4 +1,12 @@
-import { decodeSpircFrame, encodeSpircFrame, lamportWins, SpircFrame } from './spirc_wire';
+import {
+  decodeSpircFrame,
+  encodeSpircFrame,
+  lamportWins,
+  SPIRC_ACK,
+  SPIRC_CATCHUP,
+  SPIRC_NACK,
+  SpircFrame,
+} from './spirc_wire';
 
 export interface Env {
   CLUSTER_DO: DurableObjectNamespace;
@@ -11,6 +19,19 @@ const ACTION_DISMISS_ALARM = 3;
 const ACTION_BATTERY_TELEMETRY = 4;
 const ACTION_FULL_SYNC_REQUEST = 5;
 const ENTITY_ALARM = 5;
+
+type EntityRow = {
+  entity_id: string;
+  entity_kind: number;
+  lamport_seq: number;
+  client_id: string;
+  timestamp_ms: number;
+  deleted: number;
+  payload: ArrayBuffer;
+  server_seq: number | null;
+};
+
+export type ApplyResult = { accepted: true; serverSeq: number } | { accepted: false; winner: SpircFrame };
 
 export class ClusterDO implements DurableObject {
   private ctx: DurableObjectState;
@@ -33,42 +54,71 @@ export class ClusterDO implements DurableObject {
         payload BLOB NOT NULL
       );
     `);
+    // v2: monotonic per-DO sequence for ACK / CATCHUP. Added in place so v1 tables keep working.
+    const cols = [...this.ctx.storage.sql.exec<{ name: string }>('PRAGMA table_info(spirc_entities)')];
+    if (!cols.some((c) => c.name === 'server_seq')) {
+      this.ctx.storage.sql.exec('ALTER TABLE spirc_entities ADD COLUMN server_seq INTEGER');
+      this.ctx.storage.sql.exec('UPDATE spirc_entities SET server_seq = rowid WHERE server_seq IS NULL');
+    }
+    this.ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS idx_spirc_server_seq ON spirc_entities(server_seq)');
     this.initialized = true;
   }
 
-  private upsertIfWinner(frame: SpircFrame): boolean {
-    if (!frame.entityId) return true; // Transient telemetry/dismiss without storage key
+  private rowToFrame(r: EntityRow, opId: string, withSeq: boolean): SpircFrame {
+    return {
+      version: 1,
+      action: r.deleted === 1 ? ACTION_DELETE_TOMBSTONE : ACTION_UPSERT,
+      entityKind: r.entity_kind,
+      entityId: r.entity_id,
+      clientId: r.client_id,
+      opId,
+      lamportSeq: r.lamport_seq,
+      timestampMs: r.timestamp_ms,
+      deleted: r.deleted === 1,
+      payload: new Uint8Array(r.payload),
+      ...(withSeq && r.server_seq ? { serverSeq: r.server_seq } : {}),
+    };
+  }
+
+  private applyFrame(frame: SpircFrame): ApplyResult {
+    if (!frame.entityId) return { accepted: true, serverSeq: 0 }; // Transient telemetry/dismiss without storage key
     const rows = [
-      ...this.ctx.storage.sql.exec<{ lamport_seq: number; client_id: string }>(
-        `SELECT lamport_seq, client_id FROM spirc_entities WHERE entity_id = ?`,
-        frame.entityId
-      ),
+      ...this.ctx.storage.sql.exec<EntityRow>(`SELECT * FROM spirc_entities WHERE entity_id = ?`, frame.entityId),
     ];
     if (rows.length > 0) {
       const existing = rows[0];
       if (!lamportWins(existing.lamport_seq, existing.client_id, frame.lamportSeq, frame.clientId)) {
-        return false;
+        return { accepted: false, winner: this.rowToFrame(existing, frame.opId, true) };
       }
     }
+    const [{ next }] = [
+      ...this.ctx.storage.sql.exec<{ next: number }>(`SELECT COALESCE(MAX(server_seq), 0) + 1 AS next FROM spirc_entities`),
+    ];
     this.ctx.storage.sql.exec(
-      `INSERT INTO spirc_entities (entity_id, entity_kind, lamport_seq, client_id, timestamp_ms, deleted, payload)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO spirc_entities (entity_id, entity_kind, lamport_seq, client_id, timestamp_ms, deleted, payload, server_seq)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(entity_id) DO UPDATE SET
          entity_kind = excluded.entity_kind,
          lamport_seq = excluded.lamport_seq,
          client_id = excluded.client_id,
          timestamp_ms = excluded.timestamp_ms,
          deleted = excluded.deleted,
-         payload = excluded.payload`,
+         payload = excluded.payload,
+         server_seq = excluded.server_seq`,
       frame.entityId,
       frame.entityKind,
       frame.lamportSeq,
       frame.clientId,
       frame.timestampMs,
       frame.deleted ? 1 : 0,
-      frame.payload
+      frame.payload,
+      next
     );
-    return true;
+    return { accepted: true, serverSeq: next };
+  }
+
+  private upsertIfWinner(frame: SpircFrame): boolean {
+    return this.applyFrame(frame).accepted;
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -154,6 +204,18 @@ export class ClusterDO implements DurableObject {
     const bytes = new Uint8Array(message);
     const frame = decodeSpircFrame(bytes);
 
+    if (frame.action === SPIRC_CATCHUP) {
+      const since = frame.serverSeq ?? 0;
+      const rows = [
+        ...this.ctx.storage.sql.exec<EntityRow>(
+          `SELECT * FROM spirc_entities WHERE server_seq > ? ORDER BY server_seq ASC`,
+          since
+        ),
+      ];
+      for (const r of rows) ws.send(encodeSpircFrame(this.rowToFrame(r, 'catchup', true)));
+      return;
+    }
+
     if (frame.action === ACTION_FULL_SYNC_REQUEST) {
       const rows = [
         ...this.ctx.storage.sql.exec<{
@@ -190,8 +252,44 @@ export class ClusterDO implements DurableObject {
       frame.action === ACTION_DISMISS_ALARM;
 
     if (!isTransientAlarm && (frame.action === ACTION_UPSERT || frame.action === ACTION_DELETE_TOMBSTONE)) {
-      const accepted = this.upsertIfWinner(frame);
-      if (!accepted) return;
+      const result = this.applyFrame(frame);
+      if (!result.accepted) {
+        // v2 clients learn who won; v1 clients keep the legacy silent drop.
+        if (frame.version >= 2) {
+          ws.send(
+            encodeSpircFrame({
+              version: 2,
+              action: SPIRC_NACK,
+              entityKind: frame.entityKind,
+              entityId: frame.entityId,
+              clientId: result.winner.clientId,
+              opId: frame.opId,
+              lamportSeq: result.winner.lamportSeq,
+              timestampMs: result.winner.timestampMs,
+              deleted: false,
+              payload: encodeSpircFrame(result.winner),
+            })
+          );
+        }
+        return;
+      }
+      if (frame.version >= 2) {
+        ws.send(
+          encodeSpircFrame({
+            version: 2,
+            action: SPIRC_ACK,
+            entityKind: frame.entityKind,
+            entityId: frame.entityId,
+            clientId: frame.clientId,
+            opId: frame.opId,
+            lamportSeq: frame.lamportSeq,
+            timestampMs: Date.now(),
+            deleted: false,
+            payload: new Uint8Array(0),
+            serverSeq: result.serverSeq,
+          })
+        );
+      }
     }
 
     // Broadcast binary Protobuf frame (<100 bytes) to all peer devices in the cluster

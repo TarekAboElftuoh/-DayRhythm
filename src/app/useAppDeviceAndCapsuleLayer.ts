@@ -71,6 +71,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     pushToTasksVaultImmediately,
     pushFullCloudBackupImmediately,
     showToast,
+    lastServerFieldsRef: b.lastServerFieldsRef,
   });
 
   const {

@@ -169,7 +169,13 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
         } catch { /* ignore */ }
       }
 
+      // Spirc (WebSocket) frame goes first: burst limiter only throttles Firestore writes.
       const nowBurstMs = Date.now();
+      const mergedFullState = { ...p.lastSpircFullStateRef.current, ...(payload as unknown as Record<string, unknown>) };
+      p.lastSpircFullStateRef.current = mergedFullState;
+      persistToNativeSqlite('state_v3', SPIRC_ENTITY.STATE_V3, nowBurstMs, p.clientIdRef.current, nowBurstMs, false, mergedFullState);
+      const sentViaSpirc = p.spircClusterRef.current?.sendJsonState('state_v3', SPIRC_ENTITY.STATE_V3, SPIRC_ACTION.UPSERT, mergedFullState);
+
       p.recentCloudWriteTimestampsRef.current = p.recentCloudWriteTimestampsRef.current.filter((ts) => nowBurstMs - ts < 4000);
       if (p.recentCloudWriteTimestampsRef.current.length >= 6) {
         p.pendingBurstPatchRef.current = { ...(p.pendingBurstPatchRef.current || {}), ...payload, updatedAtMs: nowBurstMs };
@@ -184,11 +190,6 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
         return;
       }
       p.recentCloudWriteTimestampsRef.current.push(nowBurstMs);
-
-      const mergedFullState = { ...p.lastSpircFullStateRef.current, ...(payload as unknown as Record<string, unknown>) };
-      p.lastSpircFullStateRef.current = mergedFullState;
-      persistToNativeSqlite('state_v3', SPIRC_ENTITY.STATE_V3, nowBurstMs, p.clientIdRef.current, nowBurstMs, false, mergedFullState);
-      const sentViaSpirc = p.spircClusterRef.current?.sendJsonState('state_v3', SPIRC_ENTITY.STATE_V3, SPIRC_ACTION.UPSERT, mergedFullState);
 
       const liveUid = p.firebaseUser?.uid;
       if (!sentViaSpirc && liveUid && !p.firebaseUser?.isAnonymous) {
