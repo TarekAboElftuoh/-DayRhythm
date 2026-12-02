@@ -45,6 +45,7 @@ export interface DayRhythmAlertSession {
   kind?: string;
   snoozeMinutes?: number;
   blockId?: string;
+  occurrenceKey?: string;
   startedAtMs: number;
   dismissedAtMs?: number;
   dismissedBy?: string;
@@ -64,6 +65,7 @@ export interface LiveSyncSignal {
   kind?: string;
   snoozeMinutes?: number;
   blockId?: string;
+  occurrenceKey?: string;
   startedAtMs?: number;
   dismissedAtMs?: number;
   dismissedBy?: string;
@@ -121,6 +123,7 @@ export async function setCloudAlertSession(
     if (session.status === 'dismissed') {
       payload.dismissedAtMs = session.dismissedAtMs || nowMs;
     }
+    for (const k of Object.keys(payload)) if (payload[k] === undefined) delete payload[k];
     await setDoc(liveDocRef, payload, { merge: true });
 
     // Also update users/{uid}.syncSignal immediately so any client watching syncSignal catches it
@@ -135,6 +138,7 @@ export async function setCloudAlertSession(
             clientId: session.dismissedBy || 'unknown',
             timestampMs: session.dismissedAtMs || nowMs,
             opId: `ses_dism_${nowMs}`,
+            extra: { alertId: session.alertId || '', occurrenceKey: session.occurrenceKey || '' },
           },
           updatedAt: serverTimestamp(),
         },
@@ -162,6 +166,7 @@ export async function broadcastAlertTrigger(
     kind?: TaskSoundCategory | string;
     snoozeMinutes?: number;
     blockId?: string;
+    occurrenceKey?: string;
     startedAtMs?: number;
   }
 ): Promise<boolean> {
@@ -182,6 +187,7 @@ export async function broadcastAlertTrigger(
       kind: alertData.kind || 'general',
       snoozeMinutes: alertData.snoozeMinutes ?? 5,
       blockId: alertData.blockId || '',
+      occurrenceKey: alertData.occurrenceKey || '',
       clientId: senderDeviceId,
       originClientId: senderDeviceId,
       originDeviceId: senderDeviceId,
@@ -207,6 +213,7 @@ export async function broadcastAlertTrigger(
         snoozeMinutes: alertData.snoozeMinutes ?? 5,
         blockId: alertData.blockId,
         alertId: alertData.alertId,
+        occurrenceKey: alertData.occurrenceKey || '',
       },
     };
 

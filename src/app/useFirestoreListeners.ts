@@ -27,7 +27,7 @@ export interface UseFirestoreListenersParams {
   firebaseUser: User | null;
   authUser: User | null;
   clientIdRef: React.MutableRefObject<string>;
-  persistentAlertRef: React.RefObject<{ id: string; createdAtMs: number } | null>;
+  persistentAlertRef: React.RefObject<{ id: string; createdAtMs: number; occurrenceKey?: string } | null>;
   seenSyncOpIdsRef: React.MutableRefObject<Set<string>>;
   acknowledgedBlockIdsRef: React.MutableRefObject<Set<string>>;
   isLoadingSettingsRef: React.MutableRefObject<boolean>;
@@ -39,6 +39,7 @@ export interface UseFirestoreListenersParams {
   handleIncomingRemoteSyncRef: React.MutableRefObject<(payload: {
     opId?: string;
     clientId?: string;
+    timestampMs?: number;
     scope?: string;
     action?: string;
     undoSnapshot?: DeletedWorkspaceSnapshot;
@@ -78,7 +79,11 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
         if (sig && sig.clientId !== p.clientIdRef.current) {
           if (sig.scope === 'alarm_dismiss') {
             const sigTs = sig.timestampMs || 0;
-            const isFresh = sigTs > 0 && Math.abs(Date.now() - sigTs) <= 300_000;
+            const sigOccKeyEarly = (sig.extra as { occurrenceKey?: unknown } | undefined)?.occurrenceKey;
+            // Keyed dismissals are idempotent by occurrenceKey; only unkeyed ones need the time window.
+            const isFresh = typeof sigOccKeyEarly === 'string' && sigOccKeyEarly.length > 0
+              ? true
+              : sigTs > 0 && Math.abs(Date.now() - sigTs) <= 300_000;
             const sigOpId = sig.opId || `dism_${sigTs}_${sig.clientId}`;
             if (isFresh && !p.seenSyncOpIdsRef.current.has(sigOpId)) {
               p.seenSyncOpIdsRef.current.add(sigOpId);
@@ -161,18 +166,21 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           if (dismissedBy === p.clientIdRef.current) return;
           const dismissTs =
             (signal as unknown as { dismissedAtMs?: number }).dismissedAtMs || signal.timestampMs || 0;
-          if (!dismissTs || Math.abs(Date.now() - dismissTs) > 300_000) return;
+          const extraDismiss = signal.extra as { blockId?: string; action?: string; occurrenceKey?: string; extra?: { blockId?: string; occurrenceKey?: string } } | undefined;
+          const dismissedOccKey = signal.occurrenceKey || extraDismiss?.occurrenceKey || extraDismiss?.extra?.occurrenceKey;
+          // Keyed dismissals are idempotent (compared by occurrenceKey); only unkeyed ones need the time window.
+          if (!dismissedOccKey && (!dismissTs || Math.abs(Date.now() - dismissTs) > 300_000)) return;
           const dismissOpId = signal.opId || `live_dism_${dismissTs}_${dismissedBy}`;
           if (!sigOp && p.seenSyncOpIdsRef.current.has(dismissOpId)) return;
           p.seenSyncOpIdsRef.current.add(dismissOpId);
           if (p.seenSyncOpIdsRef.current.size > 200) p.seenSyncOpIdsRef.current.clear();
-          const extraDismiss = signal.extra as { blockId?: string; action?: string; occurrenceKey?: string; extra?: { blockId?: string; occurrenceKey?: string } } | undefined;
-          const dismissedOccKey = extraDismiss?.occurrenceKey || extraDismiss?.extra?.occurrenceKey;
           const activeAlert = p.persistentAlertRef.current;
           const matchesActive = Boolean(
             activeAlert && signal.alertId && signal.alertId === activeAlert.id
           );
-          const shouldDismissActive = matchesActive || (activeAlert ? dismissTs >= activeAlert.createdAtMs : false);
+          const shouldDismissActive = dismissedOccKey && activeAlert?.occurrenceKey
+            ? dismissedOccKey === activeAlert.occurrenceKey
+            : matchesActive || (activeAlert ? dismissTs >= activeAlert.createdAtMs : false);
           if (shouldDismissActive) {
             stopContinuousAlert();
             stopSmartChargeCompleteAlert();
@@ -240,7 +248,9 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
               kind: (signal.kind || (extra.kind as string) || 'general') as TaskSoundCategory,
               blockId: signal.blockId || (extra.blockId as string | undefined),
               ...extra,
+              occurrenceKey: signal.occurrenceKey || (extra.occurrenceKey as string | undefined),
             },
+            timestampMs: startTs,
             clientId: signal.clientId,
             opId,
           });

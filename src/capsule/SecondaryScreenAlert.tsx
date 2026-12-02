@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { FusedCardBackdrop, FusedEmojiPair } from '../components/FusedCardBackdrop';
+import { Droplets, Pill } from 'lucide-react';
+import { AlertCard, type AlertCardAction } from '../components/AlertCard';
 
 /**
  * Full-screen alert shown on the secondary monitor by SecondaryScreenAlertForm.cs.
@@ -8,6 +9,7 @@ import { FusedCardBackdrop, FusedEmojiPair } from '../components/FusedCardBackdr
  */
 
 interface AlertPayload {
+  occurrenceKey?: string;
   emoji: string;
   title: string;
   description: string;
@@ -64,6 +66,7 @@ export const SecondaryScreenAlert: React.FC = () => {
   const [ready, setReady] = useState(
     () => !bridge() || new URLSearchParams(window.location.search).get('demo') === '1'
   );
+  const compact = new URLSearchParams(window.location.search).get('compact') === '1';
   const [startedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
 
@@ -91,103 +94,67 @@ export const SecondaryScreenAlert: React.FC = () => {
   const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000));
   const elapsedText = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
   const isMed = alert.isMedication && Boolean(alert.medicationId);
-  const primaryLabel = alert.isHydration ? 'شربت كوب ماء' : isMed ? 'أخذت الجرعة' : 'تم';
   const fused = Boolean(alert.habitId && alert.secondaryEmoji);
-  const primaryHex = alert.primaryColorHex || '#38BDF8';
-  const secondaryHex = alert.secondaryColorHex || '#F59E0B';
-  const accent = isMed ? '#FB7185' : '#7FFFD4';
-  const bodyText = fused ? alert.fusedDescriptionAr || alert.description : alert.description;
+  // Single "تم" for every kind: the host completes water / med / habit with the exact occurrenceKey, then dismisses.
+  const doneLabel = alert.isHydration ? 'شربت كوب ماء' : isMed ? 'أخذت الجرعة' : 'تم';
+  const stopOnly: AlertCardAction[] =
+    alert.isHydration || isMed
+      ? [{
+          key: 'stop',
+          label: 'إيقاف التنبيه فقط',
+          icon: alert.isHydration ? <Droplets strokeWidth={1.75} className="h-5 w-5" /> : <Pill strokeWidth={1.75} className="h-5 w-5" />,
+          className: 'border border-white/15 bg-white/[0.04] text-zinc-300',
+          onClick: () => post({ type: 'alert-dismiss', occurrenceKey: alert.occurrenceKey || '' }),
+        }]
+      : [];
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black/90 p-8" dir="rtl">
-      <style>{`
-        @keyframes dr-ring { 0% { transform: scale(0.92); opacity: .65 } 100% { transform: scale(1.35); opacity: 0 } }
-        @keyframes dr-breathe { 0%,100% { box-shadow: 0 0 0 1px ${accent}55, 0 0 60px ${accent}22 } 50% { box-shadow: 0 0 0 2px ${accent}aa, 0 0 120px ${accent}44 } }
-      `}</style>
+    <div
+      className={`fixed inset-0 flex ${compact ? 'items-stretch' : 'items-center justify-center bg-black p-8'}`}
+      style={{ background: '#000000' }}
+      dir="rtl"
+    >
       <div
-        className="relative isolate max-h-full w-full max-w-3xl overflow-y-auto overflow-x-hidden rounded-[36px] border bg-[#0B0E14] px-10 py-10 text-center transition-opacity duration-300"
-        style={{
-          borderColor: `${accent}66`,
-          animation: 'dr-breathe 1.6s ease-in-out infinite',
-          opacity: ready ? 1 : 0,
-          visibility: ready ? 'visible' : 'hidden',
-        }}
+        className={`w-full transition-opacity duration-300 ${compact ? '' : 'max-h-full max-w-3xl overflow-y-auto'}`}
+        style={{ opacity: ready ? 1 : 0, visibility: ready ? 'visible' : 'hidden' }}
       >
-        {fused && <FusedCardBackdrop primaryHex={primaryHex} secondaryHex={secondaryHex} />}
-        {fused ? (
-          <div className="relative mb-6 flex justify-center">
-            <FusedEmojiPair
-              habitEmoji={alert.emoji}
-              sunEmoji={alert.secondaryEmoji}
-              primaryHex={primaryHex}
-              secondaryHex={secondaryHex}
-              size="lg"
-            />
-          </div>
-        ) : (
-          <div className="relative mx-auto mb-6 h-32 w-32">
-            <span className="absolute inset-0 rounded-full" style={{ background: `${accent}22`, animation: 'dr-ring 1.4s ease-out infinite' }} />
-            <span className="absolute inset-0 rounded-full" style={{ background: `${accent}18`, animation: 'dr-ring 1.4s ease-out .7s infinite' }} />
-            <span className="relative flex h-full w-full items-center justify-center rounded-full border bg-black text-6xl" style={{ borderColor: `${accent}55` }}>
-              {alert.emoji}
-            </span>
-          </div>
-        )}
-
-        <div
-          className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-base font-bold"
-          style={{ borderColor: `${accent}44`, background: `${accent}16`, color: accent }}
-        >
-          <span>{alert.sourceLabel}</span>
-          {alert.time12h && <span>· {alert.time12h}</span>}
-        </div>
-        <h1 className="mt-4 break-words text-4xl font-bold leading-tight text-white">{alert.title || 'تنبيه إيقاع اليوم'}</h1>
-        {bodyText && (
-          <p
-            className={`relative mx-auto mt-5 max-w-2xl rounded-2xl border border-white/[0.08] px-6 py-4 text-lg leading-relaxed text-zinc-200 whitespace-pre-line ${
-              fused ? 'bg-black/45' : 'bg-white/[0.03]'
-            }`}
-          >
-            {bodyText}
-          </p>
-        )}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-zinc-400">
-          <span>
-            بدأ من <span className="font-digits text-zinc-200">{elapsedText}</span>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="text-zinc-400">إيقافه هنا يُغلق تنبيه الهاتف فوراً</span>
-        </div>
-
-        <div className="mt-8 grid grid-cols-3 gap-3">
-          <button
-            type="button"
-            onClick={() => post({ type: 'alert-primary' })}
-            className="col-span-3 rounded-2xl px-6 py-4 text-2xl font-bold text-black cursor-pointer transition-transform active:scale-[0.98]"
-            style={{ background: accent }}
-          >
-            {primaryLabel}
-          </button>
-          {[5, 10, 15].map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => post({ type: 'alert-snooze', minutes: m })}
-              className="rounded-2xl border border-white/15 bg-white/[0.04] px-3 py-3.5 text-lg font-semibold text-zinc-100 cursor-pointer hover:border-white/30"
-            >
-              تأجيل {m} د
-            </button>
-          ))}
-        </div>
-        {(alert.isHydration || isMed) && (
-          <button
-            type="button"
-            onClick={() => post({ type: 'alert-dismiss' })}
-            className="mt-5 text-sm text-zinc-500 hover:text-zinc-300 cursor-pointer"
-          >
-            إيقاف التنبيه فقط
-          </button>
-        )}
+        <AlertCard
+          size={compact ? 'compact' : 'large'}
+          className={compact ? 'h-full' : ''}
+          data={{
+            emoji: alert.emoji,
+            title: alert.title,
+            description: alert.description,
+            sourceLabel: alert.sourceLabel,
+            time12h: alert.time12h,
+            isWater: alert.isHydration,
+            isMedication: isMed,
+            isContinuous: alert.isContinuous,
+            fusion: fused
+              ? {
+                  secondaryEmoji: alert.secondaryEmoji as string,
+                  primaryColorHex: alert.primaryColorHex || '#38BDF8',
+                  secondaryColorHex: alert.secondaryColorHex || '#F59E0B',
+                  fusedDescriptionAr: alert.fusedDescriptionAr,
+                }
+              : undefined,
+          }}
+          doneLabel={doneLabel}
+          snoozeMinutes={alert.snoozeMinutes || 5}
+          confirmActions={stopOnly}
+          onDone={() => post({ type: 'alert-primary', occurrenceKey: alert.occurrenceKey || '' })}
+          onSnooze={(m) => post({ type: 'alert-snooze', minutes: m, occurrenceKey: alert.occurrenceKey || '' })}
+          onClose={compact ? () => post({ type: 'alert-dismiss', occurrenceKey: alert.occurrenceKey || '' }) : undefined}
+          footer={
+            compact ? undefined : (
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                <span>بدأ من <span className="font-digits text-zinc-200">{elapsedText}</span></span>
+                <span aria-hidden="true">·</span>
+                <span>إيقافه هنا يُغلق تنبيه الهاتف فوراً</span>
+              </div>
+            )
+          }
+        />
       </div>
     </div>
   );

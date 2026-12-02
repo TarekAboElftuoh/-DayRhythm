@@ -5,7 +5,6 @@ import {
   hasFiredInSession,
   isLiveTransition,
   isOccurrenceDismissed,
-  markFiredInSession,
 } from './alarmOccurrenceGuard';
 import type {
   ActiveSanctuaryState,
@@ -105,7 +104,6 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
           !isOccurrenceDismissed(occKey)
         ) {
           p.firedReminderKeysRef.current.add(leadKey);
-          markFiredInSession(occKey);
           if (!sanctuaryBlocked) playSunlightChime(session.id);
           p.triggerTaskAlert(session.emoji, 'general', {
             privacyEmoji: session.emoji,
@@ -126,7 +124,6 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
           !isOccurrenceDismissed(occKey)
         ) {
           p.firedReminderKeysRef.current.add(startKey);
-          markFiredInSession(occKey);
           if (!sanctuaryBlocked) playSunlightChime(session.id);
           p.triggerTaskAlert(session.emoji, 'general', {
             privacyEmoji: session.emoji,
@@ -146,7 +143,6 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
         !isOccurrenceDismissed(occEndKey)
       ) {
         p.firedReminderKeysRef.current.add(endKey);
-        markFiredInSession(occEndKey);
         if (!sanctuaryBlocked) playSunlightChime('end');
         p.triggerTaskAlert(session.emoji, 'general', {
           privacyEmoji: session.emoji,

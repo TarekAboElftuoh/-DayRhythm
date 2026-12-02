@@ -696,6 +696,29 @@ public class MainActivity extends Activity {
                 ));
             }
 
+            /** Full-payload alarm: alarmId, medicationId, doseTime24, occurrenceKey + fusion fields reach native "تم" intact. */
+            @JavascriptInterface
+            public void triggerNativeAlarmEx(String payloadJson) {
+                executor.execute(() -> {
+                    try {
+                        org.json.JSONObject o = new org.json.JSONObject(payloadJson != null ? payloadJson : "{}");
+                        ReminderAlarmReceiver.triggerImmediateNativeAlarm(
+                                MainActivity.this,
+                                o.optString("title", ""),
+                                o.optString("body", ""),
+                                o.optString("kind", "general"),
+                                o.optBoolean("continuous", false),
+                                o.optInt("snoozeMinutes", 5),
+                                o.optString("alarmId", ""),
+                                o.optString("medicationId", ""),
+                                o.optString("doseTime24", ""),
+                                ReminderAlarmReceiver.fusionJsonFrom(o)
+                        );
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+
             @JavascriptInterface
             public void setRingPrefs(String kind, int repeats, float gapSec) {
                 ReminderAlarmReceiver.saveRingPrefs(MainActivity.this, kind, repeats, gapSec);

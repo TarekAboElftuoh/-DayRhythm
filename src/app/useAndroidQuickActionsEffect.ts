@@ -11,6 +11,7 @@ import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import { resolveSoundFamily } from '../engines/audio/soundRegistry';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
+import { commitAlertDone } from './commitAlertDone';
 
 export interface UseAndroidQuickActionsEffectParams {
   activeTimeZone: string;
@@ -21,7 +22,7 @@ export interface UseAndroidQuickActionsEffectParams {
   handleLogWaterCup: (opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void;
   handleToggleMedication: (medId: string, doseTime?: string, opts?: { fromRemote?: boolean }) => void;
   handleSnoozeAlert: (alertItem: PersistentAlertItem, minutes?: number, opts?: { localOnly?: boolean }) => void;
-  handleAcknowledgeAudioAlert: () => void;
+  handleAcknowledgeAudioAlert: (opts?: { occurrenceKey?: string; completeLocal?: () => void }) => void;
   triggerTaskAlert: (title: string, category: TaskSoundCategory, opts?: Record<string, unknown>) => void;
   emitCrossDeviceSync: EmitCrossDeviceSync;
   setActiveAudioAlert: React.Dispatch<React.SetStateAction<{ id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null>>;
@@ -48,21 +49,35 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     const processAndroidQuickActions = (rawJson?: string | null) => {
       if (!rawJson || rawJson === '[]') return;
       try {
-        const items = JSON.parse(rawJson) as Array<{ kind?: string; habitId?: string; medicationId?: string; doseTime24?: string; waterOpId?: string; hydrationDateKey?: string }>;
+        const items = JSON.parse(rawJson) as Array<{ kind?: string; alarmId?: string; occurrenceKey?: string; habitId?: string; medicationId?: string; doseTime24?: string; waterOpId?: string; hydrationDateKey?: string }>;
         if (!Array.isArray(items) || items.length === 0) return;
+        const effectiveUid = p.firebaseUser?.uid || p.authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
+        let lastKey: string | undefined;
         for (const item of items) {
-          // Fused sun-habit card "تم" (native): complete that habit for today.
-          if (item.habitId && item.kind !== 'snooze_dismiss') window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: item.habitId } }));
-          else if (item.kind === 'water') p.handleLogWaterCup({ waterOpId: item.waterOpId || undefined });
-          else if (item.kind === 'medication' && item.medicationId) p.handleToggleMedication(item.medicationId, item.doseTime24 || undefined);
+          const completeLocal = () => {
+            // Fused sun-habit card "تم" (native): complete that habit for today.
+            if (item.habitId && item.kind !== 'snooze_dismiss') window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: item.habitId } }));
+            else if (item.kind === 'water') p.handleLogWaterCup({ waterOpId: item.waterOpId || undefined });
+            else if (item.kind === 'medication' && item.medicationId) p.handleToggleMedication(item.medicationId, item.doseTime24 || undefined);
+          };
+          // A native snooze must NOT mark the occurrence dismissed (it re-fires); every other action commits the exact key.
+          const key = item.kind === 'snooze_dismiss' ? undefined : item.occurrenceKey || undefined;
+          if (key) lastKey = key;
+          commitAlertDone({
+            occurrenceKey: key,
+            alertId: item.alarmId || 'all',
+            effectiveUid: key ? effectiveUid : '',
+            clientId: p.clientIdRef.current,
+            completeLocal,
+            closeUi: () => undefined,
+          });
         }
         stopContinuousAlert();
         p.setActiveAudioAlert(null);
         p.setPersistentAlert(null);
         p.setAlarmRinging(false);
-        const effectiveUid = p.firebaseUser?.uid || p.authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
         if (effectiveUid) {
-          void setCloudAlertSession(effectiveUid, { status: 'dismissed', alertId: 'all', dismissedBy: p.clientIdRef.current, dismissedAtMs: Date.now() });
+          void setCloudAlertSession(effectiveUid, { status: 'dismissed', alertId: 'all', occurrenceKey: lastKey, dismissedBy: p.clientIdRef.current, dismissedAtMs: Date.now() });
           void dismissActiveAlarmInCloud(effectiveUid, 'all', p.clientIdRef.current);
         }
         p.emitCrossDeviceSync('alarm_dismiss', 'native_action');
@@ -137,7 +152,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       else flushAndroidPendingActions();
     };
     const onAlertDismissed = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ remote?: boolean; snooze?: boolean }>).detail;
+      const detail = (ev as CustomEvent<{ remote?: boolean; snooze?: boolean; occurrenceKey?: string }>).detail;
       if (detail?.remote) {
         stopContinuousAlert();
         stopSmartChargeCompleteAlert();
@@ -147,7 +162,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         p.setAlarmRinging(false);
         return;
       }
-      p.handleAcknowledgeAudioAlert();
+      p.handleAcknowledgeAudioAlert(detail?.occurrenceKey ? { occurrenceKey: detail.occurrenceKey } : undefined);
     };
     const onCloudAlertTrigger = (ev: Event) => {
       const detail = (ev as CustomEvent<{

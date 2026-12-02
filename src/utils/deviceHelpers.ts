@@ -33,7 +33,7 @@ export function resolveMyDeviceId(): string {
 function detectDeviceId(): string {
   if (typeof window === 'undefined') return 'device_unknown';
   if (nativeBridgeWindow().DayRhythmNative) {
-    return 'device_mobile';
+    return 'device_mobile_native'; // must equal CloudSignalClient.CLIENT_ID
   }
   if (nativeBridgeWindow().chrome?.webview?.postMessage) {
     return 'device_pc';

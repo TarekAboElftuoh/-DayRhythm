@@ -2,7 +2,9 @@ export const FIRED_KEYS_STORAGE_KEY = 'firedKeys';
 export const DISMISSED_KEYS_STORAGE_KEY = 'dismissedKeys';
 export const CLOCK_DRIFT_TOLERANCE_MS = 120_000;
 const CLOCK_DRIFT_TOLERANCE_MIN = 2;
-const MAX_STORED_KEYS = 300;
+/** Dated keys are kept for this many days (covers timezone skew + late cloud merges). */
+const KEEP_DAYS = 2;
+const MAX_UNDATED_KEYS = 200;
 
 export function buildOccurrenceKey(
   id: string,
@@ -47,12 +49,35 @@ function readKeyList(storage: Storage | undefined, storageKey: string): string[]
   }
 }
 
+/** Extracts the epoch-day of the date embedded in `${id}_${yyyy-mm-dd|yyyymmdd}_${minute}`; null if absent. */
+export function occurrenceKeyDay(key: string): number | null {
+  const m = /_(\d{4})-?(\d{2})-?(\d{2})_-?\d+$/.exec(key);
+  if (!m) return null;
+  const ms = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Number.isFinite(ms) ? Math.floor(ms / 86_400_000) : null;
+}
+
+/** Drops keys whose embedded date is older than KEEP_DAYS (relative to `nowMs`). Undated keys are kept. */
+export function pruneKeysByDate(keys: string[], nowMs: number = Date.now()): string[] {
+  const today = Math.floor(nowMs / 86_400_000);
+  return keys.filter((k) => {
+    const day = occurrenceKeyDay(k);
+    return day === null || day >= today - KEEP_DAYS;
+  });
+}
+
 function writeKeyList(
   storage: Storage | undefined,
   storageKey: string,
   keys: string[]
 ): string[] {
-  const deduped = Array.from(new Set(keys.filter((k) => k.length > 0))).slice(-MAX_STORED_KEYS);
+  // Append-order dedupe (existing first, new at the end), then date-based prune — never a count cap on dated keys.
+  let deduped = pruneKeysByDate(Array.from(new Set(keys.filter((k) => k.length > 0))));
+  const undated = deduped.filter((k) => occurrenceKeyDay(k) === null);
+  if (undated.length > MAX_UNDATED_KEYS) {
+    const drop = new Set(undated.slice(0, undated.length - MAX_UNDATED_KEYS));
+    deduped = deduped.filter((k) => !drop.has(k));
+  }
   if (!storage) return deduped;
   try {
     storage.setItem(storageKey, JSON.stringify(deduped));
@@ -94,6 +119,19 @@ function parseOccurrenceKey(key: string): { prefix: string; minute: number } | n
   const minute = Number(minStr);
   if (!Number.isFinite(minute)) return null;
   return { prefix: key.slice(0, lastUnderscore + 1), minute };
+}
+
+export const REMOTE_TRIGGER_MAX_AGE_MS = 300_000;
+
+/** Replay guard for remote ring signals: needs a key, not already dismissed, and not stale. */
+export function shouldAcceptRemoteTrigger(
+  occurrenceKey: string | undefined,
+  timestampMs: number | undefined,
+  nowMs: number = Date.now()
+): boolean {
+  if (!occurrenceKey) return false;
+  if (timestampMs && Math.abs(nowMs - timestampMs) > REMOTE_TRIGGER_MAX_AGE_MS) return false;
+  return !isOccurrenceDismissed(occurrenceKey);
 }
 
 /**

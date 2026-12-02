@@ -14,7 +14,7 @@ export function useCoreAlertState() {
   const [activeAudioAlert, setActiveAudioAlert] = useState<ActiveAudioAlert>(null);
   const [persistentAlert, setPersistentAlert] = useState<PersistentAlertItem | null>(null);
   const activeAudioAlertRef = useRef<{ id: string; firedAtMs: number } | null>(null);
-  const persistentAlertRef = useRef<{ id: string; createdAtMs: number } | null>(null);
+  const persistentAlertRef = useRef<{ id: string; createdAtMs: number; occurrenceKey?: string } | null>(null);
   const handledDismissedAlarmIdsRef = useRef<Set<string>>(new Set());
   const snoozeTimersRef = useRef<number[]>([]);
   const alarmRingingRef = useRef<boolean>(alarmRinging);

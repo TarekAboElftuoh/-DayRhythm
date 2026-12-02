@@ -4,7 +4,7 @@ import type { DeletedWorkspaceSnapshot, TaskSoundCategory } from '../types/dayrh
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
-import { addDismissedKeys } from './alarmOccurrenceGuard';
+import { addDismissedKeys, shouldAcceptRemoteTrigger } from './alarmOccurrenceGuard';
 
 export interface UseIncomingRemoteSyncParams {
   clientIdRef: React.MutableRefObject<string>;
@@ -41,6 +41,7 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
     (payload: {
       opId?: string;
       clientId?: string;
+      timestampMs?: number;
       scope?: string;
       action?: string;
       undoSnapshot?: DeletedWorkspaceSnapshot;
@@ -77,11 +78,13 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
       }
 
       if (payload.scope === 'alarm_trigger') {
-        p.setAlarmRinging(true);
         const extra = payload.extra as {
           title?: string; body?: string; kind?: TaskSoundCategory; privacyEmoji?: string;
           sourceLabel?: string; blockId?: string; occurrenceKey?: string; bypassSanctuary?: boolean;
         } | undefined;
+        // Replay protection: a trigger without an occurrenceKey, or one older than the max age, is a stale doc.
+        if (!shouldAcceptRemoteTrigger(extra?.occurrenceKey, payload.timestampMs)) return;
+        p.setAlarmRinging(true);
         const emoji = extra?.privacyEmoji || '🔔';
         p.triggerTaskAlert(emoji, (extra?.kind || 'general') as TaskSoundCategory, {
           privacyEmoji: emoji,

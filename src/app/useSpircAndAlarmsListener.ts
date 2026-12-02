@@ -22,7 +22,7 @@ export interface UseSpircAndAlarmsListenerParams {
   firebaseUser: User | null;
   authUser: User | null;
   clientIdRef: React.MutableRefObject<string>;
-  persistentAlertRef: React.RefObject<{ id: string; createdAtMs: number } | null>;
+  persistentAlertRef: React.RefObject<{ id: string; createdAtMs: number; occurrenceKey?: string } | null>;
   spircClusterRef: React.MutableRefObject<SpircClusterHandle | null>;
   seenSyncOpIdsRef: React.MutableRefObject<Set<string>>;
   handledDismissedAlarmIdsRef: React.MutableRefObject<Set<string>>;

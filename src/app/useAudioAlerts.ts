@@ -16,8 +16,8 @@ import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import { auth } from '../firebase';
 import { cleanCalendarText } from '../services/apiClient';
-import { saveDismissedKeyToCloud } from '../services/cloudStateService';
-import { addDismissedKeys, hasFiredInSession, isOccurrenceDismissed, markFiredInSession } from './alarmOccurrenceGuard';
+import { commitAlertDone } from './commitAlertDone';
+import { hasFiredInSession, isOccurrenceDismissed, markFiredInSession } from './alarmOccurrenceGuard';
 import { handleSanctuaryAlert } from './handleSanctuaryAlert';
 import { presentAudioAlert } from './presentAudioAlert';
 import { ACTIVE_UID_STORAGE_KEY, extractEmojiPair } from '../utils/appHelpers';
@@ -102,44 +102,49 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
     return true;
   }, [authUser, clientIdRef, emitCrossDeviceSync, firebaseUser, getEffectiveUid, lifeProfile, setActiveAudioAlert, setPersistentAlert, showToast]);
 
-  const handleAcknowledgeAudioAlert = useCallback(() => {
+  const handleAcknowledgeAudioAlert = useCallback((opts?: { occurrenceKey?: string; completeLocal?: () => void }) => {
     stopContinuousAlert();
     stopNativeAlerts();
     const hadAlert = Boolean(activeAudioAlert || persistentAlert || alarmRinging);
     const title = activeAudioAlert?.title || persistentAlert?.title || 'التنبيه';
     const alertId = activeAudioAlert?.id || persistentAlert?.id || 'all';
     const dismissedBlockId = persistentAlert?.blockId;
-    const occurrenceKey = persistentAlert?.occurrenceKey || activeOccurrenceKeyRef.current;
+    // Exact key from the source (native event / card) wins; refs are only a fallback.
+    const explicitKey = typeof opts?.occurrenceKey === 'string' && opts.occurrenceKey ? opts.occurrenceKey : undefined;
+    const occurrenceKey = explicitKey || persistentAlert?.occurrenceKey || activeOccurrenceKeyRef.current;
     activeOccurrenceKeyRef.current = undefined;
 
-    if (occurrenceKey) {
-      addDismissedKeys([occurrenceKey]);
-      const effectiveUid = getEffectiveUid();
-      if (effectiveUid) void saveDismissedKeyToCloud(effectiveUid, occurrenceKey);
-    }
+    commitAlertDone({
+      occurrenceKey,
+      alertId,
+      effectiveUid: getEffectiveUid(),
+      clientId: clientIdRef.current,
+      completeLocal: typeof opts?.completeLocal === 'function' ? opts.completeLocal : undefined,
+      closeUi: () => {
+        if (dismissedBlockId || persistentAlert?.taskId) {
+          cancelSnoozeTimersForTarget({ blockId: dismissedBlockId, taskId: persistentAlert?.taskId }, snoozeTimersRef);
+        }
+        if (dismissedBlockId) {
+          acknowledgedBlockIdsRef.current.add(dismissedBlockId);
+          setCompletedOverrides((prev) => ({ ...prev, [dismissedBlockId]: true }));
+        }
 
-    if (dismissedBlockId || persistentAlert?.taskId) {
-      cancelSnoozeTimersForTarget({ blockId: dismissedBlockId, taskId: persistentAlert?.taskId }, snoozeTimersRef);
-    }
-    if (dismissedBlockId) {
-      acknowledgedBlockIdsRef.current.add(dismissedBlockId);
-      setCompletedOverrides((prev) => ({ ...prev, [dismissedBlockId]: true }));
-    }
+        persistentAlertRef.current = null;
+        emitCrossDeviceSync('alarm_dismiss', 'dismiss', undefined, { blockId: dismissedBlockId, alertId, occurrenceKey });
 
-    persistentAlertRef.current = null;
-    emitCrossDeviceSync('alarm_dismiss', 'dismiss', undefined, { blockId: dismissedBlockId, alertId, occurrenceKey });
-
-    if (!promoteNextQueuedAlert()) {
-      setActiveAudioAlert(null);
-      setPersistentAlert(null);
-      setAlarmRinging(false);
-    }
+        if (!promoteNextQueuedAlert()) {
+          setActiveAudioAlert(null);
+          setPersistentAlert(null);
+          setAlarmRinging(false);
+        }
+      },
+    });
     triggerHapticWaveform('shake_undo');
     if (hadAlert) showToast(`✓ تم إيقاف وتأكيد تنبيه «${title}» على أجهزتك`, 'success');
   }, [
     acknowledgedBlockIdsRef, activeAudioAlert, alarmRinging, emitCrossDeviceSync, getEffectiveUid,
     persistentAlert, promoteNextQueuedAlert, setActiveAudioAlert, setAlarmRinging, setCompletedOverrides,
-    setPersistentAlert, showToast, snoozeTimersRef,
+    setPersistentAlert, showToast, snoozeTimersRef, clientIdRef,
   ]);
 
   useEffect(() => {
@@ -210,7 +215,8 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         return true;
       }
 
-      const alertId = `alert_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const alertId =
+        options?.occurrenceKey || `alert_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
       const nowTime12 = formatNow12hInTimeZone(activeTimeZone, 'ar');
       const item: PersistentAlertItem = {
         id: alertId, emoji: privacyBadge, title: visibleTitle, description: visibleDescription,
@@ -223,7 +229,7 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
 
       const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } }).chrome?.webview;
       const isNativeWin = Boolean(wv?.postMessage);
-      const canShowWebCard = !isNativeWin && !(isAndroidNative && document.visibilityState === 'visible');
+      const canShowWebCard = !isNativeWin;
 
       if (canShowWebCard && persistentAlertRef.current) {
         const occ = options?.occurrenceKey;

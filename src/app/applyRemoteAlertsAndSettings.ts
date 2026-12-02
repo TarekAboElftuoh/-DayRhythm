@@ -23,7 +23,7 @@ import type { OnePlusDeviceSettings } from '../firebase';
 
 export interface ApplyRemoteCtx {
   clientIdRef: React.MutableRefObject<string>;
-  persistentAlertRef: React.MutableRefObject<{ id: string; createdAtMs: number } | null>;
+  persistentAlertRef: React.MutableRefObject<{ id: string; createdAtMs: number; occurrenceKey?: string } | null>;
   seenSyncOpIdsRef: React.MutableRefObject<Set<string>>;
   localWriteLockUntilRef: React.MutableRefObject<number>;
   appSettingsRef: React.MutableRefObject<AppSyncSettings>;
@@ -97,16 +97,21 @@ export function applyRemoteAlertsAndSettings(
       `remote_dism_${dismissTs}_${remoteSenderId || 'unknown'}`;
     const activeAlert = ctx.persistentAlertRef.current;
     const activeAlertCreatedAt = activeAlert?.createdAtMs ?? 0;
-    const dismissExtra = (remoteDismiss as { extra?: { alertId?: string } }).extra;
+    const dismissExtra = (remoteDismiss as { extra?: { alertId?: string; occurrenceKey?: string } }).extra;
+    const dismissOccKey = dismissExtra?.occurrenceKey;
     const matchesActiveAlert = Boolean(
       activeAlert && dismissExtra?.alertId && dismissExtra.alertId === activeAlert.id
     );
-    const isOlderThanActiveAlert =
-      activeAlertCreatedAt > 0 &&
-      (matchesActiveAlert
-        ? dismissTs + CLOCK_DRIFT_TOLERANCE_MS < activeAlertCreatedAt
-        : dismissTs < activeAlertCreatedAt);
-    if (!isOlderThanActiveAlert && Date.now() - dismissTs < 180_000 && !ctx.seenSyncOpIdsRef.current.has(dismissOpId)) {
+    // Keyed dismissals compare by occurrenceKey against the active alert; unkeyed fall back to timestamps.
+    const isKeyed = Boolean(dismissOccKey);
+    const isOlderThanActiveAlert = isKeyed
+      ? Boolean(activeAlert?.occurrenceKey) && activeAlert?.occurrenceKey !== dismissOccKey
+      : activeAlertCreatedAt > 0 &&
+        (matchesActiveAlert
+          ? dismissTs + CLOCK_DRIFT_TOLERANCE_MS < activeAlertCreatedAt
+          : dismissTs < activeAlertCreatedAt);
+    if (isKeyed) addDismissedKeys([dismissOccKey as string]);
+    if (!isOlderThanActiveAlert && (isKeyed || Date.now() - dismissTs < 180_000) && !ctx.seenSyncOpIdsRef.current.has(dismissOpId)) {
       if (
         remoteDismiss.scope === 'alarm_dismiss' ||
         remoteDismiss.action?.includes('dismiss') ||

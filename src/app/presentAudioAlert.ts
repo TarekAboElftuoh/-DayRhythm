@@ -39,6 +39,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
     window as Window & {
       DayRhythmNative?: {
         triggerNativeAlarm?: (title: string, body: string, kind: string, continuous: boolean, snoozeMinutes: number) => void;
+        triggerNativeAlarmEx?: (payloadJson: string) => void;
         setRingPrefs?: (kind: string, repeats: number, gapSec: number) => void;
       };
     }
@@ -86,13 +87,8 @@ export function presentAudioAlert(p: PresentAlertParams): void {
     });
   }
 
-  if (!isNativeWin) {
-    if (isAndroidNative && document.visibilityState === 'visible') {
-      p.showToast(`${item.emoji} ${item.title}${item.description ? ` — ${item.description}` : ''}`);
-    } else {
-      p.setPersistentAlert({ ...item, isContinuous: Boolean(playRes.isContinuous || isContinuous) });
-    }
-  }
+  // Unified AlertCard everywhere (web, Android WebView incl. screen-on); Windows renders it in its own WebView2 form.
+  if (!isNativeWin) p.setPersistentAlert({ ...item, isContinuous: Boolean(playRes.isContinuous || isContinuous) });
 
   try {
     // Honor configured ring count (0 = continuous) + gap on the native Android alarm path.
@@ -104,19 +100,42 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   } catch { /* ignore */ }
 
   try {
-    androidNative?.triggerNativeAlarm?.(
-      `${item.emoji} ${item.title}`,
-      item.description ? `${item.description}\n${item.sourceLabel} · ${item.time12h}` : `${item.sourceLabel} · ${item.time12h}`,
-      item.category,
-      item.category === 'water' ? isContinuous : Boolean(playRes.isContinuous || isContinuous),
-      defaultSnooze
-    );
+    const nativeTitle = `${item.emoji} ${item.title}`;
+    const nativeBody = item.description ? `${item.description}\n${item.sourceLabel} · ${item.time12h}` : `${item.sourceLabel} · ${item.time12h}`;
+    const nativeContinuous = item.category === 'water' ? isContinuous : Boolean(playRes.isContinuous || isContinuous);
+    if (androidNative?.triggerNativeAlarmEx) {
+      // Full payload so native "تم" completes the exact habit/med and dismisses the exact occurrenceKey.
+      androidNative.triggerNativeAlarmEx(JSON.stringify({
+        title: nativeTitle,
+        body: nativeBody,
+        kind: item.category,
+        continuous: nativeContinuous,
+        snoozeMinutes: defaultSnooze,
+        alarmId: item.occurrenceKey || item.id,
+        medicationId: item.medicationId || '',
+        doseTime24: item.medicationDoseTime24 || '',
+        occurrenceKey: item.occurrenceKey || '',
+        ...(item.fusion
+          ? {
+              habitId: item.fusion.habitId,
+              secondaryEmoji: item.fusion.secondaryEmoji,
+              primaryColorHex: item.fusion.primaryColorHex,
+              secondaryColorHex: item.fusion.secondaryColorHex,
+              fusedDescriptionAr: item.fusion.fusedDescriptionAr,
+              soundFamily: item.fusion.soundFamily,
+            }
+          : {}),
+      }));
+    } else {
+      androidNative?.triggerNativeAlarm?.(nativeTitle, nativeBody, item.category, nativeContinuous, defaultSnooze);
+    }
   } catch { /* ignore */ }
 
   try {
     wv?.postMessage?.(JSON.stringify({
       type: 'native-alert',
       id: item.id,
+      occurrenceKey: item.occurrenceKey || '',
       emoji: item.emoji,
       title: item.title,
       description: item.description || '',
@@ -164,10 +183,9 @@ export function presentAudioAlert(p: PresentAlertParams): void {
         kind: item.category,
         snoozeMinutes: defaultSnooze,
         blockId: item.blockId,
+        occurrenceKey: item.occurrenceKey,
         startedAtMs: Date.now(),
       });
     }
   }
-
-  if (!isNativeWin) p.showToast(`${item.emoji} · ${item.title} · ${item.time12h}`);
 }

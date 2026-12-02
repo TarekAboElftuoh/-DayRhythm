@@ -35,7 +35,6 @@ namespace DayRhythm
         private CoreWebView2Environment _webViewEnv;
         private NotifyIcon _trayIcon;
         private DesktopCapsuleForm _capsuleForm;
-        private SecondaryMonitorToastForm _activeToastForm;
         private SecondaryScreenAlertForm _activeScreenAlert;
         private ToolStripMenuItem _wsStatusItem;
         private ToolStripMenuItem _capsuleMenuItem;
@@ -421,12 +420,6 @@ namespace DayRhythm
                                     {
                                         RunOnUi(() =>
                                         {
-                                            if (_activeToastForm != null && !_activeToastForm.IsDisposed)
-                                             {
-                                                 _activeToastForm.Close();
-                                                 _activeToastForm.Dispose();
-                                                 _activeToastForm = null;
-                                             }
                                              CloseActiveScreenAlert();
                                          });
                                      }
@@ -774,20 +767,27 @@ namespace DayRhythm
         }
 
         /// <summary>
-        /// Two monitors + "alerts on secondary screen": take over the whole secondary screen with a big,
-        /// pulsing alert (the screen you're not working on). Returns false to fall back to the small card.
+        /// ONE unified AlertCard (alert.html in WebView2) everywhere on Windows: full-screen on the secondary
+        /// monitor when enabled, otherwise a compact card on the primary screen. "Done" completes habit / water /
+        /// medication and always dismisses with the exact occurrenceKey.
         /// </summary>
-        private bool TryShowFullScreenSecondaryAlert(NativeAlertPayload payload)
+        private void ShowSecondaryMonitorAlert(NativeAlertPayload payload)
         {
             Screen secondary = SecondaryScreenAlertForm.FindSecondaryScreen();
-            if (!_settings.AlertsOnSecondaryScreen || secondary == null || _webViewEnv == null) return false;
+            bool fullScreen = _settings.AlertsOnSecondaryScreen && secondary != null;
+            Screen target = fullScreen ? secondary : (Screen.PrimaryScreen ?? (Screen.AllScreens.Length > 0 ? Screen.AllScreens[0] : null));
+            if (_webViewEnv == null || target == null)
+            {
+                PlayFallbackBeep();
+                return;
+            }
             try
             {
                 CloseActiveScreenAlert();
                 int fallbackSnooze = payload != null && payload.snoozeMinutes > 0 ? payload.snoozeMinutes : 5;
                 var form = new SecondaryScreenAlertForm(
                     payload,
-                    secondary,
+                    target,
                     onWaterConfirmed: () =>
                     {
                         DispatchToWeb("window.dispatchEvent(new CustomEvent('dayrhythm:water-confirmed'));");
@@ -802,6 +802,7 @@ namespace DayRhythm
                         string detailJson = JsonSerializer.Serialize(new
                         {
                             id = alertPayload?.id ?? "",
+                            occurrenceKey = alertPayload?.occurrenceKey ?? "",
                             emoji = alertPayload?.emoji ?? "🔔",
                             title = alertPayload?.title ?? "",
                             sourceLabel = alertPayload?.sourceLabel ?? "تنبيه مؤجّل",
@@ -819,29 +820,30 @@ namespace DayRhythm
                         });
                         DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:alert-snoozed', {{ detail: {detailJson} }}));");
                     },
-                    onDismissed: () =>
+                    onDismissed: occurrenceKey =>
                     {
-                        DispatchToWeb("window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed'));");
+                        string detailJson = JsonSerializer.Serialize(new { occurrenceKey = occurrenceKey ?? "" });
+                        DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', {{ detail: {detailJson} }}));");
                     },
                     onHabitCompleted: habitId =>
                     {
                         string detailJson = JsonSerializer.Serialize(new { habitId = habitId ?? "" });
                         DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', {{ detail: {detailJson} }}));");
-                    }
+                    },
+                    compact: !fullScreen
                 );
                 _activeScreenAlert = form;
                 form.FormClosed += (_, __) => { if (_activeScreenAlert == form) _activeScreenAlert = null; };
                 form.Show();
-                _ = LoadScreenAlertAsync(form, payload);
-                return true;
+                _ = LoadScreenAlertAsync(form);
             }
             catch
             {
-                return false;
+                PlayFallbackBeep();
             }
         }
 
-        private async Task LoadScreenAlertAsync(SecondaryScreenAlertForm form, NativeAlertPayload payload)
+        private async Task LoadScreenAlertAsync(SecondaryScreenAlertForm form)
         {
             try
             {
@@ -858,97 +860,19 @@ namespace DayRhythm
                 {
                     // ignore
                 }
-                ShowToastFallback(payload);
+                PlayFallbackBeep();
             }
         }
 
-        private void ShowSecondaryMonitorAlert(NativeAlertPayload payload)
-        {
-            if (TryShowFullScreenSecondaryAlert(payload)) return;
-            ShowToastFallback(payload);
-        }
-
-        private void ShowToastFallback(NativeAlertPayload payload)
+        /// <summary>Last resort when the WebView2 card cannot be shown: audible cue only (no GDI card).</summary>
+        private void PlayFallbackBeep()
         {
             try
             {
-                if (_activeToastForm != null && !_activeToastForm.IsDisposed)
-                {
-                    _activeToastForm.Close();
-                    _activeToastForm.Dispose();
-                    _activeToastForm = null;
-                }
-
-                int fallbackSnooze = payload != null && payload.snoozeMinutes > 0 ? payload.snoozeMinutes : 5;
-
-                _activeToastForm = new SecondaryMonitorToastForm(
-                    payload,
-                    preferSecondaryScreen: _settings.AlertsOnSecondaryScreen,
-                    onWaterConfirmed: () => RunOnUi(() =>
-                    {
-                        if (_webView?.CoreWebView2 != null)
-                        {
-                            _ = _webView.CoreWebView2.ExecuteScriptAsync(
-                                "window.dispatchEvent(new CustomEvent('dayrhythm:water-confirmed'));"
-                            );
-                        }
-                    }),
-                    onMedicationConfirmed: (medId, doseTime24) => RunOnUi(() =>
-                    {
-                        if (_webView?.CoreWebView2 != null)
-                        {
-                            string detailJson = JsonSerializer.Serialize(new { medicationId = medId ?? "", doseTime24 = doseTime24 ?? "" });
-                            _ = _webView.CoreWebView2.ExecuteScriptAsync(
-                                $"window.dispatchEvent(new CustomEvent('dayrhythm:medication-confirmed', {{ detail: {detailJson} }}));"
-                            );
-                        }
-                    }),
-                    onSnoozed: (alertPayload, minutes, localOnly) => RunOnUi(() =>
-                    {
-                        if (_webView?.CoreWebView2 != null)
-                        {
-                            string detailJson = JsonSerializer.Serialize(new
-                            {
-                                id = alertPayload?.id ?? "",
-                                emoji = alertPayload?.emoji ?? "🔔",
-                                title = alertPayload?.title ?? "",
-                                sourceLabel = alertPayload?.sourceLabel ?? "تنبيه مؤجّل",
-                                category = alertPayload?.category ?? "general",
-                                isHydration = alertPayload?.isHydration ?? false,
-                                medicationId = alertPayload?.medicationId ?? "",
-                                medicationDoseTime24 = alertPayload?.medicationDoseTime24 ?? "",
-                                secondaryEmoji = alertPayload?.secondaryEmoji ?? "",
-                                primaryColorHex = alertPayload?.primaryColorHex ?? "",
-                                secondaryColorHex = alertPayload?.secondaryColorHex ?? "",
-                                fusedDescriptionAr = alertPayload?.fusedDescriptionAr ?? "",
-                                habitId = alertPayload?.habitId ?? "",
-                                minutes = minutes > 0 ? minutes : fallbackSnooze,
-                                localOnly = localOnly,
-                            });
-                            _ = _webView.CoreWebView2.ExecuteScriptAsync(
-                                $"window.dispatchEvent(new CustomEvent('dayrhythm:alert-snoozed', {{ detail: {detailJson} }}));"
-                            );
-                        }
-                    }),
-                    onDismissed: () => RunOnUi(() =>
-                    {
-                        if (_webView?.CoreWebView2 != null)
-                        {
-                            _ = _webView.CoreWebView2.ExecuteScriptAsync(
-                                "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed'));"
-                            );
-                        }
-                    })
-                );
-                _activeToastForm.Show();
                 bool soundOff = _desktopVolume <= 0 || string.Equals(_capsuleSoundKey, "none", StringComparison.OrdinalIgnoreCase);
                 if (!soundOff && (_webView?.CoreWebView2?.IsMuted == true || !Visible || WindowState == FormWindowState.Minimized))
                 {
-                    try
-                    {
-                        System.Media.SystemSounds.Asterisk.Play();
-                    }
-                    catch { }
+                    System.Media.SystemSounds.Asterisk.Play();
                 }
             }
             catch { }
@@ -973,12 +897,7 @@ namespace DayRhythm
                 return;
             }
 
-            if (_activeToastForm != null && !_activeToastForm.IsDisposed)
-            {
-                _activeToastForm.Close();
-                _activeToastForm.Dispose();
-                _activeToastForm = null;
-            }
+            CloseActiveScreenAlert();
 
             if (_capsuleForm != null)
             {

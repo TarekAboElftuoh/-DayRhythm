@@ -69,11 +69,13 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         String habitId = item.optString("habitId", "");
         String secondary = item.optString("secondaryEmoji", "");
         String family = item.optString("soundFamily", "");
+        String occKey = item.optString("occurrenceKey", item.optString("id", ""));
         boolean fused = !habitId.isEmpty() && !secondary.isEmpty();
-        if (!fused && family.isEmpty()) return "";
+        if (!fused && family.isEmpty() && occKey.isEmpty()) return "";
         try {
             JSONObject o = new JSONObject();
             o.put("soundFamily", family);
+            o.put("occurrenceKey", occKey);
             if (!fused) return o.toString();
             o.put("habitId", habitId);
             o.put("secondaryEmoji", secondary);
@@ -90,6 +92,16 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         if (fusionJson == null || fusionJson.isEmpty()) return "";
         try {
             return new JSONObject(fusionJson).optString("soundFamily", "");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Exact web occurrenceKey carried inside the fusion blob so native "تم" never guesses it. "" when absent. */
+    static String fusionOccurrenceKey(String fusionJson) {
+        if (fusionJson == null || fusionJson.isEmpty()) return "";
+        try {
+            return new JSONObject(fusionJson).optString("occurrenceKey", "");
         } catch (Exception e) {
             return "";
         }
@@ -618,7 +630,26 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             boolean continuous,
             int snoozeMinutes
     ) {
+        triggerImmediateNativeAlarm(context, title, body, kind, continuous, snoozeMinutes, null, "", "", "");
+    }
+
+    /** Full-payload immediate path: alarmId / medId / doseTime / fusion blob (habit + occurrenceKey) reach "تم" intact. */
+    public static void triggerImmediateNativeAlarm(
+            Context context,
+            String title,
+            String body,
+            String kind,
+            boolean continuous,
+            int snoozeMinutes,
+            String alarmIdIn,
+            String medIdIn,
+            String doseTimeIn,
+            String fusionJsonIn
+    ) {
         if (context == null) return;
+        final String medId = medIdIn != null ? medIdIn : "";
+        final String doseTime = doseTimeIn != null ? doseTimeIn : "";
+        final String fusionJson = fusionJsonIn != null ? fusionJsonIn : "";
         if (isRecentlyFired(fireDedupeKey(title))) return;
 
         boolean fullScreen = shouldShowFullScreenAlert(context);
@@ -641,44 +672,46 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
         try {
             int notifId = 7100 + Math.abs((title != null ? title : "alarm").hashCode() % 1000);
-            playNativeAlarmSound(context, continuous, kind);
+            final String alarmId = alarmIdIn != null && !alarmIdIn.isEmpty() ? alarmIdIn : "live_" + notifId;
+            playNativeAlarmSound(context, continuous, kind, soundFamilyFrom(fusionJson));
             showInteractiveNotification(
                     context,
                     notifId,
-                    "live_" + notifId,
+                    alarmId,
                     kind != null ? kind : "general",
                     title != null ? title : "تنبيه إيقاع اليوم",
                     body != null ? body : "",
-                    "",
-                    "",
+                    medId,
+                    doseTime,
                     sanitizeSnoozeMinutes(snoozeMinutes),
                     fullScreen,
-                    ""
+                    fusionJson
             );
             if (fullScreen) {
                 launchAlarmCard(
                         context,
                         notifId,
-                        "live_" + notifId,
+                        alarmId,
                         kind != null ? kind : "general",
                         title != null ? title : "تنبيه إيقاع اليوم",
                         body != null ? body : "",
-                        "",
-                        "",
-                        snoozeMinutes
+                        medId,
+                        doseTime,
+                        snoozeMinutes,
+                        fusionJson
                 );
             }
             if (!"water".equals(kind)) {
                 scheduleUnattendedAutoSnooze(
                         context,
                         notifId,
-                        "live_" + notifId,
+                        alarmId,
                         kind != null ? kind : "general",
                         title != null ? title : "تنبيه إيقاع اليوم",
                         body != null ? body : "",
-                        "",
-                        "",
-                        ""
+                        medId,
+                        doseTime,
+                        fusionJson
                 );
             }
             CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis());
@@ -731,7 +764,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     snoozeMin,
                     fusionJson
             );
-            enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null);
+            enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null, "", fusionOccurrenceKey(fusionJson));
             Intent notifyIntent = new Intent(ACTION_PENDING_QUEUE_UPDATED);
             notifyIntent.setPackage(context.getPackageName());
             context.sendBroadcast(notifyIntent);
@@ -749,11 +782,11 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     waterOpId = "w_nat_" + Long.toString(System.currentTimeMillis(), 36);
                 }
                 CloudSignalClient.sendAlarmDismiss(context, "water_confirmed", "water", localDateKey(), waterOpId);
-                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId);
+                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson));
             } else {
                 CloudSignalClient.sendAlarmDismiss(context, "native_done");
                 // Fused sun-habit card: the queued action carries habitId so the web completes that habit.
-                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, null, fusionHabitId(fusionJson));
+                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, null, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson));
             }
             Intent notifyIntent = new Intent(ACTION_PENDING_QUEUE_UPDATED);
             notifyIntent.setPackage(context.getPackageName());
@@ -1436,7 +1469,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String doseTime,
             String waterOpId
     ) {
-        enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, "");
+        enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, "", "");
     }
 
     private static void enqueuePendingQuickAction(
@@ -1446,7 +1479,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String medId,
             String doseTime,
             String waterOpId,
-            String habitId
+            String habitId,
+            String occurrenceKey
     ) {
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
@@ -1458,6 +1492,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             obj.put("medicationId", medId != null ? medId : "");
             obj.put("doseTime24", doseTime != null ? doseTime : "");
             if (habitId != null && !habitId.isEmpty()) obj.put("habitId", habitId);
+            if (occurrenceKey != null && !occurrenceKey.isEmpty()) obj.put("occurrenceKey", occurrenceKey);
             obj.put("timestampMs", System.currentTimeMillis());
             if ("water".equals(kind)) {
                 obj.put("waterOpId", waterOpId != null && !waterOpId.isEmpty() ? waterOpId : "w_nat_" + Long.toString(System.currentTimeMillis(), 36));

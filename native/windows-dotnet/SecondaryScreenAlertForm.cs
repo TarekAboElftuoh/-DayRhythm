@@ -24,7 +24,8 @@ namespace DayRhythm
         private readonly Action _onWaterConfirmed;
         private readonly Action<string, string> _onMedicationConfirmed;
         private readonly Action<NativeAlertPayload, int, bool> _onSnoozed;
-        private readonly Action _onDismissed;
+        private readonly Action<string> _onDismissed;
+        private readonly bool _compact;
         private readonly Action<string> _onHabitCompleted;
         private WebView2 _web;
         private bool _actionDone;
@@ -40,9 +41,11 @@ namespace DayRhythm
             Action onWaterConfirmed,
             Action<string, string> onMedicationConfirmed,
             Action<NativeAlertPayload, int, bool> onSnoozed,
-            Action onDismissed,
-            Action<string> onHabitCompleted = null)
+            Action<string> onDismissed,
+            Action<string> onHabitCompleted = null,
+            bool compact = false)
         {
+            _compact = compact;
             _onHabitCompleted = onHabitCompleted;
             _payload = payload ?? new NativeAlertPayload();
             _onWaterConfirmed = onWaterConfirmed;
@@ -56,7 +59,17 @@ namespace DayRhythm
             ShowInTaskbar = false;
             TopMost = true;
             BackColor = Color.Black;
-            Bounds = target.Bounds;
+            if (compact)
+            {
+                // Compact unified AlertCard (same web card as the in-app overlay): bottom-end corner of the target screen.
+                const int w = 420, h = 300, margin = 20;
+                Rectangle wa = target.WorkingArea;
+                Bounds = new Rectangle(wa.Right - w - margin, wa.Bottom - h - margin, w, h);
+            }
+            else
+            {
+                Bounds = target.Bounds;
+            }
         }
 
         protected override bool ShowWithoutActivation => true;
@@ -86,7 +99,7 @@ namespace DayRhythm
             _web.CoreWebView2.SetVirtualHostNameToFolderMapping(AlertHost, wwwDir, CoreWebView2HostResourceAccessKind.Allow);
             _web.CoreWebView2.WebMessageReceived += OnWebMessage;
             // The page requests its data with "alert-ready" once its listener is attached.
-            _web.CoreWebView2.Navigate(AlertUrl + "?v=" + DateTime.UtcNow.Ticks);
+            _web.CoreWebView2.Navigate(AlertUrl + "?v=" + DateTime.UtcNow.Ticks + (_compact ? "&compact=1" : ""));
 
             int seconds = _payload.durationSeconds > 0 ? Math.Min(_payload.durationSeconds, 60) : 60;
             var autoClose = new Timer { Interval = seconds * 1000 };
@@ -146,15 +159,11 @@ namespace DayRhythm
                 case "alert-primary":
                     _actionDone = true;
                     bool isMed = _payload.isMedication || !string.IsNullOrWhiteSpace(_payload.medicationId);
-                    if (!string.IsNullOrWhiteSpace(_payload.habitId))
-                    {
-                        // Fused sun-habit alert: one tap completes the habit AND dismisses the sun alert.
-                        _onHabitCompleted?.Invoke(_payload.habitId);
-                        _onDismissed?.Invoke();
-                    }
+                    // Completion first (habit / water / medication), then ONE dismiss carrying the exact occurrenceKey.
+                    if (!string.IsNullOrWhiteSpace(_payload.habitId)) _onHabitCompleted?.Invoke(_payload.habitId);
                     else if (_payload.isHydration) _onWaterConfirmed?.Invoke();
                     else if (isMed && !string.IsNullOrWhiteSpace(_payload.medicationId)) _onMedicationConfirmed?.Invoke(_payload.medicationId, _payload.medicationDoseTime24 ?? "");
-                    else _onDismissed?.Invoke();
+                    _onDismissed?.Invoke(_payload.occurrenceKey ?? "");
                     Close();
                     break;
                 case "alert-snooze":
@@ -164,7 +173,7 @@ namespace DayRhythm
                     break;
                 case "alert-dismiss":
                     _actionDone = true;
-                    _onDismissed?.Invoke();
+                    _onDismissed?.Invoke(_payload.occurrenceKey ?? "");
                     Close();
                     break;
             }
