@@ -1,14 +1,20 @@
 import React from 'react';
 import { DayTimelineView } from '../DayTimelineView';
-import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import { nextDayTaskCompleted, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { classifyTaskSound } from '../../engines/audioEngine';
 import type { DashboardController } from './useDashboardController';
 
 export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, setPendingTaskConfirmation, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced,
-    timelineFilter, restoreTimelineItem,
+    timelineFilter, restoreTimelineItem, dayTasks,
   } = d;
+  // Always flip the LIVE store value: the timeline item may be a stale/filtered projection.
+  const toggleDayTask = (item: DayTimelinePlacedItem) => {
+    if (!item.dayTaskId) return;
+    const next = nextDayTaskCompleted(dayTasks.tasks, item.dayTaskId);
+    if (next !== null) dayTasks.patch(item.dayTaskId, { completed: next });
+  };
   const completeTask = (item: DayTimelinePlacedItem) => {
     if (!item.googleTaskId) return;
     setPendingTaskConfirmation({
@@ -21,6 +27,10 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
   // Restore from المنتهي: make it active today, and clear its completion if it was really done.
   const restoreItem = (item: DayTimelinePlacedItem) => {
     restoreTimelineItem(item);
+    if (item.dayTaskId) {
+      if (dayTasks.tasks.find((t) => t.id === item.dayTaskId)?.completed) toggleDayTask(item);
+      return;
+    }
     if (item.scheduleBlockId && item.scheduleBlock?.completed) onToggleComplete(item.scheduleBlockId, false);
     if (item.googleTaskId && item.googleTask?.status === 'completed') completeTask(item);
   };
@@ -41,6 +51,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       onCommitItemMove={handleCommitTimelineItemMove}
       onMoveToUnplaced={handleMoveTimelineItemToUnplaced}
       onCompleteTask={completeTask}
+      onToggleDayTask={toggleDayTask}
       onRestoreItem={timelineFilter === 'done' ? restoreItem : undefined}
       onTriggerAlert={(title, emoji) => {
         const cat = classifyTaskSound(title, emoji, false);

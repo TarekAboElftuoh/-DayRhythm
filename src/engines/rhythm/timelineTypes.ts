@@ -8,6 +8,8 @@ import {
   SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
 } from '../../types/dayrhythm';
 
+import type { TimedDayTask } from './dayTaskTimeline';
+
 export type ScientificEnergyCategory = 'deep_focus' | 'exercise' | 'light';
 
 export function classifyScientificTaskEnergy(title: string): ScientificEnergyCategory {
@@ -73,6 +75,8 @@ export interface DayTimelinePlacedItem {
   habit?: DynamicHabit;
   scheduleBlock?: ScheduleBlock;
   googleTask?: GoogleTaskItem;
+  /** Set for timed DayTasks (useDayTasks store id). */
+  dayTaskId?: string;
 }
 
 export type DayTimelineConflictKind =
@@ -134,6 +138,8 @@ export interface BuildDayTimelineInput {
   nowMin?: number;
   medications?: MedicationItem[];
   googleTasks?: GoogleTaskItem[];
+  /** Timed DayTasks for today (point-in-time; advisory only, never claim free time). */
+  dayTasks?: TimedDayTask[];
   calendarEvents?: GoogleCalendarEventItem[];
   todayIso: string;
   weekday?: number;
@@ -145,6 +151,8 @@ export interface LockedInterval {
   startMin: number;
   endMin: number;
   reasonAr: string;
+  /** Short name for UI whispers (prayer name). */
+  labelAr?: string;
 }
 
 /** Only these locked kinds are fixed anchors: they reserve timeline space and split free slots. */

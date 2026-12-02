@@ -23,7 +23,8 @@ import { trueNowMs } from '../engines/trueClock';
 import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
 import { sanitizeEmojis } from './capsuleTextHelpers';
 import { resolveHabitFallbackStartMin } from './habitUpcoming';
-import { isSoundFamily, type SoundFamily } from '../engines/audio/soundRegistry';
+import { isSoundFamily, resolveSoundFamily, type SoundFamily } from '../engines/audio/soundRegistry';
+import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 
 function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T12:00:00Z`);
@@ -86,6 +87,8 @@ export interface BuildExactAlarmsInput {
   medications: MedicationItem[];
   liveBlocks: ScheduleBlock[];
   googleTasks: GoogleTaskItem[];
+  /** Timed DayTasks for today (selectTimedDayTasksToday). */
+  dayTasks?: TimedDayTask[];
   habits?: DynamicHabit[];
   resolvedHabits?: ResolvedHabitPlacement[];
 }
@@ -268,6 +271,23 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
           body: `${notes ? `${notes}\n` : ''}مهام Google · ${formatMinutes12h(info.startMin, 'ar')}`,
           triggerAtMs,
           snoozeMinutes,
+        });
+      }
+    }
+    // Timed DayTasks (مهامي): open + future only. No Google taskId: native "تم" must never hit the Google Tasks API.
+    for (const dt of input.dayTasks ?? []) {
+      if (dt.completed) continue;
+      const triggerAtMs = msForMinuteToday(dt.startMin);
+      if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(dt.startMin, triggerAtMs)) {
+        const emoji = dt.emoji || '☑️';
+        alarms.push({
+          id: `daytask_${input.todayCairoIso}_${dt.id}_${dt.startMin}`,
+          kind: 'task',
+          title: `${emoji} ${cleanCalendarText(dt.title) || 'مهمة مطلوبة الآن'}`,
+          body: `مهامي · ${formatMinutes12h(dt.startMin, 'ar')}`,
+          triggerAtMs,
+          snoozeMinutes,
+          soundFamily: resolveSoundFamily({ emoji }),
         });
       }
     }

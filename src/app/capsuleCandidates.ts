@@ -13,6 +13,7 @@ import { formatMinutes12h, getWeekdayInTimeZone } from '../engines/prayerEngine'
 import { resolveMedicationDosesForDay } from '../engines/lifeRhythmEngine';
 import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/apiClient';
 import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
+import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 
 export interface UnifiedCapsuleCandidate {
   sourceKind: 'calendar' | 'water' | 'medication' | 'task' | 'habit';
@@ -40,12 +41,13 @@ export function collectCapsuleCandidates(args: {
   prayers: PrayerTimeItem[];
   medications: MedicationItem[];
   googleTasks: GoogleTaskItem[];
+  dayTasks?: TimedDayTask[];
   habitBlocks?: ScheduleBlock[];
 }): { candidates: UnifiedCapsuleCandidate[]; untimedTaskFallback: GoogleTaskItem | null } {
   const {
     activeTimeZone, nowSecOfDay, todayCairoIso, travelState, liveBlocks,
     acknowledgedBlockIds, sunlightSessions, lifeProfile, hydrationHistory,
-    dailyRhythmPlan, prayers, medications, googleTasks, habitBlocks,
+    dailyRhythmPlan, prayers, medications, googleTasks, dayTasks, habitBlocks,
   } = args;
 
   const candidates: UnifiedCapsuleCandidate[] = [];
@@ -194,6 +196,23 @@ export function collectCapsuleCandidates(args: {
         targetSec: isNow ? endSec : startSec,
         isNow,
         durationSec,
+      });
+    }
+    // Timed DayTasks (مهامي): point-in-time like medication. Open + upcoming only.
+    for (const dt of dayTasks ?? []) {
+      if (dt.completed) continue;
+      const startSec = dt.startMin * 60;
+      if (nowSecOfDay >= startSec) continue;
+      candidates.push({
+        sourceKind: 'task',
+        emoji: dt.emoji || '☑️',
+        title: cleanCalendarText(dt.title) || 'مهمة',
+        clockLabel: formatMinutes12h(dt.startMin, 'ar'),
+        startSec,
+        endSec: startSec,
+        targetSec: startSec,
+        isNow: false,
+        durationSec: 0,
       });
     }
   }

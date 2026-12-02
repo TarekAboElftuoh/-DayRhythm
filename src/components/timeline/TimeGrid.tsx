@@ -178,8 +178,11 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         const durationMin = ov ? ov.durationMin : item.durationMin;
         const endMin = startMin + durationMin;
         const eff = ov ? { ...item, startMin, endMin, durationMin } : item;
-        return yMap.mapSlices([{ startMin, endMin, key: item.id, data: eff }])
-          .map((sl) => ({ ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, sl.heightPx, lockedBounds, gridHeightPx) }));
+        // Zero-duration day tasks get a render-only 15-min span so they stay visible/tappable (data keeps durationMin 0).
+        const visualEnd = item.dayTaskId ? startMin + 15 : endMin;
+        return yMap.mapSlices([{ startMin, endMin: visualEnd, key: item.id, data: eff }])
+          .map((sl) => (item.dayTaskId ? sl : { ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, sl.heightPx, lockedBounds, gridHeightPx) }));
+
       }),
     [model.placedBlocks, optimisticOverrides, lockedBounds, gridHeightPx, yMap]
   );

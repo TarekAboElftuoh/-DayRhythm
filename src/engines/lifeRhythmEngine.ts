@@ -11,6 +11,7 @@ export * from './rhythm/geminiProfileSummary';
 export * from './rhythm/medicationSchedule';
 export * from './rhythm/nativeAlarms';
 export * from './rhythm/timelineTypes';
+export * from './rhythm/dayTaskTimeline';
 export * from './rhythm/timelineIntervals';
 export * from './rhythm/timelineHelpers';
 export * from './rhythm/timelineBuilder';

@@ -51,7 +51,7 @@ const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boole
 export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boolean }> = (props) => {
   const {
     model, prayers, plan, profile, todayIso, language, nowMinutes,
-    isSyncingAutoPlace = false, onToggleBlockComplete, onToggleHabitToday, onCompleteTask,
+    isSyncingAutoPlace = false, onToggleBlockComplete, onToggleHabitToday, onCompleteTask, onToggleDayTask,
     onConfirmAutoPlace, onCommitHabitMove, onCommitItemMove, onRestoreItem, onDeleteEventBlock, onPostponeUnplaced,
     listOnly = false,
   } = props;
@@ -98,10 +98,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   }, []);
 
   const handleToggleMovable = useCallback((item: DayTimelinePlacedItem) => {
+    if (item.dayTaskId) { onToggleDayTask?.(item); return; }
     if (item.kind === 'habit' && item.habitId) { onToggleHabitToday?.(item.habitId); return; }
     if (item.kind === 'task' && item.googleTaskId) { onCompleteTask?.(item); return; }
     if (item.scheduleBlockId) onToggleBlockComplete(item.scheduleBlockId);
-  }, [onToggleHabitToday, onCompleteTask, onToggleBlockComplete]);
+  }, [onToggleDayTask, onToggleHabitToday, onCompleteTask, onToggleBlockComplete]);
 
   const handleApplyAutoPlace = async () => {
     if (placeableItems.length === 0 || isSyncingAutoPlace) return;
@@ -147,6 +148,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           durationMin: next.durationMin,
           googleTask: item.googleTask,
           scheduleBlock: item.scheduleBlock,
+          dayTaskId: item.dayTaskId,
         },
         { startMin: next.startMin, time24: formatMinutes24h(next.startMin) }
       );
@@ -161,7 +163,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
       if (target.kind === 'habit' && target.habit && onCommitHabitMove) {
         await onCommitHabitMove(target.habit, scope, { startMin, durationMin: target.durationMin, suggestedAnchor });
       } else if ((target.kind === 'task' || target.kind === 'event') && onCommitItemMove) {
-        await onCommitItemMove({ kind: target.kind, title: target.title, durationMin: target.durationMin, googleTask: target.googleTask, scheduleBlock: target.scheduleBlock }, { startMin, time24 });
+        await onCommitItemMove({ kind: target.kind, title: target.title, durationMin: target.durationMin, googleTask: target.googleTask, scheduleBlock: target.scheduleBlock, dayTaskId: target.dayTaskId }, { startMin, time24 });
       }
       setPendingMove(null);
     } finally {

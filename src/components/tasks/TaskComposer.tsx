@@ -6,6 +6,7 @@ import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
 import type { TaskPriority } from '../dashboard/useDayTasks';
 import { DateScrubTrack, TimeScrubTrack } from './ScrubTracks';
+import type { AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
 import { DATE_PX, PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, QUICK_DATES, scrubIndex, scrubPriority } from './taskScrub';
 
 export interface ComposerValue {
@@ -27,7 +28,8 @@ export const TaskComposer: React.FC<{
   filter: string;
   lists: string[];
   onSubmit: (v: ComposerValue) => void;
-}> = ({ tz, todayIso, filter, lists, onSubmit }) => {
+  anchors?: AnchorLike[];
+}> = ({ tz, todayIso, filter, lists, onSubmit, anchors }) => {
   const dates = useQuickDates(tz, todayIso);
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
@@ -211,7 +213,7 @@ export const TaskComposer: React.FC<{
           >
             <div className="space-y-2 rounded-2xl border border-white/[0.07] bg-black p-2">
               <DateScrubTrack dates={dates} value={dueDate} onChange={(iso) => { setDueDate(iso); if (!iso) setDueTime(''); }} />
-              <TimeScrubTrack value={dueTime} onChange={setDueTime} />
+              <TimeScrubTrack value={dueTime} onChange={setDueTime} anchors={anchors} />
             </div>
           </motion.div>
         )}

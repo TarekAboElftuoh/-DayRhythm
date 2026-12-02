@@ -76,7 +76,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
         onRename={renameList}
         onRemove={removeList}
       />
-      <TaskComposer tz={activeTimeZone} todayIso={todayCairoIso} filter={activeFilter} lists={lists} onSubmit={create} />
+      <TaskComposer tz={activeTimeZone} todayIso={todayCairoIso} filter={activeFilter} lists={lists} onSubmit={create} anchors={d.taskAnchors} />
 
       {visible.length === 0 ? (
         <EmptyState icon={CheckSquare} title="لا توجد مهام حالياً." />
@@ -93,6 +93,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
               showList={activeFilter === 'all'}
               onPatch={patch}
               onRemove={deleteWithUndo}
+              anchors={d.taskAnchors}
             />
           ))}
         </div>

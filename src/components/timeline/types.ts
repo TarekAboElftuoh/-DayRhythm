@@ -29,6 +29,8 @@ export interface DayTimelineViewProps {
   onToggleBlockComplete: (blockId: string) => void;
   onToggleHabitToday?: (habitId: string) => void;
   onCompleteTask?: (item: DayTimelinePlacedItem) => void;
+  /** Timed DayTask toggle: the handler reads the live `completed` from the store, never from the item. */
+  onToggleDayTask?: (item: DayTimelinePlacedItem) => void;
   /** Shown on المنتهي rows: returns the item to today's active schedule. */
   onRestoreItem?: (item: DayTimelinePlacedItem) => void;
   onDeleteEventBlock?: (item: DayTimelinePlacedItem) => void;
@@ -46,6 +48,7 @@ export interface DayTimelineViewProps {
       durationMin: number;
       googleTask?: GoogleTaskItem;
       scheduleBlock?: ScheduleBlock;
+      dayTaskId?: string;
     },
     slot: { startMin: number; time24: string }
   ) => Promise<void> | void;
@@ -64,6 +67,7 @@ export type PlacementTarget = {
   habit?: DynamicHabit;
   googleTask?: GoogleTaskItem;
   scheduleBlock?: ScheduleBlock;
+  dayTaskId?: string;
 };
 
 export interface PendingMoveConfirmation {
@@ -94,6 +98,7 @@ export function toPlacementTargetFromPlaced(item: DayTimelinePlacedItem): Placem
     habit: item.habit,
     googleTask: item.googleTask,
     scheduleBlock: item.scheduleBlock,
+    dayTaskId: item.dayTaskId,
   };
 }
 
@@ -254,6 +259,7 @@ export interface BackgroundGridItem {
 const BG_TITLE_RE = /(كوب\s*ماء|شرب\s*(ال)?ماء|تذكير\s*المياه|ترطيب|hydration|water\s*cup|دواء|جرعة|فيتامين|مكمل|علاج|medication|vitamin|supplement|أشعة\s*الشمس|جلسة\s*شمس|شروق|الشروق|sunrise|sunlight|\buv\b|تذكير\s*النظام|system\s*reminder)/i;
 
 export function isBackgroundTimelineItem(item: DayTimelinePlacedItem): boolean {
+  if (item.dayTaskId) return false;
   const sid = item.sourceId || item.scheduleBlockId || '';
   if (isSystemBlockId(sid)) return true;
   if (item.emoji === '💧' || item.emoji === '🥤' || item.emoji === '💊') return true;

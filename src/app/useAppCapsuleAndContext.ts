@@ -32,6 +32,7 @@ import {
 } from '../engines/lifeRhythmEngine';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { buildCapsuleTimerState } from './buildCapsuleTimerState';
+import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 import { habitPlacementsToBlocks } from './habitUpcoming';
 
 export interface UseAppCapsuleAndContextParams {
@@ -47,6 +48,7 @@ export interface UseAppCapsuleAndContextParams {
   streaks: DualStreaks;
   calendarEvents: GoogleCalendarEventItem[];
   googleTasks: GoogleTaskItem[];
+  dayTasks?: TimedDayTask[];
   creativeActivities: CreativeActivityItem[];
   memories: MemoryItem[];
   liveBlocks: ScheduleBlock[];
@@ -80,6 +82,7 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
     streaks,
     calendarEvents,
     googleTasks,
+    dayTasks,
     creativeActivities,
     memories,
     liveBlocks,
@@ -175,9 +178,9 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
       buildCapsuleTimerState({
         needsAuth, useOfflineDemo, activeTimeZone, capsuleNowMs, todayCairoIso, travelState,
         liveBlocks, acknowledgedBlockIds: acknowledgedBlockIdsRef.current, sunlightSessions,
-        lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, googleTasks, nextActiveBlock, habitBlocks,
+        lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, googleTasks, dayTasks, nextActiveBlock, habitBlocks,
       }),
-    [habitBlocks, needsAuth,useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, googleTasks, todayCairoIso, nextActiveBlock, capsuleNowMs, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef]
+    [habitBlocks, needsAuth,useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, googleTasks, dayTasks, todayCairoIso, nextActiveBlock, capsuleNowMs, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef]
   );
 
   useEffect(() => {

@@ -62,3 +62,40 @@ describe('formatDurationLabel', () => {
     expect(formatDurationLabel(0)).toBe('بدون مدة');
   });
 });
+
+describe('timed DayTasks are point-in-time capsule candidates', () => {
+  const run = (nowSecOfDay: number, completed = false) =>
+    collectCapsuleCandidates({
+      activeTimeZone: 'Africa/Cairo',
+      nowSecOfDay,
+      todayCairoIso: '2026-01-01',
+      travelState: { active: false } as never,
+      liveBlocks: [],
+      acknowledgedBlockIds: new Set(),
+      sunlightSessions: [],
+      lifeProfile: { adhanLeadMinutes: 0 } as never,
+      hydrationHistory: [],
+      dailyRhythmPlan: plan,
+      prayers: [],
+      medications: [],
+      googleTasks: [],
+      dayTasks: [{ id: 'd1', title: 'مكالمة', emoji: '📞', startMin: 600, completed }],
+    }).candidates.filter((c) => c.sourceKind === 'task');
+
+  it('zero-duration candidate', () => {
+    const [c] = run(0);
+    expect(c.durationSec).toBe(0);
+    expect(c.endSec).toBe(c.startSec);
+    expect(c.targetSec).toBe(600 * 60);
+    expect(c.isNow).toBe(false);
+  });
+
+  it('dropped once the time passes', () => {
+    expect(run(600 * 60 - 1)).toHaveLength(1);
+    expect(run(600 * 60)).toHaveLength(0);
+  });
+
+  it('excludes completed tasks', () => {
+    expect(run(0, true)).toHaveLength(0);
+  });
+});

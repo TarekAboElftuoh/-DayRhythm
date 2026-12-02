@@ -38,6 +38,8 @@ import {
 } from '../utils/specialFastDecisions';
 import { sanitizeLifeProfile } from './sanitizers';
 import { readMigratedStorageBundle } from './useCoreStates';
+import { useDayTasks } from '../components/dashboard/useDayTasks';
+import { selectTimedDayTasksToday } from '../engines/rhythm/dayTaskTimeline';
 
 export interface UseRhythmDerivedStateParams {
   lifeProfile: LifeProfile;
@@ -118,6 +120,13 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const todayCairoIso = useMemo(() => getDateIsoInTimeZone(activeTimeZone), [activeTimeZone, p.nowTickMin]);
+
+  // Single app-wide DayTasks instance: one Firestore listener + one rollover writer.
+  const dayTasks = useDayTasks(todayCairoIso);
+  const timedDayTasks = useMemo(
+    () => selectTimedDayTasksToday(dayTasks.tasks, todayCairoIso),
+    [dayTasks.tasks, todayCairoIso]
+  );
 
   const prayers = useMemo(
     () => calculateEgyptianPrayerTimes(activeLocation, new Date(), p.lifeProfile.adhanLeadMinutes),
@@ -278,7 +287,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     includePrayerAnchors, setIncludePrayerAnchors, useOfflineDemo, setUseOfflineDemo,
     completedOverrides, setCompletedOverrides, reflowedBlocksOverride, setReflowedBlocksOverride,
     undoSnapshot, setUndoSnapshot, profileLocation, activeLocation, activeTimeZone, todayCairoIso,
-    prayers, todayCalendarMeta, tomorrowInfo, dailyRhythmPlan, tomorrowAlert, lowEnergyActive,
+    dayTasks, timedDayTasks, prayers, todayCalendarMeta, tomorrowInfo, dailyRhythmPlan, tomorrowAlert, lowEnergyActive,
     activeOneTimeSilenceMinutes, sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs,
     sanctuaryOverrideUntilMsRef, activeSanctuary, handleCancelActiveSanctuaryEarly, effectiveDayMode,
   };

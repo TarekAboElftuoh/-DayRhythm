@@ -12,13 +12,15 @@ import type {
   TaskActionProposal,
 } from '../../types/dayrhythm';
 import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
-import { checkSmartScheduleConflict, getHabitAnchorWindow } from '../../engines/lifeRhythmEngine';
+import {
+  buildLockedIntervalsAndBlocks, checkSmartScheduleConflict, getHabitAnchorWindow, selectTimedDayTasksToday,
+} from '../../engines/lifeRhythmEngine';
 import type { DashboardViewProps } from './types';
 import { useMedicationsSummary } from './useMedicationsSummary';
 import { useTimelineModel } from './useTimelineModel';
 import { useTimelineMoves } from './useTimelineMoves';
 import { useHeroAndWater } from './useHeroAndWater';
-import { countOpenTasks, useDayTasks } from './useDayTasks';
+import { countOpenTasks } from './useDayTasks';
 import { habitPlacementsToBlocks } from '../../app/habitUpcoming';
 import { buildMedLockedIntervals, findLockedAt, t24ToMin } from './medLockedAnchors';
 
@@ -128,7 +130,20 @@ export function useDashboardController(props: DashboardViewProps) {
     setPurchaseAlertDays(med.refillAlertDays ?? 3);
   };
 
+  const dayTasks = props.dayTasks;
+  const timedDayTasks = useMemo(
+    () => selectTimedDayTasksToday(dayTasks.tasks, todayCairoIso),
+    [dayTasks.tasks, todayCairoIso]
+  );
+  // Same anchor source as الجدول: prayers + sleep only (advisory whisper in the task time scrub).
+  const taskAnchors = useMemo(
+    () => buildLockedIntervalsAndBlocks(props.prayers, props.dailyRhythmPlan, props.lifeProfile).collisionIntervals
+      .filter((i) => i.kind === 'prayer' || i.kind === 'sleep'),
+    [props.prayers, props.dailyRhythmPlan, props.lifeProfile]
+  );
+
   const timelineModelData = useTimelineModel({
+    dayTasks: timedDayTasks,
     blocks: props.blocks, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
     lifeProfile: props.lifeProfile, habits: props.habits ?? [], medications: props.medications ?? [], googleTasks: props.googleTasks,
     calendarEvents: props.calendarEvents, todayCairoIso,
@@ -141,14 +156,13 @@ export function useDashboardController(props: DashboardViewProps) {
     todayCairoIso, calendarConnected: props.calendarConnected, setIsSyncingAutoPlace,
     setAutoPlacedBlockStarts, setAutoPlacedBlockDurations, setUnplacedLocalBlockIds, onUpdateHabit: props.onUpdateHabit,
     onExecuteCalendarActions: props.onExecuteCalendarActions, onExecuteTaskActions: props.onExecuteTaskActions,
+    onPatchDayTask: dayTasks.patch,
   });
 
   const habitBlocks = useMemo(
     () => habitPlacementsToBlocks(props.resolvedHabits, todayCairoIso),
     [props.resolvedHabits, todayCairoIso]
   );
-
-  const dayTasks = useDayTasks(todayCairoIso);
 
   const heroAndWater = useHeroAndWater({
     remainingTodayBlocks: timelineModelData.remainingTodayBlocks,
@@ -344,7 +358,7 @@ export function useDashboardController(props: DashboardViewProps) {
     handleConfirmAddGmailEvent, handleConfirmScheduleCreative,
     ...medSummary, ...timelineModelData, ...timelineMoves, ...heroAndWater,
     // DayTasks own the المهام tab: badge + header count must match them, not Google Tasks.
-    dayTasks, openTasksCount: countOpenTasks(dayTasks.tasks),
+    dayTasks, taskAnchors, openTasksCount: countOpenTasks(dayTasks.tasks),
   };
 }
 

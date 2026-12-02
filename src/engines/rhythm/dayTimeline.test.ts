@@ -291,3 +291,48 @@ describe('Phase 3: Day Timeline & Magnetic Snap', () => {
   });
 });
 
+
+describe('timed DayTasks on the timeline', () => {
+  const prayers: PrayerTimeItem[] = [
+    { id: 'fajr', nameAr: 'الفجر', nameEn: 'Fajr', emojiPair: '🌅', adhanMinutes: 5 * 60 + 18, alarmMinutes: 5 * 60 + 18, isObligatory: true },
+    { id: 'dhuhr', nameAr: 'الظهر', nameEn: 'Dhuhr', emojiPair: '🕌', adhanMinutes: 12 * 60, alarmMinutes: 12 * 60, isObligatory: true },
+    { id: 'asr', nameAr: 'العصر', nameEn: 'Asr', emojiPair: '🌤️', adhanMinutes: 14 * 60 + 55, alarmMinutes: 14 * 60 + 55, isObligatory: true },
+    { id: 'maghrib', nameAr: 'المغرب', nameEn: 'Maghrib', emojiPair: '🌇', adhanMinutes: 17 * 60 + 10, alarmMinutes: 17 * 60 + 10, isObligatory: true },
+    { id: 'isha', nameAr: 'العشاء', nameEn: 'Isha', emojiPair: '🌙', adhanMinutes: 18 * 60 + 35, alarmMinutes: 18 * 60 + 35, isObligatory: true },
+  ];
+  const plan = computeDailyRhythmPlan(DEFAULT_LIFE_PROFILE, prayers, {
+    todayWeekday: 5, tomorrowWeekday: 6, todayIso: '2026-02-20', tomorrowIso: '2026-02-21', timeZone: 'Africa/Cairo',
+  });
+  const base = { prayers, plan, profile: DEFAULT_LIFE_PROFILE, todayIso: '2026-02-20', timeZone: 'Africa/Cairo', nowMin: 480 };
+  const dt = (id: string, startMin: number, completed = false) => ({ id, title: `task ${id}`, emoji: '📞', startMin, completed });
+
+  it('places zero-duration nodes (endMin === startMin) sorted by start', () => {
+    const m = buildDayTimelineModel({ ...base, dayTasks: [dt('a', 600), dt('b', 540, true)] });
+    const placed = m.placedBlocks.filter((p) => p.dayTaskId);
+    expect(placed.map((p) => p.id)).toEqual(['placed_daytask_b', 'placed_daytask_a']);
+    for (const p of placed) {
+      expect(p.kind).toBe('task');
+      expect(p.durationMin).toBe(0);
+      expect(p.endMin).toBe(p.startMin);
+    }
+    expect(placed[0].completed).toBe(true);
+    expect(placed[1].emoji).toBe('📞');
+  });
+
+  it('stays placed inside a prayer window (advisory only, never unplaced)', () => {
+    const m = buildDayTimelineModel({ ...base, dayTasks: [dt('p', 12 * 60 + 2)] });
+    expect(m.placedBlocks.some((p) => p.dayTaskId === 'p')).toBe(true);
+    expect(m.unplacedBlocks.some((u) => u.sourceId === 'p')).toBe(false);
+  });
+
+  it('leaves free windows untouched', () => {
+    const without = buildDayTimelineModel({ ...base });
+    const withTasks = buildDayTimelineModel({ ...base, dayTasks: [dt('a', 10 * 60), dt('b', 13 * 60)] });
+    expect(withTasks.freeWindows).toEqual(without.freeWindows);
+  });
+
+  it('keeps pre-wake tasks placed at their own minute', () => {
+    const m = buildDayTimelineModel({ ...base, dayTasks: [dt('early', 60)] });
+    expect(m.placedBlocks.find((p) => p.dayTaskId === 'early')?.startMin).toBe(60);
+  });
+});

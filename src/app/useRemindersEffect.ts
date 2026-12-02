@@ -33,6 +33,7 @@ import {
 } from './alarmOccurrenceGuard';
 import { resolveSunHabitFusions, toFusionPayload } from '../engines/rhythm/sunHabitFusion';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
+import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 
 export interface UseRemindersEffectParams {
   activeTimeZone: string;
@@ -46,6 +47,7 @@ export interface UseRemindersEffectParams {
   medications: MedicationItem[];
   liveBlocks: ScheduleBlock[];
   googleTasks: GoogleTaskItem[];
+  dayTasks?: TimedDayTask[];
   habits?: DynamicHabit[];
   resolvedHabits?: ResolvedHabitPlacement[];
   lifeProfile?: LifeProfile;
@@ -208,6 +210,23 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
           });
           if (fired !== false) p.firedReminderKeysRef.current.add(key);
         });
+        // Timed DayTasks (مهامي): 'general' category so the emoji resolves to its organic foley family.
+        (p.dayTasks ?? []).forEach((dt) => {
+          if (dt.completed) return;
+          const occurrenceKey = buildOccurrenceKey(`daytask_${dt.id}`, todayIso, dt.startMin);
+          const key = `${todayIso}:daytask:${dt.id}:${dt.startMin}`;
+          if (p.firedReminderKeysRef.current.has(key)) return;
+          if (!canFireScheduled(occurrenceKey, dt.startMin, 2)) return;
+          const emoji = dt.emoji || '☑️';
+          const fired = p.triggerTaskAlert(emoji, 'general', {
+            privacyEmoji: emoji,
+            displayTitle: cleanCalendarText(dt.title) || 'مهمة مطلوبة الآن',
+            sourceLabel: 'مهامي',
+            dayTaskId: dt.id,
+            occurrenceKey,
+          });
+          if (fired !== false) p.firedReminderKeysRef.current.add(key);
+        });
       }
 
       // Wake-up alarm (web/desktop): sound + alert card + notification at wake time.
@@ -343,7 +362,7 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
   }, [
     p.nowTickMin, p.waterRemindersEnabled, p.dailyRhythmPlan.hydrationSlots,
     p.dailyRhythmPlan.isFastingToday, p.dailyRhythmPlan.cupSizeMl, p.hydrationToday,
-    p.medications, p.liveBlocks, p.googleTasks, p.activeTimeZone, p.activeSanctuary.type,
+    p.medications, p.liveBlocks, p.googleTasks, p.dayTasks, p.activeTimeZone, p.activeSanctuary.type,
     p.quietMode, p.triggerTaskAlert, p.handleLogWaterCup, p.handleAcknowledgeAudioAlert,
     p.includePrayerAnchors, p.adhanOverrideSilent, p.adhanLeadMinutes, p.lowEnergyActive, p.prayers,
     p.habits, p.resolvedHabits, p.lifeProfile, p.dailyRhythmPlan.dayStartMin,

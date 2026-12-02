@@ -12,7 +12,7 @@ import type {
   ScheduleBlock,
 } from '../../types/dayrhythm';
 import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
-import { buildDayTimelineModel, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import { buildDayTimelineModel, type DayTimelinePlacedItem, type TimedDayTask } from '../../engines/lifeRhythmEngine';
 import { cleanCalendarText } from '../../services/apiClient';
 
 export function useTimelineModel({
@@ -23,6 +23,7 @@ export function useTimelineModel({
   habits,
   medications = [],
   googleTasks,
+  dayTasks,
   calendarEvents,
   todayCairoIso,
   todayWeekday,
@@ -34,6 +35,7 @@ export function useTimelineModel({
   unplacedLocalBlockIds,
   sunSessions,
 }: {
+  dayTasks?: TimedDayTask[];
   blocks: ScheduleBlock[];
   prayers: PrayerTimeItem[];
   dailyRhythmPlan: DailyRhythmPlan;
@@ -262,10 +264,10 @@ export function useTimelineModel({
     () =>
       buildDayTimelineModel({
         prayers, plan: dailyRhythmPlan, profile: lifeProfile, habits, medications,
-        blocks: effectiveBlocksForTimeline, googleTasks, calendarEvents,
+        blocks: effectiveBlocksForTimeline, googleTasks, dayTasks, calendarEvents,
         todayIso: todayCairoIso, weekday: todayWeekday, timeZone: activeTimeZone, nowMin: nowMinutes, sunSessions,
       }),
-    [sunSessions, prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, googleTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone, nowMinutes]
+    [sunSessions, prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, googleTasks, dayTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone, nowMinutes]
   );
 
   const dayTimelineModel = useMemo(() => {

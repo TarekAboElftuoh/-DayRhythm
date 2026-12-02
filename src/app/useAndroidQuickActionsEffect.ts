@@ -11,6 +11,7 @@ import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import { resolveSoundFamily } from '../engines/audio/soundRegistry';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
+import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
 import { commitAlertDone } from './commitAlertDone';
 import { buildCloudAlertTrigger, type CloudAlertDetail } from './cloudAlertTrigger';
 
@@ -22,6 +23,7 @@ export interface UseAndroidQuickActionsEffectParams {
   clientIdRef: React.MutableRefObject<string>;
   handleLogWaterCup: (opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void;
   handleToggleMedication: (medId: string, doseTime?: string, opts?: { fromRemote?: boolean }) => void;
+  onCompleteDayTask?: (dayTaskId: string) => void;
   handleSnoozeAlert: (alertItem: PersistentAlertItem, minutes?: number, opts?: { localOnly?: boolean }) => void;
   handleAcknowledgeAudioAlert: (opts?: { occurrenceKey?: string; completeLocal?: () => void }) => void;
   triggerTaskAlert: (title: string, category: TaskSoundCategory, opts?: Record<string, unknown>) => void;
@@ -60,6 +62,11 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
             if (item.habitId && item.kind !== 'snooze_dismiss') window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: item.habitId } }));
             else if (item.kind === 'water') p.handleLogWaterCup({ waterOpId: item.waterOpId || undefined });
             else if (item.kind === 'medication' && item.medicationId) p.handleToggleMedication(item.medicationId, item.doseTime24 || undefined);
+            // DayTask alarm "تم": complete the DayTask only. These alarms carry no Google taskId, so no Google Tasks API call exists on this path.
+            else if (item.kind === 'task') {
+              const dayTaskId = parseDayTaskAlarmId(item.alarmId);
+              if (dayTaskId) p.onCompleteDayTask?.(dayTaskId);
+            }
           };
           // A native snooze must NOT mark the occurrence dismissed (it re-fires); every other action commits the exact key.
           const key = item.kind === 'snooze_dismiss' ? undefined : item.occurrenceKey || undefined;

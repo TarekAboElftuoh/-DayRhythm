@@ -49,7 +49,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
     p.activeTimeZone, p.dailyRhythmPlan.bedtimeMin, p.dailyRhythmPlan.wakeMin, p.dailyRhythmPlan.cupSizeMl,
     p.dailyRhythmPlan.hydrationSlots, p.dailyRhythmPlan.isFastingToday, p.targetCups, p.quietMode,
     p.quietUntilTs, p.adhanOverrideSilent, p.sanctuaryOverrideUntilMs, p.lowEnergyActive,
-    p.firebaseUser?.isAnonymous, p.firebaseUser?.uid, p.googleTasks, p.hydrationToday,
+    p.firebaseUser?.isAnonymous, p.firebaseUser?.uid, p.googleTasks, p.dayTasks, p.hydrationToday,
     p.includePrayerAnchors, p.lifeProfile.adhanLeadMinutes, p.lifeProfile.defaultSnoozeMinutes,
     p.lifeProfile.enableWakeAlarm, p.dailyRhythmPlan.suhoorStartMin,
     p.liveBlocks, p.habits, p.resolvedHabits,p.medications, p.needsAuth, p.prayers, p.sunlightSessions, p.sunlightSettings.enabled,

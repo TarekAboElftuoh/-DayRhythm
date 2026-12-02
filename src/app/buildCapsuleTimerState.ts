@@ -14,6 +14,7 @@ import { formatCountdown } from '../hooks/useCountdown';
 import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/apiClient';
 import { collectCapsuleCandidates, type UnifiedCapsuleCandidate } from './capsuleCandidates';
 import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
+import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 
 export function buildCapsuleTimerState(args: {
   needsAuth: boolean;
@@ -31,6 +32,7 @@ export function buildCapsuleTimerState(args: {
   prayers: PrayerTimeItem[];
   medications: MedicationItem[];
   googleTasks: GoogleTaskItem[];
+  dayTasks?: TimedDayTask[];
   nextActiveBlock: ScheduleBlock | null;
   habitBlocks?: ScheduleBlock[];
 }) {

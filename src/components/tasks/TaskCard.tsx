@@ -5,6 +5,7 @@ import { haptic } from '../../services/hapticBridge';
 import { previewFamilyBurst } from '../../engines/audio/tones';
 import { newId, type DayTask, type TaskPriority } from '../dashboard/useDayTasks';
 import { DateScrubTrack, TimeScrubTrack } from './ScrubTracks';
+import type { AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
 import { PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, scrubPriority, swipeStage, type SwipeStage } from './taskScrub';
 
 export const TaskCard: React.FC<{
@@ -16,7 +17,8 @@ export const TaskCard: React.FC<{
   showList: boolean;
   onPatch: (id: string, c: Partial<DayTask>) => void;
   onRemove: (task: DayTask) => void;
-}> = ({ task, lists, dates, todayIso, tomorrowIso, showList, onPatch, onRemove }) => {
+  anchors?: AnchorLike[];
+}> = ({ task, lists, dates, todayIso, tomorrowIso, showList, onPatch, onRemove, anchors }) => {
   const [open, setOpen] = useState(false);
   const [stage, setStage] = useState<SwipeStage>('none');
   const [sub, setSub] = useState('');
@@ -199,6 +201,7 @@ export const TaskCard: React.FC<{
                   onChange={(iso) => onPatch(task.id, { dueDate: iso || undefined, dueTime: iso ? task.dueTime : undefined, rolledOver: undefined })}
                 />
                 <TimeScrubTrack
+                  anchors={anchors}
                   value={task.dueTime ?? ''}
                   onChange={(t) => onPatch(task.id, { dueTime: t || undefined, dueDate: t && !task.dueDate ? todayIso : task.dueDate })}
                 />

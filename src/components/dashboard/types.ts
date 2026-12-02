@@ -49,6 +49,7 @@ import type {
   WeatherHydrationInfo,
 } from '../../types/dayrhythm';
 import type { ComputedSunlightSession } from '../../engines/sunlightEngine';
+import type { useDayTasks } from './useDayTasks';
 
 export const MED_FASTING_POLICY_OPTIONS: ReadonlyArray<{
   value: MedicationFastingPolicy;
@@ -62,6 +63,8 @@ export const MED_FASTING_POLICY_OPTIONS: ReadonlyArray<{
 ];
 
 export interface DashboardViewProps {
+  /** App-level DayTasks store (single Firestore listener). */
+  dayTasks: ReturnType<typeof useDayTasks>;
   language: AppLanguage;
   isFridayMode: boolean;
   onToggleFridayMode: (v: boolean) => void;

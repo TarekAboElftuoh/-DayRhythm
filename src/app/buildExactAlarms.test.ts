@@ -8,6 +8,7 @@ vi.mock('../services/apiClient', () => ({ cleanCalendarText: (t: string) => t })
 vi.mock('../utils/appHelpers', () => ({ extractTaskTimeMinutesForToday: () => null }));
 
 import { buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
+import { EMOJI_TO_SOUND_FAMILY } from '../engines/audio/soundRegistry';
 
 const prayer = (id: string, adhanMinutes: number) =>
   ({ id, adhanMinutes, alarmMinutes: adhanMinutes, isObligatory: false, nameAr: id, emojiPair: '🕌' }) as unknown as PrayerTimeItem;
@@ -93,5 +94,29 @@ describe('buildExactAlarms — sun-habit fusion', () => {
     expect(habitAlarm?.kind).toBe('habit');
     expect(habitAlarm?.habitId).toBeUndefined();
     expect(habitAlarm?.secondaryEmoji).toBeUndefined();
+  });
+});
+
+describe('buildExactAlarms — timed DayTasks', () => {
+  const [emoji] = Object.keys(EMOJI_TO_SOUND_FAMILY);
+  const dt = (id: string, startMin: number, completed = false) => ({ id, title: 'مهمة', emoji, startMin, completed });
+  const dayAlarms = (over: Partial<BuildExactAlarmsInput>) =>
+    buildExactAlarms(input({ habits: [], liveBlocks: [], sunlightSessions: [], ...over })).filter((a) => a.id.startsWith('daytask_'));
+
+  it('emits a daytask_ alarm with the emoji sound family and no Google taskId', () => {
+    const [a] = dayAlarms({ dayTasks: [dt('t_1', 600)] });
+    expect(a.id).toBe('daytask_2026-01-01_t_1_600');
+    expect(a.kind).toBe('task');
+    expect(a.soundFamily).toBe(EMOJI_TO_SOUND_FAMILY[emoji]);
+    expect(a).not.toHaveProperty('taskId');
+  });
+
+  it('excludes completed and past tasks', () => {
+    // fixed clock = 00:00 UTC, so startMin 0 is not in the future
+    expect(dayAlarms({ dayTasks: [dt('done', 600, true), dt('past', 0)] })).toEqual([]);
+  });
+
+  it('respects low-energy day', () => {
+    expect(dayAlarms({ dayTasks: [dt('t_1', 600)], lowEnergyActive: true })).toEqual([]);
   });
 });

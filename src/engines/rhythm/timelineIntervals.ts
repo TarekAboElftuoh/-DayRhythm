@@ -102,6 +102,7 @@ export function buildLockedIntervalsAndBlocks(
       startMin: pStart,
       endMin: pEnd,
       reasonAr: `يتعارض مع صلاة ${p.nameAr} (${formatMinutes12h(p.adhanMinutes, 'ar')} – ${formatMinutes12h(pEnd, 'ar')})`,
+      labelAr: p.nameAr,
     });
     lockedBlocks.push({
       id: `locked_prayer_${p.id}`,

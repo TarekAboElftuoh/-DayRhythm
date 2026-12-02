@@ -23,7 +23,9 @@ export function useTimelineMoves({
   onUpdateHabit,
   onExecuteCalendarActions,
   onExecuteTaskActions,
+  onPatchDayTask,
 }: {
+  onPatchDayTask?: (id: string, changes: { dueTime?: string }) => void;
   todayCairoIso: string;
   calendarConnected: boolean;
   setIsSyncingAutoPlace: React.Dispatch<React.SetStateAction<boolean>>;
@@ -157,9 +159,10 @@ export function useTimelineMoves({
   };
 
   const handleCommitTimelineItemMove = async (
-    item: { kind: 'task' | 'event'; title: string; durationMin: number; googleTask?: GoogleTaskItem; scheduleBlock?: ScheduleBlock },
+    item: { kind: 'task' | 'event'; title: string; durationMin: number; googleTask?: GoogleTaskItem; scheduleBlock?: ScheduleBlock; dayTaskId?: string },
     slot: { startMin: number; time24: string }
   ) => {
+    if (item.dayTaskId) { onPatchDayTask?.(item.dayTaskId, { dueTime: slot.time24 }); return; }
     setIsSyncingAutoPlace(true);
     try {
       if (item.kind === 'task' && item.googleTask) {
@@ -223,6 +226,7 @@ export function useTimelineMoves({
   };
 
   const handleMoveTimelineItemToUnplaced = async (item: DayTimelinePlacedItem) => {
+    if (item.dayTaskId) { onPatchDayTask?.(item.dayTaskId, { dueTime: undefined }); return; }
     if (item.kind === 'habit' && item.habit && onUpdateHabit) {
       const nextOverrides: Record<string, DynamicHabitDailyOverride> = {
         ...(item.habit.dailyOverrides ?? {}),
