@@ -64,7 +64,8 @@ const marimba = (freq: number, startMs: number, o: Partial<VoiceSpec> = {}): Voi
   timbre: 'marimba', freq, startMs, peak: 0.12, attackMs: MIN_ATTACK_MS, decayMs: 90 + 150, shape: 'exp', ...o,
 });
 
-export const FAMILY_SPECS: Record<SoundFamily, FamilySpec> = {
+type AliasFamily = 'habit_done' | 'urgent' | 'snooze' | 'sunlight_end';
+const BASE_SPECS: Record<Exclude<SoundFamily, AliasFamily>, FamilySpec> = {
   prayer: {
     reverb: 0,
     lowpassHz: 2000,
@@ -190,6 +191,15 @@ export const FAMILY_SPECS: Record<SoundFamily, FamilySpec> = {
       bell(784, 180, { peak: 0.11, decayMs: 560 }),
     ],
   },
+};
+
+/** Synth fallback for families that ship WAV-only foley (aliases of the closest base spec). */
+export const FAMILY_SPECS: Record<SoundFamily, FamilySpec> = {
+  ...BASE_SPECS,
+  habit_done: BASE_SPECS.movement,
+  urgent: BASE_SPECS.wake,
+  snooze: BASE_SPECS.general,
+  sunlight_end: BASE_SPECS.sunset,
 };
 
 export const MIN_BURST_MS = 600;

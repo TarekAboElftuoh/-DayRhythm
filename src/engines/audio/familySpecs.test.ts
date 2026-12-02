@@ -5,8 +5,8 @@ import type { SoundFamily } from './soundRegistry';
 const families = Object.keys(FAMILY_SPECS) as SoundFamily[];
 
 describe('familySpecs', () => {
-  it('defines 15 families', () => {
-    expect(families).toHaveLength(15);
+  it('defines 19 families', () => {
+    expect(families).toHaveLength(19);
   });
 
   it.each(families)('%s: peaks, duration, pan within budget', (f) => {

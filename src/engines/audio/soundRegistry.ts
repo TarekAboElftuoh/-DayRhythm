@@ -12,12 +12,16 @@ export const SOUND_FAMILIES = [
   'sunrise',
   'noon_sun',
   'sunset',
+  'sunlight_end',
   'movement',
+  'habit_done',
   'focus',
   'pomodoro',
   'meal',
   'meeting',
   'charge',
+  'urgent',
+  'snooze',
   'general',
 ] as const;
 
@@ -33,20 +37,24 @@ function normalizeEmoji(raw: string): string {
 }
 
 const FAMILY_EMOJIS: Record<SoundFamily, readonly string[]> = {
-  prayer: ['🕌', '🤲', '📿', '🕋'],
+  prayer: ['🕌', '🤲', '📿', '🕋', '🌙'],
   water: ['💧', '🚰', '🥤', '💦'],
   medication: ['💊', '💉', '🩹'],
-  sleep: ['😴', '🌙', '🛌', '💤'],
+  sleep: ['😴', '🛌', '💤'],
   wake: ['⏰', '🥱'],
   sunrise: ['🌅', '🌄'],
   noon_sun: ['☀️', '🌞', '🌤️'],
   sunset: ['🌇', '🌆'],
-  movement: ['🚶', '🏃', '🧘', '💪', '🤸'],
-  focus: ['🎯', '🧠', '📚', '💻'],
+  sunlight_end: [],
+  movement: ['🚶', '🏃', '🧘', '💪', '🤸', '🔥', '🦵', '🧗'],
+  habit_done: ['🎮', '🌱'],
+  focus: ['📖', '📜', '📚', '🎯', '🧠', '💻', '🚀', '🗣️', '📈'],
   pomodoro: ['🍅', '⏱️', '⏲️'],
   meal: ['🍽️', '🥗', '🍲', '🥣', '🍳'],
-  meeting: ['📅', '📆', '🤝', '👥', '📞'],
+  meeting: ['☕', '👋', '🧭', '📅', '📆', '🤝', '👥', '📞'],
   charge: ['🔋', '🔌', '⚡'],
+  urgent: [],
+  snooze: [],
   general: [],
 };
 
@@ -74,7 +82,7 @@ const KIND_TO_SOUND_FAMILY: Readonly<Record<string, SoundFamily>> = {
   walk_health: 'movement',
   sleep_suhoor: 'sleep',
   meeting_event: 'meeting',
-  habit: 'movement',
+  habit: 'habit_done',
 };
 
 export interface SoundFamilyInput {
