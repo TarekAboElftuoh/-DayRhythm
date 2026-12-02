@@ -111,7 +111,6 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
 
   const {
     nextMedicationQuick,
-    capsuleNowMs,
     hasDailyWirdHabit,
     nextActiveBlock,
     capsuleTimerState,
@@ -220,7 +219,6 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     medications,
     nextActiveBlock,
     activeTimeZone,
-    capsuleNowMs,
     liveBlocks,
     sunlightSessions,
     lifeProfile,

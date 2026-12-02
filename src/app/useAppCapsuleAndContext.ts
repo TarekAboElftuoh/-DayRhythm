@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type MutableRefObject } from 'react';
+import { useMemo, type MutableRefObject } from 'react';
 import type { User } from 'firebase/auth';
 import {
   ActiveSanctuaryState,
@@ -23,7 +23,6 @@ import {
 } from '../types/dayrhythm';
 import {
   formatMinutes12h,
-  getNowMinutesInTimeZone,
   getWeekdayInTimeZone,
 } from '../engines/prayerEngine';
 import {
@@ -146,8 +145,6 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
     return { id: upcoming.id, name: upcoming.name, doseTime24: upcoming.doseTime24, timeLabel: upcoming.timeLabel };
   }, [activeTimeZone, dailyRhythmPlan.isFastingToday, medications, nowTickMin, prayers, todayCairoIso]);
 
-  const [capsuleNowMs, setCapsuleNowMs] = useState<number>(() => Date.now());
-
   const hasDailyWirdHabit = useMemo(() => {
     if (needsAuth || !firebaseUser?.uid || firebaseUser.isAnonymous) return false;
     if (streaks.dailyCommitmentDays > 0 || streaks.dailyCommitmentDoneToday) return true;
@@ -161,9 +158,8 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
 
   const nextActiveBlock = useMemo(() => {
     if (needsAuth && !useOfflineDemo) return null;
-    const nowMin = getNowMinutesInTimeZone(activeTimeZone, new Date(capsuleNowMs));
     const isUpcoming = (b: ScheduleBlock) =>
-      !b.completed && !b.deleted && (b.isAllDay || b.startMin + Math.max(1, b.durationMin) > nowMin);
+      !b.completed && !b.deleted && (b.isAllDay || b.startMin + Math.max(1, b.durationMin) > nowTickMin);
     const nextLive = liveBlocks.find(isUpcoming) ?? null;
     if (nextLive?.isAllDay) return nextLive;
     const nextHabit = habitBlocks
@@ -171,37 +167,17 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
       .sort((a, b) => a.startMin - b.startMin)[0];
     if (nextHabit && (!nextLive || nextHabit.startMin < nextLive.startMin)) return nextHabit;
     return nextLive;
-  }, [needsAuth, useOfflineDemo, liveBlocks, habitBlocks, acknowledgedBlockIdsRef, activeTimeZone, capsuleNowMs]);
+  }, [needsAuth, useOfflineDemo, liveBlocks, habitBlocks, acknowledgedBlockIdsRef, nowTickMin]);
 
   const capsuleTimerState = useMemo(
     () =>
       buildCapsuleTimerState({
-        needsAuth, useOfflineDemo, activeTimeZone, capsuleNowMs, todayCairoIso, travelState,
+        needsAuth, useOfflineDemo, activeTimeZone, capsuleNowMs: Date.now(), todayCairoIso, travelState,
         liveBlocks, acknowledgedBlockIds: acknowledgedBlockIdsRef.current, sunlightSessions,
         lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, googleTasks, dayTasks, nextActiveBlock, habitBlocks,
       }),
-    [habitBlocks, needsAuth,useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, googleTasks, dayTasks, todayCairoIso, nextActiveBlock, capsuleNowMs, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef]
+    [habitBlocks, needsAuth, useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, googleTasks, dayTasks, todayCairoIso, nextActiveBlock, nowTickMin, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef]
   );
-
-  useEffect(() => {
-    const syncNow = () => setCapsuleNowMs(Date.now());
-    const now = Date.now();
-    const targetMs = capsuleTimerState.targetEpochMs || 0;
-    const msToTarget = targetMs > now ? targetMs - now + 150 : 60_000;
-    const msToMinute = 60_000 - (now % 60_000) + 120;
-    const delay = Math.max(250, Math.min(60_000, msToTarget, msToMinute));
-    const timer = window.setTimeout(syncNow, delay);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') syncNow();
-    };
-    window.addEventListener('focus', syncNow);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('focus', syncNow);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [capsuleNowMs, capsuleTimerState.targetEpochMs]);
 
   const assistantContextSummary = useMemo(() => {
     const lifeConstitution = buildLifeProfileGeminiSummary(
@@ -227,7 +203,6 @@ ${lifeConstitution}
 
   return {
     nextMedicationQuick,
-    capsuleNowMs,
     hasDailyWirdHabit,
     nextActiveBlock,
     capsuleTimerState,

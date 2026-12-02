@@ -24,7 +24,6 @@ export interface UseNativeLiveStatusEffectParams {
   medications: MedicationItem[];
   nextActiveBlock: ScheduleBlock | null;
   activeTimeZone: string;
-  capsuleNowMs: number;
   liveBlocks: ScheduleBlock[];
   sunlightSessions: ComputedSunlightSession[];
   lifeProfile: LifeProfile;
@@ -76,9 +75,10 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
       description = cleanCompactNote(cleanCalendarText(p.nextActiveBlock.description), cleanTitle, clockLabel);
     }
 
+    const nowMs = Date.now();
     const nowParts = new Intl.DateTimeFormat('en-GB', {
       timeZone: p.activeTimeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-    }).formatToParts(new Date(p.capsuleNowMs));
+    }).formatToParts(new Date(nowMs));
     const nowHhRaw = Number(nowParts.find((x) => x.type === 'hour')?.value ?? '0');
     const nowHh = nowHhRaw === 24 ? 0 : nowHhRaw;
     const nowMm = Number(nowParts.find((x) => x.type === 'minute')?.value ?? '0');
@@ -118,7 +118,7 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     const scheduleStatusLabel = nextUpcomingSchedBlock ? sanitizeEmojis(`موعد · ${upcomingSchedStartClock}`, 2) : 'لا مواعيد مجدولة متبقية';
     const scheduleClockLabel = formatCompactTimeRange(upcomingSchedStartClock, upcomingSchedDurationSec);
     const scheduleTargetEpochMs =
-      upcomingSchedRemSec > 0 ? p.capsuleNowMs - (p.capsuleNowMs % 1000) + upcomingSchedRemSec * 1000 : 0;
+      upcomingSchedRemSec > 0 ? nowMs - (nowMs % 1000) + upcomingSchedRemSec * 1000 : 0;
 
     const dedupKey = [
       capsuleEmoji, cleanTitle, cleanStatusLabel, p.capsuleTimerState.sourceKind,

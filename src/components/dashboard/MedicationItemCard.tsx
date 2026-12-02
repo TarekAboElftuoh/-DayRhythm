@@ -3,9 +3,9 @@ import { motion, useDragControls } from 'framer-motion';
 import { Trash2, CheckCircle2, Circle, Pencil } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { ARABIC_WEEKDAYS, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
-import { MedicationEditForm } from './MedicationEditForm';
-import { MedicationItemFooter } from './MedicationItemFooter';
-import type { DashboardController } from './useDashboardController';
+import type { MedicationItem } from '../../types/dayrhythm';
+import { MedicationEditForm, type MedicationEditFormProps } from './MedicationEditForm';
+import { MedicationItemFooter, type MedicationItemFooterProps } from './MedicationItemFooter';
 
 /**
  * Swipe-to-take row. Drag starts only from the name button (via dragControls), so taps on the
@@ -48,10 +48,32 @@ const SwipeTakeRow: React.FC<{
   );
 };
 
-export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) => {
+export type MedicationItemCardProps =
+  Omit<MedicationEditFormProps, 'med' | 'doseTimes' | 'resolvedMed' | 'takenDoses'> &
+  Omit<MedicationItemFooterProps, 'med' | 'doseTimes' | 'takenToday'> & {
+    medications: MedicationItem[];
+    isFastingToday: boolean;
+    medFajrMin: number;
+    medMaghribMin: number;
+    setPendingDeleteMed: React.Dispatch<React.SetStateAction<MedicationItem | null>>;
+    setDeleteMedStep: React.Dispatch<React.SetStateAction<1 | 2>>;
+    setDeleteMedConfirmed: React.Dispatch<React.SetStateAction<boolean>>;
+    setShowEditMedAdvanced: React.Dispatch<React.SetStateAction<boolean>>;
+    setEditMedCourseEnd: React.Dispatch<React.SetStateAction<string>>;
+    setEditMedRefillAlertDays: React.Dispatch<React.SetStateAction<number>>;
+  };
+
+export const MedicationItemCard = React.memo(function MedicationItemCard(props: MedicationItemCardProps) {
   const {
-    language, medications, onToggleMedication, dailyRhythmPlan, todayCairoIso, setPendingDeleteMed, setDeleteMedStep, setDeleteMedConfirmed, setShowEditMedAdvanced, editingMedId, setEditingMedId, setEditMedName, setEditMedHour12, setEditMedMinute, setEditMedPeriod, setEditMedTimes24, setEditMedDaysOfWeek, setEditMedFastingPolicy, setEditMedNote, setEditMedCourseEnd, setEditMedRemainingDoses, setEditMedRefillAlertDays, applyTime24To12hPicker, medFajrMin, medMaghribMin,
-  } = d;
+    language, medications, onToggleMedication, onToggleMedicationDate, onRefillMedication, onUpdateMedication, onOpenAssistantWithPrompt,
+    isFastingToday, todayCairoIso, setPendingDeleteMed, setDeleteMedStep, setDeleteMedConfirmed, setShowEditMedAdvanced,
+    editingMedId, setEditingMedId, editMedName, setEditMedName, editMedHour12, setEditMedHour12, editMedMinute, setEditMedMinute,
+    editMedPeriod, setEditMedPeriod, editMedTimes24, setEditMedTimes24, editMedDaysOfWeek, setEditMedDaysOfWeek,
+    editMedFastingPolicy, setEditMedFastingPolicy, editMedNote, setEditMedNote, setEditMedCourseEnd,
+    editMedRemainingDoses, setEditMedRemainingDoses, editMedRefillAlertDays, setEditMedRefillAlertDays,
+    applyTime24To12hPicker, medFajrMin, medMaghribMin, medLockedIntervals, editMedLockedConflict,
+    editingStockMedId, setEditingStockMedId, editStockDosesInput, setEditStockDosesInput, editStockAlertDays, setEditStockAlertDays, last7CairoDays,
+  } = props;
   return (
     <>
                 {medications.map((med) => {
@@ -62,7 +84,7 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                         ? [med.time24]
                         : [];
                   const resolvedMed = resolveMedicationDosesForDay(med, {
-                    isFastingToday: Boolean(dailyRhythmPlan.isFastingToday),
+                    isFastingToday,
                     fajrMin: medFajrMin,
                     maghribMin: medMaghribMin,
                   });
@@ -206,11 +228,59 @@ export const MedicationItemCard: React.FC<{ d: DashboardController }> = ({ d }) 
                         )}
                       </SwipeTakeRow>
 
-<MedicationEditForm d={d} med={med} doseTimes={doseTimes} resolvedMed={resolvedMed} takenDoses={takenDoses} />
-<MedicationItemFooter d={d} med={med} doseTimes={doseTimes} takenToday={takenToday} />
+<MedicationEditForm
+  language={language}
+  onUpdateMedication={onUpdateMedication}
+  onToggleMedication={onToggleMedication}
+  onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
+  todayCairoIso={todayCairoIso}
+  editingMedId={editingMedId}
+  setEditingMedId={setEditingMedId}
+  editMedName={editMedName}
+  setEditMedName={setEditMedName}
+  editMedHour12={editMedHour12}
+  setEditMedHour12={setEditMedHour12}
+  editMedMinute={editMedMinute}
+  setEditMedMinute={setEditMedMinute}
+  editMedPeriod={editMedPeriod}
+  setEditMedPeriod={setEditMedPeriod}
+  editMedTimes24={editMedTimes24}
+  setEditMedTimes24={setEditMedTimes24}
+  editMedDaysOfWeek={editMedDaysOfWeek}
+  setEditMedDaysOfWeek={setEditMedDaysOfWeek}
+  editMedFastingPolicy={editMedFastingPolicy}
+  setEditMedFastingPolicy={setEditMedFastingPolicy}
+  editMedNote={editMedNote}
+  setEditMedNote={setEditMedNote}
+  editMedRemainingDoses={editMedRemainingDoses}
+  setEditMedRemainingDoses={setEditMedRemainingDoses}
+  editMedRefillAlertDays={editMedRefillAlertDays}
+  applyTime24To12hPicker={applyTime24To12hPicker}
+  medLockedIntervals={medLockedIntervals}
+  editMedLockedConflict={editMedLockedConflict}
+  med={med}
+  doseTimes={doseTimes}
+  resolvedMed={resolvedMed}
+  takenDoses={takenDoses}
+/>
+<MedicationItemFooter
+  onToggleMedicationDate={onToggleMedicationDate}
+  onRefillMedication={onRefillMedication}
+  todayCairoIso={todayCairoIso}
+  editingStockMedId={editingStockMedId}
+  setEditingStockMedId={setEditingStockMedId}
+  editStockDosesInput={editStockDosesInput}
+  setEditStockDosesInput={setEditStockDosesInput}
+  editStockAlertDays={editStockAlertDays}
+  setEditStockAlertDays={setEditStockAlertDays}
+  last7CairoDays={last7CairoDays}
+  med={med}
+  doseTimes={doseTimes}
+  takenToday={takenToday}
+/>
 </div>
 );
 })}
     </>
   );
-};
+});

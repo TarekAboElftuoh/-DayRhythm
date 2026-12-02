@@ -11,7 +11,8 @@ import type {
   PrayerTimeItem,
   ScheduleBlock,
 } from '../../types/dayrhythm';
-import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
+import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { useMinuteClock } from './HeroCountdownClock';
 import { buildDayTimelineModel, type DayTimelinePlacedItem, type TimedDayTask } from '../../engines/lifeRhythmEngine';
 import { cleanCalendarText } from '../../services/apiClient';
 
@@ -67,33 +68,7 @@ export function useTimelineModel({
     setReopenedKeys((prev) => ({ ...prev, [key]: true }));
   }, []);
 
-  const [liveNowMs, setLiveNowMs] = useState<number>(() => Date.now());
-  useEffect(() => {
-    const syncNow = () => setLiveNowMs(Date.now());
-    let intervalId: number | null = null;
-    const startTicker = () => { if (intervalId === null) intervalId = window.setInterval(syncNow, 15_000); };
-    const stopTicker = () => { if (intervalId !== null) { window.clearInterval(intervalId); intervalId = null; } };
-    const onVisibility = () => { if (document.visibilityState === 'hidden') stopTicker(); else { syncNow(); startTicker(); } };
-    const onFocus = () => { syncNow(); if (document.visibilityState !== 'hidden') startTicker(); };
-    if (document.visibilityState !== 'hidden') startTicker();
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => { stopTicker(); window.removeEventListener('focus', onFocus); document.removeEventListener('visibilitychange', onVisibility); };
-  }, []);
-
-  const liveClockParts = useMemo(() => {
-    const nowDate = new Date(liveNowMs);
-    const nowMin = getNowMinutesInTimeZone(activeTimeZone, nowDate);
-    let secOfMin = nowDate.getSeconds();
-    try {
-      const parts = new Intl.DateTimeFormat('en-GB', { timeZone: activeTimeZone, second: '2-digit' }).formatToParts(nowDate);
-      const sVal = Number(parts.find((p) => p.type === 'second')?.value);
-      if (Number.isFinite(sVal)) secOfMin = sVal;
-    } catch { /* keep local seconds */ }
-    return { nowMinutes: nowMin, nowSecOfDay: nowMin * 60 + secOfMin };
-  }, [liveNowMs, activeTimeZone]);
-
-  const nowMinutes = liveClockParts.nowMinutes;
+  const nowMinutes = useMinuteClock(activeTimeZone);
 
   // Post-midnight guard: a block whose startMin < wakeMin is a late-night block belonging to
   // the biological next day — shift its effective start by +1440 so it is never marked
@@ -300,7 +275,7 @@ export function useTimelineModel({
   }, [rawDayTimelineModel, timelineFilter, nowMinutes, wakeMin, reopenedKeys]);
 
   return {
-    activeBlocks, deletedBlocks, liveNowMs, liveClockParts, nowMinutes, remainingTodayBlocks,
+    activeBlocks, deletedBlocks, nowMinutes, remainingTodayBlocks,
     finishedTodayBlocks, filteredBlocks, tomorrowCairoIso, tomorrowEvents,
     nonRoutineUpcomingEvents, dayTimelineModel, formatDurationLabel,
     getEventCairoDateIso, formatCairoDayHeading, resolveCalendarEventText, restoreTimelineItem,

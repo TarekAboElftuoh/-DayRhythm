@@ -1,12 +1,38 @@
 import React from 'react';
 import type { MedicationItem } from '../../types/dayrhythm';
 import { computeMedicationDaysLeft } from '../../engines/lifeRhythmEngine';
-import type { DashboardController } from './useDashboardController';
 
-export const MedicationItemFooter: React.FC<{ d: DashboardController; med: MedicationItem; doseTimes: string[]; takenToday: boolean }> = ({ d, med, doseTimes, takenToday }) => {
-  const {
-    onToggleMedicationDate, onRefillMedication, todayCairoIso, editingStockMedId, setEditingStockMedId, editStockDosesInput, setEditStockDosesInput, editStockAlertDays, setEditStockAlertDays, last7CairoDays,
-  } = d;
+export interface MedicationItemFooterProps {
+  onToggleMedicationDate: (id: string, dateIso: string) => void;
+  onRefillMedication: (id: string, newDoses: number, refillAlertDays?: number) => void;
+  todayCairoIso: string;
+  editingStockMedId: string | null;
+  setEditingStockMedId: React.Dispatch<React.SetStateAction<string | null>>;
+  editStockDosesInput: string;
+  setEditStockDosesInput: React.Dispatch<React.SetStateAction<string>>;
+  editStockAlertDays: number;
+  setEditStockAlertDays: React.Dispatch<React.SetStateAction<number>>;
+  last7CairoDays: Array<{ dateIso: string; weekdayNum: number; shortAr: string; isToday: boolean }>;
+  med: MedicationItem;
+  doseTimes: string[];
+  takenToday: boolean;
+}
+
+export const MedicationItemFooter: React.FC<MedicationItemFooterProps> = ({
+  onToggleMedicationDate,
+  onRefillMedication,
+  todayCairoIso,
+  editingStockMedId,
+  setEditingStockMedId,
+  editStockDosesInput,
+  setEditStockDosesInput,
+  editStockAlertDays,
+  setEditStockAlertDays,
+  last7CairoDays,
+  med,
+  doseTimes,
+  takenToday,
+}) => {
   return (
     <>
                       {/* Compact 7-Day Adherence Strip + Stock Action */}

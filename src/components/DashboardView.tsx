@@ -40,16 +40,82 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
       {!isDesktop && <QuickModesStrip d={d} />}
       <PriorityAlertsStrip d={d} />
       <LowStockAlertBanner d={d} />
-      <FocalHeroCard d={d} />
+      <FocalHeroCard
+        language={d.language}
+        adhanOverrideSilent={d.adhanOverrideSilent}
+        onToggleAdhanOverrideSilent={d.onToggleAdhanOverrideSilent}
+        onTestAdhanChime={d.onTestAdhanChime}
+        prayers={d.prayers}
+        pomodoro={d.pomodoro}
+        onOpenPomodoro={d.onOpenPomodoro}
+        calendarConnected={d.calendarConnected}
+        prayersReady={d.prayersReady}
+        locationResolutionState={d.locationResolutionState}
+        onOpenAssistant={d.onOpenAssistant}
+        activeTimeZone={d.activeTimeZone}
+        sunlightSessions={d.sunlightSessions}
+        sunlightEnabled={d.sunlightEnabled}
+        onSnoozeSunlight={d.onSnoozeSunlight}
+        onSunlightSessionEnd={d.onSunlightSessionEnd}
+        cardSurface={d.cardSurface}
+        setConfirmHeroCompleteId={d.setConfirmHeroCompleteId}
+        nowMinutes={d.nowMinutes}
+        nextAlarmBlock={d.nextAlarmBlock}
+        nextObligatoryPrayerId={d.nextObligatoryPrayerId}
+        isNextBlockHappeningNow={d.isNextBlockHappeningNow}
+        nextAlarmDisplay={d.nextAlarmDisplay}
+        guestNextPrayer={d.guestNextPrayer}
+        heroProgressPct={d.heroProgressPct}
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-start">
         <div className="md:col-span-7 space-y-3">
           <ScheduleAndTasksCard d={d} />
-          <HabitsSection d={d} />
+          <HabitsSection
+            language={d.language}
+            habits={d.habits}
+            resolvedHabits={d.resolvedHabits}
+            canAddHabit={Boolean(d.onAddHabit)}
+            canUpdateHabit={Boolean(d.onUpdateHabit)}
+            canToggleHabitStatus={Boolean(d.onToggleHabitStatus)}
+            onToggleHabitToday={d.onToggleHabitToday}
+            onToggleHabitStatus={d.onToggleHabitStatus}
+            cardSurface={d.cardSurface}
+            showPlannedHabits={d.showPlannedHabits}
+            setShowPlannedHabits={d.setShowPlannedHabits}
+            onOpenNewHabitModal={d.openNewHabitModal}
+            onOpenEditHabitModal={d.openEditHabitModal}
+          />
           <CreativeAndGmailSection d={d} />
         </div>
         <div className="md:col-span-5 space-y-3">
-          <HydrationCard d={d} />
+          <HydrationCard
+            language={d.language}
+            hydrationToday={d.hydrationToday}
+            hydrationHistory={d.hydrationHistory}
+            onToggleWaterSlot={d.onToggleWaterSlot}
+            cupSizeMl={d.lifeProfile.cupSizeMl}
+            isFastingToday={Boolean(d.dailyRhythmPlan.isFastingToday)}
+            hydrationSlots={d.dailyRhythmPlan.hydrationSlots}
+            onTriggerTaskAlert={d.onTriggerTaskAlert}
+            weatherInfo={d.weatherInfo}
+            waterRemindersEnabled={d.waterRemindersEnabled}
+            notificationPermission={d.notificationPermission}
+            onToggleWaterReminders={d.onToggleWaterReminders}
+            onRequestNotificationPermission={d.onRequestNotificationPermission}
+            cardSurface={d.cardSurface}
+            showHydrationSchedule={d.showHydrationSchedule}
+            setShowHydrationSchedule={d.setShowHydrationSchedule}
+            showWaterChart={d.showWaterChart}
+            setShowWaterChart={d.setShowWaterChart}
+            scheduledHydrationSlots={d.scheduledHydrationSlots}
+            scheduledTargetCups={d.scheduledTargetCups}
+            displayedCupsLogged={d.displayedCupsLogged}
+            totalMl={d.totalMl}
+            targetMl={d.targetMl}
+            waterPct={d.waterPct}
+            nextWaterSlot={d.nextWaterSlot}
+          />
           <MedicationsCard d={d} />
           <SleepAndWeeklyReportCard d={d} />
         </div>

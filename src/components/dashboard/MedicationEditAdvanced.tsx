@@ -1,14 +1,34 @@
 import React from 'react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
-import type { MedicationItem } from '../../types/dayrhythm';
+import type { AppLanguage, MedicationItem } from '../../types/dayrhythm';
 import { resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
-import type { DashboardController } from './useDashboardController';
 import { LockedConflictNotice } from './MedicationFormControls';
 
-export const MedicationEditAdvanced: React.FC<{ d: DashboardController; med: MedicationItem; doseTimes: string[]; resolvedMed: ReturnType<typeof resolveMedicationDosesForDay>; takenDoses: string[] }> = ({ d, med, doseTimes, resolvedMed, takenDoses }) => {
-  const {
-    language, onToggleMedication, onOpenAssistantWithPrompt, setEditingMedId, editMedName, editMedLockedConflict,
-  } = d;
+export interface MedicationEditAdvancedProps {
+  language: AppLanguage;
+  onToggleMedication: (id: string, doseTime24?: string) => void;
+  onOpenAssistantWithPrompt: (prompt: string) => void;
+  setEditingMedId: React.Dispatch<React.SetStateAction<string | null>>;
+  editMedName: string;
+  editMedLockedConflict: { time24: string; anchorLabel: string } | null;
+  med: MedicationItem;
+  doseTimes: string[];
+  resolvedMed: ReturnType<typeof resolveMedicationDosesForDay>;
+  takenDoses: string[];
+}
+
+export const MedicationEditAdvanced: React.FC<MedicationEditAdvancedProps> = ({
+  language,
+  onToggleMedication,
+  onOpenAssistantWithPrompt,
+  setEditingMedId,
+  editMedName,
+  editMedLockedConflict,
+  med,
+  doseTimes,
+  resolvedMed,
+  takenDoses,
+}) => {
   return (
     <>
       {doseTimes.length > 1 && (

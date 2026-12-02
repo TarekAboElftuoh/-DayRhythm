@@ -6,19 +6,55 @@ import { SunlightCard } from '../SunlightCard';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { t } from '../../engines/i18n';
-import { LiveSecClock, formatDurationLabel } from './DashboardShared';
-import type { DashboardController } from './useDashboardController';
+import type { ComputedSunlightSession } from '../../engines/sunlightEngine';
+import type { AppLanguage, PomodoroState, PrayerTimeItem, ScheduleBlock, SunlightSessionId } from '../../types/dayrhythm';
+import { formatDurationLabel } from './DashboardShared';
+import { HeroCountdownClock } from './HeroCountdownClock';
 import { FluentEmoji } from '../FluentEmoji';
 
 // shared spring feel for hero actions
 const PRESS = { whileTap: { scale: 0.965 }, whileHover: { y: -1 }, transition: { type: 'spring', stiffness: 380, damping: 30 } } as const;
+const EMPTY_SUNLIGHT_SESSIONS: ComputedSunlightSession[] = [];
 
-export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
+export interface FocalHeroCardProps {
+  language: AppLanguage;
+  adhanOverrideSilent: boolean;
+  onToggleAdhanOverrideSilent: () => void;
+  onTestAdhanChime: () => void;
+  prayers: PrayerTimeItem[];
+  pomodoro: PomodoroState;
+  onOpenPomodoro: () => void;
+  calendarConnected: boolean;
+  prayersReady?: boolean;
+  locationResolutionState?: 'idle' | 'resolving_gps' | 'gps_locked' | 'timezone_fallback';
+  onOpenAssistant: () => void;
+  activeTimeZone: string;
+  sunlightSessions?: ComputedSunlightSession[];
+  sunlightEnabled?: boolean;
+  onSnoozeSunlight?: (sessionId: SunlightSessionId) => void;
+  onSunlightSessionEnd?: (sessionId: SunlightSessionId) => void;
+  cardSurface: string;
+  setConfirmHeroCompleteId: (id: string | null) => void;
+  nowMinutes: number;
+  nextAlarmBlock: ScheduleBlock | null;
+  nextObligatoryPrayerId: string | null;
+  isNextBlockHappeningNow: boolean;
+  nextAlarmDisplay: { title: string; detail: string };
+  guestNextPrayer: { prayer: PrayerTimeItem; targetSec: number } | null;
+  heroProgressPct: number;
+}
+
+export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroCardProps) {
+  const {
+    language, adhanOverrideSilent, onToggleAdhanOverrideSilent, onTestAdhanChime, prayers, pomodoro,
+    onOpenPomodoro, calendarConnected, prayersReady, locationResolutionState, onOpenAssistant,
+    activeTimeZone, sunlightSessions = EMPTY_SUNLIGHT_SESSIONS, sunlightEnabled = false,
+    onSnoozeSunlight, onSunlightSessionEnd, cardSurface, setConfirmHeroCompleteId, nowMinutes,
+    nextAlarmBlock, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
+    guestNextPrayer, heroProgressPct,
+  } = props;
   // rect cached on enter so pointermove only writes CSS vars (no layout reads per frame)
   const heroRect = useRef<DOMRect | null>(null);
-  const {
-    language, adhanOverrideSilent, onToggleAdhanOverrideSilent, onTestAdhanChime, prayers, pomodoro, onOpenPomodoro, calendarConnected, prayersReady, locationResolutionState, onOpenAssistant, activeTimeZone, sunlightSessions = [], sunlightEnabled = false, onSnoozeSunlight, onSunlightSessionEnd, cardSurface, setConfirmHeroCompleteId, liveNowMs, nowMinutes, formatDurationLabel, nextAlarmBlock, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay, guestNextPrayer, countdownMeta, heroProgressPct,
-  } = d;
   return (
     <>
       {/* 3. FOCAL HERO COMMAND CENTER — Swiss-Watch Hero + Ultra-Thin Progress + 5 Prayers */}
@@ -98,21 +134,14 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 </div>
               </div>
 
-              <div className="text-end sm:text-start shrink-0 flex flex-row sm:flex-col items-baseline sm:items-end justify-between sm:justify-center gap-2 pt-2 sm:pt-0 border-t border-[var(--border-subtle)] sm:border-t-0">
-                <div
-                  data-countdown=""
-                  className="font-digits text-4xl sm:text-5xl font-semibold tracking-tight leading-none whitespace-nowrap text-[var(--dr-aqua)]"
-                >
-                  <LiveSecClock
-                    initialSec={countdownMeta.remainingSec}
-                    fallback={countdownMeta.clock}
-                    resetKey={liveNowMs}
-                  />
-                </div>
-                <div className="text-xs font-medium text-zinc-400 whitespace-nowrap">
-                  {countdownMeta.caption}
-                </div>
-              </div>
+              <HeroCountdownClock
+                activeTimeZone={activeTimeZone}
+                language={language}
+                calendarConnected={calendarConnected}
+                nextAlarmBlock={nextAlarmBlock}
+                isNextBlockHappeningNow={isNextBlockHappeningNow}
+                guestNextPrayer={guestNextPrayer}
+              />
             </div>
 
             {/* Ultra-Thin Swiss-Watch Progress Bar */}
@@ -269,4 +298,4 @@ export const FocalHeroCard: React.FC<{ d: DashboardController }> = ({ d }) => {
       )}
     </>
   );
-};
+});

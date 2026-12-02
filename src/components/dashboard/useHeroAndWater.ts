@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import type {
-  AppLanguage,
   DailyRhythmPlan,
   GoogleTaskItem,
   HydrationDayLog,
@@ -8,7 +7,6 @@ import type {
   ScheduleBlock,
 } from '../../types/dayrhythm';
 import { resolveBlockDisplayInfo } from '../../services/apiClient';
-import { formatSecClock } from './DashboardShared';
 
 export function useHeroAndWater({
   remainingTodayBlocks,
@@ -17,8 +15,6 @@ export function useHeroAndWater({
   prayersReady,
   calendarConnected,
   nowMinutes,
-  nowSecOfDay,
-  language,
   dailyRhythmPlan,
   hydrationToday,
   googleTasks,
@@ -32,8 +28,6 @@ export function useHeroAndWater({
   prayersReady?: boolean;
   calendarConnected: boolean;
   nowMinutes: number;
-  nowSecOfDay: number;
-  language: AppLanguage;
   dailyRhythmPlan: DailyRhythmPlan;
   hydrationToday: HydrationDayLog;
   googleTasks: GoogleTaskItem[];
@@ -72,46 +66,8 @@ export function useHeroAndWater({
     return { prayer, targetSec: (prayer.adhanMinutes + (isTomorrow ? 1440 : 0)) * 60 };
   }, [calendarConnected, prayersReady, prayers, nextObligatoryPrayerId, nowMinutes]);
 
-  const countdownMeta = useMemo(() => {
-    if (!calendarConnected) {
-      if (guestNextPrayer) {
-        const rem = Math.max(0, guestNextPrayer.targetSec - nowSecOfDay);
-        return {
-          clock: formatSecClock(rem),
-          remainingSec: rem,
-          caption: language === 'ar' ? `حتى أذان ${guestNextPrayer.prayer.nameAr}` : `Until ${guestNextPrayer.prayer.nameEn} adhan`,
-        };
-      }
-      return { clock: '00:00', caption: language === 'ar' ? 'سجّل الدخول لعرض جدولك' : 'Sign in to sync schedule' };
-    }
-    if (!nextAlarmBlock) {
-      return { clock: '✓', caption: language === 'ar' ? 'انتهى اليوم' : 'All done' };
-    }
-    if (isNextBlockHappeningNow) {
-      const endSec = (nextAlarmBlock.startMin + Math.max(1, nextAlarmBlock.durationMin)) * 60;
-      const remSec = Math.max(1, endSec - nowSecOfDay);
-      const remMin = Math.ceil(remSec / 60);
-      const h = Math.floor(remMin / 60);
-      const m = remMin % 60;
-      return {
-        clock: formatSecClock(remSec),
-        remainingSec: remSec,
-        caption: language === 'ar' ? (h > 0 ? `متبقي الآن (${h} س ${m} د)` : `متبقي الآن (${m} د)`) : h > 0 ? `Left now (${h}h ${m}m)` : `Left now (${m}m)`,
-      };
-    }
-    const startSec = nextAlarmBlock.startMin * 60;
-    const diffSec = Math.max(0, startSec - nowSecOfDay);
-    const diffMin = Math.ceil(diffSec / 60);
-    const h = Math.floor(diffMin / 60);
-    const m = diffMin % 60;
-    return {
-      clock: formatSecClock(diffSec),
-      remainingSec: diffSec,
-      caption: language === 'ar' ? (h > 0 ? `يبدأ بعد ${h} س و ${m} د` : `يبدأ بعد ${m} د`) : h > 0 ? `Starts in ${h}h ${m}m` : `Starts in ${m}m`,
-    };
-  }, [calendarConnected, guestNextPrayer, nextAlarmBlock, isNextBlockHappeningNow, nowSecOfDay, language]);
-
   const heroProgressPct = useMemo(() => {
+    const nowSecOfDay = nowMinutes * 60;
     if (!calendarConnected) {
       if (!guestNextPrayer) return 0;
       const obligatory = prayers.filter((p) => p.isObligatory);
@@ -128,7 +84,7 @@ export function useHeroAndWater({
     const lastFinished = finishedTodayBlocks[finishedTodayBlocks.length - 1];
     const windowStartSec = lastFinished ? (lastFinished.startMin + Math.max(0, lastFinished.durationMin)) * 60 : 0;
     return Math.min(100, Math.max(4, Math.round(((nowSecOfDay - windowStartSec) / Math.max(60, nextAlarmBlock.startMin * 60 - windowStartSec)) * 100)));
-  }, [calendarConnected, guestNextPrayer, prayers, nextAlarmBlock, isNextBlockHappeningNow, finishedTodayBlocks, nowSecOfDay]);
+  }, [calendarConnected, guestNextPrayer, prayers, nextAlarmBlock, isNextBlockHappeningNow, finishedTodayBlocks, nowMinutes]);
 
   const scheduledHydrationSlots = dailyRhythmPlan.hydrationSlots;
   const scheduledTargetCups = scheduledHydrationSlots.length;
@@ -156,7 +112,7 @@ export function useHeroAndWater({
 
   return {
     nextAlarmBlock, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
-    guestNextPrayer, countdownMeta, heroProgressPct, scheduledHydrationSlots,
+    guestNextPrayer, heroProgressPct, scheduledHydrationSlots,
     scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextWaterSlot,
     visibleTasks, openTasksCount,
   };

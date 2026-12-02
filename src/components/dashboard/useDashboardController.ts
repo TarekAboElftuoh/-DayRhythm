@@ -1,15 +1,19 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import type {
   CreativeActivityPlacement,
+  DynamicHabit,
   DynamicHabitAnchor,
   DynamicHabitStatus,
   GmailDigestItem,
   GoogleCalendarEventItem,
   HabitCadence,
+  MedicationActionProposal,
   MedicationFastingPolicy,
   MedicationItem,
+  SunlightSessionId,
   TaskActionProposal,
+  TaskSoundCategory,
 } from '../../types/dayrhythm';
 import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import {
@@ -168,11 +172,58 @@ export function useDashboardController(props: DashboardViewProps) {
     remainingTodayBlocks: timelineModelData.remainingTodayBlocks,
     finishedTodayBlocks: timelineModelData.finishedTodayBlocks,
     prayers: props.prayers, prayersReady: props.prayersReady, calendarConnected: props.calendarConnected,
-    nowMinutes: timelineModelData.nowMinutes, nowSecOfDay: timelineModelData.liveClockParts.nowSecOfDay,
-    language: props.language, dailyRhythmPlan: props.dailyRhythmPlan, hydrationToday: props.hydrationToday,
+    nowMinutes: timelineModelData.nowMinutes,
+    dailyRhythmPlan: props.dailyRhythmPlan, hydrationToday: props.hydrationToday,
     googleTasks: props.googleTasks, selectedTaskListId,
     habitBlocks,
   });
+
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  const onToggleWaterSlot = useCallback((idx: number) => propsRef.current.onToggleWaterSlot(idx), []);
+  const onToggleWaterReminders = useCallback(() => propsRef.current.onToggleWaterReminders(), []);
+  const onRequestNotificationPermission = useCallback(() => propsRef.current.onRequestNotificationPermission(), []);
+  const onTriggerTaskAlert = useCallback(
+    (emoji: string, category: TaskSoundCategory, opts?: { bypassSanctuary?: boolean; privacyEmoji?: string }) =>
+      propsRef.current.onTriggerTaskAlert(emoji, category, opts),
+    []
+  );
+  const onToggleHabitToday = useCallback((id: string) => propsRef.current.onToggleHabitToday?.(id), []);
+  const onToggleHabitStatus = useCallback((id: string) => propsRef.current.onToggleHabitStatus?.(id), []);
+  const onToggleMedication = useCallback((id: string, doseTime24?: string) => propsRef.current.onToggleMedication(id, doseTime24), []);
+  const onToggleMedicationDate = useCallback((id: string, dateIso: string) => propsRef.current.onToggleMedicationDate(id, dateIso), []);
+  const onRefillMedication = useCallback(
+    (id: string, newDoses: number, refillAlertDays?: number) => propsRef.current.onRefillMedication(id, newDoses, refillAlertDays),
+    []
+  );
+  const onUpdateMedication = useCallback((p: MedicationActionProposal) => propsRef.current.onUpdateMedication?.(p), []);
+  const onOpenAssistantWithPrompt = useCallback((prompt: string) => propsRef.current.onOpenAssistantWithPrompt(prompt), []);
+  const onToggleAdhanOverrideSilent = useCallback(() => propsRef.current.onToggleAdhanOverrideSilent(), []);
+  const onTestAdhanChime = useCallback(() => propsRef.current.onTestAdhanChime(), []);
+  const onOpenPomodoro = useCallback(() => propsRef.current.onOpenPomodoro(), []);
+  const onOpenAssistant = useCallback(() => propsRef.current.onOpenAssistant(), []);
+  const onSnoozeSunlight = useCallback((id: SunlightSessionId) => propsRef.current.onSnoozeSunlight?.(id), []);
+  const onSunlightSessionEnd = useCallback(
+    (id: SunlightSessionId) => propsRef.current.onSunlightSessionEnd?.(id),
+    []
+  );
+  const stableSnoozeSunlight = props.onSnoozeSunlight ? onSnoozeSunlight : undefined;
+  const stableSunlightSessionEnd = props.onSunlightSessionEnd ? onSunlightSessionEnd : undefined;
+  const openNewHabitModal = useCallback(() => {
+    setEditingHabitId(null); setHabitTitle(''); setHabitStatus('active'); setHabitAnchor('sunrise-light');
+    setHabitDurationMin(30); setHabitDaysOfWeek([]); setHabitSkipOnFasting(false); setHabitCadence('daily');
+    setHabitDayOfMonth(Number(todayCairoIso.slice(8, 10)) || 1); setHabitBiweeklyStartIso(todayCairoIso);
+    setHabitFixedTime24(''); setHabitModalOpen(true);
+  }, [todayCairoIso]);
+  const openEditHabitModal = useCallback((h: DynamicHabit) => {
+    setEditingHabitId(h.id); setHabitTitle(h.title); setHabitStatus(h.status); setHabitAnchor(h.anchor);
+    setHabitDurationMin(h.durationMin || 30); setHabitDaysOfWeek(Array.isArray(h.daysOfWeek) ? h.daysOfWeek : []);
+    setHabitSkipOnFasting(Boolean(h.skipOnFasting));
+    setHabitCadence(h.cadence ?? (h.daysOfWeek && h.daysOfWeek.length > 0 ? 'weekly' : 'daily'));
+    setHabitDayOfMonth(h.dayOfMonth ?? (Number(todayCairoIso.slice(8, 10)) || 1));
+    setHabitBiweeklyStartIso(h.biweeklyStartIso ?? todayCairoIso);
+    setHabitFixedTime24(h.fixedTime24 ?? ''); setHabitModalOpen(true);
+  }, [todayCairoIso]);
 
   const newEventTime24 = useMemo(() => {
     let h24 = newEvHour12 % 12;
@@ -181,7 +232,7 @@ export function useDashboardController(props: DashboardViewProps) {
     return `${String(h24).padStart(2, '0')}:${String(clampedMin).padStart(2, '0')}`;
   }, [newEvHour12, newEvMinute, newEvPeriod]);
 
-  const applyTime24To12hPicker = (
+  const applyTime24To12hPicker = useCallback((
     time24: string, setHour12: React.Dispatch<React.SetStateAction<number>>,
     setMinute: React.Dispatch<React.SetStateAction<string>>, setPeriod: React.Dispatch<React.SetStateAction<'AM' | 'PM'>>
   ) => {
@@ -191,7 +242,7 @@ export function useDashboardController(props: DashboardViewProps) {
     setPeriod(h24 >= 12 ? 'PM' : 'AM');
     setHour12(h24 % 12 === 0 ? 12 : h24 % 12);
     setMinute(min === 0 ? '' : String(min).padStart(2, '0'));
-  };
+  }, []);
 
   const newMedCurrentTime24 = useMemo(() => {
     let h24 = newMedHour12 % 12;
@@ -322,6 +373,11 @@ export function useDashboardController(props: DashboardViewProps) {
 
   return {
     ...props,
+    onToggleWaterSlot, onToggleWaterReminders, onRequestNotificationPermission, onTriggerTaskAlert,
+    onToggleHabitToday, onToggleHabitStatus, openNewHabitModal, openEditHabitModal,
+    onToggleMedication, onToggleMedicationDate, onRefillMedication, onUpdateMedication, onOpenAssistantWithPrompt,
+    onToggleAdhanOverrideSilent, onTestAdhanChime, onOpenPomodoro, onOpenAssistant,
+    onSnoozeSunlight: stableSnoozeSunlight, onSunlightSessionEnd: stableSunlightSessionEnd,
     activeTimeZone, todayCairoIso, cardSurface,
     showTrash, setShowTrash, autoPlacedBlockStarts, setAutoPlacedBlockStarts, unplacedLocalBlockIds, setUnplacedLocalBlockIds,
     isSyncingAutoPlace, setIsSyncingAutoPlace, showSilentInbox, setShowSilentInbox, confirmCancelSanctuary, setConfirmCancelSanctuary,

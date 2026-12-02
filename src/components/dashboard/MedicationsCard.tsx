@@ -74,9 +74,58 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
               />
             ) : (
               <div className="divide-y divide-white/[0.06]">
-<MedicationItemCard d={d} />
-</div>
-)}
+                <MedicationItemCard
+                  language={d.language}
+                  medications={d.medications}
+                  onToggleMedication={d.onToggleMedication}
+                  onToggleMedicationDate={d.onToggleMedicationDate}
+                  onRefillMedication={d.onRefillMedication}
+                  onUpdateMedication={d.onUpdateMedication}
+                  onOpenAssistantWithPrompt={d.onOpenAssistantWithPrompt}
+                  isFastingToday={Boolean(d.dailyRhythmPlan.isFastingToday)}
+                  todayCairoIso={d.todayCairoIso}
+                  medFajrMin={d.medFajrMin}
+                  medMaghribMin={d.medMaghribMin}
+                  setPendingDeleteMed={d.setPendingDeleteMed}
+                  setDeleteMedStep={d.setDeleteMedStep}
+                  setDeleteMedConfirmed={d.setDeleteMedConfirmed}
+                  setShowEditMedAdvanced={d.setShowEditMedAdvanced}
+                  editingMedId={d.editingMedId}
+                  setEditingMedId={d.setEditingMedId}
+                  editMedName={d.editMedName}
+                  setEditMedName={d.setEditMedName}
+                  editMedHour12={d.editMedHour12}
+                  setEditMedHour12={d.setEditMedHour12}
+                  editMedMinute={d.editMedMinute}
+                  setEditMedMinute={d.setEditMedMinute}
+                  editMedPeriod={d.editMedPeriod}
+                  setEditMedPeriod={d.setEditMedPeriod}
+                  editMedTimes24={d.editMedTimes24}
+                  setEditMedTimes24={d.setEditMedTimes24}
+                  editMedDaysOfWeek={d.editMedDaysOfWeek}
+                  setEditMedDaysOfWeek={d.setEditMedDaysOfWeek}
+                  editMedFastingPolicy={d.editMedFastingPolicy}
+                  setEditMedFastingPolicy={d.setEditMedFastingPolicy}
+                  editMedNote={d.editMedNote}
+                  setEditMedNote={d.setEditMedNote}
+                  setEditMedCourseEnd={d.setEditMedCourseEnd}
+                  editMedRemainingDoses={d.editMedRemainingDoses}
+                  setEditMedRemainingDoses={d.setEditMedRemainingDoses}
+                  editMedRefillAlertDays={d.editMedRefillAlertDays}
+                  setEditMedRefillAlertDays={d.setEditMedRefillAlertDays}
+                  applyTime24To12hPicker={d.applyTime24To12hPicker}
+                  medLockedIntervals={d.medLockedIntervals}
+                  editMedLockedConflict={d.editMedLockedConflict}
+                  editingStockMedId={d.editingStockMedId}
+                  setEditingStockMedId={d.setEditingStockMedId}
+                  editStockDosesInput={d.editStockDosesInput}
+                  setEditStockDosesInput={d.setEditStockDosesInput}
+                  editStockAlertDays={d.editStockAlertDays}
+                  setEditStockAlertDays={d.setEditStockAlertDays}
+                  last7CairoDays={d.last7CairoDays}
+                />
+              </div>
+            )}
             {/* On-Demand 14-Day Consumption & Refill Forecast Analytics */}
             {medications.length > 0 && (
               <div className="pt-2 border-t border-white/[0.06]">

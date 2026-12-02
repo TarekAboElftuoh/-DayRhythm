@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import type { MedicationItem } from '../../types/dayrhythm';
+import type { AppLanguage, MedicationActionProposal, MedicationFastingPolicy, MedicationItem } from '../../types/dayrhythm';
 import { resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
+import type { MedLockedInterval } from './medLockedAnchors';
 import { MedicationEditAdvanced } from './MedicationEditAdvanced';
 import {
   DayPaintRow,
@@ -10,12 +11,83 @@ import {
   StockPill,
   estimateCourseEnd,
 } from './MedicationFormControls';
-import type { DashboardController } from './useDashboardController';
 
-export const MedicationEditForm: React.FC<{ d: DashboardController; med: MedicationItem; doseTimes: string[]; resolvedMed: ReturnType<typeof resolveMedicationDosesForDay>; takenDoses: string[] }> = ({ d, med, doseTimes, resolvedMed, takenDoses }) => {
-  const {
-    language, onUpdateMedication, todayCairoIso, editingMedId, setEditingMedId, editMedName, setEditMedName, editMedHour12, setEditMedHour12, editMedMinute, setEditMedMinute, editMedPeriod, setEditMedPeriod, editMedTimes24, setEditMedTimes24, editMedDaysOfWeek, setEditMedDaysOfWeek, editMedFastingPolicy, setEditMedFastingPolicy, editMedNote, setEditMedNote, editMedRemainingDoses, setEditMedRemainingDoses, editMedRefillAlertDays, applyTime24To12hPicker, editMedLockedConflict,
-  } = d;
+export interface MedicationEditFormProps {
+  language: AppLanguage;
+  onUpdateMedication?: (input: MedicationActionProposal) => void;
+  onToggleMedication: (id: string, doseTime24?: string) => void;
+  onOpenAssistantWithPrompt: (prompt: string) => void;
+  todayCairoIso: string;
+  editingMedId: string | null;
+  setEditingMedId: React.Dispatch<React.SetStateAction<string | null>>;
+  editMedName: string;
+  setEditMedName: React.Dispatch<React.SetStateAction<string>>;
+  editMedHour12: number;
+  setEditMedHour12: React.Dispatch<React.SetStateAction<number>>;
+  editMedMinute: string;
+  setEditMedMinute: React.Dispatch<React.SetStateAction<string>>;
+  editMedPeriod: 'AM' | 'PM';
+  setEditMedPeriod: React.Dispatch<React.SetStateAction<'AM' | 'PM'>>;
+  editMedTimes24: string[];
+  setEditMedTimes24: React.Dispatch<React.SetStateAction<string[]>>;
+  editMedDaysOfWeek: number[];
+  setEditMedDaysOfWeek: React.Dispatch<React.SetStateAction<number[]>>;
+  editMedFastingPolicy: MedicationFastingPolicy;
+  setEditMedFastingPolicy: React.Dispatch<React.SetStateAction<MedicationFastingPolicy>>;
+  editMedNote: string;
+  setEditMedNote: React.Dispatch<React.SetStateAction<string>>;
+  editMedRemainingDoses: string;
+  setEditMedRemainingDoses: React.Dispatch<React.SetStateAction<string>>;
+  editMedRefillAlertDays: number;
+  applyTime24To12hPicker: (
+    time24: string,
+    setHour12: React.Dispatch<React.SetStateAction<number>>,
+    setMinute: React.Dispatch<React.SetStateAction<string>>,
+    setPeriod: React.Dispatch<React.SetStateAction<'AM' | 'PM'>>
+  ) => void;
+  medLockedIntervals: MedLockedInterval[];
+  editMedLockedConflict: { time24: string; anchorLabel: string } | null;
+  med: MedicationItem;
+  doseTimes: string[];
+  resolvedMed: ReturnType<typeof resolveMedicationDosesForDay>;
+  takenDoses: string[];
+}
+
+export const MedicationEditForm: React.FC<MedicationEditFormProps> = ({
+  language,
+  onUpdateMedication,
+  onToggleMedication,
+  onOpenAssistantWithPrompt,
+  todayCairoIso,
+  editingMedId,
+  setEditingMedId,
+  editMedName,
+  setEditMedName,
+  editMedHour12,
+  setEditMedHour12,
+  editMedMinute,
+  setEditMedMinute,
+  editMedPeriod,
+  setEditMedPeriod,
+  editMedTimes24,
+  setEditMedTimes24,
+  editMedDaysOfWeek,
+  setEditMedDaysOfWeek,
+  editMedFastingPolicy,
+  setEditMedFastingPolicy,
+  editMedNote,
+  setEditMedNote,
+  editMedRemainingDoses,
+  setEditMedRemainingDoses,
+  editMedRefillAlertDays,
+  applyTime24To12hPicker,
+  medLockedIntervals,
+  editMedLockedConflict,
+  med,
+  doseTimes,
+  resolvedMed,
+  takenDoses,
+}) => {
   const [noteOpen, setNoteOpen] = useState(false);
   const showNote = noteOpen || editMedNote.trim().length > 0;
   const plannedDoses = editMedTimes24.length > 0 ? editMedTimes24.length : 1;
@@ -83,7 +155,7 @@ export const MedicationEditForm: React.FC<{ d: DashboardController; med: Medicat
             setMinute={setEditMedMinute}
             setPeriod={setEditMedPeriod}
             applyTime={applyTime24To12hPicker}
-            locked={d.medLockedIntervals}
+            locked={medLockedIntervals}
           />
 
           <div className="space-y-1">
@@ -96,7 +168,18 @@ export const MedicationEditForm: React.FC<{ d: DashboardController; med: Medicat
           <DayPaintRow days={editMedDaysOfWeek} setDays={setEditMedDaysOfWeek} />
           <FastingPolicyBar value={editMedFastingPolicy} onChange={setEditMedFastingPolicy} />
 
-          <MedicationEditAdvanced d={d} med={med} doseTimes={doseTimes} resolvedMed={resolvedMed} takenDoses={takenDoses} />
+          <MedicationEditAdvanced
+            language={language}
+            onToggleMedication={onToggleMedication}
+            onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
+            setEditingMedId={setEditingMedId}
+            editMedName={editMedName}
+            editMedLockedConflict={editMedLockedConflict}
+            med={med}
+            doseTimes={doseTimes}
+            resolvedMed={resolvedMed}
+            takenDoses={takenDoses}
+          />
         </form>
       )}
     </>

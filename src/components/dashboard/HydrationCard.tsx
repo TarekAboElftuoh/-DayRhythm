@@ -3,16 +3,54 @@ import { Droplets, Volume2, Bell, ChevronDown, ChevronUp, BarChart3 } from 'luci
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { t } from '../../engines/i18n';
+import type { AppLanguage, DailyRhythmPlan, HydrationDayLog, TaskSoundCategory, WeatherHydrationInfo } from '../../types/dayrhythm';
 import { ChartLoadingFallback } from './DashboardShared';
 import { Celebrate } from '../ui/Celebrate';
 import { Pressable } from '../ui/Pressable';
 const HydrationWeeklyChart = lazy(() => import('../HydrationWeeklyChart').then((m) => ({ default: m.HydrationWeeklyChart })));
-import type { DashboardController } from './useDashboardController';
 
-export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
+type HydrationSlotItem = DailyRhythmPlan['hydrationSlots'][number];
+
+export interface HydrationCardProps {
+  language: AppLanguage;
+  hydrationToday: HydrationDayLog;
+  hydrationHistory: HydrationDayLog[];
+  onToggleWaterSlot: (index: number) => void;
+  cupSizeMl: number;
+  isFastingToday: boolean;
+  hydrationSlots: HydrationSlotItem[];
+  onTriggerTaskAlert: (
+    emoji: string,
+    category: TaskSoundCategory,
+    opts?: { bypassSanctuary?: boolean; privacyEmoji?: string }
+  ) => void;
+  weatherInfo: WeatherHydrationInfo | null;
+  waterRemindersEnabled: boolean;
+  notificationPermission: NotificationPermission | 'unsupported';
+  onToggleWaterReminders: () => void;
+  onRequestNotificationPermission: () => Promise<void>;
+  cardSurface: string;
+  showHydrationSchedule: boolean;
+  setShowHydrationSchedule: React.Dispatch<React.SetStateAction<boolean>>;
+  showWaterChart: boolean;
+  setShowWaterChart: React.Dispatch<React.SetStateAction<boolean>>;
+  scheduledHydrationSlots: HydrationSlotItem[];
+  scheduledTargetCups: number;
+  displayedCupsLogged: number;
+  totalMl: number;
+  targetMl: number;
+  waterPct: number;
+  nextWaterSlot: HydrationSlotItem | null;
+}
+
+export const HydrationCard = React.memo(function HydrationCard(props: HydrationCardProps) {
   const {
-    language, hydrationToday, hydrationHistory, onToggleWaterSlot, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, weatherInfo, waterRemindersEnabled, notificationPermission, onToggleWaterReminders, onRequestNotificationPermission, cardSurface, showHydrationSchedule, setShowHydrationSchedule, showWaterChart, setShowWaterChart, scheduledHydrationSlots, scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextWaterSlot,
-  } = d;
+    language, hydrationToday, hydrationHistory, onToggleWaterSlot, cupSizeMl, isFastingToday,
+    hydrationSlots, onTriggerTaskAlert, weatherInfo, waterRemindersEnabled, notificationPermission,
+    onToggleWaterReminders, onRequestNotificationPermission, cardSurface, showHydrationSchedule,
+    setShowHydrationSchedule, showWaterChart, setShowWaterChart, scheduledHydrationSlots,
+    scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextWaterSlot,
+  } = props;
   // Burst only when this view sees the goal reached from below (not when cloud sync lands at 100%).
   const prevWaterPctRef = useRef(waterPct);
   const [celebrateWater, setCelebrateWater] = useState(false);
@@ -31,7 +69,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <Droplets strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                 <span>
-                  {dailyRhythmPlan.isFastingToday
+                  {isFastingToday
                     ? 'الماء · الصيام'
                     : t(language, 'hydrationTitle')}
                 </span>
@@ -229,7 +267,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
 
             {showHydrationSchedule && (
               <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pt-1">
-                {dailyRhythmPlan.hydrationSlots.map((slot, idx) => {
+                {hydrationSlots.map((slot, idx) => {
                   const done = hydrationToday.slots[idx];
                   return (
                     <button
@@ -264,7 +302,7 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <HydrationWeeklyChart
                   hydrationHistory={hydrationHistory}
                   weatherInfo={weatherInfo}
-                  cupSizeMl={lifeProfile.cupSizeMl}
+                  cupSizeMl={cupSizeMl}
                 />
               </Suspense>
             )}
@@ -272,4 +310,4 @@ export const HydrationCard: React.FC<{ d: DashboardController }> = ({ d }) => {
           </ErrorBoundary>
     </>
   );
-};
+});
