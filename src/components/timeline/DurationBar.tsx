@@ -1,0 +1,87 @@
+import React, { useRef } from 'react';
+import { m } from 'framer-motion';
+import type { AppLanguage } from '../../types/dayrhythm';
+import { formatMinutes12h } from '../../engines/prayerEngine';
+import { formatDurationAr } from '../../engines/lifeRhythmEngine';
+import { haptic } from '../../services/hapticBridge';
+import { SPRING_SNAPPY } from './types';
+import { DAY_MIN, DUR_MAX, DUR_MIN, STEP } from './TimeScrubber';
+
+const DUR_PX_PER_STEP = 14; // drag distance per 5-minute step in the duration bar
+const snapDur = (m: number) => Math.max(DUR_MIN, Math.min(DUR_MAX, Math.round(m / STEP) * STEP));
+
+/**
+ * Elastic duration pill: drag horizontally to stretch or shrink in 5-minute steps (min 5).
+ * The fill grows with a spring; the live end time sits on the right.
+ */
+export const DurationBar = React.memo(function DurationBar({
+  value,
+  startMin,
+  language,
+  onChange,
+}: {
+  value: number;
+  startMin: number;
+  language: AppLanguage;
+  onChange: (min: number) => void;
+}) {
+  const dragRef = useRef<{ x0: number; v0: number } | null>(null);
+
+  const setDuration = (next: number) => {
+    if (next === value) return;
+    onChange(next);
+    haptic('tick');
+  };
+
+  // sqrt keeps short durations visibly filled while the full 8h still reaches the end.
+  const fillRatio = Math.sqrt(value / DUR_MAX);
+
+  return (
+    <div
+      dir="ltr"
+      role="slider"
+      tabIndex={0}
+      aria-label="المدة"
+      aria-valuemin={DUR_MIN}
+      aria-valuemax={DUR_MAX}
+      aria-valuenow={value}
+      aria-valuetext={formatDurationAr(value)}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        dragRef.current = { x0: e.clientX, v0: value };
+      }}
+      onPointerMove={(e) => {
+        const s = dragRef.current;
+        if (!s) return;
+        const steps = Math.round((e.clientX - s.x0) / DUR_PX_PER_STEP);
+        setDuration(snapDur(s.v0 + steps * STEP));
+      }}
+      onPointerUp={(e) => {
+        dragRef.current = null;
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      }}
+      onPointerCancel={() => {
+        dragRef.current = null;
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        setDuration(snapDur(value + (e.key === 'ArrowRight' ? STEP : -STEP)));
+      }}
+      className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-white/[0.07] bg-black focus:outline-none focus-visible:border-[var(--dr-aqua)]"
+    >
+      <m.div
+        className="absolute inset-0 origin-left bg-[var(--dr-aqua)]/20"
+        initial={false}
+        animate={{ scaleX: fillRatio }}
+        transition={SPRING_SNAPPY}
+      />
+      <span className="relative z-10 flex-1 text-center font-mono-tabular text-sm font-bold text-[var(--dr-aqua)]">
+        {formatDurationAr(value)}
+      </span>
+      <span className="relative z-10 pe-3 font-mono-tabular text-xs text-zinc-400">
+        → {formatMinutes12h((startMin + value) % DAY_MIN, language)}
+      </span>
+    </div>
+  );
+});

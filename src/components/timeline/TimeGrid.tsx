@@ -1,27 +1,20 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { m, useTransform } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
-import type { DayTimelineLockedBlock, DayTimelineModel, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import type { DayTimelineModel, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { FreeGapSlot } from './FreeGapSlot';
-import { TimeBlockCard, type DockedSystemView } from './TimeBlockCard';
+import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
-import { buildFocusTicks, TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler, type FocusTick } from './TimeGridLayers';
-import { assignColumns, splitSystemSlices } from './timelineColumns';
-import { isSystemBlockId } from '../../engines/rhythm/timelineTypes';
+import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler } from './TimeGridLayers';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
-import { isBackgroundTimelineItem, type BackgroundGridItem } from './types';
-import { PX_PER_MIN, useTimelineDrag } from './useTimelineDrag';
+import { PX_PER_MIN } from './useTimelineDrag';
 import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
-import { clampVisualSliceToLocked, type VisualLockedBound } from './timelineCollision';
-import { buildGridStructure, buildSpans, MINUTES_PER_DAY, overlapsRange, type GridStructure } from './timeGridLayout';
+import { buildGridStructure, buildSpans, type GridStructure } from './timeGridLayout';
 import { FOCUS_DOM_KEY, useTimeGridFocus } from './useTimeGridFocus';
-
-/** Time-scale multiplier while a block is being dragged in the grid. */
-const DRAG_ZOOM = 3;
-const EMPTY_TICKS: FocusTick[] = [];
-const isBackgroundLockedBlock = (blk: DayTimelineLockedBlock): boolean => isSystemBlockId(blk.id);
+import { isBackgroundLockedBlock, useTimeGridSlices } from './useTimeGridSlices';
+import { useTimeGridDragBridge } from './useTimeGridDragBridge';
 
 interface TimeGridProps {
   model: DayTimelineModel;
@@ -114,146 +107,51 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     [hardLockedBlocks, zoom, structure, focusRange, expandT, vh]
   );
 
-  // Remember the minute under the finger so zoom transitions can keep it on screen.
-  const anchorMinRef = useRef<number | null>(null);
-  const yScale = useMemo(
-    () => ({
-      minToY: (m: number) => yMap.minToY(m) * (zoomMV.get() / zoom),
-      yToMin: (y: number) => yMap.yToMin(y / (zoomMV.get() / zoom)),
-    }),
-    [yMap, zoom, zoomMV]
-  );
+  const {
+    dragState,
+    anchorOriginY,
+    stableStartMove,
+    stableStartResize,
+    stablePointerMove,
+    stablePointerEnd,
+    handleSelectActive,
+  } = useTimeGridDragBridge({
+    hardLockedBlocks,
+    yMap,
+    zoom,
+    zoomMV,
+    focusRange,
+    animateZoom,
+    liveStructureRef,
+    frozenStructureRef,
+    handleCommitDrag,
+    onSelectActiveItem,
+  });
 
-  const { dragState, startMove, startResize, handlePointerMove, handlePointerEnd, consumeClickAllowed } =
-    useTimelineDrag({
-      lockedBlocks: hardLockedBlocks,
-      onCommitDrag: handleCommitDrag,
-      pxPerMin: PX_PER_MIN * zoom,
-      // Drag uses the grid's own mapper, so pointer Y stays in step across compressed gaps and sleep.
-      yScale,
-      // Inside an expanded range the zoom is already the working scale: drag must not reset it.
-      tickStepMin: focusRange ? 1 : undefined,
-      onDragStart: () => {
-        frozenStructureRef.current = liveStructureRef.current;
-        if (!focusRange) animateZoom(DRAG_ZOOM, 0.18);
-      },
-      onDragEnd: () => {
-        frozenStructureRef.current = null;
-        if (!focusRange) animateZoom(1, 0.22, () => { anchorMinRef.current = null; });
-        else anchorMinRef.current = null;
-      },
-    });
-
-  if (dragState?.hasMoved) anchorMinRef.current = dragState.startMin;
-
-  const dragApiRef = useRef({ startMove, startResize, handlePointerMove, handlePointerEnd, consumeClickAllowed });
-  dragApiRef.current = { startMove, startResize, handlePointerMove, handlePointerEnd, consumeClickAllowed };
-  const onSelectActiveRef = useRef(onSelectActiveItem);
-  onSelectActiveRef.current = onSelectActiveItem;
-
-  const stableStartMove = useCallback(
-    (e: React.PointerEvent<HTMLElement>, item: DayTimelinePlacedItem, fromHandle?: boolean) =>
-      dragApiRef.current.startMove(e, item, fromHandle),
-    []
-  );
-  const stableStartResize = useCallback(
-    (e: React.PointerEvent<HTMLElement>, item: DayTimelinePlacedItem) =>
-      dragApiRef.current.startResize(e, item),
-    []
-  );
-  const stablePointerMove = useCallback((e: React.PointerEvent<HTMLElement>) => dragApiRef.current.handlePointerMove(e), []);
-  const stablePointerEnd = useCallback((e: React.PointerEvent<HTMLElement>) => dragApiRef.current.handlePointerEnd(e), []);
-  const handleSelectActive = useCallback((item: DayTimelinePlacedItem) => {
-    if (dragApiRef.current.consumeClickAllowed()) onSelectActiveRef.current?.(item);
-  }, []);
-
-  // Scroll correction from the old mapper to the new one, measured at the anchor minute. Works for any
-  // mapper shape (gaps, pills, sleep), not only the wake-linear one.
-  const prevYMapRef = useRef(yMap);
-  useLayoutEffect(() => {
-    const prev = prevYMapRef.current;
-    prevYMapRef.current = yMap;
-    const min = anchorMinRef.current;
-    if (prev === yMap || min === null) return;
-    const delta = yMap.minToY(min) - prev.minToY(min);
-    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
-  }, [yMap]);
-  const gridHeightPx = yMap.gridHeightPx;
-
-  const clampedNow = ((Math.round(nowMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-  const nowTopPx = yMap.minToY(clampedNow);
-
-  const bgItems = useMemo<BackgroundGridItem[]>(() => [
-    ...model.lockedBlocks.filter(isBackgroundLockedBlock).map((b) => ({ id: b.id, title: b.titleAr, emoji: b.emoji, startMin: b.startMin, endMin: b.endMin, durationMin: b.durationMin, subtitleAr: b.subtitleAr })),
-    ...model.placedBlocks.filter(isBackgroundTimelineItem).map((p) => ({ id: p.id, title: p.title, emoji: p.emoji, startMin: p.startMin, endMin: p.endMin, durationMin: p.durationMin, subtitleAr: p.subtitleAr })),
-  ], [model.lockedBlocks, model.placedBlocks]);
-
-  const bgSlices = useMemo(
-    () => (showBackgroundEvents ? yMap.mapSlices(bgItems.map((b) => ({ startMin: b.startMin, endMin: b.endMin, key: `bg-${b.id}`, data: b }))) : []),
-    [showBackgroundEvents, bgItems, yMap]
-  );
-  const lockedSlices = useMemo(
-    () => yMap.mapSlices(hardLockedBlocks.map((blk) => ({ startMin: blk.startMin, endMin: blk.endMin, key: blk.id, data: blk }))),
-    [hardLockedBlocks, yMap]
-  );
-  const lockedBounds = useMemo<VisualLockedBound[]>(
-    () => lockedSlices.map((s) => ({ startMin: s.startMin, endMin: s.endMin, topPx: s.topPx, bottomPx: s.topPx + s.heightPx })),
-    [lockedSlices]
-  );
-  const activeSlices = useMemo(
-    () =>
-      model.placedBlocks.filter((item) => !isBackgroundTimelineItem(item)).flatMap((item) => {
-        const ov = optimisticOverrides[item.id];
-        const startMin = ov ? ov.startMin : item.startMin;
-        const durationMin = ov ? ov.durationMin : item.durationMin;
-        const endMin = startMin + durationMin;
-        const eff = ov ? { ...item, startMin, endMin, durationMin } : item;
-        // Zero-duration day tasks get a render-only 15-min span so they stay visible/tappable (data keeps durationMin 0).
-        const visualEnd = item.dayTaskId ? startMin + 15 : endMin;
-        return yMap.mapSlices([{ startMin, endMin: visualEnd, key: item.id, data: eff }])
-          .map((sl) => (item.dayTaskId ? sl : { ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, sl.heightPx, lockedBounds, gridHeightPx) }));
-      }),
-    [model.placedBlocks, optimisticOverrides, lockedBounds, gridHeightPx, yMap]
-  );
-  // System events never take a user lane: envelopes dock inside their host card (full width kept),
-  // the rest (partial or comparable overlap) share lanes with user events as puzzle pieces.
-  const systemSplit = useMemo(() => splitSystemSlices(bgSlices, activeSlices), [bgSlices, activeSlices]);
-  const columnSlots = useMemo(
-    () => assignColumns([...systemSplit.pooled, ...activeSlices].map((s) => ({ key: s.key, topPx: s.topPx, heightPx: s.heightPx }))),
-    [systemSplit, activeSlices]
-  );
-  const dockedSystemsByKey = useMemo(() => {
-    const map = new Map<string, DockedSystemView[]>();
-    for (const [key, list] of systemSplit.docked) {
-      map.set(
-        key,
-        list.map((d) => ({
-          key: d.slice.key,
-          item: d.slice.data,
-          relTopPx: d.relTopPx,
-          isNow: clampedNow >= d.slice.startMin && clampedNow < d.slice.endMin,
-        }))
-      );
-    }
-    return map;
-  }, [systemSplit.docked, clampedNow]);
-
-  // Adaptive ruler inside the expanded range: ≥4h hourly + :30 minors, 1.5–4h hourly + 15/30 minors,
-  // shorter gaps every 5 min with 15-min labels. Aligned to the clock, not to the range's start.
-  const focusTicks = useMemo(() => buildFocusTicks(focusRange), [focusRange]);
-  const activeTicks = ticksVisible ? focusTicks : EMPTY_TICKS;
-
-  // Gaps inside the expanded range are replaced by the range's own slot, so they are not drawn twice.
-  const gapSlices = useMemo(
-    () =>
-      yMap.mapSlices(
-        structure.gaps
-          .filter((gap) => !overlapsRange(focusRange, gap.startMin, gap.endMin))
-          .map((gap) => ({ startMin: gap.startMin, endMin: gap.endMin, key: `gap-${gap.startMin}-${gap.endMin}`, data: gap }))
-      ),
-    [structure, focusRange, yMap]
-  );
-  const anchorOriginY = anchorMinRef.current !== null ? yMap.minToY(anchorMinRef.current) : 0;
+  const {
+    gridHeightPx,
+    clampedNow,
+    nowTopPx,
+    backgroundCount,
+    lockedSlices,
+    lockedBounds,
+    activeSlices,
+    pooledBackgroundSlices,
+    columnSlots,
+    dockedSystemsByKey,
+    activeTicks,
+    gapSlices,
+  } = useTimeGridSlices({
+    model,
+    hardLockedBlocks,
+    structure,
+    yMap,
+    nowMinutes,
+    showBackgroundEvents,
+    optimisticOverrides,
+    focusRange,
+    ticksVisible,
+  });
 
   return (
     <section
@@ -265,7 +163,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       <TimeGridHeader
         language={language}
         showBackgroundEvents={showBackgroundEvents}
-        backgroundCount={bgItems.length}
+        backgroundCount={backgroundCount}
         onToggleBackgroundEvents={toggleBg}
       />
 
@@ -306,7 +204,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               expandScaleY={expandScaleY}
             />
           )}
-          {systemSplit.pooled.map((slice) => (
+          {pooledBackgroundSlices.map((slice) => (
             <TimeBlockCard key={slice.key} variant="background" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
           ))}
           {lockedSlices.map((slice) => (

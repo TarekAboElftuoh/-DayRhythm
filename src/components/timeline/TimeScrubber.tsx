@@ -1,0 +1,176 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { animate, m, useMotionValue } from 'framer-motion';
+import type { AppLanguage } from '../../types/dayrhythm';
+import { formatMinutes12h, formatTime24To12h } from '../../engines/prayerEngine';
+import { haptic } from '../../services/hapticBridge';
+
+export const DAY_MIN = 1440;
+export const MAX_START = 1435; // last 5-min slot of the day
+export const STEP = 5; // minutes per snapped step (start time and duration)
+export const DUR_MIN = 5;
+export const DUR_MAX = 480;
+
+const PX_PER_MIN = 3; // scrubber ruler scale
+const SCRUB_SPRING = { type: 'spring' as const, stiffness: 420, damping: 42, mass: 0.8 };
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+
+const snapStart = (m: number) => Math.max(0, Math.min(MAX_START, Math.round(m / STEP) * STEP));
+
+export interface Span {
+  s: number;
+  e: number;
+}
+
+/** Splits [start, start + duration) into one or two in-day spans (midnight wrap). */
+export function toSpans(startMin: number, durationMin: number): Span[] {
+  const s = ((Math.round(startMin) % DAY_MIN) + DAY_MIN) % DAY_MIN;
+  const e = s + Math.max(0, durationMin);
+  return e <= DAY_MIN ? [{ s, e }] : [{ s, e: DAY_MIN }, { s: 0, e: e - DAY_MIN }];
+}
+
+/**
+ * Horizontal start-time scrubber. The needle is fixed at the centre; the ruler moves under it.
+ * Busy events paint amber, locked blocks (prayers, sleep) paint red, so the user can scrub out of a conflict.
+ */
+export const TimeScrubber = React.memo(function TimeScrubber({
+  startMin,
+  language,
+  conflict,
+  busy,
+  locked,
+  onChange,
+}: {
+  startMin: number;
+  language: AppLanguage;
+  conflict: boolean;
+  busy: Span[];
+  locked: Span[];
+  onChange: (min: number) => void;
+}) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const vwRef = useRef(320);
+  const [vw, setVw] = useState(320);
+  const x = useMotionValue(0);
+  const draggingRef = useRef(false);
+  const liveRef = useRef(startMin);
+  const onChangeRef = useRef(onChange);
+
+  // Minute m sits at screen x = vw/2 - m * PX_PER_MIN.
+  const toX = (min: number) => vwRef.current / 2 - min * PX_PER_MIN;
+  const minuteAtCentre = () => snapStart((vwRef.current / 2 - x.get()) / PX_PER_MIN);
+
+  useEffect(() => {
+    liveRef.current = startMin;
+    onChangeRef.current = onChange;
+  });
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const measure = () => {
+      vwRef.current = el.clientWidth;
+      setVw(el.clientWidth);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Follow external changes (suggestion, reopen) without fighting an active drag.
+  useEffect(() => {
+    if (draggingRef.current) return;
+    const ctrl = animate(x, toX(startMin), SCRUB_SPRING);
+    return () => ctrl.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startMin, vw]);
+
+  // Dedupe by value: a tick fires only when the snapped minute actually changes.
+  const commit = (next: number) => {
+    if (next === liveRef.current) return;
+    liveRef.current = next;
+    onChangeRef.current(next);
+    haptic('tick');
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    commit(snapStart(liveRef.current + (e.key === 'ArrowRight' ? STEP : -STEP)));
+  };
+
+  return (
+    <div
+      ref={viewportRef}
+      dir="ltr"
+      role="slider"
+      tabIndex={0}
+      aria-label="وقت البداية"
+      aria-valuemin={0}
+      aria-valuemax={MAX_START}
+      aria-valuenow={startMin}
+      aria-valuetext={formatMinutes12h(startMin, language)}
+      onKeyDown={onKeyDown}
+      className={`relative h-14 overflow-hidden rounded-xl border bg-black select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] ${
+        conflict ? 'border-amber-400/60' : 'border-white/[0.07]'
+      }`}
+    >
+      <m.div
+        style={{ x, width: DAY_MIN * PX_PER_MIN }}
+        drag="x"
+        dragMomentum={false}
+        dragElastic={0.06}
+        dragConstraints={{ left: toX(MAX_START), right: toX(0) }}
+        onDragStart={() => {
+          draggingRef.current = true;
+        }}
+        onDrag={() => commit(minuteAtCentre())}
+        onDragEnd={() => {
+          draggingRef.current = false;
+          const snapped = minuteAtCentre();
+          animate(x, toX(snapped), SCRUB_SPRING);
+          commit(snapped);
+        }}
+        className="absolute inset-y-0 left-0 h-full touch-pan-y"
+      >
+        {locked.map((sp, i) => (
+          <div
+            key={`lk-${i}`}
+            className="absolute top-0 bottom-0 border-x border-red-400/50 bg-red-500/25"
+            style={{ left: sp.s * PX_PER_MIN, width: Math.max(1, (sp.e - sp.s) * PX_PER_MIN) }}
+          />
+        ))}
+        {busy.map((sp, i) => (
+          <div
+            key={`bz-${i}`}
+            className="absolute top-0 bottom-0 border-x border-amber-400/50 bg-amber-400/20"
+            style={{ left: sp.s * PX_PER_MIN, width: Math.max(1, (sp.e - sp.s) * PX_PER_MIN) }}
+          />
+        ))}
+        {/* minor ticks every STEP minutes */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-3"
+          style={{
+            backgroundImage: 'linear-gradient(to right, rgba(255,255,255,0.28) 1px, transparent 1px)',
+            backgroundSize: `${STEP * PX_PER_MIN}px 100%`,
+          }}
+        />
+        {HOURS.map((h) => (
+          <div key={h} className="absolute top-0 bottom-0" style={{ left: h * 60 * PX_PER_MIN }}>
+            <div className="absolute top-0 bottom-0 w-px bg-white/45" />
+            <span className="absolute top-1 left-1 whitespace-nowrap text-xs font-mono-tabular text-zinc-400">
+              {formatTime24To12h(`${String(h).padStart(2, '0')}:00`, 'ar')}
+            </span>
+          </div>
+        ))}
+      </m.div>
+
+      {/* fixed centre needle: amber while the selected start sits in a conflict */}
+      <div
+        className={`pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 transition-colors duration-100 ${
+          conflict ? 'bg-amber-400' : 'bg-[var(--dr-aqua)]'
+        }`}
+      />
+    </div>
+  );
+});
