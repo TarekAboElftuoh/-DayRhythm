@@ -234,7 +234,14 @@ export const DesktopCapsule: React.FC = () => {
 
   const showBattery = state.phoneCharging && state.phoneBatteryPct >= 0;
   const batteryFull = showBattery && state.phoneBatteryPct >= state.phoneChargeLimitPct;
-  const divider = vertical ? 'border-t border-white/[0.1] pt-2' : 'border-r border-white/[0.1] pe-2.5';
+  // Thin spacer separator (no border classes): sits inside the same flex gap on both sides,
+  // so spacing around it is identical before and after.
+  const separator = (
+    <span
+      aria-hidden="true"
+      className={`shrink-0 self-center rounded-full bg-white/10 ${vertical ? 'h-px w-5' : 'h-3.5 w-px'}`}
+    />
+  );
 
   const tooltip = [
     `${activePrimary.emoji} ${activePrimary.title || 'إيقاع اليوم'}`,
@@ -255,14 +262,14 @@ export const DesktopCapsule: React.FC = () => {
         e.preventDefault();
         post({ type: 'capsule-menu' });
       }}
-      style={{ borderRadius: shapeRadius, boxSizing: 'border-box', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12)' }}
+      style={{ borderRadius: shapeRadius, boxSizing: 'border-box' }}
       className="fixed inset-0 flex items-center justify-center bg-black overflow-hidden cursor-grab active:cursor-grabbing whitespace-nowrap"
     >
       <div
         ref={shellRef}
-        className={`inline-flex shrink-0 ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap}`}
+        className={`inline-flex shrink-0 items-center justify-center ${vertical ? 'flex-col' : 'flex-row'} ${tokens.pad} ${tokens.gap}`}
       >
-      <div className="inline-flex items-center gap-1.5">
+      <div className="inline-flex items-center justify-center gap-1.5">
         <span className={`${tokens.emoji} leading-none`}>{activePrimary.emoji}</span>
         <span className={`font-digits font-bold tracking-tight ${tokens.clock} ${accentClass(primary.urgent, activePrimary.isNow)}`}>
           {primary.text}
@@ -270,18 +277,23 @@ export const DesktopCapsule: React.FC = () => {
       </div>
 
       {secondary && secondaryCandidate && (
-        <div className={`inline-flex items-center gap-1.5 ${divider}`}>
-          <span className={`${tokens.emoji} leading-none`}>{secondaryCandidate.emoji}</span>
-          <span
-            className={`font-digits font-bold tracking-tight ${tokens.clock} ${accentClass(secondary.urgent, secondaryCandidate.isNow)}`}
-          >
-            {secondary.text}
-          </span>
-        </div>
+        <>
+          {separator}
+          <div className="inline-flex items-center justify-center gap-1.5">
+            <span className={`${tokens.emoji} leading-none`}>{secondaryCandidate.emoji}</span>
+            <span
+              className={`font-digits font-bold tracking-tight ${tokens.clock} ${accentClass(secondary.urgent, secondaryCandidate.isNow)}`}
+            >
+              {secondary.text}
+            </span>
+          </div>
+        </>
       )}
 
       {showBattery && (
-        <div className={`inline-flex items-center ${divider}`}>
+        <>
+          {separator}
+          <div className="inline-flex items-center justify-center">
           <span
             className={`rounded-full px-2 py-0.5 font-semibold ${tokens.chip} ${
               batteryFull
@@ -291,7 +303,8 @@ export const DesktopCapsule: React.FC = () => {
           >
             ⚡{state.phoneBatteryPct}%{state.phoneChargeEtaMin > 0 ? ` · ${state.phoneChargeEtaMin}د` : ''}
           </span>
-        </div>
+          </div>
+        </>
       )}
       </div>
     </div>
