@@ -729,7 +729,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     doseTime,
                     sanitizeSnoozeMinutes(snoozeMinutes),
                     fullScreen,
-                    fusionJson
+                    fusionJson,
+                    false
             );
             if (fullScreen) {
                 launchAlarmCard(
@@ -861,6 +862,19 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String dedupeTitle = title != null && !title.trim().isEmpty() ? title : alarmId + ":" + kind;
             if (isDuplicateFire(identity.occurrenceKey, dedupeTitle)) return;
 
+            // Prayer silence: no sound, wake, full screen or auto-snooze; the notification stays to be read.
+            if (PrayerSilence.silences(context, kind, alarmId)) {
+                try {
+                    showInteractiveNotification(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, false, fusionJson, true);
+                    String occ = identity.occurrenceKey.isEmpty() ? alarmId : identity.occurrenceKey;
+                    CloudSignalClient.sendAlarmTrigger(context, title, body, kind, snoozeMin, "", "", occ,
+                            soundFamilyFrom(fusionJson), true);
+                    DayRhythmSyncService.advanceScheduleIfExpired(context);
+                } catch (Exception ignored) {
+                }
+                return;
+            }
+
             boolean fullScreen = shouldShowFullScreenAlert(context);
             if (fullScreen) {
                 try {
@@ -881,7 +895,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 // Play distinct per-category sound continuously with repeating vibration pulses
                 boolean isContinuous = !"water".equals(kind) || getRingRepeats(context, kind) <= 0;
                 ringForAlarm(context, notifId, isContinuous, kind, fusionJson);
-                showInteractiveNotification(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fullScreen, fusionJson);
+                showInteractiveNotification(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fullScreen, fusionJson, false);
 
                 // Launch desktop-style AlarmActivity card only when screen is off or device is locked
                 if (fullScreen) {
@@ -1042,6 +1056,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             JSONArray arr;
             if (trimmed.startsWith("{")) {
                 JSONObject wrapper = new JSONObject(trimmed);
+                PrayerSilence.save(context, wrapper);
                 arr = wrapper.optJSONArray("alarms");
                 if (arr == null) arr = new JSONArray();
                 alarmsArrayStr = arr.toString();
@@ -1289,13 +1304,15 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String doseTime,
             int snoozeMin,
             boolean fullScreen,
-            String fusionJson
+            String fusionJson,
+            boolean silent
     ) {
         final String fusion = fusionJson != null ? fusionJson : "";
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
         ensureAlarmChannel(context);
+        if (silent) PrayerSilence.ensureChannel(nm);
 
         Intent openIntent = new Intent(context, MainActivity.class);
         openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -1412,7 +1429,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         }
         String shownBody = richSb.toString();
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, silent ? PrayerSilence.CHANNEL_ID : CHANNEL_ID)
                 .setSmallIcon(smallIconForKind(kind))
                 .setContentTitle(displayTitle)
                 .setContentText(baseDesc)
@@ -1436,6 +1453,10 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 .addAction(0, "⏰ تأجيل " + snoozeMin + " د", snoozePi);
         if (fullScreen) {
             builder.setFullScreenIntent(fullScreenPi, true);
+        }
+        if (silent) {
+            // 0 removes the 60s timeout: the user reads this after the prayer.
+            builder.setSilent(true).setVibrate(null).setPriority(NotificationCompat.PRIORITY_LOW).setTimeoutAfter(0L);
         }
 
         ActiveAlertStore.put(context, notifId, new AlertIdentity(fusionOccurrenceKey(fusion), alarmId, kind, medId));
@@ -1544,7 +1565,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         if (context == null) return;
         closeAlarmUi(context, -1);
         for (ActiveAlertStore.Entry e : ActiveAlertStore.all(context)) {
-            cancelNotification(context, e.notifId);
+            if (!PrayerSilence.isSilentNotification(context, e.notifId)) cancelNotification(context, e.notifId);
         }
         ActiveAlertStore.clear(context);
         DayRhythmSyncService.advanceScheduleIfExpired(context);

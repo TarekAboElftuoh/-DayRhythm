@@ -3,6 +3,7 @@ import type React from 'react';
 import type { User } from 'firebase/auth';
 import { syncScheduledAlarmsToCloud } from '../services/cloudStateService';
 import { buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
+import { buildPrayerSilenceWindows } from './exactAlarms/prayerSilenceWindows';
 
 export interface UseAlarmSchedulerEffectParams extends BuildExactAlarmsInput {
   firebaseUser: User | null;
@@ -28,6 +29,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
         isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
         activeTargetCups: p.targetCups,
         alarms: slicedAlarms,
+        prayerSilence: buildPrayerSilenceWindows(p),
       });
 
       if (androidBridge?.scheduleExactAlarms && nativeBatchPayload !== p.lastScheduledAlarmsJsonRef.current) {
@@ -55,5 +57,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
     p.dailyRhythmPlan.dayStartMin, p.lifeProfile.suhoorLeadMinutes,
     p.liveBlocks, p.habits, p.resolvedHabits,p.medications, p.needsAuth, p.prayers, p.sunlightSessions, p.sunlightSettings.enabled,
     p.todayCairoIso, p.travelState, p.waterRemindersEnabled, p.settingsAlarmEpoch,
+    p.lifeProfile.prayerDurations, p.lifeProfile.prayerSilenceMinutes, p.lifeProfile.fajrSilenceMinutes,
+    p.lifeProfile.oneTimeSilenceMinutes, p.lifeProfile.oneTimeSilenceDateKey,
   ]);
 }
