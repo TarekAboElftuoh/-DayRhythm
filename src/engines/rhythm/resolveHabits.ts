@@ -115,6 +115,14 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
     };
   };
 
+  // Relabel only when the start left the habit's own window (keeps wake/sleep/sun anchors).
+  const movedAnchor = (habit: DynamicHabit, startMin: number) => {
+    const own = getHabitAnchorWindow(habit.anchor, prayers, plan, profile, sunSessions);
+    return own && startMin >= own.start && startMin <= own.end
+      ? undefined
+      : mapMinutesToHabitAnchor(startMin, prayers, plan);
+  };
+
   for (const idx of dueIndices) {
     const habit = activeHabits[idx];
     const completedToday = Boolean(todayIso && habit.completedDates.includes(todayIso));
@@ -147,7 +155,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
           slot: claimFromInterval(ovWinIdx, ovStart, dur),
           isFallbackSlot: false,
           isFlexibleUnplaced: false,
-          activeAnchor: todayOv?.anchor ?? mapMinutesToHabitAnchor(ovStart, prayers, plan),
+          activeAnchor: todayOv?.anchor ?? movedAnchor(habit, ovStart),
         };
         continue;
       }
@@ -222,7 +230,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
         slot: claimFromInterval(chosenWinIdx, chosenStart, dur),
         isFallbackSlot,
         isFlexibleUnplaced: false,
-        activeAnchor: isFallbackSlot ? mapMinutesToHabitAnchor(chosenStart, prayers, plan) : undefined,
+        activeAnchor: isFallbackSlot ? movedAnchor(habit, chosenStart) : undefined,
       };
     } else {
       results[idx] = {

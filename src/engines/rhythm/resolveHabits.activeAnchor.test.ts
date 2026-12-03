@@ -26,4 +26,15 @@ describe('resolveHabitsForDay activeAnchor', () => {
   it('keeps the stored anchor when not moved', () => {
     expect(resolve(habit).activeAnchor).toBeUndefined();
   });
+
+  it('keeps a before-sleep anchor when the fixed time is inside its own window', () => {
+    const start = plan.bedtimeMin - 30;
+    const [res] = resolveHabitsForDay({
+      habits: [{ ...habit, anchor: 'before-sleep', fixedTime24: `${Math.floor(start / 60)}:${String(start % 60).padStart(2, '0')}` }],
+      prayers: [], plan, todayIso: '2026-11-29', weekday: 0,
+      freeWindows: [{ startMin: start - 30, endMin: start + 30, durationMin: 60, label: '' }],
+    });
+    expect(res.slot?.startMin).toBe(start);
+    expect(res.activeAnchor).toBeUndefined();
+  });
 });
