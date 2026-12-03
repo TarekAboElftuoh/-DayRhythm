@@ -1,11 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Eye,
-  GripHorizontal,
-  PictureInPicture2,
-  SlidersHorizontal,
-  Zap,
-} from 'lucide-react';
+import { Eye, GripHorizontal, PictureInPicture2, SlidersHorizontal, Zap } from 'lucide-react';
 import { pickActiveCountdownItem } from '../hooks/useCountdown';
 import {
   CAPSULE_PREFS_EVENT,
