@@ -65,6 +65,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   // rather than clipped, so the bar stays readable without spilling text into neighbours.
   const isPill = heightPx < 20;
   const showText = heightPx >= 12;
+  const movable = Boolean(onMovePointerDown);
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
   const hasDocked = (dockedSystems?.length ?? 0) > 0;
   const resizeHitPx = Math.max(4, Math.round(Math.min(22, heightPx * 0.35)));
@@ -76,8 +77,8 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
     // Plain positioned box, like the locked and background cards. A Framer `layout` projection
     // applies transforms from a stale box and caused the drift/shift when zoom or lanes changed.
     <div
-      role="button"
-      tabIndex={0}
+      role={movable ? 'button' : undefined}
+      tabIndex={movable ? 0 : undefined}
       onClick={() => onSelect?.(item)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -101,7 +102,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         ...(hasDocked ? { paddingInlineEnd: `${DOCKED_RESERVE_PX}px` } : {}),
       }}
       aria-label={`${item.title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border bg-[#060E0C] ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} overflow-hidden cursor-grab active:cursor-grabbing select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
+      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border bg-[#060E0C] ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} overflow-hidden ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
         isNow
           ? 'border-[#7FFFD4]/60'
           : 'border-[#7FFFD4]/25'
@@ -110,28 +111,30 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
       <span aria-hidden="true" className="pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full bg-[#7FFFD4]" />
       <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${isMicro ? 'h-full leading-none' : isTiny ? 'h-full' : ''}`}>
         <div className="flex items-center gap-1 min-w-0">
-          <div
-            role="button"
-            tabIndex={-1}
-            aria-label={language === 'ar' ? 'سحب لتحريك الموعد' : 'Drag to move'}
-            style={{ touchAction: 'none' }}
-            onPointerDown={(e) => { e.stopPropagation(); onMovePointerDown?.(e, item, true); }}
-            onPointerMove={(e) => { e.stopPropagation(); onPointerMove?.(e); }}
-            onPointerUp={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
-            onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
-            onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
-            onClick={(e) => e.stopPropagation()}
-            className={`relative touch-none cursor-grab active:cursor-grabbing shrink-0 ${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} self-stretch flex items-center justify-center after:content-[''] after:absolute after:-inset-x-2 after:-inset-y-5 max-sm:after:min-h-[44px]`}
-          >
-            <span
-              aria-hidden="true"
-              className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-colors ${
-                isDragging
-                  ? 'bg-[var(--dr-aqua)]'
-                  : 'bg-zinc-500/45 group-hover:bg-[#7FFFD4]/70'
-              }`}
-            />
-          </div>
+          {movable && (
+            <div
+              role="button"
+              tabIndex={-1}
+              aria-label={language === 'ar' ? 'سحب لتحريك الموعد' : 'Drag to move'}
+              style={{ touchAction: 'none' }}
+              onPointerDown={(e) => { e.stopPropagation(); onMovePointerDown?.(e, item, true); }}
+              onPointerMove={(e) => { e.stopPropagation(); onPointerMove?.(e); }}
+              onPointerUp={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
+              onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
+              onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
+              onClick={(e) => e.stopPropagation()}
+              className={`relative touch-none cursor-grab active:cursor-grabbing shrink-0 ${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} self-stretch flex items-center justify-center after:content-[''] after:absolute after:-inset-x-2 after:-inset-y-5 max-sm:after:min-h-[44px]`}
+            >
+              <span
+                aria-hidden="true"
+                className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-colors ${
+                  isDragging
+                    ? 'bg-[var(--dr-aqua)]'
+                    : 'bg-zinc-500/45 group-hover:bg-[#7FFFD4]/70'
+                }`}
+              />
+            </div>
+          )}
           {showText && (
             <>
               <span className={`${isMicro ? 'text-[10px]' : 'text-xs'} leading-none shrink-0`} aria-hidden="true">
@@ -177,22 +180,24 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         </div>
       )}
 
-      <div
-        role="separator"
-        aria-label={language === 'ar' ? 'تغيير المدة' : 'Resize duration'}
-        style={resizeHitStyle}
-        onPointerDown={(e) => { e.stopPropagation(); onResizePointerDown?.(e, item); }}
-        onPointerMove={(e) => { e.stopPropagation(); onPointerMove?.(e); }}
-        onPointerUp={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
-        onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
-        onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
-        onClick={(e) => e.stopPropagation()}
-        className={`absolute inset-x-2 bottom-0 ${isTiny ? 'h-1.5' : 'h-2.5'} cursor-ns-resize touch-none flex items-end justify-center pb-0.5 after:content-[''] after:absolute after:bottom-0 after:top-auto after:start-5 after:end-0 ${
-          isCompact ? 'after:h-[var(--resize-hit-h)]' : 'after:h-[22px] max-sm:after:h-[28px]'
-        }`}
-      >
-        <span className="h-0.5 w-8 rounded-full bg-[#7FFFD4]/30 group-hover:bg-[#7FFFD4]/80 transition-colors" />
-      </div>
+      {movable && (
+        <div
+          role="separator"
+          aria-label={language === 'ar' ? 'تغيير المدة' : 'Resize duration'}
+          style={resizeHitStyle}
+          onPointerDown={(e) => { e.stopPropagation(); onResizePointerDown?.(e, item); }}
+          onPointerMove={(e) => { e.stopPropagation(); onPointerMove?.(e); }}
+          onPointerUp={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
+          onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
+          onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
+          onClick={(e) => e.stopPropagation()}
+          className={`absolute inset-x-2 bottom-0 ${isTiny ? 'h-1.5' : 'h-2.5'} cursor-ns-resize touch-none flex items-end justify-center pb-0.5 after:content-[''] after:absolute after:bottom-0 after:top-auto after:start-5 after:end-0 ${
+            isCompact ? 'after:h-[var(--resize-hit-h)]' : 'after:h-[22px] max-sm:after:h-[28px]'
+          }`}
+        >
+          <span className="h-0.5 w-8 rounded-full bg-[#7FFFD4]/30 group-hover:bg-[#7FFFD4]/80 transition-colors" />
+        </div>
+      )}
 
       {/* Docked system pills: inset on the trailing edge, border of the host stays continuous. */}
       {dockedSystems?.map((d) => (

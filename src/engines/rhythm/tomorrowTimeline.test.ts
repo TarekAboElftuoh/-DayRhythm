@@ -1,0 +1,89 @@
+import { describe, it, expect } from 'vitest';
+import type { DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem, LifeProfile } from '../../types/dayrhythm';
+import { DEFAULT_LIFE_PROFILE } from '../lifeRhythmEngine';
+import { calculateEgyptianPrayerTimes } from '../prayerEngine';
+import { weekdayOfIso } from '../prayer/prayerWindows';
+import { buildGridStructure } from '../../components/timeline/timeGridLayout';
+import { buildTomorrowTimeline, type BuildTomorrowTimelineInput } from './tomorrowTimeline';
+
+const TZ = 'Africa/Cairo';
+const location: GeoLocation = { id: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', lat: 30.0444, lng: 31.2357, tzOffsetHours: 2, timeZone: TZ };
+const profile: LifeProfile = {
+  ...DEFAULT_LIFE_PROFILE,
+  workEnabled: false,
+  fastingDays: [],
+  prayerDurations: { ...DEFAULT_LIFE_PROFILE.prayerDurations!, dhuhr: 30, jumuah: 60 },
+};
+const THU = '2026-12-03';
+const FRI = '2026-12-04';
+
+const habit = (id: string, weekday: number): DynamicHabit => ({
+  id, title: id, durationMin: 15, anchor: 'any-free-slot', cadence: 'weekly', daysOfWeek: [weekday], status: 'active', completedDates: [],
+} as unknown as DynamicHabit);
+const event = (id: string, date: string): GoogleCalendarEventItem => ({
+  id, summary: id, start: `${date}T10:00:00+02:00`, end: `${date}T10:30:00+02:00`,
+} as GoogleCalendarEventItem);
+const gtask = (id: string, date: string): GoogleTaskItem => ({
+  id, title: `${id} @ 09:00`, due: `${date}T00:00:00.000Z`, status: 'needsAction',
+} as GoogleTaskItem);
+
+const build = (patch: Partial<BuildTomorrowTimelineInput> = {}) =>
+  buildTomorrowTimeline({ tomorrowIso: FRI, location, timeZone: TZ, profile, ...patch });
+const titles = (t: ReturnType<typeof build>) =>
+  [...t.model.placedBlocks, ...t.model.unplacedBlocks].map((p) => p.title);
+const dhuhr = (t: ReturnType<typeof build>) => t.model.lockedBlocks.find((b) => b.id === 'locked_prayer_dhuhr')!;
+
+describe('buildTomorrowTimeline', () => {
+  it('uses tomorrow date for weekday and prayer times', () => {
+    const t = build();
+    expect(weekdayOfIso(FRI)).toBe(5);
+    expect(t.weekday).toBe(5);
+    expect(t.plan.weekday).toBe(5);
+    expect(t.prayers).toEqual(calculateEgyptianPrayerTimes(location, new Date(`${FRI}T12:00:00Z`), profile.adhanLeadMinutes));
+  });
+
+  it("shows Jumu'ah on Friday and a normal Dhuhr otherwise", () => {
+    const fri = dhuhr(build());
+    const thu = dhuhr(build({ tomorrowIso: THU }));
+    expect(fri.titleAr).toContain('الجمعة');
+    expect(thu.titleAr).not.toContain('الجمعة');
+    expect(fri.afterAdhanMin).toBe(60);
+    expect(thu.afterAdhanMin).toBe(30);
+  });
+
+  it('includes sleep, wake and water from the tomorrow plan', () => {
+    const t = build();
+    const ids = t.model.lockedBlocks.map((b) => b.id);
+    expect(ids).toContain('locked_seasonal_sleep');
+    expect(ids.some((id) => id.startsWith('water_cup_'))).toBe(true);
+    expect(t.model.wakeMin).toBe(t.plan.dayStartMin);
+  });
+
+  it('adds Suhoor when tomorrow is a fasting day', () => {
+    const t = build({ profile: { ...profile, fastingDays: [5] } });
+    expect(t.plan.isFastingToday).toBe(true);
+    expect(t.model.lockedBlocks.map((b) => b.id)).toContain('locked_suhoor');
+  });
+
+  it('keeps only habits, tasks and events belonging to tomorrow', () => {
+    const t = build({
+      habits: [habit('habit-fri', 5), habit('habit-thu', 4)],
+      calendarEvents: [event('ev-fri', FRI), event('ev-thu', THU)],
+      googleTasks: [gtask('g-fri', FRI), gtask('g-thu', THU)],
+      dayTasks: [
+        { id: 'd1', title: 'day-fri', completed: false, dueDate: FRI, dueTime: '11:00' },
+        { id: 'd2', title: 'day-thu', completed: false, dueDate: THU, dueTime: '11:00' },
+      ],
+    });
+    const all = titles(t);
+    for (const name of ['habit-fri', 'ev-fri', 'g-fri @ 09:00', 'day-fri']) expect(all).toContain(name);
+    for (const name of ['habit-thu', 'ev-thu', 'g-thu @ 09:00', 'day-thu']) expect(all).not.toContain(name);
+  });
+
+  it('folds no free gap as past', () => {
+    const { model } = build();
+    const grid = buildGridStructure(model.lockedBlocks, model.placedBlocks, {});
+    expect(grid.gaps.length).toBeGreaterThan(0);
+    expect(grid.gaps.some((g) => g.folded)).toBe(false);
+  });
+});

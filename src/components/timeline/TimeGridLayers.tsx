@@ -86,15 +86,17 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
             </div>
           );
         })}
-      <div
-        style={{ top: `${nowTopPx}px` }}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 z-40 flex -translate-y-1/2 items-center justify-center px-0.5"
-      >
-        <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1.5 py-0.5 font-mono-tabular font-digits text-[10px] font-bold leading-none text-black">
-          {formatMinutes12h(clampedNow, language)}
-        </span>
-      </div>
+      {clampedNow >= 0 && (
+        <div
+          style={{ top: `${nowTopPx}px` }}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 z-40 flex -translate-y-1/2 items-center justify-center px-0.5"
+        >
+          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1.5 py-0.5 font-mono-tabular font-digits text-[10px] font-bold leading-none text-black">
+            {formatMinutes12h(clampedNow, language)}
+          </span>
+        </div>
+      )}
     </div>
   );
 });

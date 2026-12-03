@@ -6,6 +6,7 @@ import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { TomorrowSpecialTimeline } from './TomorrowSpecialTimeline';
 import { TodayScheduleList } from './TodayScheduleList';
+import { TomorrowTimeline } from './TomorrowTimeline';
 import { TasksTabPanel } from './TasksTabPanel';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
@@ -29,7 +30,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                 ) : (
                   <CheckSquare strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
                 )}
-                <span className="truncate">{isSchedule ? 'جدول اليوم' : 'المهام'}</span>
+                <span className="truncate">{!isSchedule ? 'المهام' : timelineFilter === 'tomorrow' ? 'جدول غداً' : 'جدول اليوم'}</span>
                 {!isSchedule && (
                   <span className="font-mono-tabular text-xs font-medium text-zinc-500 shrink-0">
                     · {openTasksCount}
@@ -248,7 +249,9 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
             )}
 
             {/* Tomorrow Prep View */}
-              {timelineFilter === 'tomorrow' || timelineFilter === 'special' ? (
+              {timelineFilter === 'tomorrow' ? (
+                <TomorrowTimeline d={d} />
+              ) : timelineFilter === 'special' ? (
                 <TomorrowSpecialTimeline d={d} />
               ) : (
                 <TodayScheduleList d={d} />

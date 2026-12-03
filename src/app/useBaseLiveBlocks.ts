@@ -8,10 +8,7 @@ import type {
 } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import type { PrayerTimeEntry } from './buildExactAlarms';
-import { parseIsoToTimeZoneInfo } from '../engines/prayerEngine';
-import { cleanCalendarText } from '../services/apiClient';
-import { filterOutLegacyMedicationEvents } from '../engines/rhythm/medicationCalendarFilter';
-import { extractEmojiPair } from '../utils/appHelpers';
+import { calendarEventsToBlocks } from '../engines/rhythm/calendarEventBlocks';
 import { FRIDAY_WEEKDAY, resolvePrayerWindows, weekdayOfIso } from '../engines/prayer/prayerWindows';
 
 export interface UseBaseLiveBlocksParams {
@@ -42,55 +39,14 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
 
     let todaysGoogleBlocks: ScheduleBlock[] = [];
     if (!p.needsAuth) {
-      todaysGoogleBlocks = filterOutLegacyMedicationEvents(p.calendarEvents)
-        .map((ev): ScheduleBlock | null => {
-          const startInfo = parseIsoToTimeZoneInfo(ev.start, p.activeTimeZone);
-          if (startInfo.dateIso !== p.todayCairoIso) return null;
-          const endInfo = ev.end ? parseIsoToTimeZoneInfo(ev.end, p.activeTimeZone) : null;
-          let durationMin = 0;
-          if (!startInfo.isAllDay && endInfo && endInfo.dateIso === startInfo.dateIso) {
-            const diff = endInfo.minutesSinceMidnight - startInfo.minutesSinceMidnight;
-            durationMin = diff <= 1 ? 0 : diff;
-          } else if (!startInfo.isAllDay && ev.start && ev.end) {
-            const diff = Math.round((new Date(ev.end).getTime() - new Date(ev.start).getTime()) / 60_000);
-            durationMin = diff <= 1 || diff >= 1440 ? 0 : diff;
-          }
-          const blockId = `gcal_${ev.calendarId ?? 'primary'}_${ev.id}`;
-          const emojiPair = extractEmojiPair(ev.summary, '📅');
-          const combinedDescription = [cleanCalendarText(ev.description), ev.location ? `📍 ${ev.location}` : '']
-            .filter(Boolean)
-            .join('\n');
-          return {
-            id: blockId,
-            emojiPair,
-            categoryAr: ev.summary,
-            categoryEn: ev.summary,
-            startMin: startInfo.minutesSinceMidnight,
-            durationMin,
-            minDurationMin: Math.min(15, durationMin),
-            isAnchor: emojiPair.includes('🕌'),
-            travelGroup: emojiPair.includes('🕌') ? 'ANCHOR' : 'B_WORK',
-            canShiftEvening: !emojiPair.includes('🕌'),
-            completed: p.completedOverrides[blockId] ?? false,
-            deleted: false,
-            googleEventId: ev.id,
-            googleCalendarId: ev.calendarId ?? 'primary',
-            calendarTitle: ev.calendarTitle,
-            calendarColor: ev.calendarColor,
-            googleHtmlLink: ev.htmlLink,
-            dateIso: startInfo.dateIso,
-            startIso: ev.start,
-            endIso: ev.end,
-            isAllDay: startInfo.isAllDay || ev.isAllDay,
-            description: combinedDescription,
-            source: 'google_calendar',
-            reflowStatus:
-              p.travelState.active && !emojiPair.includes('🕌') && p.travelState.deferredCategories?.includes('calendar')
-                ? 'postponed_travel'
-                : undefined,
-          };
-        })
-        .filter((x): x is ScheduleBlock => x !== null);
+      todaysGoogleBlocks = calendarEventsToBlocks(p.calendarEvents, p.todayCairoIso, p.activeTimeZone).map((b) => ({
+        ...b,
+        completed: p.completedOverrides[b.id] ?? false,
+        reflowStatus:
+          p.travelState.active && !b.emojiPair.includes('🕌') && p.travelState.deferredCategories?.includes('calendar')
+            ? 'postponed_travel'
+            : undefined,
+      }));
     }
 
     const weekday = weekdayOfIso(p.todayCairoIso);

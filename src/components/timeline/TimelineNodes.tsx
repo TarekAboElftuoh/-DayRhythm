@@ -18,7 +18,7 @@ const PlacedRow = React.memo<{
   item: DayTimelinePlacedItem;
   language: AppLanguage;
   isNow: boolean;
-  onToggleMovable: (item: DayTimelinePlacedItem) => void;
+  onToggleMovable?: (item: DayTimelinePlacedItem) => void;
   onRestore?: (item: DayTimelinePlacedItem) => void;
   onDelete?: (item: DayTimelinePlacedItem) => void;
   onEdit?: (item: DayTimelinePlacedItem) => void;
@@ -48,7 +48,7 @@ const PlacedRow = React.memo<{
           <m.div layoutId="timeline-now-highlight" transition={SPRING_SNAPPY} className="absolute -inset-px -z-10 rounded-2xl glass-pill-active pointer-events-none" />
         )}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
-          <button
+          {onToggleMovable && <button
             type="button"
             onClick={() => onToggleMovable(item)}
             aria-label={item.completed ? `إعادة فتح ${item.title}` : `إتمام ${item.title}`}
@@ -59,7 +59,7 @@ const PlacedRow = React.memo<{
             ) : (
               <Circle strokeWidth={1.75} className="w-5 h-5" />
             )}
-          </button>
+          </button>}
 
           <span className="text-lg leading-none shrink-0" aria-hidden="true">
             {item.emoji}
@@ -166,7 +166,7 @@ export const TimelineNodes: React.FC<{
   nodes: TimelineRenderNode[];
   language: AppLanguage;
   nowMinutes: number;
-  onToggleMovable: (item: DayTimelinePlacedItem) => void;
+  onToggleMovable?: (item: DayTimelinePlacedItem) => void;
   onRestoreItem?: (item: DayTimelinePlacedItem) => void;
   onDeleteItem?: (item: DayTimelinePlacedItem) => void;
   onEditItem?: (item: DayTimelinePlacedItem) => void;

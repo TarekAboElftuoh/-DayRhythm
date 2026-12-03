@@ -100,6 +100,10 @@ export type TimelineRenderNode =
   | { kind: 'placed'; sortMin: number; data: DayTimelinePlacedItem }
   | { kind: 'ghost'; sortMin: number; data: DayTimelineGhostSlot };
 
+export const getStoredShowSystemEvents = (): boolean => {
+  try { const s = localStorage.getItem('dayrhythm_show_system_events'); return s === null ? true : s === 'true'; } catch { return true; }
+};
+
 export const SPRING_SNAPPY = { type: 'spring', stiffness: 380, damping: 30 } as const;
 
 export function toPlacementTargetFromPlaced(item: DayTimelinePlacedItem): PlacementTarget {

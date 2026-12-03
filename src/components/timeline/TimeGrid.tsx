@@ -41,11 +41,13 @@ interface TimeGridProps {
   externalDrag?: { item: DayTimelineUnplacedItem; clientX: number; clientY: number } | null;
   gridHandleRef?: React.MutableRefObject<TimeGridHandle | null>;
   onFocusItem?: (itemId: string | null) => void;
+  /** A future day (غداً): no now line, no folded past gaps, cards are read-only. */
+  futureDay?: boolean;
 }
 
 export const TimeGrid: React.FC<TimeGridProps> = ({
   model, language, nowMinutes, showBackgroundEvents: controlledShowBg, onToggleBackgroundEvents,
-  onSelectFreeGap, onSelectActiveItem, onCommitDragOrResize, externalDrag, gridHandleRef, onFocusItem,
+  onSelectFreeGap, onSelectActiveItem, onCommitDragOrResize, externalDrag, gridHandleRef, onFocusItem, futureDay = false,
 }) => {
   const [internalShowBg, setInternalShowBg] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -93,7 +95,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
   // While dragging, structure freezes to drag-start snapshot so the gap under the finger does not reflow.
   // Whole minutes, so the layout rebuilds at most once a minute.
-  const foldNow = Math.floor(nowMinutes);
+  const foldNow = futureDay ? undefined : Math.floor(nowMinutes);
   const liveStructure = useMemo(
     () => buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow),
     [hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow]
@@ -156,7 +158,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     gridHeightPx, clampedNow, nowTopPx, backgroundCount, lockedSlices, activeSlices,
     pooledBackgroundSlices, columnSlots, dockedSystemsByKey, activeTicks, gapSlices, gapSystemCounts,
   } = useTimeGridSlices({
-    model, hardLockedBlocks, structure, yMap, nowMinutes, showBackgroundEvents, optimisticOverrides, focusRange, ticksVisible,
+    model, hardLockedBlocks, structure, yMap, nowMinutes: futureDay ? null : nowMinutes, showBackgroundEvents, optimisticOverrides, focusRange, ticksVisible,
   });
 
   const [nowOutOfView, setNowOutOfView] = useState(false);
@@ -256,8 +258,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
                 isDragging={Boolean(dragState?.hasMoved && dragState.item.id === slice.data.id)}
                 shiftPx={shiftById && dragState?.item.id !== slice.data.id ? (shiftById.get(slice.data.id) ?? 0) : undefined}
-                dockedSystems={dockedSystemsByKey.get(slice.key)} onSelect={handleSelectActive}
-                onMovePointerDown={stableStartMove} onResizePointerDown={stableStartResize}
+                dockedSystems={dockedSystemsByKey.get(slice.key)} onSelect={futureDay ? undefined : handleSelectActive}
+                onMovePointerDown={futureDay ? undefined : stableStartMove} onResizePointerDown={futureDay ? undefined : stableStartResize}
                 onPointerMove={stablePointerMove} onPointerEnd={stablePointerEnd}
               />
             </div>
@@ -267,8 +269,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             <TimeGridDragPreview dragState={activePreviewDrag} yMap={yMap} hardLockedBlocks={hardLockedBlocks} language={language} />
           )}
 
-          <div ref={nowSentinelRef} style={{ top: `${nowTopPx}px` }} aria-hidden="true" className="pointer-events-none absolute inset-x-0 h-px" />
-          <TimeGridNowLine nowTopPx={nowTopPx} />
+          {!futureDay && (
+            <>
+              <div ref={nowSentinelRef} style={{ top: `${nowTopPx}px` }} aria-hidden="true" className="pointer-events-none absolute inset-x-0 h-px" />
+              <TimeGridNowLine nowTopPx={nowTopPx} />
+            </>
+          )}
         </div>
       </div>
 

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { CheckSquare, Undo2 } from 'lucide-react';
-import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
 import { EmptyState } from '../ui/EmptyState';
 import { ListStrip } from '../tasks/ListStrip';
@@ -13,7 +12,7 @@ import { countOpenTasks, newId, sortTasks, type DayTask } from './useDayTasks';
 const UNDO_MS = 4000;
 
 export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
-  const { activeTimeZone, todayCairoIso } = d;
+  const { activeTimeZone, todayCairoIso, tomorrowCairoIso } = d;
   const { tasks, lists, upsert, patch, remove, addList, renameList, removeList } = d.dayTasks;
 
   const [filter, setFilter] = useState<string>('all');
@@ -22,11 +21,6 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 
   const dates = useQuickDates(activeTimeZone, todayCairoIso);
-  const tomorrowIso = useMemo(
-    () => getDateIsoInTimeZone(activeTimeZone, new Date(Date.now() + 86_400_000)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeTimeZone, todayCairoIso]
-  );
 
   // A removed list can no longer be the active filter.
   const activeFilter = filter === 'all' || lists.includes(filter) ? filter : 'all';
@@ -89,7 +83,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
               lists={lists}
               dates={dates}
               todayIso={todayCairoIso}
-              tomorrowIso={tomorrowIso}
+              tomorrowIso={tomorrowCairoIso}
               showList={activeFilter === 'all'}
               onPatch={patch}
               onRemove={deleteWithUndo}

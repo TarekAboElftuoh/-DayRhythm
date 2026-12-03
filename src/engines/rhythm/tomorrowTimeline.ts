@@ -1,0 +1,87 @@
+import type {
+  DailyRhythmPlan, DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem,
+  HabitSunSessions, LifeProfile, MedicationItem, PrayerTimeItem,
+} from '../../types/dayrhythm';
+import type { SpecialFastDecisions } from '../../utils/specialFastDecisions';
+import { calculateEgyptianPrayerTimes, getSpecialFastDay } from '../prayerEngine';
+import { FRIDAY_WEEKDAY, weekdayOfIso } from '../prayer/prayerWindows';
+import { calendarEventsToBlocks } from './calendarEventBlocks';
+import { computeDailyRhythmPlan } from './dailyPlan';
+import { selectTimedDayTasksToday, type DayTaskLike } from './dayTaskTimeline';
+import { buildDayTimelineModel } from './timelineBuilder';
+import type { DayTimelineModel } from './timelineTypes';
+
+export interface BuildTomorrowTimelineInput {
+  tomorrowIso: string;
+  location: GeoLocation;
+  timeZone: string;
+  profile: LifeProfile;
+  habits?: DynamicHabit[];
+  medications?: MedicationItem[];
+  googleTasks?: GoogleTaskItem[];
+  calendarEvents?: GoogleCalendarEventItem[];
+  dayTasks?: DayTaskLike[];
+  specialFastDecisions?: SpecialFastDecisions;
+  sunSessions?: HabitSunSessions;
+}
+
+export interface TomorrowTimeline {
+  weekday: number;
+  prayers: PrayerTimeItem[];
+  plan: DailyRhythmPlan;
+  model: DayTimelineModel;
+}
+
+const addDayIso = (iso: string): string =>
+  new Date(new Date(`${iso}T12:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10);
+
+/** Tomorrow's full day model: its own date, weekday, prayers and plan. Nothing of today's leaks in. */
+export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): TomorrowTimeline {
+  const { tomorrowIso, location, timeZone, profile } = input;
+  const decisions = input.specialFastDecisions ?? {};
+  const dayAfterIso = addDayIso(tomorrowIso);
+  const weekday = weekdayOfIso(tomorrowIso) ?? 0;
+
+  // Ramadan is automatic; other special fasts count only after the user said "yes" for that date.
+  const specialFastAr = (iso: string): string | null => {
+    const d = getSpecialFastDay(iso, timeZone);
+    return d && (d.id === 'ramadan' || decisions[iso] === 'fasting') ? d.nameAr : null;
+  };
+
+  const prayers = calculateEgyptianPrayerTimes(location, new Date(`${tomorrowIso}T12:00:00Z`), profile.adhanLeadMinutes);
+  const plan = computeDailyRhythmPlan(profile, prayers, {
+    todayWeekday: weekday,
+    tomorrowWeekday: weekdayOfIso(dayAfterIso) ?? (weekday + 1) % 7,
+    todayIso: tomorrowIso,
+    tomorrowIso: dayAfterIso,
+    timeZone,
+    // Today's manual fasting toggle never carries over to tomorrow.
+    fastingOverride: decisions[tomorrowIso] === 'normal' ? 'normal' : 'auto',
+    specialFastTodayAr: specialFastAr(tomorrowIso),
+    specialFastTomorrowAr: specialFastAr(dayAfterIso),
+  });
+
+  const calendarEvents = input.calendarEvents ?? [];
+  const model = buildDayTimelineModel({
+    prayers,
+    plan,
+    profile,
+    habits: input.habits,
+    medications: (input.medications ?? []).filter((m) => !m.courseEndDate || m.courseEndDate >= tomorrowIso),
+    blocks: calendarEventsToBlocks(calendarEvents, tomorrowIso, timeZone),
+    // Dated for tomorrow only: an undated task with a time tag would otherwise show on every day.
+    googleTasks: (input.googleTasks ?? []).filter((t) => t.due?.slice(0, 10) === tomorrowIso),
+    dayTasks: selectTimedDayTasksToday(input.dayTasks ?? [], tomorrowIso),
+    calendarEvents,
+    todayIso: tomorrowIso,
+    weekday,
+    timeZone,
+    sunSessions: input.sunSessions,
+  });
+
+  // The window engine already applies the Jumu'ah duration; name the block to match.
+  const dhuhr = weekday === FRIDAY_WEEKDAY ? model.lockedBlocks.find((b) => b.id === 'locked_prayer_dhuhr') : undefined;
+  if (dhuhr) dhuhr.titleAr = dhuhr.titleAr.replace('الظهر', 'الجمعة');
+
+  return { weekday, prayers, plan, model };
+}

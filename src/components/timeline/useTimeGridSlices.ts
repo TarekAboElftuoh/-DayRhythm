@@ -30,15 +30,17 @@ export function useTimeGridSlices({
   hardLockedBlocks: DayTimelineLockedBlock[];
   structure: GridStructure;
   yMap: DayYMapper;
-  nowMinutes: number;
+  /** null = not today: nothing is "now". */
+  nowMinutes: number | null;
   showBackgroundEvents: boolean;
   optimisticOverrides: Record<string, { startMin: number; durationMin: number }>;
   focusRange: FreeWindow | null;
   ticksVisible: boolean;
 }) {
   const gridHeightPx = yMap.gridHeightPx;
-  const clampedNow = ((Math.round(nowMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-  const nowTopPx = yMap.minToY(clampedNow);
+  // -1 / far off-grid: no slice matches "now" and no ruler label is hidden for it.
+  const clampedNow = nowMinutes === null ? -1 : ((Math.round(nowMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  const nowTopPx = nowMinutes === null ? -1000 : yMap.minToY(clampedNow);
 
   const bgItems = useMemo<BackgroundGridItem[]>(() => [
     ...model.lockedBlocks.filter(isBackgroundLockedBlock).map((b) => ({

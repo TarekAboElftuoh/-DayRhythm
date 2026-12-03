@@ -40,6 +40,7 @@ import { sanitizeLifeProfile } from './sanitizers';
 import { readMigratedStorageBundle } from './useCoreStates';
 import { useDayTasks } from '../components/dashboard/useDayTasks';
 import { selectTimedDayTasksToday } from '../engines/rhythm/dayTaskTimeline';
+import { weekdayOfIso } from '../engines/prayer/prayerWindows';
 
 export interface UseRhythmDerivedStateParams {
   lifeProfile: LifeProfile;
@@ -139,10 +140,10 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
 
   const tomorrowInfo = useMemo(() => {
     const tz = activeLocation.timeZone ?? p.lifeProfile.currentTimeZone ?? 'Africa/Cairo';
-    const todayW = getWeekdayInTimeZone(tz);
+    const todayW = weekdayOfIso(todayCairoIso) ?? getWeekdayInTimeZone(tz);
     const base = new Date(`${todayCairoIso}T12:00:00Z`);
     const nextIso = Number.isNaN(base.getTime()) ? '' : new Date(base.getTime() + 86_400_000).toISOString().slice(0, 10);
-    return { todayW, tomorrowW: (todayW + 1) % 7, tomorrowIso: nextIso };
+    return { todayW, tomorrowW: weekdayOfIso(nextIso) ?? (todayW + 1) % 7, tomorrowIso: nextIso };
   }, [activeLocation.timeZone, p.lifeProfile.currentTimeZone, todayCairoIso]);
 
   const [specialFastDecisions, setSpecialFastDecisions] = useState(loadSpecialFastDecisions);

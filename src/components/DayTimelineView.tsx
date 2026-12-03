@@ -12,6 +12,7 @@ import {
   type TimelineRenderNode,
   toPlacedFromUnplaced,
   SPRING_SNAPPY,
+  getStoredShowSystemEvents,
 } from './timeline/types';
 import { snapTo5 } from '../engines/rhythm/habitMovePatch';
 import { BlockEditorSheet } from './timeline/BlockEditorSheet';
@@ -25,10 +26,6 @@ import type { RippleShiftChange } from './timeline/timelineRipple';
 import { haptic } from '../services/hapticBridge';
 
 export type { DayTimelineViewProps };
-
-const getStoredShowSystemEvents = (): boolean => {
-  try { const s = localStorage.getItem('dayrhythm_show_system_events'); return s === null ? true : s === 'true'; } catch { return true; }
-};
 
 // List view only: passed fixed anchors/system events are hidden visually while leaving data untouched.
 const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boolean => {
