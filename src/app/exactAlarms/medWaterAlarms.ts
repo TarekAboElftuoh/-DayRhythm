@@ -1,5 +1,6 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { buildMedicationAlarmEntries } from '../../engines/lifeRhythmEngine';
+import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
 /** Builds unlogged hydration cup alarms respecting travel deferral and low-energy thinning. */
@@ -18,6 +19,7 @@ export function buildWaterAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(slot.timeMinutes, triggerAtMs)) {
       alarms.push({
         id: `water_${input.todayCairoIso}_${slot.cupIndex}`,
+        occurrenceKey: buildOccurrenceKey(`water_${slot.cupIndex}`, input.todayCairoIso, slot.timeMinutes),
         kind: 'water',
         title: `💧 كوب ماء #${slot.cupIndex} من ${totalCups}`,
         body: `موعد شرب ${input.dailyRhythmPlan.cupSizeMl} مل (${formatMinutes12h(slot.timeMinutes, 'ar')})\nالهدف اليومي: ${input.hydrationToday?.cupsLogged ?? 0}/${totalCups} كوب منجز حتى الآن`,

@@ -6,8 +6,9 @@ import { toFusionPayload, type SunHabitFusion } from '../../engines/rhythm/sunHa
 import { cleanCalendarText } from '../../services/apiClient';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers';
+import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
-import { resolveSoundFamily } from '../../engines/audio/soundRegistry';
+import { resolveHabitSoundFamily, resolveSoundFamily } from '../../engines/audio/soundRegistry';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
 /** Builds live schedule block, Google Task, and timed DayTask alarms. */
@@ -38,6 +39,7 @@ export function buildCalendarAndTaskAlarms(
       const durMin = Math.max(5, block.durationMin || 30);
       alarms.push({
         id: `event_${input.todayCairoIso}_${block.id}_${block.startMin}`,
+        occurrenceKey: buildOccurrenceKey(block.id, input.todayCairoIso, block.startMin),
         kind: 'event',
         title: `${emoji} ${titleText}`,
         body: `${desc ? `${desc}\n` : ''}📅 تقويم Google · ${formatMinutes12h(block.startMin, 'ar')} (المدة ${durMin} د)`,
@@ -59,6 +61,7 @@ export function buildCalendarAndTaskAlarms(
         const notes = cleanCalendarText(tk.notes || '').slice(0, 220);
         alarms.push({
           id: `task_${input.todayCairoIso}_${tk.id}_${info.startMin}`,
+          occurrenceKey: buildOccurrenceKey(tk.id, input.todayCairoIso, info.startMin),
           kind: 'task',
           title: `☑️ ${titleText}`,
           body: `${notes ? `${notes}\n` : ''}مهام Google · ${formatMinutes12h(info.startMin, 'ar')}`,
@@ -75,6 +78,7 @@ export function buildCalendarAndTaskAlarms(
         const emoji = dt.emoji || '☑️';
         alarms.push({
           id: `daytask_${input.todayCairoIso}_${dt.id}_${dt.startMin}`,
+          occurrenceKey: buildOccurrenceKey(`daytask_${dt.id}`, input.todayCairoIso, dt.startMin),
           kind: 'task',
           title: `${emoji} ${cleanCalendarText(dt.title) || 'مهمة مطلوبة الآن'}`,
           body: `مهامي · ${formatMinutes12h(dt.startMin, 'ar')}`,
@@ -110,10 +114,12 @@ export function buildHabitAlarms(
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(startMin, triggerAtMs)) {
       const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
       const fusion = fusionByHabit.get(habit.id);
+      const occurrenceKey = buildOccurrenceKey(`habit_${habit.id}`, input.todayCairoIso, startMin);
       if (fusion) {
         // ONE fused alarm replaces the habit alarm + the sun "start" alarm. 'event' kind = the sun sessions' native sound.
         alarms.push({
           id: `habit_${input.todayCairoIso}_${habit.id}_${startMin}`,
+          occurrenceKey,
           kind: 'event',
           title: `${habitEmoji} ${habitTitle || habit.title} · ${fusion.sessionLabelAr}`,
           body: fusion.fusedDescriptionAr,
@@ -125,6 +131,8 @@ export function buildHabitAlarms(
       }
       alarms.push({
         id: `habit_${input.todayCairoIso}_${habit.id}_${startMin}`,
+        occurrenceKey,
+        soundFamily: resolveHabitSoundFamily(habitEmoji, habit.title),
         kind: 'habit',
         title: `${habitEmoji} ${habitTitle || habit.title}`,
         body: `حان وقت عادتك · ${formatMinutes12h(startMin, 'ar')} (${habit.durationMin} د)`,

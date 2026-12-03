@@ -142,6 +142,8 @@ export function isOccurrenceDismissed(occurrenceKey?: string): boolean {
   const dismissed = readDismissedKeys();
   if (dismissed.includes(occurrenceKey)) return true;
 
+  // Legacy Android water key `water_<date>_<cup>`: the tail is a cup number, not a minute.
+  if (/^water_\d{4}-\d{2}-\d{2}_\d+$/.test(occurrenceKey)) return false;
   const target = parseOccurrenceKey(occurrenceKey);
   if (!target) return false;
   return dismissed.some((entry) => {

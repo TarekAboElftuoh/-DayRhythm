@@ -1,0 +1,147 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
+
+vi.mock('../engines/trueClock', () => ({ trueNowMs: () => Date.UTC(2026, 0, 1, 0, 0, 0) }));
+vi.mock('../services/apiClient', () => ({ cleanCalendarText: (t: string) => t }));
+vi.mock('../utils/appHelpers', () => ({ extractTaskTimeMinutesForToday: () => null }));
+
+import { addDismissedKeys, isOccurrenceDismissed } from './alarmOccurrenceGuard';
+import { isAlertSoundMuted, shouldAutoSnooze } from './alertAudioPolicy';
+import { isBlockAlert } from './alertMatch';
+import { buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
+import { checkHabitReminders, checkLiveBlockReminders, checkTaskReminders } from './reminderCheckers/blockTaskHabitCheckers';
+import { checkMedicationReminders, checkWaterReminders } from './reminderCheckers/hydrationMedCheckers';
+import { checkPrayerReminders, checkWakeReminder } from './reminderCheckers/prayerSolarCheckers';
+import { checkNapReminder, checkSleepReminder } from './reminderCheckers/sleepSuhoorCheckers';
+import type { ReminderCheckCtx, UseRemindersEffectParams } from './reminderCheckers/types';
+import { classifyTaskSound } from '../engines/audio/sanctuary';
+import { resolveHabitSoundFamily, resolveKeyedSoundFamily } from '../engines/audio/soundRegistry';
+import { normalizeCapsuleSoundKey } from '../components/pip/types';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const plan = {
+  wakeMin: 285, bedtimeMin: 1290, dayStartMin: 285, sunriseMin: 360, maghribMin: 1080,
+  qailulahStartMin: 780, qailulahDurationMin: 20, isFastingToday: false, suhoorStartMin: null,
+  hydrationSlots: [{ cupIndex: 5, timeMinutes: 600 }], cupSizeMl: 250,
+};
+const shared = {
+  lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: true },
+  dailyRhythmPlan: plan,
+  prayers: [{ id: 'dhuhr', isObligatory: true, adhanMinutes: 720, alarmMinutes: 717, nameAr: 'الظهر', emojiPair: '🕌' }],
+  quietMode: 'normal', includePrayerAnchors: true, lowEnergyActive: false, travelState: { active: false },
+  waterRemindersEnabled: true, hydrationToday: { slots: [false], cupsLogged: 0 },
+  medications: [{ id: 'm1', name: 'x', time24: '08:00' }],
+  liveBlocks: [{ id: 'blk', categoryAr: 'درس', emojiPair: '📚', startMin: 660, durationMin: 30, source: 'offline' }],
+  googleTasks: [], dayTasks: [{ id: 'd1', title: 't', startMin: 690, completed: false }],
+  habits: [{ id: 'h1', title: '📖 قراءة', status: 'active', anchor: 'fixed', fixedTime24: '15:00', durationMin: 10, completedDates: [] }],
+  resolvedHabits: [{ habit: { id: 'h1' }, slot: { startMin: 900 } }],
+};
+
+const alarms = () =>
+  buildExactAlarms({
+    ...shared, activeTimeZone: 'UTC', todayCairoIso: '2026-01-01', quietUntilTs: null, adhanOverrideSilent: false,
+    sanctuaryOverrideUntilMs: 0, sunlightSettings: { enabled: false }, sunlightSessions: [], targetCups: 8,
+  } as unknown as BuildExactAlarmsInput);
+
+const webCalls = () => {
+  const triggerTaskAlert = vi.fn(() => true);
+  const p = {
+    ...shared, activeTimeZone: 'UTC', activeSanctuary: { type: 'none' }, triggerTaskAlert,
+    firedReminderKeysRef: { current: new Set<string>() }, acknowledgedBlockIdsRef: { current: new Set<string>() },
+  } as unknown as UseRemindersEffectParams;
+  const ctx: ReminderCheckCtx = { todayIso: '2026-01-01', todayW: 4, canFireScheduled: () => true };
+  [checkPrayerReminders, checkWaterReminders, checkMedicationReminders, checkLiveBlockReminders, checkTaskReminders,
+    checkHabitReminders, checkWakeReminder, checkSleepReminder, checkNapReminder].forEach((check) => check(p, ctx));
+  return triggerTaskAlert.mock.calls as unknown as [string, string, { occurrenceKey: string; blockId?: string }][];
+};
+
+describe('shared occurrenceKey', () => {
+  it('phone alarms carry exactly the keys the web checkers use', () => {
+    const phone = alarms().map((a) => a.occurrenceKey).sort();
+    expect(phone).toEqual(webCalls().map((c) => c[2].occurrenceKey).sort());
+    expect(phone).toHaveLength(9);
+  });
+
+  it('leaves the Android alarm ids unchanged', () => {
+    expect(alarms().map((a) => a.id)).toEqual(expect.arrayContaining([
+      'water_2026-01-01_5', 'med_2026-01-01_m1_08:00', 'prayer_2026-01-01_dhuhr', 'event_2026-01-01_blk_660',
+      'daytask_2026-01-01_d1_690', 'wake_2026-01-01', 'sleep_2026-01-01',
+    ]));
+  });
+
+  it('a block closes only its own card', () => {
+    expect(isBlockAlert({ occurrenceKey: 'blk_2026-01-01_660', blockId: 'blk' }, 'blk', '2026-01-01')).toBe(true);
+    expect(isBlockAlert({ occurrenceKey: 'water_5_2026-01-01_600' }, 'blk', '2026-01-01')).toBe(false);
+    expect(isBlockAlert({ occurrenceKey: 'blk_x_2026-01-01_660', blockId: 'blk_x' }, 'blk', '2026-01-01')).toBe(false);
+    expect(isBlockAlert({ blockId: 'blk' }, 'blk', '2026-01-01')).toBe(true);
+    expect(isBlockAlert({}, 'blk', '2026-01-01')).toBe(false);
+  });
+});
+
+describe('water cup dedupe', () => {
+  it('dismissing cup 5 does not block cups 3–7', () => {
+    const mem = new Map<string, string>();
+    vi.stubGlobal('window', {
+      localStorage: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) },
+    });
+    vi.useFakeTimers({ now: Date.UTC(2026, 0, 1, 10) });
+    addDismissedKeys(['water_2026-01-01_5']);
+    expect([3, 4, 5, 6, 7].map((cup) => isOccurrenceDismissed(`water_2026-01-01_${cup}`))).toEqual([false, false, true, false, false]);
+    vi.useRealTimers();
+  });
+});
+
+describe('sound routing', () => {
+  it('dinner is not the Isha prayer', () => {
+    expect(classifyTaskSound('عشاء خفيف مبكر', '🥗 🍏', false)).not.toBe('prayer');
+    expect(classifyTaskSound('عشاء مع العائلة', '📅', false)).not.toBe('prayer');
+    expect(classifyTaskSound('وجبة العشاء', '🍽️', false)).not.toBe('prayer');
+    expect(classifyTaskSound('أذان -3 د · العشاء', '🕌 🌃', true)).toBe('prayer');
+    expect(classifyTaskSound('العشاء', '', false)).toBe('prayer');
+  });
+
+  it('habits follow their emoji/title, sunlight follows its key', () => {
+    expect(resolveHabitSoundFamily('📖')).toBe('focus');
+    expect(resolveHabitSoundFamily('📌', 'مشي المساء')).toBe('movement');
+    expect(resolveHabitSoundFamily('📌', 'ترتيب المكتب')).toBe('habit_done');
+    expect(resolveKeyedSoundFamily('habit_h1_2026-01-01_900', '📖')).toBe('focus');
+    expect(resolveKeyedSoundFamily('sunlight_lead_noon_2026-01-01_700', '☀️')).toBe('noon_sun');
+    expect(resolveKeyedSoundFamily('sunlight_end_morning_2026-01-01_400', '🌅')).toBe('sunlight_end');
+    expect(alarms().find((a) => a.id.startsWith('habit_'))?.soundFamily).toBe('focus');
+  });
+
+  it('capsule sound is only automatic or silent', () => {
+    expect(normalizeCapsuleSoundKey('prayer')).toBe('default');
+    expect(normalizeCapsuleSoundKey('none')).toBe('none');
+  });
+
+  it('applies meeting and prayer silence, keeping the prayer call and overrides', () => {
+    expect(isAlertSoundMuted({ category: 'general' }, { type: 'meeting' })).toBe(true);
+    expect(isAlertSoundMuted({ category: 'general' }, { type: 'prayer' })).toBe(true);
+    expect(isAlertSoundMuted({ category: 'prayer' }, { type: 'prayer' })).toBe(false);
+    expect(isAlertSoundMuted({ category: 'prayer', soundRule: 'ring' }, { type: 'meeting' })).toBe(false);
+    expect(isAlertSoundMuted({ category: 'general', soundRule: 'vibrate' }, { type: 'none' })).toBe(true);
+  });
+});
+
+describe('nap alert', () => {
+  it('rings on the phone and the web at nap end', () => {
+    const nap = alarms().find((a) => a.id === 'sleep_nap_wake_2026-01-01');
+    expect(nap).toMatchObject({ kind: 'event', soundFamily: 'wake', occurrenceKey: 'sleep_nap_wake_2026-01-01_800' });
+    expect(alarms().filter((a) => a.id.startsWith('sleep_'))).toHaveLength(2); // bedtime + nap only
+    expect(webCalls().map((c) => c[2].blockId)).toContain('sleep_nap_wake_alarm');
+  });
+});
+
+describe('auto-snooze', () => {
+  const card = { id: 'a', category: 'general' as const, createdAtMs: 0, durationMs: 60_000 };
+  it('triggers only for an unanswered in-app card', () => {
+    expect(shouldAutoSnooze(card, 59_000, false)).toBe(false);
+    expect(shouldAutoSnooze(card, 60_000, false)).toBe(true);
+    expect(shouldAutoSnooze(card, 60_000, true)).toBe(false);
+    expect(shouldAutoSnooze({ ...card, id: 'charge_1' }, 60_000, false)).toBe(false);
+    expect(shouldAutoSnooze({ ...card, category: 'water' }, 60_000, false)).toBe(false);
+    expect(shouldAutoSnooze({ ...card, isTest: true }, 60_000, false)).toBe(false);
+  });
+});

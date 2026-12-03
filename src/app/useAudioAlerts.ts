@@ -22,7 +22,8 @@ import { presentAudioAlert } from './presentAudioAlert';
 import { ACTIVE_UID_STORAGE_KEY, extractEmojiPair } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { cancelSnoozeTimersForTarget, useAlertSnoozeHandler } from './useAlertSnoozeHandler';
-import { resolveAlertRepeatCount, resolveDefaultAlertSourceLabel } from './alertAudioPolicy';
+import { resolveAlertRepeatCount, resolveDefaultAlertSourceLabel, type SoundRule } from './alertAudioPolicy';
+import { resolveKeyedSoundFamily, type SoundFamily } from '../engines/audio/soundRegistry';
 import { enqueueAlert, queuedAlertCount, removeQueuedAlerts, type QueuedAlertEntry } from './alertQueue';
 import { useAlertQueuePromotion } from './useAlertQueuePromotion';
 
@@ -71,11 +72,11 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
     activeOccurrenceKeyRef.current = next.item.occurrenceKey;
     if (next.present) return next.present(next.item);
     presentAudioAlert({
-      item: next.item, repeatCount: next.repeatCount ?? 1, isRemoteSignal: next.isRemoteSignal,
+      item: next.item, sanctuary: activeSanctuary, repeatCount: next.repeatCount ?? 1, isRemoteSignal: next.isRemoteSignal,
       bypassSanctuary: next.bypassSanctuary, lifeProfile, firebaseUser, authUser,
       effectiveUid: getEffectiveUid(), clientIdRef, setActiveAudioAlert, setPersistentAlert, emitCrossDeviceSync, showToast,
     });
-  }, [authUser, clientIdRef, emitCrossDeviceSync, firebaseUser, getEffectiveUid, lifeProfile, setActiveAudioAlert, setPersistentAlert, showToast]);
+  }, [activeSanctuary, authUser, clientIdRef, emitCrossDeviceSync, firebaseUser, getEffectiveUid, lifeProfile, setActiveAudioAlert, setPersistentAlert, showToast]);
 
   useAlertQueuePromotion(persistentAlert, setPersistentAlert, persistentAlertRef, presentQueued);
 
@@ -171,6 +172,8 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         occurrenceKey?: string;
         /** Sun-habit fusion: habit + sun session merged into this one alert. */
         fusion?: SunHabitFusionPayload;
+        soundFamily?: SoundFamily;
+        soundRule?: SoundRule;
       }
     ): boolean => {
       if (options?.occurrenceKey && isOccurrenceDismissed(options.occurrenceKey)) return false;
@@ -184,6 +187,8 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
       const durationMs = Math.min(options?.durationMs ?? 60_000, 60_000);
       const visibleDescription = cleanCalendarText(options?.description || '').slice(0, 220);
       const repeatCount = resolveAlertRepeatCount(lifeProfile, category);
+      // Test buttons bypass the sanctuary with no scheduled identity.
+      const isTest = Boolean(options?.bypassSanctuary && !options.occurrenceKey && !options.blockId);
 
       const androidNative = (window as Window & { DayRhythmNative?: unknown }).DayRhythmNative;
       const isAndroidNative = Boolean(androidNative);
@@ -209,7 +214,8 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         medicationId: options?.medicationId, medicationDoseTime24: options?.medicationDoseTime24,
         taskId: options?.taskId, taskListId: options?.taskListId, blockId: options?.blockId, occurrenceKey: options?.occurrenceKey,
         dayTaskId: options?.dayTaskId, habitId: options?.habitId ?? options?.fusion?.habitId,
-        fusion: options?.fusion,
+        fusion: options?.fusion, isTest, soundRule: options?.soundRule ?? (isTest ? 'ring' : undefined),
+        soundFamily: options?.soundFamily ?? resolveKeyedSoundFamily(options?.occurrenceKey, privacyBadge, visibleTitle),
       };
 
       // One card at a time on every platform (web, Android WebView, Windows native): the rest wait in FIFO.
@@ -234,8 +240,8 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
 
       persistentAlertRef.current = item;
       presentAudioAlert({
-        item, repeatCount, isRemoteSignal: options?.isRemoteSignal, bypassSanctuary: options?.bypassSanctuary,
-        lifeProfile, firebaseUser, authUser, effectiveUid: getEffectiveUid(), clientIdRef,
+        item, sanctuary: activeSanctuary, repeatCount, isRemoteSignal: options?.isRemoteSignal,
+        bypassSanctuary: options?.bypassSanctuary, lifeProfile, firebaseUser, authUser, effectiveUid: getEffectiveUid(), clientIdRef,
         setActiveAudioAlert, setPersistentAlert, emitCrossDeviceSync, showToast,
       });
       return true;

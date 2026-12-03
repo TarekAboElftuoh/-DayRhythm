@@ -58,10 +58,13 @@ export function classifyTaskSound(
   isAnchor = false
 ): TaskSoundCategory {
   const text = `${emojiPair} ${title}`.toLowerCase();
+  // "عشاء" alone is dinner; only "العشاء" with no meal wording is the Isha prayer.
+  const isMeal = /وجبة|وجبه|طعام|أكل|اكل|dinner|🍽|🥗|🍲/.test(text);
   if (
     isAnchor ||
     text.includes('🕌') ||
-    /صلا|أذان|اذان|فجر|ظهر|عصر|مغرب|عشاء|جمعة|fajr|dhuhr|asr|maghrib|isha|prayer/.test(
+    (!isMeal && text.includes('العشاء')) ||
+    /صلا|أذان|اذان|فجر|ظهر|عصر|مغرب|جمعة|fajr|dhuhr|asr|maghrib|isha|prayer/.test(
       text
     )
   ) {

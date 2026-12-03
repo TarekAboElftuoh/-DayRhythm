@@ -1,4 +1,4 @@
-import type { LifeProfile, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
+import type { ActiveSanctuaryState, LifeProfile, QuietModeType, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 
 /** Pure sound/category policy for task alerts: repeat count, default source label, snooze length. */
@@ -27,6 +27,36 @@ export function nativeRingPrefs(soundRepeats: LifeProfile['soundRepeats']): [str
 /** Visible source label used when the caller does not provide one. */
 export function resolveDefaultAlertSourceLabel(category: TaskSoundCategory): string {
   return category === 'water' ? 'ترطيب يومي' : category === 'medication' ? 'موعد العلاج' : 'تقويم ومهام اليوم';
+}
+
+/** 'ring' = exempt from quiet rules (adhan override, manual test); 'vibrate' = never play sound. */
+export type SoundRule = 'ring' | 'vibrate';
+
+export function quietSoundRule(quietMode: QuietModeType): SoundRule | undefined {
+  return quietMode === 'vibrate_only' ? 'vibrate' : undefined;
+}
+
+/**
+ * Applied when a card reaches the screen (including queued ones): meeting / quiet mode is silent,
+ * prayer silence lets only the prayer call sound. Focus completion always rings.
+ */
+export function isAlertSoundMuted(
+  alert: { category: TaskSoundCategory; soundRule?: SoundRule },
+  sanctuary: Pick<ActiveSanctuaryState, 'type'>
+): boolean {
+  if (alert.soundRule) return alert.soundRule === 'vibrate';
+  if (alert.category === 'pomodoro') return false;
+  return sanctuary.type === 'meeting' || (sanctuary.type === 'prayer' && alert.category !== 'prayer');
+}
+
+/** Unanswered in-app card. Android native runs its own auto-snooze; like it, skip water and charge cards. */
+export function shouldAutoSnooze(
+  alert: { id: string; category: TaskSoundCategory; createdAtMs: number; durationMs: number; isTest?: boolean },
+  nowMs: number,
+  isAndroidNative: boolean
+): boolean {
+  if (isAndroidNative || alert.isTest || alert.category === 'water' || alert.id.startsWith('charge_')) return false;
+  return nowMs - alert.createdAtMs >= alert.durationMs;
 }
 
 /** Clamped snooze length in minutes (1–60), using the user's default when none is given. */

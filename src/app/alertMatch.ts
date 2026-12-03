@@ -45,6 +45,21 @@ export function shouldCloseActive(active: ActiveAlertRef | null | undefined, sig
   return id === active.medicationId || id === active.blockId;
 }
 
+/**
+ * Is this card the given timeline block's occurrence for the day? Keyed cards need the exact
+ * `<blockId>_<date>_<minute>` key; only key-less (snoozed) cards fall back to blockId.
+ */
+export function isBlockAlert(
+  alert: { occurrenceKey?: string; blockId?: string },
+  blockId: string,
+  dateIso: string
+): boolean {
+  const key = alert.occurrenceKey;
+  if (!key) return alert.blockId === blockId;
+  const prefix = `${blockId}_${dateIso}_`;
+  return key.startsWith(prefix) && /^\d+$/.test(key.slice(prefix.length));
+}
+
 export function isActiveWaterAlert(active: ActiveAlertRef | null | undefined): boolean {
   return !active || active.category === 'water';
 }

@@ -108,6 +108,25 @@ const KIND_TO_SOUND_FAMILY: Readonly<Record<string, SoundFamily>> = {
   habit: 'habit_done',
 };
 
+export const SUN_SESSION_FAMILY = { morning: 'sunrise', noon: 'noon_sun', evening: 'sunset' } as const;
+
+/** A habit sounds like its emoji; movement only when the emoji/title says so. */
+export function resolveHabitSoundFamily(emoji: string, title = ''): SoundFamily {
+  const fromEmoji: SoundFamily | undefined = EMOJI_TO_SOUND_FAMILY[normalizeEmoji(emoji)];
+  if (fromEmoji) return fromEmoji;
+  return /مشي|رياضة|تمرين|جيم|walk|run|workout|gym/i.test(title) ? 'movement' : 'habit_done';
+}
+
+/** Family implied by the shared occurrenceKey (local and synced alerts); undefined = resolve by kind/emoji. */
+export function resolveKeyedSoundFamily(key: string | undefined, emoji: string, title = ''): SoundFamily | undefined {
+  if (!key) return undefined;
+  if (key.startsWith('habit_')) return resolveHabitSoundFamily(emoji, title);
+  if (key.startsWith('sunlight_end_')) return 'sunlight_end';
+  if (key.startsWith('sleep_nap_wake_')) return 'wake';
+  const session = /^sunlight_(?:lead|start)_(morning|noon|evening)_/.exec(key)?.[1] as keyof typeof SUN_SESSION_FAMILY | undefined;
+  return session ? SUN_SESSION_FAMILY[session] : undefined;
+}
+
 export interface SoundFamilyInput {
   kind?: string | null;
   emoji?: string | null;

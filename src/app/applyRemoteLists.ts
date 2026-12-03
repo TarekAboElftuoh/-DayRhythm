@@ -19,6 +19,7 @@ import { mergeHydrationTodaySlots } from '../services/cloudStateService';
 import { syncSavedCloudApiUrlFromRemote } from '../services/apiClient';
 import { getLast7DayLabels } from '../utils/appHelpers';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
+import { normalizeCapsuleSoundKey } from '../components/pip/types';
 import type {
   CreativeActivityItem,
   DualStreaks,
@@ -143,7 +144,7 @@ export function applyRemoteListsAndHydration(
       const nextCaps = {
         orientation: cleanUi.capsuleOrientation,
         size: cleanUi.capsuleSize,
-        soundKey: cleanUi.capsuleSoundKey ?? curCaps.soundKey ?? 'default',
+        soundKey: normalizeCapsuleSoundKey(cleanUi.capsuleSoundKey ?? curCaps.soundKey),
       } as const;
       if (
         nextCaps.orientation !== curCaps.orientation || nextCaps.size !== curCaps.size ||

@@ -13,12 +13,11 @@ import {
 import { PillGroup } from '../ui/scrub/PillGroup';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { haptic } from '../../services/hapticBridge';
-import { resolveSoundFamily } from '../../engines/audio/soundRegistry';
 
-/** Plays the family burst for a capsule sound key so the user can audition it. */
+/** Auditions the automatic sound; silent stays silent. */
 function previewCapsuleSound(soundKey: string): void {
   if (soundKey === 'none') return;
-  previewFamilyBurst(soundKey === 'default' ? 'general' : resolveSoundFamily({ soundKey }));
+  previewFamilyBurst('general');
 }
 
 export const CapsuleSettingsCard: React.FC<{
@@ -110,7 +109,7 @@ export const CapsuleSettingsCard: React.FC<{
                   <span>معاينة</span>
                 </button>
               </div>
-              <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-black border border-white/[0.07]">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-black border border-white/[0.07]">
                 {CAPSULE_SOUND_OPTIONS.map((opt) => {
                   const active = (localPrefs.soundKey ?? 'default') === opt.key;
                   return (

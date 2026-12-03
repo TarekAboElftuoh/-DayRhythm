@@ -1,6 +1,7 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
+import { quietSoundRule } from '../alertAudioPolicy';
 import type { PrayerTimeEntry } from '../buildExactAlarms';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
@@ -30,6 +31,7 @@ export function checkPrayerReminders(p: UseRemindersEffectParams, ctx: ReminderC
       description: `وقت أذان ${pr.nameAr} (${formatMinutes12h(pr.adhanMinutes, 'ar')})`,
       blockId: `prayer_${pr.id}`,
       occurrenceKey,
+      soundRule: p.adhanOverrideSilent ? 'ring' : quietSoundRule(p.quietMode),
     });
     if (fired !== false) p.firedReminderKeysRef.current.add(key);
   });
@@ -57,6 +59,7 @@ export function checkWakeReminder(p: UseRemindersEffectParams, ctx: ReminderChec
         ? `حان وقت الاستيقاظ والسحور قبل الفجر (${formatMinutes12h(wakeMin, 'ar')})`
         : `حان وقت الاستيقاظ لبداية يومك (${formatMinutes12h(wakeMin, 'ar')})`,
       blockId: 'wake_alarm',
+      soundRule: quietSoundRule(p.quietMode),
       occurrenceKey: occurrenceKeyWake,
     });
     if (firedWake !== false) p.firedReminderKeysRef.current.add(keyWake);

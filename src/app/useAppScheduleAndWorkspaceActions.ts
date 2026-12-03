@@ -219,6 +219,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     setShakeUndoSecondsLeft,
     setTombstones,
     acknowledgedBlockIdsRef: b.acknowledgedBlockIdsRef,
+    persistentAlertRef: b.persistentAlertRef,
     onDeleteLinkedCalendarEvent: (eventId, calendarId, title) => {
       void executeCalendarRef.current?.([{ operation: 'delete', eventId, calendarId: calendarId || 'primary', title: title || 'حدث' }]);
     },

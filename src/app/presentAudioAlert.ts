@@ -1,15 +1,17 @@
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
-import type { DeletedWorkspaceSnapshot, LifeProfile, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
+import type { ActiveSanctuaryState, DeletedWorkspaceSnapshot, LifeProfile, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { playTaskSignature } from '../engines/audioEngine';
 import { broadcastAlertTrigger, registerActiveAlarm } from '../services/cloudStateService';
 import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
 import { loadCapsulePrefs } from '../components/pip/types';
 import { resolveSoundFamily } from '../engines/audio/soundRegistry';
+import { isAlertSoundMuted } from './alertAudioPolicy';
 
 export interface PresentAlertParams {
   item: PersistentAlertItem;
+  sanctuary: ActiveSanctuaryState;
   repeatCount: SoundRepeatSetting;
   isRemoteSignal?: boolean;
   bypassSanctuary?: boolean;
@@ -49,24 +51,21 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   const isNativeWin = Boolean(wv?.postMessage);
   const isContinuous = repeatCount === 'continuous';
   const ringPauseSeconds = lifeProfile.ringPauseSeconds ?? 2;
-  const rawCapsuleSoundKey = loadCapsulePrefs().soundKey;
-  // Focus completion keeps its own sound; a capsule soundKey only applies if it is explicitly 'none' (muted).
-  const capsuleSoundKey = item.category === 'pomodoro' && rawCapsuleSoundKey !== 'none' ? undefined : rawCapsuleSoundKey;
-  // Fused sun-habit alert always uses the sun session's family (sunrise / noon_sun / sunset), unless muted.
+  // Silent = capsule set to silent, or quiet/prayer rules. Carried on the item so a replay stays muted.
+  const soundKey = loadCapsulePrefs().soundKey === 'none' || isAlertSoundMuted(item, p.sanctuary) ? 'none' : undefined;
+  // Fused sun-habit alert uses the sun session's family, then the caller's / key's family, then kind and emoji.
   const soundFamily =
-    item.fusion && capsuleSoundKey !== 'none'
-      ? item.fusion.soundFamily
-      : resolveSoundFamily({ kind: item.category, emoji: item.emoji, soundKey: capsuleSoundKey });
+    item.fusion?.soundFamily ?? item.soundFamily ?? resolveSoundFamily({ kind: item.category, emoji: item.emoji });
   const playRes = !isAndroidNative
     ? playTaskSignature(item.category, {
         bypassSanctuary: p.bypassSanctuary, repeatCount, alertId: item.id, ringPauseSeconds,
-        soundKey: capsuleSoundKey, family: soundFamily,
+        soundKey, family: soundFamily,
       })
     : { playedAudio: false, vibrated: false, isContinuous };
   const defaultSnooze =
     lifeProfile.defaultSnoozeMinutes === 10 || lifeProfile.defaultSnoozeMinutes === 15 ? lifeProfile.defaultSnoozeMinutes : 5;
 
-  const alertSound = { ringPauseSeconds, soundKey: capsuleSoundKey, soundFamily };
+  const alertSound = { ringPauseSeconds, soundKey, soundFamily };
 
   p.setActiveAudioAlert({
     id: item.id,
@@ -117,6 +116,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
         medicationId: item.medicationId || '',
         doseTime24: item.medicationDoseTime24 || '',
         occurrenceKey: item.occurrenceKey || '',
+        ...(item.soundFamily ? { soundFamily: item.soundFamily } : {}),
         ...(item.fusion
           ? {
               habitId: item.fusion.habitId,

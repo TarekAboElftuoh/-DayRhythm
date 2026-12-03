@@ -7,6 +7,7 @@ import { FluentEmoji } from './FluentEmoji';
 import { cancelVibration, vibratePattern } from '../services/hapticBridge';
 import type { SunHabitFusionPayload } from '../engines/rhythm/sunHabitFusion';
 import { AlertCard, type AlertCardAction } from './AlertCard';
+import { shouldAutoSnooze, type SoundRule } from '../app/alertAudioPolicy';
 
 export interface PersistentAlertItem {
   id: string;
@@ -24,6 +25,9 @@ export interface PersistentAlertItem {
   ringPauseSeconds?: number;
   soundKey?: string;
   soundFamily?: SoundFamily;
+  soundRule?: SoundRule;
+  /** Manual test ring: never auto-snoozed. */
+  isTest?: boolean;
   queuedCount?: number;
   isHydration?: boolean;
   medicationId?: string;
@@ -63,6 +67,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   onDismissRef.current = onDismiss;
   const onAutoSnoozeRef = useRef(onAutoSnooze);
   onAutoSnoozeRef.current = onAutoSnooze;
+  const autoSnoozedRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!alert) {
@@ -105,6 +110,11 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
       setNowMs(t);
       if (alert.id.startsWith('charge_') && t - alert.createdAtMs >= alert.durationMs) {
         onDismissRef.current();
+      }
+      const shownKey = `${alert.id}:${alert.createdAtMs}`;
+      if (autoSnoozedRef.current !== shownKey && onAutoSnoozeRef.current && shouldAutoSnooze(alert, t, isAndroidNative)) {
+        autoSnoozedRef.current = shownKey;
+        onAutoSnoozeRef.current(alert, snoozeMin);
       }
     }, 1000);
 

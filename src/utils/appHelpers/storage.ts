@@ -15,6 +15,7 @@ import {
   TaskActionProposal,
 } from '../../types/dayrhythm';
 import type { CapsulePrefs } from '../../components/FloatingPiPCapsule';
+import { normalizeCapsuleSoundKey } from '../../components/pip/types';
 import {
   DEFAULT_CREATIVE_ACTIVITIES,
   DEFAULT_HABITS,
@@ -55,7 +56,7 @@ export function loadSavedCapsulePrefs(): CapsulePrefs {
     return {
       orientation: parsed.orientation === 'vertical' ? 'vertical' : 'horizontal',
       size: parsed.size === 'sm' || parsed.size === 'lg' ? parsed.size : 'md',
-      ...(typeof parsed.soundKey === 'string' ? { soundKey: parsed.soundKey } : {}),
+      ...(typeof parsed.soundKey === 'string' ? { soundKey: normalizeCapsuleSoundKey(parsed.soundKey) } : {}),
     };
   } catch {
     return { orientation: 'horizontal', size: 'md' };

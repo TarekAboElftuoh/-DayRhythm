@@ -7,13 +7,12 @@ import type {
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { EmitCrossDeviceSync, TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudStateService';
-import { stopContinuousAlert } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { cleanCalendarText } from '../services/apiClient';
 import { CREATIVE_STORAGE_KEY, normalizeSkipPatternKey, SKIP_PATTERN_STORAGE_KEY } from '../utils/appHelpers';
-import { stopNativeAlerts } from '../utils/deviceHelpers';
-import { cancelTargetAlarms } from './useAlertSnoozeHandler';
+import { dismissBlockAlert } from './dismissBlockAlert';
+import type { ActiveAlertRef } from './alertMatch';
 import { sendEntity } from '../services/spircClient';
 
 export interface UseScheduleAndTravelHandlersParams {
@@ -52,6 +51,7 @@ export interface UseScheduleAndTravelHandlersParams {
   setShakeUndoSecondsLeft: React.Dispatch<React.SetStateAction<number>>;
   setTombstones: React.Dispatch<React.SetStateAction<CalendarTombstone[]>>;
   acknowledgedBlockIdsRef: React.MutableRefObject<Set<string>>;
+  persistentAlertRef: React.MutableRefObject<ActiveAlertRef | null>;
   onDeleteLinkedCalendarEvent?: (eventId: string, calendarId?: string, title?: string) => void;
   rebuildOfflineSchedule: (mode: DayMode, travel: TravelState, friday: boolean, biweeklyPc: boolean) => void;
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
@@ -206,13 +206,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
         handleToggleCreativeToday(id.slice('creative_'.length));
         return;
       }
-      stopContinuousAlert();
-      stopNativeAlerts();
-      cancelTargetAlarms({ blockId: id });
-      p.setActiveAudioAlert(null);
-      p.setPersistentAlert(null);
-      p.setAlarmRinging(false);
-      p.emitCrossDeviceSync('alarm_dismiss', 'block_completed', undefined, { blockId: id, alertId: id });
+      dismissBlockAlert(p, id, 'block_completed');
       p.setCompletedOverrides((prev) => {
         // forceDone = explicit "mark complete" (hero CTA): never toggles back to open.
         const nextDone = forceDone ?? !prev[id];
@@ -233,11 +227,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     p.setOfflineBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, deleted: true } : b)));
     p.setReflowedBlocksOverride((prev) => (prev ? prev.filter((b) => b.id !== id) : prev));
     p.acknowledgedBlockIdsRef.current.add(id);
-    cancelTargetAlarms({ blockId: id });
-    p.setActiveAudioAlert(null);
-    p.setPersistentAlert(null);
-    p.setAlarmRinging(false);
-    p.emitCrossDeviceSync('alarm_dismiss', 'block_deleted', undefined, { blockId: id, alertId: id });
+    dismissBlockAlert(p, id, 'block_deleted');
     if (target?.googleEventId) {
       p.onDeleteLinkedCalendarEvent?.(target.googleEventId, target.googleCalendarId, target.categoryAr);
     }

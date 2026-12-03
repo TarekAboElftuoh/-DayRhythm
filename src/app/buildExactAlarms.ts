@@ -4,21 +4,19 @@ import { trueNowMs } from '../engines/trueClock';
 import { sanitizeEmojis } from './capsuleTextHelpers';
 import { isSoundFamily, type SoundFamily } from '../engines/audio/soundRegistry';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry, PrayerTimeEntry } from './exactAlarms/types';
-import { buildPrayerAndSolarAlarms, buildSunlightAlarms, buildWakeAndSuhoorAlarms } from './exactAlarms/prayerSunAlarms';
+import { buildNapAlarms, buildPrayerAndSolarAlarms, buildSunlightAlarms, buildWakeAndSuhoorAlarms } from './exactAlarms/prayerSunAlarms';
 import { buildMedAlarms, buildWaterAlarms } from './exactAlarms/medWaterAlarms';
 import { buildCalendarAndTaskAlarms, buildHabitAlarms } from './exactAlarms/calendarHabitAlarms';
 
 export type { BuildExactAlarmsInput, ExactAlarmEntry, PrayerTimeEntry };
 
-const SUN_SESSION_FAMILY: Record<string, SoundFamily> = { morning: 'sunrise', noon: 'noon_sun', evening: 'sunset' };
 const KIND_FAMILY: Record<ExactAlarmEntry['kind'], SoundFamily> = {
-  prayer: 'prayer', water: 'water', medication: 'medication', event: 'meeting', task: 'general', habit: 'movement',
+  prayer: 'prayer', water: 'water', medication: 'medication', event: 'meeting', task: 'general', habit: 'habit_done',
 };
 
 /** Resolved sound family (one of the 15 res/raw families) the native receiver plays for this alarm. */
 function resolveAlarmFamily(a: ExactAlarmEntry): SoundFamily {
   if (isSoundFamily(a.soundFamily)) return a.soundFamily;
-  if (a.id.startsWith('sunlight_')) return SUN_SESSION_FAMILY[a.id.slice(a.id.lastIndexOf('_') + 1)] ?? 'general';
   if (a.id.startsWith('wake_') || a.id.startsWith('suhoor_')) return 'wake';
   if (a.id.startsWith('sleep_')) return 'sleep';
   if (a.id.startsWith('solar_')) return 'sunset';
@@ -89,6 +87,7 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     ...buildHabitAlarms(input, ctx, fusionByHabit),
     ...buildSunlightAlarms(input, ctx, fusedSessionIds, sunlightDeferred),
     ...buildWakeAndSuhoorAlarms(input, ctx),
+    ...buildNapAlarms(input, ctx),
   ];
 
   alarms.sort((a, b) => a.triggerAtMs - b.triggerAtMs);

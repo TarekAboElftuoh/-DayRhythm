@@ -14,7 +14,13 @@ export interface WebView2Bridge {
 
 export type { CapsuleOrientation, CapsuleSize };
 
-import { SOUND_FAMILIES, isSoundFamily, type SoundFamily } from '../../engines/audio/soundRegistry';
+/** Capsule sound is only "automatic" ('default') or "silent" ('none'); the Windows capsule reads 'none'. */
+export type CapsuleSoundKey = 'default' | 'none';
+
+/** Legacy / synced family keys collapse to automatic, so one device never overrides every alert sound. */
+export function normalizeCapsuleSoundKey(value: unknown): CapsuleSoundKey {
+  return value === 'none' ? 'none' : 'default';
+}
 
 export interface CapsulePrefs {
   orientation: CapsuleOrientation;
@@ -22,32 +28,9 @@ export interface CapsulePrefs {
   soundKey?: string;
 }
 
-const FAMILY_SOUND_LABELS: Record<SoundFamily, string> = {
-  prayer: '🕌 صلاة',
-  water: '💧 ماء',
-  medication: '💊 دواء',
-  sleep: '😴 نوم',
-  wake: '⏰ استيقاظ',
-  sunrise: '🌅 شروق',
-  noon_sun: '☀️ ظهيرة',
-  sunset: '🌇 غروب',
-  sunlight_end: '🌆 نهاية الضوء',
-  habit_done: '✅ عادة',
-  snooze: '😪 غفوة',
-  urgent: '🚨 عاجل',
-  movement: '🚶 حركة',
-  focus: '🎯 تركيز',
-  pomodoro: '🍅 بومودورو',
-  meal: '🍽️ وجبة',
-  meeting: '📅 اجتماع',
-  charge: '🔋 شحن',
-  general: '🗂️ عام',
-};
-
-export const CAPSULE_SOUND_OPTIONS: readonly { key: string; label: string }[] = [
+export const CAPSULE_SOUND_OPTIONS: readonly { key: CapsuleSoundKey; label: string }[] = [
   { key: 'default', label: '⚙️ تلقائي حسب الحدث' },
   { key: 'none', label: '🔇 صامت' },
-  ...SOUND_FAMILIES.map((family) => ({ key: family, label: FAMILY_SOUND_LABELS[family] })),
 ];
 
 /** Border radius (px) sent to the native Windows capsule. */
@@ -72,11 +55,7 @@ export function loadCapsulePrefs(): CapsulePrefs {
       parsed.orientation === 'vertical' ? 'vertical' : 'horizontal';
     const size: CapsuleSize =
       parsed.size === 'sm' || parsed.size === 'lg' ? parsed.size : 'md';
-    const soundKey =
-      parsed.soundKey === 'none' || parsed.soundKey === 'default' || isSoundFamily(parsed.soundKey)
-        ? parsed.soundKey
-        : 'default';
-    return { orientation, size, soundKey };
+    return { orientation, size, soundKey: normalizeCapsuleSoundKey(parsed.soundKey) };
   } catch {
     return defaults;
   }

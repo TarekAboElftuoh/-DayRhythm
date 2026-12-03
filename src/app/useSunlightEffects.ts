@@ -19,7 +19,6 @@ import type {
   TravelState,
 } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
-import { playSunlightChime } from '../engines/audioEngine';
 import { getDateIsoInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
 import { resolveSunHabitFusions } from '../engines/rhythm/sunHabitFusion';
 
@@ -52,8 +51,9 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
       const endKey = `${todayIso}:sunlight_end:${id}`;
       if (p.firedReminderKeysRef.current.has(endKey)) return;
       p.firedReminderKeysRef.current.add(endKey);
-      if (p.activeSanctuary.type === 'none' && p.quietMode !== 'silent_all') playSunlightChime('end');
+      // The alert card plays the sunlight_end clip itself (resolved from the key): no separate chime.
       p.triggerTaskAlert(session.emoji, 'general', {
+        occurrenceKey: buildOccurrenceKey(`sunlight_end_${id}`, todayIso, session.endMinutes),
         privacyEmoji: session.emoji,
         displayTitle: `انتهت جلسة ${session.labelAr}`,
         sourceLabel: 'الأشعة المفيدة',
@@ -61,7 +61,7 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [p.sunlightSessions, p.activeTimeZone, p.activeSanctuary.type, p.quietMode, p.triggerTaskAlert]
+    [p.sunlightSessions, p.activeTimeZone, p.triggerTaskAlert]
   );
 
   useEffect(() => {
@@ -70,7 +70,6 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
     if (!p.sunlightSettings.enabled || p.lowEnergyActive) return;
     if (p.travelState.active && (p.travelState.deferredCategories?.includes('sunlight') ?? false)) return;
     const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
-    const sanctuaryBlocked = p.activeSanctuary.type !== 'none' || p.quietMode === 'silent_all';
     // The reminders hook (web/desktop) fires the fused alert; native Android owns its own alarms, so don't suppress there.
     const nativeOwnsReminders = Boolean(
       (window as Window & { DayRhythmNative?: { scheduleExactAlarms?: unknown } }).DayRhythmNative?.scheduleExactAlarms
@@ -104,7 +103,6 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
           !isOccurrenceDismissed(occKey)
         ) {
           p.firedReminderKeysRef.current.add(leadKey);
-          if (!sanctuaryBlocked) playSunlightChime(session.id);
           p.triggerTaskAlert(session.emoji, 'general', {
             privacyEmoji: session.emoji,
             displayTitle: `${session.labelAr} بعد ${session.leadMinutes} د`,
@@ -124,7 +122,6 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
           !isOccurrenceDismissed(occKey)
         ) {
           p.firedReminderKeysRef.current.add(startKey);
-          if (!sanctuaryBlocked) playSunlightChime(session.id);
           p.triggerTaskAlert(session.emoji, 'general', {
             privacyEmoji: session.emoji,
             displayTitle: `ابدأ ${session.labelAr} الآن (${session.durationMinutes} د)`,
@@ -143,7 +140,6 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
         !isOccurrenceDismissed(occEndKey)
       ) {
         p.firedReminderKeysRef.current.add(endKey);
-        if (!sanctuaryBlocked) playSunlightChime('end');
         p.triggerTaskAlert(session.emoji, 'general', {
           privacyEmoji: session.emoji,
           displayTitle: `انتهت جلسة ${session.labelAr}`,

@@ -33,6 +33,8 @@ export interface ExactAlarmEntry {
   secondaryColorHex?: string;
   fusedDescriptionAr?: string;
   soundFamily?: string;
+  /** Shared phone/PC key (buildOccurrenceKey, same as the web checker). `id` stays the Android alarm id. */
+  occurrenceKey?: string;
 }
 
 export interface BuildExactAlarmsInput {

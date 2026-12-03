@@ -1,10 +1,12 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
+import { wrap1440 } from '../../engines/rhythm/constants';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
+import { quietSoundRule } from '../alertAudioPolicy';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
 interface NightAlert {
-  id: 'sleep' | 'suhoor';
+  id: 'sleep' | 'suhoor' | 'sleep_nap_wake';
   category: 'sleep_suhoor' | 'general';
   min: number;
   emoji: string;
@@ -27,6 +29,7 @@ function fireNightAlert(p: UseRemindersEffectParams, ctx: ReminderCheckCtx, a: N
     description: a.description,
     blockId: `${a.id}_alarm`,
     occurrenceKey,
+    soundRule: quietSoundRule(p.quietMode),
   });
   if (fired !== false) p.firedReminderKeysRef.current.add(key);
 }
@@ -42,6 +45,22 @@ export function checkSleepReminder(p: UseRemindersEffectParams, ctx: ReminderChe
     title: 'حان وقت النوم',
     source: 'منبه النوم',
     description: `موعد النوم الليلي (${formatMinutes12h(min, 'ar')})`,
+  });
+}
+
+/** Post-Dhuhr nap wake-up (same occurrence as the native sleep_nap_wake alarm). */
+export function checkNapReminder(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
+  const { qailulahStartMin, qailulahDurationMin } = p.dailyRhythmPlan;
+  if (qailulahStartMin == null || !(qailulahDurationMin > 0)) return;
+  const min = wrap1440(qailulahStartMin + qailulahDurationMin);
+  fireNightAlert(p, ctx, {
+    id: 'sleep_nap_wake',
+    category: 'general',
+    min,
+    emoji: '🔋',
+    title: 'نهاية القيلولة',
+    source: 'منبه القيلولة',
+    description: `انتهاء قيلولة الظهر (${qailulahDurationMin} د · ${formatMinutes12h(min, 'ar')})`,
   });
 }
 

@@ -10,6 +10,7 @@ import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
+import { buildOccurrenceKey } from '../../app/alarmOccurrenceGuard';
 import { wrap1440 } from './constants';
 import { resolveMedicationDosesForDay } from './medicationSchedule';
 
@@ -22,6 +23,7 @@ export interface NativeMedicationAlarmEntry {
   snoozeMinutes: number;
   medicationId: string;
   doseTime24: string;
+  occurrenceKey: string;
 }
 
 /**
@@ -75,6 +77,7 @@ export function buildMedicationAlarmEntries(params: {
         const fastingSuffix = dose.wasShifted ? ' · (معدّل للصيام)' : '';
         alarms.push({
           id: `med_${params.todayIso}_${med.id}_${dose.effectiveTime24}`,
+          occurrenceKey: buildOccurrenceKey(`med_${med.id}`, params.todayIso, dose.effectiveMin),
           kind: 'medication',
           title: `💊 موعد الجرعة: ${med.name}`,
           body: `${med.doseNote ? `${med.doseNote} · ` : ''}${formatMinutes12h(dose.effectiveMin, 'ar')}${fastingSuffix}${stockLine}`,
@@ -97,6 +100,7 @@ export interface NativeSleepAlarmEntry {
   body: string;
   triggerAtMs: number;
   snoozeMinutes: number;
+  occurrenceKey: string;
 }
 
 /**
@@ -122,7 +126,8 @@ export function buildSleepAlarmEntries(params: {
   ) => {
     const triggerAtMs = msForMinuteToday(minuteOfDay);
     if (triggerAtMs > nowMs + 1_000) {
-      alarms.push({ id, kind, title, body, triggerAtMs, snoozeMinutes });
+      const occurrenceKey = buildOccurrenceKey(id.slice(0, id.lastIndexOf('_')), todayIso, minuteOfDay);
+      alarms.push({ id, kind, title, body, triggerAtMs, snoozeMinutes, occurrenceKey });
     }
   };
 

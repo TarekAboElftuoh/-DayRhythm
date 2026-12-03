@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import type React from 'react';
 import type { LifeProfile, SurfaceTheme, UiPrefs } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
+import { normalizeCapsuleSoundKey } from '../components/pip/types';
 import type { TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudStateService';
 import {
@@ -86,7 +87,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       const d = (ev as CustomEvent<Partial<CapsulePrefs>>).detail || {};
       handleUpdateCapsulePrefs({
         ...p.capsulePrefsRef.current,
-        ...(d.soundKey ? { soundKey: d.soundKey } : {}),
+        ...(d.soundKey ? { soundKey: normalizeCapsuleSoundKey(d.soundKey) } : {}),
         orientation: d.orientation === 'vertical' ? 'vertical' : 'horizontal',
         size: d.size === 'sm' || d.size === 'lg' ? d.size : 'md',
       });

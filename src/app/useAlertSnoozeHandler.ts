@@ -7,6 +7,7 @@ import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { cancelVibration } from '../services/hapticBridge';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { resolveSnoozeMinutes } from './alertAudioPolicy';
+import { isOccurrenceDismissed } from './alarmOccurrenceGuard';
 import { snoozeTargetMap } from './alertSnoozeTimers';
 
 export { cancelSnoozeTimersForTarget, cancelTargetAlarms } from './alertSnoozeTimers';
@@ -35,6 +36,7 @@ export function useAlertSnoozeHandler(p: {
       habitId?: string;
       bypassSanctuary?: boolean;
       fusion?: PersistentAlertItem['fusion'];
+      soundFamily?: PersistentAlertItem['soundFamily'];
     }
   ) => void;
   onAfterSnooze?: (snoozed: PersistentAlertItem) => boolean;
@@ -69,6 +71,8 @@ export function useAlertSnoozeHandler(p: {
       const timerId = window.setTimeout(() => {
         snoozeTargetMap.delete(timerId);
         snoozeTimersRef.current = snoozeTimersRef.current.filter((id) => id !== timerId);
+        // Answered on another device while snoozed: don't ring again.
+        if (isOccurrenceDismissed(alertItem.occurrenceKey)) return;
         triggerTaskAlert(alertItem.emoji || alertItem.title, alertItem.category, {
           privacyEmoji: alertItem.emoji,
           displayTitle: alertItem.title,
@@ -84,10 +88,11 @@ export function useAlertSnoozeHandler(p: {
           dayTaskId: alertItem.dayTaskId,
           habitId: alertItem.habitId,
           fusion: alertItem.fusion,
+          soundFamily: alertItem.soundFamily,
           // A snoozed bedtime/suhoor/wake alert must ring again, not drop into the sleep inbox.
           // An unanswered (localOnly) bedtime card does not: it would re-ring all night.
           bypassSanctuary:
-            /^(suhoor|wake)_alarm$/.test(alertItem.blockId ?? '') ||
+            /^(suhoor|wake|sleep_nap_wake)_alarm$/.test(alertItem.blockId ?? '') ||
             (alertItem.blockId === 'sleep_alarm' && !options?.localOnly),
         });
       }, safeMin * 60_000);
