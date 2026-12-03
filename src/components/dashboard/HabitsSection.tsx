@@ -1,6 +1,9 @@
 import React from 'react';
+import { m } from 'framer-motion';
 import { CheckCircle2, Circle, Plus, Pencil } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
+import { countDueHabits, orderHabitsForDisplay } from '../../engines/rhythm/habitDisplayOrder';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { AppLanguage, DynamicHabit, ResolvedHabitPlacement } from '../../types/dayrhythm';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
@@ -22,6 +25,8 @@ export interface HabitsSectionProps {
   onToggleHabitToday?: (habitId: string) => void;
   onToggleHabitStatus?: (habitId: string) => void;
   cardSurface: string;
+  /** Day start; the list is sorted from this minute. */
+  wakeMin: number;
   showPlannedHabits: boolean;
   setShowPlannedHabits: React.Dispatch<React.SetStateAction<boolean>>;
   onOpenNewHabitModal: () => void;
@@ -38,13 +43,15 @@ export const HabitsSection = React.memo(function HabitsSection({
   onToggleHabitToday,
   onToggleHabitStatus,
   cardSurface,
+  wakeMin,
   showPlannedHabits,
   setShowPlannedHabits,
   onOpenNewHabitModal,
   onOpenEditHabitModal,
 }: HabitsSectionProps) {
   const plannedHabits = habits.filter((h) => h.status === 'planned');
-  const completedHabitsCount = resolvedHabits.filter((r) => r.completedToday).length;
+  const dueCount = countDueHabits(resolvedHabits);
+  const orderedHabits = orderHabitsForDisplay(resolvedHabits, wakeMin);
   return (
     <>
           {/* 2. Dynamic Daily Habits */}
@@ -54,9 +61,9 @@ export const HabitsSection = React.memo(function HabitsSection({
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
                 <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                 <span>عادات</span>
-                {resolvedHabits.length > 0 && (
+                {dueCount.total > 0 && (
                   <span className="font-mono-tabular text-xs font-medium text-zinc-500">
-                    · {completedHabitsCount}/{resolvedHabits.length}
+                    · {dueCount.done}/{dueCount.total}
                   </span>
                 )}
               </h2>
@@ -89,13 +96,16 @@ export const HabitsSection = React.memo(function HabitsSection({
                 title="لا توجد عادات حالية مفعّلة اليوم — أضف عادة لتتكيّف تلقائياً مع أوقاتك الفاضية."
               />
             ) : (
+              <MotionMaxScope>
               <div className="divide-y divide-[var(--border-subtle)]">
-                {resolvedHabits.map((item) => {
+                {orderedHabits.map((item) => {
                   const { habit, dueToday, completedToday, skippedReasonAr, slot, isFallbackSlot, isFlexibleUnplaced } = item;
                   const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[item.activeAnchor ?? habit.anchor];
                   return (
-                    <div
+                    <m.div
                       key={habit.id}
+                      layout="position"
+                      transition={{ type: 'spring', stiffness: 380, damping: 34 }}
                       className="py-2.5 flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -147,10 +157,11 @@ export const HabitsSection = React.memo(function HabitsSection({
                           <Pencil strokeWidth={1.75} className="w-4 h-4" />
                         </button>
                       )}
-                    </div>
+                    </m.div>
                   );
                 })}
               </div>
+              </MotionMaxScope>
             )}
 
             {showPlannedHabits && plannedHabits.length > 0 && (

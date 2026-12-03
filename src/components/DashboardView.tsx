@@ -68,55 +68,67 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-start">
-        <div className="md:col-span-7 space-y-3">
-          <ScheduleAndTasksCard d={d} />
-          <HabitsSection
-            language={d.language}
-            habits={d.habits}
-            resolvedHabits={d.resolvedHabits}
-            canAddHabit={Boolean(d.onAddHabit)}
-            canUpdateHabit={Boolean(d.onUpdateHabit)}
-            canToggleHabitStatus={Boolean(d.onToggleHabitStatus)}
-            onToggleHabitToday={d.onToggleHabitToday}
-            onToggleHabitStatus={d.onToggleHabitStatus}
-            cardSurface={d.cardSurface}
-            showPlannedHabits={d.showPlannedHabits}
-            setShowPlannedHabits={d.setShowPlannedHabits}
-            onOpenNewHabitModal={d.openNewHabitModal}
-            onOpenEditHabitModal={d.openEditHabitModal}
-          />
-          <CreativeAndGmailSection d={d} />
+        {/* Phones flatten both columns (contents) so the order-* classes interleave the cards. */}
+        <div className="contents md:block md:col-span-7 md:space-y-3">
+          <div className="order-1 md:order-none min-w-0 empty:hidden">
+            <ScheduleAndTasksCard d={d} />
+          </div>
+          <div className="order-5 md:order-none min-w-0 empty:hidden">
+            <CreativeAndGmailSection d={d} />
+          </div>
         </div>
-        <div className="md:col-span-5 space-y-3">
-          <HydrationCard
-            language={d.language}
-            hydrationToday={d.hydrationToday}
-            hydrationHistory={d.hydrationHistory}
-            onToggleWaterSlot={d.onToggleWaterSlot}
-            cupSizeMl={d.lifeProfile.cupSizeMl}
-            isFastingToday={Boolean(d.dailyRhythmPlan.isFastingToday)}
-            hydrationSlots={d.dailyRhythmPlan.hydrationSlots}
-            onTriggerTaskAlert={d.onTriggerTaskAlert}
-            // The card shows the bonus the plan actually applied (fasting days get less).
-            weatherInfo={d.weatherInfo && { ...d.weatherInfo, heatBonusMl: d.dailyRhythmPlan.heatBonusMl }}
-            waterRemindersEnabled={d.waterRemindersEnabled}
-            notificationPermission={d.notificationPermission}
-            onToggleWaterReminders={d.onToggleWaterReminders}
-            onRequestNotificationPermission={d.onRequestNotificationPermission}
-            cardSurface={d.cardSurface}
-            showHydrationSchedule={d.showHydrationSchedule}
-            setShowHydrationSchedule={d.setShowHydrationSchedule}
-            showWaterChart={d.showWaterChart}
-            setShowWaterChart={d.setShowWaterChart}
-            scheduledHydrationSlots={d.scheduledHydrationSlots}
-            scheduledTargetCups={d.scheduledTargetCups}
-            displayedCupsLogged={d.displayedCupsLogged}
-            totalMl={d.totalMl}
-            targetMl={d.targetMl}
-            waterPct={d.waterPct}
-            nextWaterSlot={d.nextWaterSlot}
-          />
-          <MedicationsCard d={d} />
+        <div className="contents md:block md:col-span-5 md:space-y-3">
+          <div className="order-2 md:order-none min-w-0 empty:hidden">
+            <HabitsSection
+              language={d.language}
+              habits={d.habits}
+              resolvedHabits={d.resolvedHabits}
+              canAddHabit={Boolean(d.onAddHabit)}
+              canUpdateHabit={Boolean(d.onUpdateHabit)}
+              canToggleHabitStatus={Boolean(d.onToggleHabitStatus)}
+              onToggleHabitToday={d.onToggleHabitToday}
+              onToggleHabitStatus={d.onToggleHabitStatus}
+              cardSurface={d.cardSurface}
+              wakeMin={d.dailyRhythmPlan.dayStartMin}
+              showPlannedHabits={d.showPlannedHabits}
+              setShowPlannedHabits={d.setShowPlannedHabits}
+              onOpenNewHabitModal={d.openNewHabitModal}
+              onOpenEditHabitModal={d.openEditHabitModal}
+            />
+          </div>
+          <div className="order-3 md:order-none min-w-0 empty:hidden">
+            <HydrationCard
+              language={d.language}
+              hydrationToday={d.hydrationToday}
+              hydrationHistory={d.hydrationHistory}
+              onToggleWaterSlot={d.onToggleWaterSlot}
+              cupSizeMl={d.lifeProfile.cupSizeMl}
+              isFastingToday={Boolean(d.dailyRhythmPlan.isFastingToday)}
+              hydrationSlots={d.dailyRhythmPlan.hydrationSlots}
+              onTriggerTaskAlert={d.onTriggerTaskAlert}
+              // The card shows the bonus the plan actually applied (fasting days get less).
+              weatherInfo={d.weatherInfo && { ...d.weatherInfo, heatBonusMl: d.dailyRhythmPlan.heatBonusMl }}
+              waterRemindersEnabled={d.waterRemindersEnabled}
+              notificationPermission={d.notificationPermission}
+              onToggleWaterReminders={d.onToggleWaterReminders}
+              onRequestNotificationPermission={d.onRequestNotificationPermission}
+              cardSurface={d.cardSurface}
+              showHydrationSchedule={d.showHydrationSchedule}
+              setShowHydrationSchedule={d.setShowHydrationSchedule}
+              showWaterChart={d.showWaterChart}
+              setShowWaterChart={d.setShowWaterChart}
+              scheduledHydrationSlots={d.scheduledHydrationSlots}
+              scheduledTargetCups={d.scheduledTargetCups}
+              displayedCupsLogged={d.displayedCupsLogged}
+              totalMl={d.totalMl}
+              targetMl={d.targetMl}
+              waterPct={d.waterPct}
+              nextWaterSlot={d.nextWaterSlot}
+            />
+          </div>
+          <div className="order-4 md:order-none min-w-0 empty:hidden">
+            <MedicationsCard d={d} />
+          </div>
         </div>
       </div>
 
