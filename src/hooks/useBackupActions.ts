@@ -28,7 +28,7 @@ import {
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { CAPSULE_PREFS_STORAGE_KEY, rollOverHydrationHistoryIfNeeded } from '../utils/appHelpers';
 
-import { bumpHabitsUpdatedAt, clearDeletedHabitIds } from '../utils/deletedHabits';
+import { bumpHabitsUpdatedAt, reissueDeletedHabitIds } from '../utils/deletedHabits';
 import { downloadBackupJsonFile, sanitizeImportedStreaks } from './backupExportHelper';
 
 export interface UseBackupActionsParams {
@@ -165,7 +165,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
             )
           : creativeActivities;
         const nextHabits = Array.isArray(parsed.habits)
-          ? parsed.habits.map((h) => sanitizeDynamicHabit(h as Partial<DynamicHabit>))
+          ? reissueDeletedHabitIds(parsed.habits.map((h) => sanitizeDynamicHabit(h as Partial<DynamicHabit>)))
           : habits;
         const nextUi: UiPrefs =
           (parsed.uiPrefs ? sanitizeUiPrefs(parsed.uiPrefs as Partial<UiPrefs>) : undefined) ?? {
@@ -190,11 +190,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
         setMedications(nextMeds);
         setMemories(nextMems);
         setCreativeActivities(nextCreative);
-        // Imported on purpose: those habits come back even if deleted earlier.
-        if (Array.isArray(parsed.habits)) {
-          clearDeletedHabitIds(nextHabits.map((h) => h.id));
-          bumpHabitsUpdatedAt();
-        }
+        if (Array.isArray(parsed.habits)) bumpHabitsUpdatedAt();
         setHabits?.(nextHabits);
         setStreaks(nextStreaks);
         setHydrationHistory(nextHydration);

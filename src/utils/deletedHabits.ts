@@ -40,6 +40,17 @@ export function clearDeletedHabitIds(ids: string[]): void {
   if (current.some((id) => drop.has(id))) saveDeletedHabitIds(current.filter((id) => !drop.has(id)));
 }
 
+/**
+ * Manual backup import: a habit deleted earlier returns under a new id. Clearing its tombstone
+ * would not survive sync, because other devices still hold it and would delete the habit again.
+ */
+export function reissueDeletedHabitIds<T extends { id: string }>(list: T[]): T[] {
+  const deleted = new Set(loadDeletedHabitIds());
+  return list.map((h) =>
+    deleted.has(h.id) ? { ...h, id: `hab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}` } : h
+  );
+}
+
 /** Union of local and incoming tombstones, persisted. */
 export function mergeDeletedHabitIds(incoming: unknown): string[] {
   const local = loadDeletedHabitIds();

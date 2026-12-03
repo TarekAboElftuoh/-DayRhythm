@@ -153,7 +153,7 @@ describe('local changes', () => {
     expect(loadHabitsUpdatedAt()).toBe(0);
   });
 
-  it('a manual backup import brings a deleted habit back', async () => {
+  it('a manual backup import brings a deleted habit back, and it survives sync', async () => {
     handlers().handleDeleteHabit('gone');
     const { handleImportBackupJson } = useBackupActions({
       activeTimeZone: 'Africa/Cairo', lifeProfile: {}, capsulePrefs: {}, habits, setHabits,
@@ -165,8 +165,14 @@ describe('local changes', () => {
     } as unknown as UseBackupActionsParams);
     const res = await handleImportBackupJson(JSON.stringify({ app: 'DayRhythm', habits: [habit('keep'), habit('gone')] }));
     expect(res.ok).toBe(true);
-    expect(loadDeletedHabitIds()).toEqual([]);
-    expect(ids(habits)).toEqual(['keep', 'gone']);
+    expect(habits.map((h) => h.title)).toEqual(['keep', 'gone']);
+    expect(habits[0].id).toBe('keep');
+    expect(habits[1].id).toMatch(/^hab_/);
+    // Another device still holds the old tombstone and sends it with its next write.
+    habitsRef.current = habits;
+    fullList(undefined as never, { deletedHabitIds: ['gone'] });
+    expect(habits.map((h) => h.title)).toEqual(['keep', 'gone']);
+    expect(loadDeletedHabitIds()).toEqual(['gone']);
   });
 });
 
