@@ -12,13 +12,15 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
+import { resolvePrayerWindows } from '../prayer/prayerWindows';
 import { parseTime24Minutes } from './freeWindows';
 import type { DayTimelineLockedBlock, LockedInterval } from './timelineTypes';
 
 export function buildLockedIntervalsAndBlocks(
   prayers: PrayerTimeItem[],
   plan: DailyRhythmPlan,
-  profile: LifeProfile
+  profile: LifeProfile,
+  weekday: number | undefined = plan.weekday
 ): { lockedBlocks: DayTimelineLockedBlock[]; collisionIntervals: LockedInterval[] } {
   const lockedBlocks: DayTimelineLockedBlock[] = [];
   const collisionIntervals: LockedInterval[] = [];
@@ -91,12 +93,9 @@ export function buildLockedIntervalsAndBlocks(
   }
 
   const preBuffer = Math.max(5, profile.adhanLeadMinutes ?? 0);
-  for (const p of prayers) {
-    if (!p.isObligatory) continue;
-    const silenceLen = p.id === 'fajr' ? profile.fajrSilenceMinutes : profile.prayerSilenceMinutes;
-    const postBuffer = Math.max(20, silenceLen ?? 20);
+  for (const { prayer: p, endMin, durationMin: afterAdhanMin } of resolvePrayerWindows(prayers, profile, weekday)) {
     const pStart = Math.max(0, p.adhanMinutes - preBuffer);
-    const pEnd = Math.min(1440, p.adhanMinutes + postBuffer);
+    const pEnd = Math.min(1440, endMin);
     collisionIntervals.push({
       kind: 'prayer',
       startMin: pStart,
@@ -112,6 +111,7 @@ export function buildLockedIntervalsAndBlocks(
       startMin: pStart,
       endMin: pEnd,
       durationMin: pEnd - pStart,
+      afterAdhanMin,
       isLocked: true,
       subtitleAr: `الأذان ${formatMinutes12h(p.adhanMinutes, 'ar')}`,
     });

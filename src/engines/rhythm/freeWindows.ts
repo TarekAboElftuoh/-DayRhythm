@@ -13,6 +13,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
+import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { isSystemBlockId } from './timelineTypes';
 
 export interface ComputeFreeWindowsInput {
@@ -90,10 +91,9 @@ export function computeFreeWindows(input: ComputeFreeWindowsInput): FreeWindow[]
 
   // 3. The 5 daily prayers with clean buffer (-5m to +20m)
   const preBuffer = Math.max(5, profile?.adhanLeadMinutes ?? 0);
-  const postBuffer = Math.max(20, profile?.prayerSilenceMinutes ?? 20);
-  for (const p of prayers) {
-    if (!p.isObligatory) continue;
-    busy.push([p.adhanMinutes - preBuffer, p.adhanMinutes + postBuffer]);
+  const weekday = weekdayOfIso(input.todayIso) ?? plan.weekday;
+  for (const w of resolvePrayerWindows(prayers, profile, weekday)) {
+    busy.push([w.startMin - preBuffer, w.endMin]);
   }
 
   // 4. Automatic seasonal recovery sleep (post-Fajr block & post-Dhuhr nap)

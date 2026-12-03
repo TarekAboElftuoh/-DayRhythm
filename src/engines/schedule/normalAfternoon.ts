@@ -5,15 +5,15 @@ export function buildNormalAfternoonBlocks(t: AlarmTimes): ScheduleBlock[] {
   const { fajrAlarm, dhuhrAlarm, asrAlarm, maghribAlarm, ishaAlarm, isFriday, includeBiweeklyPcCleanup } = t;
   void fajrAlarm; void dhuhrAlarm; void asrAlarm; void maghribAlarm; void ishaAlarm; void isFriday; void includeBiweeklyPcCleanup;
   return [
-      // Friday Rituals Anchor Engine: extended Jumu'ah block -> Practical Work starts 1:15 PM (13:15)
-      isFriday
+      // Friday Rituals Anchor Engine: extended Jumu'ah block -> Practical Work starts when Jumu'ah ends
+      t.isJumuah
         ? {
             id: 'prayer_jumuah',
             emojiPair: '🕌 🕌',
-            categoryAr: 'مرساة الجمعة · الخطبة والصلاة (ممتدة حتى 1:15 م)',
+            categoryAr: 'مرساة الجمعة · الخطبة والصلاة',
             startMin: dhuhrAlarm,
-            durationMin: Math.max(60, hm(13, 15) - dhuhrAlarm),
-            minDurationMin: Math.max(60, hm(13, 15) - dhuhrAlarm),
+            durationMin: t.blockMin.dhuhr,
+            minDurationMin: t.blockMin.dhuhr,
             isAnchor: true,
             isFridayRitual: true,
             travelGroup: 'ANCHOR',
@@ -26,8 +26,8 @@ export function buildNormalAfternoonBlocks(t: AlarmTimes): ScheduleBlock[] {
             emojiPair: '🕌 ☀️',
             categoryAr: 'أذان -3 د · الظهر',
             startMin: dhuhrAlarm,
-            durationMin: 25,
-            minDurationMin: 25,
+            durationMin: t.blockMin.dhuhr,
+            minDurationMin: t.blockMin.dhuhr,
             isAnchor: true,
             travelGroup: 'ANCHOR',
             canShiftEvening: false,
@@ -37,10 +37,10 @@ export function buildNormalAfternoonBlocks(t: AlarmTimes): ScheduleBlock[] {
       {
         id: 'practical_work_3',
         emojiPair: '🛠️ 📈',
-        categoryAr: isFriday ? 'عمل تطبيقي 3 (يبدأ 1:15 م بعد الجمعة)' : 'عمل عملي 3',
-        startMin: isFriday ? hm(13, 15) : dhuhrAlarm + 30,
-        durationMin: isFriday
-          ? Math.max(45, asrAlarm - hm(13, 15) - 5)
+        categoryAr: t.isJumuah ? 'عمل تطبيقي 3 (بعد الجمعة)' : 'عمل عملي 3',
+        startMin: t.isJumuah ? dhuhrAlarm + t.blockMin.dhuhr : dhuhrAlarm + 30,
+        durationMin: t.isJumuah
+          ? Math.max(45, asrAlarm - (dhuhrAlarm + t.blockMin.dhuhr) - 5)
           : Math.max(45, asrAlarm - (dhuhrAlarm + 35)),
         minDurationMin: 40,
         isAnchor: false,
@@ -54,8 +54,8 @@ export function buildNormalAfternoonBlocks(t: AlarmTimes): ScheduleBlock[] {
         emojiPair: '🕌 🌤️',
         categoryAr: 'أذان -3 د · العصر',
         startMin: asrAlarm,
-        durationMin: 25,
-        minDurationMin: 25,
+        durationMin: t.blockMin.asr,
+        minDurationMin: t.blockMin.asr,
         isAnchor: true,
         travelGroup: 'ANCHOR',
         canShiftEvening: false,
@@ -130,8 +130,8 @@ export function buildNormalAfternoonBlocks(t: AlarmTimes): ScheduleBlock[] {
         emojiPair: '🕌 🌆',
         categoryAr: 'أذان -3 د · المغرب',
         startMin: maghribAlarm,
-        durationMin: 20,
-        minDurationMin: 20,
+        durationMin: t.blockMin.maghrib,
+        minDurationMin: t.blockMin.maghrib,
         isAnchor: true,
         travelGroup: 'ANCHOR',
         canShiftEvening: false,
@@ -156,8 +156,8 @@ export function buildNormalAfternoonBlocks(t: AlarmTimes): ScheduleBlock[] {
         emojiPair: '🕌 🌃',
         categoryAr: 'أذان -3 د · العشاء',
         startMin: ishaAlarm,
-        durationMin: 25,
-        minDurationMin: 25,
+        durationMin: t.blockMin.isha,
+        minDurationMin: t.blockMin.isha,
         isAnchor: true,
         travelGroup: 'ANCHOR',
         canShiftEvening: false,

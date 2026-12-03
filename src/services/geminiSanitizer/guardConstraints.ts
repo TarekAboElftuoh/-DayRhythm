@@ -31,6 +31,7 @@ import {
   getCairoNowMinutes,
   getCairoTodayIso,
 } from '../../engines/prayerEngine';
+import { FRIDAY_WEEKDAY, resolvePrayerWindow, resolvePrayerWindows } from '../../engines/prayer/prayerWindows';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 
 import { formatMinutes24Str, parseExplicitClockMinutes, wrapMinutes1440, type GeminiScheduleGuardContext, type GeminiScheduleGuardViolation } from './guardTypes';
@@ -70,12 +71,8 @@ export function checkProposedSlotConstraints(params: {
 
   // 1. Hard Guard: Obligatory Prayers (+ lead & silence buffer)
   const preBuffer = Math.max(5, profile.adhanLeadMinutes ?? 0);
-  for (const p of prayers) {
-    if (!p.isObligatory) continue;
-    const silenceLen = p.id === 'fajr' ? profile.fajrSilenceMinutes : profile.prayerSilenceMinutes;
-    const postBuffer = Math.max(20, silenceLen ?? 20);
+  for (const { prayer: p, endMin: pEnd } of resolvePrayerWindows(prayers, profile, plan.weekday)) {
     const pStart = Math.max(0, p.adhanMinutes - preBuffer);
-    const pEnd = p.adhanMinutes + postBuffer;
     if (startMin < pEnd && endMin > pStart) {
       const alt = suggestAlt();
       return {
@@ -253,11 +250,14 @@ export function getAnchorBoundsForGuard(
   const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? plan.maghribMin;
   const isha = prayers.find((p) => p.id === 'isha')?.adhanMinutes ?? 19 * 60 + 30;
   const pre = Math.max(5, profile.adhanLeadMinutes ?? 0);
-  const post = Math.max(20, profile.prayerSilenceMinutes ?? 20);
+  const endOf = (id: PrayerTimeItem['id'], adhanMinutes: number, next?: number) =>
+    resolvePrayerWindow({ id, adhanMinutes }, profile, plan.weekday === FRIDAY_WEEKDAY, next).endMin;
+  const dhuhrEnd = endOf('dhuhr', dhuhr, asr);
+  const asrEnd = endOf('asr', asr, maghrib);
   const bed = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;
 
   if (isSunAnchor(anchor) || isSunEndAnchor(anchor)) {
-    const w = getSunAnchorWindow(anchor, { sunrise, dhuhr, asr, maghrib, preBuffer: pre, postBuffer: post });
+    const w = getSunAnchorWindow(anchor, { sunrise, dhuhr, asr, maghrib, preBuffer: pre, postBuffer: dhuhrEnd - dhuhr, dhuhrEnd, asrEnd });
     return { start: w.start, end: w.end };
   }
 
@@ -267,21 +267,21 @@ export function getAnchorBoundsForGuard(
     case 'before-sleep':
       return { start: Math.max(plan.wakeMin, bed - 60), end: bed - 5 };
     case 'after-fajr':
-      return { start: fajr + Math.max(post, profile.fajrSilenceMinutes ?? 30), end: sunrise };
+      return { start: endOf('fajr', fajr, dhuhr), end: sunrise };
     case 'sunrise-light':
       return { start: sunrise + 15, end: Math.min(dhuhr - pre, sunrise + 75) };
     case 'duha':
       return { start: sunrise + 30, end: dhuhr - pre };
     case 'after-dhuhr':
-      return { start: dhuhr + post, end: asr - pre };
+      return { start: dhuhrEnd, end: asr - pre };
     case 'after-asr':
-      return { start: asr + post, end: maghrib - pre };
+      return { start: asrEnd, end: maghrib - pre };
     case 'pre-maghrib':
-      return { start: Math.max(asr + post, maghrib - 75), end: maghrib - pre };
+      return { start: Math.max(asrEnd, maghrib - 75), end: maghrib - pre };
     case 'after-maghrib':
-      return { start: maghrib + post, end: isha - pre };
+      return { start: endOf('maghrib', maghrib, isha), end: isha - pre };
     case 'after-isha':
-      return { start: isha + post, end: bed };
+      return { start: endOf('isha', isha), end: bed };
   }
 }
 

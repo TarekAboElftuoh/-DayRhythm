@@ -15,7 +15,6 @@ import { computeSeasonalSleepPlan, isFastingDay, SEASONAL_SLEEP_CONSTANTS } from
 import { buildDailyHydrationSlots } from './dailyHydration';
 import { buildPrayerBlockedWindows } from '../hydration/prayerAwareScheduler';
 import { buildSeasonalSleepGuidance } from './seasonalGuidanceBuilder';
-
 export function computeDailyRhythmPlan(
   profile: LifeProfile,
   prayers: PrayerTimeItem[],
@@ -38,7 +37,6 @@ export function computeDailyRhythmPlan(
 ): DailyRhythmPlan {
   const fajr = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   const sunrise = prayers.find((p) => p.id === 'sunrise')?.adhanMinutes ?? 6 * 60 + 15;
-
   const dhuhr = prayers.find((p) => p.id === 'dhuhr')?.adhanMinutes ?? 12 * 60;
   const asr = prayers.find((p) => p.id === 'asr')?.adhanMinutes ?? 15 * 60;
   const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
@@ -244,7 +242,6 @@ export function computeDailyRhythmPlan(
   });
   const { completedCycles, caffeineCutoffMin, phase: seasonalPhase } = seasonalSleep;
 
-
   const prayerBlockedWindows = buildPrayerBlockedWindows(
     prayers,
     profile,
@@ -262,6 +259,7 @@ export function computeDailyRhythmPlan(
   const isWorkDayToday = profile.workEnabled && profile.workDays.includes(options.todayWeekday);
 
   return {
+    weekday: options.todayWeekday,
     isFastingToday,
     isFastingTomorrow,
     isRamadan: isRamadanToday,

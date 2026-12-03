@@ -61,6 +61,16 @@ export interface SilentNotificationItem {
   createdAtIso: string;
 }
 
+/** Minutes after the Adhan; `jumuah` replaces `dhuhr` on Fridays. */
+export interface PrayerDurations {
+  fajr: number;
+  dhuhr: number;
+  asr: number;
+  maghrib: number;
+  isha: number;
+  jumuah: number;
+}
+
 export interface LifeProfile {
   weightKg: number;
   heightCm: number;
@@ -80,6 +90,7 @@ export interface LifeProfile {
   adhanLeadMinutes: number; // default 0 min (exact Adhan time)
   prayerSilenceMinutes: number; // default 20 min from Adhan for Dhuhr/Asr/Maghrib/Isha
   fajrSilenceMinutes: number; // default 30 min from Adhan for Fajr
+  prayerDurations?: PrayerDurations; // filled by sanitizeLifeProfile; the two fields above mirror fajr/dhuhr
   oneTimeSilenceMinutes?: number; // 0 = inactive, 5..120 = one-time silence override via chat
   oneTimeSilenceDateKey?: string; // YYYY-MM-DD when one-time override applies
   lowEnergyDateKey?: string; // YYYY-MM-DD when soft/low-energy day mode is active

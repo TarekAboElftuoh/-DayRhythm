@@ -8,10 +8,10 @@ export function buildFastingAfternoonBlocks(t: AlarmTimes): ScheduleBlock[] {
     {
       id: 'practical_work_3',
       emojiPair: '🛠️ 📈',
-      categoryAr: isFriday ? 'عمل تطبيقي 3 (يبدأ 1:15 م بعد الجمعة)' : 'عمل عملي 3',
-      startMin: isFriday ? hm(13, 15) : dhuhrAlarm + 30,
-      durationMin: isFriday
-        ? Math.max(45, asrAlarm - hm(13, 15) - 5)
+      categoryAr: t.isJumuah ? 'عمل تطبيقي 3 (بعد الجمعة)' : 'عمل عملي 3',
+      startMin: t.isJumuah ? dhuhrAlarm + t.blockMin.dhuhr : dhuhrAlarm + 30,
+      durationMin: t.isJumuah
+        ? Math.max(45, asrAlarm - (dhuhrAlarm + t.blockMin.dhuhr) - 5)
         : Math.max(45, asrAlarm - (dhuhrAlarm + 35)),
       minDurationMin: 40,
       isAnchor: false,
@@ -25,8 +25,8 @@ export function buildFastingAfternoonBlocks(t: AlarmTimes): ScheduleBlock[] {
       emojiPair: '🕌 🌤️',
       categoryAr: 'أذان -3 د · العصر',
       startMin: asrAlarm,
-      durationMin: 25,
-      minDurationMin: 25,
+      durationMin: t.blockMin.asr,
+      minDurationMin: t.blockMin.asr,
       isAnchor: true,
       travelGroup: 'ANCHOR',
       canShiftEvening: false,
@@ -77,8 +77,8 @@ export function buildFastingAfternoonBlocks(t: AlarmTimes): ScheduleBlock[] {
       emojiPair: '🕌 🌆',
       categoryAr: 'أذان -3 د · المغرب',
       startMin: maghribAlarm,
-      durationMin: 20,
-      minDurationMin: 20,
+      durationMin: t.blockMin.maghrib,
+      minDurationMin: t.blockMin.maghrib,
       isAnchor: true,
       travelGroup: 'ANCHOR',
       canShiftEvening: false,
@@ -103,8 +103,8 @@ export function buildFastingAfternoonBlocks(t: AlarmTimes): ScheduleBlock[] {
       emojiPair: '🕌 🌃',
       categoryAr: 'أذان -3 د · العشاء',
       startMin: ishaAlarm,
-      durationMin: 25,
-      minDurationMin: 25,
+      durationMin: t.blockMin.isha,
+      minDurationMin: t.blockMin.isha,
       isAnchor: true,
       travelGroup: 'ANCHOR',
       canShiftEvening: false,

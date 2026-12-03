@@ -85,7 +85,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
           {!isUltraTiny && !isLane && (
             <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-1.5 py-0.5 font-mono-tabular font-digits text-[11px] leading-none text-zinc-300">
               {!isSleep && <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-zinc-400" aria-hidden="true" />}
-              <span>{formatDurationAr(segDur)}</span>
+              <span>{block.afterAdhanMin ? `${block.afterAdhanMin} د من الأذان` : formatDurationAr(segDur)}</span>
             </span>
           )}
         </div>

@@ -59,7 +59,6 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
     reflowedBlocksOverride,
     includePrayerAnchors,
     prayers,
-    isFridayMode,
     todayCairoIso,
     needsAuth,
     calendarEvents,
@@ -84,17 +83,18 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
       const base = buildBaseSchedule(nextMode, nextPrayers, {
         isFriday: friday,
         includeBiweeklyPcCleanup: biweeklyPc,
+        weekday: getWeekdayInTimeZone(activeTimeZone),
+        prayerProfile: lifeProfile,
       });
       setOfflineBlocks(nextTravel.active ? applyTravelMatrix(base, nextTravel) : base);
     },
-    [lifeProfile.adhanLeadMinutes, setOfflineBlocks]
+    [lifeProfile, activeTimeZone, setOfflineBlocks]
   );
 
   const baseLiveBlocks = useBaseLiveBlocks({
     reflowedBlocksOverride,
     includePrayerAnchors,
     prayers,
-    isFridayMode,
     todayCairoIso,
     needsAuth,
     calendarEvents,

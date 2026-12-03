@@ -1,4 +1,5 @@
-import { LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import { PrayerTimeItem } from '../../types/dayrhythm';
+import { resolvePrayerWindows, type PrayerWindowProfile } from '../prayer/prayerWindows';
 import { durationForward, wrap1440 } from '../rhythm/constants';
 
 export interface PrayerBlockedWindow {
@@ -13,49 +14,20 @@ interface LinearInterval {
 }
 
 const PRE_ADHAN_BLOCK_MIN = 3;
-const FRIDAY_WEEKDAY = 5;
-const FRIDAY_DHUHR_MIN_DURATION = 50;
-const DEFAULT_PRAYER_DURATION_MIN = 20;
-const DEFAULT_FAJR_DURATION_MIN = 30;
 
 /**
- * Resolves the post-adhan blocked duration in minutes for an obligatory prayer,
- * honoring user settings and enforcing at least 50 minutes for Friday Dhuhr (Jumu'ah).
- */
-export function resolvePostPrayerDuration(
-  prayerId: PrayerTimeItem['id'],
-  profile: Pick<LifeProfile, 'prayerSilenceMinutes' | 'fajrSilenceMinutes'>,
-  isFriday: boolean
-): number {
-  const basePrayer = profile.prayerSilenceMinutes ?? DEFAULT_PRAYER_DURATION_MIN;
-  if (prayerId === 'fajr') {
-    return profile.fajrSilenceMinutes ?? DEFAULT_FAJR_DURATION_MIN;
-  }
-  if (isFriday && prayerId === 'dhuhr') {
-    return Math.max(basePrayer, FRIDAY_DHUHR_MIN_DURATION);
-  }
-  return basePrayer;
-}
-
-/**
- * Builds today's inclusive prayer blocked windows `[adhan - 3m, adhan + postPrayerDuration]`.
+ * Builds today's inclusive prayer blocked windows `[adhan - 3m, prayer window end]`.
  */
 export function buildPrayerBlockedWindows(
   prayers: PrayerTimeItem[],
-  profile: Pick<LifeProfile, 'prayerSilenceMinutes' | 'fajrSilenceMinutes'>,
+  profile: PrayerWindowProfile,
   todayWeekday: number
 ): PrayerBlockedWindow[] {
-  const isFriday = todayWeekday === FRIDAY_WEEKDAY;
-  return prayers
-    .filter((p) => p.isObligatory)
-    .map((p) => {
-      const postDuration = resolvePostPrayerDuration(p.id, profile, isFriday);
-      return {
-        prayerId: p.id,
-        startMin: wrap1440(p.adhanMinutes - PRE_ADHAN_BLOCK_MIN),
-        endMin: wrap1440(p.adhanMinutes + postDuration),
-      };
-    });
+  return resolvePrayerWindows(prayers, profile, todayWeekday).map((w) => ({
+    prayerId: w.prayer.id,
+    startMin: wrap1440(w.startMin - PRE_ADHAN_BLOCK_MIN),
+    endMin: wrap1440(w.endMin),
+  }));
 }
 
 /**

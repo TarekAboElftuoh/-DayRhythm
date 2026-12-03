@@ -1,3 +1,4 @@
+import { resolvePrayerWindows, type PrayerWindowProfile } from '../prayer/prayerWindows';
 import { ActiveSanctuaryState, PrayerTimeItem, TaskSoundCategory } from '../../types/dayrhythm';
 
 export const TASK_SOUND_META: Record<
@@ -128,36 +129,28 @@ export function evaluateAudioSanctuary(params: {
   prayers: PrayerTimeItem[];
   bedtimeMin: number;
   wakeMin: number;
-  prayerSilenceMinutes: number;
-  fajrSilenceMinutes: number;
+  prayerProfile: PrayerWindowProfile;
   oneTimeSilenceMinutes?: number;
   meetingActive: boolean;
   /** true = fully silent (no vibration either), false/undefined = silent with vibration. */
   meetingMuteFully?: boolean;
-  isFriday?: boolean;
+  /** Real weekday (0=Sun) of today; Friday uses the Jumu'ah duration. */
+  weekday?: number;
 }): ActiveSanctuaryState {
   const {
     nowMin,
     prayers,
     bedtimeMin,
     wakeMin,
-    prayerSilenceMinutes,
-    fajrSilenceMinutes,
+    prayerProfile,
     oneTimeSilenceMinutes = 0,
     meetingActive,
     meetingMuteFully = false,
-    isFriday = false,
+    weekday,
   } = params;
 
   // 1. Automatic Prayer Silence Sanctuary (starts at actual Adhan time, AFTER the -3m pre-Adhan call)
-  for (const p of prayers) {
-    if (!p.isObligatory) continue;
-    const baseDuration =
-      p.id === 'fajr'
-        ? fajrSilenceMinutes
-        : isFriday && p.id === 'dhuhr'
-          ? Math.max(prayerSilenceMinutes, 50)
-          : prayerSilenceMinutes;
+  for (const { prayer: p, durationMin: baseDuration } of resolvePrayerWindows(prayers, prayerProfile, weekday)) {
     const silenceDuration =
       oneTimeSilenceMinutes >= 5 && oneTimeSilenceMinutes <= 120
         ? oneTimeSilenceMinutes

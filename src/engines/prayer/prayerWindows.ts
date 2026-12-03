@@ -1,0 +1,86 @@
+// Single source of truth for after-Adhan prayer windows. Type-only imports: keep this file cycle-free.
+import type { LifeProfile, PrayerDurations } from '../../types/rhythm/profile';
+import type { PrayerTimeItem } from '../../types/dayrhythm';
+
+export type PrayerDurationKey = keyof PrayerDurations;
+
+export const PRAYER_DURATION_RANGES: Record<PrayerDurationKey, { def: number; min: number; max: number }> = {
+  fajr: { def: 40, min: 30, max: 50 },
+  dhuhr: { def: 20, min: 20, max: 30 },
+  asr: { def: 20, min: 20, max: 30 },
+  maghrib: { def: 20, min: 20, max: 30 },
+  isha: { def: 20, min: 20, max: 30 },
+  jumuah: { def: 50, min: 40, max: 60 },
+};
+
+export type PrayerWindowProfile = Partial<
+  Pick<LifeProfile, 'prayerDurations' | 'prayerSilenceMinutes' | 'fajrSilenceMinutes'>
+>;
+
+function clampDuration(key: PrayerDurationKey, value: unknown, fallback: number): number {
+  const { min, max } = PRAYER_DURATION_RANGES[key];
+  const n = Number(value ?? NaN);
+  return Math.min(max, Math.max(min, Math.round(Number.isFinite(n) ? n : fallback)));
+}
+
+/** Stored `prayerDurations` win per field; anything missing is migrated from the legacy two fields. */
+export function sanitizePrayerDurations(profile: PrayerWindowProfile | undefined): PrayerDurations {
+  const fajr = Number(profile?.fajrSilenceMinutes ?? PRAYER_DURATION_RANGES.fajr.def);
+  const base = Number(profile?.prayerSilenceMinutes ?? PRAYER_DURATION_RANGES.dhuhr.def);
+  const raw: Partial<PrayerDurations> = profile?.prayerDurations ?? {};
+  const pick = (key: PrayerDurationKey, legacy: number) =>
+    clampDuration(key, raw[key], clampDuration(key, legacy, PRAYER_DURATION_RANGES[key].def));
+  return {
+    fajr: pick('fajr', fajr),
+    dhuhr: pick('dhuhr', base),
+    asr: pick('asr', base),
+    maghrib: pick('maghrib', base),
+    isha: pick('isha', base),
+    jumuah: pick('jumuah', Math.max(base, 50)),
+  };
+}
+
+export const FRIDAY_WEEKDAY = 5;
+
+/** Weekday (0=Sun) of a YYYY-MM-DD date; undefined when the string is not a date. */
+export function weekdayOfIso(iso: string | undefined): number | undefined {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined;
+  const d = new Date(`${iso}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? undefined : d.getUTCDay();
+}
+
+export interface PrayerWindow {
+  startMin: number; // the Adhan
+  endMin: number;
+  durationMin: number;
+}
+
+/** After-Adhan window of one prayer, cut at the next Adhan so two windows never overlap. */
+export function resolvePrayerWindow(
+  prayer: Pick<PrayerTimeItem, 'id' | 'adhanMinutes'>,
+  profile: PrayerWindowProfile | undefined,
+  isFriday: boolean,
+  nextAdhanMin?: number
+): PrayerWindow {
+  const durations = sanitizePrayerDurations(profile);
+  const key: PrayerDurationKey =
+    prayer.id === 'dhuhr' && isFriday ? 'jumuah' : prayer.id === 'sunrise' ? 'dhuhr' : prayer.id;
+  const startMin = prayer.adhanMinutes;
+  let endMin = startMin + durations[key];
+  if (nextAdhanMin !== undefined && nextAdhanMin > startMin) endMin = Math.min(endMin, nextAdhanMin);
+  return { startMin, endMin, durationMin: endMin - startMin };
+}
+
+/** Windows of all obligatory prayers, in input order, each capped at the following obligatory Adhan. */
+export function resolvePrayerWindows<T extends Pick<PrayerTimeItem, 'id' | 'adhanMinutes' | 'isObligatory'>>(
+  prayers: T[],
+  profile: PrayerWindowProfile | undefined,
+  weekday: number | undefined
+): Array<PrayerWindow & { prayer: T }> {
+  const obligatory = prayers.filter((p) => p.isObligatory);
+  return obligatory.map((prayer) => {
+    const later = obligatory.map((p) => p.adhanMinutes).filter((m) => m > prayer.adhanMinutes);
+    const next = later.length > 0 ? Math.min(...later) : undefined;
+    return { prayer, ...resolvePrayerWindow(prayer, profile, weekday === FRIDAY_WEEKDAY, next) };
+  });
+}

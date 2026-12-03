@@ -35,7 +35,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     timeZone,
   } = input;
   const weekday = input.weekday ?? resolveWeekdayFromIso(todayIso);
-  const { lockedBlocks, collisionIntervals } = buildLockedIntervalsAndBlocks(prayers, plan, profile);
+  const { lockedBlocks, collisionIntervals } = buildLockedIntervalsAndBlocks(prayers, plan, profile, weekday ?? undefined);
   lockedBlocks.push(...buildSystemBackgroundBlocks(prayers, plan, blocks, medications, weekday));
   lockedBlocks.sort((a, b) => a.startMin - b.startMin);
 

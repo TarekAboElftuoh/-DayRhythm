@@ -47,6 +47,7 @@ export interface DayTimelineLockedBlock {
   startMin: number;
   endMin: number;
   durationMin: number;
+  afterAdhanMin?: number; // prayer blocks only: configured minutes after the Adhan
   isLocked: true;
   subtitleAr?: string;
 }

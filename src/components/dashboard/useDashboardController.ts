@@ -11,6 +11,7 @@ import type {
 } from '../../types/dayrhythm';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { buildLockedIntervalsAndBlocks, selectTimedDayTasksToday } from '../../engines/lifeRhythmEngine';
+import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import type { DashboardViewProps } from './types';
 import { useMedicationsSummary } from './useMedicationsSummary';
 import { useTimelineModel } from './useTimelineModel';
@@ -69,9 +70,9 @@ export function useDashboardController(props: DashboardViewProps) {
   );
   // Same anchor source as الجدول: prayers + sleep only (advisory whisper in the task time scrub).
   const taskAnchors = useMemo(
-    () => buildLockedIntervalsAndBlocks(props.prayers, props.dailyRhythmPlan, props.lifeProfile).collisionIntervals
+    () => buildLockedIntervalsAndBlocks(props.prayers, props.dailyRhythmPlan, props.lifeProfile, weekdayOfIso(todayCairoIso)).collisionIntervals
       .filter((i) => i.kind === 'prayer' || i.kind === 'sleep'),
-    [props.prayers, props.dailyRhythmPlan, props.lifeProfile]
+    [props.prayers, props.dailyRhythmPlan, props.lifeProfile, todayCairoIso]
   );
 
   const timelineModelData = useTimelineModel({

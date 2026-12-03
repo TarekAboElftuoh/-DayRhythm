@@ -12,12 +12,12 @@ import { parseIsoToTimeZoneInfo } from '../engines/prayerEngine';
 import { cleanCalendarText } from '../services/apiClient';
 import { filterOutLegacyMedicationEvents } from '../engines/rhythm/medicationCalendarFilter';
 import { extractEmojiPair } from '../utils/appHelpers';
+import { FRIDAY_WEEKDAY, resolvePrayerWindows, weekdayOfIso } from '../engines/prayer/prayerWindows';
 
 export interface UseBaseLiveBlocksParams {
   reflowedBlocksOverride: ScheduleBlock[] | null;
   includePrayerAnchors: boolean;
   prayers: PrayerTimeEntry[];
-  isFridayMode: boolean;
   todayCairoIso: string;
   needsAuth: boolean;
   calendarEvents: GoogleCalendarEventItem[];
@@ -93,11 +93,11 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
         .filter((x): x is ScheduleBlock => x !== null);
     }
 
+    const weekday = weekdayOfIso(p.todayCairoIso);
     const prayerAnchors: ScheduleBlock[] = p.includePrayerAnchors
-      ? p.prayers
-          .filter((pr) => pr.isObligatory)
+      ? resolvePrayerWindows(p.prayers, p.lifeProfile, weekday)
           .filter(
-            (pr) =>
+            ({ prayer: pr }) =>
               !todaysGoogleBlocks.some(
                 (gb) =>
                   Math.abs(gb.startMin - pr.alarmMinutes) <= 10 ||
@@ -105,7 +105,7 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
                   (gb.emojiPair.includes('🕌') && Math.abs(gb.startMin - pr.alarmMinutes) <= 25)
               )
           )
-          .map((pr) => ({
+          .map(({ prayer: pr, endMin }) => ({
             id: `prayer_${pr.id}`,
             emojiPair: pr.emojiPair,
             categoryAr:
@@ -117,10 +117,10 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
                 ? `-${p.lifeProfile.adhanLeadMinutes}m Adhan · ${pr.nameEn}`
                 : `Adhan · ${pr.nameEn}`,
             startMin: pr.alarmMinutes,
-            durationMin: 20,
-            minDurationMin: 20,
+            durationMin: endMin - pr.alarmMinutes,
+            minDurationMin: endMin - pr.alarmMinutes,
             isAnchor: true,
-            isFridayRitual: p.isFridayMode && pr.id === 'dhuhr',
+            isFridayRitual: weekday === FRIDAY_WEEKDAY && pr.id === 'dhuhr',
             travelGroup: 'ANCHOR' as const,
             canShiftEvening: false,
             completed: p.completedOverrides[`prayer_${pr.id}`] ?? false,
@@ -167,9 +167,9 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
 
     return sunlightBlocks;
   }, [
-    p.reflowedBlocksOverride, p.includePrayerAnchors, p.prayers, p.isFridayMode, p.todayCairoIso,
+    p.reflowedBlocksOverride, p.includePrayerAnchors, p.prayers, p.todayCairoIso,
     p.needsAuth, p.calendarEvents, p.completedOverrides, p.useOfflineDemo, p.offlineBlocks,
-    p.lifeProfile.adhanLeadMinutes, p.activeTimeZone, p.sunlightSettings.enabled, p.sunlightSessions,
+    p.lifeProfile, p.activeTimeZone, p.sunlightSettings.enabled, p.sunlightSessions,
     p.travelState.active, p.travelState.deferredCategories,
   ]);
 }

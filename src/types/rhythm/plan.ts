@@ -51,6 +51,7 @@ export interface SeasonalSleepGuidance {
 }
 
 export interface DailyRhythmPlan {
+  weekday?: number; // 0=Sun..6=Sat of the planned day (drives Jumu'ah)
   isFastingToday: boolean;
   isFastingTomorrow: boolean;
   isRamadan: boolean;

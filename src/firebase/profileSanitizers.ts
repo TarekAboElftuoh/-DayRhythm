@@ -61,6 +61,7 @@ import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 import { DEFAULT_DEVICE_SETTINGS, VALID_LEAD_MINUTES, VALID_QUIET_MODES, VALID_SLEEP_STRATEGIES, VALID_THEMES, type OnePlusDeviceSettings } from './typesAndDefaults';
 import { clampFloat, clampInt, sanitizeSoundRepeats, sanitizeWeekdayList } from './fieldSanitizers';
 import { DATE_KEY_RE, TIME_24_RE } from './sanitizeShared';
+import { sanitizePrayerDurations } from '../engines/prayer/prayerWindows';
 
 export function sanitizeLifeProfile(
   raw: Partial<LifeProfile> | undefined
@@ -94,6 +95,8 @@ export function sanitizeLifeProfile(
   const lowEnergyDateKey = DATE_KEY_RE.test(rawLowEnergyDate)
     ? rawLowEnergyDate
     : '';
+
+  const prayerDurations = sanitizePrayerDurations(raw);
 
   return {
     weightKg: clampFloat(raw?.weightKg, 30, 250, DEFAULT_LIFE_PROFILE.weightKg),
@@ -136,18 +139,10 @@ export function sanitizeLifeProfile(
       30,
       DEFAULT_LIFE_PROFILE.adhanLeadMinutes
     ),
-    prayerSilenceMinutes: clampInt(
-      raw?.prayerSilenceMinutes,
-      5,
-      90,
-      DEFAULT_LIFE_PROFILE.prayerSilenceMinutes
-    ),
-    fajrSilenceMinutes: clampInt(
-      raw?.fajrSilenceMinutes,
-      5,
-      90,
-      DEFAULT_LIFE_PROFILE.fajrSilenceMinutes
-    ),
+    prayerDurations,
+    // Legacy mirrors for older builds.
+    prayerSilenceMinutes: prayerDurations.dhuhr,
+    fajrSilenceMinutes: prayerDurations.fajr,
     oneTimeSilenceMinutes: clampInt(raw?.oneTimeSilenceMinutes, 0, 120, 0),
     oneTimeSilenceDateKey,
     lowEnergyDateKey,

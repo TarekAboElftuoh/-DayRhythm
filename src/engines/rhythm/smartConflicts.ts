@@ -14,6 +14,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { computeFreeWindows, parseTime24Minutes } from './freeWindows';
+import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { resolveWeekdayFromIso } from './habitAnchors';
 
 export interface SmartScheduleConflictResult {
@@ -55,11 +56,9 @@ export function checkSmartScheduleConflict(params: {
   const { prayers, plan, profile, occupiedBlocks } = params;
 
   // 1. Obligatory Prayer conflict
-  for (const p of prayers) {
-    if (!p.isObligatory) continue;
-    const silenceLen = p.id === 'fajr' ? profile.fajrSilenceMinutes : profile.prayerSilenceMinutes;
+  const weekday = weekdayOfIso(params.dateIso) ?? plan.weekday;
+  for (const { prayer: p, endMin: pEnd } of resolvePrayerWindows(prayers, profile, weekday)) {
     const pStart = Math.max(0, p.adhanMinutes - profile.adhanLeadMinutes);
-    const pEnd = p.adhanMinutes + silenceLen;
     const hasOverlap = isZeroDuration
       ? startMin >= pStart && startMin < pEnd
       : startMin < pEnd && endMin > pStart;

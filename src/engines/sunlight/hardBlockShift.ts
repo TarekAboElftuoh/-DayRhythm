@@ -1,4 +1,5 @@
-import { LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import { PrayerTimeItem } from '../../types/dayrhythm';
+import type { PrayerWindowProfile } from '../prayer/prayerWindows';
 import { buildPrayerBlockedWindows } from '../hydration/prayerAwareScheduler';
 
 /** Inclusive [start, end] minute-of-day pair. start > end means it wraps midnight. */
@@ -107,7 +108,7 @@ export function findFlexibleSessionSlot(
  */
 export function buildSunlightHardBlocks(
   prayers: PrayerTimeItem[],
-  profile: Pick<LifeProfile, 'prayerSilenceMinutes' | 'fajrSilenceMinutes'>,
+  profile: PrayerWindowProfile,
   weekday: number,
   sleep: MinuteBlock | null,
   items: MinuteBlock[]

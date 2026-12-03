@@ -17,7 +17,7 @@ import type {
 import type { AppSyncSettings } from '../firebase';
 import type { TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudStateService';
-import { calculateEgyptianPrayerTimes, getDateIsoInTimeZone, HOME_LOCATION } from '../engines/prayerEngine';
+import { calculateEgyptianPrayerTimes, getDateIsoInTimeZone, getWeekdayInTimeZone, HOME_LOCATION } from '../engines/prayerEngine';
 import { buildBaseSchedule } from '../engines/scheduleEngine';
 import { loadSavedMedications } from '../hooks/medications/storage';
 import {
@@ -48,6 +48,7 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
     buildBaseSchedule('normal', calculateEgyptianPrayerTimes(HOME_LOCATION), {
       isFriday: new Date().getDay() === 5,
       includeBiweeklyPcCleanup: true,
+      weekday: getWeekdayInTimeZone(HOME_LOCATION.timeZone),
     })
   );
   const [lastDeletedBlock, setLastDeletedBlock] = useState<ScheduleBlock | null>(null);

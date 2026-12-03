@@ -7,6 +7,7 @@ import {
   SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
 } from '../../types/dayrhythm';
 import { parseTime24Minutes } from './freeWindows';
+import { FRIDAY_WEEKDAY, resolvePrayerWindow } from '../prayer/prayerWindows';
 import { getSunAnchorWindow, isSunAnchor, isSunEndAnchor } from './sunAnchors';
 
 export const DYNAMIC_HABIT_ANCHOR_LABELS: Record<
@@ -70,11 +71,19 @@ export function getHabitAnchorWindow(
   const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? plan.maghribMin;
   const isha = prayers.find((p) => p.id === 'isha')?.adhanMinutes ?? 19 * 60 + 30;
   const preBuffer = Math.max(5, profile?.adhanLeadMinutes ?? 0);
-  const postBuffer = Math.max(20, profile?.prayerSilenceMinutes ?? 20);
+  const friday = plan.weekday === FRIDAY_WEEKDAY;
+  const endOf = (id: PrayerTimeItem['id'], adhanMinutes: number, next?: number) =>
+    resolvePrayerWindow({ id, adhanMinutes }, profile, friday, next).endMin;
+  const fajrEnd = endOf('fajr', fajr, dhuhr);
+  const dhuhrEnd = endOf('dhuhr', dhuhr, asr);
+  const asrEnd = endOf('asr', asr, maghrib);
+  const maghribEnd = endOf('maghrib', maghrib, isha);
+  const ishaEnd = endOf('isha', isha);
+  const postBuffer = dhuhrEnd - dhuhr;
   const bedtime = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;
 
   if (isSunAnchor(anchor) || isSunEndAnchor(anchor)) {
-    return getSunAnchorWindow(anchor, { sunrise, dhuhr, asr, maghrib, preBuffer, postBuffer, sun: sunSessions });
+    return getSunAnchorWindow(anchor, { sunrise, dhuhr, asr, maghrib, preBuffer, postBuffer, dhuhrEnd, asrEnd, sun: sunSessions });
   }
 
   switch (anchor) {
@@ -88,7 +97,7 @@ export function getHabitAnchorWindow(
         preferEnd: true,
       };
     case 'after-fajr':
-      return { start: fajr + postBuffer, end: sunrise, ideal: fajr + postBuffer, preferEnd: false };
+      return { start: fajrEnd, end: sunrise, ideal: fajrEnd, preferEnd: false };
     case 'sunrise-light':
       return {
         start: sunrise + 15,
@@ -105,37 +114,37 @@ export function getHabitAnchorWindow(
       };
     case 'after-dhuhr':
       return {
-        start: dhuhr + postBuffer,
+        start: dhuhrEnd,
         end: asr - preBuffer,
-        ideal: dhuhr + postBuffer,
+        ideal: dhuhrEnd,
         preferEnd: false,
       };
     case 'after-asr':
       return {
-        start: asr + postBuffer,
+        start: asrEnd,
         end: maghrib - preBuffer,
-        ideal: asr + postBuffer,
+        ideal: asrEnd,
         preferEnd: false,
       };
     case 'pre-maghrib':
       return {
-        start: Math.max(asr + postBuffer, maghrib - 75),
+        start: Math.max(asrEnd, maghrib - 75),
         end: maghrib - preBuffer,
         ideal: maghrib - preBuffer,
         preferEnd: true,
       };
     case 'after-maghrib':
       return {
-        start: maghrib + postBuffer,
+        start: maghribEnd,
         end: isha - preBuffer,
-        ideal: maghrib + postBuffer,
+        ideal: maghribEnd,
         preferEnd: false,
       };
     case 'after-isha':
       return {
-        start: isha + postBuffer,
+        start: ishaEnd,
         end: bedtime,
-        ideal: isha + postBuffer,
+        ideal: ishaEnd,
         preferEnd: false,
       };
   }

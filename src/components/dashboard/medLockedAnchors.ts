@@ -1,5 +1,6 @@
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
+import { resolvePrayerWindows } from '../../engines/prayer/prayerWindows';
 
 /** A time range (minutes from midnight) that medications must not land in. */
 export interface MedLockedInterval {
@@ -24,11 +25,9 @@ export function buildMedLockedIntervals(
   blocks: ScheduleBlock[] = []
 ): MedLockedInterval[] {
   const out: MedLockedInterval[] = [];
-  for (const p of prayers) {
-    if (!p.isObligatory) continue;
-    const silence = p.id === 'fajr' ? profile.fajrSilenceMinutes : profile.prayerSilenceMinutes;
+  for (const { prayer: p, endMin } of resolvePrayerWindows(prayers, profile, plan.weekday)) {
     const start = Math.max(0, p.adhanMinutes - profile.adhanLeadMinutes);
-    const end = Math.min(DAY_MIN, p.adhanMinutes + silence);
+    const end = Math.min(DAY_MIN, endMin);
     if (end > start) {
       out.push({
         startMin: start,

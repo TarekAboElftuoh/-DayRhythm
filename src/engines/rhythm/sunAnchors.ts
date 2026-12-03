@@ -43,6 +43,9 @@ export interface SunAnchorContext {
   maghrib: number;
   preBuffer: number;
   postBuffer: number;
+  /** Real per-prayer window ends; fall back to adhan + postBuffer. */
+  dhuhrEnd?: number;
+  asrEnd?: number;
   sun?: HabitSunSessions;
 }
 
@@ -69,11 +72,11 @@ export function getSunAnchorWindow(
       break;
     case 'sun-noon':
       end = Math.min(s?.windowEndMinutes ?? c.dhuhr + 180, c.asr - c.preBuffer);
-      start = Math.max(s?.startMinutes ?? c.dhuhr, c.dhuhr + c.postBuffer);
+      start = Math.max(s?.startMinutes ?? c.dhuhr, c.dhuhrEnd ?? c.dhuhr + c.postBuffer);
       break;
     case 'sun-evening':
       end = Math.min(s?.windowEndMinutes ?? c.maghrib - 5, c.maghrib - c.preBuffer);
-      start = Math.max(s?.startMinutes ?? c.maghrib - 35, c.asr + c.postBuffer);
+      start = Math.max(s?.startMinutes ?? c.maghrib - 35, c.asrEnd ?? c.asr + c.postBuffer);
       break;
   }
   start = Math.min(start, end - 5);

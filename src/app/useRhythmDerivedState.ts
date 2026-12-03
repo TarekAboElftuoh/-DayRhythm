@@ -224,17 +224,16 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
         prayers,
         bedtimeMin: dailyRhythmPlan.bedtimeMin,
         wakeMin: dailyRhythmPlan.wakeMin,
-        prayerSilenceMinutes: p.lifeProfile.prayerSilenceMinutes,
-        fajrSilenceMinutes: p.lifeProfile.fajrSilenceMinutes,
+        prayerProfile: p.lifeProfile,
         oneTimeSilenceMinutes: activeOneTimeSilenceMinutes,
         meetingActive: p.quietMode !== 'normal',
         meetingMuteFully: p.quietMode === 'mute_audio' || p.quietMode === 'silent_all',
-        isFriday: p.isFridayMode,
+        weekday: tomorrowInfo.todayW,
       }),
     [
       p.nowTickMin, prayers, dailyRhythmPlan.bedtimeMin, dailyRhythmPlan.wakeMin,
-      p.lifeProfile.prayerSilenceMinutes, p.lifeProfile.fajrSilenceMinutes,
-      activeOneTimeSilenceMinutes, p.quietMode, p.isFridayMode,
+      p.lifeProfile, tomorrowInfo.todayW,
+      activeOneTimeSilenceMinutes, p.quietMode,
     ]
   );
 
