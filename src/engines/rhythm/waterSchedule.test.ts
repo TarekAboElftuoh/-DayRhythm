@@ -34,7 +34,7 @@ const asleep = (plan: DailyRhythmPlan, m: number) => {
     m < plan.dayStartMin ||
     m >= bed ||
     napping(plan.qailulahStartMin, plan.qailulahDurationMin) ||
-    napping(plan.postFajrStartMin, plan.postFajrDurationMin)
+    napping(plan.postFajrStartMin ?? null, plan.postFajrDurationMin ?? 0)
   );
 };
 
