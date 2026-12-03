@@ -4,7 +4,7 @@ import {
   GoogleCalendarEventItem, GoogleTaskItem, HydrationScheduleSlot, LifeProfile,
   MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
   ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
-  SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
+  SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, TravelState, WeatherHydrationInfo,
 } from '../../types/dayrhythm';
 import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
@@ -12,7 +12,11 @@ import {
 } from '../prayerEngine';
 import { buildOccurrenceKey } from '../../app/alarmOccurrenceGuard';
 import { wrap1440 } from './constants';
-import { resolveMedicationDosesForDay } from './medicationSchedule';
+import { isDoseTakenOn, isMedActiveOn, medDoseKeys } from './medDayContext';
+import {
+  DOSE_COLLISION_NOTE_AR, resolveMedicationDosesForDay,
+  type ResolvedMedicationDose, type ResolveMedicationDosesOptions,
+} from './medicationSchedule';
 
 export interface NativeMedicationAlarmEntry {
   id: string;
@@ -24,69 +28,57 @@ export interface NativeMedicationAlarmEntry {
   medicationId: string;
   doseTime24: string;
   occurrenceKey: string;
+  /** Dose inside sleep: vibrate only. */
+  muted?: boolean;
+}
+
+/** Phone and PC share this key; doses that collide on one minute each get their own. */
+export function medOccurrenceKey(medId: string, dose: ResolvedMedicationDose, dateIso: string): string {
+  const id = dose.collides ? `med_${medId}_${dose.originalTime24.replace(':', '')}` : `med_${medId}`;
+  return buildOccurrenceKey(id, dateIso, dose.effectiveMin);
 }
 
 /**
  * Builds today's Android AlarmManager medication payloads using shifted fasting-day times
- * while keeping original recurring times untouched.
+ * while keeping original recurring times untouched. A dose during sleep is muted, never dropped.
  */
-export function buildMedicationAlarmEntries(params: {
+export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOptions & {
   medications: MedicationItem[];
   todayIso: string;
-  todayWeekday: number;
-  isFastingToday: boolean;
-  fajrMin: number;
-  maghribMin: number;
   nowMs: number;
   snoozeMinutes: number;
-  deferredMedIds?: Iterable<string> | null;
+  travelState?: TravelState;
   msForMinuteToday: (targetMin: number) => number;
   isSilencedAt: (minOfDay: number, triggerAtMs: number) => boolean;
 }): NativeMedicationAlarmEntry[] {
-  const deferredSet = params.deferredMedIds ? new Set(params.deferredMedIds) : null;
   const alarms: NativeMedicationAlarmEntry[] = [];
 
   for (const med of params.medications) {
-    if (deferredSet?.has(med.id)) continue;
-    if (med.daysOfWeek && med.daysOfWeek.length > 0 && !med.daysOfWeek.includes(params.todayWeekday)) {
-      continue;
-    }
+    if (!isMedActiveOn(med, params.todayIso, params.travelState)) continue;
+    const isMulti = medDoseKeys(med).length > 1;
 
-    const rawTimesCount =
-      med.times24 && med.times24.length > 0 ? med.times24.length : med.time24 ? 1 : 0;
-    const takenDoses = med.takenDateKey === params.todayIso ? med.takenDosesToday ?? [] : [];
-    const resolved = resolveMedicationDosesForDay(med, {
-      isFastingToday: params.isFastingToday,
-      fajrMin: params.fajrMin,
-      maghribMin: params.maghribMin,
-    });
-
-    for (const dose of resolved.doses) {
-      const alreadyTaken =
-        rawTimesCount > 1
-          ? takenDoses.includes(dose.originalTime24) || takenDoses.includes(dose.effectiveTime24)
-          : med.takenDateKey === params.todayIso;
-      if (alreadyTaken) continue;
-
+    for (const dose of resolveMedicationDosesForDay(med, params).doses) {
+      if (isDoseTakenOn(med, params.todayIso, dose.originalTime24)) continue;
       const triggerAtMs = params.msForMinuteToday(dose.effectiveMin);
-      if (triggerAtMs > params.nowMs + 1_000 && !params.isSilencedAt(dose.effectiveMin, triggerAtMs)) {
-        const stockLine =
-          typeof med.remainingDoses === 'number' && med.remainingDoses >= 0
-            ? `\n💊 الرصيد المتبقي: ${med.remainingDoses} جرعة`
-            : '';
-        const fastingSuffix = dose.wasShifted ? ' · (معدّل للصيام)' : '';
-        alarms.push({
-          id: `med_${params.todayIso}_${med.id}_${dose.effectiveTime24}`,
-          occurrenceKey: buildOccurrenceKey(`med_${med.id}`, params.todayIso, dose.effectiveMin),
-          kind: 'medication',
-          title: `💊 موعد الجرعة: ${med.name}`,
-          body: `${med.doseNote ? `${med.doseNote} · ` : ''}${formatMinutes12h(dose.effectiveMin, 'ar')}${fastingSuffix}${stockLine}`,
-          triggerAtMs,
-          snoozeMinutes: params.snoozeMinutes,
-          medicationId: med.id,
-          doseTime24: rawTimesCount > 1 ? dose.originalTime24 : '',
-        });
-      }
+      if (triggerAtMs <= params.nowMs + 1_000) continue;
+      const stockLine =
+        typeof med.remainingDoses === 'number' && med.remainingDoses >= 0
+          ? `\n💊 الرصيد المتبقي: ${med.remainingDoses} جرعة`
+          : '';
+      const fastingSuffix = dose.wasShifted ? ' · (معدّل للصيام)' : '';
+      const collisionSuffix = dose.collides ? ` · ${DOSE_COLLISION_NOTE_AR}` : '';
+      alarms.push({
+        id: `med_${params.todayIso}_${med.id}_${dose.effectiveTime24}${dose.collides ? `_${dose.originalTime24}` : ''}`,
+        occurrenceKey: medOccurrenceKey(med.id, dose, params.todayIso),
+        kind: 'medication',
+        title: `💊 موعد الجرعة: ${med.name}`,
+        body: `${med.doseNote ? `${med.doseNote} · ` : ''}${formatMinutes12h(dose.effectiveMin, 'ar')}${fastingSuffix}${collisionSuffix}${stockLine}`,
+        triggerAtMs,
+        snoozeMinutes: params.snoozeMinutes,
+        medicationId: med.id,
+        doseTime24: isMulti ? dose.originalTime24 : '',
+        ...(params.isSilencedAt(dose.effectiveMin, triggerAtMs) ? { muted: true } : {}),
+      });
     }
   }
 

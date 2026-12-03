@@ -50,6 +50,13 @@ export interface DayTimelineLockedBlock {
   afterAdhanMin?: number; // prayer blocks only: configured minutes after the Adhan
   isLocked: true;
   subtitleAr?: string;
+  /** Medication rows only: one row per medication and minute, each dose toggled on its own. */
+  med?: TimelineMedSlot;
+}
+
+export interface TimelineMedSlot {
+  id: string;
+  doses: Array<{ key: string; taken: boolean }>;
 }
 
 export interface DayTimelinePlacedItem {

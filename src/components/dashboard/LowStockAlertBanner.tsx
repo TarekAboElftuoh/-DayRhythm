@@ -47,7 +47,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                       <button
                         type="button"
                         onClick={() => {
-                          onRefillMedication(med.id, defaultPackSize, med.refillAlertDays ?? 3);
+                          onRefillMedication(med.id, defaultPackSize, med.refillAlertDays ?? 3, 'add');
                           if (purchaseMedId === med.id) setPurchaseMedId(null);
                         }}
                         className="px-2.5 py-1 rounded-xl border border-[var(--dr-success)]/40 bg-[var(--dr-success)]/10 text-[var(--dr-success)] text-xs font-semibold hover:bg-[var(--dr-success)]/20 cursor-pointer"
@@ -155,7 +155,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                             type="button"
                             disabled={previewTotal <= 0}
                             onClick={() => {
-                              onRefillMedication(med.id, previewTotal, purchaseAlertDays);
+                              onRefillMedication(med.id, enteredQty, purchaseAlertDays, purchaseMode);
                               setPurchaseMedId(null);
                             }}
                             className="px-3 py-1 rounded-xl bg-[var(--dr-success)] text-black font-bold hover:bg-emerald-300 disabled:opacity-40 cursor-pointer"

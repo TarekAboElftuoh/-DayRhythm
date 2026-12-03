@@ -1,24 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import {
-  formatDurationAr,
-  computeScientificHydration,
-  computeMedicationDaysLeft,
   checkSmartScheduleConflict,
   computeDailyRhythmPlan,
-  computeSeasonalSleepPlan,
   isFastingDay,
   resolveMedicationDosesForDay,
   buildMedicationAlarmEntries,
-  buildSleepAlarmEntries,
-  computeFreeWindows,
-  findFreeTimeSlotsForToday,
-  resolveHabitsForDay,
-  buildDayTimelineModel,
-  snapToValidFreeWindow,
-  buildGhostSlotsForItem,
   DEFAULT_LIFE_PROFILE,
+  DOSE_COLLISION_NOTE_AR,
 } from '../lifeRhythmEngine';
-import { DynamicHabit, MedicationItem, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
+import { buildMedDayContext } from './medDayContext';
+import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
+import { applyDose } from '../../hooks/medications/doseMath';
+import { DailyRhythmPlan, DynamicHabit, MedicationItem, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 
 
 describe('Unified Fasting Detection, Hydration Decoupling & Smart Medication Shifting', () => {
@@ -241,5 +234,66 @@ describe('Unified Fasting Detection, Hydration Decoupling & Smart Medication Shi
       'med_2026-11-28_med_skip_13:00',
     ]);
   });
-});
 
+  const fastPlan = { dayStartMin: 3 * 60, todaySuhoorStartMin: 3 * 60, bedtimeMin: 22 * 60, wakeMin: 5 * 60, isFastingToday: true, hydrationSlots: [] } as unknown as DailyRhythmPlan;
+  const dayCtx = (plan = fastPlan, profile = DEFAULT_LIFE_PROFILE) =>
+    buildMedDayContext({ dateIso: '2026-11-28', prayers: samplePrayers, plan, profile });
+  const twoDoseMed: MedicationItem = {
+    id: 'm2', name: 'مضاد', time24: '08:00', times24: ['08:00', '09:00', '21:00'], fastingPolicy: 'before-fajr',
+    doseNote: '', takenDateKey: '', calendarEventId: '',
+  };
+
+  it('iftar is 5 min after the Maghrib prayer window, and no prayer setting is changed', () => {
+    const before = JSON.stringify([samplePrayers, DEFAULT_LIFE_PROFILE.prayerDurations]);
+    for (const maghrib of [20, 30]) {
+      const ctx = dayCtx(fastPlan, { ...DEFAULT_LIFE_PROFILE, prayerDurations: { fajr: 40, dhuhr: 20, asr: 20, maghrib, isha: 20, jumuah: 50 } });
+      expect(ctx.iftarMin).toBe(18 * 60 + maghrib + 5);
+      const res = resolveMedicationDosesForDay({ ...twoDoseMed, fastingPolicy: 'after-maghrib' }, ctx);
+      expect(res.doses[0].effectiveMin).toBe(18 * 60 + maghrib + 5);
+    }
+    expect(JSON.stringify([samplePrayers, DEFAULT_LIFE_PROFILE.prayerDurations])).toBe(before);
+  });
+
+  it('suhoor stays before the pre-adhan buffer and after waking', () => {
+    const fajr = 4 * 60 + 30;
+    expect(dayCtx().suhoorMin).toBe(fajr - 15);
+    expect(dayCtx(fastPlan, { ...DEFAULT_LIFE_PROFILE, adhanLeadMinutes: 20 }).suhoorMin).toBe(fajr - 25);
+    expect(dayCtx({ ...fastPlan, dayStartMin: fajr - 12, todaySuhoorStartMin: fajr - 12 }).suhoorMin).toBe(fajr - 12);
+  });
+
+  it('keeps both shifted doses at one time, with unique alarms and one merged timeline row', () => {
+    const ctx = dayCtx();
+    const res = resolveMedicationDosesForDay(twoDoseMed, ctx);
+    expect(res.doses.map((d) => [d.effectiveTime24, d.collides])).toEqual([['04:15', true], ['04:15', true], ['21:00', false]]);
+
+    const alarmsOf = (med: MedicationItem) => buildMedicationAlarmEntries({
+      ...ctx, medications: [med], todayIso: '2026-11-28', nowMs: 0, snoozeMinutes: 5,
+      msForMinuteToday: (m) => 1_000_000 + m * 60_000, isSilencedAt: () => false,
+    });
+    const alarms = alarmsOf(twoDoseMed);
+    expect(alarms).toHaveLength(3);
+    expect(new Set(alarms.map((a) => a.id)).size).toBe(3);
+    expect(new Set(alarms.map((a) => a.occurrenceKey)).size).toBe(3);
+    expect(alarms[0].body).toContain(DOSE_COLLISION_NOTE_AR);
+    expect(alarms[2].body).not.toContain(DOSE_COLLISION_NOTE_AR);
+
+    // Logging one leaves the other ringing under the same id.
+    const logged = applyDose(twoDoseMed, { dateIso: '2026-11-28', todayIso: '2026-11-28', doseKey: '08:00', action: 'take' });
+    expect(alarmsOf(logged).map((a) => a.id)).toEqual(alarms.slice(1).map((a) => a.id));
+
+    const rows = buildSystemBackgroundBlocks(samplePrayers, fastPlan, [], [logged], 6, [], { dateIso: '2026-11-28', profile: DEFAULT_LIFE_PROFILE })
+      .filter((b) => b.med);
+    expect(rows.map((b) => [b.id, b.med?.doses])).toEqual([
+      ['med_m2_255', [{ key: '08:00', taken: true }, { key: '09:00', taken: false }]],
+      ['med_m2_1260', [{ key: '21:00', taken: false }]],
+    ]);
+    expect(rows[0].subtitleAr).toContain(DOSE_COLLISION_NOTE_AR);
+  });
+
+  it('logging a real 04:15 dose does not mark the dose shifted onto 04:15 as taken', () => {
+    const med = { ...twoDoseMed, times24: ['04:15', '08:00'] };
+    const logged = applyDose(med, { dateIso: '2026-11-28', todayIso: '2026-11-28', doseKey: '04:15', action: 'take' });
+    const [row] = buildSystemBackgroundBlocks(samplePrayers, fastPlan, [], [logged], 6, [], { dateIso: '2026-11-28' }).filter((b) => b.med);
+    expect(row.med?.doses).toEqual([{ key: '04:15', taken: true }, { key: '08:00', taken: false }]);
+  });
+});

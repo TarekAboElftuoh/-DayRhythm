@@ -4,6 +4,7 @@ import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import type { BackgroundGridItem } from './types';
+import { MedDoseButtons } from './MedDoseButtons';
 import { columnStyle, DOCKED_PILL_PX, type ColumnSlot } from './timelineColumns';
 
 /** A system pill docked inside a user card (envelop case). Positioned relative to the card. */
@@ -218,9 +219,11 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
             d.isNow ? 'border-teal-300/35' : 'border-teal-900/70'
           }`}
         >
-          <span className="text-xs leading-none shrink-0" aria-hidden="true">
-            {d.item.emoji}
-          </span>
+          {d.item.med ? <MedDoseButtons med={d.item.med} title={d.item.title} compact /> : (
+            <span className="text-xs leading-none shrink-0" aria-hidden="true">
+              {d.item.emoji}
+            </span>
+          )}
           <span className="font-mono-tabular font-digits text-xs leading-none text-zinc-400 whitespace-nowrap">
             {formatMinutes12h(d.item.startMin, language)}
           </span>

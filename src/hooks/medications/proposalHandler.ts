@@ -1,16 +1,19 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { sanitizeMedicationId, sanitizeMedicationItem } from '../../firebase';
-import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
+import { medDoseKeys, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
 import type { MedicationActionProposal, MedicationExecutionResult, MedicationItem } from '../../types/dayrhythm';
+import { applyDose, mergeCourseEnd, pickDoseKey } from './doseMath';
 
 export function useMedicationProposalExecutor(params: {
   activeTimeZone: string;
+  getMedDayContext?: (dateIso: string) => MedDayContext;
   setMedications: Dispatch<SetStateAction<MedicationItem[]>>;
   persistAndSyncMedications: (next: MedicationItem[], newlyDeletedIds?: string[]) => void;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }) {
-  const { activeTimeZone, setMedications, persistAndSyncMedications, showToast } = params;
+  const { activeTimeZone, getMedDayContext, setMedications, persistAndSyncMedications, showToast } = params;
 
   const handleExecuteMedicationActions = useCallback(
     async (
@@ -60,29 +63,15 @@ export function useMedicationProposalExecutor(params: {
                 m.name.includes(act.name.trim())
             );
             if (target) {
-              const allTimes =
-                target.times24 && target.times24.length > 0
-                  ? target.times24
-                  : target.time24
-                    ? [target.time24]
-                    : [];
-              const alreadyTakenToday = target.takenDateKey === todayIso;
-              const dosesCount = Math.max(1, allTimes.length);
-              const nextRem =
-                !alreadyTakenToday &&
-                typeof target.remainingDoses === 'number' &&
-                target.remainingDoses >= 0
-                  ? Math.max(0, target.remainingDoses - dosesCount)
-                  : target.remainingDoses;
-              const updated: MedicationItem = {
-                ...target,
-                takenDateKey: todayIso,
-                takenDosesToday: allTimes,
-                takenDates: Array.from(new Set([...(target.takenDates ?? []), todayIso]))
-                  .sort()
-                  .slice(-14),
-                remainingDoses: nextRem,
-              };
+              // Only the named doses; with none named, the one dose that is due.
+              const skippedKeys = skippedDoseKeys(target, getMedDayContext?.(todayIso));
+              const named = (actTimes ?? []).filter((t) => medDoseKeys(target).includes(t));
+              const due = pickDoseKey(target, todayIso, getNowMinutesInTimeZone(activeTimeZone), skippedKeys);
+              const doseKeys = named.length > 0 ? named : due ? [due] : [];
+              const updated = doseKeys.reduce(
+                (m, doseKey) => applyDose(m, { dateIso: todayIso, todayIso, doseKey, action: 'take', skippedKeys }),
+                target
+              );
               next = next.map((m) => (m.id === target.id ? updated : m));
               results.push({ name: target.name, operation: 'mark_taken', status: 'taken', id: target.id });
             }
@@ -101,7 +90,7 @@ export function useMedicationProposalExecutor(params: {
                 daysOfWeek: act.daysOfWeek ?? target.daysOfWeek,
                 fastingPolicy: act.fastingPolicy ?? target.fastingPolicy,
                 doseNote: act.doseNote ?? target.doseNote,
-                courseEndDate: act.courseEndDate ?? target.courseEndDate,
+                ...mergeCourseEnd(target, act.courseEndDate, act.courseEndSource ?? 'gemini'),
                 remainingDoses:
                   typeof act.remainingDoses === 'number'
                     ? act.remainingDoses
@@ -110,6 +99,7 @@ export function useMedicationProposalExecutor(params: {
                   typeof act.totalDoses === 'number'
                     ? act.totalDoses
                     : target.totalDoses,
+                packSize: act.totalDoses && act.totalDoses > 0 ? act.totalDoses : target.packSize,
                 refillAlertDays:
                   typeof act.refillAlertDays === 'number'
                     ? act.refillAlertDays
@@ -129,7 +119,7 @@ export function useMedicationProposalExecutor(params: {
                 fastingPolicy: act.fastingPolicy ?? existing.fastingPolicy,
                 doseNote: act.doseNote ?? existing.doseNote,
                 calendarEventId: existing.calendarEventId,
-                courseEndDate: act.courseEndDate ?? existing.courseEndDate,
+                ...mergeCourseEnd(existing, act.courseEndDate, act.courseEndSource ?? 'gemini'),
                 remainingDoses:
                   typeof act.remainingDoses === 'number'
                     ? act.remainingDoses
@@ -138,6 +128,7 @@ export function useMedicationProposalExecutor(params: {
                   typeof act.totalDoses === 'number'
                     ? act.totalDoses
                     : existing.totalDoses,
+                packSize: act.totalDoses && act.totalDoses > 0 ? act.totalDoses : existing.packSize,
                 refillAlertDays:
                   typeof act.refillAlertDays === 'number'
                     ? act.refillAlertDays
@@ -169,8 +160,11 @@ export function useMedicationProposalExecutor(params: {
                 takenDates: [],
                 calendarEventId: '',
                 courseEndDate: act.courseEndDate ?? '',
+                courseEndSource: act.courseEndDate ? act.courseEndSource ?? 'gemini' : undefined,
                 remainingDoses: rem,
                 totalDoses: tot,
+                packSize: tot > 0 ? tot : undefined,
+                createdDate: todayIso,
                 refillAlertDays:
                   typeof act.refillAlertDays === 'number' ? act.refillAlertDays : 3,
               });
@@ -185,7 +179,7 @@ export function useMedicationProposalExecutor(params: {
 
       return results;
     },
-    [activeTimeZone, persistAndSyncMedications, setMedications, showToast]
+    [activeTimeZone, getMedDayContext, persistAndSyncMedications, setMedications, showToast]
   );
 
 

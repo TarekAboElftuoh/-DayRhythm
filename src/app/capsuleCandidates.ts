@@ -9,8 +9,9 @@ import type {
   TravelState,
 } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
-import { formatMinutes12h, getWeekdayInTimeZone } from '../engines/prayerEngine';
+import { formatMinutes12h } from '../engines/prayerEngine';
 import { resolveMedicationDosesForDay } from '../engines/lifeRhythmEngine';
+import { buildMedDayContext, isDoseTakenOn, isMedActiveOn } from '../engines/rhythm/medDayContext';
 import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/apiClient';
 import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
 import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
@@ -161,26 +162,11 @@ export function collectCapsuleCandidates(args: {
     }
   }
 
-  const deferredMedsCapsule = travelState.active ? new Set(travelState.deferredMedIds ?? []) : null;
-  const todayWeekday = getWeekdayInTimeZone(activeTimeZone);
-  const capsuleFajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-  const capsuleMaghribMin = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
+  const medDay = buildMedDayContext({ dateIso: todayCairoIso, prayers, plan: dailyRhythmPlan, profile: lifeProfile });
   for (const med of medications) {
-    if (deferredMedsCapsule?.has(med.id)) continue;
-    if (med.daysOfWeek && med.daysOfWeek.length > 0 && !med.daysOfWeek.includes(todayWeekday)) continue;
-    const times = med.times24 && med.times24.length > 0 ? med.times24 : med.time24 ? [med.time24] : [];
-    const takenDoses = med.takenDateKey === todayCairoIso ? med.takenDosesToday ?? [] : [];
-    const resolved = resolveMedicationDosesForDay(med, {
-      isFastingToday: Boolean(dailyRhythmPlan.isFastingToday),
-      fajrMin: capsuleFajrMin,
-      maghribMin: capsuleMaghribMin,
-    });
-    for (const dose of resolved.doses) {
-      const alreadyTaken =
-        times.length > 1
-          ? takenDoses.includes(dose.originalTime24) || takenDoses.includes(dose.effectiveTime24)
-          : med.takenDateKey === todayCairoIso;
-      if (alreadyTaken) continue;
+    if (!isMedActiveOn(med, todayCairoIso, travelState)) continue;
+    for (const dose of resolveMedicationDosesForDay(med, medDay).doses) {
+      if (isDoseTakenOn(med, todayCairoIso, dose.originalTime24)) continue;
       const medMin = dose.effectiveMin;
       const startSec = medMin * 60;
       const durationSec = 0;

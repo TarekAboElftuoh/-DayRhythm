@@ -98,7 +98,7 @@ export interface DashboardViewProps {
   medications: MedicationItem[];
   onToggleMedication: (id: string, doseTime24?: string) => void;
   onToggleMedicationDate: (id: string, dateIso: string) => void;
-  onRefillMedication: (id: string, newDoses: number, refillAlertDays?: number) => void;
+  onRefillMedication: (id: string, newDoses: number, refillAlertDays?: number, mode?: 'set' | 'add') => void;
   onAddMedication: (input: {
     name: string;
     time24?: string;

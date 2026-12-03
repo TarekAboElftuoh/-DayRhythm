@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildMedLockedIntervals, findLockedAt, resolveDragTarget } from './medLockedAnchors';
+import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
 import { absoluteValue, clampSnap } from '../ui/scrub/scrubMath';
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 
@@ -92,5 +93,25 @@ describe('ScrubTrack resolve wiring (resolveDragTarget)', () => {
     }
     expect(seen.has(710)).toBe(true); // last free step before the 5-min guard
     expect(seen.has(715)).toBe(false);
+  });
+});
+
+describe('fasting shift targets stay out of locked prayer windows', () => {
+  const fastPrayers = [
+    { id: 'fajr', nameAr: 'الفجر', adhanMinutes: 270, isObligatory: true },
+    { id: 'maghrib', nameAr: 'المغرب', adhanMinutes: 1080, isObligatory: true },
+    { id: 'isha', nameAr: 'العشاء', adhanMinutes: 1170, isObligatory: true },
+  ] as unknown as PrayerTimeItem[];
+  const fastPlan = { bedtimeMin: 1380, wakeMin: 180, dayStartMin: 180, todaySuhoorStartMin: 180, isFastingToday: true } as unknown as DailyRhythmPlan;
+
+  it.each([0, 3, 5, 10, 20, 30])('adhan lead %i, any Maghrib duration', (adhanLeadMinutes) => {
+    for (const maghrib of [20, 25, 30]) {
+      const p = { ...profile, adhanLeadMinutes, prayerDurations: { ...profile.prayerDurations, maghrib } } as LifeProfile;
+      const locked = buildMedLockedIntervals(fastPrayers, fastPlan, p);
+      const ctx = buildMedDayContext({ dateIso: '2026-11-28', prayers: fastPrayers, plan: fastPlan, profile: p });
+      expect(findLockedAt(ctx.suhoorMin, locked)).toBeNull();
+      expect(findLockedAt(ctx.iftarMin, locked)).toBeNull();
+      expect(ctx.suhoorMin).toBeGreaterThanOrEqual(180);
+    }
   });
 });

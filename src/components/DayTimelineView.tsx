@@ -31,6 +31,8 @@ export type { DayTimelineViewProps };
 // List view only: passed fixed anchors/system events are hidden visually while leaving data untouched.
 const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boolean => {
   if (node.kind !== 'locked' && (node.kind !== 'placed' || !isBackgroundTimelineItem(node.data))) return false;
+  // A dose that is due but not taken stays on screen until it is logged.
+  if (node.kind === 'locked' && node.data.med?.doses.some((d) => !d.taken)) return false;
   const { startMin, endMin } = node.data;
   return endMin === startMin ? startMin <= nowMin : endMin > startMin && endMin <= nowMin;
 };

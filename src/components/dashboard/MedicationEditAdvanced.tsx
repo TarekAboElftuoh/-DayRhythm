@@ -34,9 +34,7 @@ export const MedicationEditAdvanced: React.FC<MedicationEditAdvancedProps> = ({
       {doseTimes.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {resolvedMed.doses.map((dose) => {
-            const doseDone =
-              takenDoses.includes(dose.originalTime24) ||
-              takenDoses.includes(dose.effectiveTime24);
+            const doseDone = takenDoses.includes(dose.originalTime24);
             return (
               <button
                 key={dose.originalTime24}

@@ -1,215 +1,157 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
 import { computeMedicationDaysLeft } from '../../engines/lifeRhythmEngine';
-import { broadcastAlertDismiss, dismissActiveAlarmInCloud } from '../../services/cloudStateService';
+import { isDoseTakenOn, medDoseKeys, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
+import { dismissActiveAlarmInCloud } from '../../services/cloudStateService';
 import type { MedicationItem } from '../../types/dayrhythm';
-import { isDoseTaken } from './isDoseTaken';
+import { applyDose, confirmDateFor, isDayComplete, lastTakenDoseKey, pickDoseKey, toggleDay } from './doseMath';
+
+/** A second tap on the same control within this time is the same tap. */
+const DOUBLE_TAP_MS = 400;
+
+export interface ToggleMedicationOptions {
+  fromRemote?: boolean;
+  /** Confirm only: never un-takes a logged dose. */
+  ensureTaken?: boolean;
+  /** The alarm's own day. */
+  dateIso?: string;
+  /** When the action happened, for queued native actions that carry no date. */
+  atMs?: number;
+}
 
 export function useMedicationDoseActions(params: {
   activeTimeZone: string;
   medications: MedicationItem[];
   setMedications: Dispatch<SetStateAction<MedicationItem[]>>;
   persistAndSyncMedications: (next: MedicationItem[], newlyDeletedIds?: string[]) => void;
+  getMedDayContext?: (dateIso: string) => MedDayContext;
   getEffectiveUid: () => string;
   clientIdRef: MutableRefObject<string>;
-  onMedicationConfirmedAlertCleanup: (medicationId: string, doseTime24?: string, fromRemote?: boolean) => void;
+  onMedicationConfirmedAlertCleanup: (medicationId: string, doseTime24?: string, fromRemote?: boolean, dateIso?: string) => void;
   triggerHapticWaveform: (pattern: 'water_cup' | 'shake_undo') => void;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }) {
   const {
-    activeTimeZone, medications, setMedications, persistAndSyncMedications,
+    activeTimeZone, medications, setMedications, persistAndSyncMedications, getMedDayContext,
     getEffectiveUid, clientIdRef, onMedicationConfirmedAlertCleanup,
     triggerHapticWaveform, showToast,
   } = params;
+  // Latest list: two quick taps must not both start from the same old copy.
+  const medsRef = useRef(medications);
+  medsRef.current = medications;
+  const lastTapRef = useRef({ key: '', atMs: 0 });
 
-  const handleToggleMedication = useCallback(
-    (id: string, doseTime24?: string, options?: { fromRemote?: boolean; ensureTaken?: boolean }) => {
-      const target = medications.find((m) => m.id === id);
-      if (!target) return;
+  const isDoubleTap = useCallback((key: string): boolean => {
+    const nowMs = Date.now();
+    const same = lastTapRef.current.key === key && nowMs - lastTapRef.current.atMs < DOUBLE_TAP_MS;
+    if (!same) lastTapRef.current = { key, atMs: nowMs };
+    return same;
+  }, []);
 
-      const todayIso = getDateIsoInTimeZone(activeTimeZone);
-      // Confirms (alert "تم", remote echo) are idempotent: they never un-take a logged dose.
-      const ensureTaken = Boolean(options?.ensureTaken || options?.fromRemote);
-      if (ensureTaken && isDoseTaken(target, todayIso, doseTime24)) {
-        onMedicationConfirmedAlertCleanup(id, doseTime24, true);
-        return;
-      }
-      const allTimes =
-        target.times24 && target.times24.length > 0
-          ? target.times24
-          : target.time24
-            ? [target.time24]
-            : [];
-      let updated: MedicationItem;
-      let deltaDoses = 0;
-
-      if (doseTime24 && allTimes.length > 1) {
-        const currentTaken =
-          target.takenDateKey === todayIso ? target.takenDosesToday ?? [] : [];
-        const exists = currentTaken.includes(doseTime24);
-        const nextTaken = exists
-          ? currentTaken.filter((t) => t !== doseTime24)
-          : [...currentTaken, doseTime24];
-        deltaDoses = exists ? 1 : -1;
-        updated = {
-          ...target,
-          takenDosesToday: nextTaken,
-          takenDateKey: nextTaken.length > 0 ? todayIso : '',
-        };
-      } else {
-        const isFullyTaken =
-          target.takenDateKey === todayIso &&
-          (allTimes.length <= 1 ||
-            allTimes.every((t) => (target.takenDosesToday ?? []).includes(t)));
-        const currentCount =
-          target.takenDateKey === todayIso
-            ? allTimes.length > 1
-              ? (target.takenDosesToday ?? []).length
-              : 1
-            : 0;
-        const totalToday = Math.max(1, allTimes.length);
-        deltaDoses = isFullyTaken ? currentCount : -(totalToday - currentCount);
-        updated = {
-          ...target,
-          takenDateKey: isFullyTaken ? '' : todayIso,
-          takenDosesToday: isFullyTaken ? [] : allTimes,
-        };
-      }
-
-      const isFullyTakenAfter =
-        updated.takenDateKey === todayIso &&
-        (allTimes.length <= 1 ||
-          allTimes.every((t) => (updated.takenDosesToday ?? []).includes(t)));
-      const cutoff14Iso = getDateIsoInTimeZone(
-        activeTimeZone,
-        new Date(Date.now() - 13 * 86_400_000)
-      );
-      const existingDates = Array.isArray(target.takenDates) ? target.takenDates : [];
-      const nextTakenDates = (
-        isFullyTakenAfter
-          ? Array.from(new Set([...existingDates, todayIso]))
-          : existingDates.filter((d) => d !== todayIso)
-      )
-        .filter((d) => d >= cutoff14Iso)
-        .sort()
-        .slice(-14);
-      updated = { ...updated, takenDates: nextTakenDates };
-
-      let lowStockMsg = '';
-      if (typeof target.remainingDoses === 'number' && target.remainingDoses >= 0) {
-        const maxCap =
-          typeof target.totalDoses === 'number' && target.totalDoses > 0
-            ? Math.max(target.totalDoses, target.remainingDoses)
-            : 500;
-        const nextRem = Math.max(0, Math.min(maxCap, target.remainingDoses + deltaDoses));
-        updated = { ...updated, remainingDoses: nextRem };
-        const alertLeadDays = Math.max(1, Math.min(14, target.refillAlertDays ?? 3));
-        const daysLeft = computeMedicationDaysLeft(nextRem, allTimes.length, target.daysOfWeek);
-        if (deltaDoses < 0 && daysLeft <= alertLeadDays) {
-          const roundedDays = Math.ceil(daysLeft);
-          lowStockMsg =
-            nextRem === 0
-              ? `⚠️ نفدت جرعات «${target.name}» — حان وقت شراء عبوة جديدة`
-              : `💊 تنبيه مخزون: متبقٍ ${nextRem} جرعة من «${target.name}» (تكفي ~${roundedDays} ${roundedDays === 1 ? 'يوم' : 'أيام'}) — جهّز شراء جرعات جديدة`;
-        }
-      }
-
-      // Un-taking from the meds tab (deltaDoses > 0) must not dismiss any alert anywhere.
-      const isTaking = deltaDoses <= 0;
-      if (isTaking) onMedicationConfirmedAlertCleanup(id, doseTime24, Boolean(options?.fromRemote));
-      if (isTaking && !options?.fromRemote) {
-        const effectiveUid = getEffectiveUid();
-        if (effectiveUid) {
-          void dismissActiveAlarmInCloud(effectiveUid, 'all', clientIdRef.current);
-        }
-      }
-
+  const commit = useCallback(
+    (id: string, change: (med: MedicationItem) => MedicationItem) => {
+      medsRef.current = medsRef.current.map((m) => (m.id === id ? change(m) : m));
       setMedications((prev) => {
-        const next = prev.map((m) => (m.id === id ? updated : m));
+        const next = prev.map((m) => (m.id === id ? change(m) : m));
         persistAndSyncMedications(next);
         return next;
       });
+    },
+    [persistAndSyncMedications, setMedications]
+  );
 
-      if (lowStockMsg) {
-        showToast(lowStockMsg);
-      } else if (!doseTime24 && isFullyTakenAfter) {
-        const remSuffix =
-          typeof updated.remainingDoses === 'number' && updated.remainingDoses >= 0
-            ? ` (متبقٍ ${updated.remainingDoses})`
-            : '';
-        showToast(`تم تسجيل «${target.name}» لليوم${remSuffix}`);
+  const handleToggleMedication = useCallback(
+    (id: string, doseTime24?: string, options?: ToggleMedicationOptions) => {
+      const target = medsRef.current.find((m) => m.id === id);
+      if (!target) return;
+
+      const at = options?.atMs ? new Date(options.atMs) : new Date();
+      const todayIso = getDateIsoInTimeZone(activeTimeZone);
+      const atIso = getDateIsoInTimeZone(activeTimeZone, at);
+      const nowMin = getNowMinutesInTimeZone(activeTimeZone, at);
+      const ensureTaken = Boolean(options?.ensureTaken || options?.fromRemote);
+      const keys = medDoseKeys(target);
+      const isMulti = keys.length > 1;
+      const namedKey = isMulti ? (doseTime24 && keys.includes(doseTime24) ? doseTime24 : undefined) : keys[0];
+      if (options?.fromRemote && !namedKey) {
+        // No dose named: the medication list itself syncs the log, so only the alert closes.
+        onMedicationConfirmedAlertCleanup(id, doseTime24, true);
+        return;
+      }
+
+      const ownDate = options?.dateIso && options.dateIso <= todayIso ? options.dateIso : undefined;
+      const dateIso = ownDate ?? (ensureTaken ? confirmDateFor(target, namedKey, atIso, nowMin) : todayIso);
+      // Confirming a real alarm always logs; a plain tap respects the fasting skip.
+      const skippedKeys = ensureTaken ? [] : skippedDoseKeys(target, getMedDayContext?.(dateIso));
+      const tapKey = `${id}|${dateIso}|${doseTime24 ?? ''}`;
+      if ((!ensureTaken || !namedKey) && isDoubleTap(tapKey)) return;
+
+      const dueMin = dateIso < atIso ? 1439 : nowMin;
+      const openKey = namedKey ?? pickDoseKey(target, dateIso, dueMin, skippedKeys);
+      const doseKey = openKey ?? lastTakenDoseKey(target, dateIso);
+      const isTaken = Boolean(doseKey) && isDoseTakenOn(target, dateIso, doseKey);
+      const alertDose = isMulti ? doseKey : undefined;
+      if (ensureTaken && (isTaken || !doseKey)) {
+        onMedicationConfirmedAlertCleanup(id, alertDose, true);
+        return;
+      }
+      if (!doseKey || (!isTaken && skippedKeys.includes(doseKey))) {
+        showToast(`«${target.name}» متخطاة اليوم بسبب الصيام`, 'info');
+        return;
+      }
+
+      const action = isTaken ? ('undo' as const) : ('take' as const);
+      const change = (m: MedicationItem) => applyDose(m, { dateIso, todayIso, doseKey, action, skippedKeys });
+      const updated = change(target);
+
+      // Un-taking must not dismiss any alert anywhere.
+      if (action === 'take') {
+        onMedicationConfirmedAlertCleanup(id, alertDose, Boolean(options?.fromRemote), dateIso);
+        const effectiveUid = options?.fromRemote ? '' : getEffectiveUid();
+        if (effectiveUid) {
+          void dismissActiveAlarmInCloud(effectiveUid, id, clientIdRef.current, { medicationId: id, doseTime24: alertDose });
+        }
+      }
+      commit(id, change);
+
+      const remaining = typeof updated.remainingDoses === 'number' ? updated.remainingDoses : -1;
+      const daysLeft = computeMedicationDaysLeft(remaining, keys.length, target.daysOfWeek);
+      const alertLeadDays = Math.max(1, Math.min(14, target.refillAlertDays ?? 3));
+      if (action === 'take' && remaining >= 0 && daysLeft <= alertLeadDays) {
+        const roundedDays = Math.ceil(daysLeft);
+        showToast(
+          remaining === 0
+            ? `⚠️ نفدت جرعات «${target.name}» — حان وقت شراء عبوة جديدة`
+            : `💊 تنبيه مخزون: متبقٍ ${remaining} جرعة من «${target.name}» (تكفي ~${roundedDays} ${roundedDays === 1 ? 'يوم' : 'أيام'}) — جهّز شراء جرعات جديدة`
+        );
+      } else if (!doseTime24 && action === 'take' && isDayComplete(updated, dateIso, skippedKeys)) {
+        showToast(`تم تسجيل «${target.name}» لليوم${remaining >= 0 ? ` (متبقٍ ${remaining})` : ''}`);
       }
       triggerHapticWaveform('water_cup');
     },
     [
-      activeTimeZone,
-      clientIdRef,
-      getEffectiveUid,
-      medications,
-      onMedicationConfirmedAlertCleanup,
-      persistAndSyncMedications,
-      setMedications,
-      showToast,
-      triggerHapticWaveform,
+      activeTimeZone, clientIdRef, commit, getEffectiveUid, getMedDayContext, isDoubleTap,
+      onMedicationConfirmedAlertCleanup, showToast, triggerHapticWaveform,
     ]
   );
 
   const handleToggleMedicationDate = useCallback(
     (id: string, dateIso: string) => {
       const todayIso = getDateIsoInTimeZone(activeTimeZone);
-      const cutoff14Iso = getDateIsoInTimeZone(
-        activeTimeZone,
-        new Date(Date.now() - 13 * 86_400_000)
-      );
-
-      setMedications((prev) => {
-        const next = prev.map((m) => {
-          if (m.id !== id) return m;
-          const allTimes =
-            m.times24 && m.times24.length > 0 ? m.times24 : m.time24 ? [m.time24] : [];
-          const existingDates = Array.isArray(m.takenDates) ? m.takenDates : [];
-          const hasDate = existingDates.includes(dateIso) || (dateIso === todayIso && m.takenDateKey === todayIso);
-          const nextDates = (
-            hasDate
-              ? existingDates.filter((d) => d !== dateIso)
-              : Array.from(new Set([...existingDates, dateIso]))
-          )
-            .filter((d) => d >= cutoff14Iso)
-            .sort()
-            .slice(-14);
-
-          const dosesPerDay = Math.max(1, allTimes.length);
-          let nextRemaining = m.remainingDoses;
-          if (typeof m.remainingDoses === 'number' && m.remainingDoses >= 0) {
-            const maxCap =
-              typeof m.totalDoses === 'number' && m.totalDoses > 0
-                ? Math.max(m.totalDoses, m.remainingDoses)
-                : 500;
-            const delta = hasDate ? dosesPerDay : -dosesPerDay;
-            nextRemaining = Math.max(0, Math.min(maxCap, m.remainingDoses + delta));
-          }
-
-          return {
-            ...m,
-            takenDates: nextDates,
-            remainingDoses: nextRemaining,
-            ...(dateIso === todayIso
-              ? {
-                  takenDateKey: hasDate ? '' : todayIso,
-                  takenDosesToday: hasDate ? [] : allTimes,
-                }
-              : {}),
-          };
-        });
-        persistAndSyncMedications(next);
-        return next;
-      });
+      // Today goes dose by dose: its later doses have not happened yet.
+      if (dateIso === todayIso) {
+        handleToggleMedication(id);
+        return;
+      }
+      const target = medsRef.current.find((m) => m.id === id);
+      if (!target || dateIso > todayIso || isDoubleTap(`${id}|${dateIso}`)) return;
+      const skippedKeys = skippedDoseKeys(target, getMedDayContext?.(dateIso));
+      commit(id, (m) => toggleDay(m, { dateIso, todayIso, skippedKeys }));
       triggerHapticWaveform('water_cup');
     },
-    [activeTimeZone, persistAndSyncMedications, setMedications, triggerHapticWaveform]
+    [activeTimeZone, commit, getMedDayContext, handleToggleMedication, isDoubleTap, triggerHapticWaveform]
   );
-
 
   return { handleToggleMedication, handleToggleMedicationDate };
 }

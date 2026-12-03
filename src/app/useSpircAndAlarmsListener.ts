@@ -20,6 +20,7 @@ import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { alertRef } from './nativeCard';
 import { addDismissedKeys, isOccurrenceDismissed } from './alarmOccurrenceGuard';
+import { medDateOfSignal } from '../engines/rhythm/medDayContext';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 
 export interface UseSpircAndAlarmsListenerParams {
@@ -34,7 +35,7 @@ export interface UseSpircAndAlarmsListenerParams {
   applyOrDeferRef: React.MutableRefObject<(remote: SyncedRhythmPayload) => void>;
   applyEntityDeltaRef: React.MutableRefObject<(entityId: string, payload: Record<string, unknown>, deleted: boolean) => boolean>;
   handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void>;
-  handleToggleMedicationRef: React.MutableRefObject<(medId: string, doseTime?: string, opts?: { fromRemote?: boolean }) => void>;
+  handleToggleMedicationRef: React.MutableRefObject<(medId: string, doseTime?: string, opts?: { fromRemote?: boolean; dateIso?: string }) => void>;
   showToastRef: React.MutableRefObject<(msg: string) => void>;
   setPhoneBattery: React.Dispatch<React.SetStateAction<PhoneBatteryTelemetry | null>>;
   setSmartChargeAudioActive: React.Dispatch<React.SetStateAction<boolean>>;
@@ -90,6 +91,7 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
             alertId: typeof payload.alertId === 'string' ? payload.alertId : undefined,
             action: typeof payload.action === 'string' ? payload.action : undefined,
             timestampMs: frame.timestampMs,
+            doseTime24: typeof payload.doseTime24 === 'string' ? payload.doseTime24 : undefined,
           });
           if (matches) {
             stopContinuousAlert();
@@ -112,7 +114,7 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
             const medId = (payload.medicationId as string) || (payload.medId as string);
             const doseTime = (payload.doseTime24 as string) || (payload.doseTime as string);
             if (medId && medId !== 'all' && medId !== 'medication') {
-              p.handleToggleMedicationRef.current(medId, doseTime, { fromRemote: true });
+              p.handleToggleMedicationRef.current(medId, doseTime, { fromRemote: true, dateIso: medDateOfSignal(payload) });
             }
           }
           if (matches) p.showToastRef.current('🔕 تم إيقاف التنبيه فورياً من جهازك الآخر ✓');

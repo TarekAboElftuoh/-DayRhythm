@@ -27,6 +27,9 @@ export interface ResolveMedicationDosesOptions {
   isFastingToday: boolean;
   fajrMin: number;
   maghribMin: number;
+  /** From buildMedDayContext; without them the plain Fajr-15 / Maghrib+15 times apply. */
+  suhoorMin?: number;
+  iftarMin?: number;
 }
 
 export interface ResolvedMedicationDose {
@@ -35,7 +38,11 @@ export interface ResolvedMedicationDose {
   effectiveMin: number;
   wasShifted: boolean;
   shiftTarget: 'before-fajr' | 'after-maghrib' | null;
+  /** Another dose of this medication lands on the same minute. */
+  collides: boolean;
 }
+
+export const DOSE_COLLISION_NOTE_AR = 'أكثر من جرعة في نفس الوقت';
 
 export interface ResolvedMedicationDaySchedule {
   med: MedicationItem;
@@ -59,10 +66,10 @@ export function resolveMedicationDosesForDay(
         ? [med.time24]
         : [];
   const policy: MedicationFastingPolicy = med.fastingPolicy ?? 'auto-nearest';
-  const suhoorShiftMin = wrap1440(options.fajrMin - 15);
-  const iftarShiftMin = wrap1440(options.maghribMin + 15);
+  const suhoorShiftMin = options.suhoorMin ?? wrap1440(options.fajrMin - 15);
+  const iftarShiftMin = options.iftarMin ?? wrap1440(options.maghribMin + 15);
 
-  const doses: ResolvedMedicationDose[] = [];
+  const doses: Array<Omit<ResolvedMedicationDose, 'collides'>> = [];
   let skippedCount = 0;
 
   for (const t24 of rawTimes) {
@@ -118,6 +125,8 @@ export function resolveMedicationDosesForDay(
     });
   }
 
-  return { med, policy, doses, skippedCount };
+  const perMinute = new Map<number, number>();
+  for (const d of doses) perMinute.set(d.effectiveMin, (perMinute.get(d.effectiveMin) ?? 0) + 1);
+  return { med, policy, doses: doses.map((d) => ({ ...d, collides: (perMinute.get(d.effectiveMin) ?? 0) > 1 })), skippedCount };
 }
 

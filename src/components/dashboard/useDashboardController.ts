@@ -12,6 +12,7 @@ import type {
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { buildLockedIntervalsAndBlocks, selectTimedDayTasksToday } from '../../engines/lifeRhythmEngine';
 import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
+import { isMedActiveOn } from '../../engines/rhythm/medDayContext';
 import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
 import type { DashboardViewProps } from './types';
 import { useMedicationsSummary } from './useMedicationsSummary';
@@ -61,7 +62,7 @@ export function useDashboardController(props: DashboardViewProps) {
 
   const medSummary = useMedicationsSummary({
     medications: props.medications, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
-    todayCairoIso, activeTimeZone,
+    todayCairoIso, activeTimeZone, lifeProfile: props.lifeProfile, travelState: props.travelState,
   });
 
   const dayTasks = props.dayTasks;
@@ -81,10 +82,15 @@ export function useDashboardController(props: DashboardViewProps) {
     [props.habits, props.travelState, todayCairoIso]
   );
 
+  const scheduledMeds = useMemo(
+    () => (props.medications ?? []).filter((m) => isMedActiveOn(m, todayCairoIso, props.travelState)),
+    [props.medications, props.travelState, todayCairoIso]
+  );
+
   const timelineModelData = useTimelineModel({
     dayTasks: timedDayTasks,
     blocks: props.blocks, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
-    lifeProfile: props.lifeProfile, habits: scheduledHabits, medications: props.medications ?? [], googleTasks: props.googleTasks,
+    lifeProfile: props.lifeProfile, habits: scheduledHabits, medications: scheduledMeds, googleTasks: props.googleTasks,
     calendarEvents: props.calendarEvents, todayCairoIso,
     todayWeekday: medSummary.last7CairoDays[medSummary.last7CairoDays.length - 1]?.weekdayNum,
     activeTimeZone, language: props.language, timelineFilter, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds,
@@ -128,10 +134,12 @@ export function useDashboardController(props: DashboardViewProps) {
   const onToggleMedication = useCallback((id: string, doseTime24?: string) => propsRef.current.onToggleMedication(id, doseTime24), []);
   const onToggleMedicationDate = useCallback((id: string, dateIso: string) => propsRef.current.onToggleMedicationDate(id, dateIso), []);
   const onRefillMedication = useCallback(
-    (id: string, newDoses: number, refillAlertDays?: number) => propsRef.current.onRefillMedication(id, newDoses, refillAlertDays),
+    (id: string, newDoses: number, refillAlertDays?: number, mode?: 'set' | 'add') => propsRef.current.onRefillMedication(id, newDoses, refillAlertDays, mode),
     []
   );
-  const onUpdateMedication = useCallback((p: MedicationActionProposal) => propsRef.current.onUpdateMedication?.(p), []);
+  // The edit form's unsourced date is only a guess from the stock: never saved as a course end.
+  const onUpdateMedication = useCallback((p: MedicationActionProposal) =>
+    propsRef.current.onUpdateMedication?.(p.courseEndSource ? p : { ...p, courseEndDate: undefined }), []);
   const onOpenAssistantWithPrompt = useCallback((prompt: string) => propsRef.current.onOpenAssistantWithPrompt(prompt), []);
   const onToggleAdhanOverrideSilent = useCallback(() => propsRef.current.onToggleAdhanOverrideSilent(), []);
   const onTestAdhanChime = useCallback(() => propsRef.current.onTestAdhanChime(), []);

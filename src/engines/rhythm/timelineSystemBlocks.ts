@@ -1,12 +1,14 @@
 import type {
   DailyRhythmPlan,
+  LifeProfile,
   MedicationItem,
   PrayerTimeItem,
   ScheduleBlock,
 } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../prayerEngine';
-import { resolveMedicationDosesForDay } from './medicationSchedule';
-import type { DayTimelineLockedBlock } from './timelineTypes';
+import { buildMedDayContext, isDoseTakenOn, isMedActiveOn } from './medDayContext';
+import { DOSE_COLLISION_NOTE_AR, resolveMedicationDosesForDay } from './medicationSchedule';
+import type { DayTimelineLockedBlock, TimelineMedSlot } from './timelineTypes';
 
 export function buildSystemBackgroundBlocks(
   prayers: PrayerTimeItem[],
@@ -14,7 +16,8 @@ export function buildSystemBackgroundBlocks(
   blocks: ScheduleBlock[],
   medications: MedicationItem[],
   weekday: number | null,
-  anchors: DayTimelineLockedBlock[] = []
+  anchors: DayTimelineLockedBlock[] = [],
+  day: { dateIso?: string; profile?: LifeProfile } = {}
 ): DayTimelineLockedBlock[] {
   const items: DayTimelineLockedBlock[] = [];
   const hasWakeBlock = blocks.some(
@@ -96,17 +99,21 @@ export function buildSystemBackgroundBlocks(
       subtitleAr: slot.windowAr || slot.noteAr,
     });
   }
-  const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-  const maghribMin = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
+  const dateIso = day.dateIso ?? '';
+  const dayCtx = buildMedDayContext({ dateIso, prayers, plan, profile: day.profile });
   for (const med of medications) {
-    if (weekday !== null && med.daysOfWeek && med.daysOfWeek.length > 0 && !med.daysOfWeek.includes(weekday)) continue;
-    const resolved = resolveMedicationDosesForDay(med, {
-      isFastingToday: Boolean(plan.isFastingToday),
-      fajrMin,
-      maghribMin,
-    });
-    for (const dose of resolved.doses) {
-      items.push({
+    const onWeekday = weekday === null || !med.daysOfWeek?.length || med.daysOfWeek.includes(weekday);
+    if (dateIso ? !isMedActiveOn(med, dateIso) : !onWeekday) continue;
+    const slots = new Map<number, DayTimelineLockedBlock & { med: TimelineMedSlot }>();
+    for (const dose of resolveMedicationDosesForDay(med, dayCtx).doses) {
+      const entry = { key: dose.originalTime24, taken: isDoseTakenOn(med, dateIso, dose.originalTime24) };
+      const merged = slots.get(dose.effectiveMin);
+      if (merged) {
+        merged.med.doses.push(entry);
+        continue;
+      }
+      const note = [dose.collides ? DOSE_COLLISION_NOTE_AR : '', med.doseNote].filter(Boolean).join(' · ');
+      slots.set(dose.effectiveMin, {
         id: `med_${med.id}_${dose.effectiveMin}`,
         kind: 'system',
         titleAr: med.name,
@@ -115,9 +122,11 @@ export function buildSystemBackgroundBlocks(
         endMin: dose.effectiveMin,
         durationMin: 0,
         isLocked: true,
-        subtitleAr: med.doseNote || undefined,
+        subtitleAr: note || undefined,
+        med: { id: med.id, doses: [entry] },
       });
     }
+    items.push(...slots.values());
   }
   return items;
 }

@@ -71,7 +71,7 @@ export function useMedicationFormState({
   const openPurchaseRestockForm = (med: MedicationItem) => {
     if (purchaseMedId === med.id) { setPurchaseMedId(null); return; }
     setPurchaseMedId(med.id);
-    setPurchaseAddDoses(String(med.totalDoses && med.totalDoses > 0 ? med.totalDoses : 30));
+    setPurchaseAddDoses(String(med.packSize ?? (med.totalDoses && med.totalDoses > 0 ? med.totalDoses : 30)));
     setPurchaseMode('add');
     setPurchaseAlertDays(med.refillAlertDays ?? 3);
   };

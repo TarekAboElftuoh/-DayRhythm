@@ -106,6 +106,10 @@ export interface MedicationItem {
   totalDoses?: number; // -1 = untracked, 0..500 = initial package/course doses
   refillAlertDays?: number; // 1..14 lead days before running out (default 3)
   takenDates?: string[]; // Up to 31 recent YYYY-MM-DD Cairo date keys when taken (adherence history)
+  doseLog?: Record<string, string[]>; // Last 31 days: Cairo date -> logged dose keys ('~' suffix = no pill was removed)
+  packSize?: number; // Pills in one pack; never inflated by leftovers
+  courseEndSource?: 'user' | 'gemini'; // Who set courseEndDate; missing on a tracked stock = old stock guess
+  createdDate?: string; // YYYY-MM-DD the medication was added
 }
 
 export interface MedicationActionProposal {
@@ -118,6 +122,7 @@ export interface MedicationActionProposal {
   fastingPolicy?: MedicationFastingPolicy;
   doseNote?: string;
   courseEndDate?: string;
+  courseEndSource?: 'user' | 'gemini';
   remainingDoses?: number;
   totalDoses?: number;
   refillAlertDays?: number;

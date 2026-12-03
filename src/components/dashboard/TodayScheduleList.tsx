@@ -1,5 +1,6 @@
 import React from 'react';
 import { DayTimelineView } from '../DayTimelineView';
+import { MedDoseToggleContext } from '../timeline/MedDoseButtons';
 import { formatMinutes24h } from '../../engines/prayerEngine';
 import { nextDayTaskCompleted, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { classifyTaskSound } from '../../engines/audioEngine';
@@ -36,6 +37,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     if (item.googleTaskId && item.googleTask?.status === 'completed') completeTask(item);
   };
   return (
+    <MedDoseToggleContext.Provider value={d.onToggleMedication}>
     <DayTimelineView
       listOnly={timelineFilter === 'done'}
       model={dayTimelineModel}
@@ -84,5 +86,6 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
         d.setNewEventModalOpen(true);
       }}
     />
+    </MedDoseToggleContext.Provider>
   );
 };

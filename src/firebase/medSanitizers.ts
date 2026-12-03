@@ -57,6 +57,9 @@ import {
 import { DEFAULT_LIFE_PROFILE, DEFAULT_MEMORIES } from '../engines/lifeRhythmEngine';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 
+import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { DOSE_LOG_DAYS, materializeDoseLog } from '../engines/rhythm/medDayContext';
+import { addDaysIso } from '../engines/schedule/travelPause';
 import { clampInt, sanitizeWeekdayList } from './fieldSanitizers';
 import { DATE_KEY_RE, TIME_24_RE, sanitizeIdToken } from './sanitizeShared';
 
@@ -88,6 +91,19 @@ function sanitizeDoseKeysList(raw: unknown): string[] {
     const s = String(item ?? '').trim().slice(0, 16);
     if (s.length >= 1 && !out.includes(s)) out.push(s);
     if (out.length >= 6) break;
+  }
+  return out;
+}
+
+const DOSE_ENTRY_RE = /^(?:\d{1,2}:\d{2}|day)~?$/;
+
+function sanitizeDoseLog(raw: unknown): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [date, list] of Object.entries(raw as Record<string, unknown>)) {
+    if (!DATE_KEY_RE.test(date) || !Array.isArray(list)) continue;
+    const entries = Array.from(new Set(list.map(String).filter((e) => DOSE_ENTRY_RE.test(e)))).slice(0, 12);
+    if (entries.length > 0) out[date] = entries;
   }
   return out;
 }
@@ -140,17 +156,20 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>): Medication
       }
     }
   }
-  if (takenDateKey) {
+  // Rolling window of Cairo dates. Today's partial log (takenDateKey) is not a full day.
+  const todayIso = getDateIsoInTimeZone('Africa/Cairo');
+  const cutoffIso = addDaysIso(todayIso, -(DOSE_LOG_DAYS - 1));
+  if (takenDateKey && (times24.length <= 1 || times24.every((t) => takenDosesToday.includes(t)))) {
     takenDatesSet.add(takenDateKey);
   }
-  // Rolling 7-day window: keep only dates within the last 7 days so day 8 drops automatically
-  const cutoffDate = new Date(Date.now() - 6 * 86_400_000);
-  const cutoffIso = cutoffDate.toISOString().slice(0, 10);
   const takenDates = Array.from(takenDatesSet)
     .filter((d) => d >= cutoffIso)
     .sort()
-    .slice(-7);
-  return {
+    .slice(-DOSE_LOG_DAYS);
+  const packSize = clampInt(raw.packSize, 0, 500, 0);
+  const courseEndSource = courseEndDate && (raw.courseEndSource === 'user' || raw.courseEndSource === 'gemini') ? raw.courseEndSource : undefined;
+  const createdDate = DATE_KEY_RE.test(String(raw.createdDate ?? '')) ? raw.createdDate : undefined;
+  const item: MedicationItem = {
     id,
     name,
     time24,
@@ -166,6 +185,11 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>): Medication
     totalDoses,
     refillAlertDays,
     takenDates,
+    doseLog: sanitizeDoseLog(raw.doseLog),
+    ...(packSize > 0 ? { packSize } : {}),
+    ...(courseEndSource ? { courseEndSource } : {}),
+    ...(createdDate ? { createdDate } : {}),
   };
+  return { ...item, doseLog: materializeDoseLog(item, todayIso) };
 }
 

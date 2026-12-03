@@ -11,6 +11,7 @@ import { FRIDAY_WEEKDAY, weekdayOfIso } from '../prayer/prayerWindows';
 import { filterTravelPausedHabits, isTravelActiveOn } from '../schedule/travelPause';
 import { calendarEventsToBlocks } from './calendarEventBlocks';
 import { computeDailyRhythmPlan } from './dailyPlan';
+import { isMedActiveOn } from './medDayContext';
 import { selectTimedDayTasksToday, type DayTaskLike } from './dayTaskTimeline';
 import { buildDayTimelineModel } from './timelineBuilder';
 import type { DayTimelineModel } from './timelineTypes';
@@ -70,7 +71,6 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
 
   const away = isTravelActiveOn(input.travelState, tomorrowIso) ? input.travelState : undefined;
   const paused = new Set(away?.deferredCategories ?? []);
-  const pausedMeds = new Set(away?.deferredMedIds ?? []);
   const dayPlan = paused.has('water') ? { ...plan, hydrationSlots: [] } : plan;
   const calendarEvents = paused.has('calendar') ? [] : input.calendarEvents ?? [];
   // Prayer events survive a paused calendar, same as today's view.
@@ -84,7 +84,7 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
     plan: dayPlan,
     profile,
     habits: filterTravelPausedHabits(input.habits ?? [], input.travelState, tomorrowIso),
-    medications: (input.medications ?? []).filter((m) => !pausedMeds.has(m.id) && (!m.courseEndDate || m.courseEndDate >= tomorrowIso)),
+    medications: (input.medications ?? []).filter((m) => isMedActiveOn(m, tomorrowIso, input.travelState)),
     blocks,
     // Dated for tomorrow only: an undated task with a time tag would otherwise show on every day.
     googleTasks: (paused.has('tasks') ? [] : input.googleTasks ?? []).filter((t) => t.due?.slice(0, 10) === tomorrowIso),

@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
-import type { DailyRhythmPlan, MedicationItem, PrayerTimeItem } from '../../types/dayrhythm';
-import { resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
+import type { DailyRhythmPlan, LifeProfile, MedicationItem, PrayerTimeItem, TravelState } from '../../types/dayrhythm';
+import { isMedActiveOn, medDayContextOn, medDoseKeys, skippedDoseKeys } from '../../engines/rhythm/medDayContext';
+import { isDayComplete } from '../../hooks/medications/doseMath';
+import { loadSpecialFastDecisions } from '../../utils/specialFastDecisions';
 
 export function useMedicationsSummary({
   medications,
@@ -8,14 +10,18 @@ export function useMedicationsSummary({
   dailyRhythmPlan,
   todayCairoIso,
   activeTimeZone,
+  lifeProfile,
+  travelState,
 }: {
   medications: MedicationItem[];
   prayers: PrayerTimeItem[];
   dailyRhythmPlan: DailyRhythmPlan;
   todayCairoIso: string;
   activeTimeZone: string;
+  lifeProfile: LifeProfile;
+  travelState?: TravelState;
 }) {
-  const last7CairoDays = useMemo(() => {
+  const last7Days = useMemo(() => {
     const weekdayShortAr: Record<string, string> = {
       Sun: 'ح', Mon: 'ن', Tue: 'ث', Wed: 'ر', Thu: 'خ', Fri: 'ج', Sat: 'س',
     };
@@ -52,7 +58,7 @@ export function useMedicationsSummary({
         const alertDays = Math.max(1, Math.min(14, m.refillAlertDays ?? 3));
         const rem = m.remainingDoses ?? 0;
         const daysLeft = rem / dailyRate;
-        const defaultPackSize = m.totalDoses && m.totalDoses > 0 ? m.totalDoses : 30;
+        const defaultPackSize = m.packSize ?? (m.totalDoses && m.totalDoses > 0 ? m.totalDoses : 30);
         return {
           med: m, remainingDoses: rem, dailyRate, daysLeft,
           daysLeftRounded: Math.ceil(daysLeft), alertDays, defaultPackSize, isLow: daysLeft <= alertDays,
@@ -65,41 +71,41 @@ export function useMedicationsSummary({
   const medFajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   const medMaghribMin = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
 
+  // Each day carries its own fasting rules, so a skipped dose is not counted as missed.
+  const last7CairoDays = useMemo(() => {
+    const specialFastDecisions = loadSpecialFastDecisions();
+    return last7Days.map((day) => ({
+      ...day,
+      ctx: medDayContextOn(day.dateIso, {
+        todayIso: todayCairoIso, prayers, plan: dailyRhythmPlan, profile: lifeProfile, timeZone: activeTimeZone, specialFastDecisions,
+      }),
+    }));
+  }, [last7Days, todayCairoIso, prayers, dailyRhythmPlan, lifeProfile, activeTimeZone]);
+
   const medAdherenceSummary = useMemo(() => {
-    const todayWeekday = last7CairoDays[last7CairoDays.length - 1]?.weekdayNum ?? 0;
+    const todayCtx = last7CairoDays[last7CairoDays.length - 1].ctx;
     const dueTodayMeds = medications.filter((m) => {
-      if (m.daysOfWeek && m.daysOfWeek.length > 0 && !m.daysOfWeek.includes(todayWeekday)) return false;
-      const rawTimes = m.times24 && m.times24.length > 0 ? m.times24 : m.time24 ? [m.time24] : [];
-      if (rawTimes.length > 0 && dailyRhythmPlan.isFastingToday) {
-        const resolved = resolveMedicationDosesForDay(m, { isFastingToday: true, fajrMin: medFajrMin, maghribMin: medMaghribMin });
-        if (resolved.doses.length === 0 && resolved.skippedCount > 0) return false;
-      }
-      return true;
+      return isMedActiveOn(m, todayCairoIso, travelState) && skippedDoseKeys(m, todayCtx).length < medDoseKeys(m).length;
     });
     const takenTodayCount = dueTodayMeds.filter((m) => {
-      const times = m.times24 && m.times24.length > 0 ? m.times24 : m.time24 ? [m.time24] : [];
-      const takenDoses = m.takenDateKey === todayCairoIso ? m.takenDosesToday ?? [] : [];
-      const isDateInHistory = (m.takenDates ?? []).includes(todayCairoIso);
-      return isDateInHistory || (m.takenDateKey === todayCairoIso && (times.length <= 1 || times.every((t) => takenDoses.includes(t))));
+      return isDayComplete(m, todayCairoIso, skippedDoseKeys(m, todayCtx));
     }).length;
 
     let totalSlots = 0;
     let takenSlots = 0;
     let missedPastSlots = 0;
     for (const med of medications) {
-      const dateSet = new Set(med.takenDates ?? []);
-      if (med.takenDateKey === todayCairoIso) dateSet.add(todayCairoIso);
       for (const d of last7CairoDays) {
-        const scheduled = !med.daysOfWeek || med.daysOfWeek.length === 0 || med.daysOfWeek.includes(d.weekdayNum);
-        if (!scheduled) continue;
+        const skipped = skippedDoseKeys(med, d.ctx);
+        if (!isMedActiveOn(med, d.dateIso, travelState) || skipped.length >= medDoseKeys(med).length) continue;
         totalSlots += 1;
-        if (dateSet.has(d.dateIso)) takenSlots += 1;
+        if (isDayComplete(med, d.dateIso, skipped)) takenSlots += 1;
         else if (!d.isToday) missedPastSlots += 1;
       }
     }
     const adherencePct = totalSlots > 0 ? Math.round((takenSlots / totalSlots) * 100) : 0;
     return { dueTodayCount: dueTodayMeds.length, takenTodayCount, missedPastSlots, adherencePct };
-  }, [medications, last7CairoDays, todayCairoIso, dailyRhythmPlan.isFastingToday, medFajrMin, medMaghribMin]);
+  }, [medications, last7CairoDays, todayCairoIso, travelState]);
 
   return { last7CairoDays, lowStockMedications, medFajrMin, medMaghribMin, medAdherenceSummary };
 }

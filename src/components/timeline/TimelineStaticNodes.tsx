@@ -10,6 +10,7 @@ import {
   type SnapToFreeWindowResult,
 } from '../../engines/lifeRhythmEngine';
 import { SPRING_SNAPPY, type PlacementTarget } from './types';
+import { MedDoseButtons } from './MedDoseButtons';
 
 export const TimelineGhostNode: React.FC<{
   ghost: DayTimelineGhostSlot;
@@ -81,7 +82,7 @@ export const TimelineLockedNode: React.FC<{
         }`}
       />
       <div
-        aria-label={`${blk.titleAr} (وقت محمي غير قابل للتعديل)`}
+        aria-label={blk.med ? blk.titleAr : `${blk.titleAr} (وقت محمي غير قابل للتعديل)`}
         className={`flex-1 rounded-2xl border px-3.5 py-2.5 select-none transition-colors ${
           isNow
             ? 'border-[var(--border-active)] bg-[var(--bg-locked)]'
@@ -98,7 +99,7 @@ export const TimelineLockedNode: React.FC<{
                 <span className="text-xs sm:text-sm font-semibold text-zinc-300 truncate">
                   {blk.titleAr}
                 </span>
-                <Lock strokeWidth={1.75} className="w-4 h-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                {!blk.med && <Lock strokeWidth={1.75} className="w-4 h-4 text-zinc-500 shrink-0" aria-hidden="true" />}
                 {isNow && <span className="text-xs font-bold text-[var(--dr-aqua)]">· الآن</span>}
               </div>
               <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
@@ -112,10 +113,11 @@ export const TimelineLockedNode: React.FC<{
                     <span>· {formatDurationAr(blk.durationMin)}</span>
                   </>
                 )}
-                {blk.subtitleAr && <span className="text-zinc-500 font-sans">· {blk.subtitleAr}</span>}
+                {blk.subtitleAr && <span className={`font-sans ${(blk.med?.doses.length ?? 0) > 1 ? 'text-amber-300' : 'text-zinc-500'}`}>· {blk.subtitleAr}</span>}
               </div>
             </div>
           </div>
+          {blk.med && <MedDoseButtons med={blk.med} title={blk.titleAr} />}
         </div>
       </div>
     </div>

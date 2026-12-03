@@ -14,6 +14,8 @@ export interface DismissSignal {
   alertId?: string;
   action?: string;
   timestampMs?: number;
+  /** Medication signals: which dose, so one dose never closes its sibling's card. */
+  doseTime24?: string;
 }
 
 const STALE_TOLERANCE_MS = 120_000;
@@ -42,7 +44,8 @@ export function shouldCloseActive(active: ActiveAlertRef | null | undefined, sig
   if (id === 'charge') return active.id.startsWith('charge_');
   if (id === 'water') return active.category === 'water';
   if (id === 'medication') return active.category === 'medication';
-  return id === active.medicationId || id === active.blockId;
+  if (id === active.medicationId) return isActiveMedicationAlert(active, id, signal.doseTime24);
+  return id === active.blockId;
 }
 
 /**

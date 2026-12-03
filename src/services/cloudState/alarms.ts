@@ -83,6 +83,22 @@ export async function registerActiveAlarm(
   }
 }
 
+export interface DismissScope {
+  /** Only this medication's alarms (and only this dose, when given). */
+  medicationId?: string;
+  doseTime24?: string;
+  /** Everything except medication alarms: another kind of "تم" must never stop a dose. */
+  skipMedications?: boolean;
+}
+
+export function isInDismissScope(alarm: { medicationId?: string; doseTime24?: string }, scope?: DismissScope): boolean {
+  if (scope?.medicationId) {
+    return alarm.medicationId === scope.medicationId &&
+      (!scope.doseTime24 || !alarm.doseTime24 || alarm.doseTime24 === scope.doseTime24);
+  }
+  return !(scope?.skipMedications && alarm.medicationId);
+}
+
 /**
  * Requirement 3: Update alarm status to "dismissed" in the active_alarms collection.
  * When called on either device, the other device's onSnapshot triggers and stops sound/notification immediately.
@@ -90,13 +106,15 @@ export async function registerActiveAlarm(
 export async function dismissActiveAlarmInCloud(
   uid: string,
   alarmId: string,
-  clientId: string
+  clientId: string,
+  scope?: DismissScope
 ): Promise<boolean> {
   if (!uid) return false;
   try {
     const nowMs = Date.now();
 
-    if (alarmId && alarmId !== 'all') {
+    // A medication id is not an alarm doc id: its docs are matched below.
+    if (alarmId && alarmId !== 'all' && !scope?.medicationId) {
       const alarmRef = doc(db, 'users', uid, 'active_alarms', alarmId);
       await setDoc(
         alarmRef,
@@ -110,14 +128,14 @@ export async function dismissActiveAlarmInCloud(
       );
     }
 
-    // Also mark any ringing alarms in the collection as dismissed to guarantee all ringing sounds stop
+    // Also mark the ringing alarms in scope (all of them by default) as dismissed
     const alarmsCol = collection(db, 'users', uid, 'active_alarms');
     const ringingQuery = query(alarmsCol, where('status', '==', 'ringing'));
     const snap = await getDocs(ringingQuery);
 
     if (!snap.empty) {
       await Promise.all(
-        snap.docs.map((d) =>
+        snap.docs.filter((d) => isInDismissScope(d.data() as Partial<ActiveAlarmItem>, scope)).map((d) =>
           updateDoc(d.ref, {
             status: 'dismissed',
             dismissedByClientId: clientId,
@@ -141,6 +159,9 @@ export async function dismissActiveAlarmInCloud(
           clientId,
           timestampMs: nowMs,
           opId: `dismiss_${nowMs}_${clientId}`,
+          ...(scope?.medicationId
+            ? { extra: { alertId: scope.medicationId, medicationId: scope.medicationId, doseTime24: scope.doseTime24 ?? '' } }
+            : {}),
         },
         updatedAt: serverTimestamp(),
       },

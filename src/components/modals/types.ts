@@ -89,7 +89,7 @@ export interface AppModalsProps {
   handleToggleBiweeklyPcCleanup: (v: boolean) => void;
   handleToggleFridayMode: (v: boolean) => void;
   handleToggleIncludePrayerAnchors: () => void;
-  handleToggleMedication: (id: string, doseTime24?: string, opts?: { ensureTaken?: boolean }) => void;
+  handleToggleMedication: (id: string, doseTime24?: string, opts?: { ensureTaken?: boolean; dateIso?: string }) => void;
   handleToggleSmartChargeAlertEnabled: () => void;
   handleToggleSmartChargeKeepUntilUnplugged: () => void;
   handleUndoReflow: () => void;

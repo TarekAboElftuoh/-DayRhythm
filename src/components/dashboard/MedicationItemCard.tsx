@@ -86,7 +86,7 @@ export const MedicationItemCard = React.memo(function MedicationItemCard(props: 
                       : med.time24
                         ? [med.time24]
                         : [];
-                  const resolvedMed = resolveMedicationDosesForDay(med, {
+                  const resolvedMed = resolveMedicationDosesForDay(med, last7CairoDays[last7CairoDays.length - 1]?.ctx ?? {
                     isFastingToday,
                     fajrMin: medFajrMin,
                     maghribMin: medMaghribMin,

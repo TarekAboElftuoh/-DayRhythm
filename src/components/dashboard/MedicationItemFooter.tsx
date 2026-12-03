@@ -1,6 +1,8 @@
 import React from 'react';
 import type { MedicationItem } from '../../types/dayrhythm';
 import { computeMedicationDaysLeft } from '../../engines/lifeRhythmEngine';
+import { isMedActiveOn, medDoseKeys, realCourseEnd, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
+import { isDayComplete } from '../../hooks/medications/doseMath';
 
 export interface MedicationItemFooterProps {
   onToggleMedicationDate: (id: string, dateIso: string) => void;
@@ -12,7 +14,7 @@ export interface MedicationItemFooterProps {
   setEditStockDosesInput: React.Dispatch<React.SetStateAction<string>>;
   editStockAlertDays: number;
   setEditStockAlertDays: React.Dispatch<React.SetStateAction<number>>;
-  last7CairoDays: Array<{ dateIso: string; weekdayNum: number; shortAr: string; isToday: boolean }>;
+  last7CairoDays: Array<{ dateIso: string; weekdayNum: number; shortAr: string; isToday: boolean; ctx?: MedDayContext }>;
   med: MedicationItem;
   doseTimes: string[];
   takenToday: boolean;
@@ -33,20 +35,18 @@ export const MedicationItemFooter: React.FC<MedicationItemFooterProps> = ({
   doseTimes,
   takenToday,
 }) => {
+  const courseEnd = realCourseEnd(med);
+  const doseKeyCount = medDoseKeys(med).length;
   return (
     <>
                       {/* Compact 7-Day Adherence Strip + Stock Action */}
                       <div className="mt-2 flex items-center justify-between gap-1.5">
                         <div className="flex items-center gap-1">
                           {last7CairoDays.map((day) => {
-                            const scheduled =
-                              !med.daysOfWeek ||
-                              med.daysOfWeek.length === 0 ||
-                              med.daysOfWeek.includes(day.weekdayNum);
-                            const wasTaken =
-                              (med.takenDates ?? []).includes(day.dateIso) ||
-                              (day.isToday && takenToday);
-                            if (!scheduled) {
+                            const skipped = skippedDoseKeys(med, day.ctx);
+                            const scheduled = isMedActiveOn(med, day.dateIso) && skipped.length < doseKeyCount;
+                            const wasTaken = isDayComplete(med, day.dateIso, skipped) || (day.isToday && takenToday);
+                            if (!scheduled && !wasTaken) {
                               return (
                                 <span
                                   key={day.dateIso}
@@ -113,7 +113,7 @@ export const MedicationItemFooter: React.FC<MedicationItemFooterProps> = ({
                       </div>
 
                       {((typeof med.remainingDoses === 'number' && med.remainingDoses >= 0) ||
-                        Boolean(med.courseEndDate)) && (
+                        Boolean(courseEnd)) && (
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono-tabular text-zinc-500">
                           {typeof med.remainingDoses === 'number' && med.remainingDoses >= 0 && (() => {
                             const daysLeft = computeMedicationDaysLeft(
@@ -139,18 +139,16 @@ export const MedicationItemFooter: React.FC<MedicationItemFooterProps> = ({
                               </span>
                             );
                           })()}
-                          {med.courseEndDate && (
+                          {courseEnd && (
                             <span
                               className={
-                                med.courseEndDate < todayCairoIso ? 'text-amber-300' : 'text-zinc-500'
+                                courseEnd < todayCairoIso ? 'text-amber-300' : 'text-zinc-500'
                               }
                             >
                               {typeof med.remainingDoses === 'number' && med.remainingDoses >= 0
                                 ? '· '
                                 : ''}
-                              {med.courseEndDate < todayCairoIso
-                                ? `انتهى ${med.courseEndDate}`
-                                : `حتى ${med.courseEndDate}`}
+                              {courseEnd < todayCairoIso ? `انتهى ${courseEnd}` : `حتى ${courseEnd}`}
                             </span>
                           )}
                         </div>

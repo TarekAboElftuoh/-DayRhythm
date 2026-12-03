@@ -48,7 +48,7 @@ export function useCoreSyncState() {
   const saveCloudUserSettingsRef = useRef<(patch?: Partial<UserSettingsPayload>) => Promise<void>>(() => Promise.resolve());
   const lastSpircFullStateRef = useRef<Record<string, unknown>>({});
   const pendingPatchesBeforeHydrationRef = useRef<Array<Partial<TasksVaultPayload>>>([]);
-  const handleToggleMedicationRef = useRef<(id: string, doseTime24?: string, options?: { fromRemote?: boolean }) => void>(() => {});
+  const handleToggleMedicationRef = useRef<(id: string, doseTime24?: string, options?: { fromRemote?: boolean; dateIso?: string }) => void>(() => {});
   const handleLogWaterCupRef = useRef<(options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void>(() => {});
 
   return {

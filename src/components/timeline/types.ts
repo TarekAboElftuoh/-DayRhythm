@@ -16,7 +16,7 @@ import type {
   DayTimelinePlacedItem,
   DayTimelineUnplacedItem,
 } from '../../engines/lifeRhythmEngine';
-import { classifyScientificTaskEnergy, isSystemBlockId } from '../../engines/rhythm/timelineTypes';
+import { classifyScientificTaskEnergy, isSystemBlockId, type TimelineMedSlot } from '../../engines/rhythm/timelineTypes';
 
 export interface DayTimelineViewProps {
   model: DayTimelineModel;
@@ -273,6 +273,7 @@ export interface BackgroundGridItem {
   endMin: number;
   durationMin: number;
   subtitleAr?: string;
+  med?: TimelineMedSlot;
 }
 
 const BG_TITLE_RE = /(كوب\s*ماء|شرب\s*(ال)?ماء|تذكير\s*المياه|ترطيب|hydration|water\s*cup|دواء|جرعة|فيتامين|مكمل|علاج|medication|vitamin|supplement|أشعة\s*الشمس|جلسة\s*شمس|شروق|الشروق|sunrise|sunlight|\buv\b|تذكير\s*النظام|system\s*reminder)/i;

@@ -44,7 +44,7 @@ export function useTimeGridSlices({
 
   const bgItems = useMemo<BackgroundGridItem[]>(() => [
     ...model.lockedBlocks.filter(isBackgroundLockedBlock).map((b) => ({
-      id: b.id, title: b.titleAr, emoji: b.emoji, startMin: b.startMin, endMin: b.endMin, durationMin: b.durationMin, subtitleAr: b.subtitleAr,
+      id: b.id, title: b.titleAr, emoji: b.emoji, startMin: b.startMin, endMin: b.endMin, durationMin: b.durationMin, subtitleAr: b.subtitleAr, med: b.med,
     })),
     ...model.placedBlocks.filter(isBackgroundTimelineItem).map((p) => ({
       id: p.id, title: p.title, emoji: p.emoji, startMin: p.startMin, endMin: p.endMin, durationMin: p.durationMin, subtitleAr: p.subtitleAr,

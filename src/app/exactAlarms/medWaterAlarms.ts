@@ -1,5 +1,6 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { buildMedicationAlarmEntries } from '../../engines/lifeRhythmEngine';
+import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
@@ -33,19 +34,17 @@ export function buildWaterAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
 
 /** Builds medication dose alarms adjusted for fasting and travel deferrals. */
 export function buildMedAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx): ExactAlarmEntry[] {
-  const alarmFajrMin = input.prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-  const alarmMaghribMin = input.prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
+  const dayCtx = buildMedDayContext({
+    dateIso: input.todayCairoIso, prayers: input.prayers, plan: input.dailyRhythmPlan, profile: input.lifeProfile,
+  });
   return buildMedicationAlarmEntries({
+    ...dayCtx,
     medications: input.medications,
     todayIso: input.todayCairoIso,
-    todayWeekday: ctx.todayW,
-    isFastingToday: Boolean(input.dailyRhythmPlan.isFastingToday),
-    fajrMin: alarmFajrMin,
-    maghribMin: alarmMaghribMin,
     nowMs: ctx.nowMs,
     snoozeMinutes: ctx.snoozeMinutes,
-    deferredMedIds: input.travelState.active ? input.travelState.deferredMedIds ?? [] : null,
+    travelState: input.travelState,
     msForMinuteToday: ctx.msForMinuteToday,
-    isSilencedAt: ctx.isSilencedAt,
+    isSilencedAt: (min, triggerAtMs) => input.sanctuaryOverrideUntilMs <= triggerAtMs && dayCtx.isAsleepAt(min),
   });
 }

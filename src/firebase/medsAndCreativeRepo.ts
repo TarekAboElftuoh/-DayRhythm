@@ -105,6 +105,10 @@ export function subscribeMedications(
               refillAlertDays:
                 typeof data.refillAlertDays === 'number' ? data.refillAlertDays : 3,
               takenDates: Array.isArray(data.takenDates) ? data.takenDates.map(String) : undefined,
+              doseLog: data.doseLog as MedicationItem['doseLog'],
+              packSize: data.packSize as number | undefined,
+              courseEndSource: data.courseEndSource as MedicationItem['courseEndSource'],
+              createdDate: data.createdDate as string | undefined,
             });
           });
           items.sort((a, b) => (a.time24 || '99:99').localeCompare(b.time24 || '99:99'));
@@ -146,6 +150,10 @@ export async function upsertMedicationRecord(
           fastingPolicy: clean.fastingPolicy ?? 'auto-nearest',
           takenDosesToday: clean.takenDosesToday ?? [],
           takenDates: clean.takenDates ?? [],
+          doseLog: clean.doseLog ?? {},
+          packSize: clean.packSize ?? 0,
+          courseEndSource: clean.courseEndSource ?? '',
+          createdDate: clean.createdDate ?? '',
           doseNote: clean.doseNote,
           takenDateKey: clean.takenDateKey,
           calendarEventId: clean.calendarEventId,

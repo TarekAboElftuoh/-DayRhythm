@@ -1,4 +1,5 @@
-import { computeMedicationDaysLeft, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
+import { computeMedicationDaysLeft, DOSE_COLLISION_NOTE_AR, medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
+import { buildMedDayContext, isDoseTakenOn, isMedActiveOn, medDoseKeys } from '../../engines/rhythm/medDayContext';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
@@ -24,41 +25,32 @@ export function checkWaterReminders(p: UseRemindersEffectParams, ctx: ReminderCh
   });
 }
 
-/** Checks due medication doses adjusted for fasting policy and travel deferrals. */
+/** Checks due medication doses adjusted for fasting policy and travel deferrals. A dose during sleep vibrates only. */
 export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
-  const deferredMedsSet = p.travelState.active ? new Set(p.travelState.deferredMedIds ?? []) : null;
-  const fajrMin = p.prayers.find((x) => x.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-  const maghribMin = p.prayers.find((x) => x.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
+  const dayCtx = buildMedDayContext({
+    dateIso: ctx.todayIso, prayers: p.prayers, plan: p.dailyRhythmPlan, profile: p.lifeProfile,
+  });
 
   p.medications.forEach((med) => {
-    if (deferredMedsSet?.has(med.id)) return;
-    if (med.daysOfWeek && med.daysOfWeek.length > 0 && !med.daysOfWeek.includes(ctx.todayW)) return;
-    const rawTimesCount = med.times24 && med.times24.length > 0 ? med.times24.length : med.time24 ? 1 : 0;
-    const resolved = resolveMedicationDosesForDay(med, {
-      isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
-      fajrMin,
-      maghribMin,
-    });
-    const takenDoses = med.takenDateKey === ctx.todayIso ? med.takenDosesToday ?? [] : [];
+    if (!isMedActiveOn(med, ctx.todayIso, p.travelState)) return;
+    const isMulti = medDoseKeys(med).length > 1;
 
-    resolved.doses.forEach((dose) => {
-      const alreadyTaken =
-        rawTimesCount > 1
-          ? takenDoses.includes(dose.originalTime24) || takenDoses.includes(dose.effectiveTime24)
-          : med.takenDateKey === ctx.todayIso;
-      if (alreadyTaken) return;
+    resolveMedicationDosesForDay(med, dayCtx).doses.forEach((dose) => {
+      if (isDoseTakenOn(med, ctx.todayIso, dose.originalTime24)) return;
 
-      const occurrenceKey = buildOccurrenceKey(`med_${med.id}`, ctx.todayIso, dose.effectiveMin);
-      const key = `${ctx.todayIso}:med:${med.id}:${dose.effectiveTime24}`;
+      const occurrenceKey = medOccurrenceKey(med.id, dose, ctx.todayIso);
+      const key = `${ctx.todayIso}:med:${med.id}:${dose.effectiveTime24}:${dose.originalTime24}`;
       if (p.firedReminderKeysRef.current.has(key)) return;
       if (!ctx.canFireScheduled(occurrenceKey, dose.effectiveMin, 4)) return;
       const fired = p.triggerTaskAlert('💊', 'medication', {
         privacyEmoji: '💊',
         displayTitle: `موعد الجرعة: ${med.name}`,
         sourceLabel: dose.wasShifted ? 'العلاجات والأدوية · معدّل للصيام' : 'العلاجات والأدوية',
+        ...(dose.collides ? { description: DOSE_COLLISION_NOTE_AR } : {}),
         medicationId: med.id,
-        medicationDoseTime24: rawTimesCount > 1 ? dose.originalTime24 : undefined,
+        medicationDoseTime24: isMulti ? dose.originalTime24 : undefined,
         occurrenceKey,
+        ...(dayCtx.isAsleepAt(dose.effectiveMin) ? { bypassSanctuary: true, soundRule: 'vibrate' as const } : {}),
       });
       if (fired !== false) p.firedReminderKeysRef.current.add(key);
     });

@@ -1,3 +1,4 @@
+import { realCourseEnd } from '../../engines/rhythm/medDayContext';
 import type React from 'react';
 import type {
   AppLanguage,
@@ -122,7 +123,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
       id: m.id, name: m.name, time24: m.time24, times24: m.times24, daysOfWeek: m.daysOfWeek,
       fastingPolicy: m.fastingPolicy, doseNote: m.doseNote, takenToday: m.takenDateKey === todayLocalIso,
       takenDosesToday: m.takenDateKey === todayLocalIso ? m.takenDosesToday ?? [] : [],
-      courseEndDate: m.courseEndDate, remainingDoses: m.remainingDoses, totalDoses: m.totalDoses,
+      courseEndDate: realCourseEnd(m), remainingDoses: m.remainingDoses, totalDoses: m.totalDoses,
       refillAlertDays: m.refillAlertDays ?? 3, takenDates: m.takenDates ?? [],
     })),
     settingsSnapshot: currentSettingsSnapshot ?? {

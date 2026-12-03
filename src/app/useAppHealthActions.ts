@@ -15,6 +15,9 @@ import { useSunlightEffects } from './useSunlightEffects';
 import { useBatteryGuardHandlers } from './useBatteryGuardHandlers';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { isActiveMedicationAlert } from './alertMatch';
+import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { medDayContextOn } from '../engines/rhythm/medDayContext';
+import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
 import { removeQueuedAlerts } from './alertQueue';
 import type { AppBaseState } from './useAppBaseState';
 import type { AppSyncWorkspace } from './useAppSyncWorkspace';
@@ -206,14 +209,13 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     showToast,
     pushToTasksVaultImmediately,
     pushFullCloudBackupImmediately,
-    getEffectiveUid: () =>
-      firebaseUser?.uid ||
-      authUser?.uid ||
-      auth.currentUser?.uid ||
-      localStorage.getItem(ACTIVE_UID_STORAGE_KEY) ||
-      '',
+    getEffectiveUid: () => firebaseUser?.uid || authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '',
     clientIdRef,
-    onMedicationConfirmedAlertCleanup: (medicationId, doseTime24, fromRemote) => {
+    getMedDayContext: (dateIso) => medDayContextOn(dateIso, {
+      todayIso: getDateIsoInTimeZone(activeTimeZone), prayers, plan: dailyRhythmPlan, profile: lifeProfile,
+      timeZone: activeTimeZone, specialFastDecisions: loadSpecialFastDecisions(),
+    }),
+    onMedicationConfirmedAlertCleanup: (medicationId, doseTime24, fromRemote, dateIso) => {
       removeQueuedAlerts((i) => isActiveMedicationAlert(i, medicationId, doseTime24));
       if (isActiveMedicationAlert(persistentAlertRef.current, medicationId, doseTime24)) {
         stopContinuousAlert();
@@ -224,9 +226,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
       }
       if (!fromRemote) {
         emitCrossDeviceSync('alarm_dismiss', 'medication_confirmed', undefined, {
-          alertId: medicationId,
-          medicationId,
-          doseTime24,
+          alertId: medicationId, medicationId, ...(doseTime24 ? { doseTime24 } : {}), ...(dateIso ? { dateIso } : {}),
         });
       }
     },

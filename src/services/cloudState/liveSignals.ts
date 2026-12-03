@@ -76,7 +76,9 @@ export async function broadcastAlertDismiss(
     await Promise.allSettled([
       setDoc(liveDocRef, payload, { merge: true }),
       setDoc(userDocRef, { syncSignal, updatedAt: serverTimestamp() }, { merge: true }),
-      dismissActiveAlarmInCloud(uid, alertId || 'all', senderDeviceId),
+      dismissActiveAlarmInCloud(uid, alertId || 'all', senderDeviceId, typeof extra?.medicationId === 'string'
+        ? { medicationId: extra.medicationId, doseTime24: typeof extra.doseTime24 === 'string' ? extra.doseTime24 : undefined }
+        : undefined),
     ]);
 
     return true;

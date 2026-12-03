@@ -22,6 +22,7 @@ import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { alertRef } from './nativeCard';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
+import { medDateOfSignal } from '../engines/rhythm/medDayContext';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 import { shouldApplyFirestoreSnapshot } from './applyRemote';
 import { useInitialCloudSettingsLoader } from './useInitialCloudSettingsLoader';
@@ -50,7 +51,7 @@ export interface UseFirestoreListenersParams {
     extra?: Record<string, unknown>;
   }) => void>;
   handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void>;
-  handleToggleMedicationRef: React.MutableRefObject<(medId: string, doseTime?: string, opts?: { fromRemote?: boolean }) => void>;
+  handleToggleMedicationRef: React.MutableRefObject<(medId: string, doseTime?: string, opts?: { fromRemote?: boolean; dateIso?: string }) => void>;
   showToastRef: React.MutableRefObject<(msg: string) => void>;
   saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
   setSmartChargeAudioActive: React.Dispatch<React.SetStateAction<boolean>>;
@@ -97,6 +98,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
               const sigOccKey = typeof extraSig?.occurrenceKey === 'string' ? extraSig.occurrenceKey : undefined;
               const shouldDismissActive = shouldCloseActive(p.persistentAlertRef.current, {
                 occurrenceKey: sigOccKey, alertId: sigAlertId, action: sig.action, timestampMs: sigTs,
+                doseTime24: typeof extraSig?.doseTime24 === 'string' ? extraSig.doseTime24 : undefined,
               });
               if (shouldDismissActive) {
                 stopContinuousAlert();
@@ -118,7 +120,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
               } else if (sig.action === 'medication_confirmed' || sig.action === 'med_confirmed' || extraSig?.kind === 'medication') {
                 const medId = (extraSig?.medId as string) || (extraSig?.medicationId as string);
                 const doseTime = (extraSig?.doseTime as string) || (extraSig?.doseTime24 as string);
-                if (medId) p.handleToggleMedicationRef.current(medId, doseTime, { fromRemote: true });
+                if (medId) p.handleToggleMedicationRef.current(medId, doseTime, { fromRemote: true, dateIso: medDateOfSignal(extraSig) });
               }
             }
           } else {
@@ -208,7 +210,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
             const medId = (extra?.medicationId as string) || (extra?.medId as string) || signal.alertId;
             const doseTime = (extra?.doseTime24 as string) || (extra?.doseTime as string);
             if (medId && medId !== 'all' && medId !== 'medication') {
-              p.handleToggleMedicationRef.current(medId, doseTime, { fromRemote: true });
+              p.handleToggleMedicationRef.current(medId, doseTime, { fromRemote: true, dateIso: medDateOfSignal(extra) });
             }
           }
           if (shouldDismissActive) p.showToastRef.current('🔕 تم إيقاف التنبيه فورياً من جهازك الآخر ✓');

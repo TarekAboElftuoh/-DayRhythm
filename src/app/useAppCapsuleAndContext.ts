@@ -21,10 +21,8 @@ import {
   TravelState,
   WeatherHydrationInfo,
 } from '../types/dayrhythm';
-import {
-  formatMinutes12h,
-  getWeekdayInTimeZone,
-} from '../engines/prayerEngine';
+import { formatMinutes12h } from '../engines/prayerEngine';
+import { buildMedDayContext, isDoseTakenOn, isMedActiveOn } from '../engines/rhythm/medDayContext';
 import {
   buildLifeProfileGeminiSummary,
   resolveMedicationDosesForDay,
@@ -107,33 +105,21 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
   );
 
   const nextMedicationQuick = useMemo(() => {
-    const todayW = getWeekdayInTimeZone(activeTimeZone);
-    const fajrMin = prayers.find((pr) => pr.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-    const maghribMin = prayers.find((pr) => pr.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
+    const medDay = buildMedDayContext({ dateIso: todayCairoIso, prayers, plan: dailyRhythmPlan, profile: lifeProfile });
     const candidates: Array<{ id: string; name: string; doseTime24?: string; timeLabel?: string; sortMin: number }> = [];
     for (const med of medications) {
-      if (med.daysOfWeek && med.daysOfWeek.length > 0 && !med.daysOfWeek.includes(todayW)) continue;
-      const times = med.times24 && med.times24.length > 0 ? med.times24 : med.time24 ? [med.time24] : [];
-      const takenDoses = med.takenDateKey === todayCairoIso ? med.takenDosesToday ?? [] : [];
-      if (times.length === 0) {
-        if (med.takenDateKey !== todayCairoIso) candidates.push({ id: med.id, name: med.name, sortMin: 24 * 60 + 1 });
+      if (!isMedActiveOn(med, todayCairoIso, travelState)) continue;
+      const resolved = resolveMedicationDosesForDay(med, medDay);
+      if (resolved.doses.length === 0 && resolved.skippedCount === 0) {
+        if (!isDoseTakenOn(med, todayCairoIso)) candidates.push({ id: med.id, name: med.name, sortMin: 24 * 60 + 1 });
         continue;
       }
-      const resolved = resolveMedicationDosesForDay(med, {
-        isFastingToday: Boolean(dailyRhythmPlan.isFastingToday),
-        fajrMin,
-        maghribMin,
-      });
       for (const dose of resolved.doses) {
-        const alreadyTaken =
-          times.length > 1
-            ? takenDoses.includes(dose.originalTime24) || takenDoses.includes(dose.effectiveTime24)
-            : med.takenDateKey === todayCairoIso;
-        if (alreadyTaken) continue;
+        if (isDoseTakenOn(med, todayCairoIso, dose.originalTime24)) continue;
         candidates.push({
           id: med.id,
           name: med.name,
-          doseTime24: times.length > 1 ? dose.originalTime24 : undefined,
+          doseTime24: dose.originalTime24,
           timeLabel: formatMinutes12h(dose.effectiveMin, 'ar'),
           sortMin: dose.effectiveMin,
         });
@@ -143,7 +129,7 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
     candidates.sort((a, b) => a.sortMin - b.sortMin);
     const upcoming = candidates.find((c) => c.sortMin >= nowTickMin - 15) ?? candidates[0];
     return { id: upcoming.id, name: upcoming.name, doseTime24: upcoming.doseTime24, timeLabel: upcoming.timeLabel };
-  }, [activeTimeZone, dailyRhythmPlan.isFastingToday, medications, nowTickMin, prayers, todayCairoIso]);
+  }, [dailyRhythmPlan, lifeProfile, medications, nowTickMin, prayers, todayCairoIso, travelState]);
 
   const hasDailyWirdHabit = useMemo(() => {
     if (needsAuth || !firebaseUser?.uid || firebaseUser.isAnonymous) return false;

@@ -98,8 +98,8 @@ export function AppModals(props: AppModalsProps) {
 
   const completeDeps = {
     logWater: () => handleLogWaterCup(),
-    confirmMedication: (medId: string, doseTime24?: string) =>
-      handleToggleMedication(medId, doseTime24, { ensureTaken: true }),
+    confirmMedication: (medId: string, doseTime24?: string, dateIso?: string) =>
+      handleToggleMedication(medId, doseTime24, { ensureTaken: true, dateIso }),
     completeHabit: (habitId: string) =>
       window.dispatchEvent(new CustomEvent(HABIT_COMPLETE_EVENT, { detail: { habitId } })),
     completeDayTask: (dayTaskId: string) =>

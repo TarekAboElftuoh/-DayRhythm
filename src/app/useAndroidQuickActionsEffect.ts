@@ -8,7 +8,8 @@ import type { EmitCrossDeviceSync } from '../types/appTypes';
 import { auth } from '../firebase';
 import { dismissActiveAlarmInCloud, setCloudAlertSession } from '../services/cloudStateService';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
-import { formatNow12hInTimeZone } from '../engines/prayerEngine';
+import { formatNow12hInTimeZone, getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { medDateFromAlert } from '../engines/rhythm/medDayContext';
 import { isSoundFamily, resolveSoundFamily } from '../engines/audio/soundRegistry';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
@@ -26,7 +27,7 @@ export interface UseAndroidQuickActionsEffectParams {
   clientIdRef: React.MutableRefObject<string>;
   persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
   handleLogWaterCup: (opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void;
-  handleToggleMedication: (medId: string, doseTime?: string, opts?: { fromRemote?: boolean; ensureTaken?: boolean }) => void;
+  handleToggleMedication: (medId: string, doseTime?: string, opts?: { fromRemote?: boolean; ensureTaken?: boolean; dateIso?: string; atMs?: number }) => void;
   onCompleteDayTask?: (dayTaskId: string) => void;
   handleSnoozeAlert: (alertItem: PersistentAlertItem, minutes?: number, opts?: { localOnly?: boolean }) => void;
   handleAcknowledgeAudioAlert: (opts?: { occurrenceKey?: string; completeLocal?: () => void }) => void;
@@ -58,7 +59,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     const processAndroidQuickActions = (rawJson?: string | null) => {
       if (!rawJson || rawJson === '[]') return;
       try {
-        const items = JSON.parse(rawJson) as Array<{ kind?: string; alarmId?: string; occurrenceKey?: string; habitId?: string; medicationId?: string; doseTime24?: string; waterOpId?: string; hydrationDateKey?: string }>;
+        const items = JSON.parse(rawJson) as Array<{ kind?: string; alarmId?: string; occurrenceKey?: string; habitId?: string; medicationId?: string; doseTime24?: string; waterOpId?: string; hydrationDateKey?: string; timestampMs?: number }>;
         if (!Array.isArray(items) || items.length === 0) return;
         const effectiveUid = p.firebaseUser?.uid || p.authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
         let lastKey: string | undefined;
@@ -67,13 +68,14 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         const closesShown = items.some((item) => shouldCloseActive(active, {
           occurrenceKey: item.occurrenceKey || undefined,
           alertId: item.kind === 'water' ? 'water' : item.medicationId || item.alarmId,
+          doseTime24: item.doseTime24 || undefined,
         }));
         for (const item of items) {
           const completeLocal = () => {
             // Fused sun-habit card "تم" (native): complete that habit for today.
             if (item.habitId && item.kind !== 'snooze_dismiss') window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: item.habitId } }));
             else if (item.kind === 'water') p.handleLogWaterCup({ waterOpId: item.waterOpId || undefined });
-            else if (item.kind === 'medication' && item.medicationId) p.handleToggleMedication(item.medicationId, item.doseTime24 || undefined, { ensureTaken: true });
+            else if (item.kind === 'medication' && item.medicationId) p.handleToggleMedication(item.medicationId, item.doseTime24 || undefined, { ensureTaken: true, dateIso: medDateFromAlert(item), atMs: item.timestampMs });
             // DayTask alarm "تم": complete the DayTask only. These alarms carry no Google taskId, so no Google Tasks API call exists on this path.
             else if (item.kind === 'task') {
               const dayTaskId = parseDayTaskAlarmId(item.alarmId);
@@ -99,10 +101,21 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
           p.setAlarmRinging(false);
         }
         if (effectiveUid) {
-          void setCloudAlertSession(effectiveUid, { status: 'dismissed', alertId: 'all', occurrenceKey: lastKey, dismissedBy: p.clientIdRef.current, dismissedAtMs: Date.now() });
-          void dismissActiveAlarmInCloud(effectiveUid, 'all', p.clientIdRef.current);
+          const medItems = items.filter((item) => item.medicationId);
+          for (const item of medItems) {
+            void dismissActiveAlarmInCloud(effectiveUid, item.medicationId as string, p.clientIdRef.current, { medicationId: item.medicationId, doseTime24: item.doseTime24 || undefined });
+          }
+          // Only non-medication actions sweep the rest; a dose alarm is stopped by its own dose alone.
+          if (medItems.length < items.length) {
+            void setCloudAlertSession(effectiveUid, { status: 'dismissed', alertId: 'all', occurrenceKey: lastKey, dismissedBy: p.clientIdRef.current, dismissedAtMs: Date.now() });
+            void dismissActiveAlarmInCloud(effectiveUid, 'all', p.clientIdRef.current, { skipMedications: true });
+          }
         }
-        p.emitCrossDeviceSync('alarm_dismiss', 'native_action', undefined, { alertId: lastKey, occurrenceKey: lastKey });
+        const onlyMed = items.length === 1 && items[0].medicationId ? items[0] : undefined;
+        p.emitCrossDeviceSync('alarm_dismiss', 'native_action', undefined, {
+          alertId: lastKey ?? onlyMed?.medicationId, occurrenceKey: lastKey,
+          ...(onlyMed ? { medicationId: onlyMed.medicationId, ...(onlyMed.doseTime24 ? { doseTime24: onlyMed.doseTime24 } : {}) } : {}),
+        });
         p.showToast(`✓ تمت مزامنة ${items.length} إجراء وإيقاف التنبيه على أجهزتك`, 'success');
       } catch { /* ignore */ }
     };
@@ -119,9 +132,9 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
 
     const onWaterConfirmed = () => p.handleLogWaterCup();
     const onMedicationConfirmed = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ medicationId?: string; doseTime24?: string }>).detail;
+      const detail = (ev as CustomEvent<{ medicationId?: string; doseTime24?: string; occurrenceKey?: string; alarmId?: string }>).detail;
       if (detail?.medicationId) {
-        p.handleToggleMedication(detail.medicationId, detail.doseTime24 || undefined, { ensureTaken: true });
+        p.handleToggleMedication(detail.medicationId, detail.doseTime24 || undefined, { ensureTaken: true, dateIso: medDateFromAlert(detail) });
         return;
       }
       const shown = p.persistentAlertRef.current;
@@ -134,7 +147,8 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       p.emitCrossDeviceSync('alarm_dismiss', 'med_confirmed', undefined, { alertId: 'medication' });
     };
     const onQuickMedConfirm = () => {
-      if (p.nextMedicationQuick) p.handleToggleMedication(p.nextMedicationQuick.id, p.nextMedicationQuick.doseTime24, { ensureTaken: true });
+      // Quick confirm is about today's list.
+      if (p.nextMedicationQuick) p.handleToggleMedication(p.nextMedicationQuick.id, p.nextMedicationQuick.doseTime24, { ensureTaken: true, dateIso: getDateIsoInTimeZone(p.activeTimeZone) });
       else p.showToast('✓ لا توجد جرعات علاج متبقية اليوم', 'success');
     };
     const onAlertSnoozed = (ev: Event) => {

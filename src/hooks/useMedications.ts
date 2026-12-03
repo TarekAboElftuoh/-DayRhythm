@@ -21,6 +21,8 @@ import type {
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt, loadSavedMedications, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY } from './medications/storage';
 import { useMedicationDoseActions } from './medications/doseActions';
 import { useMedicationProposalExecutor } from './medications/proposalHandler';
+import { applyRefill } from './medications/doseMath';
+import type { MedDayContext } from '../engines/rhythm/medDayContext';
 import { sendEntityDiff } from '../services/spircClient';
 export { MEDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY, MEDS_DELETED_IDS_STORAGE_KEY, loadDeletedMedicationIds, loadMedicationsUpdatedAt, loadSavedMedications };
 
@@ -37,7 +39,9 @@ export interface UseMedicationActionsOptions {
   pushFullCloudBackupImmediately: () => Promise<unknown> | void;
   getEffectiveUid: () => string;
   clientIdRef: MutableRefObject<string>;
-  onMedicationConfirmedAlertCleanup: (medicationId: string, doseTime24?: string, fromRemote?: boolean) => void;
+  onMedicationConfirmedAlertCleanup: (medicationId: string, doseTime24?: string, fromRemote?: boolean, dateIso?: string) => void;
+  /** Fasting and sleep rules of a date; without it no dose counts as skipped. */
+  getMedDayContext?: (dateIso: string) => MedDayContext;
   triggerHapticWaveform: (pattern: 'water_cup' | 'shake_undo') => void;
 }
 
@@ -55,6 +59,7 @@ export function useMedicationActions({
   getEffectiveUid,
   clientIdRef,
   onMedicationConfirmedAlertCleanup,
+  getMedDayContext,
   triggerHapticWaveform,
 }: UseMedicationActionsOptions) {
   const lowStockProactiveNotifiedKeyRef = useRef<string>('');
@@ -125,35 +130,30 @@ export function useMedicationActions({
 
 
   const { handleToggleMedication, handleToggleMedicationDate } = useMedicationDoseActions({
-    activeTimeZone, medications, setMedications, persistAndSyncMedications,
+    activeTimeZone, medications, setMedications, persistAndSyncMedications, getMedDayContext,
     getEffectiveUid, clientIdRef, onMedicationConfirmedAlertCleanup,
     triggerHapticWaveform, showToast,
   });
 
   const handleRefillMedication = useCallback(
-    (id: string, newDoses: number, refillAlertDays?: number) => {
+    (id: string, newDoses: number, refillAlertDays?: number, mode: 'set' | 'add' = 'set') => {
       const target = medications.find((m) => m.id === id);
       if (!target) return;
 
-      const clampedDoses = Math.max(0, Math.min(500, Math.round(newDoses)));
       const nextAlertDays =
         typeof refillAlertDays === 'number'
           ? Math.max(1, Math.min(14, Math.round(refillAlertDays)))
           : target.refillAlertDays ?? 3;
-      const nextTotal = Math.max(clampedDoses, target.totalDoses ?? clampedDoses);
-      const updated = sanitizeMedicationItem({
-        ...target,
-        remainingDoses: clampedDoses,
-        totalDoses: nextTotal,
-        refillAlertDays: nextAlertDays,
-      });
+      // Refill the live item, so a dose logged a moment ago is never overwritten.
+      const refill = (m: MedicationItem) =>
+        sanitizeMedicationItem({ ...applyRefill(m, newDoses, mode), refillAlertDays: nextAlertDays });
 
       setMedications((prev) => {
-        const next = prev.map((m) => (m.id === id ? updated : m));
+        const next = prev.map((m) => (m.id === id ? refill(m) : m));
         persistAndSyncMedications(next);
         return next;
       });
-      showToast(`💊 تم تحديث مخزون «${target.name}» إلى ${clampedDoses} جرعة`);
+      showToast(`💊 تم تحديث مخزون «${target.name}» إلى ${refill(target).remainingDoses} جرعة`);
     },
     [medications, persistAndSyncMedications, setMedications, showToast]
   );
@@ -168,6 +168,7 @@ export function useMedicationActions({
       doseNote?: string;
       calendarEventId?: string;
       courseEndDate?: string;
+      courseEndSource?: 'user' | 'gemini';
       remainingDoses?: number;
       totalDoses?: number;
       refillAlertDays?: number;
@@ -198,9 +199,13 @@ export function useMedicationActions({
         takenDosesToday: [],
         takenDates: [],
         calendarEventId: input.calendarEventId ?? '',
-        courseEndDate: input.courseEndDate ?? '',
+        // The form's unsourced date is only a guess from the stock, not a course end.
+        courseEndDate: input.courseEndSource ? input.courseEndDate ?? '' : '',
+        courseEndSource: input.courseEndSource,
         remainingDoses: rem,
         totalDoses: tot,
+        packSize: tot > 0 ? tot : undefined,
+        createdDate: getDateIsoInTimeZone(activeTimeZone),
         refillAlertDays:
           typeof input.refillAlertDays === 'number'
             ? Math.max(1, Math.min(14, Math.round(input.refillAlertDays)))
@@ -215,7 +220,7 @@ export function useMedicationActions({
       showToast(`💊 تمت إضافة «${med.name}» إلى قائمة العلاجات والمكملات`);
       return med;
     },
-    [persistAndSyncMedications, setMedications, showToast]
+    [activeTimeZone, persistAndSyncMedications, setMedications, showToast]
   );
 
   const handleDeleteMedication = useCallback(
@@ -232,7 +237,7 @@ export function useMedicationActions({
 
 
   const handleExecuteMedicationActions = useMedicationProposalExecutor({
-    activeTimeZone, setMedications, persistAndSyncMedications, showToast,
+    activeTimeZone, getMedDayContext, setMedications, persistAndSyncMedications, showToast,
   });
 
   return {

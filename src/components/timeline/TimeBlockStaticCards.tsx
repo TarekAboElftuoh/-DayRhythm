@@ -4,6 +4,8 @@ import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelineLockedBlock } from '../../engines/lifeRhythmEngine';
 import type { BackgroundGridItem } from './types';
+import { MedDoseButtons } from './MedDoseButtons';
+import { DOSE_COLLISION_NOTE_AR } from '../../engines/rhythm/medicationSchedule';
 import { columnStyle, type ColumnSlot } from './timelineColumns';
 import { compactRange, WAKE_BLOCK_ID } from './timeGridLayout';
 
@@ -129,16 +131,17 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
   return (
     <div
       style={{ top: `${topPx}px`, height: '20px', ...columnStyle(slot) }}
-      aria-label={`${item.title} (${rangeText})`}
+      aria-label={`${item.title} (${rangeText})${item.med && item.subtitleAr ? ` · ${item.subtitleAr}` : ''}`}
       className={`pointer-events-none select-none absolute z-10 flex items-center rounded-full border border-dashed bg-black/85 px-2 overflow-hidden opacity-85 ${
         isNow ? 'border-teal-300/40' : 'border-teal-800/70'
       }`}
     >
       <div className="flex w-full items-center justify-between gap-1.5 min-w-0">
         <div className="flex items-center gap-1 min-w-0">
-          <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-zinc-400" aria-hidden="true" />
+          {item.med ? <MedDoseButtons med={item.med} title={item.title} compact /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-zinc-400" aria-hidden="true" />}
           <span className="text-xs leading-none shrink-0" aria-hidden="true">{item.emoji}</span>
           <span className="truncate text-xs font-medium text-zinc-300">{item.title}</span>
+          {item.med && item.med.doses.length > 1 && <span className="truncate text-xs text-amber-300">{DOSE_COLLISION_NOTE_AR}</span>}
         </div>
         <span className="shrink-0 font-mono-tabular font-digits text-xs text-zinc-400">
           {formatMinutes12h(item.startMin, language)}
