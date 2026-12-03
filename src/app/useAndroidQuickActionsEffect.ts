@@ -160,7 +160,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         occurrenceKey: detail?.occurrenceKey || undefined,
         habitId: detail?.habitId || undefined,
         // The re-ring is key-less, so a DayTask id must travel on its own.
-        dayTaskId: detail?.dayTaskId || parseDayTaskAlarmId(detail?.occurrenceKey),
+        dayTaskId: detail?.dayTaskId || parseDayTaskAlarmId(detail?.occurrenceKey) || undefined,
         taskId: detail?.taskId || undefined,
         taskListId: detail?.taskListId || undefined,
         blockId: detail?.blockId || undefined,
