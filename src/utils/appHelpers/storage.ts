@@ -69,8 +69,6 @@ const OTHER_PERSONAL_KEYS = [
   'dayrhythm_weather_v2',
   'dayrhythm_life_profile_updated_at_v1',
   'dayrhythm_skip_pattern_counts_v1',
-  'dayrhythm_sunlight_settings_v1',
-  'dayrhythm_sunlight_lock_v1',
   'dayrhythm_magnet_ring_v1',
   'dayrhythm_sanctuary_override_until_v1',
 ];

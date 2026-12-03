@@ -36,7 +36,8 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
   const updateTodayHydration = useCallback(
     (
       updater: (today: HydrationDayLog) => HydrationDayLog,
-      dismissSignal?: { scope: 'alarm_dismiss'; action: string }
+      dismissSignal?: { scope: 'alarm_dismiss'; action: string },
+      deferDriveBackup = false
     ) => {
       const prev = p.hydrationHistoryRef.current;
       if (prev.length === 0) return;
@@ -108,7 +109,8 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
             }
           : {}),
       });
-      void p.pushFullCloudBackupImmediately();
+      // At app launch Drive isn't read yet, so uploading now could overwrite a newer backup; autosave covers it.
+      if (!deferDriveBackup) void p.pushFullCloudBackupImmediately();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.activeTimeZone, p.targetCups, p.deviceSettings, p.lifeProfile, p.pushToTasksVaultImmediately, p.pushFullCloudBackupImmediately]
@@ -133,7 +135,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
   };
 
   const handleLogWaterCup = useCallback(
-    (options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => {
+    (options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; deferDriveBackup?: boolean }) => {
       closeWaterAlert();
 
       const todayIso = waterDayKey();
@@ -153,7 +155,8 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
 
       updateTodayHydration(
         (today) => addCupToDay(today, opId),
-        options?.fromRemote ? undefined : { scope: 'alarm_dismiss', action: 'water_confirmed' }
+        options?.fromRemote ? undefined : { scope: 'alarm_dismiss', action: 'water_confirmed' },
+        options?.deferDriveBackup
       );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

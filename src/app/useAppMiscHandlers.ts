@@ -28,7 +28,7 @@ export interface UseAppMiscHandlersParams {
   emitCrossDeviceSync: (type: 'alarm_dismiss', action: string) => void;
   shortcutHandledRef: MutableRefObject<boolean>;
   setActiveTab: Dispatch<SetStateAction<ActiveTab>>;
-  handleLogWaterCup: () => void;
+  handleLogWaterCup: (options?: { deferDriveBackup?: boolean }) => void;
   setStreaks: Dispatch<SetStateAction<DualStreaks>>;
   handleSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
   setAutoStartVoice: Dispatch<SetStateAction<boolean>>;
@@ -153,7 +153,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     if (action === 'water') {
       setActiveTab('dashboard');
       // Same path as a tap: gets a cup id and the direct cloud push.
-      handleLogWaterCup();
+      handleLogWaterCup({ deferDriveBackup: true });
       triggerHapticWaveform('water_cup');
       showToast('💧 اختصار سريع: تم تسجيل +1 كوب ماء بنجاح ✓', 'success');
     } else if (action === 'meeting') {

@@ -68,6 +68,7 @@ describe('?action=water shortcut', () => {
       })),
     };
     const push = vi.fn(async () => undefined);
+    const driveBackup = vi.fn(async () => true);
     const setStreaks = vi.fn();
     const { handleLogWaterCup } = useHydrationHandlers({
       activeTimeZone: 'UTC',
@@ -82,7 +83,7 @@ describe('?action=water shortcut', () => {
       setPersistentAlert: vi.fn(),
       setAlarmRinging: vi.fn(),
       pushToTasksVaultImmediately: push,
-      pushFullCloudBackupImmediately: async () => true,
+      pushFullCloudBackupImmediately: driveBackup,
       emitCrossDeviceSync: vi.fn(),
     } as unknown as UseHydrationHandlersParams);
 
@@ -100,5 +101,6 @@ describe('?action=water shortcut', () => {
     expect(push).toHaveBeenCalledTimes(1);
     expect(Object.keys((push.mock.calls[0] as unknown[])[0] as object).filter((k) => k.startsWith('waterTarget'))).toEqual([]);
     expect(setStreaks).not.toHaveBeenCalled();
+    expect(driveBackup).not.toHaveBeenCalled(); // Drive isn't read yet at launch
   });
 });
