@@ -11,7 +11,6 @@ import { HabitsSection } from './dashboard/HabitsSection';
 import { CreativeAndGmailSection } from './dashboard/CreativeAndGmailSection';
 import { HydrationCard } from './dashboard/HydrationCard';
 import { MedicationsCard } from './dashboard/MedicationsCard';
-import { SleepAndWeeklyReportCard } from './dashboard/SleepAndWeeklyReportCard';
 const CreateEventModal = lazy(() => import('./dashboard/CreateEventModal').then((m) => ({ default: m.CreateEventModal })));
 const ConfirmActionModals = lazy(() => import('./dashboard/ConfirmActionModals').then((m) => ({ default: m.ConfirmActionModals })));
 const DeleteMedModal = lazy(() => import('./dashboard/DeleteMedModal').then((m) => ({ default: m.DeleteMedModal })));
@@ -117,7 +116,6 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
             nextWaterSlot={d.nextWaterSlot}
           />
           <MedicationsCard d={d} />
-          <SleepAndWeeklyReportCard d={d} />
         </div>
       </div>
 
