@@ -1,9 +1,12 @@
 import type {
   DailyRhythmPlan, DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem,
-  HabitSunSessions, LifeProfile, MedicationItem, PrayerTimeItem, TravelState,
+  LifeProfile, MedicationItem, PrayerTimeItem, SunlightSettings, TravelState,
 } from '../../types/dayrhythm';
 import type { SpecialFastDecisions } from '../../utils/specialFastDecisions';
 import { calculateEgyptianPrayerTimes, getSpecialFastDay } from '../prayerEngine';
+import { computeDailySunlightSessions } from '../sunlightEngine';
+import { calendarHardBlocks } from '../sunlight/calendarHardBlocks';
+import { buildSunlightHardBlocks } from '../sunlight/hardBlockShift';
 import { FRIDAY_WEEKDAY, weekdayOfIso } from '../prayer/prayerWindows';
 import { filterTravelPausedHabits, isTravelActiveOn } from '../schedule/travelPause';
 import { calendarEventsToBlocks } from './calendarEventBlocks';
@@ -23,7 +26,8 @@ export interface BuildTomorrowTimelineInput {
   calendarEvents?: GoogleCalendarEventItem[];
   dayTasks?: DayTaskLike[];
   specialFastDecisions?: SpecialFastDecisions;
-  sunSessions?: HabitSunSessions;
+  /** Tomorrow's sun sessions are computed here; today's (weather, snooze) never carry over. */
+  sunSettings?: SunlightSettings;
   /** Paused items drop out only while the trip still covers tomorrow. */
   travelState?: TravelState;
 }
@@ -72,6 +76,9 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
   // Prayer events survive a paused calendar, same as today's view.
   const blocks = calendarEventsToBlocks(input.calendarEvents ?? [], tomorrowIso, timeZone)
     .filter((b) => !paused.has('calendar') || b.emojiPair.includes('🕌'));
+  const sleep: [number, number] | null = plan.bedtimeMin === plan.wakeMin ? null : [plan.bedtimeMin, plan.wakeMin];
+  const sunSessions = input.sunSettings && computeDailySunlightSessions(prayers, null, input.sunSettings, 0,
+    buildSunlightHardBlocks(prayers, profile, weekday, sleep, calendarHardBlocks(calendarEvents, tomorrowIso, timeZone)));
   const model = buildDayTimelineModel({
     prayers,
     plan: dayPlan,
@@ -86,7 +93,7 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
     todayIso: tomorrowIso,
     weekday,
     timeZone,
-    sunSessions: input.sunSessions,
+    sunSessions,
   });
 
   // The window engine already applies the Jumu'ah duration; name the block to match.

@@ -1,3 +1,4 @@
+import { prayerPreBuffer } from '../../engines/prayer/prayerGuard';
 import { getSunAnchorWindow, isSunAnchor, isSunEndAnchor } from '../../engines/rhythm/sunAnchors';
 import type {
   AppSettingsPatch,
@@ -70,7 +71,7 @@ export function checkProposedSlotConstraints(params: {
   };
 
   // 1. Hard Guard: Obligatory Prayers (+ lead & silence buffer)
-  const preBuffer = Math.max(5, profile.adhanLeadMinutes ?? 0);
+  const preBuffer = prayerPreBuffer(profile);
   for (const { prayer: p, endMin: pEnd } of resolvePrayerWindows(prayers, profile, plan.weekday)) {
     const pStart = Math.max(0, p.adhanMinutes - preBuffer);
     if (startMin < pEnd && endMin > pStart) {
@@ -248,7 +249,7 @@ export function getAnchorBoundsForGuard(
   const asr = prayers.find((p) => p.id === 'asr')?.adhanMinutes ?? 15 * 60 + 15;
   const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? plan.maghribMin;
   const isha = prayers.find((p) => p.id === 'isha')?.adhanMinutes ?? 19 * 60 + 30;
-  const pre = Math.max(5, profile.adhanLeadMinutes ?? 0);
+  const pre = prayerPreBuffer(profile);
   const endOf = (id: PrayerTimeItem['id'], adhanMinutes: number, next?: number) =>
     resolvePrayerWindow({ id, adhanMinutes }, profile, plan.weekday === FRIDAY_WEEKDAY, next).endMin;
   const dhuhrEnd = endOf('dhuhr', dhuhr, asr);

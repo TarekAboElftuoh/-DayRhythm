@@ -2,6 +2,7 @@ import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
 import type { DynamicHabitAnchor } from '../../../types/dayrhythm';
 import { DYNAMIC_HABIT_ANCHOR_LABELS, getHabitAnchorWindow, mapMinutesToHabitAnchor } from '../../../engines/lifeRhythmEngine';
+import { anchorWindowStart } from '../../../engines/rhythm/habitAnchors';
 import { getDialMagnetMin } from '../../../engines/rhythm/sunAnchors';
 import { haptic } from '../../../services/hapticBridge';
 import type { DashboardController } from '../useDashboardController';
@@ -62,10 +63,10 @@ export function useHabitDialDrag({
   const magnets = useMemo<Magnet[]>(
     () =>
       MAGNET_KEYS.flatMap((key) => {
-        const w = getHabitAnchorWindow(key, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions);
-        return w ? [{ key, min: ((Math.round(getDialMagnetMin(key, w.ideal)) % 1440) + 1440) % 1440 }] : [];
+        const w = getHabitAnchorWindow(key, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitDurationMin);
+        return w ? [{ key, min: ((Math.round(getDialMagnetMin(key, anchorWindowStart(w, habitDurationMin))) % 1440) + 1440) % 1440 }] : [];
       }),
-    [prayers, dailyRhythmPlan, lifeProfile, sunlightSessions]
+    [prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitDurationMin]
   );
 
   const sectors = useMemo<Sector[]>(() => {
@@ -77,11 +78,13 @@ export function useHabitDialDrag({
       else runs.set(k, { start: m, end: m + SNAP });
     }
     return [...runs.entries()].map(([key, { start, end }]) => {
-      const ideal = getHabitAnchorWindow(key, prayers, dailyRhythmPlan, lifeProfile)?.ideal ?? start;
-      const rep = clamp(Math.round(ideal / SNAP) * SNAP, start, end - SNAP);
+      const w = getHabitAnchorWindow(key, prayers, dailyRhythmPlan, lifeProfile);
+      const at = w ? anchorWindowStart(w, habitDurationMin) : start;
+      // End-hugging anchors round down, so the habit never grows into the prayer guard.
+      const rep = clamp((w?.preferEnd ? Math.floor : Math.round)(at / SNAP) * SNAP, start, end - SNAP);
       return { key, start, end, rep };
     });
-  }, [prayers, dailyRhythmPlan, lifeProfile]);
+  }, [prayers, dailyRhythmPlan, lifeProfile, habitDurationMin]);
 
   const anyFree = habitAnchor === 'any-free-slot';
   const fixedMin = parseMin(habitFixedTime24);

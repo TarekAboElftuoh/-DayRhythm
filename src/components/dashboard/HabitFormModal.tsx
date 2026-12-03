@@ -19,7 +19,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     onAddHabit, onUpdateHabit, onDeleteHabit, habitModalOpen, setHabitModalOpen, editingHabitId, habitTitle, setHabitTitle, habitStatus, habitAnchor, setHabitAnchor, habitDurationMin, setHabitDurationMin, habitDaysOfWeek, setHabitDaysOfWeek, habitSkipOnFasting, setHabitSkipOnFasting,
     habitCadence, setHabitCadence, habitDayOfMonth, setHabitDayOfMonth, habitBiweeklyStartIso, habitFixedTime24, setHabitFixedTime24, habitConflict,
-    prayers, dailyRhythmPlan, lifeProfile,
+    prayers, dailyRhythmPlan, lifeProfile, sunlightSessions,
   } = d;
   const usesWeekdays = habitCadence === 'weekly' || habitCadence === 'biweekly';
   const CADENCES: Array<{ id: HabitCadence; label: string }> = [
@@ -187,7 +187,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor}
             habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
             habitFixedTime24={habitFixedTime24} setHabitFixedTime24={setHabitFixedTime24}
-            prayers={prayers} dailyRhythmPlan={dailyRhythmPlan} lifeProfile={lifeProfile} habitConflict={habitConflict}
+            prayers={prayers} dailyRhythmPlan={dailyRhythmPlan} lifeProfile={lifeProfile} sunlightSessions={sunlightSessions} habitConflict={habitConflict}
           />
         </div>
 

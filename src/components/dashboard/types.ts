@@ -38,6 +38,7 @@ import type {
   SoundRepeatMap,
   SoundRepeatSetting,
   SunlightSessionId,
+  SunlightSettings,
   SurfaceTheme,
   SyncTierMode,
   TaskActionProposal,
@@ -233,6 +234,7 @@ export interface DashboardViewProps {
   wsConnected: boolean;
   activeOneTimeSilenceMinutes: number;
   sunlightSessions?: ComputedSunlightSession[];
+  sunlightSettings?: SunlightSettings;
   sunlightEnabled?: boolean;
   onSnoozeSunlight?: (id: SunlightSessionId) => void;
   onSunlightSessionEnd?: (id: SunlightSessionId) => void;

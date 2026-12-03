@@ -10,6 +10,7 @@ import type {
   ScheduleBlock,
 } from '../../types/dayrhythm';
 import type { ComputedSunlightSession } from '../../engines/sunlightEngine';
+import { anchorWindowStart } from '../../engines/rhythm/habitAnchors';
 import {
   checkSmartScheduleConflict,
   getHabitAnchorWindow,
@@ -63,7 +64,8 @@ export function useHabitFormState({
 
   // Same formula as Add Event; only evaluated in Fixed Time mode while the habit modal is open.
   const habitConflict = useMemo(() => {
-    const boundMin = habitFixedTime24 || habitAnchor === 'any-free-slot' ? null : getHabitAnchorWindow(habitAnchor, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions)?.ideal ?? null;
+    const win = habitFixedTime24 || habitAnchor === 'any-free-slot' ? null : getHabitAnchorWindow(habitAnchor, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitDurationMin);
+    const boundMin = win ? anchorWindowStart(win, habitDurationMin) : null;
     const time24 = habitFixedTime24 || (boundMin == null ? '' : `${String(Math.floor((boundMin % 1440) / 60)).padStart(2, '0')}:${String(Math.round(boundMin) % 60).padStart(2, '0')}`);
     if (!habitModalOpen || !time24) return { hasConflict: false, warnings: [] as string[], suggestedTime24: null, suggestedTime12Ar: null };
     return checkSmartScheduleConflict({

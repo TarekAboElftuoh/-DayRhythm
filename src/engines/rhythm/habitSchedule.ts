@@ -1,5 +1,5 @@
 import type { DailyRhythmPlan, DynamicHabit, HabitSunSessions, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
-import { getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
+import { anchorWindowStart, getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
 import { pushPastDawnBlocks } from './dawnGuard';
 
 function isoToUtcDay(iso: string): number | null {
@@ -58,5 +58,5 @@ export function resolveHabitAlarmMin(
   const dur = habit.durationMin || 30;
   if (fixed !== null) return anchor === 'after-wake' ? pushPastDawnBlocks(fixed, dur, prayers, plan, profile) : fixed;
   const win = getHabitAnchorWindow(anchor, prayers, plan, profile, sunSessions, dur);
-  return win ? (win.preferEnd ? Math.max(win.start, win.end - dur) : win.start) : null;
+  return win ? (win.preferEnd ? anchorWindowStart(win, dur) : win.start) : null;
 }

@@ -12,6 +12,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
+import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows } from '../prayer/prayerWindows';
 import { parseTime24Minutes } from './freeWindows';
 import type { DayTimelineLockedBlock, LockedInterval } from './timelineTypes';
@@ -101,7 +102,7 @@ export function buildLockedIntervalsAndBlocks(
     }
   }
 
-  const preBuffer = Math.max(5, profile.adhanLeadMinutes ?? 0);
+  const preBuffer = prayerPreBuffer(profile);
   for (const { prayer: p, endMin, durationMin: afterAdhanMin } of resolvePrayerWindows(prayers, profile, weekday)) {
     const pStart = Math.max(0, p.adhanMinutes - preBuffer);
     const pEnd = Math.min(1440, endMin);

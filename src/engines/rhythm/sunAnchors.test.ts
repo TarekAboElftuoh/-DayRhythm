@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getHabitAnchorWindow } from './habitAnchors';
 import { getDialMagnetMin } from './sunAnchors';
 import { resolveHabitAlarmMin } from './habitSchedule';
+import { buildDayTimelineModel } from './timelineBuilder';
 import { checkSmartScheduleConflict } from './smartConflicts';
 import { DEFAULT_LIFE_PROFILE } from './constants';
 import { resolveEmojiAccentColor } from '../../utils/emojiAccentColor';
@@ -64,6 +65,20 @@ describe('sun anchors', () => {
     const shifted: HabitSunSessions = sun.map((s) => ({ ...s, windowEndMinutes: s.windowEndMinutes - 10 }));
     expect(getHabitAnchorWindow('sun-morning-end', prayers, plan, profile, shifted)!.ideal).toBe(425);
     expect(getHabitAnchorWindow('sun-morning-end', prayers, plan, profile)!.ideal).toBe(435);
+  });
+
+  it('a 30-min habit after the morning sun window is placed at its end, same as its alarm', () => {
+    const h = { ...habit('sun-morning-end'), durationMin: 30 };
+    const day = { ...plan, dayStartMin: 300, coreNightSleepMin: 360, weekday: 2 };
+    const m = buildDayTimelineModel({ prayers, plan: day, profile, habits: [h], todayIso: '2026-12-01', weekday: 2, sunSessions: sun });
+    expect(m.placedBlocks.find((p) => p.habitId === 'h')?.startMin).toBe(435);
+    expect(m.unplacedBlocks).toHaveLength(0);
+    expect(resolveHabitAlarmMin(h, '2026-12-01', prayers, day, profile, sun)).toBe(435);
+  });
+
+  it('sun-end windows stop at the guard before the next prayer', () => {
+    expect(getHabitAnchorWindow('sun-morning-end', prayers, plan, profile, sun)!.end).toBe(715);
+    expect(getHabitAnchorWindow('sun-noon-end', prayers, plan, profile, sun)!.end).toBe(910);
   });
 
   it('sanitizer keeps sun-end anchors', () => {

@@ -3,7 +3,7 @@ import { buildMedLockedIntervals, findLockedAt, resolveDragTarget } from './medL
 import { absoluteValue, clampSnap } from '../ui/scrub/scrubMath';
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 
-// Dhuhr at 12:00 with a 20-min window → locked [12:00, 12:20).
+// Dhuhr at 12:00 with a 20-min window → locked [11:55, 12:20).
 const prayers = [
   { id: 'dhuhr', nameAr: 'الظهر', adhanMinutes: 720, isObligatory: true },
 ] as unknown as PrayerTimeItem[];
@@ -90,6 +90,7 @@ describe('ScrubTrack resolve wiring (resolveDragTarget)', () => {
       seen.add(v);
       expect(findLockedAt(v, locked)).toBeNull();
     }
-    expect(seen.has(715)).toBe(true); // last free step before the adhan
+    expect(seen.has(710)).toBe(true); // last free step before the 5-min guard
+    expect(seen.has(715)).toBe(false);
   });
 });

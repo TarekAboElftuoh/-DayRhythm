@@ -14,7 +14,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
-import { parseHabitFixedMin } from './habitSchedule';
+import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
 import { mapMinutesToHabitAnchor } from './timelineHelpers';
 
 export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHabitPlacement[] {
@@ -48,11 +48,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
   for (let i = 0; i < activeHabits.length; i++) {
     const habit = activeHabits[i];
     const completedToday = Boolean(todayIso && habit.completedDates.includes(todayIso));
-    const scheduledToday =
-      !habit.daysOfWeek ||
-      habit.daysOfWeek.length === 0 ||
-      (weekday !== null && habit.daysOfWeek.includes(weekday));
-    if (!scheduledToday) {
+    if (!isHabitCadenceDue(habit, todayIso, weekday)) {
       results[i] = {
         habit,
         dueToday: false,

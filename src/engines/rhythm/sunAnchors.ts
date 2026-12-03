@@ -60,7 +60,9 @@ export function getSunAnchorWindow(
 ): { start: number; end: number; ideal: number; preferEnd: boolean } {
   if (isSunEndAnchor(anchor)) {
     const w = getSunAnchorWindow(SUN_END_TO_START[anchor], c);
-    return { start: w.end, end: w.end + 5, ideal: w.end, preferEnd: false };
+    // Free time runs from the window end to the guard before the next prayer (none left after the sunset window).
+    const nextPrayer = anchor === 'sun-morning-end' ? c.dhuhr : anchor === 'sun-noon-end' ? c.asr : c.maghrib;
+    return { start: w.end, end: Math.max(w.end + 5, nextPrayer - c.preBuffer), ideal: w.end, preferEnd: false };
   }
   const s = c.sun?.find((x) => x.id === SUN_ANCHOR_SESSION[anchor]);
   let start: number;

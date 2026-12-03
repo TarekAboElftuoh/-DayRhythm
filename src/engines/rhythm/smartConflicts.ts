@@ -14,6 +14,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { computeFreeWindows, parseTime24Minutes } from './freeWindows';
+import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { resolveWeekdayFromIso } from './habitAnchors';
 
@@ -26,7 +27,7 @@ export interface SmartScheduleConflictResult {
 
 /**
  * Checks whether a proposed event or medication time conflicts with:
- * 1) Any of the 5 obligatory prayers (lead + silence buffer)
+ * 1) Any of the 5 obligatory prayers (guard before the adhan + silence buffer)
  * 2) Night sleep window (bedtime -> wake)
  * 3) Fasting hours (Fajr -> Maghrib) when scheduling oral medications/supplements on fasting days
  * 4) Existing Google Calendar / Schedule blocks on the target date
@@ -57,8 +58,9 @@ export function checkSmartScheduleConflict(params: {
 
   // 1. Obligatory Prayer conflict
   const weekday = weekdayOfIso(params.dateIso) ?? plan.weekday;
+  const preBuffer = prayerPreBuffer(profile);
   for (const { prayer: p, endMin: pEnd } of resolvePrayerWindows(prayers, profile, weekday)) {
-    const pStart = Math.max(0, p.adhanMinutes - profile.adhanLeadMinutes);
+    const pStart = Math.max(0, p.adhanMinutes - preBuffer);
     const hasOverlap = isZeroDuration
       ? startMin >= pStart && startMin < pEnd
       : startMin < pEnd && endMin > pStart;

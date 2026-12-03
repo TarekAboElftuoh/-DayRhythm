@@ -23,6 +23,14 @@ describe('resolveHabitsForDay activeAnchor', () => {
     expect(fixed.activeAnchor).toBe('duha');
   });
 
+  it('follows monthly and biweekly cadence, not only weekdays', () => {
+    const due = (patch: Partial<DynamicHabit>) => resolve({ ...habit, ...patch }).dueToday;
+    expect(due({ cadence: 'monthly', dayOfMonth: 29 })).toBe(true);
+    expect(due({ cadence: 'monthly', dayOfMonth: 28 })).toBe(false);
+    expect(due({ cadence: 'biweekly', biweeklyStartIso: '2026-11-15' })).toBe(true);
+    expect(due({ cadence: 'biweekly', biweeklyStartIso: '2026-11-22' })).toBe(false);
+  });
+
   it('keeps the stored anchor when not moved', () => {
     expect(resolve(habit).activeAnchor).toBeUndefined();
   });

@@ -13,6 +13,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
+import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { isSystemBlockId } from './timelineTypes';
 
@@ -86,7 +87,7 @@ export function computeFreeWindows(input: ComputeFreeWindowsInput): FreeWindow[]
   }
 
   // 3. The 5 daily prayers with clean buffer (-5m to +20m)
-  const preBuffer = Math.max(5, profile?.adhanLeadMinutes ?? 0);
+  const preBuffer = prayerPreBuffer(profile);
   const weekday = weekdayOfIso(input.todayIso) ?? plan.weekday;
   for (const w of resolvePrayerWindows(prayers, profile, weekday)) {
     busy.push([w.startMin - preBuffer, w.endMin]);

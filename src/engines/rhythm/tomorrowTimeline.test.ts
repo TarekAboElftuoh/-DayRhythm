@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem, LifeProfile } from '../../types/dayrhythm';
+import { DEFAULT_SUNLIGHT_SETTINGS } from '../../types/dayrhythm';
 import { DEFAULT_LIFE_PROFILE } from '../lifeRhythmEngine';
 import { calculateEgyptianPrayerTimes } from '../prayerEngine';
 import { weekdayOfIso } from '../prayer/prayerWindows';
@@ -78,6 +79,22 @@ describe('buildTomorrowTimeline', () => {
     const all = titles(t);
     for (const name of ['habit-fri', 'ev-fri', 'g-fri @ 09:00', 'day-fri']) expect(all).toContain(name);
     for (const name of ['habit-thu', 'ev-thu', 'g-thu @ 09:00', 'day-thu']) expect(all).not.toContain(name);
+  });
+
+  it("places sun habits from tomorrow's own sun sessions", () => {
+    const sunHabit = { ...habit('sun-habit', 5), anchor: 'sun-noon' } as DynamicHabit;
+    const prayers = build().prayers;
+    const dhuhrMin = prayers.find((p) => p.id === 'dhuhr')!.adhanMinutes;
+    const start = (events: GoogleCalendarEventItem[] = []) =>
+      build({ habits: [sunHabit], sunSettings: DEFAULT_SUNLIGHT_SETTINGS, calendarEvents: events })
+        .model.placedBlocks.find((p) => p.habitId === 'sun-habit')?.startMin;
+    const jumuahEnd = dhuhrMin + 60;
+    expect(start()).toBeGreaterThanOrEqual(jumuahEnd);
+    // Only tomorrow's events move the session: one right after Jumu'ah pushes it, today's does not.
+    const at = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00+02:00`;
+    const busy = (date: string) => ({ id: date, summary: 'x', start: `${date}T${at(jumuahEnd)}`, end: `${date}T${at(jumuahEnd + 45)}` }) as GoogleCalendarEventItem;
+    expect(start([busy(THU)])).toBe(start());
+    expect(start([busy(FRI)])).toBeGreaterThanOrEqual(jumuahEnd + 45);
   });
 
   it('folds no free gap as past', () => {

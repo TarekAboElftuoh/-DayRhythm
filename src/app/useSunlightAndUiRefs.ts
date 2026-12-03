@@ -18,7 +18,7 @@ import {
   type WeatherHydrationInfo,
 } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
-import { parseIsoToTimeZoneInfo } from '../engines/prayerEngine';
+import { calendarHardBlocks } from '../engines/sunlight/calendarHardBlocks';
 import type { OnePlusDeviceSettings } from '../firebase';
 import { DEFAULT_LOGO_ID, getLogoConceptById, SELECTED_LOGO_STORAGE_KEY } from '../components/logoRegistry';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
@@ -92,16 +92,7 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
     const weekday = new Date(`${p.todayCairoIso}T00:00:00Z`).getUTCDay();
     const { bedtimeMin, wakeMin } = p.dailyRhythmPlan;
     const sleep: MinuteBlock | null = bedtimeMin === wakeMin ? null : [bedtimeMin, wakeMin];
-    const eventBlocks: MinuteBlock[] = [];
-    for (const ev of p.calendarEvents) {
-      if (ev.isAllDay || ev.status === 'cancelled' || !ev.start || !ev.end) continue;
-      const s = parseIsoToTimeZoneInfo(ev.start, p.activeTimeZone);
-      if (s.isAllDay || s.dateIso !== p.todayCairoIso) continue;
-      const e = parseIsoToTimeZoneInfo(ev.end, p.activeTimeZone);
-      const endMin = e.dateIso === s.dateIso ? e.minutesSinceMidnight : 1440;
-      if (endMin - s.minutesSinceMidnight <= 1) continue;
-      eventBlocks.push([s.minutesSinceMidnight, endMin - 1]);
-    }
+    const eventBlocks = calendarHardBlocks(p.calendarEvents, p.todayCairoIso, p.activeTimeZone);
     const hardBlocks = buildSunlightHardBlocks(p.prayers, p.lifeProfile, weekday, sleep, eventBlocks);
     const computed = computeSunlightSessionsWithCloud(
       p.prayers,

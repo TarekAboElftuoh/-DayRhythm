@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getHabitAnchorWindow } from './habitAnchors';
+import { anchorWindowStart, getHabitAnchorWindow } from './habitAnchors';
 import { resolveHabitAlarmMin } from './habitSchedule';
 import type { DailyRhythmPlan, DynamicHabit } from '../../types/dayrhythm';
 
@@ -19,6 +19,7 @@ describe('wake/sleep habit anchors', () => {
   it('before-sleep ends right before bedtime', () => {
     const w = getHabitAnchorWindow('before-sleep', [], plan(400, 1380));
     expect(w?.end).toBe(1375);
+    expect(anchorWindowStart(w!, 20)).toBe(1355);
     expect(resolveHabitAlarmMin(habit('before-sleep'), '2026-01-01', [], plan(400, 1380))).toBe(1355);
   });
 });

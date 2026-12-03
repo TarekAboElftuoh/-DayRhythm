@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { checkSmartScheduleConflict } from './smartConflicts';
+import { buildLockedIntervalsAndBlocks } from './timelineIntervals';
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 
-// Dhuhr at 12:00 with a 20-min window after adhan → blocked [12:00, 12:20).
+// Dhuhr at 12:00 with a 20-min window after adhan → blocked [11:55, 12:20).
 const prayers = [
   { id: 'dhuhr', nameAr: 'الظهر', adhanMinutes: 720, isObligatory: true },
 ] as unknown as PrayerTimeItem[];
@@ -31,9 +32,23 @@ const block = (startMin: number, durationMin: number): ScheduleBlock =>
 
 describe('checkSmartScheduleConflict', () => {
   describe('obligatory prayer window', () => {
-    it('touching the prayer window start (ends exactly at adhan) is not a conflict', () => {
-      // 11:50 + 10 min = 12:00 exactly.
-      expect(check('11:50', 10).hasConflict).toBe(false);
+    it('ending exactly at the 5-min guard before the adhan is not a conflict', () => {
+      // 11:40 + 15 min = 11:55 exactly.
+      expect(check('11:40', 15).hasConflict).toBe(false);
+    });
+
+    it('running into the guard conflicts, matching the timeline lock', () => {
+      expect(check('11:45', 15).hasConflict).toBe(true);
+      const { collisionIntervals } = buildLockedIntervalsAndBlocks(prayers, { ...plan, coreNightSleepMin: 360 } as DailyRhythmPlan, profile, 2);
+      expect(collisionIntervals.find((i) => i.kind === 'prayer')?.startMin).toBe(715);
+    });
+
+    it('a longer adhan lead widens the guard', () => {
+      const wide = { ...profile, adhanLeadMinutes: 15 } as LifeProfile;
+      const at = (time24: string) =>
+        checkSmartScheduleConflict({ time24, durationMinutes: 15, prayers, plan, profile: wide, occupiedBlocks: [] }).hasConflict;
+      expect(at('11:30')).toBe(false);
+      expect(at('11:35')).toBe(true);
     });
 
     it('starting exactly at the end of the silence window is not a conflict', () => {

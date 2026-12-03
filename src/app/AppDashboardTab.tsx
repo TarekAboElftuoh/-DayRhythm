@@ -149,6 +149,7 @@ export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             activeOneTimeSilenceMinutes={activeOneTimeSilenceMinutes}
             sunlightSessions={sunlightSessions}
             sunlightEnabled={sunlightSettings.enabled}
+            sunlightSettings={sunlightSettings}
             onSnoozeSunlight={handleSnoozeSunlight}
             onSunlightSessionEnd={handleSunlightSessionEnd}
             habits={habits}

@@ -16,7 +16,7 @@ import type { DashboardController } from './useDashboardController';
 export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, activeTimeZone, travelState, lifeProfile, habits, medications, googleTasks, calendarEvents,
-    calendarConnected, dayTasks, sunlightSessions, tomorrowCairoIso, formatCairoDayHeading, onOpenAssistantWithPrompt,
+    calendarConnected, dayTasks, sunlightSettings, tomorrowCairoIso, formatCairoDayHeading, onOpenAssistantWithPrompt,
   } = d;
   const [viewMode, setViewMode] = useTimelineViewMode();
   const [showSystem, setShowSystem] = useState(getStoredShowSystemEvents);
@@ -39,9 +39,9 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     }, tomorrowCairoIso);
     return buildTomorrowTimeline({
       tomorrowIso: tomorrowCairoIso, location, timeZone: activeTimeZone, profile: lifeProfile, habits, medications,
-      googleTasks, calendarEvents, dayTasks: dayTasks.tasks, specialFastDecisions: decisions, sunSessions: sunlightSessions, travelState,
+      googleTasks, calendarEvents, dayTasks: dayTasks.tasks, specialFastDecisions: decisions, sunSettings: sunlightSettings, travelState,
     });
-  }, [tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, googleTasks, calendarEvents, dayTasks.tasks, decisions, sunlightSessions]);
+  }, [tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, googleTasks, calendarEvents, dayTasks.tasks, decisions, sunlightSettings]);
 
   const nodes = useMemo<TimelineRenderNode[]>(() => [
     ...model.lockedBlocks.filter((b) => showSystem || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - model.wakeMin + 1440) % 1440, data: b })),

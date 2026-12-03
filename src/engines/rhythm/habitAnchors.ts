@@ -8,6 +8,7 @@ import {
 } from '../../types/dayrhythm';
 import { parseTime24Minutes } from './freeWindows';
 import { dayDawnMin, pushPastDawnBlocks } from './dawnGuard';
+import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { FRIDAY_WEEKDAY, resolvePrayerWindow } from '../prayer/prayerWindows';
 import { getSunAnchorWindow, isSunAnchor, isSunEndAnchor } from './sunAnchors';
 
@@ -74,7 +75,7 @@ export function getHabitAnchorWindow(
   const asr = prayers.find((p) => p.id === 'asr')?.adhanMinutes ?? 15 * 60 + 15;
   const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? plan.maghribMin;
   const isha = prayers.find((p) => p.id === 'isha')?.adhanMinutes ?? 19 * 60 + 30;
-  const preBuffer = Math.max(5, profile?.adhanLeadMinutes ?? 0);
+  const preBuffer = prayerPreBuffer(profile);
   const friday = plan.weekday === FRIDAY_WEEKDAY;
   const endOf = (id: PrayerTimeItem['id'], adhanMinutes: number, next?: number) =>
     resolvePrayerWindow({ id, adhanMinutes }, profile, friday, next).endMin;
@@ -155,6 +156,10 @@ export function getHabitAnchorWindow(
       };
   }
 }
+
+/** Start minute of a habit of `durationMin` in its anchor window; end-hugging anchors start `durationMin` before the end. */
+export const anchorWindowStart = (win: { start: number; end: number; ideal: number; preferEnd: boolean }, durationMin: number): number =>
+  win.preferEnd ? Math.max(win.start, win.end - durationMin) : win.ideal;
 
 /**
  * Dynamically places `'active'` habits for today into genuine non-overlapping slots

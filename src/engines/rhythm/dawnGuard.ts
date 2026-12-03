@@ -1,4 +1,5 @@
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindow } from '../prayer/prayerWindows';
 import { SEASONAL_SLEEP_CONSTANTS } from './seasonalSleep';
 
@@ -32,7 +33,7 @@ export function pushPastDawnBlocks(
   const fajr = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   const dhuhr = prayers.find((p) => p.id === 'dhuhr')?.adhanMinutes ?? 12 * 60;
   const fajrEnd = resolvePrayerWindow({ id: 'fajr', adhanMinutes: fajr }, profile, false, dhuhr).endMin;
-  const blocks: Array<[number, number]> = [[fajr - Math.max(5, profile?.adhanLeadMinutes ?? 0), fajrEnd]];
+  const blocks: Array<[number, number]> = [[fajr - prayerPreBuffer(profile), fajrEnd]];
   if (plan.isFastingToday) blocks.push([resolveSuhoorStartMin(plan, profile, fajr), fajr]);
   if (typeof plan.postFajrStartMin === 'number' && (plan.postFajrDurationMin ?? 0) > 0) {
     blocks.push([plan.postFajrStartMin, plan.postFajrStartMin + plan.postFajrDurationMin!]);
