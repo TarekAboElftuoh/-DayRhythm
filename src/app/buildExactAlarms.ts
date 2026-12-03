@@ -84,7 +84,7 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     ...buildPrayerAndSolarAlarms(input, ctx),
     ...buildWaterAlarms(input, ctx),
     ...buildMedAlarms(input, ctx),
-    ...buildCalendarAndTaskAlarms(input, ctx, fusedSessionIds),
+    ...buildCalendarAndTaskAlarms(input, ctx),
     ...buildHabitAlarms({ ...input, habits }, ctx, fusionByHabit),
     ...buildSunlightAlarms(input, ctx, fusedSessionIds, sunlightDeferred),
     ...buildWakeAndSuhoorAlarms(input, ctx),

@@ -126,6 +126,8 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
       ) {
         const senderId = (typeof payload.clientId === 'string' && payload.clientId) || frame.clientId;
         if (senderId === p.clientIdRef.current) return;
+        // A relayed alert without an occurrenceKey cannot be deduped: only explicit test rings pass.
+        if (!payload.occurrenceKey && payload.action !== 'test_ring' && !payload.bypassSanctuary) return;
         if (typeof payload.occurrenceKey === 'string' && isOccurrenceDismissed(payload.occurrenceKey)) return;
         const startedMs = Number(payload.startedAtMs || frame.timestampMs || Date.now());
         if (Math.abs(Date.now() - startedMs) <= 300_000) {

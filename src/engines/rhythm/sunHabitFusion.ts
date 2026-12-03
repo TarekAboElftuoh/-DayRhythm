@@ -72,15 +72,20 @@ export function resolveSunHabitFusions(input: ResolveSunHabitFusionsInput): SunH
 
     const ov = habit.dailyOverrides?.[input.todayIso];
     const anchor = ov?.anchor ?? habit.anchor;
+    // "Sunrise light" is the same moment as the morning sun session: one card, at the session start.
+    const isSunriseLight = anchor === 'sunrise-light';
+    const sunAnchor = isSunriseLight ? 'sun-morning' : anchor;
     // A fixed clock time / dragged slot is not "the sun moment": keep it a plain habit alert.
-    if (!isSunAnchor(anchor) || habit.fixedTime24 || typeof ov?.startMin === 'number' || ov?.unplaced) continue;
+    if (!isSunAnchor(sunAnchor) || habit.fixedTime24 || typeof ov?.startMin === 'number' || ov?.unplaced) continue;
 
-    const sessionId = SUN_ANCHOR_SESSION[anchor];
+    const sessionId = SUN_ANCHOR_SESSION[sunAnchor];
     if (taken.has(sessionId)) continue;
     const session = input.sunSessions.find((s) => s.id === sessionId);
     if (!session || !session.enabled || session.isCloudBlocked) continue;
 
-    const triggerMin = resolveHabitAlarmMin(habit, input.todayIso, input.prayers, input.plan, input.profile, input.sunSessions);
+    const triggerMin = isSunriseLight
+      ? session.startMinutes
+      : resolveHabitAlarmMin(habit, input.todayIso, input.prayers, input.plan, input.profile, input.sunSessions);
     if (triggerMin === null) continue;
 
     const { emoji: habitEmoji, cleanTitle } = splitLeadingEmoji(habit.title);
@@ -97,7 +102,7 @@ export function resolveSunHabitFusions(input: ResolveSunHabitFusionsInput): SunH
       secondaryEmoji: session.emoji,
       primaryColorHex: resolveEmojiAccentColor(habitEmoji),
       secondaryColorHex: resolveEmojiAccentColor(session.emoji),
-      fusedDescriptionAr: habit.fusedDescriptionAr?.trim() || buildFallbackFusedDescription(habitTitle, anchor),
+      fusedDescriptionAr: habit.fusedDescriptionAr?.trim() || buildFallbackFusedDescription(habitTitle, sunAnchor),
       soundFamily: SESSION_FAMILY[sessionId],
     });
   }

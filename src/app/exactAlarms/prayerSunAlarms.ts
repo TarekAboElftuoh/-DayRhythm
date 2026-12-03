@@ -2,6 +2,7 @@ import type { SunlightSessionId } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { buildSleepAlarmEntries } from '../../engines/rhythm/nativeAlarms';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
+import { hasActiveRedSunWindow, sunlightOccurrenceKey } from '../sunlightKeys';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { SUN_SESSION_FAMILY } from '../../engines/audio/soundRegistry';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
@@ -35,9 +36,7 @@ export function buildPrayerAndSolarAlarms(input: BuildExactAlarmsInput, ctx: Ala
         snoozeMinutes,
       });
     }
-    const hasActiveEveningSunlight =
-      input.sunlightSettings.enabled && input.sunlightSessions.some((s) => s.id === 'evening' && s.enabled);
-    if (p.id === 'maghrib' && !hasActiveEveningSunlight && !input.lowEnergyActive) {
+    if (p.id === 'maghrib' && !hasActiveRedSunWindow(input.sunlightSettings.enabled, input.sunlightSessions) && !input.lowEnergyActive) {
       // Evening sunlight window start — Maghrib − 30, same as sunlightEngine.ts (old redSunMinutes collided with Maghrib).
       const redSunMin = p.adhanMinutes - 30;
       const rsTriggerAtMs = msForMinuteToday(redSunMin);
@@ -95,19 +94,15 @@ export function buildSunlightAlarms(
 
   for (const session of input.sunlightSessions) {
     if (!session.enabled || session.isCloudBlocked) continue;
-    const startTriggerAtMs = msForMinuteToday(session.alertMinutes);
-    // Fused session: its "start" alert is replaced by the fused habit alarm (lead/end stay untouched).
-    const startFused = fusedSessionIds.has(session.id) && session.leadMinutes <= 0;
-    if (!startFused && startTriggerAtMs > nowMs + 1_000 && !isSilencedAt(session.alertMinutes, startTriggerAtMs)) {
+    const startTriggerAtMs = msForMinuteToday(session.startMinutes);
+    // Fused session: its "start" alert is replaced by the fused habit alarm (the end stays untouched).
+    if (!fusedSessionIds.has(session.id) && startTriggerAtMs > nowMs + 1_000 && !isSilencedAt(session.startMinutes, startTriggerAtMs)) {
       alarms.push({
         id: `sunlight_start_${input.todayCairoIso}_${session.id}`,
-        occurrenceKey:
-          session.leadMinutes > 0
-            ? buildOccurrenceKey(`sunlight_lead_${session.id}`, input.todayCairoIso, session.alertMinutes)
-            : buildOccurrenceKey(`sunlight_start_${session.id}`, input.todayCairoIso, session.startMinutes),
+        occurrenceKey: sunlightOccurrenceKey('start', session, input.todayCairoIso),
         soundFamily: SUN_SESSION_FAMILY[session.id],
         kind: 'event',
-        title: session.leadMinutes > 0 ? `${session.emoji} ${session.labelAr} بعد ${session.leadMinutes} د` : `${session.emoji} ابدأ ${session.labelAr} الآن`,
+        title: `${session.emoji} ابدأ ${session.labelAr} الآن`,
         body: `${session.descAr} · ${formatMinutes12h(session.startMinutes, 'ar')} (${session.durationMinutes} د)`,
         triggerAtMs: startTriggerAtMs,
         snoozeMinutes,
@@ -117,7 +112,7 @@ export function buildSunlightAlarms(
     if (endTriggerAtMs > nowMs + 1_000 && !isSilencedAt(session.endMinutes, endTriggerAtMs)) {
       alarms.push({
         id: `sunlight_end_${input.todayCairoIso}_${session.id}`,
-        occurrenceKey: buildOccurrenceKey(`sunlight_end_${session.id}`, input.todayCairoIso, session.endMinutes),
+        occurrenceKey: sunlightOccurrenceKey('end', session, input.todayCairoIso),
         soundFamily: 'sunlight_end',
         kind: 'event',
         title: `${session.emoji} انتهت جلسة ${session.labelAr}`,

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
 import {
-  buildOccurrenceKey,
   hasFiredInSession,
   isLiveTransition,
   isOccurrenceDismissed,
@@ -22,6 +21,11 @@ import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { getDateIsoInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
 import { resolveSunHabitFusions } from '../engines/rhythm/sunHabitFusion';
 import { filterTravelPausedHabits } from '../engines/schedule/travelPause';
+import { sunlightOccurrenceKey } from './sunlightKeys';
+
+/** Native Android schedules its own sunlight alarms: a web card too would ring twice. */
+const nativeOwnsSunlightAlarms = () =>
+  Boolean((window as Window & { DayRhythmNative?: { scheduleExactAlarms?: unknown } }).DayRhythmNative?.scheduleExactAlarms);
 
 export interface UseSunlightEffectsParams {
   activeTimeZone: string;
@@ -47,14 +51,14 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
   const handleSunlightSessionEnd = useCallback(
     (id: SunlightSessionId) => {
       const session = p.sunlightSessions.find((s) => s.id === id);
-      if (!session || !session.enabled || session.isCloudBlocked) return;
+      if (!session || !session.enabled || session.isCloudBlocked || nativeOwnsSunlightAlarms()) return;
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
-      const endKey = `${todayIso}:sunlight_end:${id}`;
+      const endKey = sunlightOccurrenceKey('end', session, todayIso);
       if (p.firedReminderKeysRef.current.has(endKey)) return;
       p.firedReminderKeysRef.current.add(endKey);
       // The alert card plays the sunlight_end clip itself (resolved from the key): no separate chime.
       p.triggerTaskAlert(session.emoji, 'general', {
-        occurrenceKey: buildOccurrenceKey(`sunlight_end_${id}`, todayIso, session.endMinutes),
+        occurrenceKey: endKey,
         privacyEmoji: session.emoji,
         displayTitle: `انتهت جلسة ${session.labelAr}`,
         sourceLabel: 'الأشعة المفيدة',
@@ -68,15 +72,12 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
   useEffect(() => {
     const prevNowMin = prevNowTickMinRef.current;
     prevNowTickMinRef.current = p.nowTickMin;
-    if (!p.sunlightSettings.enabled || p.lowEnergyActive) return;
+    if (!p.sunlightSettings.enabled || p.lowEnergyActive || nativeOwnsSunlightAlarms()) return;
     if (p.travelState.active && (p.travelState.deferredCategories?.includes('sunlight') ?? false)) return;
     const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
-    // The reminders hook (web/desktop) fires the fused alert; native Android owns its own alarms, so don't suppress there.
-    const nativeOwnsReminders = Boolean(
-      (window as Window & { DayRhythmNative?: { scheduleExactAlarms?: unknown } }).DayRhythmNative?.scheduleExactAlarms
-    );
+    // The reminders hook fires the fused habit alert, which replaces that session's start card.
     const fusedSessionIds = new Set<SunlightSessionId>(
-      !nativeOwnsReminders && p.habits && p.prayers && p.dailyRhythmPlan
+      p.habits && p.prayers && p.dailyRhythmPlan
         ? resolveSunHabitFusions({
             habits: filterTravelPausedHabits(p.habits, p.travelState, todayIso),
             todayIso,
@@ -88,67 +89,38 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
             sunEnabled: p.sunlightSettings.enabled,
             sunSessions: p.sunlightSessions,
             lowEnergyActive: p.lowEnergyActive,
-            sunlightDeferredByTravel: p.travelState.active && (p.travelState.deferredCategories?.includes('sunlight') ?? false),
+            sunlightDeferredByTravel: false,
           }).map((f) => f.sessionId)
         : []
     );
+    const fireOnce = (occKey: string, atMin: number, maxLagMin: number, emoji: string, displayTitle: string, description: string) => {
+      if (
+        p.firedReminderKeysRef.current.has(occKey) ||
+        !isLiveTransition(prevNowMin, p.nowTickMin, atMin, maxLagMin) ||
+        hasFiredInSession(occKey) ||
+        isOccurrenceDismissed(occKey)
+      ) return;
+      p.firedReminderKeysRef.current.add(occKey);
+      p.triggerTaskAlert(emoji, 'general', {
+        privacyEmoji: emoji,
+        displayTitle,
+        sourceLabel: 'الأشعة المفيدة',
+        description,
+        occurrenceKey: occKey,
+      });
+    };
     for (const session of p.sunlightSessions) {
       if (!session.enabled || session.isCloudBlocked) continue;
-      if (session.leadMinutes > 0 && p.nowTickMin < session.startMinutes) {
-        const occKey = buildOccurrenceKey(`sunlight_lead_${session.id}`, todayIso, session.alertMinutes);
-        const leadKey = `${todayIso}:sunlight_lead:${session.id}:${session.alertMinutes}`;
-        if (
-          !p.firedReminderKeysRef.current.has(leadKey) &&
-          isLiveTransition(prevNowMin, p.nowTickMin, session.alertMinutes, 4) &&
-          !hasFiredInSession(occKey) &&
-          !isOccurrenceDismissed(occKey)
-        ) {
-          p.firedReminderKeysRef.current.add(leadKey);
-          p.triggerTaskAlert(session.emoji, 'general', {
-            privacyEmoji: session.emoji,
-            displayTitle: `${session.labelAr} بعد ${session.leadMinutes} د`,
-            sourceLabel: 'الأشعة المفيدة',
-            description: session.descAr,
-            occurrenceKey: occKey,
-          });
-        }
-      }
       if (p.nowTickMin < session.endMinutes && !fusedSessionIds.has(session.id)) {
-        const occKey = buildOccurrenceKey(`sunlight_start_${session.id}`, todayIso, session.startMinutes);
-        const startKey = `${todayIso}:sunlight_start:${session.id}:${session.startMinutes}`;
-        if (
-          !p.firedReminderKeysRef.current.has(startKey) &&
-          isLiveTransition(prevNowMin, p.nowTickMin, session.startMinutes, 4) &&
-          !hasFiredInSession(occKey) &&
-          !isOccurrenceDismissed(occKey)
-        ) {
-          p.firedReminderKeysRef.current.add(startKey);
-          p.triggerTaskAlert(session.emoji, 'general', {
-            privacyEmoji: session.emoji,
-            displayTitle: `ابدأ ${session.labelAr} الآن (${session.durationMinutes} د)`,
-            sourceLabel: 'الأشعة المفيدة',
-            description: session.descAr,
-            occurrenceKey: occKey,
-          });
-        }
+        fireOnce(
+          sunlightOccurrenceKey('start', session, todayIso), session.startMinutes, 4, session.emoji,
+          `ابدأ ${session.labelAr} الآن (${session.durationMinutes} د)`, session.descAr
+        );
       }
-      const occEndKey = buildOccurrenceKey(`sunlight_end_${session.id}`, todayIso, session.endMinutes);
-      const endKey = `${todayIso}:sunlight_end:${session.id}`;
-      if (
-        !p.firedReminderKeysRef.current.has(endKey) &&
-        isLiveTransition(prevNowMin, p.nowTickMin, session.endMinutes, 1) &&
-        !hasFiredInSession(occEndKey) &&
-        !isOccurrenceDismissed(occEndKey)
-      ) {
-        p.firedReminderKeysRef.current.add(endKey);
-        p.triggerTaskAlert(session.emoji, 'general', {
-          privacyEmoji: session.emoji,
-          displayTitle: `انتهت جلسة ${session.labelAr}`,
-          sourceLabel: 'الأشعة المفيدة',
-          description: 'اكتملت مدة التعرّض للشمس اليوم',
-          occurrenceKey: occEndKey,
-        });
-      }
+      fireOnce(
+        sunlightOccurrenceKey('end', session, todayIso), session.endMinutes, 1, session.emoji,
+        `انتهت جلسة ${session.labelAr}`, 'اكتملت مدة التعرّض للشمس اليوم'
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.sunlightSettings.enabled, p.sunlightSessions, p.nowTickMin, p.activeTimeZone, p.activeSanctuary.type, p.quietMode, p.triggerTaskAlert, p.habits, p.travelState, p.prayers, p.dailyRhythmPlan, p.lifeProfile]);

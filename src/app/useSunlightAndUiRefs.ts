@@ -31,6 +31,7 @@ import {
   sanitizeSunlightSettings,
   SUNLIGHT_SETTINGS_STORAGE_KEY,
 } from './sunlightHelpers';
+import { lockStartedSunlightSessions } from './sunlightKeys';
 
 export const LAST_FIRESTORE_UPDATED_AT_KEY = 'dayrhythm_firestore_updated_at_v1';
 
@@ -102,7 +103,7 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
       eventBlocks.push([s.minutesSinceMidnight, endMin - 1]);
     }
     const hardBlocks = buildSunlightHardBlocks(p.prayers, p.lifeProfile, weekday, sleep, eventBlocks);
-    return computeSunlightSessionsWithCloud(
+    const computed = computeSunlightSessionsWithCloud(
       p.prayers,
       p.weatherInfo,
       sunlightSettings,
@@ -111,6 +112,14 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
       p.todayCairoIso,
       hardBlocks
     );
+    return lockStartedSunlightSessions(computed, {
+      dateIso: p.todayCairoIso,
+      nowMin: p.nowTickMin,
+      offsets: sunlightSnooze.dateKey === p.todayCairoIso ? sunlightSnooze.offsets : {},
+      settings: sunlightSettings,
+      anchors: p.prayers.filter((x) => x.id === 'sunrise' || x.id === 'dhuhr' || x.id === 'maghrib').map((x) => x.adhanMinutes),
+      canLock: Boolean(p.weatherInfo),
+    });
   }, [p.prayers, p.lifeProfile, p.dailyRhythmPlan, p.calendarEvents, p.activeTimeZone, p.weatherInfo, sunlightSettings, p.nowTickMin, sunlightSnooze, p.todayCairoIso]);
 
   const handleSnoozeSunlight = useCallback(

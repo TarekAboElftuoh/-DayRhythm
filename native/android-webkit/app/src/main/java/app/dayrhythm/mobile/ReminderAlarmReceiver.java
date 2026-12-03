@@ -288,6 +288,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             closeAlert(app, notifId);
             // The web card has no timer of its own on Android: release it (and its queue) by key.
             notifyWebDismissed("", identity.signalAlertId(), "auto_snooze");
+            if (soundFamilyFrom(fusionJson).matches("sunrise|noon_sun|sunset|sunlight_end") && String.valueOf(kind).matches("event|general")) return; // sunlight: no 5-min repeat
             long retryAtMs = System.currentTimeMillis() + 5L * 60_000L;
             scheduleSingleExactAlarm(
                     app,
@@ -458,7 +459,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             }
             // Every kind honors the user's ring count + gap (0 = continuous, absent = caller's flag).
             final int configuredRings = getRingRepeats(app, kind);
-            final int limitRings = Math.max(0, configuredRings);
+            final int limitRings = String.valueOf(soundFamily).matches("sunrise|noon_sun|sunset|sunlight_end") && String.valueOf(kind).matches("event|general") ? 1 : Math.max(0, configuredRings); // sunlight rings once
             final int gapMs = getRingGapMs(app, postGapMs);
             final int[] played = new int[]{0};
             pulseRunnable = new Runnable() {

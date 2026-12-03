@@ -2,6 +2,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { quietSoundRule } from '../alertAudioPolicy';
+import { hasActiveRedSunWindow } from '../sunlightKeys';
 import type { PrayerTimeEntry } from '../buildExactAlarms';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
@@ -65,6 +66,7 @@ export function checkWakeReminder(p: UseRemindersEffectParams, ctx: ReminderChec
 /** Checks red-sun golden hour and sunset solar alerts anchored to Maghrib. */
 export function checkSolarReminders(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
   if (!p.includePrayerAnchors || p.lowEnergyActive) return;
+  if (hasActiveRedSunWindow(p.sunlightEnabled, p.fusionSunSessions)) return;
   const maghribItem = p.prayers.find((x) => x.id === 'maghrib');
   if (!maghribItem) return;
 

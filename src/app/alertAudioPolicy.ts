@@ -1,11 +1,34 @@
 import type { LifeProfile, QuietModeType, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
+import { SUN_SESSION_FAMILY } from '../engines/audio/soundRegistry';
 import { classifyAlertRole, policySilences, silenceStateOf, type SanctuaryLike } from './silencePolicy';
 
 /** Pure sound/category policy for task alerts: repeat count, default source label, snooze length. */
 
-/** Repeat setting for a category, falling back to the built-in default. */
-export function resolveAlertRepeatCount(lifeProfile: LifeProfile, category: TaskSoundCategory): SoundRepeatSetting {
+const SUN_FAMILIES = new Set<string>([...Object.values(SUN_SESSION_FAMILY), 'sunlight_end']);
+
+export interface SunlightAlertTraits {
+  category?: TaskSoundCategory;
+  occurrenceKey?: string;
+  soundFamily?: string;
+  /** Only sun-habit fused alerts carry this. */
+  fusion?: unknown;
+}
+
+/** Sunlight cards and their fused habits ring once and never auto-repeat. ReminderAlarmReceiver mirrors this. */
+export function isSunlightAlert(a: SunlightAlertTraits): boolean {
+  if (a.occurrenceKey?.startsWith('sunlight_') || a.fusion) return true;
+  // Relayed / snoozed sun cards only carry the family; a plain habit with a sun emoji keeps its own settings.
+  return a.category !== 'walk_health' && SUN_FAMILIES.has(a.soundFamily ?? '');
+}
+
+/** Repeat setting for a category, falling back to the built-in default. Sunlight alerts always ring once. */
+export function resolveAlertRepeatCount(
+  lifeProfile: LifeProfile,
+  category: TaskSoundCategory,
+  alert?: SunlightAlertTraits
+): SoundRepeatSetting {
+  if (alert && isSunlightAlert({ ...alert, category })) return 1;
   return (lifeProfile.soundRepeats ?? DEFAULT_SOUND_REPEATS)[category] ?? DEFAULT_SOUND_REPEATS[category] ?? 1;
 }
 

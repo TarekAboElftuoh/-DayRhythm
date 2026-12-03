@@ -76,16 +76,18 @@ describe('buildExactAlarms — sun-habit fusion', () => {
     expect(alarms.some((a) => a.id.startsWith('event_') && a.id.includes('sunlight_morning'))).toBe(false);
   });
 
-  it('keeps lead (alertMinutes) and end sun alarms', () => {
-    const ids = buildExactAlarms(input()).map((a) => a.id);
-    expect(ids).toContain('sunlight_start_2026-01-01_morning'); // lead alert at start − 5
+  it.each([0, 5])('replaces the sun start alarm (lead %i) with the fused one and keeps the end', (lead) => {
+    const ids = buildExactAlarms(input({ sunlightSessions: [session(lead)] })).map((a) => a.id);
+    expect(ids).not.toContain('sunlight_start_2026-01-01_morning');
     expect(ids).toContain('sunlight_end_2026-01-01_morning');
   });
 
-  it('suppresses the sun start alarm when there is no lead (fused alarm replaces it)', () => {
-    const ids = buildExactAlarms(input({ sunlightSessions: [session(0)] })).map((a) => a.id);
-    expect(ids).not.toContain('sunlight_start_2026-01-01_morning');
-    expect(ids).toContain('sunlight_end_2026-01-01_morning');
+  it('merges a sunrise-light habit into the sunrise card at the session start', () => {
+    const alarms = buildExactAlarms(input({ habits: [{ ...habit, anchor: 'sunrise-light' }] }));
+    expect(alarms.filter((a) => a.habitId === 'h1')).toMatchObject([
+      { occurrenceKey: 'habit_h1_2026-01-01_375', soundFamily: 'sunrise', triggerAtMs: Date.UTC(2026, 0, 1, 6, 15) },
+    ]);
+    expect(alarms.some((a) => a.id.startsWith('sunlight_start_'))).toBe(false);
   });
 
   it('does not fuse when sunlight is disabled: plain habit alarm without fusion fields', () => {

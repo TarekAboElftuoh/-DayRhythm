@@ -6,7 +6,7 @@ import { stopContinuousAlert } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { cancelVibration } from '../services/hapticBridge';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
-import { resolveSnoozeMinutes } from './alertAudioPolicy';
+import { isSunlightAlert, resolveSnoozeMinutes } from './alertAudioPolicy';
 import { isOccurrenceDismissed } from './alarmOccurrenceGuard';
 import { snoozeTargetMap } from './alertSnoozeTimers';
 import { alertRef } from './nativeCard';
@@ -68,6 +68,8 @@ export function useAlertSnoozeHandler(p: {
         setPersistentAlert(null);
         setAlarmRinging(false);
       }
+      // Unanswered sunlight card: just close it, no 5-minute repeat. A tapped snooze still works.
+      if (options?.localOnly && isSunlightAlert(alertItem)) return;
       if (!options?.localOnly) emitCrossDeviceSync('alarm_dismiss', 'snooze', undefined, { alertId: alertItem.id });
       const timerId = window.setTimeout(() => {
         snoozeTargetMap.delete(timerId);

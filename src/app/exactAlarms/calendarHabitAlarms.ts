@@ -1,4 +1,3 @@
-import type { SunlightSessionId } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
@@ -8,31 +7,24 @@ import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
-import { resolveHabitSoundFamily, resolveSoundFamily, SUN_SESSION_FAMILY } from '../../engines/audio/soundRegistry';
+import { resolveHabitSoundFamily, resolveSoundFamily } from '../../engines/audio/soundRegistry';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
 /** Builds live schedule block, Google Task, and timed DayTask alarms. */
-export function buildCalendarAndTaskAlarms(
-  input: BuildExactAlarmsInput,
-  ctx: AlarmBuildCtx,
-  fusedSessionIds: Set<SunlightSessionId>
-): ExactAlarmEntry[] {
+export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx): ExactAlarmEntry[] {
   const alarms: ExactAlarmEntry[] = [];
   const { nowMs, snoozeMinutes, msForMinuteToday, isSilencedAt } = ctx;
 
   const deferCalendarAlarm = input.travelState.active && (input.travelState.deferredCategories?.includes('calendar') ?? false);
   for (const block of input.liveBlocks) {
-    const sun = input.sunlightSessions.find((s) => `sunlight_${s.id}` === block.id);
     if (
-      // Without a lead, the sunlight_start alarm already rings on this minute.
-      (sun && sun.leadMinutes <= 0) ||
+      // buildSunlightAlarms (or the fused habit alarm) owns sun session alerts.
+      block.id.startsWith('sunlight_') ||
       block.deleted || block.completed || block.isAllDay || block.source === 'prayer' ||
       block.reflowStatus === 'postponed_travel' ||
       isFastingWakeDuplicate(block, input.dailyRhythmPlan) ||
       (deferCalendarAlarm && block.source === 'google_calendar') ||
-      (input.lowEnergyActive && !block.isAnchor && block.source !== 'google_calendar') ||
-      // The fused habit alarm already fires at this sun session's start.
-      (block.id.startsWith('sunlight_') && fusedSessionIds.has(block.id.slice('sunlight_'.length) as SunlightSessionId))
+      (input.lowEnergyActive && !block.isAnchor && block.source !== 'google_calendar')
     ) continue;
     const triggerAtMs = msForMinuteToday(block.startMin);
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(block.startMin, triggerAtMs)) {
@@ -42,9 +34,7 @@ export function buildCalendarAndTaskAlarms(
       const durMin = Math.max(5, block.durationMin || 30);
       alarms.push({
         id: `event_${input.todayCairoIso}_${block.id}_${block.startMin}`,
-        // With a lead, this block alarm is the phone's "start now" alert: same key and clip as the web.
-        occurrenceKey: buildOccurrenceKey(sun ? `sunlight_start_${sun.id}` : block.id, input.todayCairoIso, block.startMin),
-        soundFamily: sun ? SUN_SESSION_FAMILY[sun.id] : undefined,
+        occurrenceKey: buildOccurrenceKey(block.id, input.todayCairoIso, block.startMin),
         kind: 'event',
         title: `${emoji} ${titleText}`,
         body: `${desc ? `${desc}\n` : ''}📅 تقويم Google · ${formatMinutes12h(block.startMin, 'ar')} (المدة ${durMin} د)`,
@@ -111,14 +101,15 @@ export function buildHabitAlarms(
     if (habit.status !== 'active' || habit.completedDates.includes(input.todayCairoIso)) continue;
     if (habit.skipOnFasting && input.dailyRhythmPlan.isFastingToday) continue;
     if (!isHabitCadenceDue(habit, input.todayCairoIso, todayW)) continue;
+    const fusion = fusionByHabit.get(habit.id);
     const startMin =
+      fusion?.triggerMin ??
       resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile, input.sunlightSessions) ??
       resolveHabitFallbackStartMin(input.resolvedHabits, habit.id);
     if (startMin === null) continue;
     const triggerAtMs = msForMinuteToday(startMin);
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(startMin, triggerAtMs)) {
       const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
-      const fusion = fusionByHabit.get(habit.id);
       const occurrenceKey = buildOccurrenceKey(`habit_${habit.id}`, input.todayCairoIso, startMin);
       if (fusion) {
         // ONE fused alarm replaces the habit alarm + the sun "start" alarm. 'event' kind = the sun sessions' native sound.

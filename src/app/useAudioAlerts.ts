@@ -188,7 +188,7 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
       const visibleSource = options?.sourceLabel || resolveDefaultAlertSourceLabel(category);
       const durationMs = Math.min(options?.durationMs ?? 60_000, 60_000);
       const visibleDescription = cleanCalendarText(options?.description || '').slice(0, 220);
-      const repeatCount = resolveAlertRepeatCount(lifeProfile, category);
+      const repeatCount = resolveAlertRepeatCount(lifeProfile, category, options);
       // Test buttons bypass the sanctuary with no scheduled identity.
       const isTest = Boolean(options?.bypassSanctuary && !options.occurrenceKey && !options.blockId);
 

@@ -8,6 +8,7 @@ import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers';
 import { buildOccurrenceKey, markFiredInSession } from '../alarmOccurrenceGuard';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
+import { sunlightOccurrenceKey } from '../sunlightKeys';
 import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
@@ -107,7 +108,9 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     if (habit.status !== 'active' || habit.completedDates.includes(ctx.todayIso)) continue;
     if (habit.skipOnFasting && p.dailyRhythmPlan.isFastingToday) continue;
     if (!isHabitCadenceDue(habit, ctx.todayIso, ctx.todayW)) continue;
+    const fusion = fusionByHabit.get(habit.id);
     const startMin =
+      fusion?.triggerMin ??
       resolveHabitAlarmMin(habit, ctx.todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile, p.sunlightSessions) ??
       resolveHabitFallbackStartMin(p.resolvedHabits, habit.id);
     if (startMin === null) continue;
@@ -115,7 +118,6 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     const keyHabit = `${ctx.todayIso}:habit:${habit.id}:${startMin}`;
     if (p.firedReminderKeysRef.current.has(keyHabit)) continue;
     if (!ctx.canFireScheduled(occurrenceKeyHabit, startMin, 2)) continue;
-    const fusion = fusionByHabit.get(habit.id);
     if (fusion) {
       const firedFused = p.triggerTaskAlert(fusion.habitEmoji, 'general', {
         privacyEmoji: fusion.habitEmoji,
@@ -129,8 +131,10 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
       if (firedFused !== false) {
         p.firedReminderKeysRef.current.add(keyHabit);
         // The fused alert replaces the sun "start" alert: mark it fired so it never rings again.
-        p.firedReminderKeysRef.current.add(`${ctx.todayIso}:sunlight_start:${fusion.sessionId}:${fusion.sessionStartMinutes}`);
-        markFiredInSession(buildOccurrenceKey(`sunlight_start_${fusion.sessionId}`, ctx.todayIso, fusion.sessionStartMinutes));
+        const session = p.fusionSunSessions?.find((s) => s.id === fusion.sessionId);
+        const sunKey = sunlightOccurrenceKey('start', session ?? { id: fusion.sessionId }, ctx.todayIso);
+        p.firedReminderKeysRef.current.add(sunKey);
+        markFiredInSession(sunKey);
       }
       continue;
     }
