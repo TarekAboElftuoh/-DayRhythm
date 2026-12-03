@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -25,8 +26,53 @@ namespace DayRhythm
         private readonly Action<NativeAlertPayload, int, bool> _onSnoozed;
         private readonly Action<string> _onDismissed;
         private readonly bool _compact;
+        private readonly Screen _target;
+        private int _cardHeightPx;
         private WebView2 _web;
         private bool _actionDone;
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromPoint(Point pt, uint flags);
+
+        [DllImport("shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
+
+        /// <summary>DPI scale of the target monitor (150% → 1.5); the form may not be on it yet.</summary>
+        private static float ScaleOf(Screen screen)
+        {
+            try
+            {
+                IntPtr monitor = MonitorFromPoint(new Point(screen.Bounds.Left + 1, screen.Bounds.Top + 1), 2);
+                if (GetDpiForMonitor(monitor, 0, out uint dpi, out _) == 0 && dpi > 0) return dpi / 96f;
+            }
+            catch
+            {
+                // keep 100%
+            }
+            return 1f;
+        }
+
+        /// <summary>Bottom-end corner: 420 logical px wide, as tall as the card (300 until the page reports it).</summary>
+        private void Place()
+        {
+            if (!_compact)
+            {
+                Bounds = _target.Bounds;
+                return;
+            }
+            float scale = ScaleOf(_target);
+            Rectangle wa = _target.WorkingArea;
+            int margin = (int)Math.Round(20 * scale);
+            int w = Math.Min((int)Math.Round(420 * scale), wa.Width - 2 * margin);
+            int h = Math.Min(_cardHeightPx > 0 ? _cardHeightPx : (int)Math.Round(300 * scale), wa.Height - 2 * margin);
+            Bounds = new Rectangle(wa.Right - w - margin, wa.Bottom - h - margin, w, h);
+        }
+
+        protected override void OnDpiChanged(DpiChangedEventArgs e)
+        {
+            base.OnDpiChanged(e);
+            Place();
+        }
 
         public static Screen FindSecondaryScreen()
         {
@@ -53,17 +99,9 @@ namespace DayRhythm
             ShowInTaskbar = false;
             TopMost = true;
             BackColor = Color.Black;
-            if (compact)
-            {
-                // Compact unified AlertCard (same web card as the in-app overlay): bottom-end corner of the target screen.
-                const int w = 420, h = 300, margin = 20;
-                Rectangle wa = target.WorkingArea;
-                Bounds = new Rectangle(wa.Right - w - margin, wa.Bottom - h - margin, w, h);
-            }
-            else
-            {
-                Bounds = target.Bounds;
-            }
+            // Compact = the same web card as the in-app overlay, in a corner of the target screen.
+            _target = target;
+            Place();
         }
 
         public NativeAlertPayload Payload => _payload;
@@ -132,11 +170,13 @@ namespace DayRhythm
         {
             string type = "";
             int minutes = 0;
+            int height = 0;
             try
             {
                 using JsonDocument doc = JsonDocument.Parse(args.TryGetWebMessageAsString() ?? "{}");
                 if (doc.RootElement.TryGetProperty("type", out JsonElement t)) type = t.GetString() ?? "";
                 if (doc.RootElement.TryGetProperty("minutes", out JsonElement m) && m.ValueKind == JsonValueKind.Number) minutes = m.GetInt32();
+                if (doc.RootElement.TryGetProperty("height", out JsonElement h) && h.ValueKind == JsonValueKind.Number) height = h.GetInt32();
             }
             catch
             {
@@ -146,6 +186,16 @@ namespace DayRhythm
             if (type == "alert-ready")
             {
                 PostAlertState();
+                return;
+            }
+
+            if (type == "alert-size")
+            {
+                if (_compact && height > 0)
+                {
+                    _cardHeightPx = height;
+                    Place();
+                }
                 return;
             }
 

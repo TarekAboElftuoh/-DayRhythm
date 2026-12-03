@@ -157,6 +157,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         isHydration?: boolean; medicationId?: string; medicationDoseTime24?: string; minutes?: number; localOnly?: boolean;
         secondaryEmoji?: string; primaryColorHex?: string; secondaryColorHex?: string; fusedDescriptionAr?: string; habitId?: string;
         occurrenceKey?: string; dayTaskId?: string; taskId?: string; taskListId?: string; blockId?: string; soundFamily?: string;
+        description?: string;
       }>).detail;
       const family = detail?.soundFamily;
       const alertItem: PersistentAlertItem = {
@@ -190,7 +191,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
               soundFamily: resolveSoundFamily({ emoji: detail.secondaryEmoji }),
             }
           : undefined,
-        description: detail?.fusedDescriptionAr || undefined,
+        description: detail?.description || detail?.fusedDescriptionAr || undefined,
       };
       p.handleSnoozeAlert(alertItem, detail?.minutes || 5, { localOnly: Boolean(detail?.localOnly) });
     };

@@ -7,6 +7,8 @@ import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry, PrayerTimeE
 import { buildNapAlarms, buildPrayerAndSolarAlarms, buildSunlightAlarms, buildWakeAndSuhoorAlarms } from './exactAlarms/prayerSunAlarms';
 import { buildMedAlarms, buildWaterAlarms } from './exactAlarms/medWaterAlarms';
 import { buildCalendarAndTaskAlarms, buildHabitAlarms } from './exactAlarms/calendarHabitAlarms';
+import { sourceLabelForAlarmId } from './exactAlarms/alarmLabels';
+import { buildNextDayAlarms } from './exactAlarms/nextDayAlarms';
 
 import { filterTravelPausedHabits } from '../engines/schedule/travelPause';
 
@@ -15,6 +17,13 @@ export type { BuildExactAlarmsInput, ExactAlarmEntry, PrayerTimeEntry };
 const KIND_FAMILY: Record<ExactAlarmEntry['kind'], SoundFamily> = {
   prayer: 'prayer', water: 'water', medication: 'medication', event: 'meeting', task: 'general', habit: 'habit_done',
 };
+
+/** Android's batch limit. */
+const ALARM_CAP = 60;
+
+/** Over the cap: wake / Suhoor stay first, then prayers and doses, then the rest by time. */
+const capRank = (a: ExactAlarmEntry) =>
+  a.id.startsWith('wake_') || a.id.startsWith('suhoor_') ? 0 : a.kind === 'prayer' || a.kind === 'medication' ? 1 : 2;
 
 /** Resolved sound family (one of the 15 res/raw families) the native receiver plays for this alarm. */
 function resolveAlarmFamily(a: ExactAlarmEntry): SoundFamily {
@@ -80,6 +89,7 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
   const fusionByHabit = new Map(fusions.map((f) => [f.habitId, f] as const));
   const fusedSessionIds = new Set(fusions.map((f) => f.sessionId));
 
+  const wakeAlarms = buildWakeAndSuhoorAlarms(input, ctx);
   const alarms: ExactAlarmEntry[] = [
     ...buildPrayerAndSolarAlarms(input, ctx),
     ...buildWaterAlarms(input, ctx),
@@ -87,7 +97,8 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     ...buildCalendarAndTaskAlarms(input, ctx),
     ...buildHabitAlarms({ ...input, habits }, ctx, fusionByHabit),
     ...buildSunlightAlarms(input, ctx, fusedSessionIds, sunlightDeferred),
-    ...buildWakeAndSuhoorAlarms(input, ctx),
+    ...wakeAlarms,
+    ...buildNextDayAlarms(input, ctx, wakeAlarms),
     ...buildNapAlarms(input, ctx),
   ];
 
@@ -97,9 +108,13 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     !(hasFiniteQuietUntil && a.triggerAtMs > (input.quietUntilTs as number)) &&
     !(a.kind === 'prayer' && input.adhanOverrideSilent);
 
-  alarms.sort((a, b) => a.triggerAtMs - b.triggerAtMs);
-  return alarms.slice(0, 60).map((alarm) => ({
+  const kept = alarms
+    .sort((a, b) => capRank(a) - capRank(b) || a.triggerAtMs - b.triggerAtMs)
+    .slice(0, ALARM_CAP)
+    .sort((a, b) => a.triggerAtMs - b.triggerAtMs);
+  return kept.map((alarm) => ({
     ...alarm,
+    ...(sourceLabelForAlarmId(alarm.id) ? { sourceLabel: sourceLabelForAlarmId(alarm.id) } : {}),
     ...(isVibrateOnlyAt(alarm) ? { muted: true } : {}),
     // Full mute never drops alarms: Android applies the silence policy at trigger time. 0 = until cancelled.
     ...(isMutedByQuietModeAt(alarm.triggerAtMs)

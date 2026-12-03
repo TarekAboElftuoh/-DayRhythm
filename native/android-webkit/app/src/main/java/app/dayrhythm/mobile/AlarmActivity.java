@@ -7,14 +7,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.PixelFormat;
-import android.graphics.RectF;
-import android.graphics.drawable.Drawable;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -53,74 +46,6 @@ import java.util.Locale;
 public class AlarmActivity extends Activity {
     public static final String ACTION_CLOSE_ALARM_UI = "app.dayrhythm.mobile.ACTION_CLOSE_ALARM_UI";
     public static volatile AlarmActivity activeInstance = null;
-
-    /**
-     * Fused sun-habit card background: two right triangles split along the 135° diagonal
-     * (habit colour top-start, sun-session colour bottom-end) under a dark AMOLED scrim so Arabic RTL text stays crisp.
-     */
-    private static final class FusionTrianglesDrawable extends Drawable {
-        private final int primary;
-        private final int secondary;
-        private final int stroke;
-        private final float radius;
-        private final float strokeWidth;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path clip = new Path();
-        private final Path tri = new Path();
-
-        FusionTrianglesDrawable(int primary, int secondary, int stroke, float radius, float strokeWidth) {
-            this.primary = primary;
-            this.secondary = secondary;
-            this.stroke = stroke;
-            this.radius = radius;
-            this.strokeWidth = strokeWidth;
-        }
-
-        @Override
-        public void draw(Canvas c) {
-            RectF b = new RectF(getBounds());
-            if (b.isEmpty()) return;
-            clip.reset();
-            clip.addRoundRect(b, radius, radius, Path.Direction.CW);
-            int save = c.save();
-            c.clipPath(clip);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(primary);
-            tri.reset();
-            tri.moveTo(b.left, b.top);
-            tri.lineTo(b.right, b.top);
-            tri.lineTo(b.left, b.bottom);
-            tri.close();
-            c.drawPath(tri, paint);
-            paint.setColor(secondary);
-            tri.reset();
-            tri.moveTo(b.right, b.top);
-            tri.lineTo(b.right, b.bottom);
-            tri.lineTo(b.left, b.bottom);
-            tri.close();
-            c.drawPath(tri, paint);
-            paint.setColor(0xB8000000); // AMOLED scrim
-            c.drawRect(b, paint);
-            c.restoreToCount(save);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(strokeWidth);
-            paint.setColor(stroke);
-            float half = strokeWidth / 2f;
-            c.drawRoundRect(new RectF(b.left + half, b.top + half, b.right - half, b.bottom - half), radius, radius, paint);
-        }
-
-        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
-        @Override public void setColorFilter(ColorFilter cf) { paint.setColorFilter(cf); }
-        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
-    }
-
-    private static int parseHex(String hex, int fallback) {
-        try {
-            return hex == null || hex.isEmpty() ? fallback : (0xFF000000 | Color.parseColor(hex));
-        } catch (Exception e) {
-            return fallback;
-        }
-    }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long startedAtMs = 0L;
@@ -223,8 +148,8 @@ public class AlarmActivity extends Activity {
                 JSONObject fj = new JSONObject(fusionRaw);
                 fusedSecondaryEmoji = fj.optString("secondaryEmoji", "");
                 isFused = !fj.optString("habitId", "").isEmpty() && !fusedSecondaryEmoji.isEmpty();
-                fusedPrimary = parseHex(fj.optString("primaryColorHex", ""), 0xFF38BDF8);
-                fusedSecondary = parseHex(fj.optString("secondaryColorHex", ""), 0xFFF59E0B);
+                fusedPrimary = AlarmCardStyle.parseHex(fj.optString("primaryColorHex", ""), 0xFF38BDF8);
+                fusedSecondary = AlarmCardStyle.parseHex(fj.optString("secondaryColorHex", ""), 0xFFF59E0B);
                 fusedDescription = fj.optString("fusedDescriptionAr", "").trim();
             } catch (Exception ignored) {
                 isFused = false;
@@ -251,19 +176,7 @@ public class AlarmActivity extends Activity {
 
         String sourceLabel = isFused
                 ? "عادات اليوم · الأشعة المفيدة"
-                : isWater
-                ? "ترطيب يومي"
-                : isMed
-                    ? "العلاجات والأدوية"
-                    : isCharge
-                        ? "حماية البطارية الذكية"
-                        : "prayer".equals(kind)
-                            ? "مواقيت الصلاة"
-                            : "calendar".equals(kind) || "event".equals(kind)
-                                ? "تقويم Google"
-                                : "task".equals(kind)
-                                    ? "مهام اليوم"
-                                    : "إيقاع اليوم";
+                : AlarmCardStyle.categoryLabel(kind, src != null ? src.getStringExtra(ReminderAlarmReceiver.EXTRA_ALARM_ID) : "", fusionRaw);
 
         String timeNow12h = new SimpleDateFormat("hh:mm a", new Locale("ar")).format(new Date());
 
@@ -280,11 +193,11 @@ public class AlarmActivity extends Activity {
         card.setPadding(dp(22), dp(26), dp(22), dp(24));
 
         GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(0xFF0B0E14); // Dark obsidian glass
+        cardBg.setColor(Color.BLACK); // true AMOLED
         cardBg.setCornerRadius(dp(30));
         cardBg.setStroke(dp(2), accentColor);
         if (isFused) {
-            card.setBackground(new FusionTrianglesDrawable(fusedPrimary, fusedSecondary, accentColor, dp(30), dp(2)));
+            card.setBackground(new AlarmCardStyle.FusionTrianglesDrawable(fusedPrimary, fusedSecondary, accentColor, dp(30), dp(2)));
         } else {
             card.setBackground(cardBg);
         }
@@ -391,7 +304,7 @@ public class AlarmActivity extends Activity {
             bodyView.setLineSpacing(dp(4), 1.05f);
             bodyView.setPadding(dp(14), dp(10), dp(14), dp(10));
             GradientDrawable bodyBg = new GradientDrawable();
-            bodyBg.setColor(isFused ? 0x99000000 : 0xFF131823);
+            bodyBg.setColor(isFused ? 0x99000000 : Color.BLACK);
             bodyBg.setCornerRadius(dp(16));
             bodyBg.setStroke(dp(1), 0x1FFFFFFF);
             bodyView.setBackground(bodyBg);
@@ -467,7 +380,7 @@ public class AlarmActivity extends Activity {
 
             GradientDrawable sBg = new GradientDrawable();
             sBg.setCornerRadius(dp(14));
-            sBg.setColor(0xFF181B22);
+            sBg.setColor(Color.BLACK);
             sBg.setStroke(dp(1), 0x33FFFFFF);
             sBtn.setBackground(sBg);
             sBtn.setOnClickListener(v -> sendSnoozeAction(sMin));
@@ -495,7 +408,7 @@ public class AlarmActivity extends Activity {
         disLp.topMargin = dp(6);
         card.addView(dismissBtn, disLp);
 
-        root.addView(card);
+        root.addView(AlarmCardStyle.scrollable(this, card));
         setContentView(root);
 
         // Start live elapsed timer
@@ -547,7 +460,8 @@ public class AlarmActivity extends Activity {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
                 || keyCode == KeyEvent.KEYCODE_VOLUME_UP
                 || keyCode == KeyEvent.KEYCODE_POWER) {
-            sendDismissAction();
+            // A pocket press only mutes: the alert and its 5-minute repeat stay.
+            ReminderAlarmReceiver.stopRinging();
             return true;
         }
         return super.onKeyDown(keyCode, event);

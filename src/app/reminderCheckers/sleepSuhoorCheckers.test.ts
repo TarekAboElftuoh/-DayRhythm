@@ -52,7 +52,7 @@ describe('suhoor reminder', () => {
     expect(off.triggerTaskAlert).not.toHaveBeenCalled();
     const on = params({ isFastingToday: true, todaySuhoorStartMin: 240 });
     checkSuhoorReminder(on.p, ctx);
-    expect(on.triggerTaskAlert).toHaveBeenCalledWith('⏰', 'general', expect.objectContaining({
+    expect(on.triggerTaskAlert).toHaveBeenCalledWith('🌙', 'general', expect.objectContaining({
       bypassSanctuary: true, occurrenceKey: 'suhoor_2026-01-01_240',
     }));
   });

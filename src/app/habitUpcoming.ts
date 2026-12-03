@@ -30,7 +30,7 @@ export function habitPlacementsToBlocks(
   return out;
 }
 
-/** Start minute used for habit alerts: anchor-derived time, else the resolved slot (any-free-slot). */
+/** The minute the habit list shows today; habit alerts use it before the anchor-derived time. */
 export function resolveHabitFallbackStartMin(
   resolved: ResolvedHabitPlacement[] | undefined,
   habitId: string

@@ -117,10 +117,11 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     if (habit.skipOnFasting && p.dailyRhythmPlan.isFastingToday) continue;
     if (!isHabitCadenceDue(habit, ctx.todayIso, ctx.todayW)) continue;
     const fusion = fusionByHabit.get(habit.id);
+    // Same order as the native alarm builder, so phone and PC share one minute and occurrenceKey.
     const startMin =
       fusion?.triggerMin ??
-      resolveHabitAlarmMin(habit, ctx.todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile, p.sunlightSessions, magnetSlots) ??
-      resolveHabitFallbackStartMin(p.resolvedHabits, habit.id);
+      resolveHabitFallbackStartMin(p.resolvedHabits, habit.id) ??
+      resolveHabitAlarmMin(habit, ctx.todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile, p.sunlightSessions, magnetSlots);
     if (startMin === null) continue;
     const isMagnet = magnetSlots.has(habit.id);
     if (isMagnet && hasMagnetRung(habit.id, ctx.todayIso, startMin, p.nowTickMin)) continue;

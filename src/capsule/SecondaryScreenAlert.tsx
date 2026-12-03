@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Droplets, Pill } from 'lucide-react';
 import { AlertCard, type AlertCardAction } from '../components/AlertCard';
 import { FluentEmoji } from '../components/FluentEmoji';
@@ -70,6 +70,18 @@ export const SecondaryScreenAlert: React.FC = () => {
   const compact = new URLSearchParams(window.location.search).get('compact') === '1';
   const [startedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // Corner card: the host window follows the card's height (physical px), so a short alert has no empty black.
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!compact || !ready || !el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      post({ type: 'alert-size', height: Math.ceil(el.getBoundingClientRect().height * window.devicePixelRatio) });
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [compact, ready]);
 
   useEffect(() => {
     const b = bridge();
@@ -111,17 +123,17 @@ export const SecondaryScreenAlert: React.FC = () => {
 
   return (
     <div
-      className={`fixed inset-0 flex ${compact ? 'items-stretch' : 'items-center justify-center bg-black p-8'}`}
+      className={`fixed inset-0 ${compact ? 'overflow-y-auto' : 'flex items-center justify-center bg-black p-8'}`}
       style={{ background: '#000000' }}
       dir="rtl"
     >
       <div
+        ref={cardRef}
         className={`w-full transition-opacity duration-300 ${compact ? '' : 'max-h-full max-w-3xl overflow-y-auto'}`}
         style={{ opacity: ready ? 1 : 0, visibility: ready ? 'visible' : 'hidden' }}
       >
         <AlertCard
           size={compact ? 'compact' : 'large'}
-          className={compact ? 'h-full' : ''}
           data={{
             emoji: alert.emoji,
             title: alert.title,
@@ -143,7 +155,8 @@ export const SecondaryScreenAlert: React.FC = () => {
           renderEmoji={(emoji, size) => <FluentEmoji emoji={emoji} size={size} />}
           doneLabel={doneLabel}
           snoozeMinutes={alert.snoozeMinutes || 5}
-          confirmActions={stopOnly}
+          // The corner card's X already stops the alert.
+          confirmActions={compact ? [] : stopOnly}
           onDone={() => post({ type: 'alert-primary', occurrenceKey: alert.occurrenceKey || '' })}
           onSnooze={(m) => post({ type: 'alert-snooze', minutes: m, occurrenceKey: alert.occurrenceKey || '' })}
           onClose={compact ? () => post({ type: 'alert-dismiss', occurrenceKey: alert.occurrenceKey || '' }) : undefined}

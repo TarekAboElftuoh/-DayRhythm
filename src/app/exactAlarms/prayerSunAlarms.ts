@@ -6,9 +6,10 @@ import { hasActiveRedSunWindow, sunlightOccurrenceKey } from '../sunlightKeys';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { SUN_SESSION_FAMILY } from '../../engines/audio/soundRegistry';
 import { EVENING_SUN_LEAD_MIN, eveningSunStartMin, visibleSunSessions } from '../../engines/sunlight/sunlightTimelineBlocks';
+import { SUHOOR_EMOJI, SUHOOR_TITLE_AR } from './alarmLabels';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
-function addDaysIso(iso: string, days: number): string {
+export function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
@@ -173,7 +174,7 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
         id: `suhoor_${input.todayCairoIso}`,
         occurrenceKey: buildOccurrenceKey('suhoor', input.todayCairoIso, suhoorMin),
         kind: 'event',
-        title: '🌙 منبه السحور',
+        title: `${SUHOOR_EMOJI} ${SUHOOR_TITLE_AR}`,
         body: `حان وقت الاستيقاظ للسحور (${formatMinutes12h(suhoorMin, 'ar')})`,
         triggerAtMs,
         snoozeMinutes,

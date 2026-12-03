@@ -227,6 +227,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
   });
 
   useAlarmSchedulerEffect({
+    location: activeLocation,
     activeTimeZone,
     todayCairoIso,
     lifeProfile,

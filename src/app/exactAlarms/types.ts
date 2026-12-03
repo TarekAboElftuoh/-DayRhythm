@@ -39,6 +39,14 @@ export interface ExactAlarmEntry {
   meetingUntilMs?: number;
   /** Shared phone/PC key (buildOccurrenceKey, same as the web checker). `id` stays the Android alarm id. */
   occurrenceKey?: string;
+  /** Native category label for wake / Suhoor / sleep / nap / sun alarms. */
+  sourceLabel?: string;
+}
+
+export interface TomorrowAlarmDay {
+  iso: string;
+  prayers: PrayerTimeEntry[];
+  plan: DailyRhythmPlan;
 }
 
 export interface BuildExactAlarmsInput {
@@ -66,6 +74,8 @@ export interface BuildExactAlarmsInput {
   dayTasks?: TimedDayTask[];
   habits?: DynamicHabit[];
   resolvedHabits?: ResolvedHabitPlacement[];
+  /** Omitted → nothing is scheduled past today's own alarms. */
+  tomorrow?: TomorrowAlarmDay;
 }
 
 export interface AlarmBuildCtx {

@@ -73,12 +73,14 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         boolean muted = item.optBoolean("muted", false);
         boolean meeting = item.has("meetingUntilMs");
         boolean fused = !habitId.isEmpty() && !secondary.isEmpty();
-        if (!fused && !muted && !meeting && family.isEmpty() && occKey.isEmpty()) return "";
+        String source = item.optString("sourceLabel", "");
+        if (!fused && !muted && !meeting && family.isEmpty() && occKey.isEmpty() && source.isEmpty()) return "";
         try {
             JSONObject o = new JSONObject();
             o.put("soundFamily", family);
             o.put("occurrenceKey", occKey);
             if (muted) o.put("muted", true);
+            if (!source.isEmpty()) o.put("sourceLabel", source);
             if (meeting) o.put("meetingUntilMs", item.optLong("meetingUntilMs", 0L));
             if (!fused) return o.toString();
             o.put("habitId", habitId);
@@ -241,9 +243,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         return false;
     }
 
-    /** Notification that owns the current sound / watcher, and the one owning the pending auto-snooze. */
+    /** Notification that owns the current sound / watcher. */
     private static volatile int ringingNotifId = -1;
-    private static volatile int autoSnoozeNotifId = -1;
 
     /** Rings by the alarm's own sound family, or only vibrates when its silence rule applies. */
     private static void ringForAlarm(Context context, int notifId, boolean continuous, String kind, String fusionJson) {
@@ -258,14 +259,6 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
     // Each category repeats smoothly after completion with a comfortable breathing pause.
     private static Runnable pulseRunnable = null;
-    private static Runnable autoSnoozeRunnable = null;
-
-    public static void cancelAutoSnooze() {
-        if (autoSnoozeRunnable != null) {
-            mainHandler.removeCallbacks(autoSnoozeRunnable);
-            autoSnoozeRunnable = null;
-        }
-    }
 
     private static void scheduleUnattendedAutoSnooze(
             Context context,
@@ -278,19 +271,18 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String doseTime,
             String fusionJson
     ) {
-        cancelAutoSnooze();
-        if (context == null || "charge".equals(kind) || "water".equals(kind)) return;
+        if (context == null) return;
         final Context app = context.getApplicationContext();
         final AlertIdentity identity = new AlertIdentity(fusionOccurrenceKey(fusionJson), alarmId, kind, medId);
-        autoSnoozeNotifId = notifId;
-        autoSnoozeRunnable = () -> {
-            autoSnoozeRunnable = null;
+        // No notification timeout: Android reports it through the delete intent, which would read as "stop".
+        SnoozeStore.arm(notifId, 60_000L, () -> {
             closeAlert(app, notifId);
             // The web card has no timer of its own on Android: release it (and its queue) by key.
             notifyWebDismissed("", identity.signalAlertId(), "auto_snooze");
+            if ("charge".equals(kind) || "water".equals(kind)) return; // close only
             if (soundFamilyFrom(fusionJson).matches("sunrise|noon_sun|sunset|sunlight_end") && String.valueOf(kind).matches("event|general")) return; // sunlight: no 5-min repeat
             long retryAtMs = System.currentTimeMillis() + 5L * 60_000L;
-            scheduleSingleExactAlarm(
+            SnoozeStore.schedule(
                     app,
                     notifId,
                     alarmId != null ? alarmId : ("autosnooze_" + notifId),
@@ -303,8 +295,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     5,
                     fusionJson
             );
-        };
-        mainHandler.postDelayed(autoSnoozeRunnable, 60_000L);
+        });
     }
 
     // The status bar shrinks setSmallIcon to a plain monochrome silhouette, so a full-color
@@ -760,19 +751,17 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                         fusionJson
                 );
             }
-            if (!"water".equals(kind)) {
-                scheduleUnattendedAutoSnooze(
-                        context,
-                        notifId,
-                        alarmId,
-                        kind != null ? kind : "general",
-                        title != null ? title : "تنبيه إيقاع اليوم",
-                        body != null ? body : "",
-                        medId,
-                        doseTime,
-                        fusionJson
-                );
-            }
+            scheduleUnattendedAutoSnooze(
+                    context,
+                    notifId,
+                    alarmId,
+                    kind != null ? kind : "general",
+                    title != null ? title : "تنبيه إيقاع اليوم",
+                    body != null ? body : "",
+                    medId,
+                    doseTime,
+                    fusionJson
+            );
             CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis(),
                     new AlertIdentity(fusionOccurrenceKey(fusionJson), alarmId, kind, medId));
         } catch (Exception ignored) {
@@ -817,6 +806,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
         if (ACTION_DISMISS.equals(action)) {
             closeAlert(context, notifId);
+            SnoozeStore.cancel(context, notifId);
             // The charging capsule's button carries no alert of its own: close the charge alert by kind.
             if ("charge".equals(kind)) dismissMatching(context, "", "charge", "native_dismiss", 0L);
             CloudSignalClient.noteDismissed(identity.ref());
@@ -834,7 +824,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 CloudSignalClient.sendAlarmDismiss(context, "native_snooze", identity, null, null);
             }
             long snoozeAtMs = System.currentTimeMillis() + (long) snoozeMin * 60_000L;
-            scheduleSingleExactAlarm(
+            SnoozeStore.schedule(
                     context,
                     notifId,
                     alarmId != null ? alarmId : ("snooze_" + notifId),
@@ -854,6 +844,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
         if (ACTION_MARK_DONE.equals(action)) {
             closeAlert(context, notifId);
+            SnoozeStore.cancel(context, notifId);
             CloudSignalClient.noteDismissed(identity.ref());
             if ("water".equals(kind)) {
                 String waterOpId = intent.getStringExtra(EXTRA_WATER_OP_ID);
@@ -873,6 +864,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         }
 
         if (ACTION_FIRE_ALARM.equals(action)) {
+            SnoozeStore.fired(context, notifId);
             String dedupeTitle = title != null && !title.trim().isEmpty() ? title : alarmId + ":" + kind;
             if (isDuplicateFire(identity.occurrenceKey, dedupeTitle)) return;
 
@@ -916,10 +908,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     launchAlarmCard(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
                 }
 
-                // If user does not acknowledge within 1 minute, automatically switch to 5-min snooze loop (skip water)
-                if (!"water".equals(kind)) {
-                    scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
-                }
+                // Unanswered after 1 minute: close it and re-ring in 5 minutes (water / charge only close).
+                scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
 
                 // Spotify Connect: Ultra-low latency LAN broadcast + cloud trigger (<5ms local)
                 String trigOcc = fusionOccurrenceKey(fusionJson);
@@ -1005,6 +995,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
     public static void rescheduleFromPrefs(Context context) {
         if (context == null) return;
+        SnoozeStore.restore(context);
         SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
         String cached = prefs.getString(KEY_CACHED_SCHEDULE, "");
         if (cached == null || cached.trim().isEmpty()) {
@@ -1065,12 +1056,14 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         boolean anyAlarmChanged = false;
 
         String alarmsArrayStr = jsonArrayStr;
+        String zoneId = "";
         try {
             String trimmed = jsonArrayStr.trim();
             JSONArray arr;
             if (trimmed.startsWith("{")) {
                 JSONObject wrapper = new JSONObject(trimmed);
                 SilencePolicy.save(context, wrapper);
+                zoneId = wrapper.optString("timeZone", "");
                 arr = wrapper.optJSONArray("alarms");
                 if (arr == null) arr = new JSONArray();
                 alarmsArrayStr = arr.toString();
@@ -1080,6 +1073,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 if (!forceReschedule) SilencePolicy.reconcile(context, arr);
             }
             int maxItems = Math.min(arr.length(), 60);
+            java.util.Map<String, Integer> codes = AlarmIds.allocate(context, arr, maxItems);
             for (int i = 0; i < maxItems; i++) {
                 JSONObject item = arr.optJSONObject(i);
                 if (item == null) continue;
@@ -1094,8 +1088,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 String doseTime = item.optString("doseTime24", "");
                 int snoozeMin = sanitizeSnoozeMinutes(item.optInt("snoozeMinutes", 5));
                 String fusionJson = fusionJsonFrom(item);
-                int reqCode = 5000 + Math.abs(alarmId.hashCode() % 40000);
-                String sig = triggerAtMs + "|" + kind + "|" + title + "|" + body + "|" + medId + "|" + doseTime + "|" + snoozeMin + "|" + fusionJson;
+                int reqCode = codes.get(alarmId);
+                String sig = alarmId + "|" + triggerAtMs + "|" + kind + "|" + title + "|" + body + "|" + medId + "|" + doseTime + "|" + snoozeMin + "|" + fusionJson;
                 nextMap.put(reqCode, sig);
                 nextMapObj.put(String.valueOf(reqCode), sig);
                 if (newIds.length() > 0) newIds.append(",");
@@ -1146,12 +1140,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
         // Explicitly cancel any stale water_* PendingIntents (e.g., slots 10..20 when switching to fasting mode)
         try {
-            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
-            sdf.setTimeZone(java.util.TimeZone.getTimeZone("Africa/Cairo"));
-            String todayIso = sdf.format(new java.util.Date(nowMs));
-            for (int cup = 1; cup <= 20; cup++) {
-                String waterId = "water_" + todayIso + "_" + cup;
-                int wReqCode = 5000 + Math.abs(waterId.hashCode() % 40000);
+            for (String waterId : AlarmIds.waterIds(nowMs, zoneId)) {
+                int wReqCode = AlarmIds.baseCode(waterId);
                 if (!nextMap.containsKey(wReqCode)) {
                     Intent cancelWater = new Intent(context, ReminderAlarmReceiver.class);
                     cancelWater.setAction(ACTION_FIRE_ALARM);
@@ -1205,6 +1195,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
     public static void cancelFocusAlarm(Context context) {
         if (context == null) return;
+        SnoozeStore.cancel(context, FOCUS_ALARM_REQUEST_CODE);
         try {
             AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
@@ -1406,29 +1397,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        String doneLabel = "water".equals(kind)
-                ? "💧 شربت كوب ماء"
-                : "medication".equals(kind)
-                    ? "💊 أخذت الجرعة"
-                    : "charge".equals(kind)
-                        ? "🔋 فصلت الشاحن"
-                        : "✓ تم";
-
-        String kindLabelAr = "water".equals(kind)
-                ? "ترطيب يومي"
-                : "medication".equals(kind)
-                    ? "العلاجات والأدوية"
-                    : "charge".equals(kind)
-                        ? "حماية البطارية"
-                        : "prayer".equals(kind)
-                            ? "مواقيت الصلاة"
-                            : ("event".equals(kind) || "calendar".equals(kind))
-                                ? "تقويم Google"
-                                : "task".equals(kind)
-                                    ? "مهام اليوم"
-                                    : "habit".equals(kind)
-                                        ? "عادات اليوم"
-                                        : "إيقاع اليوم";
+        String doneLabel = AlarmCardStyle.doneLabel(kind);
+        String kindLabelAr = AlarmCardStyle.categoryLabel(kind, alarmId, fusion);
 
         String time12h = new java.text.SimpleDateFormat("hh:mm a", new java.util.Locale("ar")).format(new java.util.Date());
         String displayTitle = (title != null && !title.isEmpty()) ? title : "تنبيه إيقاع اليوم";
@@ -1454,15 +1424,14 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                         .setBigContentTitle(displayTitle)
                         .setSummaryText(kindLabelAr + " · " + time12h)
                         .bigText(shownBody))
-                // 1 minute active notification window; auto-snooze re-rings in 5m if unhandled
-                .setTimeoutAfter(60_000L)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setColor(0xFF7FFFD4)
                 .setVibrate(VIBRATION_PATTERN)
-                .setAutoCancel(true)
-                .setContentIntent(dismissPi)
+                // Tapping opens the app; the alert stays until an action, a swipe or the 1-minute timer.
+                .setAutoCancel(false)
+                .setContentIntent(contentPi)
                 .setDeleteIntent(dismissPi)
                 .addAction(0, "🔕 إيقاف", dismissPi)
                 .addAction(0, doneLabel, donePi)
@@ -1471,8 +1440,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             builder.setFullScreenIntent(fullScreenPi, true);
         }
         if (silent) {
-            // 0 removes the 60s timeout: the user reads this after the prayer.
-            builder.setSilent(true).setVibrate(null).setPriority(NotificationCompat.PRIORITY_LOW).setTimeoutAfter(0L);
+            // No timer: the user reads this after the prayer.
+            builder.setSilent(true).setVibrate(null).setPriority(NotificationCompat.PRIORITY_LOW).setAutoCancel(true);
         }
 
         ActiveAlertStore.put(context, notifId, new AlertIdentity(fusionOccurrenceKey(fusion), alarmId, kind, medId));
@@ -1515,7 +1484,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
     /** Closes one alert; sound, auto-snooze and watcher stop only if that alert owns them. */
     static void closeAlert(Context context, int notifId) {
-        if (autoSnoozeNotifId == notifId) cancelAutoSnooze();
+        SnoozeStore.disarm(notifId);
         if (ringingNotifId == notifId) {
             stopRinging();
             CloudSignalClient.stopWatching();
@@ -1528,6 +1497,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     /** Closes only the posted alerts this dismissal is about. */
     static void dismissMatching(Context context, String signalKey, String signalAlertId, String action, long signalTsMs) {
         if (context == null) return;
+        SnoozeStore.cancelMatching(context, signalKey, signalAlertId, action, signalTsMs);
         boolean closed = false;
         for (ActiveAlertStore.Entry e : ActiveAlertStore.all(context)) {
             if (e.identity.matches(signalKey, signalAlertId, action, signalTsMs, e.firedAtMs)) {
@@ -1575,7 +1545,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     /** Unkeyed "silence everything" from the page. Keyed dedupe entries stay, so nothing rings twice. */
     public static void cancelAllActiveAlarms(Context context) {
         RECENT_FIRED_KEYS.keySet().removeIf(k -> !k.startsWith("occ:"));
-        cancelAutoSnooze();
+        SnoozeStore.disarmAll();
         stopRinging();
         CloudSignalClient.stopWatching();
         if (context == null) return;

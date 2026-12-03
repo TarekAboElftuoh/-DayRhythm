@@ -7,7 +7,7 @@ import type { SoundFamily } from '../engines/audio/soundRegistry';
 import { FluentEmoji } from './FluentEmoji';
 import { cancelVibration, vibratePattern } from '../services/hapticBridge';
 import type { SunHabitFusionPayload } from '../engines/rhythm/sunHabitFusion';
-import { AlertCard, type AlertCardAction } from './AlertCard';
+import { AlertCard } from './AlertCard';
 import { shouldAutoSnooze, type SoundRule } from '../app/alertAudioPolicy';
 
 export interface PersistentAlertItem {
@@ -141,16 +141,14 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
     if (alert) onDismiss({ occurrenceKey: alert.occurrenceKey, done: true });
   };
 
-  const confirmActions: AlertCardAction[] = [];
-  if (alert && isWater) {
-    confirmActions.push({ key: 'water', label: 'شربت فعلاً', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-sky-400 text-black hover:bg-sky-300', onClick: handleDone });
-  }
-  if (alert?.medicationId) {
-    confirmActions.push({ key: 'med', label: 'أخذت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-rose-400 text-black hover:bg-rose-300', onClick: handleDone });
-  }
-  if (alert?.taskId && alert.taskListId) {
-    confirmActions.push({ key: 'task', label: 'أنجزت المهمة', icon: <Check strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-emerald-400 text-black hover:bg-emerald-300', onClick: handleDone });
-  }
+  // One completion button, named after what it completes.
+  const done = isWater
+    ? { label: 'شربت كوب ماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-sky-400 text-black hover:bg-sky-300' }
+    : alert?.medicationId
+      ? { label: 'أخذت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-rose-400 text-black hover:bg-rose-300' }
+      : alert?.taskId && alert.taskListId
+        ? { label: 'أنجزت المهمة', icon: <Check strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-emerald-400 text-black hover:bg-emerald-300' }
+        : null;
 
   return (
     <AnimatePresence>
@@ -183,7 +181,9 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
             countdownText={remFormatted}
             queuedCount={alert.queuedCount}
             snoozeMinutes={snoozeMin}
-            confirmActions={confirmActions}
+            doneLabel={done?.label}
+            doneIcon={done?.icon}
+            doneClassName={done?.className}
             onSnooze={onSnoozeAlert ? () => onSnoozeAlert(alert, snoozeMin) : undefined}
             onDone={handleDone}
             onClose={() => onDismiss({ occurrenceKey: alert.occurrenceKey })}

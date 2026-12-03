@@ -803,6 +803,7 @@ namespace DayRhythm
                             occurrenceKey = alertPayload?.occurrenceKey ?? "",
                             emoji = alertPayload?.emoji ?? "🔔",
                             title = alertPayload?.title ?? "",
+                            description = alertPayload?.description ?? "",
                             sourceLabel = alertPayload?.sourceLabel ?? "تنبيه مؤجّل",
                             category = alertPayload?.category ?? "general",
                             isHydration = alertPayload?.isHydration ?? false,

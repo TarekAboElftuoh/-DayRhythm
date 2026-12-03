@@ -111,10 +111,11 @@ export function buildHabitAlarms(
     if (habit.skipOnFasting && input.dailyRhythmPlan.isFastingToday) continue;
     if (!isHabitCadenceDue(habit, input.todayCairoIso, todayW)) continue;
     const fusion = fusionByHabit.get(habit.id);
+    // The list slot first: two habits of one period must not ring on the same minute.
     const startMin =
       fusion?.triggerMin ??
-      resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile, input.sunlightSessions, magnetSlots) ??
-      resolveHabitFallbackStartMin(input.resolvedHabits, habit.id);
+      resolveHabitFallbackStartMin(input.resolvedHabits, habit.id) ??
+      resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile, input.sunlightSessions, magnetSlots);
     if (startMin === null) continue;
     const triggerAtMs = msForMinuteToday(startMin);
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(startMin, triggerAtMs)) {

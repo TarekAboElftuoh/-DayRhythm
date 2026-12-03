@@ -3,6 +3,8 @@ import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { wrap1440 } from '../../engines/rhythm/constants';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { quietSoundRule } from '../alertAudioPolicy';
+import { SUHOOR_EMOJI, SUHOOR_TITLE_AR } from '../exactAlarms/alarmLabels';
+import type { SoundFamily } from '../../engines/audio/soundRegistry';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
 interface NightAlert {
@@ -13,6 +15,7 @@ interface NightAlert {
   title: string;
   source: string;
   description: string;
+  soundFamily?: SoundFamily;
 }
 
 /** Fires one live card + sound. Bypasses the sleep sanctuary (it starts on this very minute); the silence policy still applies. */
@@ -29,6 +32,7 @@ function fireNightAlert(p: UseRemindersEffectParams, ctx: ReminderCheckCtx, a: N
     blockId: `${a.id}_alarm`,
     occurrenceKey,
     soundRule: quietSoundRule(p.quietMode),
+    soundFamily: a.soundFamily,
   });
   if (fired !== false) p.firedReminderKeysRef.current.add(key);
 }
@@ -72,11 +76,12 @@ export function checkSuhoorReminder(p: UseRemindersEffectParams, ctx: ReminderCh
   if (p.lifeProfile.enableWakeAlarm !== false && min === p.dailyRhythmPlan.dayStartMin) return;
   fireNightAlert(p, ctx, {
     id: 'suhoor',
-    category: 'general', // with ⏰ → the wake clip, same as the native suhoor_ alarm
+    category: 'general',
+    soundFamily: 'wake', // same clip as the native suhoor_ alarm
     min,
-    emoji: '⏰',
-    title: 'وقت السحور',
-    source: 'منبه السحور',
+    emoji: SUHOOR_EMOJI,
+    title: SUHOOR_TITLE_AR,
+    source: SUHOOR_TITLE_AR,
     description: `بدأ وقت السحور قبل الفجر (${formatMinutes12h(min, 'ar')})`,
   });
 }
