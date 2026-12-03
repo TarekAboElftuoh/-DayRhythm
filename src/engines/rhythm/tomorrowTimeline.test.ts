@@ -85,5 +85,8 @@ describe('buildTomorrowTimeline', () => {
     const grid = buildGridStructure(model.lockedBlocks, model.placedBlocks, {});
     expect(grid.gaps.length).toBeGreaterThan(0);
     expect(grid.gaps.some((g) => g.folded)).toBe(false);
+    // Contrast: the same model folds gaps once a "now" is passed, as Today's grid does.
+    const asToday = buildGridStructure(model.lockedBlocks, model.placedBlocks, {}, 23 * 60);
+    expect(asToday.gaps.some((g) => g.folded)).toBe(true);
   });
 });

@@ -14,7 +14,7 @@ import { SCRUB_SPRING } from '../ui/scrub/tokens';
 
 export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, hasUndoSnapshot, onUndoReflow, calendarConnected, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, nonRoutineUpcomingEvents, dayTimelineModel, openTasksCount,
+    language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, hasUndoSnapshot, onUndoReflow, calendarConnected, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, nonRoutineUpcomingEvents, dayTimelineModel, openTasksCount, setNewEvDate, todayCairoIso, tomorrowCairoIso,
   } = d;
   const isSchedule = scheduleCardMode === 'schedule';
   return (
@@ -81,6 +81,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                         onClick={() => {
                           setNewEvConfirmStep(false);
                           setNewEvMinute('');
+                          setNewEvDate(timelineFilter === 'tomorrow' ? tomorrowCairoIso : todayCairoIso);
                           setNewEventModalOpen(true);
                         }}
                         className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2 sm:px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"

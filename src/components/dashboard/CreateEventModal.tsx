@@ -24,12 +24,12 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   const [scrubbing, setScrubbing] = useState(false);
 
   // Reset duration to 5 on close so pre-filled gap durations survive opening, while + defaults to 5.
+  // Every opener sets the date itself, so a غداً gap keeps tomorrow.
   useLayoutEffect(() => {
     if (!newEventModalOpen) {
       setNewEvDuration(5);
       return;
     }
-    setNewEvDate(todayCairoIso);
     setScrubbing(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newEventModalOpen]);
