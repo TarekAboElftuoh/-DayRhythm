@@ -72,7 +72,8 @@ export function buildTravelFromPatch(
   const home = makeLocation(profile.currentCityName, profile.currentLat, profile.currentLng, profile.currentTimeZone);
   const location = resolveDestination(prev, tp, home);
   if (!location) return null;
-  const todayIso = getDateIsoInTimeZone((prev.active && prev.location.timeZone) || profile.currentTimeZone, now);
+  // Destination zone: expiry compares the return date against "today" there once the trip is applied.
+  const todayIso = getDateIsoInTimeZone(location.timeZone || profile.currentTimeZone, now);
   // A new trip inherits nothing from the previous one.
   const carried = prev.active ? prev : undefined;
   const { durationMode, returnDate } = resolveSchedule(prev, tp, todayIso);

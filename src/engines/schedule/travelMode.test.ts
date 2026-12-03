@@ -62,7 +62,7 @@ describe('tomorrow view during travel', () => {
 describe('pausing habits', () => {
   const block = (id: string): ScheduleBlock => ({
     id, emojiPair: '📘', categoryAr: id, categoryEn: id, startMin: 600, durationMin: 20, minDurationMin: 5,
-    isAnchor: false, travelGroup: 'C_PORTABLE', canShiftEvening: false, completed: false, deleted: false,
+    isAnchor: false, travelGroup: 'B_WORK', canShiftEvening: false, completed: false, deleted: false,
   });
 
   it('applyTravelMatrix and reflow postpone only paused habits', () => {

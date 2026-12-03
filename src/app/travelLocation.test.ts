@@ -3,6 +3,7 @@ import type { TravelState, TravelStatePatch } from '../types/dayrhythm';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
 import { findCityByName } from '../engines/prayer/cityLookup';
 import { DEFAULT_TRAVEL_STATE } from '../utils/schemaMigration';
+import { validateAndNormalizeSettingsPatch } from '../utils/settingsPatchValidator';
 import { buildTravelFromPatch } from './buildTravelFromPatch';
 import { routeGpsFix, travelWithGpsFix, TRAVEL_GPS_LOCATION_ID } from './travelGps';
 
@@ -55,6 +56,21 @@ describe('Gemini start-trip', () => {
     expect(start({ durationMode: 'tomorrow' })?.returnDate).toBe('2026-12-05');
     expect(start({ returnDate: '2026-12-20' })?.returnDate).toBe('2026-12-20');
     expect(start({ durationMode: 'until_return' })?.returnDate).toBeUndefined();
+  });
+
+  it('counts days from the destination date so a trip never starts expired', () => {
+    const t = buildTravelFromPatch(
+      idle, { active: true, cityName: 'Tokyo', lat: 35.68, lng: 139.69, timeZone: 'Asia/Tokyo', durationMode: '1d' },
+      profile, new Date('2026-12-03T16:00:00Z')
+    )!;
+    expect(t.returnDate).toBe('2026-12-05');
+  });
+
+  it('passes destination coordinates through the settings validator', () => {
+    const destination = { cityName: 'Tokyo', lat: 35.68, lng: 139.69, timeZone: 'Asia/Tokyo' };
+    const result = validateAndNormalizeSettingsPatch(profile, { travelState: { active: true, ...destination } }, { lifeProfile: profile });
+    expect(result.travelStatePatch).toMatchObject(destination);
+    expect(result.blockedKeys.filter((k) => k.startsWith('travelState'))).toEqual([]);
   });
 
   it('keeps the schedule and destination when editing an active trip', () => {

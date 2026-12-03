@@ -16,8 +16,10 @@ export function applyTravelMatrix(
     if (b.isAnchor || b.travelGroup === 'ANCHOR') {
       return b;
     }
-    if (b.id.startsWith('habit_') && pausedHabits.has(b.id.slice('habit_'.length))) {
-      return { ...b, reflowStatus: 'postponed_travel' };
+    // Habits follow only their own pause list, never the Google Tasks or work-task rules.
+    if (b.id.startsWith('habit_')) {
+      const paused = pausedHabits.has(b.id.slice('habit_'.length));
+      return { ...b, reflowStatus: paused ? 'postponed_travel' : undefined };
     }
     if (b.source === 'google_calendar') {
       return {
@@ -85,7 +87,7 @@ export function computeCollisionFreeReflow(
       if (b.source === 'google_calendar' && deferCalendar) return true;
       if (isDeferredMed) return true;
       if (deferredHabitBlockIds.has(b.id)) return true;
-      if (deferTasks && b.source !== 'google_calendar' && b.travelGroup !== 'C_PORTABLE') {
+      if (deferTasks && b.source !== 'google_calendar' && b.travelGroup !== 'C_PORTABLE' && !b.id.startsWith('habit_')) {
         return true;
       }
     }
