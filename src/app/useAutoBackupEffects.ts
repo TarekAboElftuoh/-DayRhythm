@@ -212,7 +212,7 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
     p.quietMode, p.adhanOverrideSilent, p.surfaceTheme, p.deviceSettings, p.lifeProfile,
     p.medications, p.creativeActivities, p.habits, p.memories, p.phoneChargeLimitPct,
     p.smartChargeAlertEnabled, p.smartChargeKeepUntilUnplugged, p.waterRemindersEnabled,
-    p.sunMode, p.includePrayerAnchors, p.selectedLogoId, p.capsulePrefs.orientation,
+    p.includePrayerAnchors, p.selectedLogoId, p.capsulePrefs.orientation,
     p.capsulePrefs.size, p.cloudPausedUntil, p.pushToTasksVaultImmediately,
   ]);
 }

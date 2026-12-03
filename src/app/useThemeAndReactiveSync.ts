@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import { applyThemeSwitch, prefersReducedMotion } from './themeSwitch';
+import { applyThemeSwitch, prefersReducedMotion, scheduleAfterPaint } from './themeSwitch';
 import { quietSig } from './quietModeState';
 import {
   CreativeActivityItem,
@@ -68,8 +68,11 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   useEffect(() => {
     document.documentElement.classList.toggle('theme-sun', sunMode);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', sunMode ? '#eef1f4' : '#000000');
+    const nextVal = sunMode ? '1' : '0';
     try {
-      localStorage.setItem('dayrhythm_sun_mode_v1', sunMode ? '1' : '0');
+      if (localStorage.getItem('dayrhythm_sun_mode_v1') !== nextVal) {
+        localStorage.setItem('dayrhythm_sun_mode_v1', nextVal);
+      }
     } catch {
       // ignore
     }
@@ -94,7 +97,7 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     themeWaveTimerRef.current = window.setTimeout(() => {
       themeWaveTimerRef.current = null;
       setThemeWaveDirection(null);
-    }, 570);
+    }, 300);
   }, [appSettingsRef, setThemeWaveDirection, themeWaveTimerRef, updateAppSettings]);
 
   useEffect(() => {
@@ -118,7 +121,9 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     const json = JSON.stringify(appSettingsRef.current);
     if (json === lastServerAppSettingsRef.current) return;
     lastServerAppSettingsRef.current = json;
-    void pushToTasksVaultRef.current({ appSettings: appSettingsRef.current });
+    return scheduleAfterPaint(() => {
+      void pushToTasksVaultRef.current({ appSettings: appSettingsRef.current });
+    });
   }, [
     appSettingsRef,
     hasHydratedRemoteRef,

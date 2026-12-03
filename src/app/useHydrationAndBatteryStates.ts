@@ -15,6 +15,7 @@ import type {
   ScheduleBlock,
 } from '../types/dayrhythm';
 import type { AppSyncSettings } from '../firebase';
+import { scheduleAfterPaint } from './themeSwitch';
 import type { TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudStateService';
 import { calculateEgyptianPrayerTimes, getDateIsoInTimeZone, getWeekdayInTimeZone, HOME_LOCATION } from '../engines/prayerEngine';
@@ -225,7 +226,14 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
       } catch { /* ignore */ }
       void p.saveCloudUserSettingsRef.current({ appSettings: next });
     }
-    void p.pushToTasksVaultRef.current({ appSettings: next });
+    const isThemeOnlyPatch = typeof patch.sunMode === 'boolean' && Object.keys(patch).length === 1;
+    if (isThemeOnlyPatch) {
+      scheduleAfterPaint(() => {
+        void p.pushToTasksVaultRef.current({ appSettings: next });
+      });
+    } else {
+      void p.pushToTasksVaultRef.current({ appSettings: next });
+    }
     return next;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
