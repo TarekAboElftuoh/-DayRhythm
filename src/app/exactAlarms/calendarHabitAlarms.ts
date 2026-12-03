@@ -1,6 +1,7 @@
 import type { SunlightSessionId } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
+import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { toFusionPayload, type SunHabitFusion } from '../../engines/rhythm/sunHabitFusion';
 import { cleanCalendarText } from '../../services/apiClient';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
@@ -23,6 +24,7 @@ export function buildCalendarAndTaskAlarms(
     if (
       block.deleted || block.completed || block.isAllDay || block.source === 'prayer' ||
       block.reflowStatus === 'postponed_travel' ||
+      isFastingWakeDuplicate(block, input.dailyRhythmPlan) ||
       (deferCalendarAlarm && block.source === 'google_calendar') ||
       (input.lowEnergyActive && !block.isAnchor && block.source !== 'google_calendar') ||
       // The fused habit alarm already fires at this sun session's start.

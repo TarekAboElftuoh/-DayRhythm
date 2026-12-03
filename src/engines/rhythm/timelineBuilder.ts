@@ -14,6 +14,7 @@ import {
 } from '../prayerEngine';
 import { computeFreeWindows } from './freeWindows';
 import { buildLockedIntervalsAndBlocks, findLockedCollision } from './timelineIntervals';
+import { isFastingWakeDuplicate } from './dawnGuard';
 import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
 import { claimFreeInterval, findNearestFreeSlot, mapMinutesToHabitAnchor, parseTaskDurationMin, parseTaskMinutesForTimeline } from './timelineHelpers';
 import { placeTimelineHabits } from './timelineHabits';
@@ -51,8 +52,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   // 1. Evaluate movable ScheduleBlocks (never force colliding items onto locked time)
   for (const blk of blocks) {
     if (blk.deleted || blk.isAllDay || blk.source === 'prayer' || blk.isAnchor) continue;
-    // A wake block on the fasting wake minute is already the unified Suhoor ribbon.
-    if (plan.isFastingToday && blk.startMin === plan.dayStartMin && /استيقاظ|wake/i.test(blk.categoryAr ?? '')) continue;
+    if (isFastingWakeDuplicate(blk, plan)) continue;
     // System items are non-blocking: they never collide, never split free windows, never get unplaced.
     const isSystem = isSystemBlockId(blk.id);
     const dur = isSystem ? Math.max(0, Math.round(blk.durationMin ?? 30)) : Math.max(MIN_DURATION_MIN, Math.round(blk.durationMin || 30));

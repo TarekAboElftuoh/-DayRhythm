@@ -149,6 +149,17 @@ describe('buildExactAlarms — unified wake and suhoor', () => {
     expect(alarms[0].title).toContain('الاستيقاظ والسحور');
   });
 
+  it('rings once when a user wake block sits on the fasting wake minute', () => {
+    const wake = { ...sunBlock, id: 'w', categoryAr: 'استيقاظ الصباح', startMin: 180 };
+    const alarms = buildExactAlarms(input({
+      lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: true, suhoorLeadMinutes: 90 },
+      dailyRhythmPlan: { ...plan, isFastingToday: true, dayStartMin: 180, todaySuhoorStartMin: 180 },
+      liveBlocks: [wake], habits: [], sunlightSessions: [],
+    }));
+    const onMinute = alarms.filter((a) => a.triggerAtMs === Date.UTC(2026, 0, 1, 3, 0));
+    expect(onMinute.map((a) => a.id)).toEqual(['wake_2026-01-01']);
+  });
+
   it("rolls a passed wake to tomorrow's own Suhoor minute and title", () => {
     const [a, ...rest] = withWake({ dayStartMin: 0, wakeMin: 180, suhoorStartMin: 180 });
     expect(rest).toEqual([]);

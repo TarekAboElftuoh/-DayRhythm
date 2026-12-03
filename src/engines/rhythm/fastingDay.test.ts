@@ -135,6 +135,12 @@ describe('wrap-around guard', () => {
     expect(check(5, plan)?.kind).toBe('sleep');
   });
 
+  it('keeps the wrap when bedtime falls after midnight', () => {
+    const late = { ...planFor(90, false, false), bedtimeMin: 30, wakeMin: 200, dayStartMin: 233 };
+    expect(check(210, late)?.kind).toBe('sleep');
+    expect(check(600, late)?.kind).not.toBe('sleep');
+  });
+
   it("guards today's Suhoor window by today's lead", () => {
     expect(check(FAJR - 80, planFor(90, true, false))?.kind).toBe('suhoor');
   });

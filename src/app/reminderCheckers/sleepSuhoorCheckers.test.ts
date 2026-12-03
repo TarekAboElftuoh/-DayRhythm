@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_LIFE_PROFILE } from '../../engines/rhythm/constants';
+import { checkLiveBlockReminders } from './blockTaskHabitCheckers';
 import { checkWakeReminder } from './prayerSolarCheckers';
 import { checkSleepReminder, checkSuhoorReminder } from './sleepSuhoorCheckers';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
@@ -85,5 +86,17 @@ describe('unified wake and suhoor with a custom lead', () => {
     expect(triggerTaskAlert).toHaveBeenCalledWith('⏰', 'general', expect.objectContaining({
       displayTitle: 'منبه الاستيقاظ والسحور', occurrenceKey: `wake_2026-01-01_${start}`,
     }));
+  });
+});
+
+describe('fasting wake block', () => {
+  it('shows no second live card on the unified wake minute', () => {
+    const { p, triggerTaskAlert } = params({ isFastingToday: true, dayStartMin: 210 }, {
+      travelState: { active: false },
+      acknowledgedBlockIdsRef: { current: new Set<string>() },
+      liveBlocks: [{ id: 'w', categoryAr: 'استيقاظ الصباح', startMin: 210, source: 'offline' }],
+    });
+    checkLiveBlockReminders(p, ctx);
+    expect(triggerTaskAlert).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,7 @@
 import { classifyTaskSound } from '../../engines/audioEngine';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
+import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { resolveSunHabitFusions, toFusionPayload } from '../../engines/rhythm/sunHabitFusion';
 import { cleanCalendarText } from '../../services/apiClient';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
@@ -16,6 +17,7 @@ export function checkLiveBlockReminders(p: UseRemindersEffectParams, ctx: Remind
     if (
       block.deleted || block.completed || block.isAllDay || block.source === 'prayer' ||
       block.reflowStatus === 'postponed_travel' ||
+      isFastingWakeDuplicate(block, p.dailyRhythmPlan) ||
       (deferCalendar && block.source === 'google_calendar') ||
       (p.lowEnergyActive && !block.isAnchor && block.source !== 'google_calendar') ||
       p.acknowledgedBlockIdsRef.current.has(block.id)

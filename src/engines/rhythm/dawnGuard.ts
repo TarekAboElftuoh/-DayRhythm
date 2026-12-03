@@ -5,6 +5,13 @@ import { SEASONAL_SLEEP_CONSTANTS } from './seasonalSleep';
 /** Today's wake minute: `plan.wakeMin` is tomorrow's. */
 export const dayDawnMin = (plan: DailyRhythmPlan): number => plan.dayStartMin ?? plan.wakeMin;
 
+/** A user wake block on the fasting wake minute: the unified Suhoor ribbon and alarm already cover it. */
+export const isFastingWakeDuplicate = (
+  block: { startMin: number; categoryAr?: string },
+  plan: DailyRhythmPlan
+): boolean =>
+  Boolean(plan.isFastingToday) && block.startMin === plan.dayStartMin && /استيقاظ|wake/i.test(block.categoryAr ?? '');
+
 /** Today's Suhoor start: the single source for the ribbon, the guard, the live alert and the native alarm. */
 export function resolveSuhoorStartMin(plan: DailyRhythmPlan, profile: LifeProfile | undefined, fajrMin: number): number {
   const lead = Math.max(

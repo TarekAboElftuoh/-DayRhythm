@@ -137,7 +137,7 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
     });
 
     expect(ramadanPlan.isFastingToday).toBe(true);
-    expect(ramadanPlan.suhoorStartMin).toBe(3 * 60 + 23);
+    expect(ramadanPlan.todaySuhoorStartMin).toBe(3 * 60 + 23);
     expect(ramadanPlan.postFajrStartMin).toBe(4 * 60 + 33);
     expect(ramadanPlan.postFajrEndMin).toBe(5 * 60 + 50);
     expect(ramadanPlan.qailulahStartMin).toBe(12 * 60 + 55 + 35);
@@ -150,7 +150,7 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
       occupiedBlocks: [],
     });
 
-    const suhoorStart = ramadanPlan.suhoorStartMin!;
+    const suhoorStart = ramadanPlan.todaySuhoorStartMin!;
     const fajrEnd = 4 * 60 + 8;
     const postFajrStart = ramadanPlan.postFajrStartMin!;
     const postFajrEnd = ramadanPlan.postFajrEndMin!;
@@ -193,6 +193,17 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
       expect(w.startMin < medNapEnd && w.endMin > medNapStart).toBe(false);
       expect(w.startMin < 4 * 60 + 30 && w.endMin > 3 * 60 + 45).toBe(false);
     }
+  });
+
+  it.each([75, 90])('blocks a custom %i-minute Suhoor window', (lead) => {
+    const profile = { ...DEFAULT_LIFE_PROFILE, suhoorLeadMinutes: lead };
+    const plan = computeDailyRhythmPlan(profile, summerPrayers, {
+      todayWeekday: 5, tomorrowWeekday: 6, todayIso: '2026-02-20', tomorrowIso: '2026-02-21', timeZone: 'Africa/Cairo',
+    });
+    const fajr = 4 * 60 + 8;
+    expect(plan.todaySuhoorStartMin).toBe(fajr - lead);
+    const windows = computeFreeWindows({ prayers: summerPrayers, plan, profile });
+    expect(windows.some((w) => w.startMin < fajr && w.endMin > fajr - lead)).toBe(false);
   });
 
   it('system items never split free windows, while prayer buffers still do', () => {

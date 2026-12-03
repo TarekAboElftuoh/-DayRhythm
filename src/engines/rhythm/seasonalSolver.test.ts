@@ -127,6 +127,20 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     expect(ramadanSummer.postDhuhrNapStartMin).toBe(12 * 60 + 55 + 35);
   });
 
+  it('wakes at Fajr minus a custom Suhoor lead and shortens the night by the extra minutes', () => {
+    const solve = (suhoorLeadMinutes?: number) =>
+      computeSeasonalSleepPlan({
+        fajrMin: 248, sunriseMin: 350, dhuhrMin: 775, asrMin: 990, maghribMin: 1200, ishaMin: 1295,
+        isFasting: true, isRamadan: true, suhoorLeadMinutes,
+      });
+    const base = solve();
+    for (const lead of [75, 90]) {
+      expect(solve(lead).wakeTimeMin).toBe(248 - lead);
+      expect(solve(lead).availableNightMin).toBe(base.availableNightMin - (lead - 45));
+    }
+    expect(solve(10).wakeTimeMin).toBe(248 - 15);
+  });
+
   it('exposes isRamadan === false outside Hijri month 9 and feeds resolved sleep/nap into schedule & Android alarms', () => {
     const summerPrayers: PrayerTimeItem[] = [
       { id: 'fajr', nameAr: 'الفجر', nameEn: 'Fajr', emojiPair: '🌅', adhanMinutes: 4 * 60 + 8, alarmMinutes: 4 * 60 + 8, isObligatory: true },
