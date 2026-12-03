@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { DynamicHabitAnchor } from '../../../types/dayrhythm';
 import { DYNAMIC_HABIT_ANCHOR_LABELS, getHabitAnchorWindow, mapMinutesToHabitAnchor } from '../../../engines/lifeRhythmEngine';
 import { getDialMagnetMin } from '../../../engines/rhythm/sunAnchors';
@@ -9,8 +9,8 @@ import {
   clamp,
   DUR_MAX,
   DUR_MIN,
-  MAGNET,
   MAGNET_KEYS,
+  nearestMagnet,
   parseMin,
   polarFromRect,
   R_HUB,
@@ -56,6 +56,7 @@ export function useHabitDialDrag({
   const drag = useRef<{ sx: number; sy: number; moved: boolean; tapOk: boolean } | null>(null);
   const lastId = useRef('');
   const durDrag = useRef<{ x: number; y: number; v: number } | null>(null);
+  const [snapPulse, setSnapPulse] = useState(0);
   const conflict: HabitConflictInfo = habitConflict;
 
   const magnets = useMemo<Magnet[]>(
@@ -92,13 +93,7 @@ export function useHabitDialDrag({
 
   const setTime = (raw: number) => {
     const wrapped = ((raw % 1440) + 1440) % 1440;
-    let mag: Magnet | null = null;
-    let best = MAGNET + 1;
-    for (const m of magnets) {
-      const d = Math.abs(wrapped - m.min);
-      const dist = Math.min(d, 1440 - d);
-      if (dist <= MAGNET && dist < best) { best = dist; mag = m; }
-    }
+    const mag = nearestMagnet(wrapped, magnets);
     const t = ((Math.round(wrapped / SNAP) * SNAP) % 1440 + 1440) % 1440;
     const id = mag ? `m:${mag.key}` : `t:${t}`;
     if (id === lastId.current && !anyFree) return;
@@ -106,6 +101,7 @@ export function useHabitDialDrag({
     if (mag) {
       setHabitFixedTime24('');
       setHabitAnchor(mag.key);
+      setSnapPulse((n) => n + 1);
       haptic('click');
     } else {
       setHabitFixedTime24(to24(t));
@@ -201,6 +197,7 @@ export function useHabitDialDrag({
 
   return {
     dialRef,
+    snapPulse,
     conflict,
     magnets,
     sectors,

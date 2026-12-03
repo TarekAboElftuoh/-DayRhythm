@@ -10,7 +10,7 @@ export const R_HANDLE = 127;
 export const SNAP = 5;
 export const DUR_MIN = 5;
 export const DUR_MAX = 180;
-export const MAGNET = 15;
+export const MAGNET = 5;
 export const CONFLICT = '#f59e0b';
 export const SUN_ARC_R = R_OUT + 4;
 
@@ -73,6 +73,25 @@ export const sunArc = (m0: number, m1: number) => {
   const a = pt(SUN_ARC_R, m0 / 4);
   const b = pt(SUN_ARC_R, m1 / 4);
   return `M${a.x} ${a.y}A${SUN_ARC_R} ${SUN_ARC_R} 0 ${m1 - m0 > 720 ? 1 : 0} 1 ${b.x} ${b.y}`;
+};
+
+/** Nearest anchor within `radius` minutes (inclusive, wraps midnight), else null. */
+export const nearestMagnet = (min: number, magnets: Magnet[], radius = MAGNET): Magnet | null => {
+  let found: Magnet | null = null;
+  let best = Infinity;
+  for (const m of magnets) {
+    const d = Math.abs(min - m.min);
+    const dist = Math.min(d, 1440 - d);
+    if (dist <= radius && dist < best) { best = dist; found = m; }
+  }
+  return found;
+};
+
+/** Open arc on the handle track from `start` to `start + dur` minutes. */
+export const durationArc = (start: number, dur: number) => {
+  const a = pt(R_HANDLE, start / 4);
+  const b = pt(R_HANDLE, (start + dur) / 4);
+  return `M${a.x} ${a.y}A${R_HANDLE} ${R_HANDLE} 0 ${dur > 720 ? 1 : 0} 1 ${b.x} ${b.y}`;
 };
 
 export const arcPath = (d0: number, d1: number) => {

@@ -1,4 +1,5 @@
 import React from 'react';
+import { m as motion } from 'framer-motion';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../../engines/lifeRhythmEngine';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
 import { FluentEmoji } from '../../FluentEmoji';
@@ -8,6 +9,7 @@ import {
   CONFLICT,
   DUR_MAX,
   DUR_MIN,
+  durationArc,
   HOUR_LABELS,
   pct,
   pt,
@@ -31,6 +33,7 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
   const { habitDurationMin } = props;
   const {
     dialRef,
+    snapPulse,
     conflict,
     magnets,
     sectors,
@@ -63,7 +66,7 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
     <div className="flex flex-col items-center gap-2" dir="rtl">
       <div
         ref={dialRef}
-        className="relative w-full max-w-[300px] aspect-square select-none bg-black"
+        className="relative shrink-0 w-[calc(100%+16px)] max-w-[min(380px,52dvh)] aspect-square select-none bg-black"
         style={{ touchAction: 'none' }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -123,6 +126,15 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
               <text key={h} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="700" fill="#a1a1aa">{t}</text>
             );
           })}
+          {!anyFree && (
+            <g fill="none" stroke={handleColor} strokeLinecap="round">
+              <path d={durationArc(curMin, habitDurationMin)} strokeWidth="9" strokeOpacity="0.22" />
+              <path d={durationArc(curMin, habitDurationMin)} strokeWidth="3" />
+            </g>
+          )}
+          {bound && snapPulse > 0 && (
+            <motion.circle key={snapPulse} cx={hp.x} cy={hp.y} fill="none" stroke={handleColor} strokeWidth="2" initial={{ r: 9, opacity: 0.8 }} animate={{ r: 22, opacity: 0 }} transition={{ duration: 0.4 }} />
+          )}
           <g opacity={anyFree ? 0.3 : 1}>
             <line x1={hl.x} y1={hl.y} x2={hp.x} y2={hp.y} stroke={handleColor} strokeOpacity="0.45" strokeWidth="1.5" />
             {(conflicting || bound) && <circle cx={hp.x} cy={hp.y} r="15" fill={handleColor} fillOpacity={conflicting ? 0.28 : 0.18} />}
