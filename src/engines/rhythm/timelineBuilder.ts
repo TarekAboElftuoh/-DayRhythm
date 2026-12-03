@@ -36,7 +36,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   } = input;
   const weekday = input.weekday ?? resolveWeekdayFromIso(todayIso);
   const { lockedBlocks, collisionIntervals } = buildLockedIntervalsAndBlocks(prayers, plan, profile, weekday ?? undefined);
-  lockedBlocks.push(...buildSystemBackgroundBlocks(prayers, plan, blocks, medications, weekday));
+  lockedBlocks.push(...buildSystemBackgroundBlocks(prayers, plan, blocks, medications, weekday, lockedBlocks));
   lockedBlocks.sort((a, b) => a.startMin - b.startMin);
 
   const bedtime = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;

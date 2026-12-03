@@ -18,6 +18,8 @@ export const PILL_MIN_PX = 18;
 export const MIN_VISIBLE_GAP_MIN = 10;
 export const PRAYER_ANCHOR_PX = 30;
 export const SUHOOR_ANCHOR_PX = 28;
+export const WAKE_ANCHOR_PX = 24;
+export const WAKE_BLOCK_ID = 'wakeup_daily';
 /** An absorbed micro-gap with no block to stretch over it is squeezed to (almost) nothing. */
 const ABSORBED_PX_PER_MIN = 0.001;
 
@@ -95,14 +97,14 @@ export function buildGridStructure(
   // Prayers, Suhoor and naps are compact dividers. Suhoor ends where the Fajr block starts, so they never overlap.
   const fajrStart = hardLocked.find((b) => b.id === 'locked_prayer_fajr')?.startMin;
   const anchors: AnchorSpan[] = hardLocked
-    .filter((b) => b.kind === 'prayer' || b.kind === 'suhoor' || b.kind === 'nap' || b.kind === 'post_fajr_sleep')
+    .filter((b) => b.kind === 'prayer' || b.kind === 'suhoor' || b.kind === 'nap' || b.kind === 'post_fajr_sleep' || b.id === WAKE_BLOCK_ID)
     .map((b) => {
       const isSuhoor = b.kind === 'suhoor';
       let end = Math.min(MINUTES_PER_DAY, b.endMin);
       if (isSuhoor && fajrStart !== undefined && fajrStart > b.startMin) {
         if (end > fajrStart || fajrStart - end < MIN_VISIBLE_GAP_MIN) end = fajrStart;
       }
-      return { id: b.id, start: Math.max(0, b.startMin), end, px: isSuhoor ? SUHOOR_ANCHOR_PX : PRAYER_ANCHOR_PX };
+      return { id: b.id, start: Math.max(0, b.startMin), end, px: b.id === WAKE_BLOCK_ID ? WAKE_ANCHOR_PX : isSuhoor ? SUHOOR_ANCHOR_PX : PRAYER_ANCHOR_PX };
     });
 
   const displayEnds: Record<string, number> = {};
@@ -118,7 +120,7 @@ export function buildGridStructure(
       const last = before.filter((r) => r.end === lastEnd);
       const wake = last.find((r) => r.item && isDawnAnchorTitle(r.item.title))?.item;
       if (wake) displayEnds[wake.id] = fajrStart;
-      else if (last.some((r) => r.kind === 'sleep')) absorbed.push({ start: lastEnd, end: fajrStart });
+      else if (last.some((r) => r.kind === 'sleep' || r.kind === 'system')) absorbed.push({ start: lastEnd, end: fajrStart });
     }
   }
 

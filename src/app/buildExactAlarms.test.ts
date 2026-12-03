@@ -120,3 +120,16 @@ describe('buildExactAlarms — timed DayTasks', () => {
     expect(dayAlarms({ dayTasks: [dt('t_1', 600)], lowEnergyActive: true })).toEqual([]);
   });
 });
+
+describe('buildExactAlarms — sleep and suhoor', () => {
+  it('queues the bedtime alarm even with the wake alarm off, with the sleep sound', () => {
+    const sleep = buildExactAlarms(input()).find((a) => a.id.startsWith('sleep_'));
+    expect(sleep).toMatchObject({ id: 'sleep_2026-01-01', soundFamily: 'sleep' });
+  });
+
+  it('queues suhoor at Fajr minus the lead on fasting days only', () => {
+    expect(buildExactAlarms(input()).some((a) => a.id.startsWith('suhoor_'))).toBe(false);
+    const fasting = buildExactAlarms(input({ dailyRhythmPlan: { ...plan, isFastingToday: true } }));
+    expect(fasting.find((a) => a.id === 'suhoor_2026-01-01')).toMatchObject({ soundFamily: 'wake' });
+  });
+});

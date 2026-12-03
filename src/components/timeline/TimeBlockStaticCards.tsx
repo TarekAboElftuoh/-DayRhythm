@@ -5,7 +5,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelineLockedBlock } from '../../engines/lifeRhythmEngine';
 import type { BackgroundGridItem } from './types';
 import { columnStyle, type ColumnSlot } from './timelineColumns';
-import { compactRange } from './timeGridLayout';
+import { compactRange, WAKE_BLOCK_ID } from './timeGridLayout';
 
 const HATCH_PATTERN =
   'repeating-linear-gradient(-45deg, rgba(127,255,212,0.04) 0px, rgba(127,255,212,0.04) 4px, transparent 4px, transparent 10px)';
@@ -33,7 +33,9 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   isNow: boolean;
   isBlockedFlash?: boolean;
 }) {
-  const isUltraTiny = heightPx < 24;
+  const isWake = block.id === WAKE_BLOCK_ID;
+  // The wake marker is a point in time: start time only, no lock or duration.
+  const isUltraTiny = isWake || heightPx < 24;
   const isTall = heightPx >= 54;
   const isSleep = block.kind === 'sleep';
   const isSuhoor = block.kind === 'suhoor';
@@ -49,7 +51,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       style={{
         top: `${topPx}px`,
         height: `${heightPx}px`,
-        backgroundImage: isSleep || isSuhoor ? undefined : HATCH_PATTERN,
+        backgroundImage: isSleep || isSuhoor || isWake ? undefined : HATCH_PATTERN,
         ...columnStyle(slot),
       }}
       title={isLane ? title : undefined}

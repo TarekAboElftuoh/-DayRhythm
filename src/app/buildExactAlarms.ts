@@ -20,6 +20,7 @@ function resolveAlarmFamily(a: ExactAlarmEntry): SoundFamily {
   if (isSoundFamily(a.soundFamily)) return a.soundFamily;
   if (a.id.startsWith('sunlight_')) return SUN_SESSION_FAMILY[a.id.slice(a.id.lastIndexOf('_') + 1)] ?? 'general';
   if (a.id.startsWith('wake_') || a.id.startsWith('suhoor_')) return 'wake';
+  if (a.id.startsWith('sleep_')) return 'sleep';
   if (a.id.startsWith('solar_')) return 'sunset';
   return KIND_FAMILY[a.kind] ?? 'general';
 }

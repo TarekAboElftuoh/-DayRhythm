@@ -1,0 +1,71 @@
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_LIFE_PROFILE } from '../../engines/rhythm/constants';
+import { checkWakeReminder } from './prayerSolarCheckers';
+import { checkSleepReminder, checkSuhoorReminder } from './sleepSuhoorCheckers';
+import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
+
+const ctx: ReminderCheckCtx = { todayIso: '2026-01-01', todayW: 4, canFireScheduled: () => true };
+
+const params = (plan: Record<string, unknown> = {}, over: Record<string, unknown> = {}) => {
+  const triggerTaskAlert = vi.fn(() => true);
+  const p = {
+    quietMode: 'normal',
+    activeSanctuary: { type: 'sleep' },
+    lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: true, suhoorLeadMinutes: 45 },
+    prayers: [{ id: 'fajr', adhanMinutes: 300 }],
+    dailyRhythmPlan: { bedtimeMin: 1290, dayStartMin: 285, isFastingToday: false, suhoorStartMin: null, ...plan },
+    firedReminderKeysRef: { current: new Set<string>() },
+    triggerTaskAlert,
+    ...over,
+  } as unknown as UseRemindersEffectParams;
+  return { p, triggerTaskAlert };
+};
+
+describe('sleep reminder', () => {
+  it('fires once at bedtime through the sleep sanctuary', () => {
+    const { p, triggerTaskAlert } = params();
+    checkSleepReminder(p, ctx);
+    checkSleepReminder(p, ctx);
+    expect(triggerTaskAlert).toHaveBeenCalledTimes(1);
+    expect(triggerTaskAlert).toHaveBeenCalledWith('😴', 'sleep_suhoor', expect.objectContaining({
+      bypassSanctuary: true, blockId: 'sleep_alarm', occurrenceKey: 'sleep_2026-01-01_1290',
+    }));
+  });
+
+  it('stays silent when muted and does not break through a meeting', () => {
+    const muted = params({}, { quietMode: 'silent_all' });
+    checkSleepReminder(muted.p, ctx);
+    expect(muted.triggerTaskAlert).not.toHaveBeenCalled();
+    const meeting = params({}, { activeSanctuary: { type: 'meeting' } });
+    checkSleepReminder(meeting.p, ctx);
+    expect(meeting.triggerTaskAlert).toHaveBeenCalledWith('😴', 'sleep_suhoor', expect.objectContaining({ bypassSanctuary: false }));
+  });
+});
+
+describe('suhoor reminder', () => {
+  it('fires at suhoor start only on fasting days', () => {
+    const off = params();
+    checkSuhoorReminder(off.p, ctx);
+    expect(off.triggerTaskAlert).not.toHaveBeenCalled();
+    const on = params({ isFastingToday: true, suhoorStartMin: 240 });
+    checkSuhoorReminder(on.p, ctx);
+    expect(on.triggerTaskAlert).toHaveBeenCalledWith('⏰', 'sleep_suhoor', expect.objectContaining({
+      bypassSanctuary: true, occurrenceKey: 'suhoor_2026-01-01_240',
+    }));
+  });
+
+  it('leaves the minute to the combined wake card, unless the wake alarm is off', () => {
+    const combined = params({ isFastingToday: true, dayStartMin: 255 });
+    checkSuhoorReminder(combined.p, ctx);
+    expect(combined.triggerTaskAlert).not.toHaveBeenCalled();
+    checkWakeReminder(combined.p, ctx);
+    expect(combined.triggerTaskAlert).toHaveBeenCalledWith('⏰', 'general', expect.objectContaining({
+      displayTitle: 'منبه الاستيقاظ والسحور', blockId: 'wake_alarm', bypassSanctuary: true,
+    }));
+    const noWake = params({ isFastingToday: true, dayStartMin: 255 }, {
+      lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: false, suhoorLeadMinutes: 45 },
+    });
+    checkSuhoorReminder(noWake.p, ctx);
+    expect(noWake.triggerTaskAlert).toHaveBeenCalledTimes(1);
+  });
+});

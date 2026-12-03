@@ -1,4 +1,5 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
+import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import type { PrayerTimeEntry } from '../buildExactAlarms';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
@@ -43,7 +44,10 @@ export function checkWakeReminder(p: UseRemindersEffectParams, ctx: ReminderChec
   const occurrenceKeyWake = buildOccurrenceKey('wake', ctx.todayIso, wakeMin);
   const keyWake = `${ctx.todayIso}:wake:${wakeMin}`;
   if (!p.firedReminderKeysRef.current.has(keyWake) && ctx.canFireScheduled(occurrenceKeyWake, wakeMin, 4)) {
-    const suhoor = Boolean(p.dailyRhythmPlan.isFastingToday);
+    const fajrMin = p.prayers.find((x) => x.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
+    const suhoor =
+      Boolean(p.dailyRhythmPlan.isFastingToday) &&
+      resolveSuhoorStartMin(p.dailyRhythmPlan, p.lifeProfile, fajrMin) === wakeMin;
     const firedWake = p.triggerTaskAlert('⏰', 'general', {
       bypassSanctuary: true,
       privacyEmoji: '⏰',

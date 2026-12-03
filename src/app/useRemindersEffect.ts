@@ -6,6 +6,7 @@ import {
   checkSolarReminders,
   checkWakeReminder,
 } from './reminderCheckers/prayerSolarCheckers';
+import { checkSleepReminder, checkSuhoorReminder } from './reminderCheckers/sleepSuhoorCheckers';
 import {
   checkMedicationReminders,
   checkWaterReminders,
@@ -45,6 +46,8 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
       checkLiveBlockReminders(p, ctx);
       checkTaskReminders(p, ctx);
       checkWakeReminder(p, ctx);
+      checkSuhoorReminder(p, ctx);
+      checkSleepReminder(p, ctx);
       checkHabitReminders(p, ctx);
       checkSolarReminders(p, ctx);
     }
@@ -59,6 +62,7 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
     p.quietMode, p.triggerTaskAlert, p.handleLogWaterCup, p.handleAcknowledgeAudioAlert,
     p.includePrayerAnchors, p.adhanOverrideSilent, p.adhanLeadMinutes, p.lowEnergyActive, p.prayers,
     p.habits, p.resolvedHabits, p.lifeProfile, p.dailyRhythmPlan.dayStartMin,
+    p.dailyRhythmPlan.bedtimeMin, p.dailyRhythmPlan.suhoorStartMin,
     p.fusionSunSessions, p.sunlightEnabled,
   ]);
 }

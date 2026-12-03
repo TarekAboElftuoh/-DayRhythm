@@ -13,11 +13,22 @@ export function buildSystemBackgroundBlocks(
   plan: DailyRhythmPlan,
   blocks: ScheduleBlock[],
   medications: MedicationItem[],
-  weekday: number | null
+  weekday: number | null,
+  anchors: DayTimelineLockedBlock[] = []
 ): DayTimelineLockedBlock[] {
   const items: DayTimelineLockedBlock[] = [];
-  const hasWakeBlock = blocks.some((b) => !b.deleted && b.startMin === plan.dayStartMin);
-  if (!hasWakeBlock) {
+  const hasWakeBlock = blocks.some(
+    (b) => !b.deleted && b.startMin === plan.dayStartMin && /استيقاظ|wake/i.test(b.categoryAr ?? '')
+  );
+  // Suhoor (or an early prayer buffer) already on that minute: fold wake into its ribbon, never stack two.
+  const host = anchors.find(
+    (a) => (a.kind === 'suhoor' || a.kind === 'prayer') && a.startMin < plan.dayStartMin + 5 && a.endMin > plan.dayStartMin
+  );
+  if (!hasWakeBlock && host) {
+    host.titleAr = host.startMin === plan.dayStartMin
+      ? `${host.titleAr} والاستيقاظ`
+      : `${host.titleAr} · استيقاظ ${formatMinutes12h(plan.dayStartMin, 'ar')}`;
+  } else if (!hasWakeBlock) {
     items.push({
       id: 'wakeup_daily',
       kind: 'system',

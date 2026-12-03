@@ -1,0 +1,61 @@
+import { formatMinutes12h } from '../../engines/prayerEngine';
+import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
+import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
+import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
+
+interface NightAlert {
+  id: 'sleep' | 'suhoor';
+  min: number;
+  emoji: string;
+  title: string;
+  source: string;
+  description: string;
+}
+
+/** Fires one live card + sound. Bypasses the sleep sanctuary (it starts on this very minute), not a meeting. */
+function fireNightAlert(p: UseRemindersEffectParams, ctx: ReminderCheckCtx, a: NightAlert): void {
+  if (p.quietMode === 'silent_all' || p.quietMode === 'mute_audio') return;
+  const occurrenceKey = buildOccurrenceKey(a.id, ctx.todayIso, a.min);
+  const key = `${ctx.todayIso}:${a.id}:${a.min}`;
+  if (p.firedReminderKeysRef.current.has(key) || !ctx.canFireScheduled(occurrenceKey, a.min, 4)) return;
+  const fired = p.triggerTaskAlert(a.emoji, 'sleep_suhoor', {
+    bypassSanctuary: p.activeSanctuary.type !== 'meeting',
+    privacyEmoji: a.emoji,
+    displayTitle: a.title,
+    sourceLabel: a.source,
+    description: a.description,
+    blockId: `${a.id}_alarm`,
+    occurrenceKey,
+  });
+  if (fired !== false) p.firedReminderKeysRef.current.add(key);
+}
+
+/** Bedtime reminder at the scheduled night-sleep start. */
+export function checkSleepReminder(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
+  const min = ((p.dailyRhythmPlan.bedtimeMin % 1440) + 1440) % 1440;
+  fireNightAlert(p, ctx, {
+    id: 'sleep',
+    min,
+    emoji: '😴',
+    title: 'حان وقت النوم',
+    source: 'منبه النوم',
+    description: `موعد النوم الليلي (${formatMinutes12h(min, 'ar')})`,
+  });
+}
+
+/** Suhoor-start alert on fasting days; skipped when the combined wake alarm already rings on that minute. */
+export function checkSuhoorReminder(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
+  if (!p.lifeProfile || !p.dailyRhythmPlan.isFastingToday) return;
+  const fajrMin = p.prayers.find((x) => x.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
+  const min = resolveSuhoorStartMin(p.dailyRhythmPlan, p.lifeProfile, fajrMin);
+  if (min >= fajrMin) return;
+  if (p.lifeProfile.enableWakeAlarm !== false && min === p.dailyRhythmPlan.dayStartMin) return;
+  fireNightAlert(p, ctx, {
+    id: 'suhoor',
+    min,
+    emoji: '⏰',
+    title: 'وقت السحور',
+    source: 'منبه السحور',
+    description: `بدأ وقت السحور قبل الفجر (${formatMinutes12h(min, 'ar')})`,
+  });
+}

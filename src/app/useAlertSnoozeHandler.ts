@@ -31,6 +31,7 @@ export function useAlertSnoozeHandler(p: {
       taskId?: string;
       taskListId?: string;
       blockId?: string;
+      bypassSanctuary?: boolean;
       fusion?: PersistentAlertItem['fusion'];
     }
   ) => void;
@@ -78,6 +79,8 @@ export function useAlertSnoozeHandler(p: {
           taskListId: alertItem.taskListId,
           blockId: alertItem.blockId,
           fusion: alertItem.fusion,
+          // A snoozed bedtime/suhoor/wake alert must ring again, not drop into the sleep inbox.
+          bypassSanctuary: /^(sleep|suhoor|wake)_alarm$/.test(alertItem.blockId ?? ''),
         });
       }, safeMin * 60_000);
       snoozeTargetMap.set(timerId, { blockId: alertItem.blockId, taskId: alertItem.taskId });
