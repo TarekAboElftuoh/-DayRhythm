@@ -80,7 +80,10 @@ export function useAlertSnoozeHandler(p: {
           blockId: alertItem.blockId,
           fusion: alertItem.fusion,
           // A snoozed bedtime/suhoor/wake alert must ring again, not drop into the sleep inbox.
-          bypassSanctuary: /^(sleep|suhoor|wake)_alarm$/.test(alertItem.blockId ?? ''),
+          // An unanswered (localOnly) bedtime card does not: it would re-ring all night.
+          bypassSanctuary:
+            /^(suhoor|wake)_alarm$/.test(alertItem.blockId ?? '') ||
+            (alertItem.blockId === 'sleep_alarm' && !options?.localOnly),
         });
       }, safeMin * 60_000);
       snoozeTargetMap.set(timerId, { blockId: alertItem.blockId, taskId: alertItem.taskId });

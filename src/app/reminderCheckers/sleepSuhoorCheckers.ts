@@ -5,6 +5,7 @@ import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
 interface NightAlert {
   id: 'sleep' | 'suhoor';
+  category: 'sleep_suhoor' | 'general';
   min: number;
   emoji: string;
   title: string;
@@ -12,14 +13,14 @@ interface NightAlert {
   description: string;
 }
 
-/** Fires one live card + sound. Bypasses the sleep sanctuary (it starts on this very minute), not a meeting. */
+/** Fires one live card + sound. Bypasses the sleep sanctuary (it starts on this very minute), not prayer or meeting. */
 function fireNightAlert(p: UseRemindersEffectParams, ctx: ReminderCheckCtx, a: NightAlert): void {
   if (p.quietMode === 'silent_all' || p.quietMode === 'mute_audio') return;
   const occurrenceKey = buildOccurrenceKey(a.id, ctx.todayIso, a.min);
   const key = `${ctx.todayIso}:${a.id}:${a.min}`;
   if (p.firedReminderKeysRef.current.has(key) || !ctx.canFireScheduled(occurrenceKey, a.min, 4)) return;
-  const fired = p.triggerTaskAlert(a.emoji, 'sleep_suhoor', {
-    bypassSanctuary: p.activeSanctuary.type !== 'meeting',
+  const fired = p.triggerTaskAlert(a.emoji, a.category, {
+    bypassSanctuary: p.activeSanctuary.type === 'sleep',
     privacyEmoji: a.emoji,
     displayTitle: a.title,
     sourceLabel: a.source,
@@ -35,6 +36,7 @@ export function checkSleepReminder(p: UseRemindersEffectParams, ctx: ReminderChe
   const min = ((p.dailyRhythmPlan.bedtimeMin % 1440) + 1440) % 1440;
   fireNightAlert(p, ctx, {
     id: 'sleep',
+    category: 'sleep_suhoor',
     min,
     emoji: '😴',
     title: 'حان وقت النوم',
@@ -52,6 +54,7 @@ export function checkSuhoorReminder(p: UseRemindersEffectParams, ctx: ReminderCh
   if (p.lifeProfile.enableWakeAlarm !== false && min === p.dailyRhythmPlan.dayStartMin) return;
   fireNightAlert(p, ctx, {
     id: 'suhoor',
+    category: 'general', // with ⏰ → the wake clip, same as the native suhoor_ alarm
     min,
     emoji: '⏰',
     title: 'وقت السحور',

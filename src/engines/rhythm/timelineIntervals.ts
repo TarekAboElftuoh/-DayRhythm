@@ -62,7 +62,11 @@ export function buildLockedIntervalsAndBlocks(
   // Display only: today's wake can precede the solved night end (fasting today, not tomorrow),
   // and the sleep slice would then swallow the wake and Suhoor ribbons.
   const fullSleepMin = Math.max(60, plan.coreNightSleepMin);
-  const toDayStart = wrap1440(plan.dayStartMin - plan.bedtimeMin);
+  const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
+  const dawnMin = plan.isFastingToday
+    ? Math.min(plan.dayStartMin, resolveSuhoorStartMin(plan, profile, fajrMin))
+    : plan.dayStartMin;
+  const toDayStart = wrap1440(dawnMin - plan.bedtimeMin);
   const sleepMin = toDayStart >= 60 && toDayStart < fullSleepMin ? toDayStart : fullSleepMin;
   lockedBlocks.push({
     id: 'locked_seasonal_sleep',
@@ -76,7 +80,6 @@ export function buildLockedIntervalsAndBlocks(
     subtitleAr: plan.seasonalSleep?.phaseLabelAr ?? 'نوم محمي',
   });
 
-  const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   if (plan.isFastingToday) {
     const suhoorStart = resolveSuhoorStartMin(plan, profile, fajrMin);
     if (fajrMin > suhoorStart) {

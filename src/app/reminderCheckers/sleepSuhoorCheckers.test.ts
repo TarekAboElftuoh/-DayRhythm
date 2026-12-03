@@ -32,13 +32,15 @@ describe('sleep reminder', () => {
     }));
   });
 
-  it('stays silent when muted and does not break through a meeting', () => {
+  it('stays silent when muted and does not break through a meeting or prayer', () => {
     const muted = params({}, { quietMode: 'silent_all' });
     checkSleepReminder(muted.p, ctx);
     expect(muted.triggerTaskAlert).not.toHaveBeenCalled();
-    const meeting = params({}, { activeSanctuary: { type: 'meeting' } });
-    checkSleepReminder(meeting.p, ctx);
-    expect(meeting.triggerTaskAlert).toHaveBeenCalledWith('😴', 'sleep_suhoor', expect.objectContaining({ bypassSanctuary: false }));
+    for (const type of ['meeting', 'prayer']) {
+      const quiet = params({}, { activeSanctuary: { type } });
+      checkSleepReminder(quiet.p, ctx);
+      expect(quiet.triggerTaskAlert).toHaveBeenCalledWith('😴', 'sleep_suhoor', expect.objectContaining({ bypassSanctuary: false }));
+    }
   });
 });
 
@@ -49,7 +51,7 @@ describe('suhoor reminder', () => {
     expect(off.triggerTaskAlert).not.toHaveBeenCalled();
     const on = params({ isFastingToday: true, suhoorStartMin: 240 });
     checkSuhoorReminder(on.p, ctx);
-    expect(on.triggerTaskAlert).toHaveBeenCalledWith('⏰', 'sleep_suhoor', expect.objectContaining({
+    expect(on.triggerTaskAlert).toHaveBeenCalledWith('⏰', 'general', expect.objectContaining({
       bypassSanctuary: true, occurrenceKey: 'suhoor_2026-01-01_240',
     }));
   });
