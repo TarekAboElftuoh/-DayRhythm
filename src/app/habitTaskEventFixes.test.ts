@@ -75,7 +75,8 @@ describe('habit time sync', () => {
   });
 
   it('files a pre-dawn time under last night', () => {
-    expect(mapMinutesToHabitAnchor(30, [], plan)).toBe('after-isha');
-    expect(mapMinutesToHabitAnchor(4 * 60 + 50, [], plan)).toBe('after-fajr');
+    const suhoorWake = { ...plan, dayStartMin: 4 * 60 };
+    expect(mapMinutesToHabitAnchor(30, [], suhoorWake)).toBe('after-isha');
+    expect(mapMinutesToHabitAnchor(4 * 60 + 15, [], suhoorWake)).toBe('after-fajr');
   });
 });

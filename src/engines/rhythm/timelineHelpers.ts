@@ -27,7 +27,8 @@ export function mapMinutesToHabitAnchor(
   const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? plan.maghribMin;
   const isha = prayers.find((p) => p.id === 'isha')?.adhanMinutes ?? 19 * 60 + 30;
 
-  if (startMin < fajr) return 'after-isha'; // pre-dawn (e.g. 00:30) is still last night
+  // Before wake-up (e.g. 00:30) is still last night; after a Suhoor wake it is already the dawn period.
+  if (startMin < Math.min(fajr, plan.dayStartMin)) return 'after-isha';
   if (startMin < sunrise) return 'after-fajr';
   if (startMin < sunrise + 75) return 'sunrise-light';
   if (startMin < dhuhr) return 'duha';

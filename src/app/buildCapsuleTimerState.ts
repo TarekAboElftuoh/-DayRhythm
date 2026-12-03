@@ -111,8 +111,10 @@ export function buildCapsuleTimerState(args: {
     };
   };
 
-  const nearestCalendar = activeCandidates.find((c) => c.sourceKind === 'calendar') ?? null;
-  const nearestRhythmOrTask = activeCandidates.find((c) => c.sourceKind !== 'calendar') ?? null;
+  // The two tracks are "nearest of each kind", so they go by time, not by the "القادم" order.
+  const byTime = [...activeCandidates].sort((a, b) => a.targetSec - b.targetSec);
+  const nearestCalendar = byTime.find((c) => c.sourceKind === 'calendar') ?? null;
+  const nearestRhythmOrTask = byTime.find((c) => c.sourceKind !== 'calendar') ?? null;
 
   const calendarTrack: CapsuleTrackInfo | null = nearestCalendar
     ? buildTrack(nearestCalendar)
