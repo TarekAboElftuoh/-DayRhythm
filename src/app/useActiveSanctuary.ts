@@ -14,7 +14,7 @@ export function resolveActiveSanctuary(
   nowMs = Date.now()
 ): ActiveSanctuaryState {
   if ((raw.type !== 'prayer' && raw.type !== 'sleep') || overrideUntilMs <= nowMs) return raw;
-  if (quietMode === 'normal') return { type: 'none', labelAr: 'الوضع العادي', muteAll: false, vibrateOnly: false };
+  if (quietMode === 'normal') return { type: 'none', labelAr: 'الوضع العادي', vibrateOnly: false };
   // No prayers and an empty sleep window leaves only the meeting rule.
   return evaluateAudioSanctuary({
     nowMin: 0,
