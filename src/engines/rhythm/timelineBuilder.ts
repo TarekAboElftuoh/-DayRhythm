@@ -18,7 +18,7 @@ import { isFastingWakeDuplicate } from './dawnGuard';
 import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
 import { claimFreeInterval, findNearestFreeSlot, mapMinutesToHabitAnchor, parseTaskDurationMin, parseTaskMinutesForTimeline } from './timelineHelpers';
 import { placeTimelineHabits } from './timelineHabits';
-import { isFlexibleAddedToday, trimWindowsBeforeNow } from './habitAddedToday';
+import { flexibleAddedToday, trimWindowsBefore } from './habitAddedToday';
 import { classifyScientificTaskEnergy, isSystemBlockId, type BuildDayTimelineInput, type DayTimelineModel, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
 
 const MIN_DURATION_MIN = 5;
@@ -215,7 +215,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   }
 
   const habitZone = timeZone ?? profile.currentTimeZone;
-  const addedToday = new Set(habits.filter((h) => isFlexibleAddedToday(h, todayIso, habitZone, input.nowMin)));
+  const addedToday = flexibleAddedToday(habits, todayIso, habitZone);
   const placeHabits = (list: typeof habits) => placeTimelineHabits({
     habits: list,
     todayIso,
@@ -231,10 +231,10 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     sunSessions: input.sunSessions,
   });
   placeHabits(habits.filter((h) => !addedToday.has(h)));
-  // Flexible habits added today go last, in free time from now on (mirrors resolveHabitsForDay).
-  if (addedToday.size > 0) {
-    trimWindowsBeforeNow(remaining, input.nowMin!, prayers, plan);
-    placeHabits([...addedToday]);
+  // Flexible habits added today go last, from the time they were added (mirrors resolveHabitsForDay).
+  for (const [habit, floorMin] of addedToday) {
+    trimWindowsBefore(remaining, floorMin, prayers, plan);
+    placeHabits([habit]);
   }
 
   // 5. Nearest valid slot per unplaced item: closest free position to the requested time (earlier

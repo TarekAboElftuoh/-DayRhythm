@@ -36,6 +36,5 @@ export function resolveHabitFallbackStartMin(
   habitId: string
 ): number | null {
   const r = resolved?.find((x) => x.habit.id === habitId);
-  // A drifting start would ring again every few minutes.
-  return r?.slot && !r.isDrifting ? r.slot.startMin : null;
+  return r?.slot ? r.slot.startMin : null;
 }
