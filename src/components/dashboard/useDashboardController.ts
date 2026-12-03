@@ -160,6 +160,7 @@ export function useDashboardController(props: DashboardViewProps) {
   const habitForm = useHabitFormState({
     todayCairoIso, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
     lifeProfile: props.lifeProfile, sunlightSessions: props.sunlightSessions, activeBlocks: timelineModelData.activeBlocks,
+    habits: scheduledHabits,
   });
   const newEventForm = useNewEventFormState({
     activeTimeZone, todayCairoIso, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,

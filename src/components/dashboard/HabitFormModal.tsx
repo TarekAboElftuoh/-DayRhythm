@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, m, animate, useMotionValue } from 'framer-motion';
 import { CheckCircle2, X } from 'lucide-react';
-import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
+import { useHabitEmoji } from './habitForm/useHabitEmoji';
+import { buildHabitPayload } from './habitForm/habitPayload';
 import { SCRUB_BORDER } from '../ui/scrub/tokens';
 import { haptic } from '../../services/hapticBridge';
 import type { HabitCadence } from '../../types/dayrhythm';
@@ -20,6 +21,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     onAddHabit, onUpdateHabit, onDeleteHabit, habitModalOpen, setHabitModalOpen, editingHabitId, habitTitle, setHabitTitle, habitStatus, habitAnchor, setHabitAnchor, habitDurationMin, setHabitDurationMin, habitDaysOfWeek, setHabitDaysOfWeek, habitSkipOnFasting, setHabitSkipOnFasting,
     habitCadence, setHabitCadence, habitDayOfMonth, setHabitDayOfMonth, habitBiweeklyStartIso, habitFixedTime24, setHabitFixedTime24, habitConflict,
     prayers, dailyRhythmPlan, lifeProfile, sunlightSessions,
+    habitMagnet, setHabitMagnet, previewHabitMagnet, todayCairoIso,
   } = d;
   const usesWeekdays = habitCadence === 'weekly' || habitCadence === 'biweekly';
   const CADENCES: Array<{ id: HabitCadence; label: string }> = [
@@ -30,42 +32,10 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   ];
 
   const isEditing = Boolean(editingHabitId);
-  const [emoji, setEmoji] = useState('📌');
+  const emoji = useHabitEmoji(habitTitle, habitModalOpen, isEditing);
   const holdTimer = useRef<number | null>(null);
   const holdFired = useRef(false);
   const holdProgress = useMotionValue(0);
-
-  // Non-blocking emoji: instant local keyword guess, then Gemini refines after typing pauses.
-  const emojiKey = emojiCacheKey(habitTitle);
-  const lastQueriedRef = useRef('');
-  useEffect(() => {
-    if (!habitModalOpen || isEditing || !emojiKey) {
-      lastQueriedRef.current = '';
-      return;
-    }
-    if (emojiKey === lastQueriedRef.current) return;
-    lastQueriedRef.current = emojiKey;
-    const cached = getCachedEventEmoji(emojiKey);
-    if (cached) {
-      setEmoji(cached);
-      return;
-    }
-    const ac = new AbortController();
-    const timer = window.setTimeout(() => {
-      // Local guess only when Gemini is about to be asked; Gemini's pick is never overwritten per keystroke.
-      setEmoji(localEventEmoji(emojiKey));
-      pickEventEmojiWithGemini(emojiKey, ac.signal)
-        .then((g) => {
-          if (g && !ac.signal.aborted) setEmoji(g);
-        })
-        .catch(() => undefined);
-    }, 300);
-    return () => {
-      window.clearTimeout(timer);
-      ac.abort();
-      lastQueriedRef.current = '';
-    };
-  }, [emojiKey, habitModalOpen, isEditing]);
 
   useEffect(() => () => {
     if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
@@ -78,14 +48,11 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     const payload = {
       title: isEditing ? clean : `${emoji} ${clean}`,
       status,
-      anchor: habitAnchor,
-      durationMin: habitDurationMin,
-      daysOfWeek: usesWeekdays && habitDaysOfWeek.length > 0 ? habitDaysOfWeek : undefined,
-      skipOnFasting: habitSkipOnFasting || undefined,
-      cadence: habitCadence,
-      dayOfMonth: habitCadence === 'monthly' ? habitDayOfMonth : undefined,
-      biweeklyStartIso: habitCadence === 'biweekly' ? habitBiweeklyStartIso || undefined : undefined,
-      fixedTime24: habitFixedTime24 || undefined,
+      ...buildHabitPayload({
+        anchor: habitAnchor, magnet: habitMagnet, durationMin: habitDurationMin, daysOfWeek: habitDaysOfWeek,
+        skipOnFasting: habitSkipOnFasting, cadence: habitCadence, dayOfMonth: habitDayOfMonth,
+        biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24,
+      }),
     };
     if (editingHabitId && onUpdateHabit) {
       onUpdateHabit(editingHabitId, payload);
@@ -188,6 +155,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
             habitFixedTime24={habitFixedTime24} setHabitFixedTime24={setHabitFixedTime24}
             prayers={prayers} dailyRhythmPlan={dailyRhythmPlan} lifeProfile={lifeProfile} sunlightSessions={sunlightSessions} habitConflict={habitConflict}
+            habitMagnet={habitMagnet} setHabitMagnet={setHabitMagnet} previewHabitMagnet={previewHabitMagnet} todayCairoIso={todayCairoIso}
           />
         </div>
 

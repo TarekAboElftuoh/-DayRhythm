@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { getHabitAnchorWindow } from './habitAnchors';
-import { getDialMagnetMin } from './sunAnchors';
 import { resolveHabitAlarmMin } from './habitSchedule';
 import { buildDayTimelineModel } from './timelineBuilder';
 import { checkSmartScheduleConflict } from './smartConflicts';
@@ -83,15 +82,6 @@ describe('sun anchors', () => {
 
   it('sanitizer keeps sun-end anchors', () => {
     expect(sanitizeDynamicHabit(habit('sun-evening-end')).anchor).toBe('sun-evening-end');
-  });
-
-  it('dial magnets stay >15 min from their prayer-anchor twins (visual offset only)', () => {
-    const pairs = [['sun-morning', 'sunrise-light'], ['sun-noon', 'after-dhuhr'], ['sun-evening', 'pre-maghrib']] as const;
-    for (const [s, p] of pairs) {
-      const a = getDialMagnetMin(s, getHabitAnchorWindow(s, prayers, plan, profile, sun)!.ideal);
-      const b = getHabitAnchorWindow(p, prayers, plan, profile, sun)!.ideal;
-      expect(Math.abs(a - b)).toBeGreaterThan(15);
-    }
   });
 
   it('prayer and sleep still hard-block', () => {

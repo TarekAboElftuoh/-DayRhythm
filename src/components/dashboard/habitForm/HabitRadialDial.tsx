@@ -2,7 +2,11 @@ import React from 'react';
 import { m as motion } from 'framer-motion';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../../engines/lifeRhythmEngine';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
+import { magnetLabelAr } from '../../../engines/rhythm/habitMagnet';
+import { FRIDAY_WEEKDAY, weekdayOfIso } from '../../../engines/prayer/prayerWindows';
 import { FluentEmoji } from '../../FluentEmoji';
+import { HabitDialPrayerLayer } from './HabitDialPrayerLayer';
+import { HabitMagnetStrip } from './HabitMagnetStrip';
 import {
   arcPath,
   C,
@@ -17,11 +21,10 @@ import {
   R_HUB,
   R_ICON,
   R_IN,
+  DRAG_ANCHOR_KEYS,
+  ringArc,
   SUN_ARC_R,
-  SUN_KEYS,
-  SUN_PAIRS,
   SUN_START_LABEL,
-  sunArc,
   TINTS,
   to24,
   V,
@@ -30,8 +33,9 @@ import { useHabitDialDrag, type RadialDialProps } from './useHabitDialDrag';
 
 /** Unified 24h smart clock: drag the handle (5-min snap) → anchor derives from time; tap a period → snaps to its time. */
 export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
-  const { habitDurationMin } = props;
+  const { habitDurationMin, habitMagnet, habitAnchor, habitFixedTime24 } = props;
   const {
+    magnetState,
     dialRef,
     snapPulse,
     conflict,
@@ -60,6 +64,8 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
 
   const hdeg = curMin / 4;
   const hp = pt(R_HANDLE, hdeg);
+  const linkedLabel = habitMagnet ? magnetLabelAr(habitMagnet, weekdayOfIso(props.todayCairoIso) === FRIDAY_WEEKDAY) : null;
+  const linked = Boolean(bound || habitMagnet);
   const hl = pt(R_HUB, hdeg);
 
   return (
@@ -80,7 +86,7 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
         aria-valuetext={formatTime24To12h(to24(curMin), 'ar')}
       >
         <svg viewBox={`0 0 ${V} ${V}`} className="absolute inset-0 w-full h-full" aria-hidden>
-          <circle cx={C} cy={C} r={R_HANDLE} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+          <circle cx={C} cy={C} r={R_HANDLE} fill="none" stroke="var(--color-white)" strokeOpacity="0.08" strokeWidth="1" />
           <g opacity={anyFree ? 0.35 : 1}>
             {sectors.map((s) => {
               const on = s.key === activeKey;
@@ -98,27 +104,32 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
               );
             })}
           </g>
-          {SUN_PAIRS.map(([sk, ek]) => {
-            const s = magnets.find((m) => m.key === sk);
-            const e = magnets.find((m) => m.key === ek);
-            if (!s || !e || e.min <= s.min) return null;
-            return <path key={sk} d={sunArc(s.min, e.min)} fill="none" stroke={TINTS[sk]} strokeOpacity={bound?.key === sk || bound?.key === ek ? 0.6 : 0.3} strokeWidth="1.5" strokeLinecap="round" />;
+          <HabitDialPrayerLayer arcs={magnetState.arcs} period={habitMagnet?.period} edge={habitMagnet?.edge} />
+          {magnetState.sessions.map((session) => {
+            const key = `sun-${session.id}` as const;
+            const tint = TINTS[key];
+            const on = habitMagnet?.period === key || bound?.key === key || bound?.key === `${key}-end`;
+            const end = session.endMinutes ?? session.startMinutes;
+            return (
+              <g key={key} opacity={on ? 1 : 0.5}>
+                <path d={ringArc(SUN_ARC_R, session.startMinutes, end)} fill="none" stroke={tint} strokeWidth="1.5" strokeLinecap="round" />
+                {[session.startMinutes, end].map((min, i) => {
+                  const d = pt(SUN_ARC_R, min / 4);
+                  return <circle key={i} cx={d.x} cy={d.y} r="2.5" fill={tint} />;
+                })}
+              </g>
+            );
           })}
-          {magnets.map((m) => {
-            const tint = TINTS[m.key] ?? '#94a3b8';
+          {magnets.filter((m) => DRAG_ANCHOR_KEYS.includes(m.key)).map((m) => {
             const on = bound?.key === m.key;
-            if (SUN_KEYS.includes(m.key)) {
-              const d = pt(SUN_ARC_R, m.min / 4);
-              return <circle key={m.key} cx={d.x} cy={d.y} r={on ? 4.5 : 2.5} fill={tint} fillOpacity={on ? 1 : 0.55} stroke={on ? '#000' : 'none'} strokeWidth="1" />;
-            }
             const a = pt(R_HUB + 2, m.min / 4);
             const b = pt(R_IN - 2, m.min / 4);
-            return <line key={m.key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={tint} strokeLinecap="round" strokeWidth={on ? 2.5 : 1.5} strokeOpacity={on ? 1 : 0.55} />;
+            return <line key={m.key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={TINTS[m.key]} strokeLinecap="round" strokeWidth={on ? 2.5 : 1.5} strokeOpacity={on ? 1 : 0.55} />;
           })}
           {Array.from({ length: 24 }, (_, h) => {
             const a = pt(h % 6 === 0 ? 133 : 137, h * 15);
             const b = pt(142, h * 15);
-            return <line key={h} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="rgba(255,255,255,0.4)" strokeWidth={h % 6 === 0 ? 1.5 : 1} />;
+            return <line key={h} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--color-white)" strokeOpacity="0.4" strokeWidth={h % 6 === 0 ? 1.5 : 1} />;
           })}
           {HOUR_LABELS.map(({ h, t }) => {
             const p = pt(151, h * 15);
@@ -132,13 +143,13 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
               <path d={durationArc(curMin, habitDurationMin)} strokeWidth="3" />
             </g>
           )}
-          {bound && snapPulse > 0 && (
+          {linked && snapPulse > 0 && (
             <motion.circle key={snapPulse} cx={hp.x} cy={hp.y} fill="none" stroke={handleColor} strokeWidth="2" initial={{ r: 9, opacity: 0.8 }} animate={{ r: 22, opacity: 0 }} transition={{ duration: 0.4 }} />
           )}
           <g opacity={anyFree ? 0.3 : 1}>
             <line x1={hl.x} y1={hl.y} x2={hp.x} y2={hp.y} stroke={handleColor} strokeOpacity="0.45" strokeWidth="1.5" />
-            {(conflicting || bound) && <circle cx={hp.x} cy={hp.y} r="15" fill={handleColor} fillOpacity={conflicting ? 0.28 : 0.18} />}
-            <circle cx={hp.x} cy={hp.y} r="9" fill={handleColor} stroke="#000" strokeWidth="2.5" />
+            {(conflicting || linked) && <circle cx={hp.x} cy={hp.y} r="15" fill={handleColor} fillOpacity={conflicting ? 0.28 : 0.18} />}
+            <circle cx={hp.x} cy={hp.y} r="9" fill={handleColor} stroke="var(--dr-dial-notch)" strokeWidth="2.5" />
           </g>
         </svg>
 
@@ -174,7 +185,7 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
             style={{ borderColor: `${activeKey ? TINTS[activeKey] : '#52525b'}66`, color: activeKey ? TINTS[activeKey] : '#a1a1aa' }}
           >
             <FluentEmoji emoji={activeMeta.emoji} size={12} />
-            {activeMeta.labelAr}
+            {linkedLabel ?? activeMeta.labelAr}
           </span>
           <div
             role="slider"
@@ -207,6 +218,8 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
               >
                 ⚠ تعارض{conflict.suggestedTime12Ar ? ` ← ${conflict.suggestedTime12Ar}` : ''}
               </button>
+            ) : linkedLabel ? (
+              <span className="text-[10px] font-bold text-[var(--dr-aqua)]">🧲 مربوط</span>
             ) : bound ? (
               <span className="text-[10px] font-bold" style={{ color: TINTS[bound.key] ?? '#a1a1aa' }}>
                 🧲 {SUN_START_LABEL[bound.key] ?? DYNAMIC_HABIT_ANCHOR_LABELS[bound.key].labelAr}
@@ -216,17 +229,18 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
         </div>
       </div>
 
-      <button
-        type="button"
-        aria-pressed={anyFree}
-        onClick={selectAnyFree}
-        className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border text-xs font-bold cursor-pointer transition-colors ${
-          anyFree ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-black text-zinc-400 hover:text-white'
-        }`}
-      >
-        <FluentEmoji emoji={DYNAMIC_HABIT_ANCHOR_LABELS['any-free-slot'].emoji} size={14} />
-        {DYNAMIC_HABIT_ANCHOR_LABELS['any-free-slot'].labelAr}
-      </button>
+      <HabitMagnetStrip
+        periods={magnetState.periods}
+        magnet={habitMagnet}
+        anchor={habitAnchor}
+        fixed={Boolean(habitFixedTime24)}
+        anyFree={anyFree}
+        blockedReason={magnetState.blockedReason}
+        onLink={magnetState.link}
+        onWithSun={magnetState.withSun}
+        onDetach={magnetState.detach}
+        onAnyFree={selectAnyFree}
+      />
     </div>
   );
 };

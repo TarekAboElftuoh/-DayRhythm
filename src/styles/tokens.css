@@ -27,6 +27,10 @@
   --dr-aqua-strong: #66eec2;
   --dr-aqua-secondary: #2dd4bf;
 
+  /* Habit dial: prayer notch and rim (light values in theme-sun.css) */
+  --dr-dial-notch: #000000;
+  --dr-dial-rim: #7fffd4;
+
   /* Status: success */
   --dr-success: #4ade80;
 

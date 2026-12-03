@@ -102,13 +102,31 @@ export function resolveMagnetSlots(input: ResolveMagnetSlotsInput): HabitMagnetS
   return out;
 }
 
+/** Form preview: where a draft magnet habit would land today, stacked among the saved habits. */
+export function previewMagnetSlot(
+  editingId: string | null,
+  magnet: HabitMagnet,
+  durationMin: number,
+  habits: ReadonlyArray<DynamicHabit>,
+  ctx: MagnetDayContext
+): HabitMagnetSlot | undefined {
+  const id = editingId ?? '__draft__';
+  // Always due, so a weekly or planned habit still shows its time.
+  const draft: DynamicHabit = { id, title: '', status: 'active', anchor: 'any-free-slot', durationMin, completedDates: [], magnet };
+  const list = habits.some((h) => h.id === id) ? habits.map((h) => (h.id === id ? draft : h)) : [...habits, draft];
+  return resolveMagnetSlots({ ...ctx, habits: list }).get(id);
+}
+
 const PERIOD_LABELS_AR: Record<HabitMagnetPeriod, string> = {
   fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء',
   'sun-morning': 'شمس الصباح', 'sun-noon': 'شمس الظهيرة', 'sun-evening': 'شمس الغروب',
 };
 
+export const magnetPeriodLabelAr = (period: HabitMagnetPeriod, isFriday = false): string =>
+  period === 'dhuhr' && isFriday ? 'الجمعة' : PERIOD_LABELS_AR[period];
+
 export const magnetLabelAr = (magnet: HabitMagnet, isFriday = false): string =>
-  `${magnet.edge === 'before' ? 'قبل' : 'بعد'} ${magnet.period === 'dhuhr' && isFriday ? 'الجمعة' : PERIOD_LABELS_AR[magnet.period]}`;
+  `${magnet.edge === 'before' ? 'قبل' : 'بعد'} ${magnetPeriodLabelAr(magnet.period, isFriday)}`;
 
 const BACKUP_ANCHORS: Record<HabitMagnetPeriod, Record<HabitMagnet['edge'], DynamicHabitAnchor>> = {
   fajr: { before: 'after-wake', after: 'after-fajr' },

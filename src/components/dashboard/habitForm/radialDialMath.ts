@@ -1,4 +1,4 @@
-import type { DynamicHabitAnchor } from '../../../types/dayrhythm';
+import type { DynamicHabitAnchor, HabitMagnet, HabitMagnetPeriod } from '../../../types/dayrhythm';
 
 export const V = 320;
 export const C = V / 2;
@@ -18,14 +18,12 @@ export const MAGNET_KEYS: DynamicHabitAnchor[] = [
   'after-wake', 'after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha', 'before-sleep',
   'sun-morning', 'sun-noon', 'sun-evening', 'sun-morning-end', 'sun-noon-end', 'sun-evening-end',
 ];
-export const SUN_KEYS: ReadonlyArray<DynamicHabitAnchor> = [
-  'sun-morning', 'sun-noon', 'sun-evening', 'sun-morning-end', 'sun-noon-end', 'sun-evening-end',
-];
-export const SUN_PAIRS: ReadonlyArray<readonly [DynamicHabitAnchor, DynamicHabitAnchor]> = [
-  ['sun-morning', 'sun-morning-end'],
-  ['sun-noon', 'sun-noon-end'],
-  ['sun-evening', 'sun-evening-end'],
-];
+/** Anchors a drag may still snap to; prayers and sun sessions snap by their edges instead. */
+export const DRAG_ANCHOR_KEYS: ReadonlyArray<DynamicHabitAnchor> = ['after-wake', 'before-sleep'];
+/** Radius of the prayer rim, in the gap between the hub and the sector ring. */
+export const R_RIM = 89;
+/** A held magnet edge lets go only beyond this many minutes. */
+export const EDGE_RELEASE = 8;
 export const SUN_START_LABEL: Partial<Record<DynamicHabitAnchor, string>> = {
   'sun-morning': 'بداية أشعة الصباح',
   'sun-noon': 'بداية شمس الظهيرة',
@@ -69,10 +67,32 @@ export const pt = (r: number, deg: number) => {
 };
 export const pct = (v: number) => `${(v / V) * 100}%`;
 
-export const sunArc = (m0: number, m1: number) => {
-  const a = pt(SUN_ARC_R, m0 / 4);
-  const b = pt(SUN_ARC_R, m1 / 4);
-  return `M${a.x} ${a.y}A${SUN_ARC_R} ${SUN_ARC_R} 0 ${m1 - m0 > 720 ? 1 : 0} 1 ${b.x} ${b.y}`;
+/** Open clockwise arc of radius `r` from minute `m0` to minute `m1`. */
+export const ringArc = (r: number, m0: number, m1: number) => {
+  const a = pt(r, m0 / 4);
+  const b = pt(r, m1 / 4);
+  return `M${a.x} ${a.y}A${r} ${r} 0 ${m1 - m0 > 720 ? 1 : 0} 1 ${b.x} ${b.y}`;
+};
+
+export type DialEdge = { period: HabitMagnetPeriod; edge: HabitMagnet['edge']; min: number };
+export const edgeKey = (e: Pick<HabitMagnet, 'period' | 'edge'>) => `${e.period}:${e.edge}`;
+
+const clockDistance = (a: number, b: number) => {
+  const d = Math.abs(a - b) % 1440;
+  return Math.min(d, 1440 - d);
+};
+
+/**
+ * The edge a dragged habit sticks to: "after" edges attract its start, "before" edges its end.
+ * The held edge keeps it until it is dragged more than EDGE_RELEASE minutes away.
+ */
+export const nearestEdge = (start: number, duration: number, edges: ReadonlyArray<DialEdge>, heldKey: string | null): DialEdge | null => {
+  const dist = (e: DialEdge) => clockDistance(e.edge === 'before' ? start + duration : start, e.min);
+  const held = edges.find((e) => edgeKey(e) === heldKey);
+  if (held && dist(held) <= EDGE_RELEASE) return held;
+  let found: DialEdge | null = null;
+  for (const e of edges) if (dist(e) <= MAGNET && (!found || dist(e) < dist(found))) found = e;
+  return found;
 };
 
 /** Nearest anchor within `radius` minutes (inclusive, wraps midnight), else null. */
@@ -88,11 +108,7 @@ export const nearestMagnet = (min: number, magnets: Magnet[], radius = MAGNET): 
 };
 
 /** Open arc on the handle track from `start` to `start + dur` minutes. */
-export const durationArc = (start: number, dur: number) => {
-  const a = pt(R_HANDLE, start / 4);
-  const b = pt(R_HANDLE, (start + dur) / 4);
-  return `M${a.x} ${a.y}A${R_HANDLE} ${R_HANDLE} 0 ${dur > 720 ? 1 : 0} 1 ${b.x} ${b.y}`;
-};
+export const durationArc = (start: number, dur: number) => ringArc(R_HANDLE, start, start + dur);
 
 export const arcPath = (d0: number, d1: number) => {
   const a = pt(R_OUT, d0);

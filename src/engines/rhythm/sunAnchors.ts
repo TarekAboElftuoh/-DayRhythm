@@ -8,17 +8,6 @@ export const SUN_ANCHOR_SESSION: Record<SunAnchor, 'morning' | 'noon' | 'evening
   'sun-evening': 'evening',
 };
 
-/**
- * VISUAL ONLY (HabitRadialDial): morning/noon sun magnets coincide with sunrise-light / after-dhuhr,
- * so the dial draws them this far later. Alarm time is never shifted by it.
- */
-export const SUN_DIAL_VISUAL_OFFSET = 25;
-
-/** Dial position of an anchor's magnet: the real ideal minute, nudged apart only for morning/noon sun. */
-export function getDialMagnetMin(anchor: DynamicHabitAnchor, idealMin: number): number {
-  return anchor === 'sun-morning' || anchor === 'sun-noon' ? idealMin + SUN_DIAL_VISUAL_OFFSET : idealMin;
-}
-
 export function isSunAnchor(anchor: DynamicHabitAnchor | undefined | null): anchor is SunAnchor {
   return anchor === 'sun-morning' || anchor === 'sun-noon' || anchor === 'sun-evening';
 }
