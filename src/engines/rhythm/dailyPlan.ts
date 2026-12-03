@@ -248,6 +248,7 @@ export function computeDailyRhythmPlan(
     maghrib,
     bedtimeMin,
     prayerBlockedWindows,
+    suhoorLeadMin: durationForward(dayStartMin, fajr),
   });
 
   const isWorkDayToday = profile.workEnabled && profile.workDays.includes(options.todayWeekday);

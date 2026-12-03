@@ -7,6 +7,7 @@ import {
   SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
 } from '../../types/dayrhythm';
 import { parseTime24Minutes } from './freeWindows';
+import { dayDawnMin, pushPastDawnBlocks } from './dawnGuard';
 import { FRIDAY_WEEKDAY, resolvePrayerWindow } from '../prayer/prayerWindows';
 import { getSunAnchorWindow, isSunAnchor, isSunEndAnchor } from './sunAnchors';
 
@@ -60,7 +61,8 @@ export function getHabitAnchorWindow(
   prayers: PrayerTimeItem[],
   plan: DailyRhythmPlan,
   profile?: LifeProfile,
-  sunSessions?: HabitSunSessions
+  sunSessions?: HabitSunSessions,
+  durationMin = 15
 ): { start: number; end: number; ideal: number; preferEnd: boolean } | null {
   if (anchor === 'any-free-slot') return null;
 
@@ -87,8 +89,10 @@ export function getHabitAnchorWindow(
   }
 
   switch (anchor) {
-    case 'after-wake':
-      return { start: plan.wakeMin, end: plan.wakeMin + 90, ideal: plan.wakeMin, preferEnd: false };
+    case 'after-wake': {
+      const start = pushPastDawnBlocks(dayDawnMin(plan), durationMin, prayers, plan, profile);
+      return { start, end: start + 90, ideal: start, preferEnd: false };
+    }
     case 'before-sleep':
       return {
         start: Math.max(plan.wakeMin, bedtime - 60),

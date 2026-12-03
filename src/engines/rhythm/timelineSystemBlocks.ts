@@ -24,7 +24,10 @@ export function buildSystemBackgroundBlocks(
   const host = anchors.find(
     (a) => (a.kind === 'suhoor' || a.kind === 'prayer') && a.startMin < plan.dayStartMin + 5 && a.endMin > plan.dayStartMin
   );
-  if (!hasWakeBlock && host) {
+  const alignedSuhoor = host?.kind === 'suhoor' && host.startMin === plan.dayStartMin;
+  if (host && alignedSuhoor) {
+    host.titleAr = 'الاستيقاظ والسحور';
+  } else if (!hasWakeBlock && host) {
     host.titleAr = host.startMin === plan.dayStartMin
       ? `${host.titleAr} والاستيقاظ`
       : `${host.titleAr} · استيقاظ ${formatMinutes12h(plan.dayStartMin, 'ar')}`;

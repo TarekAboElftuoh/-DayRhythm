@@ -133,3 +133,32 @@ describe('buildExactAlarms — sleep and suhoor', () => {
     expect(fasting.find((a) => a.id === 'suhoor_2026-01-01')).toMatchObject({ soundFamily: 'wake' });
   });
 });
+
+describe('buildExactAlarms — unified wake and suhoor', () => {
+  const withWake = (planOver: Partial<DailyRhythmPlan>, lead = 90) =>
+    buildExactAlarms(input({
+      lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: true, suhoorLeadMinutes: lead },
+      dailyRhythmPlan: { ...plan, ...planOver },
+    })).filter((a) => a.id.startsWith('wake_') || a.id.startsWith('suhoor_'));
+
+  it.each([75, 90])('emits one combined alarm at Fajr - %i', (lead) => {
+    const start = 270 - lead;
+    const alarms = withWake({ isFastingToday: true, dayStartMin: start, todaySuhoorStartMin: start }, lead);
+    expect(alarms).toHaveLength(1);
+    expect(alarms[0]).toMatchObject({ id: 'wake_2026-01-01', triggerAtMs: Date.UTC(2026, 0, 1, 0, start), soundFamily: 'wake' });
+    expect(alarms[0].title).toContain('الاستيقاظ والسحور');
+  });
+
+  it("rolls a passed wake to tomorrow's own Suhoor minute and title", () => {
+    const [a, ...rest] = withWake({ dayStartMin: 0, wakeMin: 180, suhoorStartMin: 180 });
+    expect(rest).toEqual([]);
+    expect(a).toMatchObject({ id: 'wake_2026-01-02', triggerAtMs: Date.UTC(2026, 0, 2, 3, 0) });
+    expect(a.title).toContain('الاستيقاظ والسحور');
+  });
+
+  it('rolls to a plain wake when tomorrow is not a fast', () => {
+    const [a] = withWake({ isFastingToday: true, dayStartMin: 0, todaySuhoorStartMin: 0, wakeMin: 255, suhoorStartMin: null });
+    expect(a.triggerAtMs).toBe(Date.UTC(2026, 0, 2, 4, 15));
+    expect(a.title).not.toContain('السحور');
+  });
+});

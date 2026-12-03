@@ -1,4 +1,4 @@
-import { SEASONAL_SLEEP_CONSTANTS } from './seasonalSleep';
+import { dayDawnMin, resolveSuhoorStartMin } from './dawnGuard';
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
   DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
@@ -16,11 +16,7 @@ import { resolvePrayerWindows } from '../prayer/prayerWindows';
 import { parseTime24Minutes } from './freeWindows';
 import type { DayTimelineLockedBlock, LockedInterval } from './timelineTypes';
 
-/** Today's Suhoor start: the single source for the ribbon, the live alert and the native alarm. */
-export function resolveSuhoorStartMin(plan: DailyRhythmPlan, profile: LifeProfile, fajrMin: number): number {
-  const lead = profile.suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN;
-  return plan.todaySuhoorStartMin ?? plan.suhoorStartMin ?? Math.max(0, fajrMin - lead);
-}
+export { resolveSuhoorStartMin };
 
 export function buildLockedIntervalsAndBlocks(
   prayers: PrayerTimeItem[],
@@ -35,12 +31,14 @@ export function buildLockedIntervalsAndBlocks(
   const wake = wrap1440(plan.wakeMin);
   const sleepLabel = `(${formatMinutes12h(bed, 'ar')} – ${formatMinutes12h(wake, 'ar')})`;
 
+  // This morning's sleep ends at today's wake; `wake` is tomorrow's.
+  const dawn = wrap1440(dayDawnMin(plan));
   if (bed > wake) {
-    if (wake > 0) {
+    if (dawn > 0) {
       collisionIntervals.push({
         kind: 'sleep',
         startMin: 0,
-        endMin: wake,
+        endMin: dawn,
         reasonAr: `يتعارض مع النوم الليلي ${sleepLabel}`,
       });
     }
@@ -50,11 +48,11 @@ export function buildLockedIntervalsAndBlocks(
       endMin: 1440,
       reasonAr: `يتعارض مع النوم الليلي ${sleepLabel}`,
     });
-  } else if (wake > bed) {
+  } else if (wake > bed && dawn > bed) {
     collisionIntervals.push({
       kind: 'sleep',
       startMin: bed,
-      endMin: wake,
+      endMin: dawn,
       reasonAr: `يتعارض مع النوم الليلي ${sleepLabel}`,
     });
   }

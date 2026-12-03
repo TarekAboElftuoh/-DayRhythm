@@ -33,7 +33,7 @@ describe('wake / suhoor ribbons', () => {
     // Night ends at Fajr - 15, but today's fasting wake is Fajr - 45.
     const { find, height } = grid({ isFastingToday: true, dayStartMin: 255 });
     expect(find('wakeup_daily')).toBeUndefined();
-    expect(find('locked_suhoor')?.titleAr).toBe('السحور والاستيقاظ');
+    expect(find('locked_suhoor')?.titleAr).toBe('الاستيقاظ والسحور');
     expect(find('locked_seasonal_sleep')?.endMin).toBe(1440 + 255);
     expect(height(0, 255)).toBeCloseTo(44, 4);
     expect(height(255, find('locked_prayer_fajr')!.startMin)).toBeCloseTo(SUHOOR_ANCHOR_PX, 4);

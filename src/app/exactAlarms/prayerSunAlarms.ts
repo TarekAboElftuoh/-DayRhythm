@@ -115,28 +115,28 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
   const suhoorMin = input.dailyRhythmPlan.isFastingToday && rawSuhoorMin < fajrMin ? rawSuhoorMin : null;
   const isCombinedSuhoor = wakeEnabled && suhoorMin === wakeMin;
 
-  /** Queues the next occurrence of a daily minute; `isMutedByQuietModeAt` only, so bedtime is not self-silenced. */
-  const pushNext = (prefix: string, min: number, title: string, body: string) => {
-    const todayMs = msForMinuteToday(min);
-    const passed = todayMs <= nowMs + 1_000;
-    const triggerAtMs = passed ? msForMinuteToday(min + 1440) : todayMs;
+  /** Queues today's minute, or once passed `rollMin` tomorrow; quiet mode only, so bedtime is not self-silenced. */
+  const pushNext = (prefix: string, todayMin: number, rollMin: number, text: (min: number, rolled: boolean) => [string, string]) => {
+    const todayMs = msForMinuteToday(todayMin);
+    const rolled = todayMs <= nowMs + 1_000;
+    const triggerAtMs = rolled ? msForMinuteToday(rollMin + 1440) : todayMs;
     if (triggerAtMs <= nowMs + 1_000 || isMutedByQuietModeAt(triggerAtMs)) return;
-    const iso = passed ? addDaysIso(input.todayCairoIso, 1) : input.todayCairoIso;
+    const iso = rolled ? addDaysIso(input.todayCairoIso, 1) : input.todayCairoIso;
+    const [title, body] = text(rolled ? rollMin : todayMin, rolled);
     alarms.push({ id: `${prefix}_${iso}`, kind: 'event', title, body, triggerAtMs, snoozeMinutes });
   };
 
   if (wakeEnabled) {
-    pushNext(
-      'wake',
-      wakeMin,
-      isCombinedSuhoor ? '⏰ منبه الاستيقاظ والسحور' : '⏰ منبه الاستيقاظ',
-      isCombinedSuhoor
-        ? `حان وقت الاستيقاظ والسحور قبل الفجر (${formatMinutes12h(wakeMin, 'ar')})`
-        : `حان وقت الاستيقاظ لبداية يومك (${formatMinutes12h(wakeMin, 'ar')})`
-    );
+    // Tomorrow's wake is its own minute: the Suhoor one when tomorrow is a fast.
+    pushNext('wake', wakeMin, input.dailyRhythmPlan.wakeMin, (min, rolled) => {
+      const combined = rolled ? input.dailyRhythmPlan.suhoorStartMin === min : isCombinedSuhoor;
+      return combined
+        ? ['⏰ منبه الاستيقاظ والسحور', `حان وقت الاستيقاظ والسحور قبل الفجر (${formatMinutes12h(min, 'ar')})`]
+        : ['⏰ منبه الاستيقاظ', `حان وقت الاستيقاظ لبداية يومك (${formatMinutes12h(min, 'ar')})`];
+    });
   }
   const bedMin = input.dailyRhythmPlan.bedtimeMin;
-  pushNext('sleep', bedMin, '😴 حان وقت النوم', `موعد النوم الليلي (${formatMinutes12h(bedMin, 'ar')})`);
+  pushNext('sleep', bedMin, bedMin, () => ['😴 حان وقت النوم', `موعد النوم الليلي (${formatMinutes12h(bedMin, 'ar')})`]);
 
   // Suhoor never rolls over: tomorrow may not be a fasting day.
   if (suhoorMin !== null && !isCombinedSuhoor) {

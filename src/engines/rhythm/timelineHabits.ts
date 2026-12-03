@@ -2,19 +2,9 @@ import type { HabitSunSessions } from '../../types/dayrhythm';
 import { clamp } from './constants';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from './habitAnchors';
 import { pickScientificFreeSlot } from './timelineHelpers';
-import {
-  CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
-  DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
-  GoogleCalendarEventItem, GoogleTaskItem, HydrationScheduleSlot, LifeProfile,
-  MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
-  ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
-  SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
-} from '../../types/dayrhythm';
-import {
-  calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
-  formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
-} from '../prayerEngine';
-import { getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
+import type { DailyRhythmPlan, DynamicHabit, FreeWindow, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import { getHabitAnchorWindow } from './habitAnchors';
+import { pushPastDawnBlocks } from './dawnGuard';
 import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
 import { findLockedCollision } from './timelineIntervals';
 import { claimFreeInterval, mapMinutesToHabitAnchor } from './timelineHelpers';
@@ -56,7 +46,12 @@ export function placeTimelineHabits(params: {
     const effAnchor = todayOv?.anchor ?? habit.anchor;
     const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[effAnchor];
     const fixedMin = parseHabitFixedMin(habit);
-    const placeStartMin = typeof todayOv?.startMin === 'number' ? todayOv.startMin : fixedMin;
+    // A wake-anchored fixed time keeps its slot unless it hits Suhoor, Fajr or post-Fajr sleep.
+    const guardedFixedMin =
+      fixedMin !== null && effAnchor === 'after-wake'
+        ? pushPastDawnBlocks(fixedMin, dur, prayers, plan, profile)
+        : fixedMin;
+    const placeStartMin = typeof todayOv?.startMin === 'number' ? todayOv.startMin : guardedFixedMin;
     const isRealOverride = typeof todayOv?.startMin === 'number';
     const energy = classifyScientificTaskEnergy(habit.title);
 
@@ -77,6 +72,23 @@ export function placeTimelineHabits(params: {
       });
       continue;
     }
+
+    const pushCompleted = (startMin: number, anchor = habit.anchor) =>
+      placedBlocks.push({
+        id: `placed_habit_${habit.id}`,
+        kind: 'habit',
+        sourceId: habit.id,
+        title: habit.title,
+        emoji: anchorMeta.emoji,
+        startMin,
+        endMin: startMin + dur,
+        durationMin: dur,
+        completed: true,
+        energyCategory: energy,
+        habitId: habit.id,
+        anchor,
+        habit,
+      });
 
     if (placeStartMin !== null) {
       const ovStart = placeStartMin;
@@ -117,21 +129,7 @@ export function placeTimelineHabits(params: {
         continue;
       }
       if (completedToday) {
-        placedBlocks.push({
-          id: `placed_habit_${habit.id}`,
-          kind: 'habit',
-          sourceId: habit.id,
-          title: habit.title,
-          emoji: anchorMeta.emoji,
-          startMin: ovStart,
-          endMin: ovStart + dur,
-          durationMin: dur,
-          completed: true,
-          energyCategory: energy,
-          habitId: habit.id,
-          anchor: habit.anchor,
-          habit,
-        });
+        pushCompleted(ovStart);
         continue;
       }
       unplacedBlocks.push({
@@ -178,21 +176,7 @@ export function placeTimelineHabits(params: {
           habit,
         });
       } else if (completedToday) {
-        placedBlocks.push({
-          id: `placed_habit_${habit.id}`,
-          kind: 'habit',
-          sourceId: habit.id,
-          title: habit.title,
-          emoji: anchorMeta.emoji,
-          startMin: plan.dayStartMin,
-          endMin: plan.dayStartMin + dur,
-          durationMin: dur,
-          completed: true,
-          energyCategory: energy,
-          habitId: habit.id,
-          anchor: habit.anchor,
-          habit,
-        });
+        pushCompleted(plan.dayStartMin);
       } else {
         unplacedBlocks.push({
           id: `unplaced_habit_${habit.id}`,
@@ -211,7 +195,7 @@ export function placeTimelineHabits(params: {
       continue;
     }
 
-    const pref = getHabitAnchorWindow(habit.anchor, prayers, plan, profile, sunSessions);
+    const pref = getHabitAnchorWindow(habit.anchor, prayers, plan, profile, sunSessions, dur);
     let placedStart: number | null = null;
     let placedWinIdx = -1;
 
@@ -280,21 +264,7 @@ export function placeTimelineHabits(params: {
       : null;
 
     if (completedToday) {
-      placedBlocks.push({
-        id: `placed_habit_${habit.id}`,
-        kind: 'habit',
-        sourceId: habit.id,
-        title: habit.title,
-        emoji: anchorMeta.emoji,
-        startMin: pref ? pref.start : plan.dayStartMin,
-        endMin: (pref ? pref.start : plan.dayStartMin) + dur,
-        durationMin: dur,
-        completed: true,
-        energyCategory: energy,
-        habitId: habit.id,
-        anchor: habit.anchor,
-        habit,
-      });
+      pushCompleted(pref ? pref.start : plan.dayStartMin);
       continue;
     }
     unplacedBlocks.push({

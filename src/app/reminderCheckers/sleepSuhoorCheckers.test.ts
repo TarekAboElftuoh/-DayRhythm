@@ -49,7 +49,7 @@ describe('suhoor reminder', () => {
     const off = params();
     checkSuhoorReminder(off.p, ctx);
     expect(off.triggerTaskAlert).not.toHaveBeenCalled();
-    const on = params({ isFastingToday: true, suhoorStartMin: 240 });
+    const on = params({ isFastingToday: true, todaySuhoorStartMin: 240 });
     checkSuhoorReminder(on.p, ctx);
     expect(on.triggerTaskAlert).toHaveBeenCalledWith('⏰', 'general', expect.objectContaining({
       bypassSanctuary: true, occurrenceKey: 'suhoor_2026-01-01_240',
@@ -69,5 +69,21 @@ describe('suhoor reminder', () => {
     });
     checkSuhoorReminder(noWake.p, ctx);
     expect(noWake.triggerTaskAlert).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('unified wake and suhoor with a custom lead', () => {
+  it.each([75, 90])('fires one card at Fajr - %i', (lead) => {
+    const start = 300 - lead;
+    const { p, triggerTaskAlert } = params(
+      { isFastingToday: true, dayStartMin: start, todaySuhoorStartMin: start, suhoorStartMin: null },
+      { lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: true, suhoorLeadMinutes: lead } },
+    );
+    checkSuhoorReminder(p, ctx);
+    checkWakeReminder(p, ctx);
+    expect(triggerTaskAlert).toHaveBeenCalledTimes(1);
+    expect(triggerTaskAlert).toHaveBeenCalledWith('⏰', 'general', expect.objectContaining({
+      displayTitle: 'منبه الاستيقاظ والسحور', occurrenceKey: `wake_2026-01-01_${start}`,
+    }));
   });
 });

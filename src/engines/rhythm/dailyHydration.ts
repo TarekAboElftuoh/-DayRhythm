@@ -13,6 +13,7 @@ export function buildDailyHydrationSlots(params: {
   maghrib: number;
   bedtimeMin: number;
   prayerBlockedWindows?: PrayerBlockedWindow[];
+  suhoorLeadMin?: number;
 }): HydrationScheduleSlot[] {
   const {
     isFastingToday,
@@ -28,7 +29,7 @@ export function buildDailyHydrationSlots(params: {
     const suhoorCups = Math.min(2, Math.max(1, Math.floor(activeTargetCups / 4)));
     const eveningCups = Math.max(1, activeTargetCups - suhoorCups);
 
-    const suhoorLead = SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN;
+    const suhoorLead = params.suhoorLeadMin ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN;
     const suhoorBegin = wrap1440(fajr - suhoorLead);
     const maxSuhoorSpan = Math.max(0, suhoorLead - 5);
     const suhoorSpan = Math.min(maxSuhoorSpan, Math.max(5, suhoorLead - 10));

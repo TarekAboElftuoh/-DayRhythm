@@ -1,5 +1,5 @@
 import { clamp } from './constants';
-import { SEASONAL_SLEEP_CONSTANTS } from './seasonalSleep';
+import { dayDawnMin, resolveSuhoorStartMin } from './dawnGuard';
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
   DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
@@ -66,7 +66,7 @@ export function computeFreeWindows(input: ComputeFreeWindowsInput): FreeWindow[]
   const { prayers, plan, profile, occupiedBlocks = [], calendarEvents = [] } = input;
   const minGap = Math.max(1, Math.round(input.minGapMinutes ?? 20));
 
-  const dayStart = clamp(plan.wakeMin, 0, 1439);
+  const dayStart = clamp(dayDawnMin(plan), 0, 1439);
   const dayEnd = plan.bedtimeMin > dayStart ? clamp(plan.bedtimeMin, 0, 1440) : 1440;
   if (dayEnd <= dayStart + minGap) return [];
 
@@ -76,14 +76,10 @@ export function computeFreeWindows(input: ComputeFreeWindowsInput): FreeWindow[]
   if (dayStart > 0) busy.push([0, dayStart]);
   if (dayEnd < 1440) busy.push([dayEnd, 1440]);
 
-  // 2. Suhoor window on a fasting day, or on the eve of one (plan.suhoorStartMin = tomorrow's suhoor wake).
-  // On the eve, wakeMin is that suhoor wake, so [wake, fajr] is not real free time. Does not mark today as fasting.
+  // 2. Suhoor window, only when today is a fasting day (tomorrow's belongs to tomorrow's model).
   const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-  if (plan.isFastingToday || plan.suhoorStartMin !== null) {
-    const suhoorLead =
-      profile?.suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN;
-    const suhoorStart =
-      plan.suhoorStartMin !== null ? plan.suhoorStartMin : Math.max(0, fajrMin - suhoorLead);
+  if (plan.isFastingToday) {
+    const suhoorStart = resolveSuhoorStartMin(plan, profile, fajrMin);
     if (fajrMin > suhoorStart) {
       busy.push([suhoorStart, fajrMin]);
     }

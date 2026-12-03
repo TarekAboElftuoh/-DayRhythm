@@ -19,7 +19,6 @@ import type {
 } from '../../types/dayrhythm';
 import {
   DEFAULT_LIFE_PROFILE,
-  SEASONAL_SLEEP_CONSTANTS,
   classifyScientificTaskEnergy,
   computeDailyRhythmPlan,
   computeFreeWindows,
@@ -32,6 +31,7 @@ import {
   getCairoTodayIso,
 } from '../../engines/prayerEngine';
 import { FRIDAY_WEEKDAY, resolvePrayerWindow, resolvePrayerWindows } from '../../engines/prayer/prayerWindows';
+import { dayDawnMin, pushPastDawnBlocks, resolveSuhoorStartMin } from '../../engines/rhythm/dawnGuard';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 
 import { formatMinutes24Str, parseExplicitClockMinutes, wrapMinutes1440, type GeminiScheduleGuardContext, type GeminiScheduleGuardViolation } from './guardTypes';
@@ -91,10 +91,11 @@ export function checkProposedSlotConstraints(params: {
   // 2. Hard Guard: Seasonal Night Sleep (handles midnight wrap)
   const bed = wrapMinutes1440(plan.bedtimeMin);
   const wake = wrapMinutes1440(plan.wakeMin);
+  const dawn = wrapMinutes1440(dayDawnMin(plan));
   const isInsideSleep = (m: number): boolean => {
     const w = wrapMinutes1440(m);
-    if (bed > wake) return w >= bed || w < wake;
-    return w >= bed && w < wake;
+    if (bed > wake) return w >= bed || w < dawn;
+    return w >= bed && w < dawn;
   };
   if (isInsideSleep(startMin) || isInsideSleep(endMin - 1)) {
     const alt = suggestAlt();
@@ -113,9 +114,7 @@ export function checkProposedSlotConstraints(params: {
   // 3. Hard Guard: Suhoor on fasting days
   const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   if (plan.isFastingToday) {
-    const suhoorStart =
-      plan.suhoorStartMin ??
-      Math.max(0, fajrMin - (profile.suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN));
+    const suhoorStart = resolveSuhoorStartMin(plan, profile, fajrMin);
     if (fajrMin > suhoorStart && startMin < fajrMin && endMin > suhoorStart) {
       const alt = suggestAlt();
       return {
@@ -262,8 +261,10 @@ export function getAnchorBoundsForGuard(
   }
 
   switch (anchor) {
-    case 'after-wake':
-      return { start: plan.wakeMin, end: plan.wakeMin + 90 };
+    case 'after-wake': {
+      const start = pushPastDawnBlocks(dayDawnMin(plan), 15, prayers, plan, profile);
+      return { start, end: start + 90 };
+    }
     case 'before-sleep':
       return { start: Math.max(plan.wakeMin, bed - 60), end: bed - 5 };
     case 'after-fajr':
