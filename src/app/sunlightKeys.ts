@@ -34,7 +34,9 @@ interface SessionLock {
   durationMinutes: number;
 }
 
-type LockStore = { date: string; locks: Partial<Record<SunlightSessionId, SessionLock>> };
+type SessionLocks = Partial<Record<SunlightSessionId, SessionLock>>;
+/** `pending` = the latest times of not-yet-started sessions, i.e. what native Android was last told. */
+type LockStore = { date: string; locks: SessionLocks; pending?: SessionLocks };
 
 function readLocks(dateIso: string): LockStore {
   try {
@@ -46,8 +48,9 @@ function readLocks(dateIso: string): LockStore {
 
 /**
  * Freezes a session's times once it starts (persisted, so a reload keeps them): later weather updates
- * cannot move the end bell. A user snooze still shifts the locked times; changed settings or prayer
- * anchors drop the lock.
+ * cannot move the end bell. If the app was asleep at the start, the last pre-start times win, since native
+ * alarms fired on those. A user snooze still shifts the locked times; changed settings or prayer anchors
+ * drop the lock.
  */
 export function lockStartedSunlightSessions(
   sessions: ComputedSunlightSession[],
@@ -58,16 +61,22 @@ export function lockStartedSunlightSessions(
     settings: SunlightSettings;
     /** Location/date dependent minutes (sunrise, dhuhr, maghrib). */
     anchors: number[];
-    /** False until weather has loaded: placeholder times must not be locked. */
+    /** False until weather has loaded: freshly computed placeholder times must not be locked. */
     canLock: boolean;
   }
 ): KeyedSunSession[] {
   const store = readLocks(opts.dateIso);
+  const pending: SessionLocks = (store.pending ??= {});
   let changed = false;
   const out = sessions.map((s): KeyedSunSession => {
     const offset = opts.offsets[s.id] ?? 0;
     const sig = JSON.stringify([opts.settings.sessions?.[s.id], opts.settings.skinTone, opts.settings.exposureMode, opts.anchors]);
-    const lock = store.locks[s.id];
+    let lock = store.locks[s.id];
+    const last = pending[s.id];
+    if (lock?.sig !== sig && s.enabled && last?.sig === sig && opts.nowMin >= last.startMinutes) {
+      lock = store.locks[s.id] = last;
+      changed = true;
+    }
     if (lock && lock.sig === sig) {
       const startMinutes = lock.startMinutes + offset - lock.offset;
       return {
@@ -80,9 +89,15 @@ export function lockStartedSunlightSessions(
         snoozeOffsetMin: offset,
       };
     }
-    if (opts.canLock && s.enabled && opts.nowMin >= s.startMinutes) {
-      const { startMinutes, endMinutes, durationMinutes } = s;
-      store.locks[s.id] = { sig, offset, startMinutes, endMinutes, durationMinutes };
+    const { startMinutes, endMinutes, durationMinutes } = s;
+    const fresh: SessionLock = { sig, offset, startMinutes, endMinutes, durationMinutes };
+    if (s.enabled && opts.nowMin < startMinutes) {
+      if (JSON.stringify(last) !== JSON.stringify(fresh)) {
+        pending[s.id] = fresh;
+        changed = true;
+      }
+    } else if (s.enabled && opts.canLock) {
+      store.locks[s.id] = fresh;
       changed = true;
     }
     return { ...s, snoozeOffsetMin: offset };

@@ -252,13 +252,21 @@ describe('sunlight dedupe', () => {
     const mem = new Map<string, string>();
     vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) });
     expect(lock(375, 370).startMinutes).toBe(375);
-    expect(lock(378, 380).startMinutes).toBe(378);
+    expect(lock(378, 372).startMinutes).toBe(378);
     const drifted = lock(390, 385);
     expect([drifted.startMinutes, drifted.endMinutes]).toEqual([378, 398]);
     expect(sunlightOccurrenceKey('end', drifted, '2026-01-01')).toBe('sunlight_end_morning_2026-01-01_0');
     const snoozed = lock(395, 385, 5);
     expect(snoozed.endMinutes).toBe(403);
     expect(sunlightOccurrenceKey('end', snoozed, '2026-01-01')).toBe('sunlight_end_morning_2026-01-01_5');
+  });
+
+  it('keeps the pre-start times when the app slept through the start', () => {
+    const mem = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) });
+    lock(375, 370);
+    const woke = lock(385, 380);
+    expect([woke.startMinutes, woke.endMinutes]).toEqual([375, 395]);
   });
 
   it('rings sunlight alerts and fused habits once', () => {
