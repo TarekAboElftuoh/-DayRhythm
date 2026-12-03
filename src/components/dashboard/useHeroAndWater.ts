@@ -7,6 +7,7 @@ import type {
   ScheduleBlock,
 } from '../../types/dayrhythm';
 import { resolveBlockDisplayInfo } from '../../services/apiClient';
+import { pickNextBlock } from '../../engines/rhythm/pickNextBlock';
 
 export function useHeroAndWater({
   remainingTodayBlocks,
@@ -33,15 +34,10 @@ export function useHeroAndWater({
   googleTasks: GoogleTaskItem[];
   selectedTaskListId: string;
 }) {
-  const nextAlarmBlock = useMemo(() => {
-    const first = remainingTodayBlocks[0] ?? null;
-    if (first?.isAllDay) return first;
-    const nextHabit = (habitBlocks ?? [])
-      .filter((b) => b.startMin + Math.max(1, b.durationMin) > nowMinutes)
-      .sort((a, b) => a.startMin - b.startMin)[0];
-    if (nextHabit && (!first || nextHabit.startMin < first.startMin)) return nextHabit;
-    return first;
-  }, [remainingTodayBlocks, habitBlocks, nowMinutes]);
+  const nextAlarmBlock = useMemo(
+    () => pickNextBlock(remainingTodayBlocks, habitBlocks ?? [], nowMinutes),
+    [remainingTodayBlocks, habitBlocks, nowMinutes]
+  );
 
   const nextObligatoryPrayerId = useMemo(() => {
     const obligatory = prayers.filter((p) => p.isObligatory);

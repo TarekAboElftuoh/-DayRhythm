@@ -22,7 +22,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     handleExportBackupJson, handleGoogleSignOut, handleImportBackupJson, handleLogWaterCup,
     handleResetBrandLogo, handleSelectBrandLogo, handleSetQuietMode, handleSnoozeAlert,
     handleStopSmartChargeAlert, handleTestSmartChargeAlert, handleToggleBiweeklyPcCleanup, handleToggleComplete,
-    handleToggleFridayMode, handleToggleIncludePrayerAnchors, handleToggleMedication,
+    handleToggleFridayMode, handleToggleIncludePrayerAnchors, adhanOverrideSilent, handleToggleAdhanOverrideSilent, handleToggleMedication,
     handleToggleSmartChargeAlertEnabled, handleToggleSmartChargeKeepUntilUnplugged,
     handleUpdateCapsulePrefs, handleUpdateLifeProfile, handleUpdateMemory,
     handleUpdatePhoneChargeLimit, handleUpdateSoundRepeat, handleUpdateSunlightSettings,
@@ -168,6 +168,8 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleToggleBiweeklyPcCleanup={handleToggleBiweeklyPcCleanup}
         handleToggleFridayMode={handleToggleFridayMode}
         handleToggleIncludePrayerAnchors={handleToggleIncludePrayerAnchors}
+        adhanOverrideSilent={adhanOverrideSilent}
+        handleToggleAdhanOverrideSilent={handleToggleAdhanOverrideSilent}
         handleToggleMedication={handleToggleMedication}
         handleToggleSmartChargeAlertEnabled={handleToggleSmartChargeAlertEnabled}
         handleToggleSmartChargeKeepUntilUnplugged={handleToggleSmartChargeKeepUntilUnplugged}

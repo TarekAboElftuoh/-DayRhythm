@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { AnimatePresence, m } from 'framer-motion';
@@ -9,13 +9,8 @@ import { isMobileDevice } from '../services/platform';
 import type { LifeProfile } from '../types/dayrhythm';
 import { computeDailyRhythmPlan } from '../engines/lifeRhythmEngine';
 import { getWeekdayInTimeZone } from '../engines/prayerEngine';
-import {
-  NUMERIC_FIELD_BOUNDS,
-  clampNumericProfileField,
-  useIsMobileViewport,
-  type LifeProfileModalProps,
-  type NumericProfileKey,
-} from './lifeProfile/types';
+import { useIsMobileViewport, type LifeProfileModalProps } from './lifeProfile/types';
+import { useLifeProfileDraft } from './lifeProfile/useLifeProfileDraft';
 import { HydrationAndSleepSection } from './lifeProfile/HydrationAndSleepSection';
 import { PrayerSettingsSection } from './lifeProfile/PrayerSettingsSection';
 import { SanctuaryGpsMemorySection } from './lifeProfile/SanctuaryGpsMemorySection';
@@ -41,6 +36,8 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
   isDetectingGps,
   includePrayerAnchors = true,
   onToggleIncludePrayerAnchors,
+  adhanOverrideSilent = false,
+  onToggleAdhanOverrideSilent,
   isFridayMode = false,
   onToggleFridayMode,
   includeBiweeklyPcCleanup = true,
@@ -63,48 +60,12 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
   sunlightSettings,
   onUpdateSunlightSettings,
 }) => {
-  const [draft, setDraft] = useState<LifeProfile>(profile);
-  const [rawInputs, setRawInputs] = useState<Partial<Record<NumericProfileKey, string>>>({});
-  const isDirtyRef = useRef(false);
-  const touchedKeysRef = useRef<Set<keyof LifeProfile>>(new Set());
+  const {
+    draft, rawInputs, setRawInputs, updateDraft, isDirty, isDirtyRef,
+    handleRevert, handleNumericChange, handleNumericBlur, commitDraft,
+  } = useLifeProfileDraft(isOpen, profile, onSaveProfile);
   const isMobile = isMobileDevice();
   const isMobileViewport = useIsMobileViewport();
-
-  const updateDraft = (updater: (prev: LifeProfile) => LifeProfile) => {
-    isDirtyRef.current = true;
-    setDraft((prev) => {
-      const next = updater(prev);
-      for (const k of Object.keys(next) as Array<keyof LifeProfile>) {
-        if (next[k] !== prev[k]) touchedKeysRef.current.add(k);
-      }
-      return next;
-    });
-  };
-
-  const prevIsOpenRef = useRef(isOpen);
-  useEffect(() => {
-    if (isOpen && !prevIsOpenRef.current) {
-      setDraft(profile);
-      setRawInputs({});
-      isDirtyRef.current = false;
-      touchedKeysRef.current.clear();
-    } else if (isOpen) {
-      if (!isDirtyRef.current) {
-        setDraft(profile);
-      } else {
-        setDraft((prev) => {
-          const merged = { ...prev };
-          for (const key of Object.keys(profile) as Array<keyof LifeProfile>) {
-            if (!touchedKeysRef.current.has(key)) {
-              (merged as Record<string, unknown>)[key] = profile[key];
-            }
-          }
-          return merged;
-        });
-      }
-    }
-    prevIsOpenRef.current = isOpen;
-  }, [isOpen, profile]);
 
   const previewPlan = useMemo(() => {
     const todayW = getWeekdayInTimeZone(draft.currentTimeZone);
@@ -115,18 +76,6 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
     });
   }, [draft, prayers]);
 
-  const isDirty = useMemo(
-    () => Object.keys(rawInputs).length > 0 || JSON.stringify(draft) !== JSON.stringify(profile),
-    [draft, rawInputs, profile]
-  );
-
-  const handleRevert = () => {
-    setDraft(profile);
-    setRawInputs({});
-    isDirtyRef.current = false;
-    touchedKeysRef.current.clear();
-  };
-
   const handleBarCancel = () => {
     haptic('tick');
     handleRevert();
@@ -135,51 +84,6 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
   const handleBarSave = () => {
     haptic('click');
     commitDraft();
-  };
-
-  const handleNumericChange = (key: NumericProfileKey, raw: string) => {
-    setRawInputs((prev) => ({ ...prev, [key]: raw }));
-    isDirtyRef.current = true;
-    touchedKeysRef.current.add(key);
-    if (raw.trim() === '') return;
-    const parsed = Number(raw);
-    if (Number.isFinite(parsed)) {
-      setDraft((prev) => ({ ...prev, [key]: parsed }));
-    }
-  };
-
-  const handleNumericBlur = (key: NumericProfileKey) => {
-    const raw = rawInputs[key];
-    const clamped = clampNumericProfileField(key, raw !== undefined ? raw : draft[key]);
-    setRawInputs((prev) => {
-      if (!(key in prev)) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-    updateDraft((p) => ({ ...p, [key]: clamped }));
-  };
-
-  const getSanitizedDraft = (): LifeProfile => {
-    const next: LifeProfile = {
-      ...draft,
-      sleepStrategy: draft.sleepStrategy || 'night_only_strict',
-      sanctuarySilenceMode: draft.sanctuarySilenceMode ?? 'silent_inbox',
-    };
-    for (const key of Object.keys(NUMERIC_FIELD_BOUNDS) as NumericProfileKey[]) {
-      const raw = rawInputs[key];
-      next[key] = clampNumericProfileField(key, raw !== undefined ? raw : next[key]);
-    }
-    return next;
-  };
-
-  const commitDraft = () => {
-    const sanitized = getSanitizedDraft();
-    setDraft(sanitized);
-    setRawInputs({});
-    isDirtyRef.current = false;
-    touchedKeysRef.current.clear();
-    onSaveProfile(sanitized);
   };
 
   const handleSave = (e?: React.FormEvent) => {
@@ -238,6 +142,8 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = ({
         isMobile={isMobile}
         includePrayerAnchors={includePrayerAnchors}
         onToggleIncludePrayerAnchors={onToggleIncludePrayerAnchors}
+        adhanOverrideSilent={adhanOverrideSilent}
+        onToggleAdhanOverrideSilent={onToggleAdhanOverrideSilent}
         isFridayMode={isFridayMode}
         onToggleFridayMode={onToggleFridayMode}
         includeBiweeklyPcCleanup={includeBiweeklyPcCleanup}

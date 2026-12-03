@@ -42,6 +42,8 @@ export function AppModals(props: AppModalsProps) {
     handleToggleBiweeklyPcCleanup,
     handleToggleFridayMode,
     handleToggleIncludePrayerAnchors,
+    adhanOverrideSilent,
+    handleToggleAdhanOverrideSilent,
     handleToggleMedication,
     handleToggleSmartChargeAlertEnabled,
     handleToggleSmartChargeKeepUntilUnplugged,
@@ -175,6 +177,8 @@ export function AppModals(props: AppModalsProps) {
             isDetectingGps={isDetectingGps}
             includePrayerAnchors={includePrayerAnchors}
             onToggleIncludePrayerAnchors={handleToggleIncludePrayerAnchors}
+            adhanOverrideSilent={adhanOverrideSilent}
+            onToggleAdhanOverrideSilent={handleToggleAdhanOverrideSilent}
             isFridayMode={isFridayMode}
             onToggleFridayMode={handleToggleFridayMode}
             includeBiweeklyPcCleanup={includeBiweeklyPcCleanup}

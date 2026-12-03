@@ -47,7 +47,6 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   hydrationToday,
   quietMode,
   quietRemainingSec,
-  onTestAdhanChime,
   batteryGuard,
   onSimulateCharge90,
   onSimulatePowerDisconnect,
@@ -175,7 +174,6 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
         onSimulateCharge90={onSimulateCharge90}
         onSimulatePowerDisconnect={onSimulatePowerDisconnect}
         onSimulateBedtimeLowBattery={onSimulateBedtimeLowBattery}
-        onTestAdhanChime={onTestAdhanChime}
         onTriggerRing={onTriggerRing}
         alarmRinging={alarmRinging}
         onDismissTwoWay={onDismissTwoWay}

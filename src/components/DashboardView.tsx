@@ -41,9 +41,6 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
       <LowStockAlertBanner d={d} />
       <FocalHeroCard
         language={d.language}
-        adhanOverrideSilent={d.adhanOverrideSilent}
-        onToggleAdhanOverrideSilent={d.onToggleAdhanOverrideSilent}
-        onTestAdhanChime={d.onTestAdhanChime}
         prayers={d.prayers}
         pomodoro={d.pomodoro}
         onOpenPomodoro={d.onOpenPomodoro}

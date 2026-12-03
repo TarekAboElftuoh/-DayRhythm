@@ -81,7 +81,6 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     handleStartPermanentLink,
     handleToggleWaterReminders,
     handleRequestNotificationPermission,
-    handleTestAdhanChime,
     handleDismissTwoWay,
     handleToggleDailyCommitmentStreak,
   } = useAppMiscHandlers({
@@ -91,8 +90,6 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     showToast,
     setNotificationPermission,
     setWaterRemindersEnabled,
-    quietMode,
-    adhanOverrideSilent,
     setSmartChargeAudioActive,
     setActiveAudioAlert,
     setPersistentAlert,
@@ -267,7 +264,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     handleExecuteCreativeActions, handleAddHabit, handleUpdateHabit, handleToggleHabitToday, 
     handleDeleteHabit, handleToggleHabitStatus, handleExecuteHabitActions, isStartingPermanentLink, 
     permanentLinkHintDismissed, setPermanentLinkHintDismissed, handleStartPermanentLink, 
-    handleToggleWaterReminders, handleRequestNotificationPermission, handleTestAdhanChime, 
+    handleToggleWaterReminders, handleRequestNotificationPermission, 
     handleDismissTwoWay, handleToggleDailyCommitmentStreak, nextMedicationQuick, hasDailyWirdHabit, 
     capsuleTimerState, assistantContextSummary, handleExportBackupJson, handleImportBackupJson,
   };

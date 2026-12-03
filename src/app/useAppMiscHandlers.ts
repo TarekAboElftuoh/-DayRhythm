@@ -7,7 +7,7 @@ import {
 } from '../types/dayrhythm';
 import type { AppSyncSettings } from '../firebase';
 import { hasPermanentLink, startPermanentLink } from '../services/googleOfflineAccess';
-import { playSoftChime, stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
+import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
@@ -19,8 +19,6 @@ export interface UseAppMiscHandlersParams {
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
   setNotificationPermission: Dispatch<SetStateAction<NotificationPermission | 'unsupported'>>;
   setWaterRemindersEnabled: Dispatch<SetStateAction<boolean>>;
-  quietMode: QuietModeType;
-  adhanOverrideSilent: boolean;
   setSmartChargeAudioActive: Dispatch<SetStateAction<boolean>>;
   setActiveAudioAlert: Dispatch<SetStateAction<{ id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null>>;
   setPersistentAlert: Dispatch<SetStateAction<PersistentAlertItem | null>>;
@@ -45,8 +43,6 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     showToast,
     setNotificationPermission,
     setWaterRemindersEnabled,
-    quietMode,
-    adhanOverrideSilent,
     setSmartChargeAudioActive,
     setActiveAudioAlert,
     setPersistentAlert,
@@ -112,20 +108,6 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
       showToast('تعذر طلب صلاحية الإشعارات — ستعمل التنبيهات الصوتية داخل التطبيق', 'error');
     }
   }, [setNotificationPermission, setWaterRemindersEnabled, showToast]);
-
-  const handleTestAdhanChime = () => {
-    if (quietMode === 'normal' || adhanOverrideSilent) {
-      playSoftChime('alarm_pulse');
-      triggerHapticWaveform('wake_fajr');
-      showToast(
-        quietMode !== 'normal'
-          ? '🔊 نداء الصلاة يعمل بصوت نقي (تم تجاوز الصامت والاهتزاز)'
-          : '🔊 نداء الصلاة نشط بصوت نقي'
-      );
-    } else {
-      showToast('🔇 الهاتف صامت والتجاوز معطّل');
-    }
-  };
 
   const handleDismissTwoWay = useCallback(() => {
     stopContinuousAlert();
@@ -201,7 +183,6 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     handleStartPermanentLink,
     handleToggleWaterReminders,
     handleRequestNotificationPermission,
-    handleTestAdhanChime,
     handleDismissTwoWay,
     handleToggleDailyCommitmentStreak,
   };

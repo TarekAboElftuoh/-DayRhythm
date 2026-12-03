@@ -147,7 +147,7 @@ export function useAppController() {
     handleExecuteCreativeActions, handleAddHabit, handleUpdateHabit, handleToggleHabitToday, 
     handleDeleteHabit, handleToggleHabitStatus, handleExecuteHabitActions, isStartingPermanentLink, 
     permanentLinkHintDismissed, setPermanentLinkHintDismissed, handleStartPermanentLink, 
-    handleToggleWaterReminders, handleRequestNotificationPermission, handleTestAdhanChime, 
+    handleToggleWaterReminders, handleRequestNotificationPermission, 
     handleDismissTwoWay, handleToggleDailyCommitmentStreak, nextMedicationQuick, hasDailyWirdHabit, 
     capsuleTimerState, assistantContextSummary, handleExportBackupJson, handleImportBackupJson,
   } = dc;
@@ -178,7 +178,7 @@ export function useAppController() {
     setIsPomodoroModalOpen, setIsTravelModalOpen, setPersistentAlert, setPomodoro,
     smartChargeAlertEnabled, smartChargeAudioActive, smartChargeKeepUntilUnplugged,
     sunlightSettings, todayCairoIso, travelState, triggerTaskAlert, dayTasks,
-    adhanOverrideSilent, handleToggleAdhanOverrideSilent, handleTestAdhanChime,
+    adhanOverrideSilent, handleToggleAdhanOverrideSilent, 
     handleToggleSurfaceTheme, useOfflineDemo, setUseOfflineDemo,
     handleToggleComplete, handleDeleteBlock, handleRestoreBlock, handleRestoreAllDeleted, lastDeletedBlock,
     shakeUndoSecondsLeft, handleTriggerShakeUndo, tombstones, handleSweepOldTombstones, hydrationToday,

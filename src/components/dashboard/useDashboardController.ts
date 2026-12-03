@@ -141,8 +141,6 @@ export function useDashboardController(props: DashboardViewProps) {
   const onUpdateMedication = useCallback((p: MedicationActionProposal) =>
     propsRef.current.onUpdateMedication?.(p.courseEndSource ? p : { ...p, courseEndDate: undefined }), []);
   const onOpenAssistantWithPrompt = useCallback((prompt: string) => propsRef.current.onOpenAssistantWithPrompt(prompt), []);
-  const onToggleAdhanOverrideSilent = useCallback(() => propsRef.current.onToggleAdhanOverrideSilent(), []);
-  const onTestAdhanChime = useCallback(() => propsRef.current.onTestAdhanChime(), []);
   const onOpenPomodoro = useCallback(() => propsRef.current.onOpenPomodoro(), []);
   const onOpenAssistant = useCallback(() => propsRef.current.onOpenAssistant(), []);
   const onSnoozeSunlight = useCallback((id: SunlightSessionId) => propsRef.current.onSnoozeSunlight?.(id), []);
@@ -234,7 +232,7 @@ export function useDashboardController(props: DashboardViewProps) {
     onToggleWaterSlot, onToggleWaterReminders, onRequestNotificationPermission, onTriggerTaskAlert,
     onToggleHabitToday, onToggleHabitStatus,
     onToggleMedication, onToggleMedicationDate, onRefillMedication, onUpdateMedication, onOpenAssistantWithPrompt,
-    onToggleAdhanOverrideSilent, onTestAdhanChime, onOpenPomodoro, onOpenAssistant,
+    onOpenPomodoro, onOpenAssistant,
     onSnoozeSunlight: stableSnoozeSunlight, onSunlightSessionEnd: stableSunlightSessionEnd,
     activeTimeZone, todayCairoIso, cardSurface,
     showTrash, setShowTrash, autoPlacedBlockStarts, setAutoPlacedBlockStarts, unplacedLocalBlockIds, setUnplacedLocalBlockIds,

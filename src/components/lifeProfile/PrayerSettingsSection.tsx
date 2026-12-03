@@ -16,6 +16,8 @@ export const PrayerSettingsSection: React.FC<{
   isMobile: boolean;
   includePrayerAnchors: boolean;
   onToggleIncludePrayerAnchors?: () => void;
+  adhanOverrideSilent: boolean;
+  onToggleAdhanOverrideSilent?: () => void;
   isFridayMode: boolean;
   onToggleFridayMode?: (v: boolean) => void;
   includeBiweeklyPcCleanup: boolean;
@@ -29,6 +31,8 @@ export const PrayerSettingsSection: React.FC<{
   isMobile,
   includePrayerAnchors,
   onToggleIncludePrayerAnchors,
+  adhanOverrideSilent,
+  onToggleAdhanOverrideSilent,
   isFridayMode,
   onToggleFridayMode,
   includeBiweeklyPcCleanup,
@@ -55,6 +59,18 @@ export const PrayerSettingsSection: React.FC<{
           }`}
         >
           🕌 مراسي الصلاة (-3 د)
+        </button>
+      )}
+      {onToggleAdhanOverrideSilent && (
+        <button
+          type="button"
+          aria-pressed={adhanOverrideSilent}
+          onClick={() => onToggleAdhanOverrideSilent()}
+          className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+            adhanOverrideSilent ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:text-white'
+          }`}
+        >
+          🔊 نداء الأذان · {adhanOverrideSilent ? 'مفعّل' : 'صامت'}
         </button>
       )}
       {onToggleFridayMode && (

@@ -48,7 +48,6 @@ export interface MobilePreviewViewProps {
   quietMode: QuietModeType;
   quietRemainingSec: number;
   adhanOverrideSilent: boolean;
-  onTestAdhanChime: () => void;
   travelState: TravelState;
   batteryGuard: BatteryGuardState;
   onSimulateCharge90: () => void;

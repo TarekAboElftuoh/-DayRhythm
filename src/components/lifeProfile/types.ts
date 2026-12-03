@@ -44,6 +44,8 @@ export interface LifeProfileModalProps {
   isDetectingGps: boolean;
   includePrayerAnchors?: boolean;
   onToggleIncludePrayerAnchors?: () => void;
+  adhanOverrideSilent?: boolean;
+  onToggleAdhanOverrideSilent?: () => void;
   isFridayMode?: boolean;
   onToggleFridayMode?: (v: boolean) => void;
   includeBiweeklyPcCleanup?: boolean;

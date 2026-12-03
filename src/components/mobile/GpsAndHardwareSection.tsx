@@ -61,7 +61,6 @@ export const GpsAndHardwareSection: React.FC<{
   onSimulateCharge90: MobilePreviewViewProps['onSimulateCharge90'];
   onSimulatePowerDisconnect: MobilePreviewViewProps['onSimulatePowerDisconnect'];
   onSimulateBedtimeLowBattery: MobilePreviewViewProps['onSimulateBedtimeLowBattery'];
-  onTestAdhanChime: MobilePreviewViewProps['onTestAdhanChime'];
   onTriggerRing: MobilePreviewViewProps['onTriggerRing'];
   alarmRinging: boolean;
   onDismissTwoWay: MobilePreviewViewProps['onDismissTwoWay'];
@@ -74,7 +73,7 @@ export const GpsAndHardwareSection: React.FC<{
     smartChargeAlertEnabled, onToggleSmartChargeAlertEnabled,
     batteryGuard, onToggleBypassCharging, onSimulateCharge90,
     onSimulatePowerDisconnect, onSimulateBedtimeLowBattery,
-    onTestAdhanChime, onTriggerRing, alarmRinging, onDismissTwoWay,
+    onTriggerRing, alarmRinging, onDismissTwoWay,
     hasShakeUndoActive, onTriggerShakeUndo,
   } = props;
   return (

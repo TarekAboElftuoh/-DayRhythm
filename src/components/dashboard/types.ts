@@ -71,9 +71,6 @@ export interface DashboardViewProps {
   onToggleFridayMode: (v: boolean) => void;
   includeBiweeklyPcCleanup: boolean;
   onToggleBiweeklyPcCleanup: (v: boolean) => void;
-  adhanOverrideSilent: boolean;
-  onToggleAdhanOverrideSilent: () => void;
-  onTestAdhanChime: () => void;
   surfaceTheme: SurfaceTheme;
   onToggleSurfaceTheme: (theme: SurfaceTheme) => void;
   prayers: PrayerTimeItem[];
