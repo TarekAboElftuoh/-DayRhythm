@@ -52,7 +52,7 @@ export const HOUR_LABELS: Array<{ h: number; t: string }> = [
 ];
 
 export type Magnet = { key: DynamicHabitAnchor; min: number };
-export type HabitConflictInfo = { hasConflict: boolean; suggestedTime24: string | null; suggestedTime12Ar: string | null };
+export type HabitConflictInfo = { hasConflict: boolean; warnings: string[]; suggestedTime24: string | null; suggestedTime12Ar: string | null };
 export type Sector = { key: DynamicHabitAnchor; start: number; end: number; rep: number };
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

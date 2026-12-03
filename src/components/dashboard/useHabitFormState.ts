@@ -11,14 +11,10 @@ import type {
   ScheduleBlock,
 } from '../../types/dayrhythm';
 import type { ComputedSunlightSession } from '../../engines/sunlightEngine';
-import { anchorWindowStart } from '../../engines/rhythm/habitAnchors';
 import { previewMagnetSlot } from '../../engines/rhythm/habitMagnet';
 import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { formFieldsFromHabit } from './habitForm/habitPayload';
-import {
-  checkSmartScheduleConflict,
-  getHabitAnchorWindow,
-} from '../../engines/lifeRhythmEngine';
+import { checkHabitChoiceConflict } from './habitForm/habitChoiceConflict';
 
 export function useHabitFormState({
   todayCairoIso,
@@ -77,24 +73,19 @@ export function useHabitFormState({
     [editingHabitId, habitDurationMin, habits, todayCairoIso, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions]
   );
 
-  // Same formula as Add Event; only evaluated in Fixed Time mode while the habit modal is open.
-  const habitConflict = useMemo(() => {
-    const none = { hasConflict: false, warnings: [] as string[], suggestedTime24: null, suggestedTime12Ar: null };
-    const linked = habitMagnet ? previewHabitMagnet(habitMagnet) : undefined;
-    // A blocked link means "not placed": no suggestion, since moving it would silently unlink it.
-    if (habitModalOpen && linked?.blocked) return { ...none, hasConflict: true, warnings: [linked.blocked.reasonAr] };
-    // The shared check pads short items to 10 min, which would flag a 5-min habit flush against a prayer.
-    if (linked && habitDurationMin < 10) return none;
-    const win = habitMagnet || habitFixedTime24 || habitAnchor === 'any-free-slot' ? null : getHabitAnchorWindow(habitAnchor, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitDurationMin);
-    const boundMin = win ? anchorWindowStart(win, habitDurationMin) : null;
-    const time24 = (linked ? `${String(Math.floor(linked.startMin / 60)).padStart(2, '0')}:${String(linked.startMin % 60).padStart(2, '0')}` : habitFixedTime24) || (boundMin == null ? '' : `${String(Math.floor((boundMin % 1440) / 60)).padStart(2, '0')}:${String(Math.round(boundMin) % 60).padStart(2, '0')}`);
-    if (!habitModalOpen || !time24) return none;
-    return checkSmartScheduleConflict({
-      time24, durationMinutes: Math.max(0, Math.min(480, Math.round(habitDurationMin ?? 0))),
-      dateIso: todayCairoIso, prayers, plan: dailyRhythmPlan, profile: lifeProfile,
-      occupiedBlocks: activeBlocks,
-    });
-  }, [habitModalOpen, habitMagnet, previewHabitMagnet, habitFixedTime24, habitAnchor, habitDurationMin, todayCairoIso, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, activeBlocks]);
+  // Same formula as Add Event, applied only to the choice on screen while the habit modal is open.
+  const habitConflict = useMemo(
+    () =>
+      checkHabitChoiceConflict({
+        magnet: habitModalOpen ? habitMagnet : null,
+        magnetSlot: habitModalOpen && habitMagnet ? previewHabitMagnet(habitMagnet) : undefined,
+        anchor: habitModalOpen ? habitAnchor : 'any-free-slot',
+        fixedTime24: habitModalOpen ? habitFixedTime24 : '',
+        durationMin: habitDurationMin, todayIso: todayCairoIso, prayers, plan: dailyRhythmPlan,
+        profile: lifeProfile, sunSessions: sunlightSessions, occupiedBlocks: activeBlocks,
+      }),
+    [habitModalOpen, habitMagnet, previewHabitMagnet, habitAnchor, habitFixedTime24, habitDurationMin, todayCairoIso, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, activeBlocks]
+  );
 
   return {
     habitModalOpen, setHabitModalOpen,

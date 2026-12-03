@@ -5,6 +5,8 @@ import { formatTime24To12h } from '../../../engines/prayerEngine';
 import { magnetLabelAr } from '../../../engines/rhythm/habitMagnet';
 import { FRIDAY_WEEKDAY, weekdayOfIso } from '../../../engines/prayer/prayerWindows';
 import { FluentEmoji } from '../../FluentEmoji';
+import { conflictMessageAr } from './habitChoiceConflict';
+import { HabitConflictSlot } from './HabitConflictSlot';
 import { HabitDialPrayerLayer } from './HabitDialPrayerLayer';
 import { HabitMagnetStrip } from './HabitMagnetStrip';
 import {
@@ -31,7 +33,10 @@ import {
 } from './radialDialMath';
 import { useHabitDialDrag, type RadialDialProps } from './useHabitDialDrag';
 
-/** Unified 24h smart clock: drag the handle (5-min snap) → anchor derives from time; tap a period → snaps to its time. */
+/**
+ * Unified 24h smart clock: drag the handle (5-min snap) → anchor derives from time; tap a period → snaps to its time.
+ * Renders dial, warning slot and strip as siblings so the modal can place them in its phone / PC layout.
+ */
 export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
   const { habitDurationMin, habitMagnet, habitAnchor, habitFixedTime24 } = props;
   const {
@@ -64,15 +69,17 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
 
   const hdeg = curMin / 4;
   const hp = pt(R_HANDLE, hdeg);
-  const linkedLabel = habitMagnet ? magnetLabelAr(habitMagnet, weekdayOfIso(props.todayCairoIso) === FRIDAY_WEEKDAY) : null;
+  const isFriday = weekdayOfIso(props.todayCairoIso) === FRIDAY_WEEKDAY;
+  const linkedLabel = habitMagnet ? magnetLabelAr(habitMagnet, isFriday) : null;
+  const [clock, meridiem] = anyFree ? ['— : —', ''] : formatTime24To12h(to24(curMin), 'ar').split(' ');
   const linked = Boolean(bound || habitMagnet);
   const hl = pt(R_HUB, hdeg);
 
   return (
-    <div className="flex flex-col items-center gap-2" dir="rtl">
+    <>
       <div
         ref={dialRef}
-        className="relative shrink-0 w-[min(280px,100%)] md:w-[min(380px,62dvh)] aspect-square select-none bg-black"
+        className="relative shrink-0 self-center w-[min(280px,100%)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-black lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
         style={{ touchAction: 'none' }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -164,7 +171,7 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
               aria-pressed={s.key === activeKey}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => snapSector(s)}
-              className="absolute flex items-center justify-center rounded-full cursor-pointer -translate-x-1/2 -translate-y-1/2"
+              className="absolute flex items-center justify-center rounded-full cursor-pointer -translate-x-1/2 -translate-y-1/2 lg:[&>*]:scale-[1.7]"
               style={{ left: pct(mid.x), top: pct(mid.y), width: '9%', height: '9%', opacity: anyFree ? 0.4 : 1 }}
             >
               <FluentEmoji emoji={meta.emoji} size={16} />
@@ -177,11 +184,13 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black border border-white/10 flex flex-col items-center justify-center gap-1 md:gap-1.5"
           style={{ width: pct(R_HUB * 2), height: pct(R_HUB * 2) }}
         >
-          <span className={`font-mono-tabular text-xl md:text-3xl font-bold ${anyFree ? 'text-zinc-500' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
-            {anyFree ? '— : —' : formatTime24To12h(to24(curMin), 'ar')}
+          <span className={`font-mono-tabular inline-flex items-baseline justify-center gap-[0.3em] whitespace-nowrap text-xl md:text-3xl lg:text-[length:calc(var(--habit-dial)*0.08)] font-bold ${anyFree ? 'text-zinc-500' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
+            {/* Fixed widths: ص / م and 9:55 / 10:00 never shift the text. */}
+            <span dir="ltr" className="inline-block w-[5ch] text-center">{clock}</span>
+            <span className="inline-block w-[1.2em] text-center">{meridiem}</span>
           </span>
           <span
-            className="inline-flex items-center gap-1 px-2 md:px-3 py-0.5 rounded-full text-[11px] md:text-sm font-bold border"
+            className="inline-flex items-center gap-1 px-2 md:px-3 py-0.5 rounded-full whitespace-nowrap text-[11px] md:text-sm lg:text-base font-bold border"
             style={{ borderColor: `${activeKey ? TINTS[activeKey] : '#52525b'}66`, color: activeKey ? TINTS[activeKey] : '#a1a1aa' }}
           >
             <FluentEmoji emoji={activeMeta.emoji} size={12} />
@@ -204,24 +213,14 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
             style={{ touchAction: 'none' }}
           >
             <span className="text-[10px] md:text-sm text-zinc-600" aria-hidden>‹</span>
-            <span className="font-mono-tabular text-xs md:text-sm font-bold text-white min-w-[34px] md:min-w-[42px] text-center">{habitDurationMin}د</span>
+            <span className="font-mono-tabular text-xs md:text-sm lg:text-base font-bold text-white min-w-[34px] md:min-w-[42px] lg:min-w-[52px] text-center">{habitDurationMin}د</span>
             <span className="text-[10px] md:text-sm text-zinc-600" aria-hidden>›</span>
           </div>
           <div className="h-[18px] flex items-center justify-center" aria-live="polite">
-            {conflicting ? (
-              <button
-                type="button"
-                onClick={jumpToSuggestion}
-                disabled={!conflict.suggestedTime24}
-                className="inline-flex items-center gap-1 px-2 h-[18px] rounded-full border text-[10px] font-bold cursor-pointer disabled:cursor-default"
-                style={{ borderColor: `${CONFLICT}88`, color: CONFLICT, background: `${CONFLICT}1a` }}
-              >
-                ⚠ تعارض{conflict.suggestedTime12Ar ? ` ← ${conflict.suggestedTime12Ar}` : ''}
-              </button>
-            ) : linkedLabel ? (
-              <span className="text-[10px] font-bold text-[var(--dr-aqua)]">🧲 مربوط</span>
+            {linkedLabel ? (
+              <span className="text-[10px] lg:text-xs font-bold text-[var(--dr-aqua)]">🧲 مربوط</span>
             ) : bound ? (
-              <span className="text-[10px] font-bold" style={{ color: TINTS[bound.key] ?? '#a1a1aa' }}>
+              <span className="text-[10px] lg:text-xs font-bold" style={{ color: TINTS[bound.key] ?? '#a1a1aa' }}>
                 🧲 {SUN_START_LABEL[bound.key] ?? DYNAMIC_HABIT_ANCHOR_LABELS[bound.key].labelAr}
               </span>
             ) : null}
@@ -229,18 +228,25 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
         </div>
       </div>
 
-      <HabitMagnetStrip
-        periods={magnetState.periods}
-        magnet={habitMagnet}
-        anchor={habitAnchor}
-        fixed={Boolean(habitFixedTime24)}
-        anyFree={anyFree}
-        blockedReason={magnetState.blockedReason}
-        onLink={magnetState.link}
-        onWithSun={magnetState.withSun}
-        onDetach={magnetState.detach}
-        onAnyFree={selectAnyFree}
+      <HabitConflictSlot
+        message={conflicting ? conflictMessageAr(conflict, habitMagnet, isFriday) : null}
+        suggestionAr={conflict.suggestedTime24 ? conflict.suggestedTime12Ar : null}
+        onJump={jumpToSuggestion}
       />
-    </div>
+
+      <div className="w-full min-w-0 lg:col-start-2 lg:row-start-3">
+        <HabitMagnetStrip
+          periods={magnetState.periods}
+          magnet={habitMagnet}
+          anchor={habitAnchor}
+          fixed={Boolean(habitFixedTime24)}
+          anyFree={anyFree}
+          onLink={magnetState.link}
+          onWithSun={magnetState.withSun}
+          onDetach={magnetState.detach}
+          onAnyFree={selectAnyFree}
+        />
+      </div>
+    </>
   );
 };

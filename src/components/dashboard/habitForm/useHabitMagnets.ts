@@ -90,8 +90,5 @@ export function useHabitMagnets({
     haptic('tick');
   };
 
-  const blockedReason = (period: HabitMagnetPeriod, edge: HabitMagnet['edge']): string | null =>
-    previewHabitMagnet({ period, edge, offsetMin: habitMagnet?.offsetMin })?.blocked?.reasonAr ?? null;
-
-  return { arcs, sessions, periods, edges, slot, link, detach, withSun, blockedReason };
+  return { arcs, sessions, periods, edges, slot, link, detach, withSun };
 }

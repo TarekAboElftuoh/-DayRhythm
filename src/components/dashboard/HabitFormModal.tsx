@@ -5,12 +5,9 @@ import { useHabitEmoji } from './habitForm/useHabitEmoji';
 import { buildHabitPayload } from './habitForm/habitPayload';
 import { SCRUB_BORDER } from '../ui/scrub/tokens';
 import { haptic } from '../../services/hapticBridge';
-import type { HabitCadence } from '../../types/dayrhythm';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
-import { HabitDayChips } from './habitForm/HabitDayChips';
-import { mapMinutesToHabitAnchor } from '../../engines/lifeRhythmEngine';
-import { HabitMonthDayGrid } from './habitForm/HabitMonthDayGrid';
+import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
 
 const HOLD_MS = 450;
 
@@ -23,14 +20,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     prayers, dailyRhythmPlan, lifeProfile, sunlightSessions,
     habitMagnet, setHabitMagnet, previewHabitMagnet, todayCairoIso,
   } = d;
-  const usesWeekdays = habitCadence === 'weekly' || habitCadence === 'biweekly';
-  const CADENCES: Array<{ id: HabitCadence; label: string }> = [
-    { id: 'daily', label: 'يومي' },
-    { id: 'weekly', label: 'أسبوعي' },
-    { id: 'biweekly', label: 'كل أسبوعين' },
-    { id: 'monthly', label: 'شهري' },
-  ];
-
   const isEditing = Boolean(editingHabitId);
   const emoji = useHabitEmoji(habitTitle, habitModalOpen, isEditing);
   const holdTimer = useRef<number | null>(null);
@@ -103,7 +92,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.19, ease: 'easeOut' }}
-            className={`w-full max-w-md md:max-w-[540px] max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black p-4 sm:p-5 space-y-5`}
+            // Fixed height: nothing the user picks may move the dial or the buttons.
+            className={`flex flex-col gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] h-[88dvh] sm:h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black p-4 sm:p-5 lg:[--habit-dial:min(560px,calc(92dvh_-_170px))]`}
           >
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
@@ -120,8 +110,10 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           </button>
         </div>
 
+        {/* Phone: one column. PC: dial beside the controls. */}
+        <div dir="rtl" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] flex flex-col gap-3 [&>*]:shrink-0 lg:grid lg:grid-cols-[var(--habit-dial)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:content-start lg:gap-x-6 lg:gap-y-2">
         {/* a) Top input: emoji (start) · name · crescent fasting toggle (end) */}
-        <div className="relative">
+        <div className="relative lg:col-start-2 lg:row-start-1">
           <span aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2 text-base">
             {isEditing ? '✏️' : emoji}
           </span>
@@ -149,42 +141,22 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         </div>
 
         {/* b) Unified 24h smart clock: time + period + duration */}
-        <div className="space-y-3">
-          <HabitRadialDial
-            habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor}
-            habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
-            habitFixedTime24={habitFixedTime24} setHabitFixedTime24={setHabitFixedTime24}
-            prayers={prayers} dailyRhythmPlan={dailyRhythmPlan} lifeProfile={lifeProfile} sunlightSessions={sunlightSessions} habitConflict={habitConflict}
-            habitMagnet={habitMagnet} setHabitMagnet={setHabitMagnet} previewHabitMagnet={previewHabitMagnet} todayCairoIso={todayCairoIso}
-          />
-        </div>
+        <HabitRadialDial
+          habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor}
+          habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
+          habitFixedTime24={habitFixedTime24} setHabitFixedTime24={setHabitFixedTime24}
+          prayers={prayers} dailyRhythmPlan={dailyRhythmPlan} lifeProfile={lifeProfile} sunlightSessions={sunlightSessions} habitConflict={habitConflict}
+          habitMagnet={habitMagnet} setHabitMagnet={setHabitMagnet} previewHabitMagnet={previewHabitMagnet} todayCairoIso={todayCairoIso}
+        />
 
         {/* c) Cadence chips + per-cadence picker */}
-        <div className="space-y-2">
-          <div className="flex gap-1.5" role="group" aria-label="التكرار">
-            {CADENCES.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={habitCadence === c.id}
-                onClick={() => setHabitCadence(c.id)}
-                className={`flex-1 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
-                  habitCadence === c.id ? 'bg-[var(--dr-aqua)]/20 border-[var(--dr-aqua)]/50 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:bg-white/5'
-                }`}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-          {usesWeekdays && <HabitDayChips habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek} />}
-          {habitCadence === 'biweekly' && (
-            <p className="text-[11px] text-zinc-500">يبدأ العدّ من {habitBiweeklyStartIso || 'اليوم'} ويتكرر كل أسبوعين.</p>
-          )}
-          {habitCadence === 'monthly' && (
-            <HabitMonthDayGrid value={habitDayOfMonth} onChange={setHabitDayOfMonth} />
-          )}
+        <HabitCadencePicker
+          habitCadence={habitCadence} setHabitCadence={setHabitCadence}
+          habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek}
+          habitDayOfMonth={habitDayOfMonth} setHabitDayOfMonth={setHabitDayOfMonth}
+          habitBiweeklyStartIso={habitBiweeklyStartIso}
+        />
         </div>
-
 
         {/* d) Save: tap = active, hold 450ms = مؤجلة */}
         <div className="flex items-center gap-2 pt-1">
