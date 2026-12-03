@@ -114,7 +114,7 @@ export const SettingsLayout: React.FC<{
         <div className="min-w-0">
           {headerTitle}
           <p className="text-xs text-zinc-400 mt-0.5">
-            كل الإعدادات والقياسات محفوظة سحابياً — الأولوية لتحديثها عبر شات Gemini مع كامل الحرية اليدوية من هنا
+            القياسات والمواعيد محفوظة في حسابك، والمظهر واللغة على هذا الجهاز — حدّثها من شات Gemini أو يدوياً من هنا
           </p>
         </div>
         <button
