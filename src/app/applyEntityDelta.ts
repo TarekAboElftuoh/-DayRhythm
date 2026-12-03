@@ -1,4 +1,5 @@
 import type React from 'react';
+import { keyDate } from '../utils/completedStore';
 import {
   sanitizeDynamicHabit,
   sanitizeMedicationItem,
@@ -134,12 +135,10 @@ export function applyEntityDelta(
       return true;
     }
     case 'completion': {
-      const sep = id.indexOf(':');
-      const blockId = sep >= 0 ? id.slice(sep + 1) : id;
-      if (!blockId) return true;
+      if (!keyDate(id)) return true; // id is `YYYY-MM-DD:blockId`
       const next = { ...ctx.completedOverridesRef.current };
-      if (deleted) delete next[blockId];
-      else next[blockId] = payload.done !== false;
+      if (deleted) delete next[id];
+      else next[id] = payload.done !== false;
       ctx.completedOverridesRef.current = next;
       ctx.setCompletedOverrides(next);
       recordFull(ctx, { completedOverrides: next });

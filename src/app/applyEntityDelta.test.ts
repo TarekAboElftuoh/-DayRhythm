@@ -73,7 +73,7 @@ describe('applyEntityDelta', () => {
   it('completion sets and clears a single block override', () => {
     const ctx = makeCtx();
     applyEntityDelta('completion:2026-01-02:blk:1', { done: true }, false, ctx);
-    expect(ctx.completedOverridesRef.current).toEqual({ 'blk:1': true });
+    expect(ctx.completedOverridesRef.current).toEqual({ '2026-01-02:blk:1': true });
     applyEntityDelta('completion:2026-01-02:blk:1', {}, true, ctx);
     expect(ctx.completedOverridesRef.current).toEqual({});
     expect(ctx.setCompletedOverrides).toHaveBeenCalledTimes(2);

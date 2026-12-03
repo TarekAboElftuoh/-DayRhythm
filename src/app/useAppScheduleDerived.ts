@@ -28,6 +28,7 @@ import {
 import { applyTravelMatrix, buildBaseSchedule } from '../engines/scheduleEngine';
 import { pausedHabitIdsOn } from '../engines/schedule/travelPause';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
+import { isDoneOn } from '../utils/completedStore';
 import { useBaseLiveBlocks } from './useBaseLiveBlocks';
 
 export interface UseAppScheduleDerivedParams {
@@ -166,7 +167,7 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
         isAnchor: false,
         travelGroup: 'B_WORK' as const,
         canShiftEvening: true,
-        completed: completedOverrides[`creative_${cp.activity.id}`] ?? false,
+        completed: isDoneOn(completedOverrides, todayCairoIso, `creative_${cp.activity.id}`) ?? false,
         deleted: false,
         dateIso: todayCairoIso,
         source: 'creative' as const,

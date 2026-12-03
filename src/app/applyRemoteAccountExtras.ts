@@ -15,7 +15,7 @@ export function applyRemoteAccountExtras(
   adoptRemoteSunlight(remote.sunlightSettings, remote.sunlightSettingsUpdatedAt);
   if (!remote.completedOverrides) return;
   // Account values win; items only this device has (marked offline) are kept.
-  const { map } = saveCompleted({ ...storedCompleted(), ...remote.completedOverrides }, remote.completedOverrideDates);
+  const { map } = saveCompleted({ ...storedCompleted(), ...remote.completedOverrides });
   if (JSON.stringify(map) !== JSON.stringify(ctx.completedOverridesRef.current)) {
     ctx.completedOverridesRef.current = map;
     ctx.setCompletedOverrides(map);

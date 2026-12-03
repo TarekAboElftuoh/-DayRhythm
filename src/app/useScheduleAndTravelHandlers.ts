@@ -9,6 +9,7 @@ import type { EmitCrossDeviceSync, TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudStateService';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { completedKey } from '../utils/completedStore';
 import { CREATIVE_STORAGE_KEY } from '../utils/appHelpers';
 import { dismissBlockAlert } from './dismissBlockAlert';
 import { buildTravelReset } from '../engines/schedule/travelPause';
@@ -168,19 +169,21 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
         return;
       }
       dismissBlockAlert(p, id, 'block_completed');
+      const dateIso = getDateIsoInTimeZone(p.activeTimeZone);
+      const key = completedKey(dateIso, id);
       p.setCompletedOverrides((prev) => {
         // forceDone = explicit "mark complete" (hero CTA): never toggles back to open.
-        const nextDone = forceDone ?? !prev[id];
+        const nextDone = forceDone ?? !prev[key];
         if (nextDone) p.acknowledgedBlockIdsRef.current.add(id);
         else p.acknowledgedBlockIdsRef.current.delete(id);
-        const next = { ...prev, [id]: nextDone };
-        sendEntity('completion', `${getDateIsoInTimeZone(p.activeTimeZone)}:${id}`, { done: nextDone, blockId: id });
+        const next = { ...prev, [key]: nextDone };
+        sendEntity('completion', key, { done: nextDone, blockId: id });
         void p.pushToTasksVaultImmediately({ completedOverrides: next });
         return next;
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [handleToggleCreativeToday, p.pushToTasksVaultImmediately]
+    [handleToggleCreativeToday, p.activeTimeZone, p.pushToTasksVaultImmediately]
   );
 
   const handleDeleteBlock = (id: string) => {

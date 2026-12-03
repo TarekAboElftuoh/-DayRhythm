@@ -19,8 +19,5 @@ export function accountSeedPatch(
     patch.sunlightSettingsUpdatedAt = sun.updatedAt || 1;
   }
 
-  const { expired, stamps } = completedCloudCleanup(cloud.completedOverrides, cloud.completedOverrideDates, todayIso);
-  if (Object.keys(stamps).length > 0) patch.completedOverrideDates = stamps;
-
-  return { patch, expiredCompleted: expired };
+  return { patch, expiredCompleted: completedCloudCleanup(cloud.completedOverrides, todayIso) };
 }

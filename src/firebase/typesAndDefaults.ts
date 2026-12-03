@@ -175,21 +175,6 @@ export function sanitizeAppSyncSettings(raw: unknown): AppSyncSettings | undefin
   };
 }
 
-/**
- * Written on its own (only `appSettings` + `updatedAt` change) so that, until the updated Firestore
- * rules are published, a rejection here can't break the main state saves.
- */
-export async function saveUserAppSettings(uid: string, settings: AppSyncSettings): Promise<void> {
-  if (!auth.currentUser || auth.currentUser.uid !== uid) return;
-  const clean = sanitizeAppSyncSettings(settings);
-  if (!clean) return;
-  try {
-    await updateDoc(doc(db, 'users', uid), { appSettings: clean, updatedAt: serverTimestamp() });
-  } catch {
-    // rules not published yet, or offline — the next change retries
-  }
-}
-
 export const VALID_LEAD_MINUTES: readonly LiveAlertsLeadMinutes[] = [5, 10, 15, 20, 30];
 export const VALID_QUIET_MODES: readonly QuietModeType[] = [
   'normal',

@@ -26,6 +26,8 @@ import { medDateOfSignal } from '../engines/rhythm/medDayContext';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 import { shouldApplyFirestoreSnapshot } from './applyRemote';
 import { useInitialCloudSettingsLoader } from './useInitialCloudSettingsLoader';
+import { completedKey } from '../utils/completedStore';
+import { getCairoTodayIso } from '../engines/prayer/formatting';
 
 export interface UseFirestoreListenersParams {
   firebaseUser: User | null;
@@ -197,7 +199,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           const blockId = signal.blockId || extraDismiss?.blockId || extraDismiss?.extra?.blockId;
           if (blockId) {
             p.acknowledgedBlockIdsRef.current.add(blockId);
-            p.setCompletedOverrides((prev) => ({ ...prev, [blockId]: true }));
+            p.setCompletedOverrides((prev) => ({ ...prev, [completedKey(getCairoTodayIso(), blockId)]: true }));
           }
           const action = signal.action || extraDismiss?.action;
           if (action === 'water_confirmed') {

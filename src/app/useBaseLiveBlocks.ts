@@ -10,6 +10,7 @@ import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import type { PrayerTimeEntry } from './buildExactAlarms';
 import { calendarEventsToBlocks } from '../engines/rhythm/calendarEventBlocks';
 import { buildSunlightTimelineBlocks } from '../engines/sunlight/sunlightTimelineBlocks';
+import { isDoneOn } from '../utils/completedStore';
 import { FRIDAY_WEEKDAY, resolvePrayerWindows, weekdayOfIso } from '../engines/prayer/prayerWindows';
 
 export interface UseBaseLiveBlocksParams {
@@ -35,7 +36,7 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
     if (!p.needsAuth) {
       todaysGoogleBlocks = calendarEventsToBlocks(p.calendarEvents, p.todayCairoIso, p.activeTimeZone).map((b) => ({
         ...b,
-        completed: p.completedOverrides[b.id] ?? false,
+        completed: isDoneOn(p.completedOverrides, p.todayCairoIso, b.id) ?? false,
         reflowStatus:
           p.travelState.active && !b.emojiPair.includes('🕌') && p.travelState.deferredCategories?.includes('calendar')
             ? 'postponed_travel'
@@ -73,7 +74,7 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
             isFridayRitual: weekday === FRIDAY_WEEKDAY && pr.id === 'dhuhr',
             travelGroup: 'ANCHOR' as const,
             canShiftEvening: false,
-            completed: p.completedOverrides[`prayer_${pr.id}`] ?? false,
+            completed: isDoneOn(p.completedOverrides, p.todayCairoIso, `prayer_${pr.id}`) ?? false,
             deleted: false,
             dateIso: p.todayCairoIso,
             source: 'prayer' as const,
@@ -96,7 +97,7 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
 
     if (p.useOfflineDemo) {
       return [
-        ...p.offlineBlocks.map((b) => ({ ...b, completed: p.completedOverrides[b.id] ?? b.completed, source: b.source ?? 'offline' })),
+        ...p.offlineBlocks.map((b) => ({ ...b, completed: isDoneOn(p.completedOverrides, p.todayCairoIso, b.id) ?? b.completed, source: b.source ?? 'offline' })),
         ...sunlightBlocks,
       ].sort((a, b) => a.startMin - b.startMin);
     }

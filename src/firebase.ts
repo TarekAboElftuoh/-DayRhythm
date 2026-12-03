@@ -6,6 +6,4 @@ export * from './firebase/profileSanitizers';
 export * from './firebase/medSanitizers';
 export * from './firebase/habitSanitizers';
 export * from './firebase/rhythmSubscriptions';
-export * from './firebase/saveRhythmState';
 export * from './firebase/memoriesRepo';
-export * from './firebase/chatRepo';

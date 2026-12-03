@@ -4,7 +4,9 @@ import {
   takeLocalOnlyOnce,
   toCloudPayload,
 } from '../utils/localOnlyPrefs';
-import { completedCloudCleanup, loadCompleted, saveCompleted } from '../utils/completedStore';
+import {
+  COMPLETED_STORAGE_KEY, completedCloudCleanup, completedKey, isDoneOn, loadCompleted, saveCompleted, todayStamp,
+} from '../utils/completedStore';
 import { loadSpecialFastDecisions, saveSpecialFastDecision } from '../utils/specialFastDecisions';
 import { DEFAULT_SUNLIGHT_SETTINGS } from '../types/dayrhythm';
 import { sanitizeRhythmPayload } from '../firebase/habitSanitizers';
@@ -108,22 +110,31 @@ describe('account-synced values', () => {
     expect(loadSpecialFastDecisions()).toEqual({ '2026-05-26': 'fasting', '2026-06-25': 'normal' });
   });
 
-  it('keeps a local copy of completed items and prunes them after 14 days', () => {
-    saveCompleted({ a: true, b: false }, {}, '2026-12-01');
-    expect(loadCompleted('2026-12-15')).toEqual({ a: true, b: false });
-    expect(loadCompleted('2026-12-16')).toEqual({});
+  it('ticks a prayer for that day only and prunes entries older than 14 days', () => {
+    saveCompleted({ [completedKey('2026-12-03', 'prayer_fajr')]: true }, '2026-12-03');
+    expect(isDoneOn(loadCompleted('2026-12-03'), '2026-12-03', 'prayer_fajr')).toBe(true);
+    expect(isDoneOn(loadCompleted('2026-12-04'), '2026-12-04', 'prayer_fajr')).toBeUndefined();
+    expect(loadCompleted('2026-12-17')).toEqual({ '2026-12-03:prayer_fajr': true });
+    expect(loadCompleted('2026-12-18')).toEqual({});
+  });
+
+  it('ignores undated legacy entries', () => {
+    store.set(COMPLETED_STORAGE_KEY, JSON.stringify({ map: { prayer_fajr: true }, dates: { prayer_fajr: todayStamp() } }));
+    expect(loadCompleted()).toEqual({});
   });
 
   it('keeps offline completions when the account state arrives', () => {
-    saveCompleted({ offline: true, shared: true });
+    const offline = completedKey(todayStamp(), 'offline');
+    const shared = completedKey(todayStamp(), 'shared');
+    saveCompleted({ [offline]: true, [shared]: true });
     const c = ctx();
-    applyRemoteAccountExtras({ completedOverrides: { shared: false } } as unknown as SyncedRhythmPayload, c);
-    expect(c.setCompletedOverrides).toHaveBeenCalledWith({ offline: true, shared: false });
+    applyRemoteAccountExtras({ completedOverrides: { [shared]: false } } as unknown as SyncedRhythmPayload, c);
+    expect(c.setCompletedOverrides).toHaveBeenCalledWith({ [offline]: true, [shared]: false });
   });
 
-  it('lists expired cloud items for deletion and stamps undated ones', () => {
+  it('lists expired and undated cloud items for deletion', () => {
     expect(
-      completedCloudCleanup({ old: true, fresh: true, undated: true }, { old: '2026-11-01', fresh: '2026-12-01' }, '2026-12-03')
-    ).toEqual({ expired: ['old'], stamps: { undated: '2026-12-03' } });
+      completedCloudCleanup({ '2026-11-01:a': true, '2026-12-01:b': true, undated: true }, '2026-12-03')
+    ).toEqual(['2026-11-01:a', 'undated']);
   });
 });

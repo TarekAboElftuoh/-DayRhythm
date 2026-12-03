@@ -10,6 +10,7 @@ import { getCalendarAccessToken } from '../services/googleCalendarAuth';
 import { apiFetchJson } from '../services/apiClient';
 import { getFirebaseIdToken } from '../services/firebaseIdToken';
 import { computeEventRangeInTimeZone, getDateIsoInTimeZone, parseIsoToTimeZoneInfo } from '../engines/prayerEngine';
+import { completedKey } from '../utils/completedStore';
 import { extractEmojiPair, resolveCalendarActionTargets, resolveTaskActionTargets } from '../utils/appHelpers';
 import { executeCalendarDirect, executeTasksDirect } from './googleWorkspaceDirect';
 import { applyOfflineActionsToBlocks } from './applyOfflineActionsHelper';
@@ -156,10 +157,11 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
             if (act.eventId) {
               const bId = `gcal_${act.calendarId || 'primary'}_${act.eventId}`;
               p.acknowledgedBlockIdsRef.current.delete(bId);
+              const key = completedKey(getDateIsoInTimeZone(p.activeTimeZone), bId);
               p.setCompletedOverrides((prev) => {
-                if (!prev[bId]) return prev;
+                if (!prev[key]) return prev;
                 const next = { ...prev };
-                delete next[bId];
+                delete next[key];
                 return next;
               });
             }
