@@ -4,30 +4,21 @@ import type {
   BatteryGuardState,
   CalendarActionProposal,
   CalendarExecutionResult,
-  CalendarTombstone,
   CreativeActivityPlacement,
-  CreativeCadence,
   DailyRhythmPlan,
   DeletedWorkspaceSnapshot,
-  DualStreaks,
   DynamicHabit,
   DynamicHabitAnchor,
   DynamicHabitDailyOverride,
   HabitScheduleFields,
   DynamicHabitStatus,
-  FreeTimeSlot,
-  GmailDigestItem,
   GoogleCalendarEventItem,
-  GoogleCalendarInfo,
   GoogleTaskItem,
-  GoogleTaskList,
   HydrationDayLog,
   LifeProfile,
   MedicationActionProposal,
   MedicationFastingPolicy,
   MedicationItem,
-  PeriodicRitualStatus,
-  PersistedChatMessage,
   PhoneBatteryTelemetry,
   PomodoroState,
   PrayerTimeItem,
@@ -35,11 +26,7 @@ import type {
   ResolvedHabitPlacement,
   ScheduleBlock,
   SilentNotificationItem,
-  SoundRepeatMap,
-  SoundRepeatSetting,
   SunlightSettings,
-  SurfaceTheme,
-  SyncTierMode,
   TaskActionProposal,
   TaskExecutionResult,
   TaskSoundCategory,
@@ -55,14 +42,8 @@ export interface DashboardViewProps {
   /** App-level DayTasks store (single Firestore listener). */
   dayTasks: ReturnType<typeof useDayTasks>;
   language: AppLanguage;
-  includeBiweeklyPcCleanup: boolean;
-  onToggleBiweeklyPcCleanup: (v: boolean) => void;
-  surfaceTheme: SurfaceTheme;
-  onToggleSurfaceTheme: (theme: SurfaceTheme) => void;
   prayers: PrayerTimeItem[];
   blocks: ScheduleBlock[];
-  includePrayerAnchors: boolean;
-  onToggleIncludePrayerAnchors: () => void;
   useOfflineDemo: boolean;
   onToggleOfflineDemo: () => void;
   onToggleComplete: (id: string, forceDone?: boolean) => void;
@@ -72,8 +53,6 @@ export interface DashboardViewProps {
   lastDeletedBlock: ScheduleBlock | null;
   shakeUndoSecondsLeft: number;
   onTriggerShakeUndo: () => void;
-  tombstones: CalendarTombstone[];
-  onSweepOldTombstones: () => number;
   hydrationToday: HydrationDayLog;
   hydrationHistory: HydrationDayLog[];
   onLogWaterCup: () => void;
@@ -96,28 +75,18 @@ export interface DashboardViewProps {
   }) => void;
   onUpdateMedication?: (input: MedicationActionProposal) => void;
   onDeleteMedication: (id: string) => void;
-  streaks: DualStreaks;
-  onToggleDailyCommitmentStreak: () => void;
   pomodoro: PomodoroState;
   onOpenPomodoro: () => void;
   travelState: TravelState;
-  quietMode: QuietModeType;
-  quietRemainingSec: number;
   onSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
   calendarConnected: boolean;
   prayersReady?: boolean;
   locationResolutionState?: 'idle' | 'resolving_gps' | 'gps_locked' | 'timezone_fallback';
   calendarUserEmail?: string;
   isLoggingIn: boolean;
-  loadingCalendarEvents: boolean;
-  calendarList: GoogleCalendarInfo[];
   calendarEvents: GoogleCalendarEventItem[];
-  googleTaskLists: GoogleTaskList[];
   googleTasks: GoogleTaskItem[];
-  loadingTasks: boolean;
-  chatMessages: PersistedChatMessage[];
   onGoogleSignIn: () => Promise<void>;
-  onGoogleSignOut: () => Promise<void>;
   onExecuteCalendarActions: (
     actions: CalendarActionProposal[]
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
@@ -125,33 +94,15 @@ export interface DashboardViewProps {
     taskActions: TaskActionProposal[]
   ) => Promise<{ googleSynced: boolean; results: TaskExecutionResult[] }>;
   onOpenAssistant: () => void;
-  syncTier: SyncTierMode;
-  onChangeSyncTier: (tier: SyncTierMode) => void;
-  onImportIcsBlocks: (newBlocks: ScheduleBlock[]) => void;
-  periodicRituals: PeriodicRitualStatus[];
-  onCompletePeriodicRitual: (id: PeriodicRitualStatus['id']) => void;
   batteryGuard: BatteryGuardState;
   phoneBattery: PhoneBatteryTelemetry | null;
   phoneChargeLimitPct: number;
-  onUpdatePhoneChargeLimit: (limitPct: number) => void;
   phoneChargeAlertDismissed: boolean;
   onDismissPhoneChargeAlert: () => void;
-  smartChargeAlertEnabled: boolean;
-  onToggleSmartChargeAlertEnabled: () => void;
   smartChargeAudioActive: boolean;
-  onTestSmartChargeAlert: () => void;
-  firestoreSynced: boolean;
-  aquaTouchMode: boolean;
-  alertSliderLinked: boolean;
   lifeProfile: LifeProfile;
   dailyRhythmPlan: DailyRhythmPlan;
-  fastingOverride: 'auto' | 'fasting' | 'normal';
-  onChangeFastingOverride: (mode: 'auto' | 'fasting' | 'normal') => void;
   onOpenLifeProfile: () => void;
-  onQuickUpdateWeight: (nextWeightKg: number) => void;
-  memoryCount: number;
-  onDetectGpsLocation: () => Promise<void>;
-  isDetectingGps: boolean;
   activeSanctuary: ActiveSanctuaryState;
   onCancelActiveSanctuaryEarly?: () => void;
   silentNotifications: SilentNotificationItem[];
@@ -170,30 +121,10 @@ export interface DashboardViewProps {
     options?: { bypassSanctuary?: boolean; privacyEmoji?: string }
   ) => void;
   weatherInfo: WeatherHydrationInfo | null;
-  gmailDigest: GmailDigestItem[];
-  gmailScannedCount: number;
-  loadingGmail: boolean;
-  gmailNeedsReauth: boolean;
-  gmailError: string;
-  gmailLastSyncedIso?: string;
-  gmailNextRetryInSec?: number;
-  onFetchGmailDigest: () => Promise<void>;
-  hasDailyWirdHabit?: boolean;
   activeTimeZone?: string;
-  onLogSleepQuality: (mode: 'good' | 'short_30' | 'short_60' | 'reset') => void;
   onOpenAssistantWithPrompt: (prompt: string) => void;
   todayCalendarMeta: TodayCalendarMeta;
   creativePlacements: CreativeActivityPlacement[];
-  freeSlotsToday: FreeTimeSlot[];
-  onAddCreativeActivity: (input: {
-    name: string;
-    emoji?: string;
-    cadence?: CreativeCadence;
-    goalCount?: number;
-    weeklyGoalSessions: number;
-    sessionMinutes: number;
-    expiresOnDate?: string;
-  }) => void;
   onToggleCreativeToday: (activityId: string) => void;
   onDeleteCreativeActivity: (id: string) => void;
   onScheduleCreativeInCalendar: (placement: CreativeActivityPlacement) => Promise<void>;
@@ -204,13 +135,9 @@ export interface DashboardViewProps {
   tomorrowAlert: TomorrowAlertInfo | null;
   lowEnergyActive: boolean;
   onToggleLowEnergyToday: () => void;
-  soundRepeats: SoundRepeatMap;
-  onUpdateSoundRepeat: (category: TaskSoundCategory, setting: SoundRepeatSetting) => void;
   lastDeletedWorkspaceItem: DeletedWorkspaceSnapshot | null;
   onUndoWorkspaceDelete: () => Promise<void>;
   onDismissWorkspaceUndo: () => void;
-  wsConnected: boolean;
-  activeOneTimeSilenceMinutes: number;
   sunlightSessions?: ComputedSunlightSession[];
   sunlightSettings?: SunlightSettings;
   sunlightEnabled?: boolean;

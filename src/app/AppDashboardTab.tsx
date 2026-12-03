@@ -1,26 +1,19 @@
 import { isWindowsWebView } from './alertMatch';
 import React from 'react';
 import { DashboardView } from '../components/DashboardView';
-import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 import type { AppControllerModel } from './useAppController';
 
 export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
-    language, includeBiweeklyPcCleanup, handleToggleBiweeklyPcCleanup, surfaceTheme, handleToggleSurfaceTheme, prayers, includePrayerAnchors, handleToggleIncludePrayerAnchors, useOfflineDemo, setUseOfflineDemo, handleToggleComplete, handleDeleteBlock, handleRestoreBlock, handleRestoreAllDeleted, lastDeletedBlock, shakeUndoSecondsLeft, handleTriggerShakeUndo, tombstones, handleSweepOldTombstones, hydrationToday, hydrationHistory, handleLogWaterCup, handleToggleWaterSlot, medications, handleToggleMedication, handleToggleMedicationDate, handleRefillMedication, handleAddMedication, handleDeleteMedication, streaks, handleToggleDailyCommitmentStreak, pomodoro, setIsPomodoroModalOpen, travelState, quietMode, quietRemainingSec, handleSetQuietMode, needsAuth, prayersReady, locationResolutionState, authUser, isLoggingIn, loadingEvents, calendarList, calendarEvents, googleTaskLists, googleTasks, loadingTasks, chatMessages, handleGoogleSignIn, handleGoogleSignOut, handleExecuteCalendarActions, handleExecuteTaskActions, handleSelectTab, syncTier, setSyncTier, handleImportIcsBlocks, periodicRituals, handleCompletePeriodicRitual, batteryGuard, phoneBattery, phoneChargeLimitPct, handleUpdatePhoneChargeLimit, phoneChargeAlertDismissed, handleStopSmartChargeAlert, smartChargeAlertEnabled, handleToggleSmartChargeAlertEnabled, smartChargeAudioActive, handleTestSmartChargeAlert, firestoreSynced, googleDriveSynced, lifeProfile, dailyRhythmPlan, fastingOverride, handleChangeFastingOverride, setIsLifeProfileModalOpen, handleQuickUpdateWeight, memories, handleDetectGpsLocation, isDetectingGps, activeSanctuary, handleCancelActiveSanctuaryEarly, silentNotifications, handleClearSilentNotifications, activeAudioAlert, persistentAlert, handleAcknowledgeAudioAlert, triggerTaskAlert, weatherInfo, gmailDigest, gmailScannedCount, loadingGmail, gmailNeedsReauth, gmailError, gmailLastSyncedIso, gmailNextRetryInSec, fetchGmailDigest, hasDailyWirdHabit, activeTimeZone, handleLogSleepQuality, handleOpenAssistantWithPrompt, todayCalendarMeta, creativePlacements, freeSlotsToday, handleAddCreativeActivity, handleToggleCreativeToday, handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, waterRemindersEnabled, notificationPermission, handleToggleWaterReminders, handleRequestNotificationPermission, tomorrowAlert, lowEnergyActive, handleToggleLowEnergyToday, handleUpdateSoundRepeat, lastDeletedWorkspaceItem, handleUndoWorkspaceDelete, setLastDeletedWorkspaceItem, wsConnected, activeOneTimeSilenceMinutes, sunlightSessions, sunlightSettings, habits, resolvedHabits, handleAddHabit, handleUpdateHabit, handleToggleHabitToday, handleDeleteHabit, handleToggleHabitStatus, liveBlocks, deviceSettings, handleExecuteMedicationActions, dayTasks,
+    language, prayers, useOfflineDemo, setUseOfflineDemo, handleToggleComplete, handleDeleteBlock, handleRestoreBlock, handleRestoreAllDeleted, lastDeletedBlock, shakeUndoSecondsLeft, handleTriggerShakeUndo, hydrationToday, hydrationHistory, handleLogWaterCup, handleToggleWaterSlot, medications, handleToggleMedication, handleToggleMedicationDate, handleRefillMedication, handleAddMedication, handleDeleteMedication, pomodoro, setIsPomodoroModalOpen, travelState, handleSetQuietMode, needsAuth, prayersReady, locationResolutionState, authUser, isLoggingIn, calendarEvents, googleTasks, handleGoogleSignIn, handleExecuteCalendarActions, handleExecuteTaskActions, handleSelectTab, batteryGuard, phoneBattery, phoneChargeLimitPct, phoneChargeAlertDismissed, handleStopSmartChargeAlert, smartChargeAudioActive, lifeProfile, dailyRhythmPlan, setIsLifeProfileModalOpen, activeSanctuary, handleCancelActiveSanctuaryEarly, silentNotifications, handleClearSilentNotifications, activeAudioAlert, persistentAlert, handleAcknowledgeAudioAlert, triggerTaskAlert, weatherInfo, activeTimeZone, handleOpenAssistantWithPrompt, todayCalendarMeta, creativePlacements, handleToggleCreativeToday, handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, waterRemindersEnabled, notificationPermission, handleToggleWaterReminders, handleRequestNotificationPermission, tomorrowAlert, lowEnergyActive, handleToggleLowEnergyToday, lastDeletedWorkspaceItem, handleUndoWorkspaceDelete, setLastDeletedWorkspaceItem, sunlightSessions, sunlightSettings, habits, resolvedHabits, handleAddHabit, handleUpdateHabit, handleToggleHabitToday, handleDeleteHabit, handleToggleHabitStatus, liveBlocks, handleExecuteMedicationActions, dayTasks,
   } = a;
 
   return (
     <DashboardView
             language={language}
             dayTasks={dayTasks}
-            includeBiweeklyPcCleanup={includeBiweeklyPcCleanup}
-            onToggleBiweeklyPcCleanup={handleToggleBiweeklyPcCleanup}
-            surfaceTheme={surfaceTheme}
-            onToggleSurfaceTheme={handleToggleSurfaceTheme}
             prayers={prayers}
             blocks={liveBlocks}
-            includePrayerAnchors={includePrayerAnchors}
-            onToggleIncludePrayerAnchors={handleToggleIncludePrayerAnchors}
             useOfflineDemo={useOfflineDemo}
             onToggleOfflineDemo={() => setUseOfflineDemo((v: boolean) => !v)}
             onToggleComplete={handleToggleComplete}
@@ -30,8 +23,6 @@ export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             lastDeletedBlock={lastDeletedBlock}
             shakeUndoSecondsLeft={shakeUndoSecondsLeft}
             onTriggerShakeUndo={handleTriggerShakeUndo}
-            tombstones={tombstones}
-            onSweepOldTombstones={handleSweepOldTombstones}
             hydrationToday={hydrationToday}
             hydrationHistory={hydrationHistory}
             onLogWaterCup={handleLogWaterCup}
@@ -43,58 +34,30 @@ export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onAddMedication={handleAddMedication}
             onUpdateMedication={(proposal) => void handleExecuteMedicationActions([proposal])}
             onDeleteMedication={handleDeleteMedication}
-            streaks={streaks}
-            onToggleDailyCommitmentStreak={handleToggleDailyCommitmentStreak}
             pomodoro={pomodoro}
             onOpenPomodoro={() => setIsPomodoroModalOpen(true)}
             travelState={travelState}
-            quietMode={quietMode}
-            quietRemainingSec={quietRemainingSec}
             onSetQuietMode={handleSetQuietMode}
             calendarConnected={!needsAuth}
             prayersReady={prayersReady}
             locationResolutionState={locationResolutionState}
             calendarUserEmail={authUser?.email ?? undefined}
             isLoggingIn={isLoggingIn}
-            loadingCalendarEvents={loadingEvents}
-            calendarList={calendarList}
             calendarEvents={calendarEvents}
-            googleTaskLists={googleTaskLists}
             googleTasks={googleTasks}
-            loadingTasks={loadingTasks}
-            chatMessages={chatMessages}
             onGoogleSignIn={handleGoogleSignIn}
-            onGoogleSignOut={handleGoogleSignOut}
             onExecuteCalendarActions={handleExecuteCalendarActions}
             onExecuteTaskActions={handleExecuteTaskActions}
             onOpenAssistant={() => handleSelectTab('assistant')}
-            syncTier={syncTier}
-            onChangeSyncTier={setSyncTier}
-            onImportIcsBlocks={handleImportIcsBlocks}
-            periodicRituals={periodicRituals}
-            onCompletePeriodicRitual={handleCompletePeriodicRitual}
             batteryGuard={batteryGuard}
             phoneBattery={phoneBattery}
             phoneChargeLimitPct={phoneChargeLimitPct}
-            onUpdatePhoneChargeLimit={handleUpdatePhoneChargeLimit}
             phoneChargeAlertDismissed={phoneChargeAlertDismissed}
             onDismissPhoneChargeAlert={handleStopSmartChargeAlert}
-            smartChargeAlertEnabled={smartChargeAlertEnabled}
-            onToggleSmartChargeAlertEnabled={handleToggleSmartChargeAlertEnabled}
             smartChargeAudioActive={smartChargeAudioActive}
-            onTestSmartChargeAlert={handleTestSmartChargeAlert}
-            firestoreSynced={firestoreSynced || googleDriveSynced}
-            aquaTouchMode={deviceSettings.aquaTouchMode}
-            alertSliderLinked={deviceSettings.alertSliderLinked}
             lifeProfile={lifeProfile}
             dailyRhythmPlan={dailyRhythmPlan}
-            fastingOverride={fastingOverride}
-            onChangeFastingOverride={handleChangeFastingOverride}
             onOpenLifeProfile={() => setIsLifeProfileModalOpen(true)}
-            onQuickUpdateWeight={handleQuickUpdateWeight}
-            memoryCount={memories.length}
-            onDetectGpsLocation={handleDetectGpsLocation}
-            isDetectingGps={isDetectingGps}
             activeSanctuary={activeSanctuary}
             onCancelActiveSanctuaryEarly={handleCancelActiveSanctuaryEarly}
             silentNotifications={silentNotifications}
@@ -104,22 +67,10 @@ export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onAcknowledgeAudioAlert={handleAcknowledgeAudioAlert}
             onTriggerTaskAlert={triggerTaskAlert}
             weatherInfo={weatherInfo}
-            gmailDigest={gmailDigest}
-            gmailScannedCount={gmailScannedCount}
-            loadingGmail={loadingGmail}
-            gmailNeedsReauth={gmailNeedsReauth}
-            gmailError={gmailError}
-            gmailLastSyncedIso={gmailLastSyncedIso}
-            gmailNextRetryInSec={gmailNextRetryInSec}
-            onFetchGmailDigest={() => fetchGmailDigest()}
-            hasDailyWirdHabit={hasDailyWirdHabit}
             activeTimeZone={activeTimeZone}
-            onLogSleepQuality={handleLogSleepQuality}
             onOpenAssistantWithPrompt={handleOpenAssistantWithPrompt}
             todayCalendarMeta={todayCalendarMeta}
             creativePlacements={creativePlacements}
-            freeSlotsToday={freeSlotsToday}
-            onAddCreativeActivity={handleAddCreativeActivity}
             onToggleCreativeToday={handleToggleCreativeToday}
             onDeleteCreativeActivity={handleDeleteCreativeActivity}
             onScheduleCreativeInCalendar={handleScheduleCreativeInCalendar}
@@ -130,13 +81,9 @@ export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             tomorrowAlert={tomorrowAlert}
             lowEnergyActive={lowEnergyActive}
             onToggleLowEnergyToday={handleToggleLowEnergyToday}
-            soundRepeats={lifeProfile.soundRepeats ?? DEFAULT_SOUND_REPEATS}
-            onUpdateSoundRepeat={handleUpdateSoundRepeat}
             lastDeletedWorkspaceItem={lastDeletedWorkspaceItem}
             onUndoWorkspaceDelete={handleUndoWorkspaceDelete}
             onDismissWorkspaceUndo={() => setLastDeletedWorkspaceItem(null)}
-            wsConnected={wsConnected}
-            activeOneTimeSilenceMinutes={activeOneTimeSilenceMinutes}
             sunlightSessions={sunlightSessions}
             sunlightEnabled={sunlightSettings.enabled}
             sunlightSettings={sunlightSettings}

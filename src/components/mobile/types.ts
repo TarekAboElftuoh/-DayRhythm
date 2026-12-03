@@ -19,15 +19,11 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import {
-  AppLanguage,
   BatteryGuardState,
   GeoLocation,
   HydrationDayLog,
   PhoneBatteryTelemetry,
-  PrayerTimeItem,
   QuietModeType,
-  ScheduleBlock,
-  TravelState,
 } from '../../types/dayrhythm';
 import { LiveAlertsLeadMinutes, OnePlusDeviceSettings } from '../../firebase';
 import { QUIET_MODE_LABELS } from '../../engines/i18n';
@@ -40,15 +36,9 @@ import {
 } from '../../services/androidPermissions';
 
 export interface MobilePreviewViewProps {
-  language: AppLanguage;
-  prayers: PrayerTimeItem[];
-  blocks: ScheduleBlock[];
   hydrationToday: HydrationDayLog;
-  onLogWaterCup: () => void;
   quietMode: QuietModeType;
   quietRemainingSec: number;
-  adhanOverrideSilent: boolean;
-  travelState: TravelState;
   batteryGuard: BatteryGuardState;
   onSimulateCharge90: () => void;
   onSimulatePowerDisconnect: () => void;
@@ -62,7 +52,6 @@ export interface MobilePreviewViewProps {
   deviceSettings: OnePlusDeviceSettings;
   onUpdateDeviceSettings: (patch: Partial<OnePlusDeviceSettings>) => void;
   firestoreSynced: boolean;
-  activeTimeZone?: string;
   activeLocation?: GeoLocation;
   onRefreshGps?: () => void;
   gpsSyncing?: boolean;
