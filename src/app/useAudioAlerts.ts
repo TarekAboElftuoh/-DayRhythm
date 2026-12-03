@@ -196,9 +196,10 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
       const isAndroidNative = Boolean(androidNative);
 
       if (
-        !options?.bypassSanctuary &&
+        !isTest &&
         handleSanctuaryAlert({
           activeSanctuary, lifeProfile, category, visibleTitle, visibleDescription, visibleSource,
+          alertKey: options?.occurrenceKey ?? options?.blockId, bypassSanctuary: options?.bypassSanctuary,
           isAndroidNative, activeTimeZone, setSilentNotifications, showToast,
         })
       ) {

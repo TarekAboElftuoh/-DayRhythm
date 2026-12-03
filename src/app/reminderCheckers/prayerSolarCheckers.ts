@@ -8,8 +8,6 @@ import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 /** Checks obligatory prayer anchor alerts (with adhan lead/override support). */
 export function checkPrayerReminders(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
   if (!p.includePrayerAnchors) return;
-  const isFullMute = p.quietMode === 'silent_all' || p.quietMode === 'mute_audio';
-  const allowPrayerRing = !isFullMute || Boolean(p.adhanOverrideSilent);
   const leadMin = p.adhanLeadMinutes ?? 0;
 
   p.prayers.forEach((pr) => {
@@ -19,7 +17,6 @@ export function checkPrayerReminders(p: UseRemindersEffectParams, ctx: ReminderC
     const key = `${ctx.todayIso}:prayer:${pr.id}:${triggerMin}`;
     if (p.firedReminderKeysRef.current.has(key)) return;
     if (!ctx.canFireScheduled(occurrenceKey, triggerMin, 4)) return;
-    if (!allowPrayerRing) return;
     const fired = p.triggerTaskAlert(pr.emojiPair, 'prayer', {
       bypassSanctuary: true,
       privacyEmoji: pr.emojiPair,
@@ -39,8 +36,7 @@ export function checkPrayerReminders(p: UseRemindersEffectParams, ctx: ReminderC
 
 /** Checks web/desktop wake-up (and combined suhoor) alarm at dayStartMin. */
 export function checkWakeReminder(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
-  const isFullMuteWake = p.quietMode === 'silent_all' || p.quietMode === 'mute_audio';
-  if (!p.lifeProfile || p.lifeProfile.enableWakeAlarm === false || isFullMuteWake) return;
+  if (!p.lifeProfile || p.lifeProfile.enableWakeAlarm === false) return;
 
   const wakeMin = p.dailyRhythmPlan.dayStartMin;
   const occurrenceKeyWake = buildOccurrenceKey('wake', ctx.todayIso, wakeMin);

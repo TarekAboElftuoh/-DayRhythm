@@ -1,5 +1,6 @@
 import type { ActiveSanctuaryState, LifeProfile, QuietModeType, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
+import { classifyAlertRole, policySilences, silenceStateOf } from './silencePolicy';
 
 /** Pure sound/category policy for task alerts: repeat count, default source label, snooze length. */
 
@@ -36,20 +37,15 @@ export function quietSoundRule(quietMode: QuietModeType): SoundRule | undefined 
   return quietMode === 'vibrate_only' ? 'vibrate' : undefined;
 }
 
-/**
- * Applied when a card reaches the screen (including queued ones): meeting / quiet mode is silent,
- * prayer silence lets only the prayer call and sanctuary-bypassing alarms (wake, nap) sound.
- * Focus completion always rings.
- */
+/** Applied when a card reaches the screen (including queued ones): silence policy, then vibrate-only meeting mode. */
 export function isAlertSoundMuted(
-  alert: { category: TaskSoundCategory; soundRule?: SoundRule },
-  sanctuary: Pick<ActiveSanctuaryState, 'type'>,
-  bypassSanctuary?: boolean
+  alert: { category: TaskSoundCategory; soundRule?: SoundRule; occurrenceKey?: string; blockId?: string },
+  sanctuary: Pick<ActiveSanctuaryState, 'type' | 'vibrateOnly'>
 ): boolean {
   if (alert.soundRule) return alert.soundRule === 'vibrate';
-  if (alert.category === 'pomodoro') return false;
-  if (sanctuary.type === 'meeting') return true;
-  return sanctuary.type === 'prayer' && alert.category !== 'prayer' && !bypassSanctuary;
+  const state = silenceStateOf(sanctuary);
+  const role = classifyAlertRole(alert.occurrenceKey ?? alert.blockId, alert.category);
+  return policySilences(role, state) || state.meeting === 'vibrate';
 }
 
 /** Unanswered in-app card. Android native runs its own auto-snooze; like it, skip water and charge cards. */

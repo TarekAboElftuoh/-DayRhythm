@@ -9,12 +9,17 @@ import { playTaskSignature, TASK_SOUND_META } from '../engines/audioEngine';
 import { vibratePattern } from '../services/hapticBridge';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import { cleanCalendarText } from '../services/apiClient';
+import { classifyAlertRole, policySilences, silenceStateOf } from './silencePolicy';
 import type { SanctuarySilenceMode } from '../services/cloudStateService';
 
 export function handleSanctuaryAlert(params: {
   activeSanctuary: ActiveSanctuaryState;
   lifeProfile: LifeProfile;
   category: TaskSoundCategory;
+  /** occurrenceKey or blockId; identifies wake-up and solar alerts. */
+  alertKey?: string;
+  /** Rings through sleep / meeting, but never past the silence policy. */
+  bypassSanctuary?: boolean;
   visibleTitle: string;
   visibleDescription: string;
   visibleSource: string;
@@ -36,8 +41,10 @@ export function handleSanctuaryAlert(params: {
     showToast,
   } = params;
   if (activeSanctuary.type === 'none') return false;
-  // Focus-engine completion must always ring and show its card; never swallow it silently.
-  if (category === 'pomodoro') return false;
+  const silenced = policySilences(classifyAlertRole(params.alertKey, category), silenceStateOf(activeSanctuary));
+  if (!silenced && params.bypassSanctuary) return false;
+  // Focus completion still rings during sleep hours: the user is awake and working.
+  if (category === 'pomodoro' && activeSanctuary.type === 'sleep') return false;
 
   const meta = TASK_SOUND_META[category];
   const isPrayerOrSleep = activeSanctuary.type === 'prayer' || activeSanctuary.type === 'sleep';
@@ -59,7 +66,7 @@ export function handleSanctuaryAlert(params: {
 
   if (!isPrayerOrSleep && !isAndroidNative) {
     playTaskSignature(category, { sanctuary: activeSanctuary, repeatCount: 1 });
-  } else if (silenceMode === 'vibrate_notif' && !isAndroidNative) {
+  } else if (activeSanctuary.type === 'sleep' && silenceMode === 'vibrate_notif' && !isAndroidNative) {
     vibratePattern([160, 80, 160]);
   }
 
@@ -82,7 +89,7 @@ export function handleSanctuaryAlert(params: {
     } catch { /* ignore */ }
   }
   showToast(
-    `${silenceMode === 'vibrate_notif' ? '📳' : '🔕'} ${readableTitle}${shortDescription ? ` — ${shortDescription}` : ''}`
+    `${silenceMode === 'vibrate_notif' && activeSanctuary.type !== 'prayer' ? '📳' : '🔕'} ${readableTitle}${shortDescription ? ` — ${shortDescription}` : ''}`
   );
   return true;
 }

@@ -33,10 +33,10 @@ describe('sleep reminder', () => {
     }));
   });
 
-  it('stays silent when muted and does not break through a meeting or prayer', () => {
-    const muted = params({}, { quietMode: 'silent_all' });
+  it('still fires under full mute, without breaking through a meeting or prayer', () => {
+    const muted = params({}, { quietMode: 'silent_all', activeSanctuary: { type: 'meeting' } });
     checkSleepReminder(muted.p, ctx);
-    expect(muted.triggerTaskAlert).not.toHaveBeenCalled();
+    expect(muted.triggerTaskAlert).toHaveBeenCalledWith('😴', 'sleep_suhoor', expect.objectContaining({ bypassSanctuary: false }));
     for (const type of ['meeting', 'prayer']) {
       const quiet = params({}, { activeSanctuary: { type } });
       checkSleepReminder(quiet.p, ctx);

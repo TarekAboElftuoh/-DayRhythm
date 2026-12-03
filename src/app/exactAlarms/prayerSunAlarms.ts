@@ -16,12 +16,12 @@ function addDaysIso(iso: string, days: number): string {
 export function buildPrayerAndSolarAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx): ExactAlarmEntry[] {
   if (!input.includePrayerAnchors) return [];
   const alarms: ExactAlarmEntry[] = [];
-  const { nowMs, snoozeMinutes, msForMinuteToday, isMutedByQuietModeAt } = ctx;
+  const { nowMs, snoozeMinutes, msForMinuteToday } = ctx;
 
   for (const p of input.prayers) {
     if (!p.isObligatory) continue;
     const triggerAtMs = msForMinuteToday(p.alarmMinutes);
-    if (triggerAtMs > nowMs + 1_000 && (!isMutedByQuietModeAt(triggerAtMs) || input.adhanOverrideSilent)) {
+    if (triggerAtMs > nowMs + 1_000) {
       alarms.push({
         id: `prayer_${input.todayCairoIso}_${p.id}`,
         occurrenceKey: buildOccurrenceKey(`prayer_${p.id}`, input.todayCairoIso, p.alarmMinutes),
@@ -41,7 +41,7 @@ export function buildPrayerAndSolarAlarms(input: BuildExactAlarmsInput, ctx: Ala
       // Evening sunlight window start — Maghrib − 30, same as sunlightEngine.ts (old redSunMinutes collided with Maghrib).
       const redSunMin = p.adhanMinutes - 30;
       const rsTriggerAtMs = msForMinuteToday(redSunMin);
-      if (rsTriggerAtMs > nowMs + 1_000 && !isMutedByQuietModeAt(rsTriggerAtMs)) {
+      if (rsTriggerAtMs > nowMs + 1_000) {
         alarms.push({
           id: `solar_redsun_${input.todayCairoIso}`,
           occurrenceKey: buildOccurrenceKey('redSun', input.todayCairoIso, redSunMin),
@@ -53,7 +53,7 @@ export function buildPrayerAndSolarAlarms(input: BuildExactAlarmsInput, ctx: Ala
         });
       }
       const magTrigger = msForMinuteToday(p.adhanMinutes);
-      if (magTrigger > nowMs + 1_000 && !isMutedByQuietModeAt(magTrigger)) {
+      if (magTrigger > nowMs + 1_000) {
         alarms.push({
           id: `solar_maghrib_${input.todayCairoIso}`,
           occurrenceKey: buildOccurrenceKey('maghrib_solar', input.todayCairoIso, p.adhanMinutes),
@@ -78,7 +78,7 @@ export function buildNapAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx)
     snoozeMinutes: ctx.snoozeMinutes,
     msForMinuteToday: ctx.msForMinuteToday,
   })
-    .filter((a) => a.kind === 'sleep_nap_wake' && !ctx.isMutedByQuietModeAt(a.triggerAtMs))
+    .filter((a) => a.kind === 'sleep_nap_wake')
     .map((a) => ({ ...a, kind: 'event' as const, soundFamily: 'wake' }));
 }
 
@@ -133,7 +133,7 @@ export function buildSunlightAlarms(
 /** Builds wake-up and bedtime alarms (rolling to tomorrow once passed) and today's suhoor alarm. */
 export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx): ExactAlarmEntry[] {
   const alarms: ExactAlarmEntry[] = [];
-  const { nowMs, snoozeMinutes, msForMinuteToday, isMutedByQuietModeAt } = ctx;
+  const { nowMs, snoozeMinutes, msForMinuteToday } = ctx;
   const wakeEnabled = input.lifeProfile.enableWakeAlarm !== false;
   const wakeMin = input.dailyRhythmPlan.dayStartMin;
   const fajrMin = input.prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
@@ -141,12 +141,12 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
   const suhoorMin = input.dailyRhythmPlan.isFastingToday && rawSuhoorMin < fajrMin ? rawSuhoorMin : null;
   const isCombinedSuhoor = wakeEnabled && suhoorMin === wakeMin;
 
-  /** Queues today's minute, or once passed `rollMin` tomorrow; quiet mode only, so bedtime is not self-silenced. */
+  /** Queues today's minute, or once passed `rollMin` tomorrow; no sleep filter, so bedtime is not self-silenced. */
   const pushNext = (prefix: string, todayMin: number, rollMin: number, text: (min: number, rolled: boolean) => [string, string]) => {
     const todayMs = msForMinuteToday(todayMin);
     const rolled = todayMs <= nowMs + 1_000;
     const triggerAtMs = rolled ? msForMinuteToday(rollMin + 1440) : todayMs;
-    if (triggerAtMs <= nowMs + 1_000 || isMutedByQuietModeAt(triggerAtMs)) return;
+    if (triggerAtMs <= nowMs + 1_000) return;
     const iso = rolled ? addDaysIso(input.todayCairoIso, 1) : input.todayCairoIso;
     const min = rolled ? rollMin : todayMin;
     const [title, body] = text(min, rolled);
@@ -170,7 +170,7 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
   // Suhoor never rolls over: tomorrow may not be a fasting day.
   if (suhoorMin !== null && !isCombinedSuhoor) {
     const triggerAtMs = msForMinuteToday(suhoorMin);
-    if (triggerAtMs > nowMs + 1_000 && !isMutedByQuietModeAt(triggerAtMs)) {
+    if (triggerAtMs > nowMs + 1_000) {
       alarms.push({
         id: `suhoor_${input.todayCairoIso}`,
         occurrenceKey: buildOccurrenceKey('suhoor', input.todayCairoIso, suhoorMin),

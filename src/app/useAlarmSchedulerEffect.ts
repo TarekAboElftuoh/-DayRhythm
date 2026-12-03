@@ -3,7 +3,7 @@ import type React from 'react';
 import type { User } from 'firebase/auth';
 import { syncScheduledAlarmsToCloud } from '../services/cloudStateService';
 import { buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
-import { buildPrayerSilenceWindows } from './exactAlarms/prayerSilenceWindows';
+import { buildPrayerSilenceWindows, buildSleepSilenceWindows } from './exactAlarms/prayerSilenceWindows';
 
 export interface UseAlarmSchedulerEffectParams extends BuildExactAlarmsInput {
   firebaseUser: User | null;
@@ -30,6 +30,8 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
         activeTargetCups: p.targetCups,
         alarms: slicedAlarms,
         prayerSilence: buildPrayerSilenceWindows(p),
+        sleepSilence: buildSleepSilenceWindows(p),
+        quiet: { mode: p.quietMode, untilTs: p.quietUntilTs ?? 0 },
       });
 
       if (androidBridge?.scheduleExactAlarms && nativeBatchPayload !== p.lastScheduledAlarmsJsonRef.current) {

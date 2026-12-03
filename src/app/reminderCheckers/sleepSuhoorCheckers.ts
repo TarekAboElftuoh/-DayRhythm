@@ -15,9 +15,8 @@ interface NightAlert {
   description: string;
 }
 
-/** Fires one live card + sound. Bypasses the sleep sanctuary (it starts on this very minute), not prayer or meeting. */
+/** Fires one live card + sound. Bypasses the sleep sanctuary (it starts on this very minute); the silence policy still applies. */
 function fireNightAlert(p: UseRemindersEffectParams, ctx: ReminderCheckCtx, a: NightAlert): void {
-  if (p.quietMode === 'silent_all' || p.quietMode === 'mute_audio') return;
   const occurrenceKey = buildOccurrenceKey(a.id, ctx.todayIso, a.min);
   const key = `${ctx.todayIso}:${a.id}:${a.min}`;
   if (p.firedReminderKeysRef.current.has(key) || !ctx.canFireScheduled(occurrenceKey, a.min, 4)) return;

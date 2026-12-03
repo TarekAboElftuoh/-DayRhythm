@@ -86,7 +86,7 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
         return { ...prev, phase: 'focus', remainingSeconds: prev.presetMinutes * 60, totalSeconds: prev.presetMinutes * 60, isRunning: false };
       });
 
-      if (p.quietMode !== 'silent_all' && p.quietMode !== 'mute_audio') {
+      if (p.activeSanctuary.type !== 'prayer' && p.quietMode !== 'silent_all' && p.quietMode !== 'mute_audio') {
         triggerHapticWaveform('pomodoro');
       }
       if (finishedPhase === 'focus') {
@@ -106,7 +106,7 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [p.pomodoro.isRunning, p.quietMode, p.setPomodoro]);
+  }, [p.pomodoro.isRunning, p.quietMode, p.activeSanctuary.type, p.setPomodoro]);
 
   // Android: schedule a native alarm for the running phase end so it rings with the WebView backgrounded.
   useEffect(() => {

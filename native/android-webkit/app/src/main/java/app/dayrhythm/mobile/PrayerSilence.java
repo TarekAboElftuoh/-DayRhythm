@@ -9,10 +9,10 @@ import android.service.notification.StatusBarNotification;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Today's after-Adhan silence windows (written by the page) and the silent channel used inside them. */
+/** Today's after-Adhan silence windows (written by the page) and the silent channel used by SilencePolicy. */
 final class PrayerSilence {
     static final String CHANNEL_ID = "dayrhythm_prayer_silent";
-    private static final String KEY_WINDOWS = "prayer_silence_windows_json";
+    static final String KEY_WINDOWS = "prayer_silence_windows_json";
 
     private PrayerSilence() {
     }
@@ -27,9 +27,10 @@ final class PrayerSilence {
         if (windows != null) prefs(context).edit().putString(KEY_WINDOWS, windows.toString()).apply();
     }
 
-    private static boolean isActive(Context context, long nowMs) {
+    /** True when nowMs falls inside one of the [{startMs,endMs}] windows. */
+    static boolean inWindows(String windowsJson, long nowMs) {
         try {
-            JSONArray windows = new JSONArray(prefs(context).getString(KEY_WINDOWS, "[]"));
+            JSONArray windows = new JSONArray(windowsJson);
             for (int i = 0; i < windows.length(); i++) {
                 JSONObject w = windows.optJSONObject(i);
                 if (w != null && nowMs >= w.optLong("startMs") && nowMs < w.optLong("endMs")) return true;
@@ -39,18 +40,10 @@ final class PrayerSilence {
         return false;
     }
 
-    /** Prayer, focus completion and wake / suhoor / nap alarms still ring, same as the web rules. */
-    static boolean silences(Context context, String kind, String alarmId) {
-        if ("prayer".equals(kind) || "pomodoro".equals(kind)) return false;
-        if (alarmId != null && (alarmId.startsWith("wake_") || alarmId.startsWith("suhoor_")
-                || alarmId.startsWith("sleep_nap_wake_"))) return false;
-        return isActive(context, System.currentTimeMillis());
-    }
-
     /** Channel sound and vibration are fixed by Android at creation, so silence needs its own channel. */
     static void ensureChannel(NotificationManager nm) {
         NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "تنبيهات صامتة وقت الصلاة", NotificationManager.IMPORTANCE_LOW);
+                CHANNEL_ID, "تنبيهات صامتة (صلاة / اجتماع)", NotificationManager.IMPORTANCE_LOW);
         channel.setSound(null, null);
         channel.enableVibration(false);
         nm.createNotificationChannel(channel);

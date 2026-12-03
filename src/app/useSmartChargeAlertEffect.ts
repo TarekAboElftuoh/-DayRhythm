@@ -39,6 +39,13 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
       return;
     }
 
+    // Silence starting mid-loop stops the ringing and any queued charge card.
+    if (p.activeSanctuary.type !== 'none' && p.smartChargeAudioActive) {
+      stopSmartChargeCompleteAlert();
+      p.setSmartChargeAudioActive(false);
+      removeQueuedAlerts((i) => i.id.startsWith('charge_'));
+    }
+
     if (
       p.smartChargeAlertEnabled &&
       p.phoneBattery.charging &&

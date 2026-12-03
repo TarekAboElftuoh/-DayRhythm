@@ -139,11 +139,46 @@ describe('sound routing', () => {
   it('applies meeting and prayer silence, keeping the prayer call and overrides', () => {
     expect(isAlertSoundMuted({ category: 'general' }, { type: 'meeting' })).toBe(true);
     expect(isAlertSoundMuted({ category: 'general' }, { type: 'prayer' })).toBe(true);
-    expect(isAlertSoundMuted({ category: 'general' }, { type: 'prayer' }, true)).toBe(false);
-    expect(isAlertSoundMuted({ category: 'general' }, { type: 'meeting' }, true)).toBe(true);
+    expect(isAlertSoundMuted({ category: 'general', blockId: 'wake_alarm' }, { type: 'prayer' })).toBe(true);
+    expect(isAlertSoundMuted({ category: 'general', occurrenceKey: 'wake_2026-01-01_285' }, { type: 'meeting' })).toBe(false);
+    expect(isAlertSoundMuted({ category: 'general', occurrenceKey: 'sleep_nap_wake_2026-01-01_800' }, { type: 'meeting' })).toBe(true);
+    expect(isAlertSoundMuted({ category: 'pomodoro' }, { type: 'meeting' })).toBe(true);
+    expect(isAlertSoundMuted({ category: 'pomodoro' }, { type: 'prayer' })).toBe(true);
+    expect(isAlertSoundMuted({ category: 'pomodoro' }, { type: 'sleep' })).toBe(false);
+    expect(isAlertSoundMuted({ category: 'prayer' }, { type: 'meeting' })).toBe(false);
+    expect(isAlertSoundMuted({ category: 'prayer' }, { type: 'meeting', vibrateOnly: true })).toBe(true);
     expect(isAlertSoundMuted({ category: 'prayer' }, { type: 'prayer' })).toBe(false);
     expect(isAlertSoundMuted({ category: 'prayer', soundRule: 'ring' }, { type: 'meeting' })).toBe(false);
     expect(isAlertSoundMuted({ category: 'general', soundRule: 'vibrate' }, { type: 'none' })).toBe(true);
+  });
+});
+
+describe('meeting full mute', () => {
+  it('keeps every phone alarm scheduled and stamps the meeting end', () => {
+    const base = {
+      ...shared, activeTimeZone: 'UTC', todayCairoIso: '2026-01-01', adhanOverrideSilent: false,
+      sanctuaryOverrideUntilMs: 0, sunlightSettings: { enabled: false }, sunlightSessions: [], targetCups: 8,
+    };
+    const build = (quietMode: string, quietUntilTs: number | null) =>
+      buildExactAlarms({ ...base, quietMode, quietUntilTs } as unknown as BuildExactAlarmsInput);
+    const forever = build('silent_all', null);
+    expect(forever.map((a) => a.id)).toEqual(alarms().map((a) => a.id));
+    expect(forever.every((a) => a.meetingUntilMs === 0)).toBe(true);
+    const until = Date.UTC(2026, 0, 1, 9);
+    const timed = build('mute_audio', until);
+    expect(timed.every((a) => a.meetingUntilMs === (a.triggerAtMs <= until ? until : undefined))).toBe(true);
+    expect(alarms().some((a) => 'meetingUntilMs' in a)).toBe(false);
+  });
+
+  it('leaves the web checkers firing so the policy can route them', () => {
+    const triggerTaskAlert = vi.fn(() => true);
+    const p = {
+      ...shared, quietMode: 'silent_all', activeSanctuary: { type: 'meeting' }, triggerTaskAlert,
+      firedReminderKeysRef: { current: new Set<string>() },
+    } as unknown as UseRemindersEffectParams;
+    const ctx: ReminderCheckCtx = { todayIso: '2026-01-01', todayW: 4, canFireScheduled: () => true };
+    [checkPrayerReminders, checkWakeReminder, checkSleepReminder, checkNapReminder].forEach((check) => check(p, ctx));
+    expect(triggerTaskAlert).toHaveBeenCalledTimes(4);
   });
 });
 

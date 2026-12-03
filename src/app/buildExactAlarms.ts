@@ -44,7 +44,6 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     return true;
   };
   const isSilencedAt = (minOfDay: number, triggerAtMs: number) => {
-    if (isMutedByQuietModeAt(triggerAtMs)) return true;
     if (input.sanctuaryOverrideUntilMs > triggerAtMs) return false;
     if (sleepDurMin > 0 && sleepDurMin < 900) {
       const m = ((minOfDay % 1440) + 1440) % 1440;
@@ -58,7 +57,6 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     todayW,
     snoozeMinutes,
     msForMinuteToday,
-    isMutedByQuietModeAt,
     isSilencedAt,
   };
 
@@ -100,6 +98,10 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
   return alarms.slice(0, 60).map((alarm) => ({
     ...alarm,
     ...(isVibrateOnlyAt(alarm) ? { muted: true } : {}),
+    // Full mute never drops alarms: Android applies the silence policy at trigger time. 0 = until cancelled.
+    ...(isMutedByQuietModeAt(alarm.triggerAtMs)
+      ? { meetingUntilMs: hasFiniteQuietUntil ? (input.quietUntilTs as number) : 0 }
+      : {}),
     soundFamily: resolveAlarmFamily(alarm),
     title: sanitizeEmojis(alarm.title, 2),
     body: sanitizeEmojis(alarm.body, 2),

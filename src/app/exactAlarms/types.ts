@@ -35,6 +35,8 @@ export interface ExactAlarmEntry {
   soundFamily?: string;
   /** Vibrate-only quiet mode: the native receiver shows the alert without sound. */
   muted?: boolean;
+  /** Set when the alarm falls inside meeting full mute; travels with cloud-synced batches. */
+  meetingUntilMs?: number;
   /** Shared phone/PC key (buildOccurrenceKey, same as the web checker). `id` stays the Android alarm id. */
   occurrenceKey?: string;
 }
@@ -71,6 +73,5 @@ export interface AlarmBuildCtx {
   todayW: number;
   snoozeMinutes: number;
   msForMinuteToday: (targetMin: number) => number;
-  isMutedByQuietModeAt: (triggerAtMs: number) => boolean;
   isSilencedAt: (minOfDay: number, triggerAtMs: number) => boolean;
 }

@@ -71,13 +71,15 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         String family = item.optString("soundFamily", "");
         String occKey = item.optString("occurrenceKey", "");
         boolean muted = item.optBoolean("muted", false);
+        boolean meeting = item.has("meetingUntilMs");
         boolean fused = !habitId.isEmpty() && !secondary.isEmpty();
-        if (!fused && !muted && family.isEmpty() && occKey.isEmpty()) return "";
+        if (!fused && !muted && !meeting && family.isEmpty() && occKey.isEmpty()) return "";
         try {
             JSONObject o = new JSONObject();
             o.put("soundFamily", family);
             o.put("occurrenceKey", occKey);
             if (muted) o.put("muted", true);
+            if (meeting) o.put("meetingUntilMs", item.optLong("meetingUntilMs", 0L));
             if (!fused) return o.toString();
             o.put("habitId", habitId);
             o.put("secondaryEmoji", secondary);
@@ -696,6 +698,17 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             return;
         }
 
+        // The charge alarm is raised natively, so the page cannot silence it. Other kinds arrive already decided.
+        if ("charge".equals(kind) && SilencePolicy.silences(context, kind, alarmIdIn, fusionJson)) {
+            try {
+                int notifId = 7100 + Math.abs((title != null ? title : "alarm").hashCode() % 1000);
+                showInteractiveNotification(context, notifId, "live_" + notifId, kind, title, body, medId, doseTime,
+                        sanitizeSnoozeMinutes(snoozeMinutes), false, fusionJson, true);
+            } catch (Exception ignored) {
+            }
+            return;
+        }
+
         boolean fullScreen = shouldShowFullScreenAlert(context);
         if (fullScreen) {
             try {
@@ -862,8 +875,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String dedupeTitle = title != null && !title.trim().isEmpty() ? title : alarmId + ":" + kind;
             if (isDuplicateFire(identity.occurrenceKey, dedupeTitle)) return;
 
-            // Prayer silence: no sound, wake, full screen or auto-snooze; the notification stays to be read.
-            if (PrayerSilence.silences(context, kind, alarmId)) {
+            // Silenced: no sound, wake, full screen or auto-snooze; the notification stays to be read.
+            if (SilencePolicy.silences(context, kind, alarmId, fusionJson)) {
                 try {
                     showInteractiveNotification(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, false, fusionJson, true);
                     String occ = identity.occurrenceKey.isEmpty() ? alarmId : identity.occurrenceKey;
@@ -1056,7 +1069,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             JSONArray arr;
             if (trimmed.startsWith("{")) {
                 JSONObject wrapper = new JSONObject(trimmed);
-                PrayerSilence.save(context, wrapper);
+                SilencePolicy.save(context, wrapper);
                 arr = wrapper.optJSONArray("alarms");
                 if (arr == null) arr = new JSONArray();
                 alarmsArrayStr = arr.toString();

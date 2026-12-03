@@ -5,7 +5,7 @@ import { DEFAULT_LIFE_PROFILE } from '../../engines/rhythm/constants';
 const DAY_MS = Date.UTC(2026, 0, 1);
 vi.mock('../../engines/trueClock', () => ({ trueNowMs: () => Date.UTC(2026, 0, 1) }));
 
-import { buildPrayerSilenceWindows } from './prayerSilenceWindows';
+import { buildPrayerSilenceWindows, buildSleepSilenceWindows } from './prayerSilenceWindows';
 
 const at = (min: number) => DAY_MS + min * 60_000;
 const prayer = (id: string, adhanMinutes: number, isObligatory = true) =>
@@ -33,5 +33,29 @@ describe('buildPrayerSilenceWindows', () => {
   it('clips or drops windows covered by a sanctuary override', () => {
     expect(build({ overrideUntilMs: at(920) })).toEqual([{ startMs: at(920), endMs: at(935) }]);
     expect(build({ overrideUntilMs: at(935) })).toEqual([]);
+  });
+});
+
+describe('buildSleepSilenceWindows', () => {
+  const sleep = (bedtimeMin: number, wakeMin: number, sanctuaryOverrideUntilMs = 0) =>
+    buildSleepSilenceWindows({
+      activeTimeZone: 'UTC',
+      dailyRhythmPlan: { bedtimeMin, wakeMin } as never,
+      sanctuaryOverrideUntilMs,
+    });
+
+  it("covers the night in progress, tonight and tomorrow night", () => {
+    // Now is 00:00, inside the 23:00 → 05:00 night.
+    expect(sleep(1380, 300)).toEqual([
+      { startMs: at(-60), endMs: at(300) },
+      { startMs: at(1380), endMs: at(1740) },
+      { startMs: at(2820), endMs: at(3180) },
+    ]);
+  });
+
+  it('honours an override and ignores an empty or implausible night', () => {
+    expect(sleep(1380, 300, at(300))[0]).toEqual({ startMs: at(1380), endMs: at(1740) });
+    expect(sleep(300, 300)).toEqual([]);
+    expect(sleep(0, 960)).toEqual([]);
   });
 });
