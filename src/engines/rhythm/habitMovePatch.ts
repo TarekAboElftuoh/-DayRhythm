@@ -3,6 +3,7 @@ import type {
   DynamicHabitAnchor,
   DynamicHabitDailyOverride,
   DynamicHabitStatus,
+  HabitMagnet,
 } from '../../types/dayrhythm';
 
 export interface HabitMovePatch {
@@ -14,6 +15,7 @@ export interface HabitMovePatch {
   skipOnFasting?: boolean;
   dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
   fixedTime24?: string;
+  magnet?: HabitMagnet;
 }
 
 export const snapTo5 = (min: number): number => {
@@ -58,5 +60,6 @@ export function buildHabitMovePatch(
     durationMin: slot.durationMin,
     dailyOverrides,
     fixedTime24: toTime24(startMin),
+    magnet: undefined,
   };
 }

@@ -7,6 +7,7 @@ import type {
   DynamicHabitDailyOverride,
   DynamicHabitStatus,
   GoogleTaskItem,
+  HabitMagnet,
   ScheduleBlock,
   TaskActionProposal,
   TaskExecutionResult,
@@ -44,6 +45,7 @@ export function useTimelineMoves({
       skipOnFasting?: boolean;
       dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
       fixedTime24?: string;
+      magnet?: HabitMagnet;
     }
   ) => void;
   onExecuteCalendarActions: (

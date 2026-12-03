@@ -1,4 +1,4 @@
-import type { DynamicHabit, DynamicHabitAnchor, DynamicHabitStatus, HabitCadence } from '../types/dayrhythm';
+import type { DynamicHabit, DynamicHabitAnchor, DynamicHabitStatus, HabitCadence, HabitMagnet, HabitMagnetPeriod } from '../types/dayrhythm';
 import { clampInt } from './fieldSanitizers';
 import { DATE_KEY_RE, sanitizeIdToken } from './sanitizeShared';
 
@@ -21,6 +21,18 @@ const VALID_HABIT_ANCHORS: ReadonlyArray<DynamicHabitAnchor> = [
   'sun-evening-end',
   'any-free-slot',
 ];
+
+const VALID_MAGNET_PERIODS: ReadonlyArray<HabitMagnetPeriod> = [
+  'fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'sun-morning', 'sun-noon', 'sun-evening',
+];
+
+function sanitizeHabitMagnet(raw: unknown): HabitMagnet | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { period, edge, offsetMin } = raw as Partial<HabitMagnet>;
+  if (!period || !VALID_MAGNET_PERIODS.includes(period) || (edge !== 'before' && edge !== 'after')) return undefined;
+  const offset = typeof offsetMin === 'number' ? Math.round(clampInt(offsetMin, 0, 60, 0) / 5) * 5 : 0;
+  return { period, edge, ...(offset > 0 ? { offsetMin: offset } : {}) };
+}
 
 export function sanitizeHabitId(rawId: string): string {
   return sanitizeIdToken(rawId, 'hab');
@@ -105,6 +117,8 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
     typeof raw.fixedTime24 === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(raw.fixedTime24)
       ? raw.fixedTime24.padStart(5, '0')
       : undefined;
+  // A fixed time always wins, so a leftover magnet must not come back when that time is later cleared.
+  const magnet = fixedTime24 ? undefined : sanitizeHabitMagnet(raw.magnet);
   const fusedDescriptionAr =
     anchor.startsWith('sun-') && typeof raw.fusedDescriptionAr === 'string' && raw.fusedDescriptionAr.trim()
       ? raw.fusedDescriptionAr.trim().slice(0, 280)
@@ -120,6 +134,7 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
     ...(dayOfMonth !== undefined ? { dayOfMonth } : {}),
     ...(biweeklyStartIso ? { biweeklyStartIso } : {}),
     ...(fixedTime24 ? { fixedTime24 } : {}),
+    ...(magnet ? { magnet } : {}),
     ...(daysOfWeek && daysOfWeek.length > 0 && cadence !== 'daily' && cadence !== 'monthly' ? { daysOfWeek } : {}),
     ...(raw.skipOnFasting ? { skipOnFasting: true } : {}),
     completedDates: completedDates.slice(-60),

@@ -22,4 +22,13 @@ describe('applyHabitActions', () => {
     expect(next[0].completedDates).toEqual(['2026-12-03']);
     expect(results.map((r) => r.status)).toEqual(['active', 'completed', 'active']);
   });
+
+  it.each(['update', 'pause'] as const)('%s clears the magnet only when the anchor changes', (operation) => {
+    const linked: DynamicHabit = { ...habit, magnet: { period: 'dhuhr', edge: 'after' } };
+    const run = (anchor?: DynamicHabit['anchor']) =>
+      applyHabitActions([linked], [{ operation, title: 'قراءة', anchor }], '2026-12-03').next[0].magnet;
+    expect(run()).toEqual(linked.magnet);
+    expect(run('duha')).toEqual(linked.magnet);
+    expect(run('after-asr')).toBeUndefined();
+  });
 });

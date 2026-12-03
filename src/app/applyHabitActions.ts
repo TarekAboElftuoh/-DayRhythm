@@ -1,6 +1,10 @@
 import type { DynamicHabit, DynamicHabitStatus, HabitActionProposal, HabitExecutionResult } from '../types/dayrhythm';
 import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase/sanitizeHabit';
 
+/** A new anchor from the assistant replaces the magnet, which would otherwise override it. */
+const dropMagnetOnAnchorChange = (habit: DynamicHabit, anchor: DynamicHabit['anchor'] | undefined) =>
+  anchor && anchor !== habit.anchor ? { magnet: undefined } : {};
+
 /** Applies assistant habit actions in order and reports one result per applied action. Never mutates `prev`. */
 export function applyHabitActions(
   prev: DynamicHabit[],
@@ -38,6 +42,7 @@ export function applyHabitActions(
           ...target,
           status: targetStatus,
           ...(act.anchor ? { anchor: act.anchor } : {}),
+          ...dropMagnetOnAnchorChange(target, act.anchor),
           ...(typeof act.durationMin === 'number' ? { durationMin: act.durationMin } : {}),
           ...(Array.isArray(act.daysOfWeek) ? { daysOfWeek: act.daysOfWeek } : {}),
           ...(typeof act.skipOnFasting === 'boolean' ? { skipOnFasting: act.skipOnFasting } : {}),
@@ -71,6 +76,7 @@ export function applyHabitActions(
           title: act.title || existing.title,
           status: act.status ?? existing.status,
           anchor: act.anchor ?? existing.anchor,
+          ...dropMagnetOnAnchorChange(existing, act.anchor),
           durationMin: act.durationMin ?? existing.durationMin,
           daysOfWeek: act.daysOfWeek ?? existing.daysOfWeek,
           skipOnFasting: act.skipOnFasting ?? existing.skipOnFasting,

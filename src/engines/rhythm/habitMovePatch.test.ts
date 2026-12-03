@@ -44,6 +44,13 @@ describe('buildHabitMovePatch', () => {
     expect(p.anchor).toBe('after-asr');
   });
 
+  it('permanent clears the magnet; today leaves it on the habit', () => {
+    const linked: DynamicHabit = { ...base, magnet: { period: 'dhuhr', edge: 'after' } };
+    const permanent = buildHabitMovePatch(linked, 'permanent', slot(600), TODAY);
+    expect('magnet' in permanent && permanent.magnet === undefined).toBe(true);
+    expect('magnet' in buildHabitMovePatch(linked, 'today', slot(600), TODAY)).toBe(false);
+  });
+
   it('wraps rounding past midnight', () => {
     expect(buildHabitMovePatch(base, 'permanent', slot(1438), TODAY).fixedTime24).toBe('00:00');
   });

@@ -32,6 +32,18 @@ export type HabitSunSessions = ReadonlyArray<HabitSunSession>;
 
 export type HabitCadence = 'daily' | 'weekly' | 'biweekly' | 'monthly';
 
+export type HabitMagnetPeriod =
+  | 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'
+  | 'sun-morning' | 'sun-noon' | 'sun-evening';
+
+/** Link from a habit to a prayer or sun session: when the period moves, the habit moves with it. */
+export interface HabitMagnet {
+  period: HabitMagnetPeriod;
+  edge: 'before' | 'after';
+  /** 0–60 in steps of 5, always away from the period. Omitted when 0. */
+  offsetMin?: number;
+}
+
 /** Cadence + fixed-time fields shared by DynamicHabit and add/update payloads. */
 export interface HabitScheduleFields {
   /** Defaults to weekly when daysOfWeek is set, otherwise daily. */
@@ -42,6 +54,8 @@ export interface HabitScheduleFields {
   biweeklyStartIso?: string;
   /** Fixed clock time HH:MM; when set it replaces the prayer/sunlight anchor for placement. */
   fixedTime24?: string;
+  /** Ignored (and dropped on save) while fixedTime24 is set. */
+  magnet?: HabitMagnet;
 }
 
 export interface DynamicHabitDailyOverride {

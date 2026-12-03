@@ -88,6 +88,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         dayOfMonth: input.dayOfMonth,
         biweeklyStartIso: input.biweeklyStartIso,
         fixedTime24: input.fixedTime24,
+        magnet: input.magnet,
         title: input.title,
         status: input.status,
         anchor: input.anchor,
@@ -128,6 +129,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
                 // Schedule fields only change when the form sends them (drag moves omit them).
                 ...('cadence' in patch ? { cadence: patch.cadence, dayOfMonth: patch.dayOfMonth, biweeklyStartIso: patch.biweeklyStartIso } : {}),
                 ...('fixedTime24' in patch ? { fixedTime24: patch.fixedTime24 } : {}),
+                ...('magnet' in patch ? { magnet: patch.magnet } : {}),
                 title: patch.title,
                 status: patch.status,
                 anchor: patch.anchor,
