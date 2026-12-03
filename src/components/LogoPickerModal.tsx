@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, Monitor, Smartphone, X } from 'lucide-react';
 import { DEFAULT_LOGO_ID, LOGO_CONCEPTS } from './logoRegistry';
+import { PcModalFrame } from './ui/PcModalFrame';
 
 interface LogoPickerModalProps {
   isOpen: boolean;
@@ -16,20 +17,14 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
   onSelectLogo,
   onResetDefault,
   onClose,
-}) => {
-  if (!isOpen) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 p-2 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="تغيير شعار برنامج إيقاع اليوم"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-4xl max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/15 bg-[#080B10] p-4 sm:p-6 shadow-2xl space-y-5">
+}) => (
+  <PcModalFrame
+    isOpen={isOpen}
+    onClose={onClose}
+    ariaLabel="تغيير شعار برنامج إيقاع اليوم"
+    backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 p-2 sm:p-4"
+    panelClassName="w-full max-w-4xl max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/15 bg-[#080B10] p-4 sm:p-6 shadow-2xl space-y-5"
+  >
         <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3.5">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-white">
@@ -175,7 +170,5 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    </div>
-  );
-};
+  </PcModalFrame>
+);

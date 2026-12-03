@@ -55,40 +55,17 @@ export function useQuietSanctuary({
 
     const revertTimeoutId = window.setTimeout(revertNow, Math.max(0, targetRevertMs - Date.now()));
 
-    let uiIntervalId: number | null = null;
-    const syncRemaining = () => {
-      if (resolveQuiet(quietMode, targetRevertMs).mode === 'normal') {
-        revertNow();
-        return;
-      }
-      const leftSec = Math.max(0, Math.ceil((targetRevertMs - Date.now()) / 1000));
-      setQuietRemainingSec(leftSec);
-    };
-    const startUiTicker = () => {
-      if (uiIntervalId !== null) return;
-      uiIntervalId = window.setInterval(syncRemaining, 1000);
-    };
-    const stopUiTicker = () => {
-      if (uiIntervalId === null) return;
-      window.clearInterval(uiIntervalId);
-      uiIntervalId = null;
-    };
     const onVisibilityOrFocus = () => {
-      if (document.visibilityState === 'hidden') {
-        stopUiTicker();
-      } else {
-        syncRemaining();
-        startUiTicker();
+      if (document.visibilityState !== 'hidden' && resolveQuiet(quietMode, targetRevertMs).mode === 'normal') {
+        revertNow();
       }
     };
 
-    if (document.visibilityState !== 'hidden') startUiTicker();
     document.addEventListener('visibilitychange', onVisibilityOrFocus);
     window.addEventListener('focus', onVisibilityOrFocus);
 
     return () => {
       window.clearTimeout(revertTimeoutId);
-      stopUiTicker();
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
       window.removeEventListener('focus', onVisibilityOrFocus);
     };

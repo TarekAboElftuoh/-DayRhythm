@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence, m } from 'framer-motion';
 import {
   Check,
   Columns2,
@@ -75,6 +76,7 @@ export const CapsuleShapeControls: React.FC<{
 );
 
 export const CapsulePopover: React.FC<{
+  isOpen: boolean;
   prefs: CapsulePrefs;
   onUpdatePrefs: (patch: Partial<CapsulePrefs>) => void;
   quickDoneFlash: string | null;
@@ -104,8 +106,18 @@ export const CapsulePopover: React.FC<{
   onOpenDashboard,
   onHideCapsule,
   onCloseMenu,
+  isOpen,
 }) => (
-  <div className="absolute bottom-[calc(100%+10px)] start-0 w-64 rounded-2xl border border-white/[0.1] bg-[#0B0E14]/96 p-3 text-xs shadow-[0_18px_48px_rgba(0,0,0,0.85)] space-y-2.5">
+  <AnimatePresence>
+    {isOpen && (
+      <m.div
+        key="capsule-popover"
+        initial={{ opacity: 0, scale: 0.96, y: 6 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 6 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+        className="absolute bottom-[calc(100%+10px)] start-0 w-64 rounded-2xl border border-white/[0.1] bg-[#0B0E14]/96 p-3 text-xs shadow-[0_18px_48px_rgba(0,0,0,0.85)] space-y-2.5"
+      >
     {(onQuickLogWater || (nextMedicationQuick && onQuickTakeMedication)) && (
       <div className="space-y-1.5 border-b border-white/[0.08] pb-2.5">
         <div className="px-0.5 text-xs font-semibold text-zinc-400">تسجيل سريع</div>
@@ -225,5 +237,7 @@ export const CapsulePopover: React.FC<{
         <span>إخفاء الكبسولة</span>
       </button>
     </div>
-  </div>
+      </m.div>
+    )}
+  </AnimatePresence>
 );

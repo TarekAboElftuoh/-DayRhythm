@@ -1,26 +1,16 @@
 import { isWindowsWebView } from './alertMatch';
 import React from 'react';
-import { m } from 'framer-motion';
 import { DashboardView } from '../components/DashboardView';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 import type { AppControllerModel } from './useAppController';
 
 export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
-    activeTab, language, isFridayMode, handleToggleFridayMode, includeBiweeklyPcCleanup, handleToggleBiweeklyPcCleanup, adhanOverrideSilent, handleToggleAdhanOverrideSilent, handleTestAdhanChime, surfaceTheme, handleToggleSurfaceTheme, prayers, includePrayerAnchors, handleToggleIncludePrayerAnchors, useOfflineDemo, setUseOfflineDemo, handleToggleComplete, handleDeleteBlock, handleRestoreBlock, handleRestoreAllDeleted, lastDeletedBlock, shakeUndoSecondsLeft, handleTriggerShakeUndo, tombstones, handleSweepOldTombstones, hydrationToday, hydrationHistory, handleLogWaterCup, handleToggleWaterSlot, medications, handleToggleMedication, handleToggleMedicationDate, handleRefillMedication, handleAddMedication, handleDeleteMedication, streaks, handleToggleDailyCommitmentStreak, pomodoro, setIsPomodoroModalOpen, travelState, setIsTravelModalOpen, setIsCatchUpModalOpen, undoSnapshot, handleUndoReflow, quietMode, quietRemainingSec, handleSetQuietMode, needsAuth, prayersReady, locationResolutionState, authUser, isLoggingIn, loadingEvents, calendarList, calendarEvents, googleTaskLists, googleTasks, loadingTasks, chatMessages, handleGoogleSignIn, handleGoogleSignOut, refreshWorkspace, handleExecuteCalendarActions, handleExecuteTaskActions, handleSelectTab, syncTier, setSyncTier, handleImportIcsBlocks, periodicRituals, handleCompletePeriodicRitual, batteryGuard, phoneBattery, phoneChargeLimitPct, handleUpdatePhoneChargeLimit, phoneChargeAlertDismissed, handleStopSmartChargeAlert, smartChargeAlertEnabled, handleToggleSmartChargeAlertEnabled, smartChargeAudioActive, handleTestSmartChargeAlert, firestoreSynced, googleDriveSynced, lifeProfile, dailyRhythmPlan, fastingOverride, handleChangeFastingOverride, setIsLifeProfileModalOpen, handleQuickUpdateWeight, memories, handleDetectGpsLocation, isDetectingGps, activeSanctuary, handleCancelActiveSanctuaryEarly, silentNotifications, handleClearSilentNotifications, activeAudioAlert, persistentAlert, handleAcknowledgeAudioAlert, triggerTaskAlert, weatherInfo, gmailDigest, gmailScannedCount, loadingGmail, gmailNeedsReauth, gmailError, gmailLastSyncedIso, gmailNextRetryInSec, fetchGmailDigest, hasDailyWirdHabit, activeTimeZone, handleLogSleepQuality, handleOpenAssistantWithPrompt, todayCalendarMeta, creativePlacements, freeSlotsToday, handleAddCreativeActivity, handleToggleCreativeToday, handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, waterRemindersEnabled, notificationPermission, handleToggleWaterReminders, handleRequestNotificationPermission, tomorrowAlert, lowEnergyActive, handleToggleLowEnergyToday, handleUpdateSoundRepeat, lastDeletedWorkspaceItem, handleUndoWorkspaceDelete, setLastDeletedWorkspaceItem, wsConnected, activeOneTimeSilenceMinutes, sunlightSessions, sunlightSettings, handleSnoozeSunlight, handleSunlightSessionEnd, habits, resolvedHabits, handleAddHabit, handleUpdateHabit, handleToggleHabitToday, handleDeleteHabit, handleToggleHabitStatus, liveBlocks, deviceSettings, handleExecuteMedicationActions, dayTasks,
+    language, isFridayMode, handleToggleFridayMode, includeBiweeklyPcCleanup, handleToggleBiweeklyPcCleanup, adhanOverrideSilent, handleToggleAdhanOverrideSilent, handleTestAdhanChime, surfaceTheme, handleToggleSurfaceTheme, prayers, includePrayerAnchors, handleToggleIncludePrayerAnchors, useOfflineDemo, setUseOfflineDemo, handleToggleComplete, handleDeleteBlock, handleRestoreBlock, handleRestoreAllDeleted, lastDeletedBlock, shakeUndoSecondsLeft, handleTriggerShakeUndo, tombstones, handleSweepOldTombstones, hydrationToday, hydrationHistory, handleLogWaterCup, handleToggleWaterSlot, medications, handleToggleMedication, handleToggleMedicationDate, handleRefillMedication, handleAddMedication, handleDeleteMedication, streaks, handleToggleDailyCommitmentStreak, pomodoro, setIsPomodoroModalOpen, travelState, setIsTravelModalOpen, setIsCatchUpModalOpen, undoSnapshot, handleUndoReflow, quietMode, quietRemainingSec, handleSetQuietMode, needsAuth, prayersReady, locationResolutionState, authUser, isLoggingIn, loadingEvents, calendarList, calendarEvents, googleTaskLists, googleTasks, loadingTasks, chatMessages, handleGoogleSignIn, handleGoogleSignOut, refreshWorkspace, handleExecuteCalendarActions, handleExecuteTaskActions, handleSelectTab, syncTier, setSyncTier, handleImportIcsBlocks, periodicRituals, handleCompletePeriodicRitual, batteryGuard, phoneBattery, phoneChargeLimitPct, handleUpdatePhoneChargeLimit, phoneChargeAlertDismissed, handleStopSmartChargeAlert, smartChargeAlertEnabled, handleToggleSmartChargeAlertEnabled, smartChargeAudioActive, handleTestSmartChargeAlert, firestoreSynced, googleDriveSynced, lifeProfile, dailyRhythmPlan, fastingOverride, handleChangeFastingOverride, setIsLifeProfileModalOpen, handleQuickUpdateWeight, memories, handleDetectGpsLocation, isDetectingGps, activeSanctuary, handleCancelActiveSanctuaryEarly, silentNotifications, handleClearSilentNotifications, activeAudioAlert, persistentAlert, handleAcknowledgeAudioAlert, triggerTaskAlert, weatherInfo, gmailDigest, gmailScannedCount, loadingGmail, gmailNeedsReauth, gmailError, gmailLastSyncedIso, gmailNextRetryInSec, fetchGmailDigest, hasDailyWirdHabit, activeTimeZone, handleLogSleepQuality, handleOpenAssistantWithPrompt, todayCalendarMeta, creativePlacements, freeSlotsToday, handleAddCreativeActivity, handleToggleCreativeToday, handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, waterRemindersEnabled, notificationPermission, handleToggleWaterReminders, handleRequestNotificationPermission, tomorrowAlert, lowEnergyActive, handleToggleLowEnergyToday, handleUpdateSoundRepeat, lastDeletedWorkspaceItem, handleUndoWorkspaceDelete, setLastDeletedWorkspaceItem, wsConnected, activeOneTimeSilenceMinutes, sunlightSessions, sunlightSettings, handleSnoozeSunlight, handleSunlightSessionEnd, habits, resolvedHabits, handleAddHabit, handleUpdateHabit, handleToggleHabitToday, handleDeleteHabit, handleToggleHabitStatus, liveBlocks, deviceSettings, handleExecuteMedicationActions, dayTasks,
   } = a;
 
   return (
-    <>
-        {activeTab === 'dashboard' && (
-          <m.div
-            key="tab-dashboard"
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
-          >
-          <DashboardView
+    <DashboardView
             language={language}
             dayTasks={dayTasks}
             isFridayMode={isFridayMode}
@@ -169,8 +159,5 @@ export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onDeleteHabit={handleDeleteHabit}
             onToggleHabitStatus={handleToggleHabitStatus}
           />
-          </m.div>
-        )}
-    </>
   );
 };

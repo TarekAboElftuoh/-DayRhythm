@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { m, animate, useMotionValue } from 'framer-motion';
+import { AnimatePresence, m, animate, useMotionValue } from 'framer-motion';
 import { CheckCircle2, X } from 'lucide-react';
 import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
-import { SCRUB_BORDER, SCRUB_SPRING } from '../ui/scrub/tokens';
+import { SCRUB_BORDER } from '../ui/scrub/tokens';
 import { haptic } from '../../services/hapticBridge';
 import type { HabitCadence } from '../../types/dayrhythm';
 import type { DashboardController } from './useDashboardController';
@@ -116,22 +116,28 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     }, HOLD_MS);
   };
 
-  if (!habitModalOpen) return null;
-
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}
-    >
-      <m.div
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={SCRUB_SPRING}
-        className={`w-full max-w-md md:max-w-[540px] max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black p-4 sm:p-5 space-y-5`}
-      >
+    <AnimatePresence>
+      {habitModalOpen && (
+        <m.div
+          key="habit-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.19, ease: 'easeOut' }}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}
+        >
+          <m.div
+            key="habit-modal-panel"
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.19, ease: 'easeOut' }}
+            className={`w-full max-w-md md:max-w-[540px] max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black p-4 sm:p-5 space-y-5`}
+          >
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4" />
@@ -271,7 +277,9 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             إلغاء
           </button>
         </div>
-      </m.div>
-    </div>
+          </m.div>
+        </m.div>
+      )}
+    </AnimatePresence>
   );
 };

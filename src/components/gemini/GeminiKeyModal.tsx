@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Check, Eye, EyeOff, Key, Loader2, X } from 'lucide-react';
+import { PcModalFrame } from '../ui/PcModalFrame';
 
 export const GeminiKeyModal: React.FC<{
   open: boolean;
@@ -23,15 +24,14 @@ export const GeminiKeyModal: React.FC<{
   onSaveApiKey,
 }) => {
   const [showApiKeyPlain, setShowApiKeyPlain] = useState(false);
-  if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
-      role="dialog"
-      aria-modal="true"
+    <PcModalFrame
+      isOpen={open}
+      onClose={onClose}
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+      panelClassName="w-full max-w-lg rounded-2xl border glass-elevated p-5 sm:p-6 text-zinc-100 space-y-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border glass-elevated p-5 sm:p-6 text-zinc-100 space-y-4">
         <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] pb-3">
           <div className="flex items-center gap-2">
             <Key strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-aqua)]" />
@@ -117,7 +117,6 @@ export const GeminiKeyModal: React.FC<{
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </PcModalFrame>
   );
 };

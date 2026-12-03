@@ -18,14 +18,24 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   return (
     <>
         <AnimatePresence mode="wait" initial={false}>
-        <AppDashboardTab a={a} />
+        {activeTab === 'dashboard' && (
+          <m.div
+            key="tab-dashboard"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.19, ease: 'easeOut' }}
+          >
+            <AppDashboardTab a={a} />
+          </m.div>
+        )}
         {activeTab === 'mobile' && (
           <m.div
             key="tab-mobile"
-            initial={{ opacity: 0, y: 4 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.19, ease: 'easeOut' }}
           >
           <Suspense fallback={<Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />}><MobilePreviewView
             language={language}
@@ -77,10 +87,10 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         {activeTab === 'overlay' && (
           <m.div
             key="tab-overlay"
-            initial={{ opacity: 0, y: 4 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.19, ease: 'easeOut' }}
           >
           <Suspense fallback={<Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />}><OverlaySimulatorView
             blocks={liveBlocks}
@@ -119,7 +129,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
           <m.div
             initial={false}
             animate={{ opacity: activeTab === 'assistant' ? 1 : 0 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
+            transition={{ duration: 0.19, ease: 'easeOut' }}
             className={activeTab === 'assistant' ? '' : 'hidden'}
           >
             <ErrorBoundary sectionTitle="مساعد Gemini" compact>

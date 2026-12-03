@@ -5,6 +5,7 @@ import { CatchUpDecision, ScheduleBlock } from '../types/dayrhythm';
 import { computeCollisionFreeReflow } from '../engines/scheduleEngine';
 import { formatMinutes12h, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { useIsMobileViewport } from './lifeProfile/types';
+import { PcModalFrame } from './ui/PcModalFrame';
 
 interface SmartCatchUpModalProps {
   isOpen: boolean;
@@ -276,20 +277,16 @@ export const SmartCatchUpModal: React.FC<SmartCatchUpModalProps> = ({
     );
   }
 
-  if (!isOpen) return null;
-
   return (
-    <div
+    <PcModalFrame
+      isOpen={isOpen}
+      onClose={onClose}
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="تدارك اليوم"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      ariaLabel="تدارك اليوم"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+      panelClassName="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border glass-elevated p-6 text-zinc-100"
     >
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border glass-elevated p-6 text-zinc-100">
-        {renderContent(<h2 className="text-lg font-bold text-white">⚡ تدارك اليوم ببساطة</h2>)}
-      </div>
-    </div>
+      {renderContent(<h2 className="text-lg font-bold text-white">⚡ تدارك اليوم ببساطة</h2>)}
+    </PcModalFrame>
   );
 };

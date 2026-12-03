@@ -10,6 +10,7 @@ import { HOME_LOCATION } from '../engines/prayerEngine';
 
 import { addDaysIso, normalizeDurationMode, useIsMobileViewport, type TravelModeModalProps } from './travel/constants';
 import { TravelSections } from './travel/TravelSections';
+import { PcModalFrame } from './ui/PcModalFrame';
 
 export const TravelModeModal: React.FC<TravelModeModalProps> = ({
   isOpen,
@@ -240,23 +241,17 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
     );
   }
 
-  if (!isOpen) return null;
-
   return (
-    <div
+    <PcModalFrame
+      isOpen={isOpen}
+      onClose={onClose}
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="وضع السفر"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      ariaLabel="وضع السفر"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+      panelClassName="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border glass-elevated p-5 text-zinc-100"
     >
-      <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border glass-elevated p-5 text-zinc-100">
-        {renderBody(<h2 className="text-lg font-bold text-white">وضع السفر</h2>)}
-      </div>
-    </div>
+      {renderBody(<h2 className="text-lg font-bold text-white">وضع السفر</h2>)}
+    </PcModalFrame>
   );
 };
 

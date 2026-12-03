@@ -2,7 +2,8 @@ import React, { useRef } from 'react';
 import { m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Pressable } from '../ui/Pressable';
-import { Timer, Volume2, MessageSquare } from 'lucide-react';
+import { PomodoroHeroButton } from './PomodoroHeroButton';
+import { Volume2, MessageSquare } from 'lucide-react';
 import { SunlightCard } from '../SunlightCard';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -178,18 +179,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                 </Pressable>
               )}
 
-              <Pressable
-                type="button"
-                onClick={onOpenPomodoro}
-                className="glass-btn min-h-[44px] sm:min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap font-mono-tabular"
-              >
-                <Timer strokeWidth={1.75} className="w-4 h-4 text-zinc-400 shrink-0" />
-                <span>
-                  {pomodoro.isRunning
-                    ? `${Math.floor(pomodoro.remainingSeconds / 60)}:${String(pomodoro.remainingSeconds % 60).padStart(2, '0')}`
-                    : 'بومودورو'}
-                </span>
-              </Pressable>
+              <PomodoroHeroButton pomodoro={pomodoro} onOpenPomodoro={onOpenPomodoro} />
 
               <Pressable
                 type="button"

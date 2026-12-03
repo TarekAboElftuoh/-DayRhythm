@@ -3,7 +3,9 @@ import { Play, Pause, RotateCcw, FastForward, X } from 'lucide-react';
 import { Drawer } from 'vaul';
 import { m } from 'framer-motion';
 import { MotionMaxScope } from './ui/MotionMaxScope';
+import { PcModalFrame } from './ui/PcModalFrame';
 import { PomodoroState } from '../types/dayrhythm';
+import { usePomodoroRemainingSeconds } from '../app/pomodoroTickStore';
 
 function useIsMobileViewport(): boolean {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -40,14 +42,15 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
   onFastForwardTest,
 }) => {
   const isMobile = useIsMobileViewport();
+  const remainingSeconds = usePomodoroRemainingSeconds(state);
 
   const isFocus = state.phase === 'focus';
   const accentHex = isFocus ? '#7FFFD4' : '#4ADE80';
-  const mins = Math.floor(state.remainingSeconds / 60);
-  const secs = state.remainingSeconds % 60;
+  const mins = Math.floor(remainingSeconds / 60);
+  const secs = remainingSeconds % 60;
   const progress =
     state.totalSeconds > 0
-      ? 1 - state.remainingSeconds / state.totalSeconds
+      ? 1 - remainingSeconds / state.totalSeconds
       : 0;
 
   const radius = 86;
@@ -226,32 +229,22 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
     );
   }
 
-  if (!isOpen) return null;
-
   return (
-    <div
+    <PcModalFrame
+      isOpen={isOpen}
+      onClose={onClose}
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="مؤقت بومودورو القياسي"
-      tabIndex={-1}
-      ref={(el) => el?.focus()}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
-      }}
-      onClick={(e) => {
-        // Tap outside the card closes it (the timer keeps running).
-        if (e.target === e.currentTarget) onClose();
-      }}
+      ariaLabel="مؤقت بومودورو القياسي"
+      focusOnMount
+      onEscape={onClose}
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+      panelClassName="w-full max-w-md rounded-2xl border glass-elevated p-6 text-zinc-100"
     >
-      <div className="w-full max-w-md rounded-2xl border glass-elevated p-6 text-zinc-100">
-        <MotionMaxScope>
-          {renderBody(
-            <h2 className="text-base font-bold text-white">⏱️ محرك التركيز (Cirillo 25/5)</h2>
-          )}
-        </MotionMaxScope>
-      </div>
-    </div>
+      <MotionMaxScope>
+        {renderBody(
+          <h2 className="text-base font-bold text-white">⏱️ محرك التركيز (Cirillo 25/5)</h2>
+        )}
+      </MotionMaxScope>
+    </PcModalFrame>
   );
 };

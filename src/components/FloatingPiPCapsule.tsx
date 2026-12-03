@@ -284,24 +284,23 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
         </button>
       </div>
 
-      {menuOpen && (
-        <CapsulePopover
-          prefs={prefs}
-          onUpdatePrefs={updatePrefs}
-          quickDoneFlash={quickDoneFlash}
-          onFlashQuickDone={flashQuickDone}
-          onQuickLogWater={onQuickLogWater}
-          nextMedicationQuick={nextMedicationQuick}
-          onQuickTakeMedication={onQuickTakeMedication}
-          upcomingQueue={upcomingQueue}
-          nowTickMs={nowTickMs}
-          supportsDesktopPopout={supportsDesktopPopout}
-          onOpenPopout={() => void openBrowserDesktopPopout()}
-          onOpenDashboard={onOpenDashboard}
-          onHideCapsule={() => { setVisible(false); setMenuOpen(false); }}
-          onCloseMenu={() => setMenuOpen(false)}
-        />
-      )}
+      <CapsulePopover
+        isOpen={menuOpen}
+        prefs={prefs}
+        onUpdatePrefs={updatePrefs}
+        quickDoneFlash={quickDoneFlash}
+        onFlashQuickDone={flashQuickDone}
+        onQuickLogWater={onQuickLogWater}
+        nextMedicationQuick={nextMedicationQuick}
+        onQuickTakeMedication={onQuickTakeMedication}
+        upcomingQueue={upcomingQueue}
+        nowTickMs={nowTickMs}
+        supportsDesktopPopout={supportsDesktopPopout}
+        onOpenPopout={() => void openBrowserDesktopPopout()}
+        onOpenDashboard={onOpenDashboard}
+        onHideCapsule={() => { setVisible(false); setMenuOpen(false); }}
+        onCloseMenu={() => setMenuOpen(false)}
+      />
     </div>
   );
 };

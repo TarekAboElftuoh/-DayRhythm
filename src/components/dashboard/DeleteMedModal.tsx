@@ -3,22 +3,21 @@ import { Trash2, Calendar, X } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
+import { PcModalFrame } from '../ui/PcModalFrame';
 
 export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, onDeleteMedication, onOpenAssistantWithPrompt, pendingDeleteMed, setPendingDeleteMed, deleteMedStep, setDeleteMedStep, deleteMedConfirmed, setDeleteMedConfirmed,
   } = d;
   return (
-    <>
-      {/* 2-Stage Safe Confirmation Modal: Prevent Accidental Medication Deletion */}
+    <PcModalFrame
+      isOpen={Boolean(pendingDeleteMed)}
+      ariaLabel="تأكيد حذف العلاج على مرحلتين"
+      backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 p-2 sm:p-4"
+      panelClassName="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-rose-500/40 glass-elevated p-4 sm:p-5 space-y-4"
+    >
       {pendingDeleteMed && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 p-2 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="تأكيد حذف العلاج على مرحلتين"
-        >
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-rose-500/40 glass-elevated p-4 sm:p-5 space-y-4">
+        <>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-rose-400 flex items-center gap-2">
@@ -159,9 +158,8 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                 </div>
               </div>
             )}
-          </div>
-        </div>
+        </>
       )}
-    </>
+    </PcModalFrame>
   );
 };

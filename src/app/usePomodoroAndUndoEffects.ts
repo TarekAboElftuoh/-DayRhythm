@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
 import type { ActiveSanctuaryState, PomodoroState, QuietModeType, ScheduleBlock, TaskSoundCategory } from '../types/dayrhythm';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
+import { getPomodoroTickRemaining, setPomodoroTickRemaining } from './pomodoroTickStore';
 
 export interface UsePomodoroAndUndoEffectsParams {
   shakeUndoSecondsLeft: number;
@@ -60,20 +61,25 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
 
   const pomodoroRef = useRef(p.pomodoro);
   pomodoroRef.current = p.pomodoro;
+  const remainingSecRef = useRef(p.pomodoro.remainingSeconds);
   const triggerTaskAlertRef = useRef(p.triggerTaskAlert);
   triggerTaskAlertRef.current = p.triggerTaskAlert;
+
+  useEffect(() => {
+    remainingSecRef.current = p.pomodoro.remainingSeconds;
+    setPomodoroTickRemaining(p.pomodoro.remainingSeconds);
+  }, [p.pomodoro]);
 
   useEffect(() => {
     if (!p.pomodoro.isRunning) return;
     const id = window.setInterval(() => {
       const cur = pomodoroRef.current;
       if (!cur.isRunning) return;
-      if (cur.remainingSeconds > 1) {
-        p.setPomodoro((prev) =>
-          prev.isRunning && prev.remainingSeconds > 1
-            ? { ...prev, remainingSeconds: prev.remainingSeconds - 1 }
-            : prev
-        );
+      const curRemaining = remainingSecRef.current;
+      if (curRemaining > 1) {
+        const nextRemaining = curRemaining - 1;
+        remainingSecRef.current = nextRemaining;
+        setPomodoroTickRemaining(nextRemaining);
         return;
       }
 
@@ -122,7 +128,7 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
     const title = isFocus ? '🍅 انتهت جلسة التركيز! حان وقت الاستراحة (5 د)' : '🍅 انتهت الاستراحة! جاهز لجلسة تركيز جديدة';
     const body = isFocus ? 'مؤقت بومودورو · خذ نفساً عميقاً قبل الدورة القادمة.' : 'مؤقت بومودورو';
     try {
-      native.scheduleFocusAlarm(String(Date.now() + pomodoroRef.current.remainingSeconds * 1000), title, body, 5);
+      native.scheduleFocusAlarm(String(Date.now() + getPomodoroTickRemaining(pomodoroRef.current.remainingSeconds) * 1000), title, body, 5);
     } catch { /* ignore */ }
     return () => {
       try { native.cancelFocusAlarm?.(); } catch { /* ignore */ }

@@ -5,25 +5,26 @@ import { triggerHapticWaveform } from '../../engines/hapticsEngine';
 import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
+import { PcModalFrame } from '../ui/PcModalFrame';
 
 export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, onToggleComplete, todayCairoIso, confirmHeroCompleteId, setConfirmHeroCompleteId, syncLoading, confirmDeleteGoogleEv, setConfirmDeleteGoogleEv, pendingTaskConfirmation, setPendingTaskConfirmation, pendingGmailEventConfirm, setPendingGmailEventConfirm, pendingCreativeCalendarConfirm, setPendingCreativeCalendarConfirm, handleConfirmDeleteGoogleEvent, handleConfirmTaskMutation, handleConfirmAddGmailEvent, handleConfirmScheduleCreative, nextAlarmBlock, nextAlarmDisplay,
   } = d;
+  const heroOpen = Boolean(confirmHeroCompleteId && nextAlarmBlock && !nextAlarmBlock.isAnchor && confirmHeroCompleteId === nextAlarmBlock.id);
+  const creativeOpen = Boolean(pendingCreativeCalendarConfirm && pendingCreativeCalendarConfirm.suggestedSlot);
   return (
     <>
       {/* Explicit Confirmation Modal: Complete Current Hero Task */}
-      {confirmHeroCompleteId && nextAlarmBlock && !nextAlarmBlock.isAnchor && confirmHeroCompleteId === nextAlarmBlock.id && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="تأكيد إنجاز المهمة الحالية"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setConfirmHeroCompleteId(null);
-          }}
-        >
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--dr-aqua)]/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4">
+      <PcModalFrame
+        isOpen={heroOpen}
+        onClose={() => setConfirmHeroCompleteId(null)}
+        ariaLabel="تأكيد إنجاز المهمة الحالية"
+        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4"
+        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--dr-aqua)]/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4"
+      >
+        {heroOpen && nextAlarmBlock && (
+          <>
             <h3 className="text-sm md:text-base font-bold text-[var(--dr-aqua)] flex items-center gap-2">
               <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>تأكيد إنجاز المهمة الحالية؟</span>
@@ -46,6 +47,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 type="button"
                 onClick={() => {
                   const id = confirmHeroCompleteId;
+                  if (!id) return;
                   setConfirmHeroCompleteId(null);
                   if (id.startsWith('habit_')) d.onToggleHabitToday?.(id.slice('habit_'.length));
                   else onToggleComplete(id, true);
@@ -62,14 +64,19 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 إلغاء
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </PcModalFrame>
 
       {/* Explicit Confirmation Modal: Delete Event from Google Calendar */}
-      {confirmDeleteGoogleEv && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4">
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-rose-500/40 glass-elevated p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3">
+      <PcModalFrame
+        isOpen={Boolean(confirmDeleteGoogleEv)}
+        onClose={() => setConfirmDeleteGoogleEv(null)}
+        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4"
+        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-rose-500/40 glass-elevated p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3"
+      >
+        {confirmDeleteGoogleEv && (
+          <>
             <h3 className="text-sm font-bold text-rose-300">
               تأكيد حذف الحدث من Google Calendar
             </h3>
@@ -93,14 +100,19 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 إلغاء
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </PcModalFrame>
 
       {/* Explicit Confirmation Modal: Mutate Google Task */}
-      {pendingTaskConfirmation && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4">
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4">
+      <PcModalFrame
+        isOpen={Boolean(pendingTaskConfirmation)}
+        onClose={() => setPendingTaskConfirmation(null)}
+        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4"
+        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4"
+      >
+        {pendingTaskConfirmation && (
+          <>
             <h3 className="text-sm font-bold text-[var(--dr-aqua)]">
               تأكيد تعديل مهمة في Google Tasks
             </h3>
@@ -144,14 +156,19 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 إلغاء
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </PcModalFrame>
 
       {/* Explicit Confirmation Modal: Add Gmail-Extracted Event to Google Calendar */}
-      {pendingGmailEventConfirm && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4">
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4">
+      <PcModalFrame
+        isOpen={Boolean(pendingGmailEventConfirm)}
+        onClose={() => setPendingGmailEventConfirm(null)}
+        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4"
+        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4"
+      >
+        {pendingGmailEventConfirm && (
+          <>
             <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
               <Mail strokeWidth={1.75} className="w-4 h-4" />
               <span>تأكيد إضافة موعد من Gmail إلى Google Calendar</span>
@@ -186,14 +203,19 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 إلغاء
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </PcModalFrame>
 
       {/* Explicit Confirmation Modal: Schedule Creative Activity in Free Slot on Google Calendar */}
-      {pendingCreativeCalendarConfirm && pendingCreativeCalendarConfirm.suggestedSlot && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4">
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4">
+      <PcModalFrame
+        isOpen={creativeOpen}
+        onClose={() => setPendingCreativeCalendarConfirm(null)}
+        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4"
+        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4"
+      >
+        {pendingCreativeCalendarConfirm && pendingCreativeCalendarConfirm.suggestedSlot && (
+          <>
             <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
               <Palette strokeWidth={1.75} className="w-4 h-4" />
               <span>تأكيد تثبيت النشاط الإبداعي في Google Calendar</span>
@@ -230,9 +252,9 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 إلغاء
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </PcModalFrame>
     </>
   );
 };

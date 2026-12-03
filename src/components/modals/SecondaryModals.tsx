@@ -1,7 +1,14 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useRef } from 'react';
 import type { PomodoroState } from '../../types/dayrhythm';
 import { sendEntity } from '../../services/spircClient';
+import { getPomodoroTickRemaining } from '../../app/pomodoroTickStore';
 import { TravelModeModal, SmartCatchUpModal, PomodoroModal, LogoPickerModal, type AppModalsProps } from './types';
+
+function useOpenedOnce(isOpen: boolean): boolean {
+  const openedRef = useRef(isOpen);
+  if (isOpen) openedRef.current = true;
+  return openedRef.current;
+}
 
 export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
   const {
@@ -12,9 +19,13 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
     isPomodoroModalOpen, setIsPomodoroModalOpen, pomodoro, setPomodoro, pushToTasksVaultImmediately,
     isLogoPickerOpen, setIsLogoPickerOpen, selectedLogoId, handleSelectBrandLogo, handleResetBrandLogo,
   } = p;
+  const travelOpened = useOpenedOnce(isTravelModalOpen);
+  const catchUpOpened = useOpenedOnce(isCatchUpModalOpen);
+  const pomodoroOpened = useOpenedOnce(isPomodoroModalOpen);
+  const logoOpened = useOpenedOnce(isLogoPickerOpen);
   return (
     <>
-      {isTravelModalOpen && (
+      {travelOpened && (
         <Suspense fallback={null}>
           <TravelModeModal
             isOpen={isTravelModalOpen}
@@ -32,7 +43,7 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
         </Suspense>
       )}
 
-      {isCatchUpModalOpen && (
+      {catchUpOpened && (
         <Suspense fallback={null}>
           <SmartCatchUpModal
             isOpen={isCatchUpModalOpen}
@@ -46,7 +57,7 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
         </Suspense>
       )}
 
-      {isPomodoroModalOpen && (
+      {pomodoroOpened && (
         <Suspense fallback={null}>
           <PomodoroModal
             isOpen={isPomodoroModalOpen}
@@ -54,7 +65,8 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
             state={pomodoro}
             onToggleRun={() =>
               setPomodoro((p) => {
-                const next = { ...p, isRunning: !p.isRunning };
+                const rem = p.isRunning ? getPomodoroTickRemaining(p.remainingSeconds) : p.remainingSeconds;
+                const next = { ...p, remainingSeconds: rem, isRunning: !p.isRunning };
                 sendEntity('timer', 'pomodoro', next);
                 void pushToTasksVaultImmediately({ pomodoro: next });
                 return next;
@@ -102,7 +114,7 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
         </Suspense>
       )}
 
-      {isLogoPickerOpen && (
+      {logoOpened && (
         <Suspense fallback={null}>
           <LogoPickerModal
             isOpen={isLogoPickerOpen}

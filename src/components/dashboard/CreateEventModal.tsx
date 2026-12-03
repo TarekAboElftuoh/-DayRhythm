@@ -7,6 +7,7 @@ import { CreateEventDatePicker } from './CreateEventDatePicker';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { PillSegment } from '../ui/scrub/PillSegment';
 import type { DashboardController } from './useDashboardController';
+import { PcModalFrame } from '../ui/PcModalFrame';
 
 const EMOJI_LEAD_RE = /^\p{Extended_Pictographic}/u;
 const EMOJI_DEBOUNCE_MS = 300;
@@ -74,8 +75,6 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
 
   const finalTitle = evEmoji ? `${evEmoji} ${newEvTitle.trim()}` : newEvTitle.trim();
 
-  if (!newEventModalOpen) return null;
-
   const getOffsetDate = (daysAhead: number) =>
     getDateIsoInTimeZone(activeTimeZone, new Date(Date.now() + daysAhead * 86_400_000));
   const datePresets = [
@@ -95,10 +94,12 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   };
 
   return (
-    <>
-      {/* Quick Add Event Modal: emoji title, date row, horizontal time scrubber, duration pills */}
-      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-2 sm:p-4">
-        <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/[0.07] bg-black p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3">
+    <PcModalFrame
+      isOpen={newEventModalOpen}
+      ariaLabel="إضافة موعد سريع"
+      backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-2 sm:p-4"
+      panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/[0.07] bg-black p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3"
+    >
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
@@ -264,8 +265,6 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
               </div>
             </div>
           )}
-        </div>
-      </div>
-    </>
+    </PcModalFrame>
   );
 };

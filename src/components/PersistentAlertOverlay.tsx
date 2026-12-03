@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
 import { Check, Droplets, Pill } from 'lucide-react';
 import { hasPlayedAlertId, playTaskSignature, unlockAudioContext } from '../engines/audioEngine';
 import { SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
@@ -124,61 +125,72 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
     };
   }, [alert?.id, alert?.createdAtMs, alert?.durationMs, alert?.isContinuous]);
 
-  if (!alert) return null;
-
-  const elapsedMs = Math.max(0, nowMs - alert.createdAtMs);
-  const remainingSec = Math.max(0, Math.ceil((alert.durationMs - elapsedMs) / 1000));
-  const progressPct = alert.isContinuous
-    ? 100
-    : Math.max(0, Math.min(100, ((alert.durationMs - elapsedMs) / alert.durationMs) * 100));
+  const elapsedMs = alert ? Math.max(0, nowMs - alert.createdAtMs) : 0;
+  const remainingSec = alert ? Math.max(0, Math.ceil((alert.durationMs - elapsedMs) / 1000)) : 0;
+  const progressPct = !alert
+    ? 0
+    : alert.isContinuous
+      ? 100
+      : Math.max(0, Math.min(100, ((alert.durationMs - elapsedMs) / alert.durationMs) * 100));
   const remFormatted = `${String(Math.floor(remainingSec / 60)).padStart(2, '0')}:${String(remainingSec % 60).padStart(2, '0')}`;
 
-  const isWater = alert.category === 'water' || Boolean(alert.isHydration);
-  const fusion = alert.fusion;
+  const isWater = Boolean(alert && (alert.category === 'water' || alert.isHydration));
+  const fusion = alert?.fusion;
   // "تم" completes the underlying item; X only closes. Both carry the exact occurrenceKey.
-  const handleDone = () => onDismiss({ occurrenceKey: alert.occurrenceKey, done: true });
+  const handleDone = () => {
+    if (alert) onDismiss({ occurrenceKey: alert.occurrenceKey, done: true });
+  };
 
   const confirmActions: AlertCardAction[] = [];
-  if (isWater) {
+  if (alert && isWater) {
     confirmActions.push({ key: 'water', label: 'شربت فعلاً', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-sky-400 text-black hover:bg-sky-300', onClick: handleDone });
   }
-  if (alert.medicationId) {
+  if (alert?.medicationId) {
     confirmActions.push({ key: 'med', label: 'أخذت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-rose-400 text-black hover:bg-rose-300', onClick: handleDone });
   }
-  if (alert.taskId && alert.taskListId) {
+  if (alert?.taskId && alert.taskListId) {
     confirmActions.push({ key: 'task', label: 'أنجزت المهمة', icon: <Check strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-emerald-400 text-black hover:bg-emerald-300', onClick: handleDone });
   }
 
   return (
-    <div
-      className={[
-        'fixed z-50',
-        'top-[calc(0.75rem+env(safe-area-inset-top))] inset-x-3',
-        'md:top-auto md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
-      ].join(' ')}
-    >
-      <AlertCard
-        data={{
-          emoji: alert.emoji,
-          title: alert.title,
-          description: alert.description,
-          sourceLabel: alert.sourceLabel,
-          time12h: alert.time12h,
-          isWater,
-          isMedication: alert.category === 'medication',
-          isContinuous: alert.isContinuous,
-          fusion,
-        }}
-        progressPct={progressPct}
-        countdownText={remFormatted}
-        queuedCount={alert.queuedCount}
-        snoozeMinutes={snoozeMin}
-        confirmActions={confirmActions}
-        onSnooze={onSnoozeAlert ? () => onSnoozeAlert(alert, snoozeMin) : undefined}
-        onDone={handleDone}
-        onClose={() => onDismiss({ occurrenceKey: alert.occurrenceKey })}
-        renderEmoji={(emoji, size) => <FluentEmoji emoji={emoji} size={size} />}
-      />
-    </div>
+    <AnimatePresence>
+      {alert && (
+        <m.div
+          key={alert.id}
+          initial={{ opacity: 0, y: 10, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 10, scale: 0.97 }}
+          transition={{ duration: 0.19, ease: 'easeOut' }}
+          className={[
+            'fixed z-50',
+            'top-[calc(0.75rem+env(safe-area-inset-top))] inset-x-3',
+            'md:top-auto md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
+          ].join(' ')}
+        >
+          <AlertCard
+            data={{
+              emoji: alert.emoji,
+              title: alert.title,
+              description: alert.description,
+              sourceLabel: alert.sourceLabel,
+              time12h: alert.time12h,
+              isWater,
+              isMedication: alert.category === 'medication',
+              isContinuous: alert.isContinuous,
+              fusion,
+            }}
+            progressPct={progressPct}
+            countdownText={remFormatted}
+            queuedCount={alert.queuedCount}
+            snoozeMinutes={snoozeMin}
+            confirmActions={confirmActions}
+            onSnooze={onSnoozeAlert ? () => onSnoozeAlert(alert, snoozeMin) : undefined}
+            onDone={handleDone}
+            onClose={() => onDismiss({ occurrenceKey: alert.occurrenceKey })}
+            renderEmoji={(emoji, size) => <FluentEmoji emoji={emoji} size={size} />}
+          />
+        </m.div>
+      )}
+    </AnimatePresence>
   );
 };
