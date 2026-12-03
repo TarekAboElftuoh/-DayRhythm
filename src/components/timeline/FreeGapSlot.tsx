@@ -1,9 +1,14 @@
 import React from 'react';
-import { m } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import { Plus } from 'lucide-react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { freeGapLabel } from './timeGridLayout';
+
+export interface GapTapInfo {
+  clientY: number;
+  detail: number;
+}
 
 /** From this height the card stacks duration over range; below it, one line. */
 const STACKED_MIN_PX = 44;
@@ -18,7 +23,7 @@ interface FreeGapSlotProps {
   /** Number of collapsed system micro-events inside this compressed gap. */
   systemCount?: number;
   /** Tapping a compressed gap expands it; tapping an expanded gap creates at the tapped 5-min Y. */
-  onSelectGap?: (gap: FreeWindow) => void;
+  onSelectGap?: (gap: FreeWindow, tap?: GapTapInfo) => void;
   /** Stable key on the DOM node, so the grid can scroll to this gap after it expands. */
   dataGapKey?: string;
   expanded?: boolean;
@@ -43,6 +48,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   labelOffsetPx = 0,
   nowMin,
 }: FreeGapSlotProps) {
+  const reducedMotion = useReducedMotion();
   const rangeText = `${formatMinutes12h(gap.startMin, language)} – ${formatMinutes12h(gap.endMin, language)}`;
   const label = freeGapLabel(gap, language, nowMin);
   const stacked = heightPx >= STACKED_MIN_PX;
@@ -53,8 +59,9 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!onSelectGap) return;
+    const tap: GapTapInfo = { clientY: e.clientY, detail: e.detail };
     if (!expanded) {
-      onSelectGap(gap);
+      onSelectGap(gap, tap);
       return;
     }
     const rect = e.currentTarget.getBoundingClientRect();
@@ -63,11 +70,14 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
     const maxStart = Math.max(gap.startMin, gap.endMin - 5);
     const snappedStart = Math.max(gap.startMin, Math.min(maxStart, Math.round(rawMin / 5) * 5));
     const availableDur = Math.max(5, gap.endMin - snappedStart);
-    onSelectGap({
-      ...gap,
-      startMin: snappedStart,
-      durationMin: availableDur,
-    });
+    onSelectGap(
+      {
+        ...gap,
+        startMin: snappedStart,
+        durationMin: availableDur,
+      },
+      tap
+    );
   };
 
   const content = (
@@ -128,9 +138,9 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         type="button"
         data-gap-key={dataGapKey}
         onClick={handleClick}
-        initial={{ opacity: 0.45 }}
+        initial={reducedMotion ? false : { opacity: 0.55 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.2, ease: 'easeOut' }}
+        transition={reducedMotion ? { duration: 0 } : { duration: 0.19, ease: 'easeOut' }}
         style={{ top: `${topPx}px`, height: `${heightPx}px` }}
         aria-label={language === 'ar' ? `إضافة موعد في ${rangeText}، ${label}` : `Add block in ${rangeText}, ${label}`}
         aria-expanded

@@ -7,6 +7,7 @@ import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
 import { isTravelActiveOn, resolveLocationOn } from '../../engines/schedule/travelPause';
 import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../../utils/specialFastDecisions';
 import { TimeGrid } from '../timeline/TimeGrid';
+import { useTimelineViewMode } from '../timeline/useTimelineViewMode';
 import { TimelineNodes } from '../timeline/TimelineNodes';
 import { getStoredShowSystemEvents, isBackgroundTimelineItem, type TimelineRenderNode } from '../timeline/types';
 import type { DashboardController } from './useDashboardController';
@@ -17,7 +18,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     language, activeTimeZone, travelState, lifeProfile, habits, medications, googleTasks, calendarEvents,
     calendarConnected, dayTasks, sunlightSessions, tomorrowCairoIso, formatCairoDayHeading, onOpenAssistantWithPrompt,
   } = d;
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useTimelineViewMode();
   const [showSystem, setShowSystem] = useState(getStoredShowSystemEvents);
   const [decisions, setDecisions] = useState(loadSpecialFastDecisions);
   useEffect(() => {

@@ -2,76 +2,95 @@ import type { RefObject } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FreeWindow } from '../../types/dayrhythm';
 import { overlapsRange } from './timeGridLayout';
+import type { GapTapAnchorInput } from './useGridScrollAnchor';
 
-/** Where an expanded gap's top edge lands in the viewport (share of viewport height). */
-const GAP_TOP_RATIO = 0.15;
-/** DOM key of the expanded range's slot, so the grid can scroll to it once expanded. */
+/** DOM key of the expanded range's slot. */
 export const FOCUS_DOM_KEY = 'focus';
+/** Ignore taps inside an expanded slot right after expanding to prevent double-tap opening add modal. */
+const EXPAND_TAP_GUARD_MS = 300;
 
-/** Expanded-range focus state and outside-tap/Escape collapse for the time grid. */
-export function useTimeGridFocus(rootRef: RefObject<HTMLDivElement | null>) {
+export interface GridFocusAnchorCallbacks {
+  saveTapAnchor: (gapStartMin: number, tap?: GapTapAnchorInput) => void;
+  saveCenterAnchor: () => void;
+}
+
+/** Expanded-range focus state and outside-click/Escape collapse for the time grid. */
+export function useTimeGridFocus(
+  rootRef: RefObject<HTMLDivElement | null>,
+  anchorRef?: RefObject<GridFocusAnchorCallbacks>,
+  isDraggingRef?: RefObject<boolean>
+) {
   const [focusRange, setFocusRange] = useState<FreeWindow | null>(null);
   const focusRangeRef = useRef(focusRange);
   focusRangeRef.current = focusRange;
-  const scrollRafRef = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current);
-    },
-    []
-  );
-
-  const scrollToFocus = useCallback(() => {
-    if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current);
-    scrollRafRef.current = requestAnimationFrame(() => {
-      scrollRafRef.current = null;
-      const el = rootRef.current?.querySelector<HTMLElement>(`[data-gap-key="${FOCUS_DOM_KEY}"]`);
-      if (!el) return;
-      const delta = el.getBoundingClientRect().top - window.innerHeight * GAP_TOP_RATIO;
-      if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'smooth' });
-    });
-  }, [rootRef]);
+  const expandedAtRef = useRef(0);
 
   const collapseGap = useCallback(() => {
-    if (!focusRangeRef.current) return;
+    if (!focusRangeRef.current || isDraggingRef?.current) return;
+    anchorRef?.current.saveCenterAnchor();
     setFocusRange(null);
-  }, []);
+  }, [anchorRef, isDraggingRef]);
 
   const collapseRef = useRef(collapseGap);
   collapseRef.current = collapseGap;
 
   const toggleGap = useCallback(
-    (g: FreeWindow) => {
+    (g: FreeWindow, tap?: GapTapAnchorInput) => {
+      if (isDraggingRef?.current) return;
       if (overlapsRange(focusRangeRef.current, g.startMin, g.endMin)) return;
+      anchorRef?.current.saveTapAnchor(g.startMin, tap);
+      expandedAtRef.current = Date.now();
       setFocusRange(g);
-      scrollToFocus();
     },
-    [scrollToFocus]
+    [anchorRef, isDraggingRef]
+  );
+
+  const selectExpandedGap = useCallback(
+    (
+      g: FreeWindow,
+      tap: GapTapAnchorInput | undefined,
+      onSelectFreeGap?: (gap: FreeWindow) => void
+    ) => {
+      if (isDraggingRef?.current) return;
+      if (Date.now() - expandedAtRef.current < EXPAND_TAP_GUARD_MS) return;
+      anchorRef?.current.saveTapAnchor(g.startMin, tap);
+      setFocusRange(null);
+      onSelectFreeGap?.(g);
+    },
+    [anchorRef, isDraggingRef]
   );
 
   const hasFocus = focusRange !== null;
-  // Collapse on Escape or on a tap outside the grid. Taps on grid cards are inside, so dragging keeps it open.
+  // Collapse on Escape or on a click outside the grid (ignoring clicks inside role="dialog").
   useEffect(() => {
     if (!hasFocus) return;
-    const onDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) collapseRef.current();
+    const onClick = (e: MouseEvent) => {
+      if (isDraggingRef?.current) return;
+      const path = e.composedPath();
+      const root = rootRef.current;
+      if (root && path.includes(root)) return;
+      const inDialog = path.some(
+        (node) => node instanceof Element && node.getAttribute('role') === 'dialog'
+      );
+      if (inDialog) return;
+      collapseRef.current();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') collapseRef.current();
     };
-    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
     };
-  }, [hasFocus, rootRef]);
+  }, [hasFocus, rootRef, isDraggingRef]);
 
   return {
     focusRange,
     ticksVisible: hasFocus,
     toggleGap,
+    selectExpandedGap,
     collapseRef,
   };
 }

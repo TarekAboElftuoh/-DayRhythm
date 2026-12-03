@@ -3,12 +3,16 @@ import { resolveMoveClamped, resolveResizeClamped } from './timelineCollision';
 import {
   buildGridStructure,
   buildSpans,
+  COMPACT_ZOOM_PC,
+  COMPACT_ZOOM_PHONE,
   computeDragDisplacement,
   compactRange,
   freeGapLabel,
   freeLabelOffset,
   FOLDED_GAP_PX,
   GRID_PX_PER_MIN,
+  OPEN_GAP_MIN_PX,
+  PRAYER_ANCHOR_PX,
 } from './timeGridLayout';
 import { createDayYMapper } from './dayYMapper';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
@@ -106,5 +110,64 @@ describe('free-window cards', () => {
     const foldedAt = (now: number) => buildGridStructure(blocks, [], {}, now).gaps.filter((g) => g.folded).length;
     expect(foldedAt(719)).toBe(0);
     expect(foldedAt(720)).toBe(1);
+  });
+});
+
+describe('compact grid zoom and fixed anchor invariants', () => {
+  const blocks = [
+    block('locked_seasonal_sleep', 'sleep', 1320, 1440 + 300),
+    ...[300, 720, 930, 1100, 1200].map((s, i) => block(`locked_prayer_${i}`, 'prayer', s, s + 30)),
+  ];
+
+  const makeMapper = (zoom: number, nowMin?: number, focus: { startMin: number; endMin: number; durationMin: number; label: string } | null = null, customBlocks = blocks) => {
+    const wakePx = GRID_PX_PER_MIN * zoom;
+    const structure = buildGridStructure(customBlocks, [], {}, nowMin, wakePx);
+    const y = createDayYMapper(customBlocks, wakePx, undefined, buildSpans(structure, focus, focus ? 1 : 0, zoom, 800));
+    return { structure, y };
+  };
+
+  it('compact height is strictly shorter than full expanded height', () => {
+    const phone = makeMapper(COMPACT_ZOOM_PHONE);
+    const pc = makeMapper(COMPACT_ZOOM_PC);
+    const full = makeMapper(1);
+    expect(phone.y.gridHeightPx).toBeLessThan(pc.y.gridHeightPx);
+    expect(pc.y.gridHeightPx).toBeLessThan(full.y.gridHeightPx);
+  });
+
+  it('every 5-min mark survives minToY -> yToMin round-trip in compact mode', () => {
+    for (const zoom of [COMPACT_ZOOM_PHONE, COMPACT_ZOOM_PC]) {
+      const { y } = makeMapper(zoom, 800);
+      for (let m = 0; m <= 1440; m += 5) {
+        expect(y.yToMin(y.minToY(m))).toBeCloseTo(m, 4);
+      }
+    }
+  });
+
+  it('long gaps expand to at least GRID_PX_PER_MIN (2px/min)', () => {
+    const focus = { startMin: 330, endMin: 720, durationMin: 390, label: '' };
+    const { y } = makeMapper(COMPACT_ZOOM_PHONE, undefined, focus);
+    const height = y.minToY(focus.endMin) - y.minToY(focus.startMin);
+    expect(height / focus.durationMin).toBeGreaterThanOrEqual(GRID_PX_PER_MIN - 1e-6);
+  });
+
+  it('keeps folded past gaps at 12px and small open gaps >= 20px in compact mode', () => {
+    const tightBlocks = [
+      block('locked_prayer_1', 'prayer', 300, 330),
+      block('locked_prayer_2', 'prayer', 340, 370), // 10-min past gap [330, 340)
+      block('locked_prayer_3', 'prayer', 800, 830),
+      block('locked_prayer_4', 'prayer', 840, 870), // 10-min open gap [830, 840)
+    ];
+    const { y } = makeMapper(COMPACT_ZOOM_PHONE, 500, null, tightBlocks);
+    expect(y.minToY(340) - y.minToY(330)).toBeCloseTo(FOLDED_GAP_PX, 4);
+    expect(y.minToY(840) - y.minToY(830)).toBeGreaterThanOrEqual(OPEN_GAP_MIN_PX - 1e-6);
+  });
+
+  it('keeps prayer heights unchanged across compact and full zoom', () => {
+    const phone = makeMapper(COMPACT_ZOOM_PHONE);
+    const full = makeMapper(1);
+    for (const s of [300, 720, 930, 1100, 1200]) {
+      expect(phone.y.minToY(s + 30) - phone.y.minToY(s)).toBeCloseTo(PRAYER_ANCHOR_PX, 4);
+      expect(full.y.minToY(s + 30) - full.y.minToY(s)).toBeCloseTo(PRAYER_ANCHOR_PX, 4);
+    }
   });
 });

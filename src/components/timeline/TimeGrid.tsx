@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X } from 'lucide-react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import type { DayTimelineModel, DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { FreeGapSlot, STACKED_CONTENT_PX } from './FreeGapSlot';
@@ -7,13 +6,23 @@ import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
 import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler } from './TimeGridLayers';
 import { JumpToNowChip } from './JumpToNowChip';
+import { CollapseGridChip } from './CollapseGridChip';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
 import type { ActiveTimelineDrag } from './useTimelineDrag';
 import { MIN_DURATION_MIN, normalizeLockedIntervals, resolveMoveClamped } from './timelineCollision';
 import { toPlacedFromUnplaced } from './types';
 import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
-import { buildGridStructure, buildSpans, freeLabelOffset, GRID_PX_PER_MIN, type GridStructure } from './timeGridLayout';
-import { FOCUS_DOM_KEY, useTimeGridFocus } from './useTimeGridFocus';
+import {
+  buildGridStructure,
+  buildSpans,
+  EXPANDED_ZOOM,
+  freeLabelOffset,
+  GRID_PX_PER_MIN,
+  type GridStructure,
+} from './timeGridLayout';
+import { FOCUS_DOM_KEY, useTimeGridFocus, type GridFocusAnchorCallbacks } from './useTimeGridFocus';
+import { useGridScale } from './useGridScale';
+import { useGridScrollAnchor } from './useGridScrollAnchor';
 import { isBackgroundLockedBlock, useTimeGridSlices } from './useTimeGridSlices';
 import { useTimeGridDragBridge } from './useTimeGridDragBridge';
 
@@ -60,12 +69,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     Record<string, { startMin: number; durationMin: number }>
   >({});
 
-  const [vh, setVh] = useState<number>(() => (typeof window !== 'undefined' ? window.innerHeight : 800));
-  useEffect(() => {
-    const onResize = () => setVh(window.innerHeight);
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+  const { vh, compactZoom } = useGridScale();
+  const isDraggingRef = useRef(false);
+  const anchorCallbacksRef = useRef<GridFocusAnchorCallbacks>({
+    saveTapAnchor: () => {},
+    saveCenterAnchor: () => {},
+  });
 
   // Latest commit per item id. An older commit that resolves late must not clear a newer override.
   const commitSeqRef = useRef<Record<string, number>>({});
@@ -91,14 +100,21 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
   const hardLockedBlocks = useMemo(() => model.lockedBlocks.filter((blk) => !isBackgroundLockedBlock(blk)), [model.lockedBlocks]);
   const normalizedLocked = useMemo(() => normalizeLockedIntervals(hardLockedBlocks), [hardLockedBlocks]);
-  const { focusRange, ticksVisible, toggleGap, collapseRef } = useTimeGridFocus(rootRef);
+  const { focusRange, ticksVisible, toggleGap, selectExpandedGap, collapseRef } = useTimeGridFocus(
+    rootRef,
+    anchorCallbacksRef,
+    isDraggingRef
+  );
+
+  const zoom = focusRange ? EXPANDED_ZOOM : compactZoom;
+  const wakePx = GRID_PX_PER_MIN * zoom;
 
   // While dragging, structure freezes to drag-start snapshot so the gap under the finger does not reflow.
   // Whole minutes, so the layout rebuilds at most once a minute.
   const foldNow = futureDay ? undefined : Math.floor(nowMinutes);
   const liveStructure = useMemo(
-    () => buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow),
-    [hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow]
+    () => buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow, wakePx),
+    [hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow, wakePx]
   );
   const liveStructureRef = useRef(liveStructure);
   liveStructureRef.current = liveStructure;
@@ -106,12 +122,15 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   const structure = frozenStructureRef.current ?? liveStructure;
 
   const yMap = useMemo(
-    () => createDayYMapper(hardLockedBlocks, GRID_PX_PER_MIN, SLEEP_CAP_PX, buildSpans(structure, focusRange, focusRange ? 1 : 0, 1, vh)),
-    [hardLockedBlocks, structure, focusRange, vh]
+    () => createDayYMapper(hardLockedBlocks, wakePx, SLEEP_CAP_PX, buildSpans(structure, focusRange, focusRange ? 1 : 0, zoom, vh)),
+    [hardLockedBlocks, wakePx, structure, focusRange, zoom, vh]
   );
+
+  anchorCallbacksRef.current = useGridScrollAnchor(gridColumnRef, yMap, focusRange, vh);
 
   const { dragState, shiftById, stableStartMove, stableStartResize, stablePointerMove, stablePointerEnd, handleSelectActive } =
     useTimeGridDragBridge({ placedBlocks: model.placedBlocks, hardLockedBlocks, yMap, liveStructureRef, frozenStructureRef, handleCommitDrag, onSelectActiveItem });
+  isDraggingRef.current = Boolean(dragState);
 
   const resolveExternalSlot = useCallback(
     (item: DayTimelineUnplacedItem, clientX: number, clientY: number) => {
@@ -198,6 +217,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   return (
     <section
       ref={rootRef} dir="rtl" aria-label={language === 'ar' ? 'الشبكة الزمنية ٢٤ ساعة' : '24h Time Grid'}
+      style={{ overflowAnchor: 'none' }}
       onBlurCapture={(e) => {
         if (e.relatedTarget instanceof Node && !rootRef.current?.contains(e.relatedTarget)) onFocusItem?.(null);
       }}
@@ -227,18 +247,10 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             );
           })}
           {focusRange && (
-            <>
-              <FreeGapSlot gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language} dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={onSelectFreeGap} />
-              <button
-                type="button" aria-label={language === 'ar' ? 'طيّ الفجوة' : 'Collapse gap'}
-                onClick={(e) => { e.stopPropagation(); collapseRef.current(); }}
-                style={{ top: `${focusTopPx + 6}px` }}
-                className="absolute end-2 z-30 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 text-xs font-medium text-[var(--dr-aqua)] transition-colors hover:bg-[#7FFFD4]/15 cursor-pointer"
-              >
-                <X strokeWidth={1.75} className="h-3.5 w-3.5" />
-                <span>{language === 'ar' ? 'طيّ الفجوة' : 'Collapse'}</span>
-              </button>
-            </>
+            <FreeGapSlot
+              gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language}
+              dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={(gap, tap) => selectExpandedGap(gap, tap, onSelectFreeGap)}
+            />
           )}
           {pooledBackgroundSlices.map((slice) => (
             <TimeBlockCard key={slice.key} variant="background" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
@@ -278,6 +290,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         </div>
       </div>
 
+      <CollapseGridChip visible={focusRange !== null} nowChipVisible={nowOutOfView} language={language} onCollapse={() => collapseRef.current()} />
       <JumpToNowChip visible={nowOutOfView} direction={nowDirection} language={language} onJump={scrollToNow} />
     </section>
   );

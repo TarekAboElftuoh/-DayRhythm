@@ -18,6 +18,7 @@ import { snapTo5 } from '../engines/rhythm/habitMovePatch';
 import { BlockEditorSheet } from './timeline/BlockEditorSheet';
 import { UnplacedTray } from './timeline/UnplacedTray';
 import { TimeGrid, type TimeGridHandle } from './timeline/TimeGrid';
+import { useTimelineViewMode } from './timeline/useTimelineViewMode';
 import { TimelineNodes } from './timeline/TimelineNodes';
 import { TimelineSheets } from './timeline/TimelineSheets';
 import { useHabitDragToast } from './timeline/useHabitDragToast';
@@ -41,7 +42,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     onCommitHabitMove, onCommitItemMove, onMoveToUnplaced, onRestoreItem, onDeleteEventBlock,
     onPostponeUnplaced, onSelectFreeGap, listOnly = false,
   } = props;
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useTimelineViewMode(listOnly);
   const mode = listOnly ? 'list' : viewMode;
   const [showBackgroundEvents, setShowBackgroundEvents] = useState(getStoredShowSystemEvents());
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);

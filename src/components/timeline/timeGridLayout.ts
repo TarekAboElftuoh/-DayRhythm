@@ -8,8 +8,16 @@ import type { PxSpan } from './dayYMapper';
 export const MINUTES_PER_DAY = 24 * 60;
 /** Scale of free time and tasks (5 min = 10px): gaps are proportional, so they dominate the grid. */
 export const GRID_PX_PER_MIN = 2;
+/** Compact zoom on phones (60px/h = 5px per 5 min). */
+export const COMPACT_ZOOM_PHONE = 0.5;
+/** Compact zoom on PC (72px/h = 6px per 5 min). */
+export const COMPACT_ZOOM_PC = 0.6;
+/** Expanded zoom when a gap is focused (120px/h). */
+export const EXPANDED_ZOOM = 1;
 /** A free gap that already ended folds into a strip of this height. */
 export const FOLDED_GAP_PX = 12;
+/** Open unfolded gaps never shrink below this height. */
+export const OPEN_GAP_MIN_PX = 20;
 /** An expanded gap fills this share of the viewport height, whatever its duration. */
 export const GAP_EXPAND_RATIO = 0.6;
 /** Standalone short blocks (5–17 min) are held to this many px so the pill stays readable. */
@@ -75,7 +83,8 @@ export function buildGridStructure(
   placed: DayTimelinePlacedItem[],
   overrides: Record<string, { startMin: number; durationMin: number }>,
   /** Today's current minute: gaps ending at or before it are folded. Omit to fold nothing. */
-  nowMin?: number
+  nowMin?: number,
+  pxPerMin = GRID_PX_PER_MIN
 ): GridStructure {
   const blockers = normalizeLockedIntervals(hardLocked);
   const active = placed
@@ -142,7 +151,7 @@ export function buildGridStructure(
   // A short item is only floored when nothing else touches its range, so the floor never overlaps a neighbour.
   const pills = active.filter(
     (r) =>
-      (r.end - r.start) * GRID_PX_PER_MIN < PILL_MIN_PX &&
+      (r.end - r.start) * pxPerMin < PILL_MIN_PX &&
       occupied.filter((o) => o.end > r.start && o.start < r.end).length === 1
   );
   return { gaps, pills, anchors, displayEnds, absorbed };
@@ -158,12 +167,12 @@ export const overlapsRange = (range: FreeWindow | null, start: number, end: numb
  */
 export function buildSpans(structure: GridStructure, range: FreeWindow | null, t: number, zoom: number, vh: number): PxSpan[] {
   const wakePx = GRID_PX_PER_MIN * zoom;
-  const foldedPx = (durationMin: number) => Math.min(wakePx, (FOLDED_GAP_PX * zoom) / durationMin);
+  const foldedPx = (durationMin: number) => FOLDED_GAP_PX / durationMin;
   const spans: PxSpan[] = [];
   if (range) {
     const collapsed = (range as GridGap).folded ? foldedPx(range.durationMin) : wakePx;
-    // Never below the base scale, so expanding a long gap cannot shrink it.
-    const expanded = Math.max(wakePx, (GAP_EXPAND_RATIO * vh) / range.durationMin);
+    // Never below the expanded base scale (GRID_PX_PER_MIN), so expanding a long gap cannot shrink it.
+    const expanded = Math.max(GRID_PX_PER_MIN, (GAP_EXPAND_RATIO * vh) / range.durationMin);
     spans.push({ start: range.startMin, end: range.endMin, pxPerMin: collapsed + (expanded - collapsed) * t });
   }
   for (const a of structure.anchors) {
@@ -171,8 +180,12 @@ export function buildSpans(structure: GridStructure, range: FreeWindow | null, t
   }
   for (const iv of structure.absorbed) spans.push({ ...iv, pxPerMin: ABSORBED_PX_PER_MIN });
   for (const g of structure.gaps) {
-    if (!g.folded || overlapsRange(range, g.startMin, g.endMin)) continue;
-    spans.push({ start: g.startMin, end: g.endMin, pxPerMin: foldedPx(g.durationMin) });
+    if (overlapsRange(range, g.startMin, g.endMin)) continue;
+    if (g.folded) {
+      spans.push({ start: g.startMin, end: g.endMin, pxPerMin: foldedPx(g.durationMin) });
+    } else if (g.durationMin * wakePx < OPEN_GAP_MIN_PX) {
+      spans.push({ start: g.startMin, end: g.endMin, pxPerMin: OPEN_GAP_MIN_PX / g.durationMin });
+    }
   }
   for (const p of structure.pills) {
     if (overlapsRange(range, p.start, p.end)) continue;
