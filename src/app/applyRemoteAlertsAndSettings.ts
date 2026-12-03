@@ -8,7 +8,8 @@ import {
 import { stopContinuousAlert } from '../engines/audioEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
-import { addDismissedKeys, CLOCK_DRIFT_TOLERANCE_MS } from './alarmOccurrenceGuard';
+import { addDismissedKeys } from './alarmOccurrenceGuard';
+import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 import { sanitizeLifeProfile } from './sanitizers';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { applyThemeSwitch, prefersReducedMotion } from './themeSwitch';
@@ -23,7 +24,7 @@ import type { OnePlusDeviceSettings } from '../firebase';
 
 export interface ApplyRemoteCtx {
   clientIdRef: React.MutableRefObject<string>;
-  persistentAlertRef: React.MutableRefObject<{ id: string; createdAtMs: number; occurrenceKey?: string } | null>;
+  persistentAlertRef: React.MutableRefObject<ActiveAlertRef | null>;
   seenSyncOpIdsRef: React.MutableRefObject<Set<string>>;
   localWriteLockUntilRef: React.MutableRefObject<number>;
   appSettingsRef: React.MutableRefObject<AppSyncSettings>;
@@ -82,65 +83,60 @@ export function applyRemoteAlertsAndSettings(
   if (Array.isArray(remoteDismissedKeys)) {
     addDismissedKeys(remoteDismissedKeys.filter((k): k is string => typeof k === 'string'));
   }
+  applyRemoteDismiss(remote, ctx);
+  applyRemoteSettings(remote, migratedRemote, ctx);
+}
 
+/** Closes the displayed card only when the remote dismissal is about that card. */
+function applyRemoteDismiss(remote: SyncedRhythmPayload, ctx: ApplyRemoteCtx): void {
   const remoteDismiss =
     (remote as { lastDismissSignal?: { opId?: string; timestampMs: number; scope: string; action: string; clientId: string } })
       .lastDismissSignal || remote.syncSignal;
   const remoteSenderId =
     (remoteDismiss as { clientId?: string; originClientId?: string })?.clientId ||
     (remoteDismiss as { originClientId?: string })?.originClientId;
+  if (!remoteDismiss || remoteSenderId === ctx.clientIdRef.current) return;
 
-  if (remoteDismiss && remoteSenderId !== ctx.clientIdRef.current) {
-    const dismissTs = remoteDismiss.timestampMs || 0;
-    const dismissOpId =
-      (remoteDismiss as { opId?: string }).opId ||
-      `remote_dism_${dismissTs}_${remoteSenderId || 'unknown'}`;
-    const activeAlert = ctx.persistentAlertRef.current;
-    const activeAlertCreatedAt = activeAlert?.createdAtMs ?? 0;
-    const dismissExtra = (remoteDismiss as { extra?: { alertId?: string; occurrenceKey?: string } }).extra;
-    const dismissOccKey = dismissExtra?.occurrenceKey;
-    const matchesActiveAlert = Boolean(
-      activeAlert && dismissExtra?.alertId && dismissExtra.alertId === activeAlert.id
-    );
-    // Keyed dismissals compare by occurrenceKey against the active alert; unkeyed fall back to timestamps.
-    const isKeyed = Boolean(dismissOccKey);
-    const isOlderThanActiveAlert = isKeyed
-      ? Boolean(activeAlert?.occurrenceKey) && activeAlert?.occurrenceKey !== dismissOccKey
-      : activeAlertCreatedAt > 0 &&
-        (matchesActiveAlert
-          ? dismissTs + CLOCK_DRIFT_TOLERANCE_MS < activeAlertCreatedAt
-          : dismissTs < activeAlertCreatedAt);
-    if (isKeyed) addDismissedKeys([dismissOccKey as string]);
-    if (!isOlderThanActiveAlert && (isKeyed || Date.now() - dismissTs < 180_000) && !ctx.seenSyncOpIdsRef.current.has(dismissOpId)) {
-      if (
-        remoteDismiss.scope === 'alarm_dismiss' ||
-        remoteDismiss.action?.includes('dismiss') ||
-        remoteDismiss.action?.includes('done') ||
-        remoteDismiss.action?.includes('water')
-      ) {
-        ctx.seenSyncOpIdsRef.current.add(dismissOpId);
-        if (ctx.seenSyncOpIdsRef.current.size > 150) {
-          const oldest = ctx.seenSyncOpIdsRef.current.values().next().value;
-          if (oldest) ctx.seenSyncOpIdsRef.current.delete(oldest);
-        }
-        stopContinuousAlert();
-        stopNativeAlerts();
-        ctx.setActiveAudioAlert(null);
-        ctx.setPersistentAlert(null);
-        ctx.setAlarmRinging(false);
-        try {
-          const bridge = (window as Window & { DayRhythmNative?: { dismissActiveAlerts?: () => void; stopNativeAlarmSound?: () => void } }).DayRhythmNative;
-          bridge?.stopNativeAlarmSound?.();
-          bridge?.dismissActiveAlerts?.();
-        } catch { /* ignore */ }
-        try {
-          const webview = (window as Window & { chrome?: { webview?: { postMessage?: (m: string) => void } } }).chrome?.webview;
-          webview?.postMessage?.(JSON.stringify({ type: 'alarm_dismiss' }));
-        } catch { /* ignore */ }
-      }
-    }
+  const isDismiss =
+    remoteDismiss.scope === 'alarm_dismiss' ||
+    ['dismiss', 'done', 'water'].some((word) => remoteDismiss.action?.includes(word));
+  if (!isDismiss) return;
+
+  const dismissTs = remoteDismiss.timestampMs || 0;
+  const dismissOpId =
+    (remoteDismiss as { opId?: string }).opId || `remote_dism_${dismissTs}_${remoteSenderId || 'unknown'}`;
+  const dismissExtra = (remoteDismiss as { extra?: { alertId?: string; occurrenceKey?: string } }).extra;
+  const dismissOccKey = dismissExtra?.occurrenceKey;
+  if (dismissOccKey) addDismissedKeys([dismissOccKey]);
+  if ((!dismissOccKey && Date.now() - dismissTs >= 180_000) || ctx.seenSyncOpIdsRef.current.has(dismissOpId)) return;
+
+  ctx.seenSyncOpIdsRef.current.add(dismissOpId);
+  if (ctx.seenSyncOpIdsRef.current.size > 150) {
+    const oldest = ctx.seenSyncOpIdsRef.current.values().next().value;
+    if (oldest) ctx.seenSyncOpIdsRef.current.delete(oldest);
   }
+  const matches = shouldCloseActive(ctx.persistentAlertRef.current, {
+    occurrenceKey: dismissOccKey, alertId: dismissExtra?.alertId, action: remoteDismiss.action, timestampMs: dismissTs,
+  });
+  if (!matches) return;
 
+  stopContinuousAlert();
+  stopNativeAlerts();
+  ctx.setActiveAudioAlert(null);
+  ctx.setPersistentAlert(null);
+  ctx.setAlarmRinging(false);
+  try {
+    const bridge = (window as Window & { DayRhythmNative?: { dismissActiveAlerts?: () => void; stopNativeAlarmSound?: () => void } }).DayRhythmNative;
+    bridge?.stopNativeAlarmSound?.();
+    bridge?.dismissActiveAlerts?.();
+  } catch { /* ignore */ }
+  try {
+    const webview = (window as Window & { chrome?: { webview?: { postMessage?: (m: string) => void } } }).chrome?.webview;
+    webview?.postMessage?.(JSON.stringify({ type: 'alarm_dismiss' }));
+  } catch { /* ignore */ }
+}
+
+function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: SyncedRhythmPayload, ctx: ApplyRemoteCtx): void {
   if (remote.appSettings && Date.now() >= ctx.localWriteLockUntilRef.current) {
     const a = sanitizeAppSyncSettings(remote.appSettings);
     if (a) {

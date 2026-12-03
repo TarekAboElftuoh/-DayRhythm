@@ -1,3 +1,4 @@
+import { removeQueuedAlerts } from './alertQueue';
 import { useCallback, useEffect } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
@@ -99,6 +100,7 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
     stopNativeAlerts();
     p.setSmartChargeAudioActive(false);
     p.setPhoneChargeAlertDismissed(true);
+    removeQueuedAlerts((i) => i.id.startsWith('charge_'));
     p.setPersistentAlert((prev) => (prev?.id.startsWith('charge_') ? null : prev));
     p.emitCrossDeviceSync('alarm_dismiss', 'charge_dismiss', undefined, { alertId: 'charge' });
     p.showToast('🔕 تم إسكات تنبيه الشحن على كل أجهزتك ✓ (هينبّه تاني في الشحنة الجاية)', 'success');

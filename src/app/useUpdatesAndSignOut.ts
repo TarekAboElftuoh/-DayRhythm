@@ -1,3 +1,4 @@
+import { removeQueuedAlerts } from './alertQueue';
 import { useCallback, useEffect } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
@@ -201,6 +202,7 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
     p.setPeriodicRituals([]);
     p.setChangelog([]);
     p.setPhoneBattery(null);
+    removeQueuedAlerts(() => true);
     p.setPersistentAlert(null);
     p.setStreaks({ dailyCommitmentDays: 0, dailyCommitmentDoneToday: false, waterTargetDays: 0, waterTargetDoneToday: false });
     p.setHydrationHistory(buildInitialHydrationHistory(10, p.activeTimeZone));

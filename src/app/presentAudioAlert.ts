@@ -89,8 +89,8 @@ export function presentAudioAlert(p: PresentAlertParams): void {
     });
   }
 
-  // Unified AlertCard everywhere (web, Android WebView incl. screen-on); Windows renders it in its own WebView2 form.
-  if (!isNativeWin) p.setPersistentAlert({ ...item, ...alertSound, isContinuous: Boolean(playRes.isContinuous || isContinuous) });
+  // Active-card state on every platform (queue + key matching). Windows draws its own card; AppModals hides the web one.
+  p.setPersistentAlert({ ...item, ...alertSound, isContinuous: Boolean(playRes.isContinuous || isContinuous) });
 
   try {
     // Honor configured ring count (0 = continuous) + gap on the native Android alarm path.

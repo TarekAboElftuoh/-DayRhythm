@@ -62,9 +62,13 @@ export function nudgeAfterAnchor(min: number, anchors: AnchorLike[], step = 5): 
   return null;
 }
 
-/** `daytask_<YYYY-MM-DD>_<taskId>_<startMin>` (native exact-alarm id) → taskId, else null. */
+/**
+ * taskId from `daytask_<YYYY-MM-DD>_<taskId>_<startMin>` (native exact-alarm id)
+ * or `daytask_<taskId>_<YYYY-MM-DD>_<startMin>` (web occurrenceKey), else null.
+ */
 export function parseDayTaskAlarmId(alarmId: string | undefined): string | null {
-  const m = /^daytask_\d{4}-\d{2}-\d{2}_(.+)_\d+$/.exec(alarmId ?? '');
+  const id = alarmId ?? '';
+  const m = /^daytask_\d{4}-\d{2}-\d{2}_(.+)_\d+$/.exec(id) ?? /^daytask_(.+)_\d{4}-\d{2}-\d{2}_\d+$/.exec(id);
   return m ? m[1] : null;
 }
 

@@ -4,6 +4,8 @@ import { OfflineIndicator } from './OfflineIndicator';
 import { DEFAULT_LOGO_ID } from './logoRegistry';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 import { isAndroidNativeApp } from '../services/platform';
+import { isWindowsWebView } from '../app/alertMatch';
+import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT } from '../app/completeAlertItem';
 import { FloatingPiPCapsule, LifeProfileModal, type AppModalsProps } from './modals/types';
 import { SecondaryModals } from './modals/SecondaryModals';
 export type { AppModalsProps };
@@ -36,6 +38,7 @@ export function AppModals(props: AppModalsProps) {
     handleSnoozeAlert,
     handleStopSmartChargeAlert,
     handleTestSmartChargeAlert,
+    handleToggleComplete,
     handleToggleBiweeklyPcCleanup,
     handleToggleFridayMode,
     handleToggleIncludePrayerAnchors,
@@ -92,6 +95,20 @@ export function AppModals(props: AppModalsProps) {
     undoSnapshot,
   } = props;
 
+  const completeDeps = {
+    logWater: () => handleLogWaterCup(),
+    confirmMedication: (medId: string, doseTime24?: string) =>
+      handleToggleMedication(medId, doseTime24, { ensureTaken: true }),
+    completeHabit: (habitId: string) =>
+      window.dispatchEvent(new CustomEvent(HABIT_COMPLETE_EVENT, { detail: { habitId } })),
+    completeDayTask: (dayTaskId: string) =>
+      window.dispatchEvent(new CustomEvent(DAYTASK_COMPLETE_EVENT, { detail: { dayTaskId } })),
+    completeGoogleTask: (taskId: string, taskListId: string, title: string) => {
+      void handleExecuteTaskActions([{ operation: 'complete', title, taskId, taskListId }]).catch(() => {});
+    },
+    completeBlock: (blockId: string) => handleToggleComplete(blockId, true),
+  };
+
   return (
     <>
       {!isAndroidNativeApp() && (
@@ -122,45 +139,22 @@ export function AppModals(props: AppModalsProps) {
       )}
 
       <PersistentAlertOverlay
-        alert={
-          typeof window !== 'undefined' &&
-          Boolean(
-            (window as Window & { chrome?: { webview?: { postMessage?: unknown } } }).chrome
-              ?.webview?.postMessage
-          )
-            ? null
-            : persistentAlert
-        }
+        alert={isWindowsWebView() ? null : persistentAlert}
         defaultSnoozeMinutes={lifeProfile.defaultSnoozeMinutes ?? 5}
         allowVibration={quietMode !== 'silent_all'}
-        onDismiss={() => {
+        onDismiss={(opts) => {
           if (persistentAlert?.id.startsWith('charge_')) {
             handleStopSmartChargeAlert();
-          } else {
-            handleAcknowledgeAudioAlert();
+            return;
           }
+          const item = persistentAlert;
+          handleAcknowledgeAudioAlert({
+            occurrenceKey: opts?.occurrenceKey,
+            completeLocal: opts?.done && item ? () => completeAlertItem(item, completeDeps) : undefined,
+          });
         }}
         onAutoSnooze={(alertItem, mins) => {
           handleSnoozeAlert(alertItem, mins, { localOnly: true });
-        }}
-        onConfirmWater={() => {
-          handleLogWaterCup();
-          handleAcknowledgeAudioAlert();
-        }}
-        onConfirmMedication={(medId, doseTime24) => {
-          handleToggleMedication(medId, doseTime24);
-          handleAcknowledgeAudioAlert();
-        }}
-        onCompleteTask={(taskId, taskListId) => {
-          void handleExecuteTaskActions([
-            {
-              operation: 'complete',
-              title: persistentAlert?.title || 'مهمة',
-              taskId,
-              taskListId,
-            },
-          ]).catch(() => {});
-          handleAcknowledgeAudioAlert();
         }}
         onSnoozeAlert={handleSnoozeAlert}
       />

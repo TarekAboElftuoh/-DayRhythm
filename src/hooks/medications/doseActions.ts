@@ -4,6 +4,7 @@ import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { computeMedicationDaysLeft } from '../../engines/lifeRhythmEngine';
 import { broadcastAlertDismiss, dismissActiveAlarmInCloud } from '../../services/cloudStateService';
 import type { MedicationItem } from '../../types/dayrhythm';
+import { isDoseTaken } from './isDoseTaken';
 
 export function useMedicationDoseActions(params: {
   activeTimeZone: string;
@@ -23,11 +24,17 @@ export function useMedicationDoseActions(params: {
   } = params;
 
   const handleToggleMedication = useCallback(
-    (id: string, doseTime24?: string, options?: { fromRemote?: boolean }) => {
+    (id: string, doseTime24?: string, options?: { fromRemote?: boolean; ensureTaken?: boolean }) => {
       const target = medications.find((m) => m.id === id);
       if (!target) return;
 
       const todayIso = getDateIsoInTimeZone(activeTimeZone);
+      // Confirms (alert "تم", remote echo) are idempotent: they never un-take a logged dose.
+      const ensureTaken = Boolean(options?.ensureTaken || options?.fromRemote);
+      if (ensureTaken && isDoseTaken(target, todayIso, doseTime24)) {
+        onMedicationConfirmedAlertCleanup(id, doseTime24, true);
+        return;
+      }
       const allTimes =
         target.times24 && target.times24.length > 0
           ? target.times24
@@ -108,8 +115,10 @@ export function useMedicationDoseActions(params: {
         }
       }
 
-      onMedicationConfirmedAlertCleanup(id, doseTime24, Boolean(options?.fromRemote));
-      if (!options?.fromRemote) {
+      // Un-taking from the meds tab (deltaDoses > 0) must not dismiss any alert anywhere.
+      const isTaking = deltaDoses <= 0;
+      if (isTaking) onMedicationConfirmedAlertCleanup(id, doseTime24, Boolean(options?.fromRemote));
+      if (isTaking && !options?.fromRemote) {
         const effectiveUid = getEffectiveUid();
         if (effectiveUid) {
           void dismissActiveAlarmInCloud(effectiveUid, 'all', clientIdRef.current);

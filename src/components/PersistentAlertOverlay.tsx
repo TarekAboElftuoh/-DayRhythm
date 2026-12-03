@@ -31,6 +31,8 @@ export interface PersistentAlertItem {
   taskId?: string;
   taskListId?: string;
   blockId?: string;
+  dayTaskId?: string;
+  habitId?: string;
   occurrenceKey?: string;
   /** Present when a sun-anchored habit and its sun session are fused into this single alert. */
   fusion?: SunHabitFusionPayload;
@@ -40,11 +42,8 @@ interface PersistentAlertOverlayProps {
   alert: PersistentAlertItem | null;
   defaultSnoozeMinutes?: number;
   allowVibration?: boolean;
-  onDismiss: (opts?: { occurrenceKey?: string; completeLocal?: () => void }) => void;
+  onDismiss: (opts?: { occurrenceKey?: string; done?: boolean }) => void;
   onAutoSnooze?: (alert: PersistentAlertItem, minutes: number) => void;
-  onConfirmWater?: () => void;
-  onConfirmMedication?: (medicationId: string, doseTime24?: string) => void;
-  onCompleteTask?: (taskId: string, taskListId: string) => void;
   onSnoozeAlert?: (alert: PersistentAlertItem, minutes: number) => void;
 }
 
@@ -54,9 +53,6 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   allowVibration = true,
   onDismiss,
   onAutoSnooze,
-  onConfirmWater,
-  onConfirmMedication,
-  onCompleteTask,
   onSnoozeAlert,
 }) => {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -129,24 +125,18 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
 
   const isWater = alert.category === 'water' || Boolean(alert.isHydration);
   const fusion = alert.fusion;
-  // "تم": exact occurrenceKey + (fused) habit completion go through ONE atomic commit: local → cloud → close.
-  const handleDone = () =>
-    onDismiss({
-      occurrenceKey: alert.occurrenceKey,
-      completeLocal: fusion
-        ? () => window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: fusion.habitId } }))
-        : undefined,
-    });
+  // "تم" completes the underlying item; X only closes. Both carry the exact occurrenceKey.
+  const handleDone = () => onDismiss({ occurrenceKey: alert.occurrenceKey, done: true });
 
   const confirmActions: AlertCardAction[] = [];
-  if (isWater && onConfirmWater) {
-    confirmActions.push({ key: 'water', label: 'شربت فعلاً', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-sky-400 text-black hover:bg-sky-300', onClick: onConfirmWater });
+  if (isWater) {
+    confirmActions.push({ key: 'water', label: 'شربت فعلاً', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-sky-400 text-black hover:bg-sky-300', onClick: handleDone });
   }
-  if (alert.medicationId && onConfirmMedication) {
-    confirmActions.push({ key: 'med', label: 'أخذت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-rose-400 text-black hover:bg-rose-300', onClick: () => onConfirmMedication(alert.medicationId!, alert.medicationDoseTime24) });
+  if (alert.medicationId) {
+    confirmActions.push({ key: 'med', label: 'أخذت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-rose-400 text-black hover:bg-rose-300', onClick: handleDone });
   }
-  if (alert.taskId && alert.taskListId && onCompleteTask) {
-    confirmActions.push({ key: 'task', label: 'أنجزت المهمة', icon: <Check strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-emerald-400 text-black hover:bg-emerald-300', onClick: () => onCompleteTask(alert.taskId!, alert.taskListId!) });
+  if (alert.taskId && alert.taskListId) {
+    confirmActions.push({ key: 'task', label: 'أنجزت المهمة', icon: <Check strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-emerald-400 text-black hover:bg-emerald-300', onClick: handleDone });
   }
 
   return (

@@ -190,6 +190,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     authUser,
     nextMedicationQuick,
     clientIdRef,
+    persistentAlertRef: b.persistentAlertRef,
     handleLogWaterCup,
     handleToggleMedication,
     onCompleteDayTask: (id) => b.dayTasks.patch(id, { completed: true }),

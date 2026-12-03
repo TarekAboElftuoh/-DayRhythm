@@ -19,12 +19,13 @@ import {
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { addDismissedKeys, isOccurrenceDismissed } from './alarmOccurrenceGuard';
+import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 
 export interface UseSpircAndAlarmsListenerParams {
   firebaseUser: User | null;
   authUser: User | null;
   clientIdRef: React.MutableRefObject<string>;
-  persistentAlertRef: React.RefObject<{ id: string; createdAtMs: number; occurrenceKey?: string } | null>;
+  persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
   spircClusterRef: React.MutableRefObject<SpircClusterHandle | null>;
   seenSyncOpIdsRef: React.MutableRefObject<Set<string>>;
   handledDismissedAlarmIdsRef: React.MutableRefObject<Set<string>>;
@@ -83,13 +84,21 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
         if (!p.seenSyncOpIdsRef.current.has(spOpId)) {
           p.seenSyncOpIdsRef.current.add(spOpId);
           if (p.seenSyncOpIdsRef.current.size > 200) p.seenSyncOpIdsRef.current.clear();
-          stopContinuousAlert();
-          stopSmartChargeCompleteAlert();
-          stopNativeAlerts();
-          p.setSmartChargeAudioActive(false);
-          p.setActiveAudioAlert(null);
-          p.setPersistentAlert(null);
-          p.setAlarmRinging(false);
+          const matches = shouldCloseActive(p.persistentAlertRef.current, {
+            occurrenceKey: typeof payload.occurrenceKey === 'string' ? payload.occurrenceKey : undefined,
+            alertId: typeof payload.alertId === 'string' ? payload.alertId : undefined,
+            action: typeof payload.action === 'string' ? payload.action : undefined,
+            timestampMs: frame.timestampMs,
+          });
+          if (matches) {
+            stopContinuousAlert();
+            stopSmartChargeCompleteAlert();
+            stopNativeAlerts();
+            p.setSmartChargeAudioActive(false);
+            p.setActiveAudioAlert(null);
+            p.setPersistentAlert(null);
+            p.setAlarmRinging(false);
+          }
           if (typeof payload.occurrenceKey === 'string' && payload.occurrenceKey) {
             addDismissedKeys([payload.occurrenceKey]);
           }
@@ -105,7 +114,7 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
               p.handleToggleMedicationRef.current(medId, doseTime, { fromRemote: true });
             }
           }
-          p.showToastRef.current('🔕 تم إيقاف التنبيه فورياً من جهازك الآخر ✓');
+          if (matches) p.showToastRef.current('🔕 تم إيقاف التنبيه فورياً من جهازك الآخر ✓');
         }
         return;
       }

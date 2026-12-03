@@ -36,10 +36,12 @@ import { loadDeletedMedicationIds, loadMedicationsUpdatedAt } from '../hooks/med
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { sanitizeRhythmPayload } from './sanitizers';
 import { useIncomingRemoteSync } from './useIncomingRemoteSync';
+import type { ActiveAlertRef } from './alertMatch';
 
 export interface UseCloudSyncHandlersParams {
   firebaseUser: User | null;
   clientIdRef: React.MutableRefObject<string>;
+  persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
   seenSyncOpIdsRef: React.MutableRefObject<Set<string>>;
   acknowledgedBlockIdsRef: React.MutableRefObject<Set<string>>;
   lifeProfileRef: React.MutableRefObject<LifeProfile>;

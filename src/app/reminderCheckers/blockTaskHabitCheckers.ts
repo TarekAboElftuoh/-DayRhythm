@@ -137,6 +137,7 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
       sourceLabel: 'عادات اليوم',
       description: `حان وقت عادتك (${formatMinutes12h(startMin, 'ar')}) · ${habit.durationMin} د`,
       blockId: `habit_${habit.id}`,
+      habitId: habit.id,
       occurrenceKey: occurrenceKeyHabit,
     });
     if (firedHabit !== false) p.firedReminderKeysRef.current.add(keyHabit);

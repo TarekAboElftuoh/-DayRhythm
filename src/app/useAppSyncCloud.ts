@@ -56,6 +56,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     saveCloudUserSettingsImmediately,
     pushToTasksVaultImmediately,
   } = useCloudSyncHandlers({
+    persistentAlertRef,
     firebaseUser,
     clientIdRef,
     seenSyncOpIdsRef,

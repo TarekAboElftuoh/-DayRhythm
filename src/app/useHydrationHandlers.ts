@@ -9,6 +9,7 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { rollOverHydrationHistoryIfNeeded, STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { sendEntity } from '../services/spircClient';
+import { isActiveWaterAlert, type ActiveAlertRef } from './alertMatch';
 
 export interface UseHydrationHandlersParams {
   activeTimeZone: string;
@@ -20,6 +21,7 @@ export interface UseHydrationHandlersParams {
   localWriteLockUntilRef: React.MutableRefObject<number>;
   lastServerFieldsRef: React.MutableRefObject<Record<string, string>>;
   clientIdRef: React.MutableRefObject<string>;
+  persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
   handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void>;
   setHydrationHistory: React.Dispatch<React.SetStateAction<HydrationDayLog[]>>;
   setStreaks: React.Dispatch<React.SetStateAction<DualStreaks>>;
@@ -132,13 +134,19 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
     [p.activeTimeZone, p.targetCups, p.streaks, p.deviceSettings, p.lifeProfile, p.pushToTasksVaultImmediately, p.pushFullCloudBackupImmediately]
   );
 
+  /** Logging a cup closes only a water card; any other card on screen stays. */
+  const closeWaterAlert = () => {
+    if (!isActiveWaterAlert(p.persistentAlertRef.current)) return;
+    stopContinuousAlert();
+    stopNativeAlerts();
+    p.setActiveAudioAlert(null);
+    p.setPersistentAlert(null);
+    p.setAlarmRinging(false);
+  };
+
   const handleLogWaterCup = useCallback(
     (options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => {
-      stopContinuousAlert();
-      stopNativeAlerts();
-      p.setActiveAudioAlert(null);
-      p.setPersistentAlert(null);
-      p.setAlarmRinging(false);
+      closeWaterAlert();
 
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
       if (options?.dateKey && options.dateKey !== todayIso) return;
@@ -183,11 +191,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
       : '';
 
     if (becomingActive) {
-      stopContinuousAlert();
-      stopNativeAlerts();
-      p.setActiveAudioAlert(null);
-      p.setPersistentAlert(null);
-      p.setAlarmRinging(false);
+      closeWaterAlert();
       p.emitCrossDeviceSync('alarm_dismiss', 'water_confirmed', undefined, {
         alertId: 'water',
         waterOpId: newOpId,

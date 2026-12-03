@@ -1,0 +1,60 @@
+/** The alert currently on screen (web card, Android WebView, or the Windows native card). */
+export interface ActiveAlertRef {
+  id: string;
+  createdAtMs: number;
+  occurrenceKey?: string;
+  category?: string;
+  blockId?: string;
+  medicationId?: string;
+  medicationDoseTime24?: string;
+}
+
+export interface DismissSignal {
+  occurrenceKey?: string;
+  alertId?: string;
+  action?: string;
+  timestampMs?: number;
+}
+
+const STALE_TOLERANCE_MS = 120_000;
+
+/** Windows shell: it draws its own card, so the web overlay stays hidden while state is still tracked. */
+export function isWindowsWebView(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean((window as Window & { chrome?: { webview?: { postMessage?: unknown } } }).chrome?.webview?.postMessage);
+}
+
+/**
+ * May this dismissal close the displayed card?
+ * Keyed signal: exact occurrenceKey only. Unkeyed: the alertId must name this card;
+ * with no identifier at all it only closes a card that has no occurrenceKey.
+ * Nothing displayed → true (only sound/native cleanup is left to do).
+ */
+export function shouldCloseActive(active: ActiveAlertRef | null | undefined, signal: DismissSignal): boolean {
+  if (!active) return true;
+  if (signal.occurrenceKey) return signal.occurrenceKey === active.occurrenceKey;
+  // An unkeyed signal older than the card cannot be about it.
+  if (signal.timestampMs && signal.timestampMs + STALE_TOLERANCE_MS < active.createdAtMs) return false;
+  const named = signal.alertId && signal.alertId !== 'all' ? signal.alertId : undefined;
+  const id = named ?? (signal.action === 'water_confirmed' ? 'water' : undefined);
+  if (!id) return !active.occurrenceKey;
+  if (id === active.id) return true;
+  if (id === 'charge') return active.id.startsWith('charge_');
+  if (id === 'water') return active.category === 'water';
+  if (id === 'medication') return active.category === 'medication';
+  return id === active.medicationId || id === active.blockId;
+}
+
+export function isActiveWaterAlert(active: ActiveAlertRef | null | undefined): boolean {
+  return !active || active.category === 'water';
+}
+
+export function isActiveMedicationAlert(
+  active: ActiveAlertRef | null | undefined,
+  medicationId: string,
+  doseTime24?: string
+): boolean {
+  if (!active) return true;
+  if (active.medicationId !== medicationId) return false;
+  return !doseTime24 || !active.medicationDoseTime24 || active.medicationDoseTime24 === doseTime24;
+}

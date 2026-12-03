@@ -31,11 +31,13 @@ export function useAlertSnoozeHandler(p: {
       taskId?: string;
       taskListId?: string;
       blockId?: string;
+      dayTaskId?: string;
+      habitId?: string;
       bypassSanctuary?: boolean;
       fusion?: PersistentAlertItem['fusion'];
     }
   ) => void;
-  onAfterSnooze?: () => boolean;
+  onAfterSnooze?: (snoozed: PersistentAlertItem) => boolean;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }) {
   const {
@@ -53,11 +55,12 @@ export function useAlertSnoozeHandler(p: {
   const handleSnoozeAlert = useCallback(
     (alertItem: PersistentAlertItem, minutes?: number, options?: { localOnly?: boolean }) => {
       const safeMin = resolveSnoozeMinutes(minutes, lifeProfile.defaultSnoozeMinutes);
-      stopContinuousAlert();
-      stopNativeAlerts();
-      cancelVibration();
-      const promotedNext = onAfterSnooze?.() ?? false;
-      if (!promotedNext) {
+      // true = another card now owns the screen (promoted, or this snooze was for a card no longer shown).
+      const keepScreen = onAfterSnooze?.(alertItem) ?? false;
+      if (!keepScreen) {
+        stopContinuousAlert();
+        stopNativeAlerts();
+        cancelVibration();
         setActiveAudioAlert(null);
         setPersistentAlert(null);
         setAlarmRinging(false);
@@ -78,6 +81,8 @@ export function useAlertSnoozeHandler(p: {
           taskId: alertItem.taskId,
           taskListId: alertItem.taskListId,
           blockId: alertItem.blockId,
+          dayTaskId: alertItem.dayTaskId,
+          habitId: alertItem.habitId,
           fusion: alertItem.fusion,
           // A snoozed bedtime/suhoor/wake alert must ring again, not drop into the sleep inbox.
           // An unanswered (localOnly) bedtime card does not: it would re-ring all night.

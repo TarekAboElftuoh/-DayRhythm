@@ -5,9 +5,11 @@ import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { addDismissedKeys, shouldAcceptRemoteTrigger } from './alarmOccurrenceGuard';
+import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 
 export interface UseIncomingRemoteSyncParams {
   clientIdRef: React.MutableRefObject<string>;
+  persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
   seenSyncOpIdsRef: React.MutableRefObject<Set<string>>;
   setSmartChargeAudioActive: React.Dispatch<React.SetStateAction<boolean>>;
   setActiveAudioAlert: React.Dispatch<React.SetStateAction<{ id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null>>;
@@ -58,14 +60,19 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
       }
 
       if (payload.scope === 'alarm_dismiss') {
-        stopContinuousAlert();
-        stopSmartChargeCompleteAlert();
-        stopNativeAlerts();
-        p.setSmartChargeAudioActive(false);
-        p.setActiveAudioAlert(null);
-        p.setPersistentAlert(null);
-        p.setAlarmRinging(false);
-        const extraDismiss = payload.extra as { blockId?: string; occurrenceKey?: string } | undefined;
+        const extraDismiss = payload.extra as { blockId?: string; occurrenceKey?: string; alertId?: string } | undefined;
+        const matches = shouldCloseActive(p.persistentAlertRef.current, {
+          occurrenceKey: extraDismiss?.occurrenceKey, alertId: extraDismiss?.alertId, action: payload.action, timestampMs: payload.timestampMs,
+        });
+        if (matches) {
+          stopContinuousAlert();
+          stopSmartChargeCompleteAlert();
+          stopNativeAlerts();
+          p.setSmartChargeAudioActive(false);
+          p.setActiveAudioAlert(null);
+          p.setPersistentAlert(null);
+          p.setAlarmRinging(false);
+        }
         if (extraDismiss?.occurrenceKey) {
           addDismissedKeys([extraDismiss.occurrenceKey]);
         }
@@ -73,7 +80,7 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
           p.acknowledgedBlockIdsRef.current.add(extraDismiss.blockId);
           p.setCompletedOverrides((prev) => ({ ...prev, [extraDismiss.blockId!]: true }));
         }
-        p.showToast('🔕 تم إيقاف التنبيه تلقائياً من جهازك الآخر ✓', 'success');
+        if (matches) p.showToast('🔕 تم إيقاف التنبيه تلقائياً من جهازك الآخر ✓', 'success');
         return;
       }
 

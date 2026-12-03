@@ -64,7 +64,8 @@ export interface AppModalsProps {
     upcomingQueue: FloatingPiPProps['upcomingQueue'];
   };
   googleDriveSynced: boolean;
-  handleAcknowledgeAudioAlert: () => void;
+  handleAcknowledgeAudioAlert: (opts?: { occurrenceKey?: string; completeLocal?: () => void }) => void;
+  handleToggleComplete: (id: string, forceDone?: boolean) => void;
   handleAddMemory: LifeProfileProps['onAddMemory'];
   handleApplyTravel: (nextTravel: TravelState) => void;
   handleCheckAppUpdates: () => void;
@@ -87,7 +88,7 @@ export interface AppModalsProps {
   handleToggleBiweeklyPcCleanup: (v: boolean) => void;
   handleToggleFridayMode: (v: boolean) => void;
   handleToggleIncludePrayerAnchors: () => void;
-  handleToggleMedication: (id: string, doseTime24?: string) => void;
+  handleToggleMedication: (id: string, doseTime24?: string, opts?: { ensureTaken?: boolean }) => void;
   handleToggleSmartChargeAlertEnabled: () => void;
   handleToggleSmartChargeKeepUntilUnplugged: () => void;
   handleUndoReflow: () => void;

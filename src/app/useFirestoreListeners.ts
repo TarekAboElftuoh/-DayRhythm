@@ -21,6 +21,7 @@ import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/au
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
+import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 import { shouldApplyFirestoreSnapshot } from './applyRemote';
 import { useInitialCloudSettingsLoader } from './useInitialCloudSettingsLoader';
 
@@ -28,7 +29,7 @@ export interface UseFirestoreListenersParams {
   firebaseUser: User | null;
   authUser: User | null;
   clientIdRef: React.MutableRefObject<string>;
-  persistentAlertRef: React.RefObject<{ id: string; createdAtMs: number; occurrenceKey?: string } | null>;
+  persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
   seenSyncOpIdsRef: React.MutableRefObject<Set<string>>;
   acknowledgedBlockIdsRef: React.MutableRefObject<Set<string>>;
   isLoadingSettingsRef: React.MutableRefObject<boolean>;
@@ -93,11 +94,9 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
               const extraSig = sig.extra as Record<string, unknown> | undefined;
               const sigAlertId = typeof extraSig?.alertId === 'string' ? extraSig.alertId : undefined;
               const sigOccKey = typeof extraSig?.occurrenceKey === 'string' ? extraSig.occurrenceKey : undefined;
-              const activeAlert = p.persistentAlertRef.current;
-              const matchesActive = Boolean(
-                activeAlert && sigAlertId && sigAlertId === activeAlert.id
-              );
-              const shouldDismissActive = matchesActive || (activeAlert ? sigTs >= activeAlert.createdAtMs : false);
+              const shouldDismissActive = shouldCloseActive(p.persistentAlertRef.current, {
+                occurrenceKey: sigOccKey, alertId: sigAlertId, action: sig.action, timestampMs: sigTs,
+              });
               if (shouldDismissActive) {
                 stopContinuousAlert();
                 stopSmartChargeCompleteAlert();
@@ -178,13 +177,9 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           if (!sigOp && p.seenSyncOpIdsRef.current.has(dismissOpId)) return;
           p.seenSyncOpIdsRef.current.add(dismissOpId);
           if (p.seenSyncOpIdsRef.current.size > 200) p.seenSyncOpIdsRef.current.clear();
-          const activeAlert = p.persistentAlertRef.current;
-          const matchesActive = Boolean(
-            activeAlert && signal.alertId && signal.alertId === activeAlert.id
-          );
-          const shouldDismissActive = dismissedOccKey && activeAlert?.occurrenceKey
-            ? dismissedOccKey === activeAlert.occurrenceKey
-            : matchesActive || (activeAlert ? dismissTs >= activeAlert.createdAtMs : false);
+          const shouldDismissActive = shouldCloseActive(p.persistentAlertRef.current, {
+            occurrenceKey: dismissedOccKey, alertId: signal.alertId, action: signal.action || extraDismiss?.action, timestampMs: dismissTs,
+          });
           if (shouldDismissActive) {
             stopContinuousAlert();
             stopSmartChargeCompleteAlert();
@@ -215,7 +210,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
               p.handleToggleMedicationRef.current(medId, doseTime, { fromRemote: true });
             }
           }
-          p.showToastRef.current('🔕 تم إيقاف التنبيه فورياً من جهازك الآخر ✓');
+          if (shouldDismissActive) p.showToastRef.current('🔕 تم إيقاف التنبيه فورياً من جهازك الآخر ✓');
           return;
         }
 

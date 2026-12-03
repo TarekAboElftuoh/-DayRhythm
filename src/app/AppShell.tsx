@@ -21,7 +21,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     handleDeleteMemory, handleDetectGpsLocation, handleDisableTravel, handleExecuteTaskActions,
     handleExportBackupJson, handleGoogleSignOut, handleImportBackupJson, handleLogWaterCup,
     handleResetBrandLogo, handleSelectBrandLogo, handleSetQuietMode, handleSnoozeAlert,
-    handleStopSmartChargeAlert, handleTestSmartChargeAlert, handleToggleBiweeklyPcCleanup,
+    handleStopSmartChargeAlert, handleTestSmartChargeAlert, handleToggleBiweeklyPcCleanup, handleToggleComplete,
     handleToggleFridayMode, handleToggleIncludePrayerAnchors, handleToggleMedication,
     handleToggleSmartChargeAlertEnabled, handleToggleSmartChargeKeepUntilUnplugged,
     handleUndoReflow, handleUpdateCapsulePrefs, handleUpdateLifeProfile, handleUpdateMemory,
@@ -166,6 +166,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleSnoozeAlert={handleSnoozeAlert}
         handleStopSmartChargeAlert={handleStopSmartChargeAlert}
         handleTestSmartChargeAlert={handleTestSmartChargeAlert}
+        handleToggleComplete={handleToggleComplete}
         handleToggleBiweeklyPcCleanup={handleToggleBiweeklyPcCleanup}
         handleToggleFridayMode={handleToggleFridayMode}
         handleToggleIncludePrayerAnchors={handleToggleIncludePrayerAnchors}

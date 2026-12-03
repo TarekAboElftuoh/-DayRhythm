@@ -6,7 +6,6 @@ import type {
   DeletedWorkspaceSnapshot,
   LifeProfile,
   SilentNotificationItem,
-  SoundRepeatSetting,
   TaskSoundCategory,
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
@@ -24,6 +23,8 @@ import { ACTIVE_UID_STORAGE_KEY, extractEmojiPair } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { cancelSnoozeTimersForTarget, useAlertSnoozeHandler } from './useAlertSnoozeHandler';
 import { resolveAlertRepeatCount, resolveDefaultAlertSourceLabel } from './alertAudioPolicy';
+import { enqueueAlert, queuedAlertCount, removeQueuedAlerts, type QueuedAlertEntry } from './alertQueue';
+import { useAlertQueuePromotion } from './useAlertQueuePromotion';
 
 export interface UseAudioAlertsParams {
   activeAudioAlert: { id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null;
@@ -51,13 +52,6 @@ export interface UseAudioAlertsParams {
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
-interface QueuedAlertEntry {
-  item: PersistentAlertItem;
-  repeatCount: SoundRepeatSetting;
-  isRemoteSignal?: boolean;
-  bypassSanctuary?: boolean;
-}
-
 export function useAudioAlerts(p: UseAudioAlertsParams) {
   const {
     activeAudioAlert, persistentAlert, alarmRinging, activeSanctuary, activeTimeZone, lifeProfile,
@@ -67,84 +61,72 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
   const activeOccurrenceKeyRef = useRef<string | undefined>(undefined);
   const persistentAlertRef = useRef<PersistentAlertItem | null>(persistentAlert);
   persistentAlertRef.current = persistentAlert;
-  const alertQueueRef = useRef<QueuedAlertEntry[]>([]);
 
   const getEffectiveUid = useCallback(
     () => firebaseUser?.uid || authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '',
     [authUser?.uid, firebaseUser?.uid]
   );
 
-  const promoteNextQueuedAlert = useCallback((): boolean => {
-    const next = alertQueueRef.current.shift();
-    if (!next) return false;
-    const itemWithQueue: PersistentAlertItem = {
-      ...next.item,
-      createdAtMs: Date.now(),
-      queuedCount: alertQueueRef.current.length,
-    };
-    persistentAlertRef.current = itemWithQueue;
-    activeOccurrenceKeyRef.current = itemWithQueue.occurrenceKey;
+  const presentQueued = useCallback((next: QueuedAlertEntry) => {
+    activeOccurrenceKeyRef.current = next.item.occurrenceKey;
+    if (next.present) return next.present(next.item);
     presentAudioAlert({
-      item: itemWithQueue,
-      repeatCount: next.repeatCount,
-      isRemoteSignal: next.isRemoteSignal,
-      bypassSanctuary: next.bypassSanctuary,
-      lifeProfile,
-      firebaseUser,
-      authUser,
-      effectiveUid: getEffectiveUid(),
-      clientIdRef,
-      setActiveAudioAlert,
-      setPersistentAlert,
-      emitCrossDeviceSync,
-      showToast,
+      item: next.item, repeatCount: next.repeatCount ?? 1, isRemoteSignal: next.isRemoteSignal,
+      bypassSanctuary: next.bypassSanctuary, lifeProfile, firebaseUser, authUser,
+      effectiveUid: getEffectiveUid(), clientIdRef, setActiveAudioAlert, setPersistentAlert, emitCrossDeviceSync, showToast,
     });
-    return true;
   }, [authUser, clientIdRef, emitCrossDeviceSync, firebaseUser, getEffectiveUid, lifeProfile, setActiveAudioAlert, setPersistentAlert, showToast]);
 
+  useAlertQueuePromotion(persistentAlert, setPersistentAlert, persistentAlertRef, presentQueued);
+
   const handleAcknowledgeAudioAlert = useCallback((opts?: { occurrenceKey?: string; completeLocal?: () => void }) => {
-    stopContinuousAlert();
-    stopNativeAlerts();
-    const hadAlert = Boolean(activeAudioAlert || persistentAlert || alarmRinging);
-    const title = activeAudioAlert?.title || persistentAlert?.title || 'التنبيه';
-    const alertId = activeAudioAlert?.id || persistentAlert?.id || 'all';
-    const dismissedBlockId = persistentAlert?.blockId;
+    const current = persistentAlertRef.current;
     // Exact key from the source (native event / card) wins; refs are only a fallback.
     const explicitKey = typeof opts?.occurrenceKey === 'string' && opts.occurrenceKey ? opts.occurrenceKey : undefined;
-    const occurrenceKey = explicitKey || persistentAlert?.occurrenceKey || activeOccurrenceKeyRef.current;
+    const completeLocal = typeof opts?.completeLocal === 'function' ? opts.completeLocal : undefined;
+    const effectiveUid = getEffectiveUid();
+    const clientId = clientIdRef.current;
+
+    // Late dismissal for a card no longer shown: record it, leave the displayed card alone.
+    if (explicitKey && current && current.occurrenceKey !== explicitKey) {
+      removeQueuedAlerts((i) => i.occurrenceKey === explicitKey);
+      commitAlertDone({
+        occurrenceKey: explicitKey, alertId: explicitKey, effectiveUid, clientId, completeLocal,
+        closeUi: () => emitCrossDeviceSync('alarm_dismiss', 'dismiss', undefined, { alertId: explicitKey, occurrenceKey: explicitKey }),
+      });
+      return;
+    }
+
+    stopContinuousAlert();
+    stopNativeAlerts();
+    const hadAlert = Boolean(activeAudioAlert || current || alarmRinging);
+    const title = activeAudioAlert?.title || current?.title || 'التنبيه';
+    const alertId = current?.id || activeAudioAlert?.id || 'all';
+    const dismissedBlockId = current?.blockId;
+    const occurrenceKey = explicitKey || current?.occurrenceKey || activeOccurrenceKeyRef.current;
     activeOccurrenceKeyRef.current = undefined;
 
     commitAlertDone({
-      occurrenceKey,
-      alertId,
-      effectiveUid: getEffectiveUid(),
-      clientId: clientIdRef.current,
-      completeLocal: typeof opts?.completeLocal === 'function' ? opts.completeLocal : undefined,
+      occurrenceKey, alertId, effectiveUid, clientId, completeLocal,
       closeUi: () => {
-        if (dismissedBlockId || persistentAlert?.taskId) {
-          cancelSnoozeTimersForTarget({ blockId: dismissedBlockId, taskId: persistentAlert?.taskId }, snoozeTimersRef);
+        if (dismissedBlockId || current?.taskId) {
+          cancelSnoozeTimersForTarget({ blockId: dismissedBlockId, taskId: current?.taskId }, snoozeTimersRef);
         }
-        if (dismissedBlockId) {
-          acknowledgedBlockIdsRef.current.add(dismissedBlockId);
-          setCompletedOverrides((prev) => ({ ...prev, [dismissedBlockId]: true }));
-        }
+        // Closing only silences this occurrence. Completion is completeLocal's job, so no blockId is broadcast.
+        if (dismissedBlockId) acknowledgedBlockIdsRef.current.add(dismissedBlockId);
 
         persistentAlertRef.current = null;
-        emitCrossDeviceSync('alarm_dismiss', 'dismiss', undefined, { blockId: dismissedBlockId, alertId, occurrenceKey });
-
-        if (!promoteNextQueuedAlert()) {
-          setActiveAudioAlert(null);
-          setPersistentAlert(null);
-          setAlarmRinging(false);
-        }
+        emitCrossDeviceSync('alarm_dismiss', 'dismiss', undefined, { alertId, occurrenceKey });
+        setActiveAudioAlert(null);
+        setPersistentAlert(null);
+        setAlarmRinging(false);
       },
     });
     triggerHapticWaveform('shake_undo');
     if (hadAlert) showToast(`✓ تم إيقاف وتأكيد تنبيه «${title}» على أجهزتك`, 'success');
   }, [
     acknowledgedBlockIdsRef, activeAudioAlert, alarmRinging, emitCrossDeviceSync, getEffectiveUid,
-    persistentAlert, promoteNextQueuedAlert, setActiveAudioAlert, setAlarmRinging, setCompletedOverrides,
-    setPersistentAlert, showToast, snoozeTimersRef, clientIdRef,
+    setActiveAudioAlert, setAlarmRinging, setPersistentAlert, showToast, snoozeTimersRef, clientIdRef,
   ]);
 
   useEffect(() => {
@@ -184,6 +166,8 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         description?: string;
         isRemoteSignal?: boolean;
         blockId?: string;
+        dayTaskId?: string;
+        habitId?: string;
         occurrenceKey?: string;
         /** Sun-habit fusion: habit + sun session merged into this one alert. */
         fusion?: SunHabitFusionPayload;
@@ -224,26 +208,18 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         isContinuous: repeatCount === 'continuous', repeatCount, isHydration: category === 'water',
         medicationId: options?.medicationId, medicationDoseTime24: options?.medicationDoseTime24,
         taskId: options?.taskId, taskListId: options?.taskListId, blockId: options?.blockId, occurrenceKey: options?.occurrenceKey,
+        dayTaskId: options?.dayTaskId, habitId: options?.habitId ?? options?.fusion?.habitId,
         fusion: options?.fusion,
       };
 
-      const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } }).chrome?.webview;
-      const isNativeWin = Boolean(wv?.postMessage);
-      const canShowWebCard = !isNativeWin;
-
-      if (canShowWebCard && persistentAlertRef.current) {
+      // One card at a time on every platform (web, Android WebView, Windows native): the rest wait in FIFO.
+      if (persistentAlertRef.current || queuedAlertCount() > 0) {
         const occ = options?.occurrenceKey;
-        const alreadyQueued = occ
-          ? persistentAlertRef.current.occurrenceKey === occ || alertQueueRef.current.some((q) => q.item.occurrenceKey === occ)
-          : false;
-        if (!alreadyQueued) {
-          alertQueueRef.current.push({
-            item,
-            repeatCount,
-            isRemoteSignal: options?.isRemoteSignal,
-            bypassSanctuary: options?.bypassSanctuary,
+        if (!occ || persistentAlertRef.current?.occurrenceKey !== occ) {
+          enqueueAlert({
+            item, repeatCount, isRemoteSignal: options?.isRemoteSignal, bypassSanctuary: options?.bypassSanctuary,
           });
-          setPersistentAlert((prev) => (prev ? { ...prev, queuedCount: alertQueueRef.current.length } : prev));
+          setPersistentAlert((prev) => (prev ? { ...prev, queuedCount: queuedAlertCount() } : prev));
         }
         if (occ) markFiredInSession(occ);
         return true;
@@ -256,7 +232,7 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         activeOccurrenceKeyRef.current = undefined;
       }
 
-      if (canShowWebCard) persistentAlertRef.current = item;
+      persistentAlertRef.current = item;
       presentAudioAlert({
         item, repeatCount, isRemoteSignal: options?.isRemoteSignal, bypassSanctuary: options?.bypassSanctuary,
         lifeProfile, firebaseUser, authUser, effectiveUid: getEffectiveUid(), clientIdRef,
@@ -278,9 +254,11 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
     emitCrossDeviceSync,
     snoozeTimersRef,
     triggerTaskAlert,
-    onAfterSnooze: () => {
+    onAfterSnooze: (snoozed) => {
+      const current = persistentAlertRef.current;
+      if (current && current.id !== snoozed.id) return true;
       persistentAlertRef.current = null;
-      return promoteNextQueuedAlert();
+      return false;
     },
     showToast,
   });

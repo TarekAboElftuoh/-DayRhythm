@@ -1,3 +1,4 @@
+import { isWindowsWebView } from './alertMatch';
 import React from 'react';
 import { m } from 'framer-motion';
 import { DashboardView } from '../components/DashboardView';
@@ -119,7 +120,7 @@ export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             silentNotifications={silentNotifications}
             onClearSilentNotifications={handleClearSilentNotifications}
             activeAudioAlert={activeAudioAlert}
-            hasPersistentAlert={Boolean(persistentAlert)}
+            hasPersistentAlert={Boolean(persistentAlert) && !isWindowsWebView()}
             onAcknowledgeAudioAlert={handleAcknowledgeAudioAlert}
             onTriggerTaskAlert={triggerTaskAlert}
             weatherInfo={weatherInfo}

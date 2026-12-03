@@ -4,6 +4,8 @@ import type { ActiveSanctuaryState, PhoneBatteryTelemetry, QuietModeType } from 
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { startSmartChargeCompleteAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
+import type { ActiveAlertRef } from './alertMatch';
+import { enqueueAlert, queuedAlertCount, removeQueuedAlerts } from './alertQueue';
 
 export interface UseSmartChargeAlertEffectParams {
   activeTimeZone: string;
@@ -14,6 +16,7 @@ export interface UseSmartChargeAlertEffectParams {
   quietMode: QuietModeType;
   activeSanctuary: ActiveSanctuaryState;
   phoneChargeNotifiedCycleRef: React.MutableRefObject<boolean>;
+  persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
   setSmartChargeAudioActive: React.Dispatch<React.SetStateAction<boolean>>;
   setPersistentAlert: React.Dispatch<React.SetStateAction<PersistentAlertItem | null>>;
   setPhoneChargeAlertDismissed: React.Dispatch<React.SetStateAction<boolean>>;
@@ -28,6 +31,7 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
       if (p.phoneChargeNotifiedCycleRef.current || p.smartChargeAudioActive) {
         stopSmartChargeCompleteAlert();
         p.setSmartChargeAudioActive(false);
+        removeQueuedAlerts((i) => i.id.startsWith('charge_'));
         p.setPersistentAlert((prev) => (prev?.id.startsWith('charge_') ? null : prev));
       }
       p.phoneChargeNotifiedCycleRef.current = false;
@@ -52,7 +56,7 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
           p.showToast(`🔋 اكتمل شحن ${battery.deviceLabel || 'الموبايل'} (${battery.levelPct}%)`);
           return;
         }
-        p.setPersistentAlert({
+        const item: PersistentAlertItem = {
           id: `charge_${Date.now().toString(36)}`,
           emoji: `🔋 ${battery.levelPct}%`,
           title: `وصل شحن ${battery.deviceLabel || 'الموبايل'} إلى ${battery.levelPct}% — افصل الشاحن الآن`,
@@ -64,24 +68,36 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
           createdAtMs: Date.now(),
           durationMs: 60_000,
           isContinuous: true,
-        });
+        };
 
-        try {
-          const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } }).chrome?.webview;
-          wv?.postMessage?.(
-            JSON.stringify({
-              type: 'native-alert',
-              emoji: `🔋 ${battery.levelPct}%`,
-              title: `وصل شحن ${battery.deviceLabel || 'الموبايل'} إلى ${battery.levelPct}% — افصل الشاحن الآن`,
-              sourceLabel: 'تنبيه الشحن · دقيقة كل 5 دقائق حتى الفصل',
-              time12h: currentTime12,
-              category: 'charge',
-              isHydration: false,
-              isContinuous: true,
-              durationSeconds: 60,
-            })
-          );
-        } catch { /* ignore */ }
+        const present = (next: PersistentAlertItem) => {
+          p.setPersistentAlert(next);
+          try {
+            const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } }).chrome?.webview;
+            wv?.postMessage?.(
+              JSON.stringify({
+                type: 'native-alert',
+                emoji: next.emoji,
+                title: next.title,
+                sourceLabel: 'تنبيه الشحن · دقيقة كل 5 دقائق حتى الفصل',
+                time12h: next.time12h,
+                category: 'charge',
+                isHydration: false,
+                isContinuous: true,
+                durationSeconds: 60,
+              })
+            );
+          } catch { /* ignore */ }
+        };
+
+        // Never replace another card: wait behind it.
+        const active = p.persistentAlertRef.current;
+        if (active && !active.id.startsWith('charge_')) {
+          enqueueAlert({ item, present });
+          p.setPersistentAlert((prev) => (prev ? { ...prev, queuedCount: queuedAlertCount() } : prev));
+          return;
+        }
+        present(item);
       };
 
       if (!isAndroidNative) {

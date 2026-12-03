@@ -14,6 +14,8 @@ import { useSmartChargeAlertEffect } from './useSmartChargeAlertEffect';
 import { useSunlightEffects } from './useSunlightEffects';
 import { useBatteryGuardHandlers } from './useBatteryGuardHandlers';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
+import { isActiveMedicationAlert } from './alertMatch';
+import { removeQueuedAlerts } from './alertQueue';
 import type { AppBaseState } from './useAppBaseState';
 import type { AppSyncWorkspace } from './useAppSyncWorkspace';
 import type { AppSyncCloud } from './useAppSyncCloud';
@@ -24,7 +26,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     language, setLanguage, quietMode, adhanOverrideSilent, setAdhanOverrideSilent, setAlarmRinging, 
     travelState, needsAuth, authUser, firebaseUser, firestoreSynced, deviceSettings, lifeProfile, 
     setLifeProfile, lifeProfileRef, fastingOverride, workspaceTokenExpired, nowTickMin, 
-    setActiveAudioAlert, setPersistentAlert, clientIdRef, wsConnected, restoredOpIdsRef, 
+    setActiveAudioAlert, setPersistentAlert, persistentAlertRef, clientIdRef, wsConnected, restoredOpIdsRef, 
     lastDeletedWorkspaceItem, setLastDeletedWorkspaceItem, localWriteLockUntilRef, 
     lastServerFieldsRef, spircClusterRef, lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef, 
     handleToggleMedicationRef, handleLogWaterCupRef, calendarEvents, setCalendarEvents, 
@@ -97,6 +99,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     localWriteLockUntilRef,
     lastServerFieldsRef,
     clientIdRef,
+    persistentAlertRef,
     handleLogWaterCupRef,
     setHydrationHistory,
     setStreaks,
@@ -182,6 +185,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     quietMode,
     activeSanctuary,
     phoneChargeNotifiedCycleRef,
+    persistentAlertRef,
     setSmartChargeAudioActive,
     setPersistentAlert,
     setPhoneChargeAlertDismissed,
@@ -210,11 +214,14 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
       '',
     clientIdRef,
     onMedicationConfirmedAlertCleanup: (medicationId, doseTime24, fromRemote) => {
-      stopContinuousAlert();
-      stopNativeAlerts();
-      setActiveAudioAlert(null);
-      setPersistentAlert(null);
-      setAlarmRinging(false);
+      removeQueuedAlerts((i) => isActiveMedicationAlert(i, medicationId, doseTime24));
+      if (isActiveMedicationAlert(persistentAlertRef.current, medicationId, doseTime24)) {
+        stopContinuousAlert();
+        stopNativeAlerts();
+        setActiveAudioAlert(null);
+        setPersistentAlert(null);
+        setAlarmRinging(false);
+      }
       if (!fromRemote) {
         emitCrossDeviceSync('alarm_dismiss', 'medication_confirmed', undefined, {
           alertId: medicationId,
