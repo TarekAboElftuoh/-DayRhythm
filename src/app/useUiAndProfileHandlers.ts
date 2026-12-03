@@ -122,8 +122,9 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
     (next: 'auto' | 'fasting' | 'normal') => {
       const dateKey = getDateIsoInTimeZone(p.activeTimeZone);
       p.setFastingOverride(next, dateKey);
-      sendEntity('setting', 'fastingOverrideDateKey', { value: dateKey });
+      // Value first: a peer then sees {new value, old date} = 'auto', never an old value as today's.
       sendEntity('setting', 'fastingOverride', { value: next });
+      sendEntity('setting', 'fastingOverrideDateKey', { value: dateKey });
       void p.pushToTasksVaultImmediately({ fastingOverride: next, fastingOverrideDateKey: dateKey });
     },
     [p.activeTimeZone, p.pushToTasksVaultImmediately, p.setFastingOverride]
