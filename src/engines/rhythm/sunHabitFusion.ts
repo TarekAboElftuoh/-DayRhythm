@@ -75,8 +75,8 @@ export function resolveSunHabitFusions(input: ResolveSunHabitFusionsInput): SunH
     // "Sunrise light" is the same moment as the morning sun session: one card, at the session start.
     const isSunriseLight = anchor === 'sunrise-light';
     const sunAnchor = isSunriseLight ? 'sun-morning' : anchor;
-    // A fixed clock time / dragged slot is not "the sun moment": keep it a plain habit alert.
-    if (!isSunAnchor(sunAnchor) || habit.fixedTime24 || typeof ov?.startMin === 'number' || ov?.unplaced) continue;
+    // A fixed clock time / dragged slot / before-after magnet is not "the sun moment": keep it a plain habit alert.
+    if (!isSunAnchor(sunAnchor) || habit.fixedTime24 || habit.magnet || typeof ov?.startMin === 'number' || ov?.unplaced) continue;
 
     const sessionId = SUN_ANCHOR_SESSION[sunAnchor];
     if (taken.has(sessionId)) continue;

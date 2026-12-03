@@ -27,6 +27,10 @@ export interface HabitSunSession {
   id: 'morning' | 'noon' | 'evening';
   startMinutes: number;
   windowEndMinutes: number;
+  /** End of the session itself (Auto mode changes it); magnet "after" sticks to it. */
+  endMinutes?: number;
+  /** Today's snooze already included in startMinutes / endMinutes. */
+  snoozeMin?: number;
 }
 export type HabitSunSessions = ReadonlyArray<HabitSunSession>;
 

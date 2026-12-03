@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+import type { DailyRhythmPlan, DynamicHabit, HabitSunSessions, LifeProfile } from '../../types/dayrhythm';
+import { computeSunlightSessionsWithCloud } from '../../app/sunlightHelpers';
+import { DEFAULT_SUNLIGHT_SETTINGS } from '../../types/dayrhythm';
+import { detachTime24, magnetBackupAnchor, magnetLabelAr, resolveMagnetSlots, type ResolveMagnetSlotsInput } from './habitMagnet';
+import { resolveHabitAlarmMin } from './habitSchedule';
+import { ISO, linked, plan, prayers, profile } from './magnetFixtures';
+
+const resolve = (habits: DynamicHabit[], patch: Partial<ResolveMagnetSlotsInput> = {}) =>
+  resolveMagnetSlots({ habits, todayIso: ISO, weekday: 2, prayers, plan, profile, ...patch });
+const start = (habit: DynamicHabit, patch: Partial<ResolveMagnetSlotsInput> = {}) => resolve([habit], patch).get(habit.id)?.startMin;
+
+const afterDhuhr = linked('a', 'dhuhr', 'after');
+const beforeDhuhr = linked('b', 'dhuhr', 'before');
+const durations = (dhuhr: number): LifeProfile => ({ ...profile, prayerDurations: { ...profile.prayerDurations!, dhuhr } });
+const sun = (endMinutes: number, extra: Partial<HabitSunSessions[number]> = {}): HabitSunSessions =>
+  [{ id: 'morning', startMinutes: 375, windowEndMinutes: 435, endMinutes, ...extra }];
+
+describe('resolveMagnetSlots', () => {
+  it('follows a prayer whose duration grows from 20 to 25 minutes', () => {
+    expect(start(afterDhuhr)).toBe(740);
+    expect(start(afterDhuhr, { profile: durations(25) })).toBe(745);
+    expect(start(beforeDhuhr, { profile: durations(25) })).toBe(start(beforeDhuhr));
+  });
+
+  it('follows a shifted adhan on both edges', () => {
+    const later = prayers.map((p) => (p.id === 'dhuhr' ? { ...p, adhanMinutes: 727 } : p));
+    expect(start(afterDhuhr, { prayers: later })).toBe(747);
+    expect(start(beforeDhuhr, { prayers: later })).toBe(707);
+  });
+
+  it('ends "before" at the pre-adhan guard', () => {
+    expect(resolve([beforeDhuhr]).get('b')?.endMin).toBe(715);
+    expect(resolve([beforeDhuhr], { profile: { ...profile, adhanLeadMinutes: 15 } }).get('b')?.endMin).toBe(705);
+  });
+
+  it('keeps the stuck edge when the habit duration changes', () => {
+    const longer = { durationMin: 30 };
+    expect(resolve([{ ...beforeDhuhr, ...longer }]).get('b')).toMatchObject({ startMin: 685, endMin: 715 });
+    expect(resolve([{ ...afterDhuhr, ...longer }]).get('a')).toMatchObject({ startMin: 740, endMin: 770 });
+  });
+
+  it("uses the Jumu'ah length and name on Friday", () => {
+    expect(start(afterDhuhr, { weekday: 5, todayIso: '2026-12-04' })).toBe(770);
+    expect(magnetLabelAr(afterDhuhr.magnet!, true)).toBe('بعد الجمعة');
+  });
+
+  it('"after sun" follows the session end, as Auto mode or a shifted noon session moves it', () => {
+    const h = linked('s', 'sun-morning', 'after');
+    expect(start(h, { sunSessions: sun(387) })).toBe(387);
+    expect(start(h, { sunSessions: sun(393) })).toBe(393);
+  });
+
+  it('a sun snooze moves "after" only', () => {
+    const snoozed = sun(397, { startMinutes: 385, snoozeMin: 10 });
+    expect(start(linked('s', 'sun-morning', 'after'), { sunSessions: snoozed })).toBe(397);
+    expect(start(linked('s', 'sun-morning', 'before'), { sunSessions: snoozed })).toBe(360);
+    expect(start(linked('s', 'sun-morning', 'before'), { sunSessions: sun(387) })).toBe(360);
+  });
+
+  it('sunlight sessions expose the snooze already applied to them', () => {
+    const run = (dateKey: string) =>
+      computeSunlightSessionsWithCloud(prayers, null, DEFAULT_SUNLIGHT_SETTINGS, 0, { dateKey, offsets: { morning: 10, noon: 0, evening: 0 } }, ISO)
+        .find((s) => s.id === 'morning')!;
+    expect(run(ISO).snoozeMin).toBe(10);
+    expect(run('2026-11-30').snoozeMin).toBe(0);
+    expect(run(ISO).startMinutes - run(ISO).snoozeMin!).toBe(run('2026-11-30').startMinutes);
+  });
+
+  it('stacks the same side in saved order, and completing one never moves the other', () => {
+    const pair = [linked('x', 'dhuhr', 'after'), linked('y', 'dhuhr', 'after')];
+    expect([...resolve(pair).values()].map((s) => s.startMin)).toEqual([740, 755]);
+    expect(resolve([{ ...pair[0], completedDates: [ISO] }, pair[1]]).get('y')?.startMin).toBe(755);
+    const before = [linked('x', 'dhuhr', 'before'), linked('y', 'dhuhr', 'before')];
+    expect([...resolve(before).values()].map((s) => s.startMin)).toEqual([700, 685]);
+  });
+
+  it('starts "after Fajr" once the post-Fajr rest ends', () => {
+    const rest = { ...plan, postFajrStartMin: 310, postFajrDurationMin: 30 } as DailyRhythmPlan;
+    expect(resolve([linked('f', 'fajr', 'after')], { plan: rest }).get('f')).toMatchObject({ startMin: 340, blocked: null });
+  });
+
+  it('blocks rather than moves when the slot hits a prayer or sleep, with no alarm', () => {
+    const evening = linked('e', 'sun-evening', 'after', { durationMin: 30 });
+    const slots = resolve([evening, linked('f', 'fajr', 'before')]);
+    expect(slots.get('e')?.blocked?.kind).toBe('prayer');
+    expect(slots.get('f')?.blocked?.kind).toBe('sleep');
+    expect(resolveHabitAlarmMin(evening, ISO, prayers, plan, profile, undefined, slots)).toBeNull();
+  });
+
+  it('applies the offset away from the period', () => {
+    const offset = (edge: 'before' | 'after') => start(linked('o', 'dhuhr', edge, { magnet: { period: 'dhuhr', edge, offsetMin: 10 } }));
+    expect(offset('after')).toBe(750);
+    expect(offset('before')).toBe(690);
+  });
+
+  it('skips today overrides, fixed times, fasting, travel pause and off days', () => {
+    const none = (h: DynamicHabit, patch: Partial<ResolveMagnetSlotsInput> = {}) => expect(resolve([h], patch).size).toBe(0);
+    none({ ...afterDhuhr, dailyOverrides: { [ISO]: { startMin: 600 } } });
+    none({ ...afterDhuhr, dailyOverrides: { [ISO]: { unplaced: true } } });
+    none({ ...afterDhuhr, fixedTime24: '10:00' });
+    none({ ...afterDhuhr, skipOnFasting: true }, { plan: { ...plan, isFastingToday: true } });
+    none(afterDhuhr, { pausedHabitIds: new Set(['a']) });
+    none({ ...afterDhuhr, cadence: 'weekly', daysOfWeek: [3] });
+    none({ ...afterDhuhr, status: 'planned' });
+  });
+
+  it('only reads prayers and profile', () => {
+    const before = JSON.stringify([prayers, profile]);
+    resolve([afterDhuhr, beforeDhuhr]);
+    expect(JSON.stringify([prayers, profile])).toBe(before);
+  });
+
+  it('names a backup anchor and a 5-minute detach time rounded away from the period', () => {
+    expect(magnetBackupAnchor(beforeDhuhr.magnet!)).toBe('duha');
+    expect(magnetBackupAnchor({ period: 'sun-noon', edge: 'after' })).toBe('sun-noon-end');
+    expect(detachTime24(beforeDhuhr.magnet!, 698)).toBe('11:35');
+    expect(detachTime24(afterDhuhr.magnet!, 733)).toBe('12:15');
+  });
+});

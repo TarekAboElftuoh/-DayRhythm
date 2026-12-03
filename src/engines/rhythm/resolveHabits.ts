@@ -16,6 +16,8 @@ import {
 import { getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
 import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
 import { mapMinutesToHabitAnchor } from './timelineHelpers';
+import { resolveMagnetSlots } from './habitMagnet';
+import { reserveRange } from './timelineMagnets';
 
 export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHabitPlacement[] {
   const { habits, prayers, plan, profile, occupiedBlocks, calendarEvents, todayIso, timeZone, sunSessions } =
@@ -87,12 +89,10 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
     dueIndices.push(i);
   }
 
-  // Place anchor-specific habits before `'any-free-slot'` so anchors are preserved first
-  dueIndices.sort((a, b) => {
-    const aAny = activeHabits[a].anchor === 'any-free-slot' ? 1 : 0;
-    const bAny = activeHabits[b].anchor === 'any-free-slot' ? 1 : 0;
-    return aAny - bAny || a - b;
-  });
+  const magnetSlots = resolveMagnetSlots({ ...input, weekday, sunSessions });
+  // Magnets claim their time first, then anchor-specific habits, then `'any-free-slot'`.
+  const rank = (h: DynamicHabit) => (magnetSlots.has(h.id) ? 0 : h.anchor === 'any-free-slot' ? 2 : 1);
+  dueIndices.sort((a, b) => rank(activeHabits[a]) - rank(activeHabits[b]) || a - b);
 
   const claimFromInterval = (winIdx: number, startMin: number, durationMin: number) => {
     const win = remaining[winIdx];
@@ -146,6 +146,17 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
         isFallbackSlot: false,
         isFlexibleUnplaced: true,
       };
+      continue;
+    }
+
+    const magnet = magnetSlots.get(habit.id);
+    if (magnet) {
+      const { startMin, endMin, blocked } = magnet;
+      if (!blocked) reserveRange(remaining, startMin, endMin, prayers, plan);
+      const slot = blocked
+        ? null
+        : { startMin, endMin, time24: formatMinutes24h(startMin), windowLabel: getFreeWindowPeriodLabelAr(startMin, prayers, plan) };
+      results[idx] = { habit, dueToday: true, completedToday, slot, isFallbackSlot: false, isFlexibleUnplaced: !slot };
       continue;
     }
 

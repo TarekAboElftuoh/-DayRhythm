@@ -24,6 +24,8 @@ export interface ComputedSunlightSession {
   startMinutes: number;
   endMinutes: number;
   windowEndMinutes: number;
+  /** Today's snooze already included in startMinutes / endMinutes. */
+  snoozeMin?: number;
   alertMinutes: number;
   durationMinutes: number;
   leadMinutes: number;

@@ -1,5 +1,6 @@
 import { classifyTaskSound } from '../../engines/audioEngine';
 import { formatMinutes12h } from '../../engines/prayerEngine';
+import { resolveMagnetSlots } from '../../engines/rhythm/habitMagnet';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { resolveSunHabitFusions, toFusionPayload } from '../../engines/rhythm/sunHabitFusion';
@@ -104,14 +105,20 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     }).map((f) => [f.habitId, f] as const)
   );
 
+  const magnetSlots = resolveMagnetSlots({
+    habits, todayIso: ctx.todayIso, weekday: ctx.todayW, prayers: p.prayers,
+    plan: p.dailyRhythmPlan, profile: p.lifeProfile, sunSessions: p.sunlightSessions,
+  });
+
   for (const habit of habits) {
+    if (magnetSlots.get(habit.id)?.blocked) continue;
     if (habit.status !== 'active' || habit.completedDates.includes(ctx.todayIso)) continue;
     if (habit.skipOnFasting && p.dailyRhythmPlan.isFastingToday) continue;
     if (!isHabitCadenceDue(habit, ctx.todayIso, ctx.todayW)) continue;
     const fusion = fusionByHabit.get(habit.id);
     const startMin =
       fusion?.triggerMin ??
-      resolveHabitAlarmMin(habit, ctx.todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile, p.sunlightSessions) ??
+      resolveHabitAlarmMin(habit, ctx.todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile, p.sunlightSessions, magnetSlots) ??
       resolveHabitFallbackStartMin(p.resolvedHabits, habit.id);
     if (startMin === null) continue;
     const occurrenceKeyHabit = buildOccurrenceKey(`habit_${habit.id}`, ctx.todayIso, startMin);

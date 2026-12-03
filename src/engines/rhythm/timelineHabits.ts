@@ -7,6 +7,7 @@ import { getHabitAnchorWindow } from './habitAnchors';
 import { pushPastDawnBlocks } from './dawnGuard';
 import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
 import { findLockedCollision } from './timelineIntervals';
+import { placeTimelineMagnets } from './timelineMagnets';
 import { claimFreeInterval, mapMinutesToHabitAnchor } from './timelineHelpers';
 import { classifyScientificTaskEnergy, type DayTimelineLockedBlock, type DayTimelinePlacedItem, type DayTimelineUnplacedItem, type LockedInterval } from './timelineTypes';
 
@@ -38,7 +39,10 @@ export function placeTimelineHabits(params: {
     })
     .sort((a, b) => (a.anchor === 'any-free-slot' ? 1 : 0) - (b.anchor === 'any-free-slot' ? 1 : 0));
 
+  const magnetIds = placeTimelineMagnets({ ...params, habits: activeHabits });
+
   for (const habit of dueHabits) {
+    if (magnetIds.has(habit.id)) continue;
     const todayOv = todayIso ? habit.dailyOverrides?.[todayIso] : undefined;
     const dur = clamp(Math.round(todayOv?.durationMin ?? habit.durationMin ?? 30), 5, 240);
     const completedToday = Boolean(todayIso && habit.completedDates.includes(todayIso));

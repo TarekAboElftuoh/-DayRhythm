@@ -44,6 +44,16 @@ const base = (over: Partial<ResolveSunHabitFusionsInput> = {}): ResolveSunHabitF
 });
 
 describe('resolveSunHabitFusions', () => {
+  it('never fuses a habit magnetised before or after a sun session', () => {
+    const base = {
+      todayIso: '2026-12-01', todayWeekday: 2, isFastingToday: false, prayers, plan, profile,
+      sunEnabled: true, sunSessions: [session('morning', 375)], lowEnergyActive: false, sunlightDeferredByTravel: false,
+    };
+    const plain = habit('sun-morning');
+    expect(resolveSunHabitFusions({ ...base, habits: [plain] })).toHaveLength(1);
+    expect(resolveSunHabitFusions({ ...base, habits: [{ ...plain, magnet: { period: 'sun-morning', edge: 'after' } }] })).toHaveLength(0);
+  });
+
   it('fuses an active due habit with its sun session at the session start', () => {
     const [f] = resolveSunHabitFusions(base());
     expect(f).toMatchObject({

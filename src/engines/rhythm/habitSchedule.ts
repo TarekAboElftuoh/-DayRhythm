@@ -1,6 +1,7 @@
 import type { DailyRhythmPlan, DynamicHabit, HabitSunSessions, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { anchorWindowStart, getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
 import { pushPastDawnBlocks } from './dawnGuard';
+import type { HabitMagnetSlots } from './habitMagnet';
 
 function isoToUtcDay(iso: string): number | null {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -41,14 +42,16 @@ export function parseHabitFixedMin(habit: Pick<DynamicHabit, 'fixedTime24'>): nu
   return v >= 0 && v < 1440 ? v : null;
 }
 
-/** Best-known start minute for a habit today (alarm time): today override → fixed time → anchor window. */
+/** Best-known start minute for a habit today (alarm time): today override → fixed time → magnet → anchor window. */
 export function resolveHabitAlarmMin(
   habit: DynamicHabit,
   todayIso: string,
   prayers: PrayerTimeItem[],
   plan: DailyRhythmPlan,
   profile?: LifeProfile,
-  sunSessions?: HabitSunSessions
+  sunSessions?: HabitSunSessions,
+  /** From resolveMagnetSlots over all habits (stacking needs the whole list). */
+  magnetSlots?: HabitMagnetSlots
 ): number | null {
   const ov = habit.dailyOverrides?.[todayIso];
   if (ov?.unplaced) return null;
@@ -57,6 +60,8 @@ export function resolveHabitAlarmMin(
   const anchor = ov?.anchor ?? habit.anchor;
   const dur = habit.durationMin || 30;
   if (fixed !== null) return anchor === 'after-wake' ? pushPastDawnBlocks(fixed, dur, prayers, plan, profile) : fixed;
+  const magnet = magnetSlots?.get(habit.id);
+  if (magnet) return magnet.blocked ? null : magnet.startMin;
   const win = getHabitAnchorWindow(anchor, prayers, plan, profile, sunSessions, dur);
   return win ? (win.preferEnd ? anchorWindowStart(win, dur) : win.start) : null;
 }

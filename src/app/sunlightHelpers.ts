@@ -94,6 +94,7 @@ export function computeSunlightSessionsWithCloud(
       ...s,
       startMinutes,
       endMinutes,
+      snoozeMin,
       alertMinutes,
       canSnooze,
       isCloudBlocked,

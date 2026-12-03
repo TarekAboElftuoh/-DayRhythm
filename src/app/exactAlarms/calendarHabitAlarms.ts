@@ -1,4 +1,5 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
+import { resolveMagnetSlots } from '../../engines/rhythm/habitMagnet';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { toFusionPayload, type SunHabitFusion } from '../../engines/rhythm/sunHabitFusion';
@@ -97,14 +98,21 @@ export function buildHabitAlarms(
   const alarms: ExactAlarmEntry[] = [];
   const { nowMs, todayW, snoozeMinutes, msForMinuteToday, isSilencedAt } = ctx;
 
+  const magnetSlots = resolveMagnetSlots({
+    habits: input.habits ?? [], todayIso: input.todayCairoIso, weekday: todayW, prayers: input.prayers,
+    plan: input.dailyRhythmPlan, profile: input.lifeProfile, sunSessions: input.sunlightSessions,
+  });
+
   for (const habit of input.habits ?? []) {
+    // A blocked magnet habit has no slot anywhere, so it must not ring from any fallback.
+    if (magnetSlots.get(habit.id)?.blocked) continue;
     if (habit.status !== 'active' || habit.completedDates.includes(input.todayCairoIso)) continue;
     if (habit.skipOnFasting && input.dailyRhythmPlan.isFastingToday) continue;
     if (!isHabitCadenceDue(habit, input.todayCairoIso, todayW)) continue;
     const fusion = fusionByHabit.get(habit.id);
     const startMin =
       fusion?.triggerMin ??
-      resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile, input.sunlightSessions) ??
+      resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile, input.sunlightSessions, magnetSlots) ??
       resolveHabitFallbackStartMin(input.resolvedHabits, habit.id);
     if (startMin === null) continue;
     const triggerAtMs = msForMinuteToday(startMin);
