@@ -24,5 +24,7 @@ export async function calendarWriteToken(
 /** Surfaces a failed write once: errors that already raised a toast are skipped. */
 export function toastWriteError(err: unknown, showToast: ShowToast): void {
   if ((err as { toastShown?: boolean } | null)?.toastShown) return;
+  // The direct Google fallback toasts a 401 itself before throwing this message.
+  if (err instanceof Error && err.message === GOOGLE_SESSION_EXPIRED_AR) return;
   showToast(err instanceof Error && err.message ? err.message : 'تعذر حفظ التعديل في Google', 'error');
 }
