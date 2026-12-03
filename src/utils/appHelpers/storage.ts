@@ -34,6 +34,7 @@ import {
 } from '../../engines/prayerEngine';
 import { clearGeminiClientCache, sanitizePersistedChats } from '../../services/apiClient';
 import { SCHEMA_VERSION } from '../schemaMigration';
+import { filterDeletedHabits, HABITS_DELETED_IDS_STORAGE_KEY, HABITS_UPDATED_AT_STORAGE_KEY } from '../deletedHabits';
 
 export const STORAGE_KEY = 'dayrhythm_state_v3';
 export const CREATIVE_STORAGE_KEY = 'dayrhythm_creative_v1';
@@ -64,6 +65,8 @@ const OTHER_PERSONAL_KEYS = [
   'dayrhythm_gdrive_appdata_file_id_v1',
   'dayrhythm_medications_updated_at_v1',
   'dayrhythm_deleted_medication_ids_v1',
+  HABITS_DELETED_IDS_STORAGE_KEY,
+  HABITS_UPDATED_AT_STORAGE_KEY,
   'dayrhythm_special_fast_decisions_v1',
   'dayrhythm_completed_overrides_v1',
   'dayrhythm_sunlight_settings_v1',
@@ -208,7 +211,7 @@ export function loadSavedHabits(): DynamicHabit[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.map((h) => sanitizeDynamicHabit(h));
+        return filterDeletedHabits(parsed.map((h) => sanitizeDynamicHabit(h)));
       }
     }
   } catch {

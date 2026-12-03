@@ -15,6 +15,7 @@ import {
   MEDS_UPDATED_AT_STORAGE_KEY,
 } from '../hooks/useMedications';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { filterDeletedHabits, isStaleHabitList, mergeDeletedHabitIds, storeHabitsUpdatedAt } from '../utils/deletedHabits';
 import { applyRemoteHydration } from '../engines/hydration/hydrationRemoteDays';
 import { syncSavedCloudApiUrlFromRemote } from '../services/apiClient';
 import { getLast7DayLabels } from '../utils/appHelpers';
@@ -121,8 +122,16 @@ export function applyRemoteListsAndHydration(
     }
   }
 
-  if (Array.isArray(remote.habits)) {
-    const cleanHabits = remote.habits.map((h) => sanitizeDynamicHabit(h));
+  const habitsMeta = remote as { deletedHabitIds?: string[]; habitsUpdatedAt?: number };
+  const deletedHabitIds = mergeDeletedHabitIds(habitsMeta.deletedHabitIds);
+  const freshHabits = Array.isArray(remote.habits) && !isStaleHabitList(habitsMeta.habitsUpdatedAt) ? remote.habits : null;
+  if (freshHabits) storeHabitsUpdatedAt(habitsMeta.habitsUpdatedAt);
+  // A stale or missing list still has to honour deletions made elsewhere.
+  if (freshHabits || deletedHabitIds.length > 0) {
+    const cleanHabits = filterDeletedHabits(
+      freshHabits ? freshHabits.map((h) => sanitizeDynamicHabit(h)) : ctx.habitsRef.current,
+      deletedHabitIds
+    );
     const sig = JSON.stringify(cleanHabits);
     if (sig !== JSON.stringify(ctx.habitsRef.current)) {
       ctx.lastSyncedHabitsSigRef.current = sig;

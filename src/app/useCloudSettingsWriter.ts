@@ -31,6 +31,7 @@ import { persistToNativeSqlite, SPIRC_ACTION, SPIRC_ENTITY, type SpircClusterHan
 import { RHYTHM_FIELD_GROUPS } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt } from '../hooks/medications/storage';
+import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
 import { toCloudPayload } from '../utils/localOnlyPrefs';
 import { saveCompleted } from '../utils/completedStore';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
@@ -111,6 +112,8 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       if (patch && Object.keys(patch).length > 0) {
         payload = {
           ...patch,
+          ...(patch.habits && { habits: filterDeletedHabits(patch.habits) }),
+          ...habitSyncFields(Boolean(patch.habits)),
           originClientId: p.clientIdRef.current,
           updatedAtMs: Date.now(),
           schemaVersion: SCHEMA_VERSION,
@@ -135,7 +138,8 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           lifeProfile: currentProfile,
           medications: p.medications,
           creativeActivities: p.creativeActivities,
-          habits: p.habits,
+          habits: filterDeletedHabits(p.habits),
+          ...habitSyncFields(true),
           memories: p.memories,
           originClientId: p.clientIdRef.current,
           completedOverrides: p.completedOverrides,
@@ -176,6 +180,8 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       // Spirc (WebSocket) frame goes first: burst limiter only throttles Firestore writes.
       const nowBurstMs = Date.now();
       const mergedFullState = toCloudPayload({ ...p.lastSpircFullStateRef.current, ...(payload as unknown as Record<string, unknown>) });
+      const merged = mergedFullState as { habits?: DynamicHabit[] };
+      if (merged.habits) merged.habits = filterDeletedHabits(merged.habits);
       p.lastSpircFullStateRef.current = mergedFullState;
       persistToNativeSqlite('state_v3', SPIRC_ENTITY.STATE_V3, nowBurstMs, p.clientIdRef.current, nowBurstMs, false, mergedFullState);
       const sentViaSpirc = p.spircClusterRef.current?.sendJsonState('state_v3', SPIRC_ENTITY.STATE_V3, SPIRC_ACTION.UPSERT, mergedFullState);

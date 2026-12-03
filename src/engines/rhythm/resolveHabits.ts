@@ -15,7 +15,8 @@ import {
 } from '../prayerEngine';
 import { getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
 import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
-import { mapMinutesToHabitAnchor } from './timelineHelpers';
+import { mapMinutesToHabitAnchor, pickScientificFreeSlot } from './timelineHelpers';
+import { isFlexibleAddedToday, trimWindowsBeforeNow } from './habitAddedToday';
 import { resolveMagnetSlots } from './habitMagnet';
 import { reserveRange } from './timelineMagnets';
 
@@ -90,8 +91,12 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
   }
 
   const magnetSlots = resolveMagnetSlots({ ...input, weekday, sunSessions });
-  // Magnets claim their time first, then anchor-specific habits, then `'any-free-slot'`.
-  const rank = (h: DynamicHabit) => (magnetSlots.has(h.id) ? 0 : h.anchor === 'any-free-slot' ? 2 : 1);
+  const habitZone = timeZone ?? profile?.currentTimeZone ?? 'Africa/Cairo';
+  const addedToday = new Set(activeHabits.filter((h) => isFlexibleAddedToday(h, todayIso, habitZone, input.nowMin)));
+  let cutRange: [number, number] | null | undefined;
+  // Magnets claim their time first, then anchor-specific habits, then `'any-free-slot'`, then those added today.
+  const rank = (h: DynamicHabit) =>
+    magnetSlots.has(h.id) ? 0 : addedToday.has(h) ? 3 : h.anchor === 'any-free-slot' ? 2 : 1;
   dueIndices.sort((a, b) => rank(activeHabits[a]) - rank(activeHabits[b]) || a - b);
 
   const claimFromInterval = (winIdx: number, startMin: number, durationMin: number) => {
@@ -136,6 +141,22 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
     const completedToday = Boolean(todayIso && habit.completedDates.includes(todayIso));
     const todayOv = todayIso ? habit.dailyOverrides?.[todayIso] : undefined;
     const dur = clamp(Math.round(todayOv?.durationMin ?? habit.durationMin ?? 30), 5, 240);
+
+    // Same picker and same trimmed windows as the timeline, so both give one time.
+    if (addedToday.has(habit)) {
+      if (cutRange === undefined) cutRange = trimWindowsBeforeNow(remaining, input.nowMin!, prayers, plan);
+      const picked = pickScientificFreeSlot({ title: habit.title, durationMin: dur, remainingWindows: remaining, prayers, plan, claim: true });
+      results[idx] = {
+        habit,
+        dueToday: true,
+        completedToday,
+        slot: picked && { startMin: picked.startMin, endMin: picked.endMin, time24: picked.time24, windowLabel: picked.windowLabel },
+        isFallbackSlot: false,
+        isFlexibleUnplaced: !picked,
+        isDrifting: Boolean(picked && cutRange && picked.startMin >= cutRange[0] && picked.startMin < cutRange[1]),
+      };
+      continue;
+    }
 
     if (todayOv?.unplaced) {
       results[idx] = {

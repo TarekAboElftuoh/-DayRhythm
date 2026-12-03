@@ -28,6 +28,7 @@ import {
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { CAPSULE_PREFS_STORAGE_KEY, rollOverHydrationHistoryIfNeeded } from '../utils/appHelpers';
 
+import { bumpHabitsUpdatedAt, clearDeletedHabitIds } from '../utils/deletedHabits';
 import { downloadBackupJsonFile, sanitizeImportedStreaks } from './backupExportHelper';
 
 export interface UseBackupActionsParams {
@@ -189,6 +190,11 @@ export function useBackupActions(params: UseBackupActionsParams) {
         setMedications(nextMeds);
         setMemories(nextMems);
         setCreativeActivities(nextCreative);
+        // Imported on purpose: those habits come back even if deleted earlier.
+        if (Array.isArray(parsed.habits)) {
+          clearDeletedHabitIds(nextHabits.map((h) => h.id));
+          bumpHabitsUpdatedAt();
+        }
         setHabits?.(nextHabits);
         setStreaks(nextStreaks);
         setHydrationHistory(nextHydration);

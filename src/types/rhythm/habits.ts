@@ -99,6 +99,8 @@ export interface ResolvedHabitPlacement {
   } | null;
   isFallbackSlot: boolean;
   isFlexibleUnplaced: boolean;
+  /** The slot start follows the clock (added today, no fixed start), so it must not ring. */
+  isDrifting?: boolean;
   /** Period of the active slot when it was moved off the habit's anchor (override / fixed / fallback). */
   activeAnchor?: DynamicHabitAnchor;
 }

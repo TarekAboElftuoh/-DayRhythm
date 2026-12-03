@@ -136,6 +136,8 @@ export interface SyncedRhythmPayload {
   deletedMedicationIds?: string[];
   creativeActivities?: CreativeActivityItem[];
   habits?: DynamicHabit[];
+  habitsUpdatedAt?: number;
+  deletedHabitIds?: string[];
   memories?: MemoryItem[];
   completedOverrides?: Record<string, boolean>;
   completedOverrideDates?: Record<string, string>;

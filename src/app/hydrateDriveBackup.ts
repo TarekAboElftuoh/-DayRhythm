@@ -38,6 +38,7 @@ import {
   MEDS_STORAGE_KEY,
   MEDS_UPDATED_AT_STORAGE_KEY,
 } from '../hooks/medications/storage';
+import { filterDeletedHabits, isStaleHabitList, mergeDeletedHabitIds, storeHabitsUpdatedAt } from '../utils/deletedHabits';
 import { mergeHydrationHistory } from '../engines/hydration/hydrationRemoteDays';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
 import { pickIncomingQuiet, readStoredQuiet, writeStoredQuiet } from './quietModeState';
@@ -146,9 +147,16 @@ export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): P
     try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(cleanCreative)); } catch { /* ignore */ }
   }
   if (Array.isArray(backup.habits)) {
-    const cleanHabits = backup.habits.map((h) => sanitizeDynamicHabit(h));
-    ctx.setHabits(cleanHabits);
-    try { localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(cleanHabits)); } catch { /* ignore */ }
+    const meta = backup as FullDayRhythmCloudBackup & { habitsUpdatedAt?: number; deletedHabitIds?: string[] };
+    const deletedHabitIds = mergeDeletedHabitIds(meta.deletedHabitIds);
+    if (isStaleHabitList(meta.habitsUpdatedAt)) {
+      ctx.setHabits((prev) => filterDeletedHabits(prev, deletedHabitIds));
+    } else {
+      const cleanHabits = filterDeletedHabits(backup.habits.map((h) => sanitizeDynamicHabit(h)), deletedHabitIds);
+      ctx.setHabits(cleanHabits);
+      storeHabitsUpdatedAt(meta.habitsUpdatedAt);
+      try { localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(cleanHabits)); } catch { /* ignore */ }
+    }
   }
   if (Array.isArray(backup.memories)) {
     const cleanMemories = backup.memories.map((m) => sanitizeMemoryItem(m));

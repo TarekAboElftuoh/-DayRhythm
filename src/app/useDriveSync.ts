@@ -17,6 +17,7 @@ import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth'
 import { saveToGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt } from '../hooks/medications/storage';
+import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
 import { hydrateDriveBackup, type HydrateDriveCtx } from './hydrateDriveBackup';
 
 export interface UseDriveSyncParams extends HydrateDriveCtx {
@@ -94,7 +95,8 @@ export function useDriveSync(p: UseDriveSyncParams) {
         } as Record<string, unknown>),
         hydrationHistory: overrides?.hydrationHistory ?? p.hydrationHistory,
         creativeActivities: overrides?.creativeActivities ?? p.creativeActivities,
-        habits: overrides?.habits ?? p.habits,
+        habits: filterDeletedHabits(overrides?.habits ?? p.habits),
+        ...(habitSyncFields(true) as Record<string, unknown>),
         memories: overrides?.memories ?? p.memories,
         deviceSettings: overrides?.deviceSettings ?? p.deviceSettings,
         quietMode: overrides?.quietMode ?? p.quietMode,

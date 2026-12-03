@@ -26,7 +26,8 @@ import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth'
 import { saveToGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 import { getSavedCloudApiUrl } from '../services/apiClient';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { MEDS_STORAGE_KEY } from '../hooks/medications/storage';
+import { loadDeletedMedicationIds, MEDS_STORAGE_KEY } from '../hooks/medications/storage';
+import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
 import {
   CREATIVE_STORAGE_KEY,
   HABITS_STORAGE_KEY,
@@ -119,7 +120,8 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
         medications: p.medications,
         hydrationHistory: p.hydrationHistory,
         creativeActivities: p.creativeActivities,
-        habits: p.habits,
+        habits: filterDeletedHabits(p.habits),
+        ...({ ...habitSyncFields(true), deletedMedicationIds: loadDeletedMedicationIds() } as Record<string, unknown>),
         memories: p.memories,
         deviceSettings: p.deviceSettings,
         quietMode: p.quietMode,

@@ -7,6 +7,7 @@ import {
 } from '../firebase';
 import { mergeRemoteDay } from '../engines/hydration/hydrationRemoteDays';
 import { parseEntityId } from '../services/spirc/codec';
+import { addDeletedHabitIds, loadDeletedHabitIds } from '../utils/deletedHabits';
 import { loadDeletedMedicationIds, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY } from '../hooks/useMedications';
 import { sanitizeTravelState } from './sanitizers';
 import type { ApplyRemoteFullCtx } from './applyRemote';
@@ -70,6 +71,8 @@ export function applyEntityDelta(
 
   switch (name) {
     case 'habit': {
+      if (deleted) addDeletedHabitIds([id]);
+      else if (loadDeletedHabitIds().includes(id)) return true; // deleted here: never resurrect
       const next = deleted
         ? removeById(ctx.habitsRef.current, id, (h) => h.id)
         : upsertById(ctx.habitsRef.current, sanitizeDynamicHabit(payload as never), (h) => h.id);

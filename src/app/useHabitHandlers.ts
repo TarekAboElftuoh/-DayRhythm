@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 import type React from 'react';
 import type {
   DynamicHabit,
@@ -17,9 +17,12 @@ import { isSunAnchor } from '../engines/rhythm/sunAnchors';
 import { generateHabitFusedDescription } from '../services/gemini/habitFusedDescription';
 import { applyHabitActions } from './applyHabitActions';
 import { sendEntityDiff } from '../services/spircClient';
+import { addDeletedHabitIds, bumpHabitsUpdatedAt, clearDeletedHabitIds } from '../utils/deletedHabits';
 
 export interface UseHabitHandlersParams {
   activeTimeZone: string;
+  /** The app's live habits list (also written by remote sync). */
+  habitsRef: React.MutableRefObject<DynamicHabit[]>;
   setHabits: React.Dispatch<React.SetStateAction<DynamicHabit[]>>;
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
   pushFullCloudBackupImmediately: (customToken?: string, overrides?: { habits?: DynamicHabit[] }) => Promise<boolean>;
@@ -28,33 +31,29 @@ export interface UseHabitHandlersParams {
 }
 
 export function useHabitHandlers(p: UseHabitHandlersParams) {
-  const latestHabitsRef = useRef<DynamicHabit[]>([]);
   const persistHabitsNext = useCallback(
     (updater: (prev: DynamicHabit[]) => DynamicHabit[]) => {
-      // Updater stays pure (StrictMode double-invokes it); side effects flush once per call, outside it.
-      let computed: DynamicHabit[] | null = null;
-      let before: DynamicHabit[] = [];
-      p.setHabits((prev) => {
-        before = prev;
-        computed = updater(prev);
-        latestHabitsRef.current = computed;
-        return computed;
-      });
-      queueMicrotask(() => {
-        const next = computed;
-        if (!next) return;
-        computed = null;
-        try { localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-        // Record server-known habits BEFORE pushing so the echo of our own write is not treated as remote.
-        if (p.lastServerFieldsRef) {
-          try { p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, habits: JSON.stringify(next) }; } catch { /* ignore */ }
-        }
-        sendEntityDiff('habit', before, next, (h) => h.id);
-        void p.pushToTasksVaultImmediately({ habits: next });
-        void p.pushFullCloudBackupImmediately(undefined, { habits: next });
-      });
+      // Computed from the ref, not inside setState: callers and the sync pushes see the result right away.
+      const before = p.habitsRef.current;
+      const next = updater(before);
+      if (JSON.stringify(next) === JSON.stringify(before)) return;
+      p.habitsRef.current = next;
+      p.setHabits(next);
+      const beforeIds = new Set(before.map((h) => h.id));
+      const nextIds = new Set(next.map((h) => h.id));
+      addDeletedHabitIds([...beforeIds].filter((id) => !nextIds.has(id)));
+      clearDeletedHabitIds([...nextIds].filter((id) => !beforeIds.has(id)));
+      bumpHabitsUpdatedAt();
+      try { localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      // Record server-known habits BEFORE pushing so the echo of our own write is not treated as remote.
+      if (p.lastServerFieldsRef) {
+        try { p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, habits: JSON.stringify(next) }; } catch { /* ignore */ }
+      }
+      sendEntityDiff('habit', before, next, (h) => h.id);
+      void p.pushToTasksVaultImmediately({ habits: next });
+      void p.pushFullCloudBackupImmediately(undefined, { habits: next });
     },
-    [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setHabits, p.lastServerFieldsRef]
+    [p.habitsRef, p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setHabits, p.lastServerFieldsRef]
   );
 
   /** Sun-anchored habits get a Gemini-fused description cached on the habit (synced to all devices). */
@@ -62,7 +61,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     (id: string, title: string, anchor: DynamicHabitAnchor) => {
       if (!isSunAnchor(anchor)) return;
       // Drag-moves re-save the same title/anchor: keep the cached line, skip the network call.
-      const known = latestHabitsRef.current.find((h) => h.id === id);
+      const known = p.habitsRef.current.find((h) => h.id === id);
       if (known && known.title === title && known.anchor === anchor && known.fusedDescriptionAr) return;
       void generateHabitFusedDescription(title, anchor).then((fusedDescriptionAr) => {
         persistHabitsNext((prev) =>

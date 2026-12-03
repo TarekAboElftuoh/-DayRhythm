@@ -64,6 +64,7 @@ import { sanitizeDeviceSettings, sanitizeLifeProfile } from './profileSanitizers
 import { sanitizeMedicationItem } from './medSanitizers';
 import { sanitizeSpecialFastDecisions } from '../utils/specialFastDecisions';
 import { sanitizeSunlightSettings } from '../app/sunlightHelpers';
+import { cleanDeletedHabitIds } from '../utils/deletedHabits';
 
 import { sanitizeCreativeActivityId, sanitizeCreativeActivityItem } from './creativeSanitizers';
 export { sanitizeCreativeActivityId, sanitizeCreativeActivityItem };
@@ -181,6 +182,10 @@ export function sanitizeRhythmPayload(payload: SyncedRhythmPayload): SyncedRhyth
     ...(safeMedicationsUpdatedAt !== undefined ? { medicationsUpdatedAt: safeMedicationsUpdatedAt } : {}),
     ...(safeDeletedMedicationIds ? { deletedMedicationIds: safeDeletedMedicationIds } : {}),
     ...(safeHabits ? { habits: safeHabits } : {}),
+    ...(typeof payload.habitsUpdatedAt === 'number' && Number.isFinite(payload.habitsUpdatedAt)
+      ? { habitsUpdatedAt: Math.max(0, Math.round(payload.habitsUpdatedAt)) }
+      : {}),
+    ...(Array.isArray(payload.deletedHabitIds) ? { deletedHabitIds: cleanDeletedHabitIds(payload.deletedHabitIds) } : {}),
     ...(payload.completedOverrideDates ? { completedOverrideDates: sanitizeDateStamps(payload.completedOverrideDates) } : {}),
     ...(payload.specialFastDecisions ? { specialFastDecisions: sanitizeSpecialFastDecisions(payload.specialFastDecisions) } : {}),
     ...(payload.sunlightSettings ? { sunlightSettings: sanitizeSunlightSettings(payload.sunlightSettings) } : {}),

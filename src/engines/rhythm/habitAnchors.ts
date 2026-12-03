@@ -48,6 +48,8 @@ export interface ResolveHabitsForDayInput {
   todayIso: string;
   weekday?: number;
   timeZone?: string;
+  /** Current minute of day: flexible habits added today never start before it. */
+  nowMin?: number;
   /** Computed sun sessions; powers sun-morning / sun-noon / sun-evening anchors. */
   sunSessions?: HabitSunSessions;
 }
