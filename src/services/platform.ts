@@ -29,3 +29,11 @@ export function isAndroidNativeApp(): boolean {
   if (typeof window === 'undefined') return false;
   return Boolean((window as Window & { DayRhythmNative?: unknown }).DayRhythmNative);
 }
+
+/**
+ * Which nav a device gets (phone: Phone tab, PC: Desktop tab). Never decided by window width,
+ * so a narrow PC window keeps the Desktop tab it is offered.
+ */
+export function resolveNavPlatform(): 'mobile' | 'desktop' {
+  return isMobileDevice() ? 'mobile' : 'desktop';
+}

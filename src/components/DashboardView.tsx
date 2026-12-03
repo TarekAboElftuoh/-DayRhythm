@@ -48,18 +48,18 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         heroProgressPct={d.heroProgressPct}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
         {/* Phones flatten both columns (contents) so the order-* classes interleave the cards. */}
-        <div className="contents md:block md:col-span-7 md:space-y-3">
-          <div className="order-1 md:order-none min-w-0 empty:hidden">
+        <div className="contents lg:block lg:col-span-7 lg:space-y-3">
+          <div className="order-1 lg:order-none min-w-0 empty:hidden">
             <ScheduleAndTasksCard d={d} />
           </div>
-          <div className="order-5 md:order-none min-w-0 empty:hidden">
+          <div className="order-5 lg:order-none min-w-0 empty:hidden">
             <CreativeAndGmailSection d={d} />
           </div>
         </div>
-        <div className="contents md:block md:col-span-5 md:space-y-3">
-          <div className="order-2 md:order-none min-w-0 empty:hidden">
+        <div className="contents lg:block lg:col-span-5 lg:space-y-3">
+          <div className="order-2 lg:order-none min-w-0 empty:hidden">
             <HabitsSection
               language={d.language}
               habits={d.habits}
@@ -77,7 +77,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
               onOpenEditHabitModal={d.openEditHabitModal}
             />
           </div>
-          <div className="order-3 md:order-none min-w-0 empty:hidden">
+          <div className="order-3 lg:order-none min-w-0 empty:hidden">
             <HydrationCard
               language={d.language}
               hydrationToday={d.hydrationToday}
@@ -86,7 +86,6 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
               cupSizeMl={d.lifeProfile.cupSizeMl}
               isFastingToday={Boolean(d.dailyRhythmPlan.isFastingToday)}
               hydrationSlots={d.dailyRhythmPlan.hydrationSlots}
-              onTriggerTaskAlert={d.onTriggerTaskAlert}
               // The card shows the bonus the plan actually applied (fasting days get less).
               weatherInfo={d.weatherInfo && { ...d.weatherInfo, heatBonusMl: d.dailyRhythmPlan.heatBonusMl }}
               waterRemindersEnabled={d.waterRemindersEnabled}
@@ -107,7 +106,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
               nextWaterSlot={d.nextWaterSlot}
             />
           </div>
-          <div className="order-4 md:order-none min-w-0 empty:hidden">
+          <div className="order-4 lg:order-none min-w-0 empty:hidden">
             <MedicationsCard d={d} />
           </div>
         </div>

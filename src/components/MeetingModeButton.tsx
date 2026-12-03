@@ -50,7 +50,7 @@ export const MeetingModeButton: React.FC<{
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.16 }}
-            className="absolute z-50 top-full mt-2 end-0 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 space-y-2.5 shadow-xl"
+            className="absolute z-50 top-full mt-2 end-0 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 space-y-2.5 shadow-xl"
           >
             <div className="text-xs text-zinc-400">اختر المدة والطريقة، وهتخلص لوحدها تلقائياً</div>
             {ROWS.map((row) => (
@@ -65,7 +65,7 @@ export const MeetingModeButton: React.FC<{
                         onSetQuietMode(row.mode, mins);
                         setOpen(false);
                       }}
-                      className="min-h-[34px] rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-xs font-mono-tabular text-zinc-200 cursor-pointer transition-colors"
+                      className="min-h-[44px] sm:min-h-[34px] rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-xs font-mono-tabular text-zinc-200 cursor-pointer transition-colors"
                     >
                       {meetingDurationLabel(mins)}
                     </button>
@@ -76,7 +76,7 @@ export const MeetingModeButton: React.FC<{
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="w-full min-h-[34px] text-xs text-zinc-500 hover:text-zinc-300 cursor-pointer pt-1"
+              className="w-full min-h-[44px] sm:min-h-[34px] text-xs text-zinc-500 hover:text-zinc-300 cursor-pointer pt-1"
             >
               إلغاء
             </button>

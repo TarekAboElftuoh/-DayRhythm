@@ -232,7 +232,7 @@ export const DesktopCapsule: React.FC = () => {
 
   const showBattery = state.phoneCharging && state.phoneBatteryPct >= 0;
   const batteryFull = showBattery && state.phoneBatteryPct >= state.phoneChargeLimitPct;
-  const divider = vertical ? 'border-t border-white/[0.1] pt-2' : 'border-r border-white/[0.1] pe-2.5';
+  const divider = vertical ? 'border-t border-white/[0.1] pt-2' : 'border-s border-white/[0.1] ps-2.5';
 
   const tooltip = [
     `${activePrimary.emoji} ${activePrimary.title || 'إيقاع اليوم'}`,

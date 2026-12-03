@@ -43,7 +43,7 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = (props) => {
       className={
         isSheet
           ? 'flex-1 overflow-y-auto px-4 pt-2 pb-28 text-zinc-100 space-y-4'
-          : 'w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-6 text-zinc-100 shadow-2xl space-y-4'
+          : 'w-full max-w-4xl h-[min(92dvh,760px)] flex flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-6 text-zinc-100 shadow-2xl gap-4'
       }
     >
       <SettingsLayout
@@ -54,6 +54,7 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = (props) => {
         headerTitle={headerTitle}
         onClose={() => requestExit()}
         onLeaveTo={requestExit}
+        twoPane={!isSheet}
       />
 
       <SettingsDirtyBar

@@ -97,7 +97,7 @@ export const AlertsSoundSection: React.FC<{
                     <button
                       type="button"
                       onClick={() => onTriggerTaskAlert?.(meta.labelAr, cat, { bypassSanctuary: true })}
-                      className="flex items-center gap-1.5 text-zinc-200 hover:text-[var(--dr-aqua)] cursor-pointer"
+                      className="min-h-[44px] sm:min-h-0 flex items-center gap-1.5 text-zinc-200 hover:text-[var(--dr-aqua)] cursor-pointer"
                       title="تجربة النغمة الآن"
                     >
                       <span>{meta.icon}</span>
@@ -112,7 +112,7 @@ export const AlertsSoundSection: React.FC<{
                             key={String(opt)}
                             type="button"
                             onClick={() => onUpdateSoundRepeat(cat, opt)}
-                            className={`px-2 py-0.5 rounded-xl border text-xs cursor-pointer transition-colors ${
+                            className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2 py-0.5 rounded-xl border text-xs cursor-pointer transition-colors ${
                               selected ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)] font-bold' : 'border-white/10 text-zinc-400 hover:text-zinc-200'
                             }`}
                           >

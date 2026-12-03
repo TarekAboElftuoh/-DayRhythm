@@ -16,6 +16,11 @@ function slotLength(target: number, filled: ReadonlyArray<unknown>): number {
   return Math.min(MAX_DAY_SLOTS, Math.max(1, target, last));
 }
 
+/** Cup buttons to draw: the target, extended to the last logged cup (11 of 9 draws 11). */
+export function cupViewCount(targetCups: number, slots: ReadonlyArray<unknown>): number {
+  return slotLength(targetCups, slots);
+}
+
 /** One id per strip position, '' when empty. */
 export function dayCupIds(day: HydrationDayLog): string[] {
   return day.slots.map((filled, i) => (filled ? day.slotOpIds?.[i] || `loc_s${i}` : ''));

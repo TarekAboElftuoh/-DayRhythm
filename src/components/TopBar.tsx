@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { m } from 'framer-motion';
 import { LayoutDashboard, Smartphone, Monitor, MessageSquare } from 'lucide-react';
 import { ActiveTab, AppLanguage, QuietModeType } from '../types/dayrhythm';
@@ -7,6 +7,7 @@ import { TopBarActions } from './TopBarActions';
 import type { UpdateCheckResult } from '../services/updateCheckService';
 import { TopBarUpdateBanner } from './TopBarUpdateBanner';
 import { MotionMaxScope } from './ui/MotionMaxScope';
+import { resolveNavPlatform } from '../services/platform';
 
 interface TopBarProps {
   activeTab: ActiveTab;
@@ -22,12 +23,6 @@ interface TopBarProps {
   onToggleSunMode?: () => void;
 }
 
-import { isMobileDevice } from '../services/platform';
-
-function detectIsMobileEnvironment(): boolean {
-  return isMobileDevice();
-}
-
 export const TopBar: React.FC<TopBarProps> = ({
   activeTab,
   onSelectTab,
@@ -41,13 +36,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   sunMode = false,
   onToggleSunMode,
 }) => {
-  const [isMobileEnv, setIsMobileEnv] = useState<boolean>(detectIsMobileEnvironment);
-
-  useEffect(() => {
-    const onResize = () => setIsMobileEnv(detectIsMobileEnvironment());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+  const isMobileEnv = resolveNavPlatform() === 'mobile';
 
   // Platform-aware navigation: zero cross-platform clutter, zero technical architecture tab
   const navItems: Array<{

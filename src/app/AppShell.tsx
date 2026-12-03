@@ -77,7 +77,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
 
       <main className={activeTab === 'assistant' ? 'md:pb-8' : 'pb-24 md:pb-8'}>
         {authUser && !needsAuth && (workspaceTokenExpired || (!permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed)) && (
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-3">
+          <div className="max-w-[1380px] mx-auto px-3 sm:px-6 pt-3">
             <div
               className={`rounded-xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${
                 workspaceTokenExpired
@@ -134,7 +134,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         )}
 
         {queuedGoogleOpsCount > 0 && (
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-3">
+          <div className="max-w-[1380px] mx-auto px-3 sm:px-6 pt-3">
             <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-xs text-zinc-300">
               ⏳ {queuedGoogleOpsCount} تعديل مستني النت — هيتنفذوا في Google لوحدهم أول ما الاتصال يرجع.
             </div>

@@ -13,6 +13,7 @@ import type { UpdateCheckResult } from '../services/updateCheckService';
 import { INITIAL_CHANGELOG, INITIAL_PERIODIC_RITUALS } from '../utils/appHelpers';
 import { SURFACE_THEME_STORAGE_KEY } from './coreStorage';
 import { loadQuietState } from './quietModeState';
+import { resolveNavPlatform } from '../services/platform';
 
 /** Tab, language, theme, quiet-mode and other presentation-level state. */
 export function useCoreUiState() {
@@ -21,9 +22,7 @@ export function useCoreUiState() {
   if (activeTab === 'assistant') hasOpenedAssistantRef.current = true;
 
   useEffect(() => {
-    const isMobilePlatform =
-      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
-    if ((isMobilePlatform && activeTab === 'overlay') || (!isMobilePlatform && activeTab === 'mobile')) {
+    if (activeTab === (resolveNavPlatform() === 'mobile' ? 'overlay' : 'mobile')) {
       setActiveTab('dashboard');
     }
   }, [activeTab]);

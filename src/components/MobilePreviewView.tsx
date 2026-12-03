@@ -104,7 +104,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   const promotedGranted = androidPerms ? Boolean(androidPerms.promotedAlerts ?? androidPerms.notifications) : null;
 
   return (
-    <div className="mx-auto max-w-[920px] px-4 sm:px-6 py-5 sm:py-6 space-y-4">
+    <div className="mx-auto max-w-[1040px] px-4 sm:px-6 py-5 sm:py-6 space-y-4">
       {/* Clean Header */}
       <header className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
         <div>

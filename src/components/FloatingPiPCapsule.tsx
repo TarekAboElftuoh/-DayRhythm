@@ -264,7 +264,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
 
         {phoneBatteryFresh && phoneBattery && (
           <span
-            className={`flex items-center gap-1 font-digits text-xs font-bold ${isVertical ? 'border-t border-white/[0.08] pt-1.5' : 'border-r border-white/[0.12] pe-2'} ${phoneReachedLimit ? 'text-[var(--dr-success)]' : 'text-amber-300'}`}
+            className={`flex items-center gap-1 font-digits text-xs font-bold ${isVertical ? 'border-t border-white/[0.08] pt-1.5' : 'border-s border-white/[0.12] ps-2'} ${phoneReachedLimit ? 'text-[var(--dr-success)]' : 'text-amber-300'}`}
             title={`بطارية ${phoneBattery.deviceLabel}: ${phoneBattery.levelPct}%${phoneEtaShort ? ` · متبقي ${phoneEtaShort}` : ''} (الحد ${phoneBattery.chargeLimitPct}%)`}
           >
             <Zap strokeWidth={1.75} className="w-4 h-4 shrink-0" />
