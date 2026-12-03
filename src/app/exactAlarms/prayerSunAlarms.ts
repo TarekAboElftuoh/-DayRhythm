@@ -5,6 +5,7 @@ import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { hasActiveRedSunWindow, sunlightOccurrenceKey } from '../sunlightKeys';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { SUN_SESSION_FAMILY } from '../../engines/audio/soundRegistry';
+import { EVENING_SUN_LEAD_MIN, eveningSunStartMin, visibleSunSessions } from '../../engines/sunlight/sunlightTimelineBlocks';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
 function addDaysIso(iso: string, days: number): string {
@@ -37,8 +38,7 @@ export function buildPrayerAndSolarAlarms(input: BuildExactAlarmsInput, ctx: Ala
       });
     }
     if (p.id === 'maghrib' && !hasActiveRedSunWindow(input.sunlightSettings.enabled, input.sunlightSessions) && !input.lowEnergyActive) {
-      // Evening sunlight window start — Maghrib − 30, same as sunlightEngine.ts (old redSunMinutes collided with Maghrib).
-      const redSunMin = p.adhanMinutes - 30;
+      const redSunMin = eveningSunStartMin(p.adhanMinutes);
       const rsTriggerAtMs = msForMinuteToday(redSunMin);
       if (rsTriggerAtMs > nowMs + 1_000) {
         alarms.push({
@@ -46,7 +46,7 @@ export function buildPrayerAndSolarAlarms(input: BuildExactAlarmsInput, ctx: Ala
           occurrenceKey: buildOccurrenceKey('redSun', input.todayCairoIso, redSunMin),
           kind: 'prayer',
           title: '🌇 ☀️ الشمس الحمراء',
-          body: `نافذة شمس المساء — الغروب بعد ~30 دقيقة (${formatMinutes12h(redSunMin, 'ar')})`,
+          body: `نافذة شمس المساء — الغروب بعد ~${EVENING_SUN_LEAD_MIN} دقيقة (${formatMinutes12h(redSunMin, 'ar')})`,
           triggerAtMs: rsTriggerAtMs,
           snoozeMinutes,
         });
@@ -88,12 +88,15 @@ export function buildSunlightAlarms(
   fusedSessionIds: Set<SunlightSessionId>,
   sunlightDeferred: boolean
 ): ExactAlarmEntry[] {
-  if (!input.sunlightSettings.enabled || sunlightDeferred || input.lowEnergyActive) return [];
   const alarms: ExactAlarmEntry[] = [];
   const { nowMs, snoozeMinutes, msForMinuteToday, isSilencedAt } = ctx;
 
-  for (const session of input.sunlightSessions) {
-    if (!session.enabled || session.isCloudBlocked) continue;
+  const sessions = visibleSunSessions(input.sunlightSessions, {
+    enabled: input.sunlightSettings.enabled,
+    deferredByTravel: sunlightDeferred,
+    quietDay: input.lowEnergyActive,
+  });
+  for (const session of sessions) {
     const startTriggerAtMs = msForMinuteToday(session.startMinutes);
     // Fused session: its "start" alert is replaced by the fused habit alarm (the end stays untouched).
     if (!fusedSessionIds.has(session.id) && startTriggerAtMs > nowMs + 1_000 && !isSilencedAt(session.startMinutes, startTriggerAtMs)) {

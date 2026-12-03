@@ -147,7 +147,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     handleAcknowledgeAudioAlert,
   });
 
-  const { handleSunlightSessionEnd } = useSunlightEffects({
+  useSunlightEffects({
     activeTimeZone,
     nowTickMin,
     sunlightSettings,
@@ -287,7 +287,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
 
   return {
     queuedGoogleOpsCount, handleExecuteCalendarActions, handleExecuteTaskActions, 
-    handleUndoWorkspaceDelete, handleLogWaterCup, handleToggleWaterSlot, handleSunlightSessionEnd, 
+    handleUndoWorkspaceDelete, handleLogWaterCup, handleToggleWaterSlot, 
     handleToggleMedication, handleToggleMedicationDate, handleRefillMedication, 
     handleAddMedication, handleDeleteMedication, handleExecuteMedicationActions, 
     handleApplyAppSettings, currentSettingsSnapshot, handleApplySettingsPatch, hydrationToday, 

@@ -6,6 +6,7 @@ import type {
   ScheduleBlock,
 } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../prayerEngine';
+import { sunlightLockedBlocks } from '../sunlight/sunlightTimelineBlocks';
 import { buildMedDayContext, isDoseTakenOn, isMedActiveOn } from './medDayContext';
 import { DOSE_COLLISION_NOTE_AR, resolveMedicationDosesForDay } from './medicationSchedule';
 import type { DayTimelineLockedBlock, TimelineMedSlot } from './timelineTypes';
@@ -71,21 +72,7 @@ export function buildSystemBackgroundBlocks(
       });
     }
   }
-  for (const blk of blocks) {
-    if (blk.deleted || !blk.id.startsWith('sunlight_')) continue;
-    const dur = Math.max(10, Math.round(blk.durationMin || 15));
-    items.push({
-      id: blk.id,
-      kind: 'system',
-      titleAr: blk.categoryAr,
-      emoji: blk.emojiPair || '☀️',
-      startMin: blk.startMin,
-      endMin: blk.startMin + dur,
-      durationMin: dur,
-      isLocked: true,
-      subtitleAr: blk.description,
-    });
-  }
+  items.push(...sunlightLockedBlocks(blocks));
   for (const slot of plan.hydrationSlots ?? []) {
     items.push({
       id: `water_cup_${slot.cupIndex}`,

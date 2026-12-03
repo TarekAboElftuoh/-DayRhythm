@@ -35,7 +35,7 @@ export function useAppController() {
     smartChargeAudioActive, smartChargeAlertEnabled, smartChargeKeepUntilUnplugged, 
     handleSelectTab, hydrationHistory, medications, habits, waterRemindersEnabled, sunMode, 
     themeWaveDirection, handleToggleIncludePrayerAnchors, sunlightSettings, 
-    handleUpdateSunlightSettings, sunlightSessions, handleSnoozeSunlight, notificationPermission, 
+    handleUpdateSunlightSettings, sunlightSessions, notificationPermission, 
     memories, pendingAssistantPrompt, setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice, 
     streaks, pomodoro, setPomodoro, isTravelModalOpen, setIsTravelModalOpen, 
     isPomodoroModalOpen, setIsPomodoroModalOpen, isLogoPickerOpen, 
@@ -67,7 +67,7 @@ export function useAppController() {
   } = sa;
   const {
     queuedGoogleOpsCount, handleExecuteCalendarActions, handleExecuteTaskActions, 
-    handleUndoWorkspaceDelete, handleLogWaterCup, handleToggleWaterSlot, handleSunlightSessionEnd, 
+    handleUndoWorkspaceDelete, handleLogWaterCup, handleToggleWaterSlot, 
     handleToggleMedication, handleToggleMedicationDate, handleRefillMedication, 
     handleAddMedication, handleDeleteMedication, handleExecuteMedicationActions, 
     handleApplyAppSettings, currentSettingsSnapshot, handleApplySettingsPatch, hydrationToday,
@@ -199,7 +199,7 @@ export function useAppController() {
     notificationPermission, handleToggleWaterReminders, handleRequestNotificationPermission,
     tomorrowAlert, lowEnergyActive, handleToggleLowEnergyToday, hasDailyWirdHabit,
     lastDeletedWorkspaceItem, handleUndoWorkspaceDelete, setLastDeletedWorkspaceItem, wsConnected,
-    activeOneTimeSilenceMinutes, sunlightSessions, handleSnoozeSunlight, handleSunlightSessionEnd,
+    activeOneTimeSilenceMinutes, sunlightSessions, 
     habits, resolvedHabits, handleAddHabit, handleUpdateHabit, handleToggleHabitToday,
     handleDeleteHabit, handleToggleHabitStatus, handleToggleBypassCharging, handleDismissTwoWay,
     handleTriggerRing, handleSimulateCharge90, handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery,

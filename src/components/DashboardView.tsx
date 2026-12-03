@@ -51,8 +51,6 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         activeTimeZone={d.activeTimeZone}
         sunlightSessions={d.sunlightSessions}
         sunlightEnabled={d.sunlightEnabled}
-        onSnoozeSunlight={d.onSnoozeSunlight}
-        onSunlightSessionEnd={d.onSunlightSessionEnd}
         cardSurface={d.cardSurface}
         setConfirmHeroCompleteId={d.setConfirmHeroCompleteId}
         nowMinutes={d.nowMinutes}

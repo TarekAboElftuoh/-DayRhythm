@@ -3,7 +3,7 @@ import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { quietSoundRule } from '../alertAudioPolicy';
 import { hasActiveRedSunWindow } from '../sunlightKeys';
-import type { PrayerTimeEntry } from '../buildExactAlarms';
+import { EVENING_SUN_LEAD_MIN, eveningSunStartMin } from '../../engines/sunlight/sunlightTimelineBlocks';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
 /** Checks obligatory prayer anchor alerts (with adhan lead/override support). */
@@ -70,18 +70,16 @@ export function checkSolarReminders(p: UseRemindersEffectParams, ctx: ReminderCh
   const maghribItem = p.prayers.find((x) => x.id === 'maghrib');
   if (!maghribItem) return;
 
-  const redSunMin = (maghribItem as PrayerTimeEntry & { redSunMinutes?: number }).redSunMinutes;
-  if (typeof redSunMin === 'number') {
-    const occurrenceKeyRed = buildOccurrenceKey('redSun', ctx.todayIso, redSunMin);
-    const keyRed = `${ctx.todayIso}:redSun:${redSunMin}`;
-    if (!p.firedReminderKeysRef.current.has(keyRed) && ctx.canFireScheduled(occurrenceKeyRed, redSunMin, 4)) {
-      const firedRed = p.triggerTaskAlert('🌇 ☀️', 'general', {
-        privacyEmoji: '🌇', displayTitle: 'الشمس الحمراء · الساعة الذهبية', sourceLabel: 'مواقيت شمسية',
-        description: `الشمس الحمراء · بداية الساعة الذهبية المسائية (${formatMinutes12h(redSunMin, 'ar')}) — الغروب بعد ~6 دقائق`,
-        occurrenceKey: occurrenceKeyRed,
-      });
-      if (firedRed !== false) p.firedReminderKeysRef.current.add(keyRed);
-    }
+  const redSunMin = eveningSunStartMin(maghribItem.adhanMinutes);
+  const occurrenceKeyRed = buildOccurrenceKey('redSun', ctx.todayIso, redSunMin);
+  const keyRed = `${ctx.todayIso}:redSun:${redSunMin}`;
+  if (!p.firedReminderKeysRef.current.has(keyRed) && ctx.canFireScheduled(occurrenceKeyRed, redSunMin, 4)) {
+    const firedRed = p.triggerTaskAlert('🌇 ☀️', 'general', {
+      privacyEmoji: '🌇', displayTitle: 'الشمس الحمراء · الساعة الذهبية', sourceLabel: 'مواقيت شمسية',
+      description: `الشمس الحمراء · بداية الساعة الذهبية المسائية (${formatMinutes12h(redSunMin, 'ar')}) — الغروب بعد ~${EVENING_SUN_LEAD_MIN} دقيقة`,
+      occurrenceKey: occurrenceKeyRed,
+    });
+    if (firedRed !== false) p.firedReminderKeysRef.current.add(keyRed);
   }
 
   const occurrenceKeyMag = buildOccurrenceKey('maghrib_solar', ctx.todayIso, maghribItem.adhanMinutes);

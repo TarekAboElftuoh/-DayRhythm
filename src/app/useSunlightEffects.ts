@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type React from 'react';
 import {
   hasFiredInSession,
@@ -47,27 +47,6 @@ export interface UseSunlightEffectsParams {
 
 export function useSunlightEffects(p: UseSunlightEffectsParams) {
   const prevNowTickMinRef = useRef<number | null>(null);
-
-  const handleSunlightSessionEnd = useCallback(
-    (id: SunlightSessionId) => {
-      const session = p.sunlightSessions.find((s) => s.id === id);
-      if (!session || !session.enabled || session.isCloudBlocked || nativeOwnsSunlightAlarms()) return;
-      const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
-      const endKey = sunlightOccurrenceKey('end', session, todayIso);
-      if (p.firedReminderKeysRef.current.has(endKey)) return;
-      p.firedReminderKeysRef.current.add(endKey);
-      // The alert card plays the sunlight_end clip itself (resolved from the key): no separate chime.
-      p.triggerTaskAlert(session.emoji, 'general', {
-        occurrenceKey: endKey,
-        privacyEmoji: session.emoji,
-        displayTitle: `انتهت جلسة ${session.labelAr}`,
-        sourceLabel: 'الأشعة المفيدة',
-        description: 'اكتملت مدة التعرّض للشمس اليوم',
-      });
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [p.sunlightSessions, p.activeTimeZone, p.triggerTaskAlert]
-  );
 
   useEffect(() => {
     const prevNowMin = prevNowTickMinRef.current;
@@ -124,6 +103,4 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.sunlightSettings.enabled, p.sunlightSessions, p.nowTickMin, p.activeTimeZone, p.activeSanctuary.type, p.quietMode, p.triggerTaskAlert, p.habits, p.travelState, p.prayers, p.dailyRhythmPlan, p.lifeProfile]);
-
-  return { handleSunlightSessionEnd };
 }

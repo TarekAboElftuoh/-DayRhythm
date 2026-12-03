@@ -104,6 +104,7 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
     sunlightSettings,
     sunlightSessions,
     travelState,
+    lowEnergyActive,
   });
 
   const freeSlotsToday: FreeWindow[] = useMemo(

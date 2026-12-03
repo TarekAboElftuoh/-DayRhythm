@@ -7,6 +7,7 @@ import {
   WeatherHydrationInfo,
 } from '../types/dayrhythm';
 import { findFlexibleSessionSlot, type MinuteBlock } from './sunlight/hardBlockShift';
+import { eveningSunStartMin } from './sunlight/sunlightTimelineBlocks';
 
 export interface SunlightZoneBounds {
   minUseful: number;
@@ -122,7 +123,7 @@ export function computeDailySunlightSessions(
   const sunriseMin = sunrise?.adhanMinutes ?? 6 * 60;
   const dhuhrMin = dhuhr?.adhanMinutes ?? 12 * 60;
   const maghribMin = maghrib?.adhanMinutes ?? 18 * 60;
-  const redSunMin = maghribMin - 30;
+  const redSunMin = eveningSunStartMin(maghribMin);
 
   const leadMinutes = Math.max(0, Math.round(settings.leadMinutes ?? 2));
   const fallbackTemp = weatherInfo?.currentTempC ?? 24;

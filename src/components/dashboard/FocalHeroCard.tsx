@@ -8,7 +8,7 @@ import { SunlightCard } from '../SunlightCard';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { ComputedSunlightSession } from '../../engines/sunlightEngine';
-import type { AppLanguage, PomodoroState, PrayerTimeItem, ScheduleBlock, SunlightSessionId } from '../../types/dayrhythm';
+import type { AppLanguage, PomodoroState, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 import { formatDurationLabel } from './DashboardShared';
 import { HeroCountdownClock } from './HeroCountdownClock';
 import { HeroPrayerStrip } from './HeroPrayerStrip';
@@ -28,8 +28,6 @@ export interface FocalHeroCardProps {
   activeTimeZone: string;
   sunlightSessions?: ComputedSunlightSession[];
   sunlightEnabled?: boolean;
-  onSnoozeSunlight?: (sessionId: SunlightSessionId) => void;
-  onSunlightSessionEnd?: (sessionId: SunlightSessionId) => void;
   cardSurface: string;
   setConfirmHeroCompleteId: (id: string | null) => void;
   nowMinutes: number;
@@ -46,7 +44,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
     language, prayers, pomodoro,
     onOpenPomodoro, calendarConnected, prayersReady, locationResolutionState, onOpenAssistant,
     activeTimeZone, sunlightSessions = EMPTY_SUNLIGHT_SESSIONS, sunlightEnabled = false,
-    onSnoozeSunlight, onSunlightSessionEnd, cardSurface, setConfirmHeroCompleteId, nowMinutes,
+    cardSurface, setConfirmHeroCompleteId, nowMinutes,
     nextAlarmBlock, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
     guestNextPrayer, heroProgressPct,
   } = props;
@@ -192,16 +190,12 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
       </section>
       </ErrorBoundary>
 
-      {onSnoozeSunlight && (
-        <SunlightCard
-          sessions={sunlightSessions}
-          enabled={sunlightEnabled}
-          activeTimeZone={activeTimeZone}
-          cardSurface={cardSurface}
-          onSnooze={onSnoozeSunlight}
-          onSessionEnd={onSunlightSessionEnd}
-        />
-      )}
+      <SunlightCard
+        sessions={sunlightSessions}
+        enabled={sunlightEnabled}
+        activeTimeZone={activeTimeZone}
+        cardSurface={cardSurface}
+      />
     </MotionMaxScope>
   );
 });

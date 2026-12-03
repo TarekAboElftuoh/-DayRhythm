@@ -113,19 +113,6 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
     });
   }, [p.prayers, p.lifeProfile, p.dailyRhythmPlan, p.calendarEvents, p.activeTimeZone, p.weatherInfo, sunlightSettings, p.nowTickMin, sunlightSnooze, p.todayCairoIso]);
 
-  const handleSnoozeSunlight = useCallback(
-    (id: SunlightSessionId) => {
-      setSunlightSnooze((prev) => {
-        const baseOffsets = prev.dateKey === p.todayCairoIso ? prev.offsets : { morning: 0, noon: 0, evening: 0 };
-        return {
-          dateKey: p.todayCairoIso,
-          offsets: { ...baseOffsets, [id]: (baseOffsets[id] ?? 0) + 5 },
-        };
-      });
-    },
-    [p.todayCairoIso]
-  );
-
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
   );
@@ -183,7 +170,7 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
 
   return {
     sunlightSettings, setSunlightSettings, handleUpdateSunlightSettings, sunlightSessions,
-    handleSnoozeSunlight, notificationPermission, setNotificationPermission, firedReminderKeysRef,
+    notificationPermission, setNotificationPermission, firedReminderKeysRef,
     acknowledgedBlockIdsRef, memories, setMemories, seededDefaultMemoriesRef,
     pendingAssistantPrompt, setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice,
     shortcutHandledRef, streaks, setStreaks, pomodoro, setPomodoro,

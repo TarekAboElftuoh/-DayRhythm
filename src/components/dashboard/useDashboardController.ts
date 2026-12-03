@@ -5,7 +5,6 @@ import type {
   GmailDigestItem,
   GoogleCalendarEventItem,
   MedicationActionProposal,
-  SunlightSessionId,
   TaskActionProposal,
   TaskSoundCategory,
 } from '../../types/dayrhythm';
@@ -143,13 +142,6 @@ export function useDashboardController(props: DashboardViewProps) {
   const onOpenAssistantWithPrompt = useCallback((prompt: string) => propsRef.current.onOpenAssistantWithPrompt(prompt), []);
   const onOpenPomodoro = useCallback(() => propsRef.current.onOpenPomodoro(), []);
   const onOpenAssistant = useCallback(() => propsRef.current.onOpenAssistant(), []);
-  const onSnoozeSunlight = useCallback((id: SunlightSessionId) => propsRef.current.onSnoozeSunlight?.(id), []);
-  const onSunlightSessionEnd = useCallback(
-    (id: SunlightSessionId) => propsRef.current.onSunlightSessionEnd?.(id),
-    []
-  );
-  const stableSnoozeSunlight = props.onSnoozeSunlight ? onSnoozeSunlight : undefined;
-  const stableSunlightSessionEnd = props.onSunlightSessionEnd ? onSunlightSessionEnd : undefined;
 
   const applyTime24To12hPicker = useCallback((
     time24: string, setHour12: React.Dispatch<React.SetStateAction<number>>,
@@ -233,7 +225,7 @@ export function useDashboardController(props: DashboardViewProps) {
     onToggleHabitToday, onToggleHabitStatus,
     onToggleMedication, onToggleMedicationDate, onRefillMedication, onUpdateMedication, onOpenAssistantWithPrompt,
     onOpenPomodoro, onOpenAssistant,
-    onSnoozeSunlight: stableSnoozeSunlight, onSunlightSessionEnd: stableSunlightSessionEnd,
+    
     activeTimeZone, todayCairoIso, cardSurface,
     showTrash, setShowTrash, autoPlacedBlockStarts, setAutoPlacedBlockStarts, unplacedLocalBlockIds, setUnplacedLocalBlockIds,
     isSyncingAutoPlace, setIsSyncingAutoPlace, showSilentInbox, setShowSilentInbox, confirmCancelSanctuary, setConfirmCancelSanctuary,

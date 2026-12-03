@@ -37,7 +37,6 @@ import type {
   SilentNotificationItem,
   SoundRepeatMap,
   SoundRepeatSetting,
-  SunlightSessionId,
   SunlightSettings,
   SurfaceTheme,
   SyncTierMode,
@@ -230,8 +229,6 @@ export interface DashboardViewProps {
   sunlightSessions?: ComputedSunlightSession[];
   sunlightSettings?: SunlightSettings;
   sunlightEnabled?: boolean;
-  onSnoozeSunlight?: (id: SunlightSessionId) => void;
-  onSunlightSessionEnd?: (id: SunlightSessionId) => void;
   habits?: DynamicHabit[];
   resolvedHabits?: ResolvedHabitPlacement[];
   onAddHabit?: (input: {

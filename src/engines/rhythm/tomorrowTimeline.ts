@@ -7,6 +7,7 @@ import { calculateEgyptianPrayerTimes, getSpecialFastDay } from '../prayerEngine
 import { computeDailySunlightSessions } from '../sunlightEngine';
 import { calendarHardBlocks } from '../sunlight/calendarHardBlocks';
 import { buildSunlightHardBlocks } from '../sunlight/hardBlockShift';
+import { buildSunlightTimelineBlocks } from '../sunlight/sunlightTimelineBlocks';
 import { FRIDAY_WEEKDAY, weekdayOfIso } from '../prayer/prayerWindows';
 import { filterTravelPausedHabits, isTravelActiveOn } from '../schedule/travelPause';
 import { calendarEventsToBlocks } from './calendarEventBlocks';
@@ -79,13 +80,19 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
   const sleep: [number, number] | null = plan.bedtimeMin === plan.wakeMin ? null : [plan.bedtimeMin, plan.wakeMin];
   const sunSessions = input.sunSettings && computeDailySunlightSessions(prayers, null, input.sunSettings, 0,
     buildSunlightHardBlocks(prayers, profile, weekday, sleep, calendarHardBlocks(calendarEvents, tomorrowIso, timeZone)));
+  // No cloud forecast for tomorrow: the planned times are shown.
+  const sunBlocks = buildSunlightTimelineBlocks(sunSessions ?? [], {
+    enabled: Boolean(input.sunSettings?.enabled),
+    deferredByTravel: paused.has('sunlight'),
+    quietDay: profile.lowEnergyDateKey === tomorrowIso,
+  }, tomorrowIso);
   const model = buildDayTimelineModel({
     prayers,
     plan: dayPlan,
     profile,
     habits: filterTravelPausedHabits(input.habits ?? [], input.travelState, tomorrowIso),
     medications: (input.medications ?? []).filter((m) => isMedActiveOn(m, tomorrowIso, input.travelState)),
-    blocks,
+    blocks: [...blocks, ...sunBlocks],
     // Dated for tomorrow only: an undated task with a time tag would otherwise show on every day.
     googleTasks: (paused.has('tasks') ? [] : input.googleTasks ?? []).filter((t) => t.due?.slice(0, 10) === tomorrowIso),
     dayTasks: selectTimedDayTasksToday(input.dayTasks ?? [], tomorrowIso),

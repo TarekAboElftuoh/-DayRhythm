@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Cloud, Clock } from 'lucide-react';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
-import type { SunlightSessionId } from '../types/dayrhythm';
 import { getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { FluentEmoji } from './FluentEmoji';
 
@@ -10,8 +9,6 @@ interface SunlightCardProps {
   enabled: boolean;
   activeTimeZone: string;
   cardSurface: string;
-  onSnooze: (id: SunlightSessionId) => void;
-  onSessionEnd?: (id: SunlightSessionId) => void;
 }
 
 function getNowSecondsInTimeZone(timeZone: string): number {
@@ -37,13 +34,10 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
   enabled,
   activeTimeZone,
   cardSurface,
-  onSnooze,
-  onSessionEnd,
 }) => {
   const [nowSec, setNowSec] = useState<number>(() =>
     getNowSecondsInTimeZone(activeTimeZone)
   );
-  const endedSessionKeyRef = useRef<string>('');
 
   useEffect(() => {
     setNowSec(getNowSecondsInTimeZone(activeTimeZone));
@@ -76,17 +70,6 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
       : currentSession.startMinutes * 60;
     return Math.max(0, targetSec - nowSec);
   }, [currentSession, isActive, nowSec]);
-
-  useEffect(() => {
-    if (!currentSession || !isActive || currentSession.isCloudBlocked) return;
-    if (remainingSec === 0) {
-      const key = `${currentSession.id}:${currentSession.endMinutes}`;
-      if (endedSessionKeyRef.current !== key) {
-        endedSessionKeyRef.current = key;
-        onSessionEnd?.(currentSession.id);
-      }
-    }
-  }, [currentSession, isActive, remainingSec, onSessionEnd]);
 
   if (!enabled || !currentSession) {
     return null;

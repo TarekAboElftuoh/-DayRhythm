@@ -9,6 +9,7 @@ import type {
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import type { PrayerTimeEntry } from './buildExactAlarms';
 import { calendarEventsToBlocks } from '../engines/rhythm/calendarEventBlocks';
+import { buildSunlightTimelineBlocks } from '../engines/sunlight/sunlightTimelineBlocks';
 import { FRIDAY_WEEKDAY, resolvePrayerWindows, weekdayOfIso } from '../engines/prayer/prayerWindows';
 
 export interface UseBaseLiveBlocksParams {
@@ -25,6 +26,7 @@ export interface UseBaseLiveBlocksParams {
   sunlightSettings: SunlightSettings;
   sunlightSessions: ComputedSunlightSession[];
   travelState: TravelState;
+  lowEnergyActive: boolean;
 }
 
 export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
@@ -78,29 +80,15 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
           }))
       : [];
 
-    const sunlightDeferredByTravel = p.travelState.active && (p.travelState.deferredCategories?.includes('sunlight') ?? false);
-    const sunlightBlocks: ScheduleBlock[] =
-      p.sunlightSettings.enabled && !sunlightDeferredByTravel
-        ? p.sunlightSessions
-            .filter((s) => s.enabled)
-            .map((s) => ({
-              id: `sunlight_${s.id}`,
-              emojiPair: s.emoji,
-              categoryAr: s.labelAr,
-              categoryEn: s.id,
-              startMin: s.startMinutes,
-              durationMin: s.durationMinutes,
-              minDurationMin: s.durationMinutes,
-              isAnchor: true,
-              travelGroup: 'ANCHOR' as const,
-              canShiftEvening: false,
-              completed: false,
-              deleted: false,
-              dateIso: p.todayCairoIso,
-              description: s.isCloudBlocked ? s.cloudNoteAr ?? '☁️ غيوم كثيفة — لا توجد أشعة الآن' : s.descAr,
-              source: 'offline' as const,
-            }))
-        : [];
+    const sunlightBlocks = buildSunlightTimelineBlocks(
+      p.sunlightSessions,
+      {
+        enabled: p.sunlightSettings.enabled,
+        deferredByTravel: p.travelState.active && (p.travelState.deferredCategories?.includes('sunlight') ?? false),
+        quietDay: p.lowEnergyActive,
+      },
+      p.todayCairoIso
+    );
 
     if (!p.needsAuth) {
       return [...todaysGoogleBlocks, ...prayerAnchors, ...sunlightBlocks].sort((a, b) => a.startMin - b.startMin);
@@ -118,6 +106,6 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
     p.includePrayerAnchors, p.prayers, p.todayCairoIso,
     p.needsAuth, p.calendarEvents, p.completedOverrides, p.useOfflineDemo, p.offlineBlocks,
     p.lifeProfile, p.activeTimeZone, p.sunlightSettings.enabled, p.sunlightSessions,
-    p.travelState.active, p.travelState.deferredCategories,
+    p.travelState.active, p.travelState.deferredCategories, p.lowEnergyActive,
   ]);
 }
