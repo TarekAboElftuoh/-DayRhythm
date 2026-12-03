@@ -136,6 +136,7 @@ export interface SyncedRhythmPayload {
   memories?: MemoryItem[];
   completedOverrides?: Record<string, boolean>;
   fastingOverride?: 'auto' | 'fasting' | 'normal';
+  fastingOverrideDateKey?: string;
   isFridayMode?: boolean;
   includeBiweeklyPcCleanup?: boolean;
   periodicRituals?: PeriodicRitualStatus[];

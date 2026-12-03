@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { LifeProfile, TravelState } from '../types/dayrhythm';
 import {
   DEFAULT_DEVICE_SETTINGS,
@@ -6,10 +6,16 @@ import {
   type OnePlusDeviceSettings,
 } from '../firebase';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
-import { getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { STORAGE_KEY } from '../utils/appHelpers';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
 import { readMigratedStorageBundle, TRAVEL_STATE_STORAGE_KEY } from './coreStorage';
+
+export type FastingOverride = 'auto' | 'fasting' | 'normal';
+
+/** A fasting override lasts only for the day it was chosen; undated or older ones are ignored. */
+export const resolveFastingOverride = (value: FastingOverride, dateKey: string, todayIso: string): FastingOverride =>
+  dateKey === todayIso ? value : 'auto';
 
 /** Life profile, device settings, travel state and location resolution. */
 export function useCoreProfileState() {
@@ -41,7 +47,20 @@ export function useCoreProfileState() {
   const lifeProfileRef = useRef<LifeProfile>(lifeProfile);
   lifeProfileRef.current = lifeProfile;
 
-  const [fastingOverride, setFastingOverride] = useState<'auto' | 'fasting' | 'normal'>('auto');
+  const [fasting, setFasting] = useState<{ value: FastingOverride; dateKey: string }>({ value: 'auto', dateKey: '' });
+  // Value and date may arrive separately (live sync sends one setting per message).
+  const setFastingOverride = useCallback((value?: FastingOverride, dateKey?: string) => {
+    setFasting((prev) => {
+      const next = { value: value ?? prev.value, dateKey: dateKey ?? prev.dateKey };
+      return next.value === prev.value && next.dateKey === prev.dateKey ? prev : next;
+    });
+  }, []);
+  // nowTickMin re-renders each minute, so the override drops at midnight while the app is open.
+  const fastingOverride = resolveFastingOverride(
+    fasting.value,
+    fasting.dateKey,
+    getDateIsoInTimeZone((travelState.active && travelState.location.timeZone) || lifeProfile.currentTimeZone || 'Africa/Cairo')
+  );
   const [isLifeProfileModalOpen, setIsLifeProfileModalOpen] = useState(false);
   const [isDetectingGps, setIsDetectingGps] = useState(false);
   const [locationResolutionState, setLocationResolutionState] = useState<

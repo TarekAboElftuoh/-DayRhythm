@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import type {
-  ActiveSanctuaryState,
   DayMode,
   GmailDigestItem,
   GoogleCalendarEventItem,
@@ -19,7 +18,6 @@ import type {
 } from '../types/dayrhythm';
 import type { TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudStateService';
-import { evaluateAudioSanctuary } from '../engines/audioEngine';
 import { computeDailyRhythmPlan } from '../engines/lifeRhythmEngine';
 import {
   calculateEgyptianPrayerTimes,
@@ -37,7 +35,7 @@ import {
   SPECIAL_FAST_DECISION_EVENT,
 } from '../utils/specialFastDecisions';
 import { sanitizeLifeProfile } from './sanitizers';
-import { readMigratedStorageBundle } from './useCoreStates';
+import { useActiveSanctuary } from './useActiveSanctuary';
 import { useDayTasks } from '../components/dashboard/useDayTasks';
 import { selectTimedDayTasksToday } from '../engines/rhythm/dayTaskTimeline';
 import { weekdayOfIso } from '../engines/prayer/prayerWindows';
@@ -203,64 +201,23 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   const activeOneTimeSilenceMinutes =
     p.lifeProfile.oneTimeSilenceDateKey === todayCairoIso ? p.lifeProfile.oneTimeSilenceMinutes ?? 0 : 0;
 
-  const [sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs] = useState<number>(() => {
-    try {
-      const raw = localStorage.getItem('dayrhythm_sanctuary_override_until_v1');
-      if (raw !== null) {
-        const parsed = Number(raw);
-        return Number.isFinite(parsed) && parsed > Date.now() ? parsed : 0;
-      }
-      const migrated = readMigratedStorageBundle();
-      if (migrated && migrated.sanctuaryOverrideUntilMs > Date.now()) return migrated.sanctuaryOverrideUntilMs;
-    } catch { return 0; }
-    return 0;
+  const {
+    sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs, sanctuaryOverrideUntilMsRef,
+    activeSanctuary, handleCancelActiveSanctuaryEarly,
+  } = useActiveSanctuary({
+    nowTickMin: p.nowTickMin,
+    prayers,
+    bedtimeMin: dailyRhythmPlan.bedtimeMin,
+    wakeMin: dailyRhythmPlan.wakeMin,
+    lifeProfile: p.lifeProfile,
+    oneTimeSilenceMinutes: activeOneTimeSilenceMinutes,
+    quietMode: p.quietMode,
+    weekday: tomorrowInfo.todayW,
+    lastScheduledAlarmsJsonRef: p.lastScheduledAlarmsJsonRef,
+    lastSyncedCloudAlarmsJsonRef: p.lastSyncedCloudAlarmsJsonRef,
+    saveCloudUserSettingsRef: p.saveCloudUserSettingsRef,
+    pushToTasksVaultRef: p.pushToTasksVaultRef,
   });
-  const sanctuaryOverrideUntilMsRef = useRef<number>(sanctuaryOverrideUntilMs);
-  sanctuaryOverrideUntilMsRef.current = sanctuaryOverrideUntilMs;
-
-  const rawActiveSanctuary: ActiveSanctuaryState = useMemo(
-    () =>
-      evaluateAudioSanctuary({
-        nowMin: p.nowTickMin,
-        prayers,
-        bedtimeMin: dailyRhythmPlan.bedtimeMin,
-        wakeMin: dailyRhythmPlan.wakeMin,
-        prayerProfile: p.lifeProfile,
-        oneTimeSilenceMinutes: activeOneTimeSilenceMinutes,
-        meetingActive: p.quietMode !== 'normal',
-        meetingMuteFully: p.quietMode === 'mute_audio' || p.quietMode === 'silent_all',
-        weekday: tomorrowInfo.todayW,
-      }),
-    [
-      p.nowTickMin, prayers, dailyRhythmPlan.bedtimeMin, dailyRhythmPlan.wakeMin,
-      p.lifeProfile, tomorrowInfo.todayW,
-      activeOneTimeSilenceMinutes, p.quietMode,
-    ]
-  );
-
-  const activeSanctuary: ActiveSanctuaryState = useMemo(() => {
-    if ((rawActiveSanctuary.type === 'prayer' || rawActiveSanctuary.type === 'sleep') && sanctuaryOverrideUntilMs > Date.now()) {
-      return { type: 'none', labelAr: 'الوضع العادي', muteAll: false, vibrateOnly: false };
-    }
-    return rawActiveSanctuary;
-  }, [rawActiveSanctuary, sanctuaryOverrideUntilMs]);
-
-  const handleCancelActiveSanctuaryEarly = useCallback(() => {
-    const endsAtMin = rawActiveSanctuary.endsAtMin;
-    const deltaMin =
-      endsAtMin !== undefined
-        ? endsAtMin >= p.nowTickMin ? endsAtMin - p.nowTickMin : 1440 - p.nowTickMin + endsAtMin
-        : 60;
-    const untilMs = Date.now() + Math.max(1, deltaMin) * 60_000;
-    sanctuaryOverrideUntilMsRef.current = untilMs;
-    setSanctuaryOverrideUntilMs(untilMs);
-    try { localStorage.setItem('dayrhythm_sanctuary_override_until_v1', String(untilMs)); } catch { /* ignore */ }
-    p.lastScheduledAlarmsJsonRef.current = '';
-    p.lastSyncedCloudAlarmsJsonRef.current = '';
-    void p.saveCloudUserSettingsRef.current({ sanctuaryOverrideUntilMs: untilMs });
-    void p.pushToTasksVaultRef.current({ sanctuaryOverrideUntilMs: untilMs });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rawActiveSanctuary.endsAtMin, p.nowTickMin]);
 
   useEffect(() => {
     if (activeSanctuary.type === 'prayer' && activeOneTimeSilenceMinutes >= 5) {

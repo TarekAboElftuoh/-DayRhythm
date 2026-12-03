@@ -70,6 +70,7 @@ export interface UserSettingsPayload {
   waterTargetDoneToday?: boolean;
   completedOverrides?: Record<string, boolean>;
   fastingOverride?: 'auto' | 'fasting' | 'normal';
+  fastingOverrideDateKey?: string;
   isFridayMode?: boolean;
   includeBiweeklyPcCleanup?: boolean;
   periodicRituals?: PeriodicRitualStatus[];

@@ -39,6 +39,7 @@ import {
   MEDS_UPDATED_AT_STORAGE_KEY,
 } from '../hooks/medications/storage';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
+import { pickIncomingQuiet, readStoredQuiet, writeStoredQuiet } from './quietModeState';
 
 export interface HydrateDriveCtx {
   LAST_FIRESTORE_UPDATED_AT_KEY: string;
@@ -174,25 +175,19 @@ export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): P
   }
 
   if (backup.quietMode && Date.now() >= ctx.localWriteLockUntilRef.current) {
-    let localQuietUpdatedAt = 0;
-    try { localQuietUpdatedAt = Number(localStorage.getItem('dayrhythm_quiet_mode_updated_at_v1') || 0); } catch { localQuietUpdatedAt = 0; }
-    const backupQuietMeta = backup as FullDayRhythmCloudBackup & { quietUntilTs?: number | null; quietModeUpdatedAt?: number };
-    const backupQuietUpdatedAt = backupQuietMeta.quietModeUpdatedAt ?? remoteUpdatedAt;
-    if (backupQuietUpdatedAt > localQuietUpdatedAt || localQuietUpdatedAt === 0) {
-      const nextUntil = backup.quietMode === 'normal' ? null : typeof backupQuietMeta.quietUntilTs === 'number' && backupQuietMeta.quietUntilTs > 0 ? backupQuietMeta.quietUntilTs : null;
-      ctx.quietModeRef.current = backup.quietMode;
-      ctx.setQuietMode(backup.quietMode);
-      ctx.setQuietUntilTs(nextUntil);
-      ctx.setQuietRemainingSec(
-        backup.quietMode !== 'normal' && nextUntil !== null && nextUntil > Date.now()
-          ? Math.max(1, Math.ceil((nextUntil - Date.now()) / 1000))
-          : 0
-      );
-      try {
-        localStorage.setItem('dayrhythm_quiet_mode_v1', backup.quietMode);
-        localStorage.setItem('dayrhythm_quiet_until_ts_v1', nextUntil === null ? 'null' : String(nextUntil));
-        localStorage.setItem('dayrhythm_quiet_mode_updated_at_v1', String(backupQuietUpdatedAt || Date.now()));
-      } catch { /* ignore */ }
+    const stored = readStoredQuiet();
+    const meta = backup as FullDayRhythmCloudBackup & { quietUntilTs?: number | null; quietModeUpdatedAt?: number };
+    const updatedAt = meta.quietModeUpdatedAt ?? remoteUpdatedAt;
+    const next = pickIncomingQuiet(
+      { mode: backup.quietMode, untilTs: meta.quietUntilTs, updatedAt },
+      { mode: ctx.quietModeRef.current, untilTs: stored.untilTs, updatedAt: stored.updatedAt }
+    );
+    if (next) {
+      ctx.quietModeRef.current = next.mode;
+      ctx.setQuietMode(next.mode);
+      ctx.setQuietUntilTs(next.untilTs);
+      ctx.setQuietRemainingSec(next.remainingSec);
+      writeStoredQuiet(next.mode, next.untilTs, updatedAt || Date.now());
     }
   }
   if (typeof backup.adhanOverrideSilent === 'boolean') ctx.setAdhanOverrideSilent(backup.adhanOverrideSilent);

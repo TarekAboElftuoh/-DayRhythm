@@ -29,7 +29,7 @@ export interface UseUiAndProfileHandlersParams {
   localWriteLockUntilRef: React.MutableRefObject<number>;
   setCapsulePrefs: React.Dispatch<React.SetStateAction<CapsulePrefs>>;
   setSelectedLogoId: React.Dispatch<React.SetStateAction<string>>;
-  setFastingOverride: React.Dispatch<React.SetStateAction<'auto' | 'fasting' | 'normal'>>;
+  setFastingOverride: (value?: 'auto' | 'fasting' | 'normal', dateKey?: string) => void;
   setSurfaceTheme: React.Dispatch<React.SetStateAction<SurfaceTheme>>;
   setDeviceSettings: React.Dispatch<React.SetStateAction<OnePlusDeviceSettings>>;
   setLifeProfile: React.Dispatch<React.SetStateAction<LifeProfile>>;
@@ -120,11 +120,13 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
 
   const handleChangeFastingOverride = useCallback(
     (next: 'auto' | 'fasting' | 'normal') => {
-      p.setFastingOverride(next);
+      const dateKey = getDateIsoInTimeZone(p.activeTimeZone);
+      p.setFastingOverride(next, dateKey);
+      sendEntity('setting', 'fastingOverrideDateKey', { value: dateKey });
       sendEntity('setting', 'fastingOverride', { value: next });
-      void p.pushToTasksVaultImmediately({ fastingOverride: next });
+      void p.pushToTasksVaultImmediately({ fastingOverride: next, fastingOverrideDateKey: dateKey });
     },
-    [p.pushToTasksVaultImmediately, p.setFastingOverride]
+    [p.activeTimeZone, p.pushToTasksVaultImmediately, p.setFastingOverride]
   );
 
   const handleToggleSurfaceTheme = useCallback(

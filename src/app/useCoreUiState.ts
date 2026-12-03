@@ -12,6 +12,7 @@ import type {
 import type { UpdateCheckResult } from '../services/updateCheckService';
 import { INITIAL_CHANGELOG, INITIAL_PERIODIC_RITUALS } from '../utils/appHelpers';
 import { SURFACE_THEME_STORAGE_KEY } from './coreStorage';
+import { loadQuietState } from './quietModeState';
 
 /** Tab, language, theme, quiet-mode and other presentation-level state. */
 export function useCoreUiState() {
@@ -39,36 +40,10 @@ export function useCoreUiState() {
     return 'amoled';
   });
 
-  const [quietMode, setQuietMode] = useState<QuietModeType>(() => {
-    try {
-      const saved = localStorage.getItem('dayrhythm_quiet_mode_v1');
-      if (saved === 'normal' || saved === 'mute_audio' || saved === 'vibrate_only' || saved === 'silent_all') {
-        return saved;
-      }
-    } catch { /* ignore */ }
-    return 'normal';
-  });
-  const [quietUntilTs, setQuietUntilTs] = useState<number | null>(() => {
-    try {
-      const raw = localStorage.getItem('dayrhythm_quiet_until_ts_v1');
-      if (!raw || raw === 'null') return null;
-      const parsed = Number(raw);
-      return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-    } catch {
-      return null;
-    }
-  });
-  const [quietRemainingSec, setQuietRemainingSec] = useState<number>(() => {
-    try {
-      const savedMode = localStorage.getItem('dayrhythm_quiet_mode_v1');
-      if (!savedMode || savedMode === 'normal') return 0;
-      const rawUntil = localStorage.getItem('dayrhythm_quiet_until_ts_v1');
-      if (!rawUntil || rawUntil === 'null') return 0;
-      const until = Number(rawUntil);
-      if (Number.isFinite(until) && until > Date.now()) return Math.max(1, Math.ceil((until - Date.now()) / 1000));
-    } catch { /* ignore */ }
-    return 0;
-  });
+  const [initialQuiet] = useState(() => loadQuietState());
+  const [quietMode, setQuietMode] = useState<QuietModeType>(initialQuiet.mode);
+  const [quietUntilTs, setQuietUntilTs] = useState<number | null>(initialQuiet.untilTs);
+  const [quietRemainingSec, setQuietRemainingSec] = useState<number>(initialQuiet.remainingSec);
   const [stealthAudioOnly, setStealthAudioOnly] = useState<boolean>(() => {
     try { return localStorage.getItem('dayrhythm_stealth_audio_only_v1') === '1'; } catch { return false; }
   });

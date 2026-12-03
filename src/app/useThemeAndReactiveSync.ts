@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { applyThemeSwitch, prefersReducedMotion } from './themeSwitch';
+import { quietSig } from './quietModeState';
 import {
   CreativeActivityItem,
   DualStreaks,
@@ -176,7 +177,7 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   const lastSyncedQuietSigRef = useRef<string>('');
   useEffect(() => {
     if (!hasHydratedRemoteRef.current) return;
-    const sig = `${quietMode}:${adhanOverrideSilent}`;
+    const sig = quietSig(quietMode, quietUntilTs, adhanOverrideSilent);
     if (sig === lastSyncedQuietSigRef.current) return;
     lastSyncedQuietSigRef.current = sig;
     let quietModeUpdatedAt = Date.now();

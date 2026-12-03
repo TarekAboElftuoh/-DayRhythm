@@ -34,7 +34,7 @@ export interface ApplyRemoteFullCtx extends ApplyRemoteCtx, ApplyRemoteListsCtx 
   lastServerFieldsRef: React.MutableRefObject<Record<string, string>>;
   lastSpircFullStateRef: React.MutableRefObject<Record<string, unknown>>;
   setCompletedOverrides: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
-  setFastingOverride: React.Dispatch<React.SetStateAction<'auto' | 'fasting' | 'normal'>>;
+  setFastingOverride: (value?: 'auto' | 'fasting' | 'normal', dateKey?: string) => void;
   setIsFridayMode: React.Dispatch<React.SetStateAction<boolean>>;
   setIncludeBiweeklyPcCleanup: React.Dispatch<React.SetStateAction<boolean>>;
   setTravelState: React.Dispatch<React.SetStateAction<TravelState>>;
@@ -86,9 +86,8 @@ export function applyRemotePayload(
     ctx.completedOverridesRef.current = remote.completedOverrides;
     ctx.setCompletedOverrides(remote.completedOverrides);
   }
-  if (remote.fastingOverride && remote.fastingOverride !== ctx.fastingOverrideRef.current) {
-    ctx.fastingOverrideRef.current = remote.fastingOverride;
-    ctx.setFastingOverride(remote.fastingOverride);
+  if (remote.fastingOverride || remote.fastingOverrideDateKey) {
+    ctx.setFastingOverride(remote.fastingOverride, remote.fastingOverrideDateKey);
   }
   if (typeof remote.isFridayMode === 'boolean' && remote.isFridayMode !== ctx.isFridayModeRef.current) {
     ctx.isFridayModeRef.current = remote.isFridayMode;

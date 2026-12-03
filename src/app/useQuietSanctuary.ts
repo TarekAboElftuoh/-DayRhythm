@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import type React from 'react';
 import type { QuietModeType, SharedChangelogEntry } from '../types/dayrhythm';
 import type { UserSettingsPayload } from '../services/cloudStateService';
+import { resolveQuiet, writeStoredQuiet } from './quietModeState';
 
 export interface UseQuietSanctuaryParams {
   quietMode: QuietModeType;
@@ -21,7 +22,6 @@ export interface UseQuietSanctuaryParams {
 
 export function useQuietSanctuary({
   quietMode,
-  quietRemainingSec,
   quietUntilTs,
   quietModeRef,
   localWriteLockUntilRef,
@@ -35,26 +35,21 @@ export function useQuietSanctuary({
   showToast,
 }: UseQuietSanctuaryParams) {
   useEffect(() => {
-    if (quietMode === 'normal' || quietRemainingSec <= 0) return;
+    // No end time = "until I cancel it". Keyed on the end time, not the ticking remainder,
+    // so a resume that finds 0 seconds left cannot cancel the revert.
+    if (quietMode === 'normal' || !quietUntilTs) return;
 
-    const targetRevertMs =
-      quietUntilTs && quietUntilTs > Date.now()
-        ? quietUntilTs
-        : Date.now() + quietRemainingSec * 1000;
+    const targetRevertMs = quietUntilTs;
+    let reverted = false;
 
     const revertNow = () => {
-      const nowMs = Date.now();
+      if (reverted) return;
+      reverted = true;
       quietModeRef.current = 'normal';
       setQuietMode('normal');
       setQuietUntilTs(null);
       setQuietRemainingSec(0);
-      try {
-        localStorage.setItem('dayrhythm_quiet_mode_v1', 'normal');
-        localStorage.setItem('dayrhythm_quiet_until_ts_v1', 'null');
-        localStorage.setItem('dayrhythm_quiet_mode_updated_at_v1', String(nowMs));
-      } catch {
-        // ignore
-      }
+      writeStoredQuiet('normal', null);
       showToast('🔊 انتهى مؤقت الهدوء — عاد النظام للوضع العادي تلقائياً');
     };
 
@@ -62,6 +57,10 @@ export function useQuietSanctuary({
 
     let uiIntervalId: number | null = null;
     const syncRemaining = () => {
+      if (resolveQuiet(quietMode, targetRevertMs).mode === 'normal') {
+        revertNow();
+        return;
+      }
       const leftSec = Math.max(0, Math.ceil((targetRevertMs - Date.now()) / 1000));
       setQuietRemainingSec(leftSec);
     };
@@ -93,7 +92,7 @@ export function useQuietSanctuary({
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
       window.removeEventListener('focus', onVisibilityOrFocus);
     };
-  }, [quietMode, quietModeRef, quietRemainingSec, quietUntilTs, setQuietMode, setQuietRemainingSec, setQuietUntilTs, showToast]);
+  }, [quietMode, quietModeRef, quietUntilTs, setQuietMode, setQuietRemainingSec, setQuietUntilTs, showToast]);
 
   const handleSetQuietMode = useCallback(
     (mode: QuietModeType, durationMinutes: number) => {
@@ -102,13 +101,7 @@ export function useQuietSanctuary({
       quietModeRef.current = mode;
       setQuietMode(mode);
       setQuietUntilTs(untilTs);
-      try {
-        localStorage.setItem('dayrhythm_quiet_mode_v1', mode);
-        localStorage.setItem('dayrhythm_quiet_until_ts_v1', untilTs === null ? 'null' : String(untilTs));
-        localStorage.setItem('dayrhythm_quiet_mode_updated_at_v1', String(nowMs));
-      } catch {
-        // ignore
-      }
+      writeStoredQuiet(mode, untilTs, nowMs);
       if (mode === 'normal') {
         setQuietRemainingSec(0);
         showToast('🔊 تم التبديل للوضع العادي الكامل');

@@ -60,7 +60,7 @@ export const RHYTHM_FIELD_GROUPS: ReadonlyArray<ReadonlyArray<keyof SyncedRhythm
   ['habits'],
   ['memories'],
   ['completedOverrides'],
-  ['fastingOverride'],
+  ['fastingOverride', 'fastingOverrideDateKey'],
   ['isFridayMode'],
   ['includeBiweeklyPcCleanup'],
   ['periodicRituals'],

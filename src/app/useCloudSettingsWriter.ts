@@ -141,6 +141,12 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           originClientId: p.clientIdRef.current,
           completedOverrides: p.completedOverrides,
           fastingOverride: p.fastingOverride,
+          // A non-auto override is by definition today's (see resolveFastingOverride).
+          ...(p.fastingOverride !== 'auto' && {
+            fastingOverrideDateKey: getDateIsoInTimeZone(
+              (p.travelState.active && p.travelState.location.timeZone) || currentProfile.currentTimeZone || 'Africa/Cairo'
+            ),
+          }),
           isFridayMode: p.isFridayMode,
           includeBiweeklyPcCleanup: p.includeBiweeklyPcCleanup,
           travelState: p.travelState,

@@ -15,6 +15,7 @@ import { checkPrayerReminders, checkWakeReminder } from './reminderCheckers/pray
 import { checkNapReminder, checkSleepReminder } from './reminderCheckers/sleepSuhoorCheckers';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './reminderCheckers/types';
 import { classifyTaskSound } from '../engines/audio/sanctuary';
+import { resolveActiveSanctuary } from './useActiveSanctuary';
 import { resolveHabitSoundFamily, resolveKeyedSoundFamily } from '../engines/audio/soundRegistry';
 import { normalizeCapsuleSoundKey } from '../components/pip/types';
 
@@ -164,5 +165,21 @@ describe('auto-snooze', () => {
     expect(shouldAutoSnooze({ ...card, id: 'charge_1' }, 60_000, false)).toBe(false);
     expect(shouldAutoSnooze({ ...card, category: 'water' }, 60_000, false)).toBe(false);
     expect(shouldAutoSnooze({ ...card, isTest: true }, 60_000, false)).toBe(false);
+  });
+});
+
+describe('ending silence early', () => {
+  const NOW = 1_000_000;
+  const prayer = { type: 'prayer' as const, labelAr: 'p', vibrateOnly: true };
+  const sleep = { type: 'sleep' as const, labelAr: 's', vibrateOnly: false };
+
+  it('falls back to a running meeting instead of normal', () => {
+    expect(resolveActiveSanctuary(prayer, NOW + 1, 'vibrate_only', NOW)).toMatchObject({ type: 'meeting', vibrateOnly: true });
+    expect(resolveActiveSanctuary(sleep, NOW + 1, 'silent_all', NOW)).toMatchObject({ type: 'meeting', vibrateOnly: false });
+    expect(resolveActiveSanctuary(prayer, NOW + 1, 'normal', NOW).type).toBe('none');
+  });
+
+  it('keeps the silence when there is no live override', () => {
+    expect(resolveActiveSanctuary(prayer, NOW - 1, 'silent_all', NOW)).toBe(prayer);
   });
 });
