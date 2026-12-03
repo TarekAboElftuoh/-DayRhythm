@@ -1,16 +1,6 @@
-import {
-  CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
-  DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
-  GoogleCalendarEventItem, GoogleTaskItem, HydrationScheduleSlot, LifeProfile,
-  MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
-  ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
-  SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
-} from '../../types/dayrhythm';
-import {
-  calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
-  formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
-} from '../prayerEngine';
-import { clamp, computeScientificHydration, durationForward, formatDurationAr, wrap1440 } from './constants';
+import { DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import { formatMinutes12h, getSpecialFastDay } from '../prayerEngine';
+import { computeScientificHydration, durationForward, formatDurationAr, wrap1440 } from './constants';
 import { computeSeasonalSleepPlan, isFastingDay, SEASONAL_SLEEP_CONSTANTS } from './seasonalSleep';
 import { buildDailyHydrationSlots } from './dailyHydration';
 import { buildPrayerBlockedWindows } from '../hydration/prayerAwareScheduler';
@@ -132,34 +122,39 @@ export function computeDailyRhythmPlan(
   const appliedHeatBonusMl = Math.max(0, Math.round(options.heatBonusMl ?? 0));
   const hydration = computeScientificHydration(profile, isFastingToday, appliedHeatBonusMl);
 
-  // --- Unified Dynamic Sleep Solver (fixed seasonal & circadian rules) ---
-  const solvedSleep = computeSeasonalSleepPlan({
-    fajrMin: fajr,
-    sunriseMin: sunrise,
-    dhuhrMin: dhuhr,
-    asrMin: asr,
-    maghribMin: maghrib,
-    ishaMin: isha,
-    isFasting: isFastingTomorrow,
-    isRamadan: isRamadanToday,
-    targetSleepMin: profile.sleepTargetMinutes || SEASONAL_SLEEP_CONSTANTS.DEFAULT_TARGET_SLEEP_MIN,
-  });
+  // --- Unified Dynamic Sleep Solver, dual pass (today's prayer times stand in for both nights) ---
+  const solveNight = (isFasting: boolean, isRamadan: boolean) =>
+    computeSeasonalSleepPlan({
+      fajrMin: fajr,
+      sunriseMin: sunrise,
+      dhuhrMin: dhuhr,
+      asrMin: asr,
+      maghribMin: maghrib,
+      ishaMin: isha,
+      isFasting,
+      isRamadan,
+      targetSleepMin: profile.sleepTargetMinutes || SEASONAL_SLEEP_CONSTANTS.DEFAULT_TARGET_SLEEP_MIN,
+      suhoorLeadMinutes: profile.suhoorLeadMinutes,
+    });
+  // Last night -> this morning: today's wake, Suhoor, post-Fajr sleep and midday nap.
+  const morningSleep = solveNight(isFastingToday, isRamadanToday);
+  // Tonight -> tomorrow morning: bedtime, tomorrow's wake and Suhoor.
+  const solvedSleep = solveNight(isFastingTomorrow, isRamadanTomorrow);
 
   let bedtimeMin = solvedSleep.bedtimeMin;
   const wakeMin = solvedSleep.wakeTimeMin;
   const suhoorStartMin = isFastingTomorrow ? wakeMin : null;
-  // Today's own wake (start of the active day): fasting-today lead vs normal lead.
-  const dayStartMin = wrap1440(
-    fajr -
-      (isFastingToday
-        ? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN
-        : SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN)
-  );
-  const qailulahStartMin = solvedSleep.postDhuhrNapStartMin;
-  const qailulahDurationMin = solvedSleep.postDhuhrNapDurationMin;
-  const postFajrStartMin = solvedSleep.postFajrStartMin;
-  const postFajrEndMin = solvedSleep.postFajrEndMin;
-  const postFajrDurationMin = solvedSleep.postFajrDurationMin;
+  const dayStartMin = morningSleep.wakeTimeMin;
+  const todaySuhoorStartMin = isFastingToday ? dayStartMin : null;
+  // Tonight's recovery (lands tomorrow): used by the evening texts, guidance and total.
+  const {
+    postDhuhrNapStartMin: nextNapStartMin,
+    postDhuhrNapDurationMin: nextNapDurationMin,
+    postFajrStartMin: nextPostFajrStartMin,
+    postFajrEndMin: nextPostFajrEndMin,
+    postFajrDurationMin: nextPostFajrDurationMin,
+  } = solvedSleep;
+  const fastingLeadMin = durationForward(wakeMin, fajr);
 
   let eveningStudyTrimMin = 0;
   let conflictWarningAr: string | null = null;
@@ -175,23 +170,22 @@ export function computeDailyRhythmPlan(
       eveningStudyTrimMin =
         shiftEarlier > 0 && shiftEarlier < 180
           ? shiftEarlier
-          : SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN -
-            SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN;
+          : fastingLeadMin - SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN;
       autoAdaptationProposalAr = `ليلة سحور غداً: تقديم النوم الليلي إلى ${formatMinutes12h(bedtimeMin)} وتقليل المذاكرة المسائية تلقائياً بـ ${eveningStudyTrimMin} د حتى تستيقظ للسحور (${formatMinutes12h(suhoorStartMin)}) بـ ${formatDurationAr(solvedSleep.targetSleepMin)} نوم ليلي كامل.`;
-      sleepAdviceAr = `نوم ليلي متكامل (${formatDurationAr(solvedSleep.targetSleepMin)}) قبل سحور غداً بـ ${SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN} د — بدون قيلولة.`;
+      sleepAdviceAr = `نوم ليلي متكامل (${formatDurationAr(solvedSleep.targetSleepMin)}) قبل سحور غداً بـ ${fastingLeadMin} د — بدون قيلولة.`;
     } else {
       sleepAdviceAr = `نوم ليلي متكامل (${formatDurationAr(solvedSleep.targetSleepMin)}) يحفظ حضور الفجر والشروق (${formatMinutes12h(sunrise)}) والغروب (${formatMinutes12h(maghrib)}).`;
     }
   } else if (solvedSleep.mode === 'medium_night') {
     eveningStudyTrimMin = Math.min(180, Math.max(45, solvedSleep.deficitMin + 30));
-    conflictWarningAr = `الليل الفلكي بين العشاء و${suhoorStartMin !== null ? 'السحور' : 'الفجر'} هو ${formatDurationAr(solvedSleep.availableNightMin)} (أقل من هدف ${formatDurationAr(solvedSleep.targetSleepMin)} بـ ${formatDurationAr(solvedSleep.deficitMin)}). تم تثبيت النوم عند ${formatMinutes12h(bedtimeMin)} مع قيلولة تعويضية بعد الظهر (${qailulahDurationMin} د).`;
-    autoAdaptationProposalAr = `تمت جدولة قيلولة تعويضية بعد الظهر (${formatMinutes12h(qailulahStartMin!)} · ${qailulahDurationMin} د) دون المساس بضوء الشروق أو الغروب.`;
-    sleepAdviceAr = `نوم ليلي (${formatDurationAr(solvedSleep.availableNightMin)}) + قيلولة بعد الظهر (${qailulahDurationMin} د الساعة ${formatMinutes12h(qailulahStartMin!)}).`;
+    conflictWarningAr = `الليل الفلكي بين العشاء و${suhoorStartMin !== null ? 'السحور' : 'الفجر'} هو ${formatDurationAr(solvedSleep.availableNightMin)} (أقل من هدف ${formatDurationAr(solvedSleep.targetSleepMin)} بـ ${formatDurationAr(solvedSleep.deficitMin)}). تم تثبيت النوم عند ${formatMinutes12h(bedtimeMin)} مع قيلولة تعويضية بعد الظهر (${nextNapDurationMin} د).`;
+    autoAdaptationProposalAr = `تمت جدولة قيلولة تعويضية بعد الظهر (${formatMinutes12h(nextNapStartMin!)} · ${nextNapDurationMin} د) دون المساس بضوء الشروق أو الغروب.`;
+    sleepAdviceAr = `نوم ليلي (${formatDurationAr(solvedSleep.availableNightMin)}) + قيلولة بعد الظهر (${nextNapDurationMin} د الساعة ${formatMinutes12h(nextNapStartMin!)}).`;
   } else {
     eveningStudyTrimMin = Math.min(180, Math.max(60, solvedSleep.deficitMin + 30));
-    conflictWarningAr = `الليل القصير (${formatDurationAr(solvedSleep.availableNightMin)}) — تم تفعيل تعويض بعد الفجر${postFajrDurationMin > 0 ? ` (${postFajrDurationMin} د حتى الشروق)` : ''} + قيلولة خفيفة بعد الظهر (${qailulahDurationMin} د).`;
-    autoAdaptationProposalAr = `بروتوكول الليل القصير: نوم ليلي (${formatMinutes12h(bedtimeMin)} – ${formatMinutes12h(wakeMin)})${postFajrStartMin !== null ? ` + تعويض بعد الفجر (${formatMinutes12h(postFajrStartMin)} – ${formatMinutes12h(postFajrEndMin!)})` : ''} + قيلولة ${qailulahDurationMin} د بعد الظهر.`;
-    sleepAdviceAr = `نوم ليلي (${formatDurationAr(solvedSleep.availableNightMin)})${postFajrDurationMin > 0 ? ` + تعويض الفجر (${postFajrDurationMin} د)` : ''} + قيلولة ${qailulahDurationMin} د بعد الظهر.`;
+    conflictWarningAr = `الليل القصير (${formatDurationAr(solvedSleep.availableNightMin)}) — تم تفعيل تعويض بعد الفجر${nextPostFajrDurationMin > 0 ? ` (${nextPostFajrDurationMin} د حتى الشروق)` : ''} + قيلولة بعد الظهر (${nextNapDurationMin} د).`;
+    autoAdaptationProposalAr = `بروتوكول الليل القصير: نوم ليلي (${formatMinutes12h(bedtimeMin)} – ${formatMinutes12h(wakeMin)})${nextPostFajrStartMin !== null ? ` + تعويض بعد الفجر (${formatMinutes12h(nextPostFajrStartMin)} – ${formatMinutes12h(nextPostFajrEndMin!)})` : ''} + قيلولة ${nextNapDurationMin} د بعد الظهر.`;
+    sleepAdviceAr = `نوم ليلي (${formatDurationAr(solvedSleep.availableNightMin)})${nextPostFajrDurationMin > 0 ? ` + تعويض الفجر (${nextPostFajrDurationMin} د)` : ''} + قيلولة ${nextNapDurationMin} د بعد الظهر.`;
   }
 
   // --- Smooth Sleep Debt Recovery (only when Long Night has earlier slack before bedtime) ---
@@ -205,7 +199,7 @@ export function computeDailyRhythmPlan(
         ? sleepDebtMinutes
         : Math.min(45, Math.max(15, Math.ceil(sleepDebtMinutes / 2 / 15) * 15));
     const availableEarlierSlack = durationForward(solvedSleep.earliestBedtimeMin, bedtimeMin);
-    const maxPull = availableEarlierSlack <= 360 ? availableEarlierSlack : 0;
+    const maxPull = solvedSleep.availableNightMin > 0 && availableEarlierSlack <= 360 ? availableEarlierSlack : 0;
     nightlyRecoveryMin = Math.min(desiredRecovery, maxPull);
 
     if (nightlyRecoveryMin >= 10) {
@@ -222,7 +216,7 @@ export function computeDailyRhythmPlan(
   }
 
   const coreNightSleepMin = Math.max(0, durationForward(bedtimeMin, wakeMin));
-  const totalSleepMin = coreNightSleepMin + postFajrDurationMin + qailulahDurationMin;
+  const totalSleepMin = coreNightSleepMin + nextPostFajrDurationMin + nextNapDurationMin;
 
   // --- Year-Round Seasonal Sleep Intelligence (Circadian Cycles + Diurnal Sunrise/Sunset Protection) ---
   const maxNightWindowMin = solvedSleep.availableNightMin;
@@ -234,11 +228,11 @@ export function computeDailyRhythmPlan(
     targetSleepMin: solvedSleep.targetSleepMin,
     availableNightMin: maxNightWindowMin,
     solvedMode: solvedSleep.mode,
-    qailulahStartMin,
-    qailulahDurationMin,
-    postFajrStartMin,
-    postFajrEndMin,
-    postFajrDurationMin,
+    qailulahStartMin: nextNapStartMin,
+    qailulahDurationMin: nextNapDurationMin,
+    postFajrStartMin: nextPostFajrStartMin,
+    postFajrEndMin: nextPostFajrEndMin,
+    postFajrDurationMin: nextPostFajrDurationMin,
   });
   const { completedCycles, caffeineCutoffMin, phase: seasonalPhase } = seasonalSleep;
 
@@ -279,13 +273,14 @@ export function computeDailyRhythmPlan(
     sunriseMin: sunrise,
     maghribMin: maghrib,
     suhoorStartMin,
+    todaySuhoorStartMin,
     coreNightSleepMin,
     sleepMode: solvedSleep.mode,
-    postFajrStartMin,
-    postFajrEndMin,
-    postFajrDurationMin,
-    qailulahStartMin,
-    qailulahDurationMin,
+    postFajrStartMin: morningSleep.postFajrStartMin,
+    postFajrEndMin: morningSleep.postFajrEndMin,
+    postFajrDurationMin: morningSleep.postFajrDurationMin,
+    qailulahStartMin: morningSleep.postDhuhrNapStartMin,
+    qailulahDurationMin: morningSleep.postDhuhrNapDurationMin,
     totalSleepMin,
     eveningStudyTrimMin,
     sleepDebtMinutes,

@@ -71,7 +71,10 @@ export interface DailyRhythmPlan {
   dayStartMin: number;
   sunriseMin: number;
   maghribMin: number;
+  /** Tomorrow's Suhoor/wake (null when tomorrow is not a fast). */
   suhoorStartMin: number | null;
+  /** Today's Suhoor/wake (null when today is not a fast). */
+  todaySuhoorStartMin?: number | null;
   coreNightSleepMin: number;
   sleepMode?: SeasonalSleepMode;
   postFajrStartMin?: number | null;

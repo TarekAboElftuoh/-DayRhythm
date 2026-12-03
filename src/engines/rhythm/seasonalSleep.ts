@@ -38,6 +38,8 @@ export interface SeasonalSleepSolverInput {
   isFasting: boolean;
   isRamadan: boolean;
   targetSleepMin?: number;
+  /** User's Suhoor lead before Fajr; applies on fasting mornings only. */
+  suhoorLeadMinutes?: number;
 }
 
 export function schedulePostDhuhrNapStart(
@@ -67,10 +69,10 @@ export function schedulePostDhuhrNapStart(
 
 /**
  * Unified Dynamic Sleep Solver using fixed physiological & circadian constants:
- * - wakeTime: Fajr - 15m (normal) or Fajr - 45m (fasting Suhoor prep)
+ * - wakeTime: Fajr - 15m (normal) or Fajr - max(15m, suhoorLeadMinutes) (fasting)
  * - earliestBedtime: Isha + 30m (normal) or Isha + 90m (Ramadan Taraweeh)
  * - Selects Long Night (single block), Medium Night (+ 25m/90m Post-Dhuhr nap),
- *   or Short Night (+ Post-Fajr recovery capped at Sunrise + 25m Post-Dhuhr nap).
+ *   or Short Night (+ Post-Fajr recovery capped at Sunrise + 25m/90m Post-Dhuhr nap).
  */
 export function computeSeasonalSleepPlan(input: SeasonalSleepSolverInput): SeasonalSleepPlan {
   const targetSleepMin = clamp(
@@ -79,7 +81,10 @@ export function computeSeasonalSleepPlan(input: SeasonalSleepSolverInput): Seaso
     720
   );
   const wakeLead = input.isFasting
-    ? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN
+    ? Math.max(
+        SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN,
+        input.suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN
+      )
     : SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN;
   const wakeTimeMin = wrap1440(input.fajrMin - wakeLead);
 
@@ -87,7 +92,8 @@ export function computeSeasonalSleepPlan(input: SeasonalSleepSolverInput): Seaso
     ? SEASONAL_SLEEP_CONSTANTS.RAMADAN_BED_AFTER_ISHA_MIN
     : SEASONAL_SLEEP_CONSTANTS.NORMAL_BED_AFTER_ISHA_MIN;
   const earliestBedtimeMin = wrap1440(input.ishaMin + bedDelay);
-  const availableNightMin = durationForward(earliestBedtimeMin, wakeTimeMin);
+  // Measured from Isha so a night shorter than the bed delay clamps to 0 instead of wrapping to ~24h.
+  const availableNightMin = Math.max(0, durationForward(input.ishaMin, input.fajrMin) - wakeLead - bedDelay);
 
   let mode: SeasonalSleepMode;
   let bedtimeMin: number;
@@ -122,10 +128,25 @@ export function computeSeasonalSleepPlan(input: SeasonalSleepSolverInput): Seaso
     );
   } else {
     mode = 'short_night';
-    bedtimeMin = earliestBedtimeMin;
+    bedtimeMin = availableNightMin > 0 ? earliestBedtimeMin : wakeTimeMin;
     nightSleepMin = availableNightMin;
     deficitMin = targetSleepMin - availableNightMin;
-    postDhuhrNapDurationMin = SEASONAL_SLEEP_CONSTANTS.LIGHT_NAP_MIN;
+
+    const rawPostFajrStart = wrap1440(input.fajrMin + SEASONAL_SLEEP_CONSTANTS.POST_FAJR_DELAY_MIN);
+    const gapToSunrise = durationForward(rawPostFajrStart, input.sunriseMin);
+    const usableSunriseGap = gapToSunrise > 0 && gapToSunrise <= 180 ? gapToSunrise : 0;
+    const rawPostFajrDur = Math.min(usableSunriseGap, deficitMin);
+    if (rawPostFajrDur >= 15) {
+      postFajrStartMin = rawPostFajrStart;
+      postFajrDurationMin = rawPostFajrDur;
+      postFajrEndMin = wrap1440(rawPostFajrStart + rawPostFajrDur);
+    }
+
+    // Large shortage left after post-Fajr sleep earns a full-cycle midday nap.
+    postDhuhrNapDurationMin =
+      deficitMin - postFajrDurationMin > SEASONAL_SLEEP_CONSTANTS.MEDIUM_DEFICIT_LIGHT_NAP_THRESHOLD_MIN
+        ? SEASONAL_SLEEP_CONSTANTS.FULL_CYCLE_NAP_MIN
+        : SEASONAL_SLEEP_CONSTANTS.LIGHT_NAP_MIN;
     postDhuhrNapStartMin = schedulePostDhuhrNapStart(
       input.dhuhrMin,
       input.asrMin,
@@ -133,17 +154,6 @@ export function computeSeasonalSleepPlan(input: SeasonalSleepSolverInput): Seaso
       input.sunriseMin,
       postDhuhrNapDurationMin
     );
-
-    const rawPostFajrStart = wrap1440(input.fajrMin + SEASONAL_SLEEP_CONSTANTS.POST_FAJR_DELAY_MIN);
-    const gapToSunrise = durationForward(rawPostFajrStart, input.sunriseMin);
-    const usableSunriseGap = gapToSunrise > 0 && gapToSunrise <= 180 ? gapToSunrise : 0;
-    const neededPostFajr = Math.max(0, deficitMin - postDhuhrNapDurationMin);
-    const rawPostFajrDur = Math.min(usableSunriseGap, neededPostFajr);
-    if (rawPostFajrDur >= 15) {
-      postFajrStartMin = rawPostFajrStart;
-      postFajrDurationMin = rawPostFajrDur;
-      postFajrEndMin = wrap1440(rawPostFajrStart + rawPostFajrDur);
-    }
   }
 
   return {

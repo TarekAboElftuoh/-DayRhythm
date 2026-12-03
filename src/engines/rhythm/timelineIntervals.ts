@@ -19,7 +19,7 @@ import type { DayTimelineLockedBlock, LockedInterval } from './timelineTypes';
 /** Today's Suhoor start: the single source for the ribbon, the live alert and the native alarm. */
 export function resolveSuhoorStartMin(plan: DailyRhythmPlan, profile: LifeProfile, fajrMin: number): number {
   const lead = profile.suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN;
-  return plan.suhoorStartMin ?? Math.max(0, fajrMin - lead);
+  return plan.todaySuhoorStartMin ?? plan.suhoorStartMin ?? Math.max(0, fajrMin - lead);
 }
 
 export function buildLockedIntervalsAndBlocks(
