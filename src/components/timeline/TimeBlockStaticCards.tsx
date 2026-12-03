@@ -65,7 +65,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       }`}
     >
       <div className="flex items-center justify-between gap-1.5 min-w-0 leading-none">
-        <div className={`flex items-center gap-1 ${isLane ? 'min-w-0' : 'shrink-0 max-w-[55%]'}`}>
+        <div className={`flex items-center gap-1 min-w-0 ${isLane ? '' : 'flex-1'}`}>
           {isSleep ? (
             <Moon strokeWidth={1.75} className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden="true" />
           ) : (
@@ -77,7 +77,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
         </div>
 
         {!isLane && (
-          <span className="min-w-0 truncate font-mono-tabular font-digits text-[11px] leading-4 text-zinc-400">
+          <span className="shrink-0 whitespace-nowrap font-mono-tabular font-digits text-[11px] leading-4 text-zinc-400">
             {isUltraTiny ? formatMinutes12h(segStart, language) : rangeText}
           </span>
         )}
@@ -87,7 +87,11 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
             {!isSleep && <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-zinc-500 @max-[300px]:hidden" aria-hidden="true" />}
             {block.afterAdhanMin ? (
               <span>
-                {block.afterAdhanMin} د<span className="@max-[300px]:hidden"> من الأذان</span>
+                <bdi dir="ltr">
+                  <span className="hidden @max-[300px]:inline">+</span>
+                  {block.afterAdhanMin}
+                </bdi>{' '}
+                د<span className="@max-[300px]:hidden"> من الأذان</span>
               </span>
             ) : (
               <span className="@max-[300px]:hidden">{formatDurationAr(segDur)}</span>
