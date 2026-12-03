@@ -3,7 +3,7 @@ import type { CapsuleOrientation, CapsuleSize, QuietModeType, SurfaceTheme, Trav
 import type { FreeWindow } from './habits';
 import type { MedicationFastingPolicy } from './integrations';
 import type { SeasonalSleepMode } from './plan';
-import type { LifeProfile, SleepStrategy, TaskSoundCategory } from './profile';
+import type { LifeProfile, PrayerDurations, SleepStrategy, TaskSoundCategory } from './profile';
 
 /**
  * App settings Gemini can change from the chat (everything outside the life profile).
@@ -87,7 +87,8 @@ export interface UnifiedSettingsPatch extends AppSettingsPatch {
 
   // Audio Silence Sanctuaries
   adhanLeadMinutes?: number;
-  prayerSilenceMinutes?: number;
+  prayerDurations?: Partial<PrayerDurations>;
+  prayerSilenceMinutes?: number; // legacy, mapped to prayerDurations
   fajrSilenceMinutes?: number;
   oneTimeSilenceMinutes?: number;
   oneTimeSilenceDateKey?: string;

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { checkSmartScheduleConflict } from './smartConflicts';
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 
-// Dhuhr at 12:00 with a 10-min silence after adhan → blocked window [12:00, 12:10).
+// Dhuhr at 12:00 with a 20-min window after adhan → blocked [12:00, 12:20).
 const prayers = [
   { id: 'dhuhr', nameAr: 'الظهر', adhanMinutes: 720, isObligatory: true },
 ] as unknown as PrayerTimeItem[];
@@ -18,8 +18,7 @@ const plan = {
 
 const profile = {
   adhanLeadMinutes: 0,
-  prayerSilenceMinutes: 10,
-  fajrSilenceMinutes: 10,
+  prayerDurations: { fajr: 40, dhuhr: 20, asr: 20, maghrib: 20, isha: 20, jumuah: 50 },
   fastingDays: [],
   currentTimeZone: 'UTC',
 } as unknown as LifeProfile;
@@ -38,8 +37,8 @@ describe('checkSmartScheduleConflict', () => {
     });
 
     it('starting exactly at the end of the silence window is not a conflict', () => {
-      // 12:10 is the first minute after the 10-min silence.
-      expect(check('12:10', 15).hasConflict).toBe(false);
+      // 12:20 is the first minute after the 20-min window.
+      expect(check('12:20', 15).hasConflict).toBe(false);
     });
 
     it('a one-minute overlap into the prayer window is detected', () => {

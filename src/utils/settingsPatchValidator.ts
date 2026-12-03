@@ -25,6 +25,7 @@ import {
 import { applySleepSection } from './settingsPatch/sleep';
 import { applyFastingHydrationSection } from './settingsPatch/fastingHydration';
 import { applySanctuariesSection } from './settingsPatch/sanctuaries';
+import { applyPrayerDurationsSection } from './settingsPatch/prayerDurations';
 import { applyBatteryAndModesSection } from './settingsPatch/batteryAndModes';
 import { applyUiAndAlertsSection } from './settingsPatch/uiAndAlerts';
 import { applyWorkAndLocationSection } from './settingsPatch/workAndLocation';
@@ -105,6 +106,7 @@ export function validateAndNormalizeSettingsPatch(
   applySleepSection(ctx);
   applyFastingHydrationSection(ctx);
   applySanctuariesSection(ctx);
+  applyPrayerDurationsSection(ctx);
   applyBatteryAndModesSection(ctx);
   applyUiAndAlertsSection(ctx);
   applyWorkAndLocationSection(ctx);

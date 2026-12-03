@@ -41,46 +41,6 @@ export function applySanctuariesSection(ctx: SettingsValidationCtx): void {
     }
   }
 
-  if (ctx.sanitizedRaw.prayerSilenceMinutes !== undefined) {
-    const val = ctx.sanitizedRaw.prayerSilenceMinutes;
-    if (!H.isFiniteNumber(val) || val < 0 || val > 90) {
-      ctx.errors.push('مدة صمت الصلاة يجب أن تكون بين 0 و90 دقيقة.');
-    } else {
-      const mins = Math.round(val);
-      ctx.profilePatch.prayerSilenceMinutes = mins;
-      ctx.normalizedPatch.prayerSilenceMinutes = mins;
-      if (ctx.currentProfile.prayerSilenceMinutes !== mins) {
-        ctx.diffs.push({
-          key: 'prayerSilenceMinutes',
-          labelAr: 'مدة صمت الصلوات',
-          beforeDisplay: `${ctx.currentProfile.prayerSilenceMinutes} دقيقة`,
-          afterDisplay: `${mins} دقيقة`,
-        });
-        ctx.affectsAlarms = true;
-      }
-    }
-  }
-
-  if (ctx.sanitizedRaw.fajrSilenceMinutes !== undefined) {
-    const val = ctx.sanitizedRaw.fajrSilenceMinutes;
-    if (!H.isFiniteNumber(val) || val < 0 || val > 90) {
-      ctx.errors.push('مدة صمت الفجر يجب أن تكون بين 0 و90 دقيقة.');
-    } else {
-      const mins = Math.round(val);
-      ctx.profilePatch.fajrSilenceMinutes = mins;
-      ctx.normalizedPatch.fajrSilenceMinutes = mins;
-      if (ctx.currentProfile.fajrSilenceMinutes !== mins) {
-        ctx.diffs.push({
-          key: 'fajrSilenceMinutes',
-          labelAr: 'مدة صمت الفجر',
-          beforeDisplay: `${ctx.currentProfile.fajrSilenceMinutes} دقيقة`,
-          afterDisplay: `${mins} دقيقة`,
-        });
-        ctx.affectsAlarms = true;
-      }
-    }
-  }
-
   if (ctx.sanitizedRaw.oneTimeSilenceMinutes !== undefined) {
     const val = ctx.sanitizedRaw.oneTimeSilenceMinutes;
     if (!H.isFiniteNumber(val) || val < 0 || val > 120) {

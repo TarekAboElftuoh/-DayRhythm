@@ -197,6 +197,7 @@ export const WHITELISTED_KEYS: ReadonlySet<string> = new Set([
   'heightCm',
   // Audio Silence Sanctuaries
   'adhanLeadMinutes',
+  'prayerDurations',
   'prayerSilenceMinutes',
   'fajrSilenceMinutes',
   'oneTimeSilenceMinutes',

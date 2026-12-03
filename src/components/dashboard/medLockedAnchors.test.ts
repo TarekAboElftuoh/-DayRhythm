@@ -3,7 +3,7 @@ import { buildMedLockedIntervals, findLockedAt, resolveDragTarget } from './medL
 import { absoluteValue, clampSnap } from '../ui/scrub/scrubMath';
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 
-// Dhuhr at 12:00 with a 10-min silence → locked [12:00, 12:10).
+// Dhuhr at 12:00 with a 20-min window → locked [12:00, 12:20).
 const prayers = [
   { id: 'dhuhr', nameAr: 'الظهر', adhanMinutes: 720, isObligatory: true },
 ] as unknown as PrayerTimeItem[];
@@ -13,8 +13,7 @@ const plan = { bedtimeMin: 1380, wakeMin: 300 } as unknown as DailyRhythmPlan;
 
 const profile = {
   adhanLeadMinutes: 0,
-  prayerSilenceMinutes: 10,
-  fajrSilenceMinutes: 10,
+  prayerDurations: { fajr: 40, dhuhr: 20, asr: 20, maghrib: 20, isha: 20, jumuah: 50 },
 } as unknown as LifeProfile;
 
 const block = (startMin: number, durationMin: number, extra: Partial<ScheduleBlock> = {}): ScheduleBlock =>
@@ -26,7 +25,7 @@ const lockedAt = (min: number, blocks: ScheduleBlock[] = []) =>
 describe('medication hard blocks', () => {
   it('blocks a dose inside an obligatory prayer window', () => {
     expect(lockedAt(725)?.labelAr).toContain('الظهر');
-    expect(lockedAt(730)).toBeNull(); // first free minute after silence
+    expect(lockedAt(740)).toBeNull(); // first free minute after silence
   });
 
   it('blocks a dose inside night sleep on both sides of midnight', () => {
@@ -91,6 +90,6 @@ describe('ScrubTrack resolve wiring (resolveDragTarget)', () => {
       seen.add(v);
       expect(findLockedAt(v, locked)).toBeNull();
     }
-    expect(seen.has(715)).toBe(true);
+    expect(seen.has(715)).toBe(true); // last free step before the adhan
   });
 });

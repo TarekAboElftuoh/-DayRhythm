@@ -81,7 +81,7 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
     });
 
     expect(windows).toEqual([
-      { startMin: 5 * 60 + 38, endMin: 9 * 60, durationMin: 202, label: 'بعد الفجر' },
+      { startMin: 5 * 60 + 58, endMin: 9 * 60, durationMin: 182, label: 'بعد الفجر' },
       { startMin: 11 * 60 + 15, endMin: 11 * 60 + 45, durationMin: 30, label: 'الصباح' },
       { startMin: 12 * 60 + 30, endMin: 14 * 60 + 50, durationMin: 140, label: 'بعد الظهر' },
       { startMin: 15 * 60 + 15, endMin: 17 * 60 + 5, durationMin: 110, label: 'بعد العصر' },

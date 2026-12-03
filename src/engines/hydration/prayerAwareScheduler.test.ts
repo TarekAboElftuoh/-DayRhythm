@@ -18,7 +18,7 @@ const SAMPLE_PRAYERS: PrayerTimeItem[] = [
 
 describe('prayerAwareScheduler', () => {
   it('avoids all prayer blocked windows on normal days while hitting full daily target', () => {
-    const profile = { ...DEFAULT_LIFE_PROFILE, prayerSilenceMinutes: 25, fajrSilenceMinutes: 35 };
+    const profile = { ...DEFAULT_LIFE_PROFILE, prayerDurations: { fajr: 35, dhuhr: 25, asr: 25, maghrib: 25, isha: 25, jumuah: 50 } };
     const plan = computeDailyRhythmPlan(profile, SAMPLE_PRAYERS, {
       todayWeekday: 2, // Tuesday
       tomorrowWeekday: 3,
@@ -32,8 +32,8 @@ describe('prayerAwareScheduler', () => {
     }
   });
 
-  it('enforces 50m Friday Dhuhr (Jumuah) window and honors larger user durations', () => {
-    const defaultProfile = { ...DEFAULT_LIFE_PROFILE, prayerSilenceMinutes: 20 };
+  it('enforces 50m Friday Dhuhr (Jumuah) window and honors a custom Jumuah duration', () => {
+    const defaultProfile = { ...DEFAULT_LIFE_PROFILE };
     const friWindows = buildPrayerBlockedWindows(SAMPLE_PRAYERS, defaultProfile, 5);
     const dhuhrWin = friWindows.find((w) => w.prayerId === 'dhuhr');
     expect(dhuhrWin).toEqual({
@@ -42,7 +42,7 @@ describe('prayerAwareScheduler', () => {
       endMin: 12 * 60 + 50,
     });
 
-    const custom60 = { ...DEFAULT_LIFE_PROFILE, prayerSilenceMinutes: 60 };
+    const custom60 = { ...DEFAULT_LIFE_PROFILE, prayerDurations: { fajr: 40, dhuhr: 20, asr: 20, maghrib: 20, isha: 20, jumuah: 60 } };
     const friWindows60 = buildPrayerBlockedWindows(SAMPLE_PRAYERS, custom60, 5);
     expect(friWindows60.find((w) => w.prayerId === 'dhuhr')?.endMin).toBe(12 * 60 + 60);
 
@@ -58,7 +58,7 @@ describe('prayerAwareScheduler', () => {
   });
 
   it('avoids all prayer windows on fasting days too while keeping full target outside fast', () => {
-    const profile = { ...DEFAULT_LIFE_PROFILE, prayerSilenceMinutes: 20, fajrSilenceMinutes: 40 };
+    const profile = { ...DEFAULT_LIFE_PROFILE, prayerDurations: { fajr: 40, dhuhr: 20, asr: 20, maghrib: 20, isha: 20, jumuah: 50 } };
     const plan = computeDailyRhythmPlan(profile, SAMPLE_PRAYERS, {
       todayWeekday: 1, // Monday (fasting)
       tomorrowWeekday: 2,

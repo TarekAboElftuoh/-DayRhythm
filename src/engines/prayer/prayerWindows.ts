@@ -13,6 +13,23 @@ export const PRAYER_DURATION_RANGES: Record<PrayerDurationKey, { def: number; mi
   jumuah: { def: 50, min: 40, max: 60 },
 };
 
+export const PRAYER_DURATION_LABELS_AR: Record<PrayerDurationKey, string> = {
+  fajr: 'الفجر',
+  dhuhr: 'الظهر',
+  asr: 'العصر',
+  maghrib: 'المغرب',
+  isha: 'العشاء',
+  jumuah: 'الجمعة',
+};
+
+/** "الفجر 40 د (30–50) | …" for AI prompts. */
+export function describePrayerDurationsAr(profile: PrayerWindowProfile | undefined): string {
+  const durations = sanitizePrayerDurations(profile);
+  return (Object.keys(PRAYER_DURATION_RANGES) as PrayerDurationKey[])
+    .map((k) => `${PRAYER_DURATION_LABELS_AR[k]}[${k}] ${durations[k]} د (${PRAYER_DURATION_RANGES[k].min}–${PRAYER_DURATION_RANGES[k].max})`)
+    .join(' | ');
+}
+
 export type PrayerWindowProfile = Partial<
   Pick<LifeProfile, 'prayerDurations' | 'prayerSilenceMinutes' | 'fajrSilenceMinutes'>
 >;

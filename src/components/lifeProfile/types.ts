@@ -91,9 +91,7 @@ export type NumericProfileKey =
   | 'cupSizeMl'
   | 'suhoorLeadMinutes'
   | 'sleepTargetMinutes'
-  | 'adhanLeadMinutes'
-  | 'prayerSilenceMinutes'
-  | 'fajrSilenceMinutes';
+  | 'adhanLeadMinutes';
 
 export const NUMERIC_FIELD_BOUNDS: Record<
   NumericProfileKey,
@@ -105,8 +103,6 @@ export const NUMERIC_FIELD_BOUNDS: Record<
   suhoorLeadMinutes: { min: 10, max: 120, fallback: 50 },
   sleepTargetMinutes: { min: 240, max: 720, fallback: 450 },
   adhanLeadMinutes: { min: 0, max: 30, fallback: 0 },
-  prayerSilenceMinutes: { min: 0, max: 60, fallback: 20 },
-  fajrSilenceMinutes: { min: 0, max: 90, fallback: 30 },
 };
 
 export function clampNumericProfileField(key: NumericProfileKey, raw: string | number): number {

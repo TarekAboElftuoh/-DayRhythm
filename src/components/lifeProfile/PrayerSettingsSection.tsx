@@ -5,6 +5,7 @@ import type { SanctuarySilenceMode } from '../../services/cloudStateService';
 import type { NumericProfileKey } from './types';
 import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { haptic } from '../../services/hapticBridge';
+import { PrayerDurationControls } from './PrayerDurationControls';
 
 export const PrayerSettingsSection: React.FC<{
   draft: LifeProfile;
@@ -81,20 +82,12 @@ export const PrayerSettingsSection: React.FC<{
       )}
     </div>
 
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-      <div className="space-y-1">
-        <span className="text-zinc-400 block">تنبيه قبل الأذان (د)</span>
-        <NumberScrub label="adhanLeadMinutes" value={draft.adhanLeadMinutes} min={0} max={30} step={1} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('adhanLeadMinutes', String(n)); }} />
-      </div>
-      <div className="space-y-1">
-        <span className="text-zinc-400 block">كتم الصلاة من الأذان (د)</span>
-        <NumberScrub label="prayerSilenceMinutes" value={draft.prayerSilenceMinutes} min={0} max={60} step={5} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('prayerSilenceMinutes', String(n)); }} />
-      </div>
-      <div className="space-y-1">
-        <span className="text-zinc-400 block">كتم الفجر من الأذان (د)</span>
-        <NumberScrub label="fajrSilenceMinutes" value={draft.fajrSilenceMinutes} min={0} max={90} step={5} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('fajrSilenceMinutes', String(n)); }} />
-      </div>
+    <div className="space-y-1 text-xs">
+      <span className="text-zinc-400 block">تنبيه قبل الأذان (د)</span>
+      <NumberScrub label="adhanLeadMinutes" value={draft.adhanLeadMinutes} min={0} max={30} step={1} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('adhanLeadMinutes', String(n)); }} />
     </div>
+
+    <PrayerDurationControls draft={draft} updateDraft={updateDraft} />
 
     <div className="space-y-2 pt-1">
       <span className="text-xs text-zinc-400 block">سلوك التنبيهات أثناء صمت الصلاة والنوم:</span>
@@ -125,7 +118,7 @@ export const PrayerSettingsSection: React.FC<{
     </div>
 
     <p className="text-xs text-zinc-500">
-      وقت صلاة الجمعة يُمدّد الكتم تلقائياً إلى 50 دقيقة، وفي وقت النوم يُكتم الصوت كلياً حتى الاستيقاظ مع حفظ التنبيهات الصامتة.
+      يوم الجمعة تحل مدة الجمعة محل مدة الظهر تلقائياً، وفي وقت النوم يُكتم الصوت كلياً حتى الاستيقاظ مع حفظ التنبيهات الصامتة.
     </p>
 
     <div className="pt-3 border-t border-white/10 space-y-2.5">

@@ -15,6 +15,7 @@ import {
 import { DEFAULT_SOUND_REPEATS, TASK_SOUND_META } from '../audioEngine';
 import { ARABIC_WEEKDAYS } from './constants';
 import { computeFreeWindows } from './freeWindows';
+import { describePrayerDurationsAr } from '../prayer/prayerWindows';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from './habitAnchors';
 
 export function buildLifeProfileGeminiSummary(
@@ -169,7 +170,7 @@ export function buildLifeProfileGeminiSummary(
     tomorrowLine,
     `المسار المهني: ${profile.careerTrack} | ${workLine}`,
     `أيام الصيام: ${fastingDaysText} | حالة اليوم: ${plan.isFastingToday ? 'صائم اليوم (ممنوع الماء بين الفجر والمغرب)' : 'يوم عادي'} | غداً: ${plan.isFastingTomorrow ? 'يوم صيام (يحتاج سحور)' : 'يوم عادي'}`,
-    `حماية الصوت التلقائية: تنبيه قبل الأذان بـ ${profile.adhanLeadMinutes} د | كتم تلقائي بعد الأذان: ${profile.prayerSilenceMinutes} د للصلوات (و50 د تلقائياً لصلاة الجمعة) و ${profile.fajrSilenceMinutes} د للفجر${
+    `حماية الصوت التلقائية: تنبيه قبل الأذان بـ ${profile.adhanLeadMinutes} د | كتم تلقائي بعد الأذان (prayerDurations): ${describePrayerDurationsAr(profile)}${
       oneTimeSilenceActive ? ` | [تعديل مؤقت لمرة واحدة نشط الآن: ${profile.oneTimeSilenceMinutes} د]` : ''
     } | كتم تام وقت النوم مع حفظ الإشعارات.`,
     `تكرار رنين التنبيهات: ${repeatSummary}`,
