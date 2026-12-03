@@ -88,7 +88,7 @@ export function useHeroAndWater({
 
   const scheduledHydrationSlots = dailyRhythmPlan.hydrationSlots;
   const scheduledTargetCups = scheduledHydrationSlots.length;
-  const displayedCupsLogged = scheduledHydrationSlots.filter((_, idx) => Boolean(hydrationToday.slots[idx])).length;
+  const displayedCupsLogged = hydrationToday.slots.filter(Boolean).length; // may exceed a lowered target
   const totalMl = displayedCupsLogged * dailyRhythmPlan.cupSizeMl;
   const targetMl = scheduledTargetCups * dailyRhythmPlan.cupSizeMl;
   const waterPct = Math.min(100, Math.round((displayedCupsLogged / Math.max(1, scheduledTargetCups)) * 100));

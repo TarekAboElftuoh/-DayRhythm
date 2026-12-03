@@ -33,6 +33,7 @@ import {
   parseIsoToTimeZoneInfo,
 } from '../../engines/prayerEngine';
 import { clearGeminiClientCache, sanitizePersistedChats } from '../../services/apiClient';
+import { SCHEMA_VERSION } from '../schemaMigration';
 
 export const STORAGE_KEY = 'dayrhythm_state_v3';
 export const CREATIVE_STORAGE_KEY = 'dayrhythm_creative_v1';
@@ -47,6 +48,49 @@ export const OFFLINE_CAL_PREFIX = 'dayrhythm_offline_cal_v1_';
 export const OFFLINE_TASKS_PREFIX = 'dayrhythm_offline_tasks_v1_';
 export const OFFLINE_GMAIL_PREFIX = 'dayrhythm_offline_gmail_v1_';
 export const CAPSULE_PREFS_STORAGE_KEY = 'dayrhythm_capsule_prefs_v1';
+
+/**
+ * Personal data owned by other modules. Theme, device id and Google auth keys are left alone
+ * (auth is cleared by sign-out itself; on account switch it already belongs to the new user).
+ */
+const OTHER_PERSONAL_KEYS = [
+  'dayrhythm_google_offline_queue_v1', // literal: googleActions imports this module
+  'dr.dayTasks.v1',
+  'dr.dayTaskLists.v1',
+  'dr.dayTasksGuest.v1',
+  'dr.emojiCache.v1',
+  'dayrhythm_chat_offline_queue_v1',
+  'dayrhythm_gemini_api_key_v1',
+  'dayrhythm_gdrive_appdata_file_id_v1',
+  'dayrhythm_medications_updated_at_v1',
+  'dayrhythm_deleted_medication_ids_v1',
+  'dayrhythm_special_fast_decisions_v1',
+  'dayrhythm_travel_state_v1',
+  'dayrhythm_weather_v2',
+  'dayrhythm_life_profile_updated_at_v1',
+  'dayrhythm_skip_pattern_counts_v1',
+  'dayrhythm_sunlight_settings_v1',
+  'dayrhythm_sunlight_lock_v1',
+  'dayrhythm_magnet_ring_v1',
+  'dayrhythm_sanctuary_override_until_v1',
+];
+
+const PERSONAL_KEY_PREFIXES = [OFFLINE_CAL_PREFIX, OFFLINE_TASKS_PREFIX, OFFLINE_GMAIL_PREFIX, 'dayrhythm_spirc_pending_ops_'];
+
+/** Autosave of the core state; keeps `schemaVersion` and any field it doesn't own. */
+export function saveCoreStateSnapshot(snapshot: Record<string, unknown>): void {
+  try {
+    let saved: Record<string, unknown> = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') ?? {};
+    } catch {
+      // a corrupted save is simply replaced
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, schemaVersion: SCHEMA_VERSION, ...snapshot }));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export function loadSavedCapsulePrefs(): CapsulePrefs {
   try {
@@ -105,17 +149,11 @@ export function clearAllPersonalLocalStorage(): void {
     localStorage.removeItem(CHAT_STORAGE_KEY);
     localStorage.removeItem(SILENT_NOTIFS_STORAGE_KEY);
     localStorage.removeItem(ACTIVE_UID_STORAGE_KEY);
+    OTHER_PERSONAL_KEYS.forEach((k) => localStorage.removeItem(k));
     const keysToRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (
-        k &&
-        (k.startsWith(OFFLINE_CAL_PREFIX) ||
-          k.startsWith(OFFLINE_TASKS_PREFIX) ||
-          k.startsWith(OFFLINE_GMAIL_PREFIX))
-      ) {
-        keysToRemove.push(k);
-      }
+      if (k && PERSONAL_KEY_PREFIXES.some((prefix) => k.startsWith(prefix))) keysToRemove.push(k);
     }
     keysToRemove.forEach((k) => localStorage.removeItem(k));
     clearGeminiClientCache();

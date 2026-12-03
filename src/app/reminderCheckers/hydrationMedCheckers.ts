@@ -9,7 +9,7 @@ export function checkWaterReminders(p: UseRemindersEffectParams, ctx: ReminderCh
   if (!p.waterRemindersEnabled || !p.hydrationToday || deferWater) return;
 
   p.dailyRhythmPlan.hydrationSlots.forEach((slot, idx) => {
-    if (p.hydrationToday?.slots[idx]) return;
+    if (slot.silent || p.hydrationToday?.slots[idx]) return;
     if (p.lowEnergyActive && idx % 2 === 1) return;
     const occurrenceKey = buildOccurrenceKey(`water_${slot.cupIndex}`, ctx.todayIso, slot.timeMinutes);
     const key = `${ctx.todayIso}:water:${slot.cupIndex}`;

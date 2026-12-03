@@ -118,6 +118,8 @@ export interface HydrationScheduleSlot {
   timeMinutes: number;
   windowAr: string;
   noteAr: string;
+  /** No water alert at this time (another sound already rings). */
+  silent?: boolean;
 }
 
 export interface DailyWeatherPoint {

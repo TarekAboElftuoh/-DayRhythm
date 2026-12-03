@@ -1,16 +1,15 @@
 import { PrayerTimeItem } from '../../types/dayrhythm';
 import { resolvePrayerWindows, type PrayerWindowProfile } from '../prayer/prayerWindows';
-import { durationForward, wrap1440 } from '../rhythm/constants';
+import { wrap1440 } from '../rhythm/constants';
 
-export interface PrayerBlockedWindow {
-  prayerId: PrayerTimeItem['id'];
+/** Inclusive, may wrap past midnight. */
+export interface MinuteWindow {
   startMin: number;
   endMin: number;
 }
 
-interface LinearInterval {
-  start: number;
-  end: number;
+export interface PrayerBlockedWindow extends MinuteWindow {
+  prayerId: PrayerTimeItem['id'];
 }
 
 const PRE_ADHAN_BLOCK_MIN = 3;
@@ -35,7 +34,7 @@ export function buildPrayerBlockedWindows(
  */
 export function isMinuteInBlockedWindows(
   minute: number,
-  blockedWindows: PrayerBlockedWindow[]
+  blockedWindows: MinuteWindow[]
 ): boolean {
   const m = wrap1440(minute);
   return blockedWindows.some((w) => {
@@ -46,110 +45,29 @@ export function isMinuteInBlockedWindows(
   });
 }
 
-function subtractInterval(
-  intervals: LinearInterval[],
-  blockStart: number,
-  blockEnd: number
-): LinearInterval[] {
-  const result: LinearInterval[] = [];
-  for (const iv of intervals) {
-    if (blockEnd < iv.start || blockStart > iv.end) {
-      result.push(iv);
-      continue;
-    }
-    if (blockStart > iv.start) {
-      result.push({ start: iv.start, end: blockStart - 1 });
-    }
-    if (blockEnd < iv.end) {
-      result.push({ start: blockEnd + 1, end: iv.end });
-    }
-  }
-  return result;
+const CUP_STEP_MIN = 5;
+/** No cup is ever scheduled after 11:55 PM. */
+export const LAST_CUP_MIN = 23 * 60 + 55;
+
+export function ceilToCupStep(minute: number): number {
+  return Math.ceil(minute / CUP_STEP_MIN) * CUP_STEP_MIN;
 }
 
-function getFreeLinearIntervals(
-  spanStartMin: number,
-  spanLengthMin: number,
-  blockedWindows: PrayerBlockedWindow[]
-): LinearInterval[] {
-  let free: LinearInterval[] = [{ start: 0, end: Math.max(0, spanLengthMin) }];
-
-  for (const w of blockedWindows) {
-    const blockLen = durationForward(w.startMin, w.endMin);
-    const offsetStart = durationForward(spanStartMin, w.startMin);
-
-    if (offsetStart <= spanLengthMin) {
-      free = subtractInterval(free, offsetStart, offsetStart + blockLen);
-    }
-    // Handle a blocked window that started before spanStartMin and extends into [0, spanLengthMin]
-    const wrappedEnd = offsetStart + blockLen - 1440;
-    if (wrappedEnd >= 0) {
-      free = subtractInterval(free, 0, wrappedEnd);
-    }
+/** Every unblocked 5-minute clock step in `[fromMin, toMin]` (minutes from today's 00:00). */
+export function freeCupSteps(fromMin: number, toMin: number, blockedWindows: MinuteWindow[]): number[] {
+  const steps: number[] = [];
+  const end = Math.min(toMin, LAST_CUP_MIN);
+  for (let m = ceilToCupStep(Math.max(0, fromMin)); m <= end; m += CUP_STEP_MIN) {
+    if (!isMinuteInBlockedWindows(m, blockedWindows)) steps.push(m);
   }
-
-  return free;
+  return steps;
 }
 
-function findNearestUnblockedMinute(
-  startMin: number,
-  blockedWindows: PrayerBlockedWindow[],
-  maxForwardOffset = 1439
-): number {
-  for (let offset = 0; offset <= maxForwardOffset; offset++) {
-    const candidate = wrap1440(startMin + offset);
-    if (!isMinuteInBlockedWindows(candidate, blockedWindows)) {
-      return candidate;
-    }
-  }
-  return wrap1440(startMin);
-}
-
-/**
- * Distributes `count` cup timestamps evenly across unblocked minutes in `[spanStartMin, spanStartMin + spanLengthMin]`,
- * ensuring zero timestamps fall inside any prayer blocked window while preserving `count`.
- */
-export function distributeCupsAvoidingPrayers(params: {
-  spanStartMin: number;
-  spanLengthMin: number;
-  count: number;
-  blockedWindows: PrayerBlockedWindow[];
-}): number[] {
-  const { spanStartMin, spanLengthMin, count, blockedWindows } = params;
-  if (count <= 0) return [];
-
-  if (blockedWindows.length === 0) {
-    const step = count > 1 ? spanLengthMin / (count - 1) : 0;
-    return Array.from({ length: count }, (_, i) =>
-      wrap1440(spanStartMin + Math.round(i * step))
-    );
-  }
-
-  const freeIntervals = getFreeLinearIntervals(spanStartMin, spanLengthMin, blockedWindows);
-  if (freeIntervals.length === 0) {
-    const fallbackMin = findNearestUnblockedMinute(spanStartMin, blockedWindows);
-    return Array.from({ length: count }, () => fallbackMin);
-  }
-
-  const totalFreeSpan = freeIntervals.reduce((sum, iv) => sum + (iv.end - iv.start), 0);
-  const results: number[] = [];
-
-  for (let i = 0; i < count; i++) {
-    const targetOffset = count > 1 ? Math.round((i * totalFreeSpan) / (count - 1)) : 0;
-    let remaining = targetOffset;
-    let chosenLinear = freeIntervals[freeIntervals.length - 1].end;
-
-    for (const iv of freeIntervals) {
-      const ivSpan = iv.end - iv.start;
-      if (remaining <= ivSpan) {
-        chosenLinear = iv.start + remaining;
-        break;
-      }
-      remaining -= ivSpan;
-    }
-
-    results.push(wrap1440(spanStartMin + chosenLinear));
-  }
-
-  return results;
+/** Spreads `count` cups evenly over `steps`; times repeat only when there are fewer steps than cups. */
+export function spreadCups(steps: number[], count: number): number[] {
+  if (count <= 0 || steps.length === 0) return [];
+  return Array.from(
+    { length: count },
+    (_, i) => steps[count > 1 ? Math.round((i * (steps.length - 1)) / (count - 1)) : 0]
+  );
 }

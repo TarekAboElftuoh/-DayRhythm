@@ -15,7 +15,7 @@ import {
   MEDS_UPDATED_AT_STORAGE_KEY,
 } from '../hooks/useMedications';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { mergeHydrationTodaySlots } from '../services/cloudStateService';
+import { applyRemoteHydration } from '../engines/hydration/hydrationRemoteDays';
 import { syncSavedCloudApiUrlFromRemote } from '../services/apiClient';
 import { getLast7DayLabels } from '../utils/appHelpers';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
@@ -167,13 +167,12 @@ export function applyRemoteListsAndHydration(
   if (typeof remote.dailyCommitmentDays === 'number') {
     const nextDaily = remote.dailyCommitmentDays;
     const nextDailyDone = Boolean(remote.dailyCommitmentDoneToday);
-    const nextWater = remote.waterTargetDays ?? 0;
-    const nextWaterDone = Boolean(remote.waterTargetDoneToday);
-    ctx.lastSyncedStreaksSigRef.current = `${nextDaily}:${nextDailyDone}:${nextWater}:${nextWaterDone}`;
+    ctx.lastSyncedStreaksSigRef.current = `${nextDaily}:${nextDailyDone}`;
     ctx.setStreaks((prev) => {
       if (Date.now() < ctx.localWriteLockUntilRef.current) return prev;
-      if (prev.dailyCommitmentDays === nextDaily && prev.dailyCommitmentDoneToday === nextDailyDone && prev.waterTargetDays === nextWater && prev.waterTargetDoneToday === nextWaterDone) return prev;
-      return { dailyCommitmentDays: nextDaily, dailyCommitmentDoneToday: nextDailyDone, waterTargetDays: nextWater, waterTargetDoneToday: nextWaterDone };
+      if (prev.dailyCommitmentDays === nextDaily && prev.dailyCommitmentDoneToday === nextDailyDone) return prev;
+      // Water streak fields are no longer written; keep whatever is stored.
+      return { ...prev, dailyCommitmentDays: nextDaily, dailyCommitmentDoneToday: nextDailyDone };
     });
   }
 
@@ -181,50 +180,20 @@ export function applyRemoteListsAndHydration(
     const remoteTz = remote.lifeProfile?.currentTimeZone || ctx.activeTimeZone || 'Africa/Cairo';
     const labels = getLast7DayLabels(remoteTz);
     const todayIso = getDateIsoInTimeZone(remoteTz);
-    const isSameDay = !remote.hydrationDateKey || remote.hydrationDateKey === todayIso;
-    const baseCounts = isSameDay
-      ? (remote.hydrationWeeklyCounts || [0, 0, 0, 0, 0, 0, 0])
-      : [...(remote.hydrationWeeklyCounts || [0, 0, 0, 0, 0, 0, 0]).slice(1), 0];
+    const cups = {
+      dateKey: remote.hydrationDateKey,
+      targetCups: remote.targetCups,
+      cupsLogged: remote.cupsLogged,
+      weeklyCounts: remote.hydrationWeeklyCounts,
+      slotOpIds: remote.hydrationSlotOpIds,
+      removedOpIds: remote.hydrationRemovedOpIds,
+      updatedAtMs: remote.hydrationUpdatedAtMs ?? 0,
+    };
 
     ctx.setHydrationHistory((prev) => {
-      const prevToday = prev.length > 0 ? prev[prev.length - 1] : null;
-      const targetVal = remote.targetCups || (prevToday ? prevToday.targetCups : 13);
-      const remoteTodayInput = isSameDay
-        ? { dateKey: todayIso, targetCups: targetVal, cupsLogged: remote.cupsLogged ?? 0, slotOpIds: remote.hydrationSlotOpIds, removedOpIds: remote.hydrationRemovedOpIds, updatedAtMs: remote.hydrationUpdatedAtMs ?? 0 }
-        : null;
-      const mergedToday = remoteTodayInput
-        ? mergeHydrationTodaySlots(
-            {
-              dateKey: todayIso, targetCups: targetVal, cupsLogged: prevToday?.dateKey === todayIso ? prevToday.cupsLogged : 0,
-              slotOpIds: prevToday?.dateKey === todayIso ? prevToday.slotOpIds || prevToday.slots.map((filled, idx) => (filled ? `loc_s${idx}` : '')) : undefined,
-              removedOpIds: prevToday?.dateKey === todayIso ? prevToday.removedOpIds : undefined,
-              updatedAtMs: prevToday?.dateKey === todayIso ? prevToday.hydrationUpdatedAtMs ?? 0 : 0,
-            },
-            remoteTodayInput
-          )
-        : null;
-
-      if (
-        prevToday && prevToday.dateKey === todayIso && mergedToday &&
-        prevToday.cupsLogged === mergedToday.cupsLogged && prevToday.targetCups === targetVal &&
-        JSON.stringify(prevToday.slots) === JSON.stringify(mergedToday.slots) &&
-        JSON.stringify(prevToday.slotOpIds || []) === JSON.stringify(mergedToday.slotOpIds) &&
-        prev.length === labels.length && prev.every((d, i) => i === 6 || d.cupsLogged === (baseCounts[i] ?? 0))
-      ) return prev;
-
-      const nextHistory = labels.map((labelAr, idx) => {
-        if (idx === 6) {
-          if (mergedToday) {
-            return { dateKey: todayIso, labelAr, cupsLogged: Math.min(targetVal, mergedToday.cupsLogged), targetCups: targetVal, slots: mergedToday.slots.slice(0, targetVal), slotOpIds: mergedToday.slotOpIds.slice(0, targetVal), removedOpIds: mergedToday.removedOpIds, hydrationUpdatedAtMs: mergedToday.updatedAtMs };
-          }
-          if (prevToday && prevToday.dateKey === todayIso) return { ...prevToday, labelAr, targetCups: targetVal };
-          return { dateKey: todayIso, labelAr, cupsLogged: 0, targetCups: targetVal, slots: Array.from({ length: targetVal }, () => false), slotOpIds: Array.from({ length: targetVal }, () => ''), removedOpIds: [], hydrationUpdatedAtMs: 0 };
-        }
-        const c = baseCounts[idx] ?? 0;
-        return { dateKey: `day-${idx}`, labelAr, cupsLogged: Math.min(targetVal, c), targetCups: targetVal, slots: Array.from({ length: targetVal }, (_, sIdx) => sIdx < c) };
-      });
-      ctx.hydrationHistoryRef.current = nextHistory;
-      return nextHistory;
+      const next = applyRemoteHydration(prev, cups, todayIso, labels);
+      if (next !== prev) ctx.hydrationHistoryRef.current = next;
+      return next;
     });
   }
 }

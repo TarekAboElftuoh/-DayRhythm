@@ -4,7 +4,7 @@ import {
   sanitizeMedicationItem,
   sanitizeMemoryItem,
 } from '../firebase';
-import { mergeHydrationTodaySlots } from '../services/cloudStateService';
+import { mergeRemoteDay } from '../engines/hydration/hydrationRemoteDays';
 import { parseEntityId } from '../services/spirc/codec';
 import { loadDeletedMedicationIds, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY } from '../hooks/useMedications';
 import { sanitizeTravelState } from './sanitizers';
@@ -108,34 +108,14 @@ export function applyEntityDelta(
       const idx = prevHistory.findIndex((d) => d.dateKey === dateKey);
       if (idx < 0) return true; // only days present in the local 7-day window
       const cur = prevHistory[idx];
-      const target = Number(payload.targetCups) || cur.targetCups;
-      const merged = mergeHydrationTodaySlots(
-        {
-          dateKey,
-          targetCups: cur.targetCups,
-          cupsLogged: cur.cupsLogged,
-          slotOpIds: cur.slotOpIds || cur.slots.map((f, i) => (f ? `loc_s${i}` : '')),
-          removedOpIds: cur.removedOpIds,
-          updatedAtMs: cur.hydrationUpdatedAtMs ?? 0,
-        },
-        {
-          dateKey,
-          targetCups: target,
-          cupsLogged: Number(payload.cupsLogged) || 0,
-          slotOpIds: payload.slotOpIds as string[] | undefined,
-          removedOpIds: payload.removedOpIds as string[] | undefined,
-          updatedAtMs: Number(payload.hydrationUpdatedAtMs ?? payload.updatedAtMs) || 0,
-        }
-      );
-      const nextDay = {
-        ...cur,
-        cupsLogged: Math.min(target, merged.cupsLogged),
-        targetCups: target,
-        slots: merged.slots.slice(0, target),
-        slotOpIds: merged.slotOpIds.slice(0, target),
-        removedOpIds: merged.removedOpIds,
-        hydrationUpdatedAtMs: merged.updatedAtMs,
-      };
+      // Cups only: this device's plan owns the target.
+      const nextDay = mergeRemoteDay(cur, {
+        cupsLogged: Number(payload.cupsLogged) || 0,
+        slotOpIds: payload.slotOpIds as string[] | undefined,
+        removedOpIds: payload.removedOpIds as string[] | undefined,
+        updatedAtMs: Number(payload.hydrationUpdatedAtMs ?? payload.updatedAtMs) || 0,
+      });
+      if (nextDay === cur) return true;
       const next = prevHistory.map((d, i) => (i === idx ? nextDay : d));
       ctx.hydrationHistoryRef.current = next;
       ctx.setHydrationHistory(next);

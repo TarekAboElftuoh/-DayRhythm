@@ -1,29 +1,16 @@
 import { DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
-import { formatMinutes12h, getSpecialFastDay } from '../prayerEngine';
+import { formatMinutes12h } from '../prayerEngine';
 import { computeScientificHydration, durationForward, formatDurationAr, wrap1440 } from './constants';
-import { computeSeasonalSleepPlan, isFastingDay, SEASONAL_SLEEP_CONSTANTS } from './seasonalSleep';
+import { computeSeasonalSleepPlan, SEASONAL_SLEEP_CONSTANTS } from './seasonalSleep';
+import { resolveDailyFasting, type DailyFastingOptions } from './dailyFasting';
 import { buildDailyHydrationSlots } from './dailyHydration';
 import { buildPrayerBlockedWindows } from '../hydration/prayerAwareScheduler';
 import { buildSeasonalSleepGuidance } from './seasonalGuidanceBuilder';
 export function computeDailyRhythmPlan(
   profile: LifeProfile,
   prayers: PrayerTimeItem[],
-  options: {
-    todayWeekday: number; // 0=Sun..6=Sat
-    tomorrowWeekday: number;
-    todayIso?: string;
-    tomorrowIso?: string;
-    timeZone?: string;
-    fastingOverride?: 'auto' | 'fasting' | 'normal';
-    heatBonusMl?: number;
-    /** Arabic name of a special fast today/tomorrow (Ramadan / White Days / Arafah / Ashura), if any. */
-    specialFastTodayAr?: string | null;
-    specialFastTomorrowAr?: string | null;
-    isWhiteDayToday?: boolean;
-    isWhiteDayTomorrow?: boolean;
-    isRamadanToday?: boolean;
-    isRamadanTomorrow?: boolean;
-  }
+  /** Fasting inputs (see `DailyFastingOptions`) plus the weather heat bonus. */
+  options: DailyFastingOptions & { heatBonusMl?: number }
 ): DailyRhythmPlan {
   const fajr = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   const sunrise = prayers.find((p) => p.id === 'sunrise')?.adhanMinutes ?? 6 * 60 + 15;
@@ -34,93 +21,10 @@ export function computeDailyRhythmPlan(
   const safeRedSun = redSun ?? (maghrib - 35);
   const isha = prayers.find((p) => p.id === 'isha')?.adhanMinutes ?? 19 * 60;
 
-  const tz = options.timeZone ?? profile.currentTimeZone;
-  const whiteDaysEnabled = false; // White Days: permanently off (no auto-activation, no prompt)
-  const ramadanNameOnly = (iso?: string) => {
-    const d = iso ? getSpecialFastDay(iso, tz) : null;
-    return d?.id === 'ramadan' ? d.nameAr : null;
-  };
+  const { isFastingToday, isFastingTomorrow, isRamadanToday, isRamadanTomorrow, fastingReasonAr } =
+    resolveDailyFasting(profile, options);
 
-  const rawSpecialToday =
-    options.specialFastTodayAr !== undefined ? options.specialFastTodayAr : ramadanNameOnly(options.todayIso);
-  const rawSpecialTomorrow =
-    options.specialFastTomorrowAr !== undefined ? options.specialFastTomorrowAr : ramadanNameOnly(options.tomorrowIso);
-
-  const resolvedSpecialToday =
-    !whiteDaysEnabled && rawSpecialToday === 'الأيام البيض' ? null : rawSpecialToday;
-  const resolvedSpecialTomorrow =
-    !whiteDaysEnabled && rawSpecialTomorrow === 'الأيام البيض' ? null : rawSpecialTomorrow;
-
-  const isRamadanToday = Boolean(
-    options.isRamadanToday ??
-      (resolvedSpecialToday === 'شهر رمضان' ||
-        (options.todayIso ? getSpecialFastDay(options.todayIso, tz)?.id === 'ramadan' : false))
-  );
-  const isRamadanTomorrow = Boolean(
-    options.isRamadanTomorrow ??
-      (resolvedSpecialTomorrow === 'شهر رمضان' ||
-        (options.tomorrowIso ? getSpecialFastDay(options.tomorrowIso, tz)?.id === 'ramadan' : false))
-  );
-
-  const autoFastToday = isFastingDay({
-    weekday: options.todayWeekday,
-    fastingDays: profile.fastingDays,
-    dateIso: options.todayIso,
-    timeZone: tz,
-    specialFastAr: resolvedSpecialToday,
-    isWhiteDay: options.isWhiteDayToday,
-    isRamadan: isRamadanToday,
-    whiteDaysEnabled,
-  });
-  const isFastingToday = isFastingDay({
-    weekday: options.todayWeekday,
-    fastingDays: profile.fastingDays,
-    dateIso: options.todayIso,
-    timeZone: tz,
-    fastingOverride: options.fastingOverride,
-    specialFastAr: resolvedSpecialToday,
-    isWhiteDay: options.isWhiteDayToday,
-    isRamadan: isRamadanToday,
-    whiteDaysEnabled,
-  });
-
-  const isFastingTomorrow = isFastingDay({
-    weekday: options.tomorrowWeekday,
-    fastingDays: profile.fastingDays,
-    dateIso: options.tomorrowIso,
-    timeZone: tz,
-    specialFastAr: resolvedSpecialTomorrow,
-    isWhiteDay: options.isWhiteDayTomorrow,
-    isRamadan: isRamadanTomorrow,
-    whiteDaysEnabled,
-  });
-
-  const dayNameMap: Record<number, string> = {
-    0: 'الأحد',
-    1: 'الإثنين',
-    2: 'الثلاثاء',
-    3: 'الأربعاء',
-    4: 'الخميس',
-    5: 'الجمعة',
-    6: 'السبت',
-  };
-
-  const fastingReasonAr = isFastingToday
-    ? options.fastingOverride === 'fasting' && !autoFastToday
-      ? 'صيام إضافي مفعّل لليوم'
-      : isRamadanToday
-        ? 'صيام شهر رمضان'
-        : options.isWhiteDayToday && whiteDaysEnabled
-          ? 'صيام الأيام البيض'
-          : resolvedSpecialToday
-            ? `صيام ${resolvedSpecialToday}`
-            : `صيام تلقائي (${dayNameMap[options.todayWeekday] ?? 'اليوم'})`
-    : options.fastingOverride === 'normal' && autoFastToday
-      ? 'إفطار مستثنى لليوم'
-      : 'يوم عادي';
-
-  const appliedHeatBonusMl = Math.max(0, Math.round(options.heatBonusMl ?? 0));
-  const hydration = computeScientificHydration(profile, isFastingToday, appliedHeatBonusMl);
+  const hydration = computeScientificHydration(profile, isFastingToday, options.heatBonusMl ?? 0);
 
   // --- Unified Dynamic Sleep Solver, dual pass (today's prayer times stand in for both nights) ---
   const solveNight = (isFasting: boolean, isRamadan: boolean) =>
@@ -249,6 +153,13 @@ export function computeDailyRhythmPlan(
     bedtimeMin,
     prayerBlockedWindows,
     suhoorLeadMin: durationForward(dayStartMin, fajr),
+    postFajrEndMin: morningSleep.postFajrEndMin,
+    sleepWindows: [
+      [morningSleep.postFajrStartMin, morningSleep.postFajrDurationMin],
+      [morningSleep.postDhuhrNapStartMin, morningSleep.postDhuhrNapDurationMin],
+    ].flatMap(([start, duration]) =>
+      start !== null && duration ? [{ startMin: start, endMin: wrap1440(start + duration - 1) }] : []
+    ),
   });
 
   const isWorkDayToday = profile.workEnabled && profile.workDays.includes(options.todayWeekday);
@@ -259,7 +170,7 @@ export function computeDailyRhythmPlan(
     isFastingTomorrow,
     isRamadan: isRamadanToday,
     fastingReasonAr,
-    heatBonusMl: appliedHeatBonusMl,
+    heatBonusMl: hydration.appliedHeatBonusMl,
     normalTargetMl: hydration.normalTargetMl,
     fastingMinTargetMl: hydration.fastingMinTargetMl,
     activeTargetMl: hydration.activeTargetMl,

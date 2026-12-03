@@ -14,7 +14,7 @@ export function buildWaterAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
   const totalCups = input.dailyRhythmPlan.hydrationSlots.length || input.targetCups;
 
   input.dailyRhythmPlan.hydrationSlots.forEach((slot, idx) => {
-    if (input.hydrationToday?.slots[idx]) return;
+    if (slot.silent || input.hydrationToday?.slots[idx]) return;
     if (input.lowEnergyActive && idx % 2 === 1) return;
     const triggerAtMs = msForMinuteToday(slot.timeMinutes);
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(slot.timeMinutes, triggerAtMs)) {

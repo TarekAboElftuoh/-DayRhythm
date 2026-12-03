@@ -1,11 +1,18 @@
 import { HydrationScheduleSlot } from '../../types/dayrhythm';
 import {
-  distributeCupsAvoidingPrayers,
+  ceilToCupStep,
+  freeCupSteps,
+  LAST_CUP_MIN,
+  MinuteWindow,
   PrayerBlockedWindow,
+  spreadCups,
 } from '../hydration/prayerAwareScheduler';
-import { durationForward, wrap1440 } from './constants';
 import { SEASONAL_SLEEP_CONSTANTS } from './seasonalSleep';
 
+/**
+ * Today's cup times, all in minutes from 00:00 on 5-minute steps, never past 23:55,
+ * outside prayer windows, and never while asleep or napping.
+ */
 export function buildDailyHydrationSlots(params: {
   isFastingToday: boolean;
   activeTargetCups: number;
@@ -13,94 +20,64 @@ export function buildDailyHydrationSlots(params: {
   maghrib: number;
   bedtimeMin: number;
   prayerBlockedWindows?: PrayerBlockedWindow[];
+  /** Today's wake-up is this many minutes before Fajr. */
   suhoorLeadMin?: number;
+  /** Today's daytime sleep (post-Fajr recovery, midday nap). */
+  sleepWindows?: MinuteWindow[];
+  /** End of post-Fajr sleep: the real wake-up on short nights. */
+  postFajrEndMin?: number | null;
 }): HydrationScheduleSlot[] {
-  const {
-    isFastingToday,
-    activeTargetCups,
-    fajr,
-    maghrib,
-    bedtimeMin,
-    prayerBlockedWindows = [],
-  } = params;
-  const hydrationSlots: HydrationScheduleSlot[] = [];
+  const { isFastingToday, activeTargetCups, fajr, maghrib, bedtimeMin } = params;
+  const lead = params.suhoorLeadMin ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN;
+  const wake = Math.max(0, fajr - lead);
+  const blocked: MinuteWindow[] = [...(params.prayerBlockedWindows ?? []), ...(params.sleepWindows ?? [])];
+  // Tonight's bedtime; a small value means it falls after midnight.
+  const bed = bedtimeMin < 12 * 60 ? bedtimeMin + 1440 : bedtimeMin;
 
-  if (isFastingToday) {
-    const suhoorCups = Math.min(2, Math.max(1, Math.floor(activeTargetCups / 4)));
-    const eveningCups = Math.max(1, activeTargetCups - suhoorCups);
+  /** Free steps ending `buffer` minutes before bed; moves closer to bed only when cups don't fit. */
+  const stepsBeforeBed = (from: number, buffer: number, count: number) => {
+    const steps = freeCupSteps(from, bed - buffer, blocked);
+    return steps.length >= count ? steps : freeCupSteps(from, bed - 5, blocked);
+  };
+  const slot = (cupIndex: number, timeMinutes: number, windowAr = ''): HydrationScheduleSlot => ({
+    cupIndex,
+    timeMinutes,
+    windowAr,
+    noteAr: '',
+  });
 
-    const suhoorLead = params.suhoorLeadMin ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN;
-    const suhoorBegin = wrap1440(fajr - suhoorLead);
-    const maxSuhoorSpan = Math.max(0, suhoorLead - 5);
-    const suhoorSpan = Math.min(maxSuhoorSpan, Math.max(5, suhoorLead - 10));
-    const suhoorTimes = distributeCupsAvoidingPrayers({
-      spanStartMin:
-        suhoorCups === 1
-          ? wrap1440(suhoorBegin + Math.min(10, Math.floor(suhoorLead / 2)))
-          : suhoorBegin,
-      spanLengthMin: suhoorCups === 1 ? 0 : suhoorSpan,
-      count: suhoorCups,
-      blockedWindows: prayerBlockedWindows,
-    });
-    for (let s = 0; s < suhoorTimes.length; s++) {
-      hydrationSlots.push({
-        cupIndex: s + 1,
-        timeMinutes: suhoorTimes[s],
-        windowAr: 'السحور',
-        noteAr: '',
-      });
-    }
-
-    const eveningStart = maghrib;
-    const maxAllowedEveningSpan = Math.max(10, durationForward(eveningStart, fajr) - 10);
-    const rawEveningEnd = wrap1440(bedtimeMin - 45);
-    const rawEveningSpan = durationForward(eveningStart, rawEveningEnd);
-    const eveningSpan =
-      rawEveningSpan < maxAllowedEveningSpan
-        ? Math.min(maxAllowedEveningSpan, Math.max(45, rawEveningSpan))
-        : Math.min(
-            maxAllowedEveningSpan,
-            Math.max(15, Math.min(durationForward(eveningStart, bedtimeMin), maxAllowedEveningSpan))
-          );
-
-    const eveningTimes = distributeCupsAvoidingPrayers({
-      spanStartMin: eveningStart,
-      spanLengthMin: eveningSpan,
-      count: eveningCups,
-      blockedWindows: prayerBlockedWindows,
-    });
-
-    for (let i = 0; i < eveningTimes.length; i++) {
-      let windowAr = '';
-      if (i === 0) windowAr = 'عند الإفطار';
-      else if (i === eveningCups - 1) windowAr = 'قبل النوم';
-      hydrationSlots.push({
-        cupIndex: suhoorCups + i + 1,
-        timeMinutes: eveningTimes[i],
-        windowAr,
-        noteAr: '',
-      });
-    }
-  } else {
-    const startMin = wrap1440(fajr + 20);
-    const stopMin = wrap1440(bedtimeMin - 75);
-    const awakeSpan = Math.max(360, durationForward(startMin, stopMin));
-    const normalTimes = distributeCupsAvoidingPrayers({
-      spanStartMin: startMin,
-      spanLengthMin: awakeSpan,
-      count: activeTargetCups,
-      blockedWindows: prayerBlockedWindows,
-    });
-
-    for (let i = 0; i < normalTimes.length; i++) {
-      hydrationSlots.push({
-        cupIndex: i + 1,
-        timeMinutes: normalTimes[i],
-        windowAr: '',
-        noteAr: '',
-      });
-    }
+  if (!isFastingToday) {
+    const start = Math.max(wake, fajr + 20, params.postFajrEndMin ?? 0);
+    const steps = stepsBeforeBed(start, 75, activeTargetCups);
+    const times = spreadCups(steps.length ? steps : [Math.min(LAST_CUP_MIN, ceilToCupStep(start))], activeTargetCups);
+    return times.map((t, i) => slot(i + 1, t));
   }
 
-  return hydrationSlots;
+  // Suhoor: between today's wake-up and Fajr.
+  const wanted = Math.min(2, Math.max(1, Math.floor(activeTargetCups / 4)));
+  const allSuhoor = freeCupSteps(wake, fajr - 5, blocked);
+  const suhoorCups = Math.min(wanted, Math.max(1, allSuhoor.length));
+  const early = freeCupSteps(wake, wake + Math.max(5, lead - 10), blocked);
+  const preferred = wake + Math.min(10, Math.floor(lead / 2));
+  const suhoorTimes =
+    suhoorCups === 1
+      ? allSuhoor.length
+        ? [allSuhoor.find((m) => m >= preferred) ?? allSuhoor[allSuhoor.length - 1]]
+        : []
+      : spreadCups(early.length >= suhoorCups ? early : allSuhoor, suhoorCups);
+
+  // Iftar cup right at Maghrib (inside its prayer window on purpose), the rest before bed.
+  const eveningCups = Math.max(1, activeTargetCups - suhoorTimes.length);
+  const iftar = Math.min(LAST_CUP_MIN, ceilToCupStep(maghrib));
+  const after = stepsBeforeBed(iftar + 5, 45, eveningCups - 1);
+  const eveningTimes = spreadCups([iftar, ...after], eveningCups);
+
+  const slots = suhoorTimes.map((t, i) => slot(i + 1, t, 'السحور'));
+  eveningTimes.forEach((t, i) => {
+    const windowAr = i === 0 ? 'عند الإفطار' : i === eveningCups - 1 ? 'قبل النوم' : '';
+    const cup = slot(slots.length + 1, t, windowAr);
+    // Maghrib already rings at this minute, so the cup itself stays silent.
+    slots.push(i === 0 ? { ...cup, silent: true } : cup);
+  });
+  return slots;
 }

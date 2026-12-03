@@ -126,8 +126,6 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           hydrationUpdatedAtMs: todayEntry?.hydrationUpdatedAtMs ?? Date.now(),
           dailyCommitmentDays: p.streaks.dailyCommitmentDays,
           dailyCommitmentDoneToday: p.streaks.dailyCommitmentDoneToday,
-          waterTargetDays: p.streaks.waterTargetDays,
-          waterTargetDoneToday: p.streaks.waterTargetDoneToday,
           quietMode: p.quietMode,
           adhanOverrideSilent: p.adhanOverrideSilent,
           sanctuaryOverrideUntilMs: p.sanctuaryOverrideUntilMs,

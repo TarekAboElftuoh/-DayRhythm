@@ -62,8 +62,9 @@ describe('rollOverHydrationHistoryIfNeeded', () => {
     expect(cupsOf(out)).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 
-  it('carried-over cups are clamped to the target', () => {
+  it('past days keep their own cups and target when the target lowers', () => {
     const out = rollOverHydrationHistoryIfNeeded(makeHistory('2026-11-28', [1, 2, 3, 4, 5, 6, 7]), 5, TZ);
-    expect(cupsOf(out)).toEqual([2, 3, 4, 5, 5, 5, 0]);
+    expect(cupsOf(out)).toEqual([2, 3, 4, 5, 6, 7, 0]);
+    expect(out.map((d) => d.targetCups)).toEqual([8, 8, 8, 8, 8, 8, 5]);
   });
 });

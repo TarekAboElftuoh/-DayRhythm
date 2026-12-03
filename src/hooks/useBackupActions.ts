@@ -219,8 +219,6 @@ export function useBackupActions(params: UseBackupActionsParams) {
           hydrationWeeklyCounts: nextHydration.map((d) => d.cupsLogged),
           dailyCommitmentDays: nextStreaks.dailyCommitmentDays,
           dailyCommitmentDoneToday: nextStreaks.dailyCommitmentDoneToday,
-          waterTargetDays: nextStreaks.waterTargetDays,
-          waterTargetDoneToday: nextStreaks.waterTargetDoneToday,
           quietMode,
           adhanOverrideSilent,
           surfaceTheme,

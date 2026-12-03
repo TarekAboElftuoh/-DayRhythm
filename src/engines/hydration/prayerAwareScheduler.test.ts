@@ -68,7 +68,8 @@ describe('prayerAwareScheduler', () => {
 
     expect(plan.hydrationSlots).toHaveLength(plan.activeTargetCups);
     for (const slot of plan.hydrationSlots) {
-      expect(isMinuteInBlockedWindows(slot.timeMinutes, blocked)).toBe(false);
+      // Only the silent iftar cup may sit inside the Maghrib window.
+      expect(isMinuteInBlockedWindows(slot.timeMinutes, blocked)).toBe(slot.windowAr === 'عند الإفطار');
       const insideFast = slot.timeMinutes >= 4 * 60 + 30 && slot.timeMinutes < 18 * 60;
       expect(insideFast).toBe(false);
     }

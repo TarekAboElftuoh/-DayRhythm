@@ -32,6 +32,12 @@ import {
   parseIsoToTimeZoneInfo,
 } from '../../engines/prayerEngine';
 import { clearGeminiClientCache, sanitizePersistedChats } from '../../services/apiClient';
+import {
+  addDaysIso,
+  emptyHydrationDay,
+  resizeDayToTarget,
+  withRealDateKeys,
+} from '../../engines/hydration/hydrationDays';
 
 export function getLast7DayLabels(timeZone = 'Africa/Cairo'): string[] {
   const now = new Date();
@@ -69,26 +75,10 @@ export function buildInitialHydrationHistory(
 ): HydrationDayLog[] {
   const labels = getLast7DayLabels(timeZone);
   const todayIso = getDateIsoInTimeZone(timeZone);
-
-  return labels.map((labelAr, idx) => ({
-    dateKey: idx === 6 ? todayIso : `day-${idx}`,
-    labelAr,
-    cupsLogged: 0,
-    targetCups,
-    slots: Array.from({ length: targetCups }, () => false),
-  }));
+  return labels.map((labelAr, idx) => emptyHydrationDay(addDaysIso(todayIso, idx - 6), labelAr, targetCups));
 }
 
-/** Whole calendar days from `fromIso` to `toIso` (YYYY-MM-DD). Returns 0 when either is not a valid date. */
-function daysBetweenIsoDates(fromIso: string | undefined, toIso: string): number {
-  const re = /^(\d{4})-(\d{2})-(\d{2})$/;
-  const a = fromIso && re.exec(fromIso);
-  const b = re.exec(toIso);
-  if (!a || !b) return 0;
-  const ms = Date.UTC(+b[1], +b[2] - 1, +b[3]) - Date.UTC(+a[1], +a[2] - 1, +a[3]);
-  return Math.round(ms / 86_400_000);
-}
-
+/** Returns `history` itself when nothing changes. Each day keeps its own target and real date. */
 export function rollOverHydrationHistoryIfNeeded(
   history: HydrationDayLog[],
   targetCups: number,
@@ -96,22 +86,34 @@ export function rollOverHydrationHistoryIfNeeded(
 ): HydrationDayLog[] {
   const todayIso = getDateIsoInTimeZone(timeZone);
   const labels = getLast7DayLabels(timeZone);
-  const last = history[history.length - 1];
+  const dated = withRealDateKeys(history, addDaysIso(todayIso, -1));
+  const last = dated[dated.length - 1];
+  // The date moved back (travel / clock fix): never roll backwards.
+  if (last && last.dateKey > todayIso) return dated;
   if (last && last.dateKey === todayIso) {
-    return history.map((d, idx) => ({ ...d, labelAr: labels[idx] ?? d.labelAr }));
+    if (dated.every((d, i) => d.labelAr === (labels[i] ?? d.labelAr))) return dated;
+    return dated.map((d, idx) => ({ ...d, labelAr: labels[idx] ?? d.labelAr }));
   }
-  // New day(s) started: shift history by the real number of elapsed days (missed days become 0 cups)
-  const gap = Math.max(1, daysBetweenIsoDates(last?.dateKey, todayIso));
+  // New day(s) started: keep the days still inside the window, missed days are empty.
+  const byDate = new Map(dated.map((d) => [d.dateKey, d]));
   return labels.map((labelAr, idx) => {
-    const c = Math.min(targetCups, history[gap + idx]?.cupsLogged ?? 0);
-    return {
-      dateKey: idx === 6 ? todayIso : `day-${idx}`,
-      labelAr,
-      cupsLogged: c,
-      targetCups,
-      slots: Array.from({ length: targetCups }, (_, sIdx) => sIdx < c),
-    };
+    const dateKey = addDaysIso(todayIso, idx - 6);
+    const kept = byDate.get(dateKey);
+    return kept ? { ...kept, labelAr } : emptyHydrationDay(dateKey, labelAr, targetCups);
   });
+}
+
+/** Rolls the window forward, then gives today (only today) the plan's target. */
+export function syncTodayHydration(
+  history: HydrationDayLog[],
+  targetCups: number,
+  timeZone = 'Africa/Cairo'
+): HydrationDayLog[] {
+  const rolled = rollOverHydrationHistoryIfNeeded(history, targetCups, timeZone);
+  const today = rolled[rolled.length - 1];
+  if (!today || today.dateKey !== getDateIsoInTimeZone(timeZone)) return rolled;
+  const resized = resizeDayToTarget(today, targetCups);
+  return resized === today ? rolled : [...rolled.slice(0, -1), resized];
 }
 
 /**

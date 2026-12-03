@@ -102,6 +102,7 @@ export function computeScientificHydration(
   fastingTargetCups: number;
   activeTargetCups: number;
   cupMl: number;
+  appliedHeatBonusMl: number;
 } {
   const safeHeatBonus = Math.max(0, Math.min(800, Math.round(heatBonusMl)));
   // Drinking water target (excluding ~20% fluid from food):
@@ -125,12 +126,17 @@ export function computeScientificHydration(
   );
 
   const cupMl = clamp(Math.round(profile.cupSizeMl), 100, 1000);
-  const normalTargetCups = clamp(Math.round(normalTargetMl / cupMl), 4, 24);
+  const normalTargetCups = clamp(Math.round(normalTargetMl / cupMl), 2, 40);
   const fastingTargetCups = clamp(
     Math.round(fastingMinTargetMl / cupMl),
-    3,
-    Math.max(3, normalTargetCups - 1)
+    2,
+    Math.max(2, normalTargetCups - 1)
   );
+
+  // What the heat really added after the clamps (fasting days only get the buffer).
+  const appliedHeatBonusMl = isFastingToday
+    ? fastingMinTargetMl - clamp(Math.round(baseNoHeatMl * 0.72), 1400, 3300)
+    : normalTargetMl - clamp(Math.round(profile.weightKg * 31 + (profile.heightCm - 177) * 6), 1800, 4800);
 
   const activeTargetCups = isFastingToday ? fastingTargetCups : normalTargetCups;
   const activeTargetMl = activeTargetCups * cupMl;
@@ -143,6 +149,7 @@ export function computeScientificHydration(
     fastingTargetCups,
     activeTargetCups,
     cupMl,
+    appliedHeatBonusMl,
   };
 }
 

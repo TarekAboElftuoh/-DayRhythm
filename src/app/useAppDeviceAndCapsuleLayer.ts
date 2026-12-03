@@ -100,7 +100,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     emitCrossDeviceSync,
     shortcutHandledRef,
     setActiveTab,
-    setHydrationHistory,
+    handleLogWaterCup,
     setStreaks,
     handleSetQuietMode,
     setAutoStartVoice,

@@ -33,8 +33,8 @@ import {
   HABITS_STORAGE_KEY,
   MEMORIES_STORAGE_KEY,
   RHYTHM_FIELD_GROUPS,
+  saveCoreStateSnapshot,
   serializeRhythmFields,
-  STORAGE_KEY,
   WATER_REMINDER_STORAGE_KEY,
 } from '../utils/appHelpers';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
@@ -160,12 +160,7 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
   ]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ hydrationHistory: p.hydrationHistory, deviceSettings: p.deviceSettings, lifeProfile: p.lifeProfile })
-      );
-    } catch { /* ignore */ }
+    saveCoreStateSnapshot({ hydrationHistory: p.hydrationHistory, deviceSettings: p.deviceSettings, lifeProfile: p.lifeProfile });
 
     if (p.isLoadingSettingsRef.current || !p.hasHydratedRemoteRef.current) return;
     // Only fields with NO explicit handler push stay diff-synced (everything else is pushed by its handler).
@@ -175,8 +170,6 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
     const payload = {
       dailyCommitmentDays: p.streaks.dailyCommitmentDays,
       dailyCommitmentDoneToday: p.streaks.dailyCommitmentDoneToday,
-      waterTargetDays: p.streaks.waterTargetDays,
-      waterTargetDoneToday: p.streaks.waterTargetDoneToday,
       quietMode: p.quietMode,
       quietUntilTs: p.quietUntilTs,
       quietModeUpdatedAt: (() => {

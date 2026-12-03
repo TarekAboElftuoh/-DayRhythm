@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState, type Dispatch, type MutableRefObject,
 import {
   ActiveTab,
   DualStreaks,
-  HydrationDayLog,
   QuietModeType,
   TaskSoundCategory,
 } from '../types/dayrhythm';
@@ -29,7 +28,7 @@ export interface UseAppMiscHandlersParams {
   emitCrossDeviceSync: (type: 'alarm_dismiss', action: string) => void;
   shortcutHandledRef: MutableRefObject<boolean>;
   setActiveTab: Dispatch<SetStateAction<ActiveTab>>;
-  setHydrationHistory: Dispatch<SetStateAction<HydrationDayLog[]>>;
+  handleLogWaterCup: () => void;
   setStreaks: Dispatch<SetStateAction<DualStreaks>>;
   handleSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
   setAutoStartVoice: Dispatch<SetStateAction<boolean>>;
@@ -55,7 +54,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     emitCrossDeviceSync,
     shortcutHandledRef,
     setActiveTab,
-    setHydrationHistory,
+    handleLogWaterCup,
     setStreaks,
     handleSetQuietMode,
     setAutoStartVoice,
@@ -153,23 +152,8 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     }
     if (action === 'water') {
       setActiveTab('dashboard');
-      setHydrationHistory((prev) => {
-        const next = [...prev];
-        const today = next[next.length - 1];
-        if (!today) return prev;
-        const nextIdx = today.slots.findIndex((filled) => !filled);
-        if (nextIdx === -1) return prev;
-        const nextSlots = [...today.slots];
-        nextSlots[nextIdx] = true;
-        const newCount = nextSlots.filter(Boolean).length;
-        next[next.length - 1] = { ...today, slots: nextSlots, cupsLogged: newCount };
-        if (newCount >= today.targetCups) {
-          setStreaks((s) =>
-            s.waterTargetDoneToday ? s : { ...s, waterTargetDoneToday: true, waterTargetDays: s.waterTargetDays + 1 }
-          );
-        }
-        return next;
-      });
+      // Same path as a tap: gets a cup id and the direct cloud push.
+      handleLogWaterCup();
       triggerHapticWaveform('water_cup');
       showToast('💧 اختصار سريع: تم تسجيل +1 كوب ماء بنجاح ✓', 'success');
     } else if (action === 'meeting') {
@@ -183,7 +167,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     } else if (action === 'chat') {
       setActiveTab('assistant');
     }
-  }, [handleSetQuietMode, setActiveTab, setAutoStartVoice, setHydrationHistory, setStreaks, shortcutHandledRef, showToast]);
+  }, [handleSetQuietMode, handleLogWaterCup, setActiveTab, setAutoStartVoice, shortcutHandledRef, showToast]);
 
   useEffect(() => {
     const onOpenAssistant = (ev: Event) => {
@@ -204,8 +188,6 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
       void pushToTasksVaultImmediately({
         dailyCommitmentDays: nextDays,
         dailyCommitmentDoneToday: nextDone,
-        waterTargetDays: s.waterTargetDays,
-        waterTargetDoneToday: s.waterTargetDoneToday,
       });
       void pushFullCloudBackupImmediately();
       return nextStreaks;

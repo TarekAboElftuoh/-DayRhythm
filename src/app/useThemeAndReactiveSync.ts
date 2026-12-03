@@ -168,14 +168,12 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   const lastSyncedStreaksSigRef = useRef<string>('');
   useEffect(() => {
     if (!hasHydratedRemoteRef.current) return;
-    const sig = `${streaks.dailyCommitmentDays}:${streaks.dailyCommitmentDoneToday}:${streaks.waterTargetDays}:${streaks.waterTargetDoneToday}`;
+    const sig = `${streaks.dailyCommitmentDays}:${streaks.dailyCommitmentDoneToday}`;
     if (sig === lastSyncedStreaksSigRef.current) return;
     lastSyncedStreaksSigRef.current = sig;
     void pushToTasksVaultRef.current({
       dailyCommitmentDays: streaks.dailyCommitmentDays,
       dailyCommitmentDoneToday: streaks.dailyCommitmentDoneToday,
-      waterTargetDays: streaks.waterTargetDays,
-      waterTargetDoneToday: streaks.waterTargetDoneToday,
     });
   }, [hasHydratedRemoteRef, pushToTasksVaultRef, streaks]);
 

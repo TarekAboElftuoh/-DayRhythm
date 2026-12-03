@@ -97,7 +97,8 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
             isFastingToday={Boolean(d.dailyRhythmPlan.isFastingToday)}
             hydrationSlots={d.dailyRhythmPlan.hydrationSlots}
             onTriggerTaskAlert={d.onTriggerTaskAlert}
-            weatherInfo={d.weatherInfo}
+            // The card shows the bonus the plan actually applied (fasting days get less).
+            weatherInfo={d.weatherInfo && { ...d.weatherInfo, heatBonusMl: d.dailyRhythmPlan.heatBonusMl }}
             waterRemindersEnabled={d.waterRemindersEnabled}
             notificationPermission={d.notificationPermission}
             onToggleWaterReminders={d.onToggleWaterReminders}

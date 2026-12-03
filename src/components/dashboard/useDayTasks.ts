@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { auth, db } from '../../firebase/core';
+import { markGuestDayData, mergeDayTasksById, takeGuestDayData } from './dayTaskSync';
 
 export type TaskPriority = 'high' | 'medium' | 'low';
 export interface Subtask { id: string; title: string; done: boolean }
@@ -116,7 +117,24 @@ export function useDayTasks(todayIso: string) {
   const uidRef = useRef(uid);
   uidRef.current = uid;
 
-  useEffect(() => onAuthStateChanged(auth, (u) => setUid(u?.uid ?? null)), []);
+  // True only once auth has confirmed nobody is signed in (not while it is still restoring).
+  const signedOutRef = useRef(false);
+  const prevUidRef = useRef(uid);
+
+  useEffect(() => onAuthStateChanged(auth, (u) => {
+    const next = u?.uid ?? null;
+    // Leaving an account: drop its tasks so they are not written back or handed to the next one.
+    if (prevUidRef.current && prevUidRef.current !== next) {
+      tasksRef.current = [];
+      customListsRef.current = [];
+      setTasks([]);
+      setCustomLists([]);
+    }
+    prevUidRef.current = next;
+    signedOutRef.current = next === null;
+    if (next === null) markGuestDayData();
+    setUid(next);
+  }), []);
 
   useEffect(() => {
     try { localStorage.setItem(LS_TASKS, JSON.stringify(tasks)); } catch { /* quota */ }
@@ -128,16 +146,34 @@ export function useDayTasks(todayIso: string) {
   // Real-time sync: Firestore is the source of truth once signed in.
   useEffect(() => {
     if (!uid) return undefined;
+    // Work done while signed out is merged into the account on the first snapshot, not overwritten.
+    const guest = takeGuestDayData();
     const unsubTasks = onSnapshot(
       collection(db, 'users', uid, 'dayTasks'),
-      (snap) => setTasks(snap.docs.map((d) => normalize(d.data(), d.id))),
+      (snap) => {
+        const remote = snap.docs.map((d) => normalize(d.data(), d.id));
+        if (!guest.tasksPending()) return setTasks(remote);
+        const { merged, localOnly } = mergeDayTasksById(remote, tasksRef.current);
+        localOnly.forEach((t) => void setDoc(doc(db, 'users', uid, 'dayTasks', t.id), clean(t)).catch(() => undefined));
+        guest.tasksDone();
+        setTasks(merged);
+      },
       () => { /* offline/permission: keep local cache */ }
     );
     const unsubLists = onSnapshot(
       doc(db, 'users', uid, 'dayTaskMeta', 'lists'),
       (snap) => {
         const l = snap.data()?.lists;
-        if (Array.isArray(l)) setCustomLists(l.filter((x): x is string => typeof x === 'string'));
+        const remote = Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : null;
+        if (guest.listsPending()) {
+          const merged = Array.from(new Set([...(remote ?? []), ...customListsRef.current]));
+          guest.listsDone();
+          if (merged.length > (remote?.length ?? 0)) {
+            void setDoc(doc(db, 'users', uid, 'dayTaskMeta', 'lists'), { lists: merged }).catch(() => undefined);
+          }
+          return setCustomLists(merged);
+        }
+        if (remote) setCustomLists(remote);
       },
       () => { /* keep local */ }
     );
@@ -146,7 +182,10 @@ export function useDayTasks(todayIso: string) {
 
   const persist = useCallback((t: DayTask) => {
     const u = uidRef.current;
-    if (!u) return;
+    if (!u) {
+      if (signedOutRef.current) markGuestDayData();
+      return;
+    }
     void setDoc(doc(db, 'users', u, 'dayTasks', t.id), clean(t)).catch(() => undefined);
   }, []);
 

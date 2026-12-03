@@ -9,7 +9,8 @@ export interface ApplyAppSettingsCtx {
   updateAppSettings: (patch: Partial<AppSyncSettings>) => void;
   setSmartChargeAudioActive: React.Dispatch<React.SetStateAction<boolean>>;
   handleSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
-  handleToggleAdhanOverrideSilent: () => void;
+  /** Sets the given value; flips only when called without one. */
+  handleToggleAdhanOverrideSilent: (value?: boolean) => void;
   setLanguage: React.Dispatch<React.SetStateAction<AppLanguage>>;
   handleUpdateCapsulePrefs: (next: CapsulePrefs) => void;
   handleUpdateDeviceSettings: (patch: Partial<OnePlusDeviceSettings>) => void;
@@ -35,7 +36,7 @@ export function applyAppSettingsPatch(patch: AppSettingsPatch, ctx: ApplyAppSett
   if (patch.quietMode) {
     ctx.handleSetQuietMode(patch.quietMode, patch.quietMode === 'normal' ? 0 : Math.max(0, patch.quietModeMinutes ?? 0));
   }
-  if (typeof patch.adhanSoundInSilent === 'boolean') ctx.handleToggleAdhanOverrideSilent();
+  if (typeof patch.adhanSoundInSilent === 'boolean') ctx.handleToggleAdhanOverrideSilent(patch.adhanSoundInSilent);
   if (patch.language === 'ar' || patch.language === 'en') ctx.setLanguage(patch.language);
   if (patch.capsuleOrientation || patch.capsuleSize) {
     ctx.handleUpdateCapsulePrefs({

@@ -108,17 +108,21 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     return activeLocation.timeZone || p.lifeProfile.currentTimeZone || browserTz || 'Africa/Cairo';
   }, [activeLocation.timeZone, p.lifeProfile.currentTimeZone]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const todayCairoIso = useMemo(() => getDateIsoInTimeZone(activeTimeZone), [activeTimeZone, p.nowTickMin]);
+
+  const weatherDayRef = useRef('');
   useEffect(() => {
     if (p.needsAuth) return;
     let cancelled = false;
-    void fetchOpenMeteoWeather(activeLocation.lat, activeLocation.lng).then((info) => {
+    // A new date must not reuse yesterday's cached max temperature.
+    const forceRefresh = weatherDayRef.current !== '' && weatherDayRef.current !== todayCairoIso;
+    weatherDayRef.current = todayCairoIso;
+    void fetchOpenMeteoWeather(activeLocation.lat, activeLocation.lng, { forceRefresh }).then((info) => {
       if (!cancelled && info) setWeatherInfo(info);
     });
     return () => { cancelled = true; };
-  }, [p.needsAuth, activeLocation.lat, activeLocation.lng]);
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const todayCairoIso = useMemo(() => getDateIsoInTimeZone(activeTimeZone), [activeTimeZone, p.nowTickMin]);
+  }, [p.needsAuth, activeLocation.lat, activeLocation.lng, todayCairoIso]);
 
   // Single app-wide DayTasks instance: one Firestore listener + one rollover writer.
   const dayTasks = useDayTasks(todayCairoIso);

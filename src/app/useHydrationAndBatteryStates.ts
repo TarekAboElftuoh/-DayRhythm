@@ -18,7 +18,7 @@ import type { AppSyncSettings } from '../firebase';
 import { scheduleAfterPaint } from './themeSwitch';
 import type { TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudStateService';
-import { calculateEgyptianPrayerTimes, getDateIsoInTimeZone, getWeekdayInTimeZone, HOME_LOCATION } from '../engines/prayerEngine';
+import { calculateEgyptianPrayerTimes, getWeekdayInTimeZone, HOME_LOCATION } from '../engines/prayerEngine';
 import { buildBaseSchedule } from '../engines/scheduleEngine';
 import { loadSavedMedications } from '../hooks/medications/storage';
 import {
@@ -29,6 +29,7 @@ import {
   rollOverHydrationHistoryIfNeeded,
   SMART_CHARGE_KEEP_KEY,
   STORAGE_KEY,
+  syncTodayHydration,
   WATER_REMINDER_STORAGE_KEY,
 } from '../utils/appHelpers';
 import { readMigratedStorageBundle } from './useCoreStates';
@@ -136,28 +137,12 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
   const hydrationHistoryRef = useRef<HydrationDayLog[]>(hydrationHistory);
   hydrationHistoryRef.current = hydrationHistory;
 
-  useEffect(() => {
-    setHydrationHistory((prev) => {
-      const today = prev[prev.length - 1];
-      if (!today || (today.targetCups === targetCups && today.slots.length === targetCups)) return prev;
-      const next = [...prev];
-      const nextSlots = Array.from({ length: targetCups }, (_, idx) => Boolean(today.slots[idx]));
-      const nextSlotOpIds = Array.from({ length: targetCups }, (_, idx) => today.slotOpIds?.[idx] || (nextSlots[idx] ? `init_s${idx}` : ''));
-      next[next.length - 1] = { ...today, targetCups, cupsLogged: nextSlots.filter(Boolean).length, slots: nextSlots, slotOpIds: nextSlotOpIds };
-      return next;
-    });
-  }, [targetCups]);
-
+  // Day rollover and the plan's target for today; past days stay as they were.
   useEffect(() => {
     const tz = p.lifeProfile.currentTimeZone || 'Africa/Cairo';
-    const timerId = window.setInterval(() => {
-      const todayIso = getDateIsoInTimeZone(tz);
-      setHydrationHistory((prev) => {
-        const last = prev[prev.length - 1];
-        if (!last || last.dateKey === todayIso) return prev;
-        return rollOverHydrationHistoryIfNeeded(prev, targetCups, tz);
-      });
-    }, 60_000);
+    const sync = () => setHydrationHistory((prev) => syncTodayHydration(prev, targetCups, tz));
+    sync();
+    const timerId = window.setInterval(sync, 60_000);
     return () => window.clearInterval(timerId);
   }, [p.lifeProfile.currentTimeZone, targetCups]);
 

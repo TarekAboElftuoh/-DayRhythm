@@ -86,9 +86,10 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     void p.pushToTasksVaultImmediately({ includeBiweeklyPcCleanup: v });
   };
 
-  const handleToggleAdhanOverrideSilent = useCallback(() => {
+  const handleToggleAdhanOverrideSilent = useCallback((value?: boolean) => {
     p.setAdhanOverrideSilent((prev) => {
-      const next = !prev;
+      const next = typeof value === 'boolean' ? value : !prev;
+      if (next === prev) return prev;
       p.adhanOverrideSilentRef.current = next;
       sendEntity('setting', 'adhanOverrideSilent', { value: next });
       void p.pushToTasksVaultRef.current({ adhanOverrideSilent: next });

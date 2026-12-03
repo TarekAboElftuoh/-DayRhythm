@@ -95,7 +95,6 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
   const { updateTodayHydration, handleLogWaterCup, handleToggleWaterSlot } = useHydrationHandlers({
     activeTimeZone,
     targetCups,
-    streaks,
     deviceSettings,
     lifeProfile,
     hydrationHistoryRef,
@@ -105,7 +104,6 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     persistentAlertRef,
     handleLogWaterCupRef,
     setHydrationHistory,
-    setStreaks,
     setActiveAudioAlert,
     setPersistentAlert,
     setAlarmRinging,
