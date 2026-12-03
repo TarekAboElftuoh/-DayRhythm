@@ -71,7 +71,7 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
   const hp = pt(R_HANDLE, hdeg);
   const isFriday = weekdayOfIso(props.todayCairoIso) === FRIDAY_WEEKDAY;
   const linkedLabel = habitMagnet ? magnetLabelAr(habitMagnet, isFriday) : null;
-  const [clock, meridiem] = anyFree ? ['— : —', ''] : formatTime24To12h(to24(curMin), 'ar').split(' ');
+  const [clock, meridiem] = anyFree ? ['— : —', 'ص'] : formatTime24To12h(to24(curMin), 'ar').split(' ');
   const linked = Boolean(bound || habitMagnet);
   const hl = pt(R_HUB, hdeg);
 
@@ -187,7 +187,7 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
           <span className={`font-mono-tabular inline-flex items-baseline justify-center gap-[0.3em] whitespace-nowrap text-xl md:text-3xl lg:text-[length:calc(var(--habit-dial)*0.08)] font-bold ${anyFree ? 'text-zinc-500' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
             {/* Fixed widths: ص / م and 9:55 / 10:00 never shift the text. */}
             <span dir="ltr" className="inline-block w-[5ch] text-center">{clock}</span>
-            <span className="inline-block w-[1.2em] text-center">{meridiem}</span>
+            <span className={`inline-block w-[1.2em] text-center ${anyFree ? 'invisible' : ''}`}>{meridiem}</span>
           </span>
           <span
             className="inline-flex items-center gap-1 px-2 md:px-3 py-0.5 rounded-full whitespace-nowrap text-[11px] md:text-sm lg:text-base font-bold border"
