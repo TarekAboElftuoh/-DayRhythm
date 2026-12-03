@@ -3,6 +3,8 @@ import {
   buildGridStructure,
   buildSpans,
   computeDragDisplacement,
+  PRAYER_ANCHOR_PX,
+  SUHOOR_ANCHOR_PX,
   MIN_VISIBLE_GAP_MIN,
   MINUTES_PER_DAY,
 } from './timeGridLayout';
@@ -202,7 +204,7 @@ const mapperFor = (blocks: DayTimelineLockedBlock[], placed: DayTimelinePlacedIt
 };
 
 describe('compact anchor heights', () => {
-  it('draws sleep slices at 44px, Suhoor at 36px (ending at Fajr) and prayers at 38px', () => {
+  it('draws sleep slices at 44px, Suhoor (ending at Fajr) and prayers as slim ribbons', () => {
     const { structure, height } = mapperFor([
       anchor('locked_seasonal_sleep', 'sleep', 1320, 1440 + 240),
       anchor('locked_suhoor', 'suhoor', 240, 285),
@@ -210,8 +212,8 @@ describe('compact anchor heights', () => {
     ]);
     expect(height(0, 240)).toBeCloseTo(44, 4);
     expect(height(1320, 1440)).toBeCloseTo(44, 4);
-    expect(height(240, 280)).toBeCloseTo(36, 4);
-    expect(height(280, 325)).toBeCloseTo(38, 4);
+    expect(height(240, 280)).toBeCloseTo(SUHOOR_ANCHOR_PX, 4);
+    expect(height(280, 325)).toBeCloseTo(PRAYER_ANCHOR_PX, 4);
     expect(structure.anchors.find((a) => a.id === 'locked_suhoor')?.end).toBe(280);
   });
 });

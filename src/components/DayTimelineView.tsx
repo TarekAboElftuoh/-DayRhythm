@@ -44,7 +44,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     onCommitHabitMove, onCommitItemMove, onMoveToUnplaced, onRestoreItem, onDeleteEventBlock,
     onPostponeUnplaced, onSelectFreeGap, listOnly = false,
   } = props;
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const mode = listOnly ? 'list' : viewMode;
   const [showBackgroundEvents, setShowBackgroundEvents] = useState(getStoredShowSystemEvents());
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);

@@ -1,8 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { resolveMoveClamped } from './timelineCollision';
-import { buildGridStructure, buildSpans, FOLDED_GAP_PX, GRID_PX_PER_MIN } from './timeGridLayout';
+import { resolveMoveClamped, resolveResizeClamped } from './timelineCollision';
+import {
+  buildGridStructure,
+  buildSpans,
+  computeDragDisplacement,
+  compactRange,
+  freeGapLabel,
+  freeLabelOffset,
+  FOLDED_GAP_PX,
+  GRID_PX_PER_MIN,
+} from './timeGridLayout';
 import { createDayYMapper } from './dayYMapper';
-import type { DayTimelineLockedBlock } from '../../engines/lifeRhythmEngine';
+import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 
 const block = (id: string, kind: string, startMin: number, endMin: number) =>
   ({ id, kind, titleAr: 'مقفل', emoji: '🔒', startMin, endMin, durationMin: endMin - startMin }) as unknown as DayTimelineLockedBlock;
@@ -52,5 +61,50 @@ describe('proportional layout and past-gap folding', () => {
     expect(structure.gaps.filter((g) => g.folded).map((g) => g.endMin)).toEqual([720]);
     expect(height(330, 720)).toBeCloseTo(FOLDED_GAP_PX, 4);
     expect(height(750, 930)).toBeCloseTo(180 * GRID_PX_PER_MIN, 4);
+  });
+});
+
+describe('drag boundaries around protected prayers', () => {
+  it('resize stops on the 5-min grid before an off-grid prayer', () => {
+    for (let raw = 5; raw <= 240; raw += 1) {
+      const { durationMin } = resolveResizeClamped(660, raw, 30, [{ start: 718, end: 747 }]);
+      expect(durationMin % 5).toBe(0);
+      expect(660 + durationMin).toBeLessThanOrEqual(718);
+    }
+  });
+
+  it('displaced siblings land on the grid, clear of the prayer', () => {
+    const sibling = { id: 'a', sourceId: 'task-a', title: 'مهمة', startMin: 690, durationMin: 20, endMin: 710 } as unknown as DayTimelinePlacedItem;
+    const [moved] = computeDragDisplacement('drag', 660, 45, [sibling], [block('p', 'prayer', 718, 747)]);
+    expect(moved?.startMin).toBe(750);
+  });
+});
+
+describe('free-window cards', () => {
+  const gap = { startMin: 600, endMin: 760 };
+
+  it('labels the whole window, or only what is left of the active one', () => {
+    expect(freeGapLabel(gap, 'ar')).toBe('2 س 40 د متاحة');
+    expect(freeGapLabel(gap, 'ar', 700)).toBe('1 س متاحة');
+    expect(freeGapLabel(gap, 'ar', 760)).toBe('2 س 40 د متاحة');
+    expect(freeGapLabel(gap, 'en')).toBe('2h 40m free');
+  });
+
+  it('pushes the label below overlay pills and keeps it otherwise', () => {
+    expect(freeLabelOffset(0, [2, 200], 20, 52)).toBe(24);
+    expect(freeLabelOffset(0, [30, 2], 20, 52)).toBe(52);
+    expect(freeLabelOffset(0, [200, -40], 20, 52)).toBe(0);
+  });
+
+  it('shares one period label across a ribbon range', () => {
+    expect(compactRange('04:58 ص', '05:43 ص')).toBe('04:58 – 05:43 ص');
+    expect(compactRange('11:44 ص', '12:14 م')).toBe('11:44 ص – 12:14 م');
+  });
+
+  it('folds a gap the minute it ends, never one still running', () => {
+    const blocks = [block('p', 'prayer', 720, 750)];
+    const foldedAt = (now: number) => buildGridStructure(blocks, [], {}, now).gaps.filter((g) => g.folded).length;
+    expect(foldedAt(719)).toBe(0);
+    expect(foldedAt(720)).toBe(1);
   });
 });

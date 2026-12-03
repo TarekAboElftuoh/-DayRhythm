@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import type { DayTimelineModel, DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
-import { FreeGapSlot } from './FreeGapSlot';
+import { FreeGapSlot, STACKED_CONTENT_PX } from './FreeGapSlot';
 import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
 import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler } from './TimeGridLayers';
@@ -12,7 +12,7 @@ import type { ActiveTimelineDrag } from './useTimelineDrag';
 import { MIN_DURATION_MIN, normalizeLockedIntervals, resolveMoveClamped } from './timelineCollision';
 import { toPlacedFromUnplaced } from './types';
 import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
-import { buildGridStructure, buildSpans, GRID_PX_PER_MIN, type GridStructure } from './timeGridLayout';
+import { buildGridStructure, buildSpans, freeLabelOffset, GRID_PX_PER_MIN, type GridStructure } from './timeGridLayout';
 import { FOCUS_DOM_KEY, useTimeGridFocus } from './useTimeGridFocus';
 import { isBackgroundLockedBlock, useTimeGridSlices } from './useTimeGridSlices';
 import { useTimeGridDragBridge } from './useTimeGridDragBridge';
@@ -212,12 +212,18 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         <div ref={gridColumnRef} className="relative flex-1 border-r border-white/10" style={{ height: `${gridHeightPx}px` }}>
           <TimeGridHourLines yMap={yMap} activeTicks={activeTicks} />
 
-          {gapSlices.map((slice) => (
-            <FreeGapSlot
-              key={slice.key} gap={slice.data} topPx={slice.topPx} heightPx={slice.heightPx}
-              folded={slice.data.folded} language={language} systemCount={gapSystemCounts.get(slice.key) ?? 0} onSelectGap={toggleGap}
-            />
-          ))}
+          {gapSlices.map((slice) => {
+            const isCurrent = clampedNow >= slice.startMin && clampedNow < slice.endMin;
+            return (
+              <FreeGapSlot
+                key={slice.key} gap={slice.data} topPx={slice.topPx} heightPx={slice.heightPx}
+                folded={slice.data.folded} language={language} systemCount={gapSystemCounts.get(slice.key) ?? 0} onSelectGap={toggleGap}
+                nowMin={isCurrent ? clampedNow : undefined}
+                // 20px = the system pill height; the label starts below the now line and any pill on it.
+                labelOffsetPx={freeLabelOffset(isCurrent ? nowTopPx - slice.topPx : 0, pooledBackgroundSlices.map((b) => b.topPx - slice.topPx), 20, STACKED_CONTENT_PX)}
+              />
+            );
+          })}
           {focusRange && (
             <>
               <FreeGapSlot gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language} dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={onSelectFreeGap} />

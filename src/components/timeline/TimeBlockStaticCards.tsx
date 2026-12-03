@@ -5,6 +5,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelineLockedBlock } from '../../engines/lifeRhythmEngine';
 import type { BackgroundGridItem } from './types';
 import { columnStyle, type ColumnSlot } from './timelineColumns';
+import { compactRange } from './timeGridLayout';
 
 const HATCH_PATTERN =
   'repeating-linear-gradient(-45deg, rgba(127,255,212,0.04) 0px, rgba(127,255,212,0.04) 4px, transparent 4px, transparent 10px)';
@@ -33,8 +34,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   isBlockedFlash?: boolean;
 }) {
   const isUltraTiny = heightPx < 24;
-  const isTiny = heightPx < 34;
-  const isCompact = heightPx < 54;
+  const isTall = heightPx >= 54;
   const isSleep = block.kind === 'sleep';
   const isSuhoor = block.kind === 'suhoor';
   const isLane = (slot?.cols ?? 1) > 1;
@@ -42,7 +42,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   const segEnd = sliceEndMin ?? block.endMin;
   const segDur = segEnd > segStart ? segEnd - segStart : block.durationMin;
   const title = isSleep && isContinuation ? (language === 'ar' ? 'تتمة النوم' : 'Sleep continuation') : block.titleAr;
-  const rangeText = `${formatMinutes12h(segStart, language)} – ${formatMinutes12h(segEnd, language)}`;
+  const rangeText = compactRange(formatMinutes12h(segStart, language), formatMinutes12h(segEnd, language));
 
   return (
     <div
@@ -54,52 +54,50 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       }}
       title={isLane ? title : undefined}
       aria-label={`${title} (${rangeText})`}
-      className={`pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-xl border px-2 overflow-hidden transition-colors duration-200 ${
+      className={`@container pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-lg border px-2 overflow-hidden transition-colors duration-200 ${
         isBlockedFlash
-          ? `${isSleep ? 'bg-[#06090D]' : 'bg-[#091210]'} border-amber-300/90 ring-2 ring-amber-400/40`
+          ? `${isSleep ? 'bg-[#000000]' : 'bg-[#050B0A]'} border-amber-300/90 ring-2 ring-amber-400/40`
           : isSleep
-            ? 'bg-[#06090D] border-white/15'
+            ? 'bg-[#000000] border-white/15'
             : isSuhoor
-              ? 'bg-[#120E05] border-amber-300/40'
-            : `bg-[#091210] ${isNow ? 'border-[#7FFFD4]/50' : 'border-[#7FFFD4]/25'}`
+              ? 'bg-[#0A0803] border-amber-300/40'
+            : `bg-[#050B0A] ${isNow ? 'border-[#7FFFD4]/50' : 'border-[#7FFFD4]/25'}`
       }`}
     >
-      <div className="flex items-center justify-between gap-1.5 min-w-0">
-        <div className="flex items-center gap-1 min-w-0">
+      <div className="flex items-center justify-between gap-1.5 min-w-0 leading-none">
+        <div className={`flex items-center gap-1 ${isLane ? 'min-w-0' : 'shrink-0 max-w-[55%]'}`}>
           {isSleep ? (
             <Moon strokeWidth={1.75} className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden="true" />
           ) : (
-            <span className="text-xs leading-none shrink-0" aria-hidden="true">
+            <span className="text-xs leading-none shrink-0 @max-[300px]:hidden" aria-hidden="true">
               {block.emoji}
             </span>
           )}
-          <span className="truncate text-xs font-medium leading-tight text-zinc-100">{title}</span>
+          <span className="truncate text-xs font-medium leading-4 text-zinc-100">{title}</span>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
-          {isUltraTiny && (
-            <span className="font-mono-tabular font-digits text-xs text-zinc-400">
-              {formatMinutes12h(segStart, language)}
-            </span>
-          )}
-          {!isUltraTiny && !isLane && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-1.5 py-0.5 font-mono-tabular font-digits text-[11px] leading-none text-zinc-300">
-              {!isSleep && <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-zinc-400" aria-hidden="true" />}
-              <span>{block.afterAdhanMin ? `${block.afterAdhanMin} د من الأذان` : formatDurationAr(segDur)}</span>
-            </span>
-          )}
-        </div>
+        {!isLane && (
+          <span className="min-w-0 truncate font-mono-tabular font-digits text-[11px] leading-4 text-zinc-400">
+            {isUltraTiny ? formatMinutes12h(segStart, language) : rangeText}
+          </span>
+        )}
+
+        {!isUltraTiny && !isLane && (
+          <span className="inline-flex shrink-0 items-center gap-1 font-mono-tabular font-digits text-[11px] leading-4 text-zinc-300">
+            {!isSleep && <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-zinc-500 @max-[300px]:hidden" aria-hidden="true" />}
+            {block.afterAdhanMin ? (
+              <span>
+                {block.afterAdhanMin} د<span className="@max-[300px]:hidden"> من الأذان</span>
+              </span>
+            ) : (
+              <span className="@max-[300px]:hidden">{formatDurationAr(segDur)}</span>
+            )}
+          </span>
+        )}
       </div>
 
-      {!isUltraTiny && !isLane && (
-        <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] leading-tight text-zinc-400">
-          <span className="font-mono-tabular font-digits truncate">
-            {isTiny ? formatMinutes12h(segStart, language) : rangeText}
-          </span>
-          {!isCompact && block.subtitleAr && (
-            <span className="truncate text-zinc-400">{block.subtitleAr}</span>
-          )}
-        </div>
+      {isTall && !isLane && block.subtitleAr && (
+        <span className="mt-0.5 truncate text-[11px] leading-tight text-zinc-500">{block.subtitleAr}</span>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
-import type { FreeWindow } from '../../types/dayrhythm';
+import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
+import { formatDurationAr } from '../../engines/rhythm/constants';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { isBackgroundTimelineItem } from './types';
 import { normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
@@ -15,8 +16,8 @@ export const GAP_EXPAND_RATIO = 0.6;
 export const PILL_MIN_PX = 18;
 /** Shorter gaps never render a free slot. */
 export const MIN_VISIBLE_GAP_MIN = 10;
-export const PRAYER_ANCHOR_PX = 38;
-export const SUHOOR_ANCHOR_PX = 36;
+export const PRAYER_ANCHOR_PX = 30;
+export const SUHOOR_ANCHOR_PX = 28;
 /** An absorbed micro-gap with no block to stretch over it is squeezed to (almost) nothing. */
 const ABSORBED_PX_PER_MIN = 0.001;
 
@@ -177,6 +178,38 @@ export function buildSpans(structure: GridStructure, range: FreeWindow | null, t
   }
   return spans;
 }
+
+/** Headline of a free window. The window holding `nowMin` shows only the time still left in it. */
+export function freeGapLabel(
+  gap: { startMin: number; endMin: number },
+  language: AppLanguage,
+  nowMin?: number
+): string {
+  const active = nowMin !== undefined && nowMin >= gap.startMin && nowMin < gap.endMin;
+  const left = Math.max(0, Math.round(gap.endMin - (active ? nowMin : gap.startMin)));
+  if (language === 'ar') return `${formatDurationAr(left)} متاحة`;
+  const h = Math.floor(left / 60);
+  const mins = left % 60;
+  return `${[h && `${h}h`, (mins || !h) && `${mins}m`].filter(Boolean).join(' ')} free`;
+}
+
+/**
+ * First px offset ≥ `fromPx` (relative to the window's top) where a label of `labelPx` clears every
+ * overlay pill. `pillTops` are relative too.
+ */
+export function freeLabelOffset(fromPx: number, pillTops: number[], pillPx: number, labelPx: number): number {
+  let y = Math.max(0, fromPx);
+  for (const top of [...pillTops].sort((a, b) => a - b)) {
+    if (top < y + labelPx && top + pillPx > y) y = top + pillPx + 2;
+  }
+  return y;
+}
+
+/** "04:58 ص – 05:43 ص" → "04:58 – 05:43 ص" when both ends share the period, so ribbons fit on phones. */
+export const compactRange = (from: string, to: string): string => {
+  const [time, period] = from.split(' ');
+  return period && to.endsWith(` ${period}`) ? `${time} – ${to}` : `${from} – ${to}`;
+};
 
 export const snapTo5 = (min: number): number => Math.round(min / 5) * 5;
 
