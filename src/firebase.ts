@@ -7,7 +7,5 @@ export * from './firebase/medSanitizers';
 export * from './firebase/habitSanitizers';
 export * from './firebase/rhythmSubscriptions';
 export * from './firebase/saveRhythmState';
-export * from './firebase/saveRecords';
-export * from './firebase/medsAndCreativeRepo';
 export * from './firebase/memoriesRepo';
 export * from './firebase/chatRepo';

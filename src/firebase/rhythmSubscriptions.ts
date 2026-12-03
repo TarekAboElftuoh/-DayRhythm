@@ -82,91 +82,6 @@ export function isFirestoreTimestamp(val: unknown): val is Timestamp {
 
 export const knownCreatedAtByUid = new Map<string, Timestamp>();
 
-export function subscribeUserRhythmState(
-  uid: string,
-  onRemoteState: (state: SyncedRhythmPayload) => void,
-  onMissingDoc: () => void,
-  onSyncError?: (message: string) => void
-): Unsubscribe {
-  const path = `users/${uid}`;
-  const docRef = doc(db, 'users', uid);
-
-  return createResilientSnapshot(
-    (onHealthy, onError) =>
-      onSnapshot(
-        docRef,
-        (snap) => {
-          onHealthy();
-          if (!snap.exists()) {
-            onMissingDoc();
-            return;
-          }
-          const data = snap.data();
-          if (isFirestoreTimestamp(data.createdAt)) {
-            knownCreatedAtByUid.set(uid, data.createdAt as Timestamp);
-          }
-          onRemoteState(
-            sanitizeRhythmPayload({
-              hydrationDateKey: String(data.hydrationDateKey ?? ''),
-              cupsLogged: Number(data.cupsLogged ?? 0),
-              targetCups: Number(data.targetCups ?? 13),
-              hydrationWeeklyCounts: Array.isArray(data.hydrationWeeklyCounts)
-                ? data.hydrationWeeklyCounts.map(Number)
-                : [0, 0, 0, 0, 0, 0, 0],
-              hydrationSlotOpIds: Array.isArray(data.hydrationSlotOpIds)
-                ? (data.hydrationSlotOpIds as string[])
-                : undefined,
-              hydrationRemovedOpIds: Array.isArray(data.hydrationRemovedOpIds)
-                ? (data.hydrationRemovedOpIds as string[])
-                : undefined,
-              hydrationUpdatedAtMs:
-                typeof data.hydrationUpdatedAtMs === 'number'
-                  ? data.hydrationUpdatedAtMs
-                  : undefined,
-              dailyCommitmentDays: Number(data.dailyCommitmentDays ?? 0),
-              dailyCommitmentDoneToday: Boolean(data.dailyCommitmentDoneToday),
-              waterTargetDays: Number(data.waterTargetDays ?? 0),
-              waterTargetDoneToday: Boolean(data.waterTargetDoneToday),
-              ...(typeof data.quietMode === 'string' &&
-              VALID_QUIET_MODES.includes(data.quietMode as QuietModeType)
-                ? { quietMode: data.quietMode as QuietModeType }
-                : {}),
-              adhanOverrideSilent:
-                typeof data.adhanOverrideSilent === 'boolean'
-                  ? data.adhanOverrideSilent
-                  : true,
-              surfaceTheme: (data.surfaceTheme as SurfaceTheme) ?? 'amoled',
-              deviceSettings: sanitizeDeviceSettings(
-                data.deviceSettings as Partial<OnePlusDeviceSettings> | undefined
-              ),
-              lifeProfile: sanitizeLifeProfile(
-                data.lifeProfile as Partial<LifeProfile> | undefined
-              ),
-              syncSignal: sanitizeSyncSignal(data.syncSignal),
-              phoneBattery: sanitizePhoneBattery(data.phoneBattery),
-              uiPrefs: sanitizeUiPrefs(data.uiPrefs),
-              appSettings: sanitizeAppSyncSettings(data.appSettings),
-              medicationsUpdatedAt:
-                typeof data.medicationsUpdatedAt === 'number'
-                  ? data.medicationsUpdatedAt
-                  : undefined,
-              deletedMedicationIds: Array.isArray(data.deletedMedicationIds)
-                ? (data.deletedMedicationIds as string[])
-                : undefined,
-              habits: Array.isArray(data.habits)
-                ? (data.habits as DynamicHabit[]).map((h) => sanitizeDynamicHabit(h))
-                : undefined,
-            })
-          );
-        },
-        onError
-      ),
-    OperationType.GET,
-    path,
-    onSyncError
-  );
-}
-
 export async function publishWorkspaceSyncSignal(
   uid: string,
   signal: WorkspaceSyncSignal
@@ -253,4 +168,3 @@ export const ALLOWED_USER_DOC_KEYS = new Set([
   'createdAt',
   'updatedAt',
 ]);
-
