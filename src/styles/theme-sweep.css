@@ -1,5 +1,5 @@
 /* ───────────────────────────────────────────────────────────────────────────
-   🌅 Lightweight Day-Night Theme Switch (compositor-only, no per-element repaint)
+   🌅 Smooth Sunrise / Sunset Day-Night Theme Sweep (850ms cohesive curtain)
    ─────────────────────────────────────────────────────────────────────────── */
 html.theme-sweeping *,
 html.theme-sweeping *::before,
@@ -7,10 +7,14 @@ html.theme-sweeping *::after {
   transition-property: none !important;
 }
 
-/* CSS fallback: fade only root canvas background instead of every DOM element. */
-html.theme-anim body,
-html.theme-anim .app-root {
-  transition: background-color 180ms ease-out !important;
+/* CSS fallback (no View Transitions / reduced motion / hidden tab): colours fade
+   on every element for one short window instead of snapping. */
+html.theme-anim *,
+html.theme-anim *::before,
+html.theme-anim *::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
+  transition-duration: 280ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 ::view-transition-old(root),
@@ -19,30 +23,49 @@ html.theme-anim .app-root {
   mix-blend-mode: normal;
 }
 
-html.theme-sweep-to-sun::view-transition-new(root),
-html.theme-sweep-to-night::view-transition-new(root) {
+html.theme-sweep-to-sun::view-transition-new(root) {
   z-index: 9999;
-  animation: dayrhythm-theme-fade 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dayrhythm-sunrise-sweep 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-html.theme-sweep-to-sun::view-transition-old(root),
+html.theme-sweep-to-sun::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-sweep-to-night::view-transition-new(root) {
+  z-index: 9999;
+  animation: dayrhythm-sunset-sweep 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 html.theme-sweep-to-night::view-transition-old(root) {
   z-index: 1;
 }
 
-@keyframes dayrhythm-theme-fade {
+@keyframes dayrhythm-sunrise-sweep {
   from {
-    opacity: 0;
+    clip-path: inset(0 0 100% 0);
   }
   to {
-    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes dayrhythm-sunset-sweep {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
   }
 }
 
 @keyframes dayrhythm-wave-down {
   0% {
     transform: translateY(-100%);
-    opacity: 0.9;
+    opacity: 0.95;
+  }
+  55% {
+    opacity: 0.85;
   }
   100% {
     transform: translateY(100%);
@@ -53,7 +76,10 @@ html.theme-sweep-to-night::view-transition-old(root) {
 @keyframes dayrhythm-wave-up {
   0% {
     transform: translateY(100%);
-    opacity: 0.9;
+    opacity: 0.95;
+  }
+  55% {
+    opacity: 0.85;
   }
   100% {
     transform: translateY(-100%);
@@ -66,29 +92,28 @@ html.theme-sweep-to-night::view-transition-old(root) {
   inset: 0;
   z-index: 9999;
   pointer-events: none;
-  will-change: transform, opacity;
 }
 
 .theme-wave-overlay--sun {
   background: linear-gradient(
     180deg,
     rgba(255, 243, 196, 0) 0%,
-    rgba(251, 191, 36, 0.24) 45%,
-    rgba(255, 255, 255, 0.38) 55%,
+    rgba(251, 191, 36, 0.28) 45%,
+    rgba(255, 255, 255, 0.44) 55%,
     rgba(255, 243, 196, 0) 100%
   );
-  animation: dayrhythm-wave-down 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: dayrhythm-wave-down 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .theme-wave-overlay--night {
   background: linear-gradient(
     0deg,
     rgba(15, 23, 42, 0) 0%,
-    rgba(127, 255, 212, 0.14) 45%,
-    rgba(7, 10, 15, 0.45) 55%,
+    rgba(127, 255, 212, 0.16) 45%,
+    rgba(7, 10, 15, 0.55) 55%,
     rgba(15, 23, 42, 0) 100%
   );
-  animation: dayrhythm-wave-up 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: dayrhythm-wave-up 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

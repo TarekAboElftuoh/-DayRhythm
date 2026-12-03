@@ -97,7 +97,6 @@ export function applyThemeSwitch(
 
   if (
     reducedMotion ||
-    isAndroidNative ||
     document.visibilityState === 'hidden' ||
     typeof docWithVT.startViewTransition !== 'function'
   ) {
@@ -130,7 +129,7 @@ export function applyThemeSwitch(
   rootEl.classList.add('theme-sweeping', nextSun ? 'theme-sweep-to-sun' : 'theme-sweep-to-night');
   window.setTimeout(() => {
     if (id === sequence) syncNativeThemeChrome(nextSun);
-  }, 120);
+  }, 180);
 
   const transition = docWithVT.startViewTransition(() => {
     flushSync(commit);
