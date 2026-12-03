@@ -79,11 +79,9 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
             <LayoutGrid className="w-3.5 h-3.5 shrink-0" /><span>{language === 'ar' ? 'الشبكة' : 'Grid'}</span>
           </button>
         </div>
-        {viewMode === 'list' && (
-          <button type="button" aria-pressed={showSystem} onClick={toggleSystem} className={`glass-pill px-2.5 py-1 font-medium cursor-pointer ${showSystem ? 'text-[var(--dr-aqua)]' : ''}`}>
-            {language === 'ar' ? 'مواعيد النظام' : 'System items'}
-          </button>
-        )}
+        <button type="button" aria-pressed={showSystem} onClick={toggleSystem} className={`glass-pill px-2.5 py-1 font-medium cursor-pointer ${showSystem ? 'text-[var(--dr-aqua)]' : ''}`}>
+          {language === 'ar' ? 'مواعيد النظام' : 'System items'}
+        </button>
       </div>
 
       {allDayEvents.length > 0 && (

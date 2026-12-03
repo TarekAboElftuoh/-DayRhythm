@@ -202,7 +202,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
             </div>
           )}
           <div className="flex items-center gap-2">
-            {mode === 'list' && !listOnly && (
+            {!listOnly && (
               <button type="button" aria-pressed={showBackgroundEvents} onClick={handleToggleShowBackground} className={`glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium cursor-pointer ${showBackgroundEvents ? 'text-[var(--dr-aqua)]' : ''}`}>
                 <span>{language === 'ar' ? 'مواعيد النظام' : 'System items'}</span>
               </button>
