@@ -1632,6 +1632,8 @@ public class DayRhythmSyncService extends Service {
 
                             boolean bypassSanctuary = json.optBoolean("bypassSanctuary", false)
                                     || "test_ring".equals(json.optString("action", ""));
+                            // Keyless relayed alerts cannot be deduped: only explicit test rings pass.
+                            if (!bypassSanctuary && json.optString("occurrenceKey", "").isEmpty()) return;
                             if (MainActivity.isInForeground && MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) {
                                 JSONObject detail = new JSONObject()
                                         .put("title", title)
@@ -1686,7 +1688,11 @@ public class DayRhythmSyncService extends Service {
                         String scope = json.optString("scope", "");
                         JSONObject extra = json.optJSONObject("extra");
                         JSONObject data = extra != null ? extra : json;
-                        if ("alarm_trigger".equals(scope)) {
+                        if ("alarm_trigger".equals(scope) && data.optString("occurrenceKey", "").isEmpty()
+                                && !data.optBoolean("bypassSanctuary", false)
+                                && !"test_ring".equals(json.optString("action", data.optString("action", "")))) {
+                            skipSyncBroadcast = true; // keyless and not a test ring: drop
+                        } else if ("alarm_trigger".equals(scope)) {
                             String title = data.optString("title", "");
                             if (title.isEmpty()) title = "تنبيه إيقاع اليوم";
                             ReminderAlarmReceiver.triggerRemoteAlarm(

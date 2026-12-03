@@ -570,6 +570,9 @@ public final class CloudSignalClient {
         String alertId = getFirestoreString(payload, "alertId", "");
         String soundFamily = getFirestoreString(payload, "soundFamily", "");
         boolean muted = getFirestoreBool(payload, "muted");
+        // Keyless relayed alerts cannot be deduped: only explicit test rings pass.
+        if (occurrenceKey.isEmpty() && !getFirestoreBool(payload, "bypassSanctuary")
+                && !"test_ring".equals(getFirestoreString(payload, "action", ""))) return;
         MAIN.post(() -> {
             if (MainActivity.isInForeground && MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) {
                 try {
