@@ -3,11 +3,12 @@ import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engine
 import { isBackgroundTimelineItem } from './types';
 import { normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
 import type { PxSpan } from './dayYMapper';
-import { PX_PER_MIN } from './useTimelineDrag';
 
 export const MINUTES_PER_DAY = 24 * 60;
-/** Idle gaps collapse to this many px by default (like the sleep cap); never taller than their natural height. */
-export const GAP_COLLAPSED_PX = 24;
+/** Scale of free time and tasks (5 min = 10px): gaps are proportional, so they dominate the grid. */
+export const GRID_PX_PER_MIN = 2;
+/** A free gap that already ended folds into a strip of this height. */
+export const FOLDED_GAP_PX = 12;
 /** An expanded gap fills this share of the viewport height, whatever its duration. */
 export const GAP_EXPAND_RATIO = 0.6;
 /** Standalone short blocks (5–17 min) are held to this many px so the pill stays readable. */
@@ -32,9 +33,11 @@ export interface AnchorSpan {
   px: number;
 }
 
+export type GridGap = FreeWindow & { folded?: boolean };
+
 /** Everything that decides the grid's shape, computed in minutes (never from pixels). */
 export interface GridStructure {
-  gaps: FreeWindow[];
+  gaps: GridGap[];
   /** Standalone active items too short for their own height: they get a PILL_MIN_PX floor. */
   pills: LockedInterval[];
   anchors: AnchorSpan[];
@@ -67,7 +70,9 @@ const clampPointSpanToBlockers = (
 export function buildGridStructure(
   hardLocked: DayTimelineLockedBlock[],
   placed: DayTimelinePlacedItem[],
-  overrides: Record<string, { startMin: number; durationMin: number }>
+  overrides: Record<string, { startMin: number; durationMin: number }>,
+  /** Today's current minute: gaps ending at or before it are folded. Omit to fold nothing. */
+  nowMin?: number
 ): GridStructure {
   const blockers = normalizeLockedIntervals(hardLocked);
   const active = placed
@@ -86,10 +91,10 @@ export function buildGridStructure(
         : [{ start: s, end: MINUTES_PER_DAY }];
     });
 
-  // Prayers and Suhoor are compact dividers. Suhoor ends where the Fajr block starts, so they never overlap.
+  // Prayers, Suhoor and naps are compact dividers. Suhoor ends where the Fajr block starts, so they never overlap.
   const fajrStart = hardLocked.find((b) => b.id === 'locked_prayer_fajr')?.startMin;
   const anchors: AnchorSpan[] = hardLocked
-    .filter((b) => b.kind === 'prayer' || b.kind === 'suhoor')
+    .filter((b) => b.kind === 'prayer' || b.kind === 'suhoor' || b.kind === 'nap' || b.kind === 'post_fajr_sleep')
     .map((b) => {
       const isSuhoor = b.kind === 'suhoor';
       let end = Math.min(MINUTES_PER_DAY, b.endMin);
@@ -117,10 +122,12 @@ export function buildGridStructure(
   }
 
   const occupied = [...blockers, ...active].sort((a, b) => a.start - b.start);
-  const gaps: FreeWindow[] = [];
+  const gaps: GridGap[] = [];
   const pushGap = (startMin: number, endMin: number) => {
     const durationMin = endMin - startMin;
-    if (durationMin >= MIN_VISIBLE_GAP_MIN) gaps.push({ startMin, endMin, durationMin, label: '' });
+    if (durationMin < MIN_VISIBLE_GAP_MIN) return;
+    const folded = nowMin !== undefined && endMin <= nowMin;
+    gaps.push({ startMin, endMin, durationMin, label: '', ...(folded && { folded }) });
   };
   let cursor = 0;
   for (const iv of occupied) {
@@ -132,7 +139,7 @@ export function buildGridStructure(
   // A short item is only floored when nothing else touches its range, so the floor never overlaps a neighbour.
   const pills = active.filter(
     (r) =>
-      (r.end - r.start) * PX_PER_MIN < PILL_MIN_PX &&
+      (r.end - r.start) * GRID_PX_PER_MIN < PILL_MIN_PX &&
       occupied.filter((o) => o.end > r.start && o.start < r.end).length === 1
   );
   return { gaps, pills, anchors, displayEnds, absorbed };
@@ -147,11 +154,13 @@ export const overlapsRange = (range: FreeWindow | null, start: number, end: numb
  * expanded scale instead of splitting the focus.
  */
 export function buildSpans(structure: GridStructure, range: FreeWindow | null, t: number, zoom: number, vh: number): PxSpan[] {
-  const wakePx = PX_PER_MIN * zoom;
+  const wakePx = GRID_PX_PER_MIN * zoom;
+  const foldedPx = (durationMin: number) => Math.min(wakePx, (FOLDED_GAP_PX * zoom) / durationMin);
   const spans: PxSpan[] = [];
   if (range) {
-    const collapsed = Math.min(wakePx, (GAP_COLLAPSED_PX * zoom) / range.durationMin);
-    const expanded = (GAP_EXPAND_RATIO * vh) / range.durationMin;
+    const collapsed = (range as GridGap).folded ? foldedPx(range.durationMin) : wakePx;
+    // Never below the base scale, so expanding a long gap cannot shrink it.
+    const expanded = Math.max(wakePx, (GAP_EXPAND_RATIO * vh) / range.durationMin);
     spans.push({ start: range.startMin, end: range.endMin, pxPerMin: collapsed + (expanded - collapsed) * t });
   }
   for (const a of structure.anchors) {
@@ -159,8 +168,8 @@ export function buildSpans(structure: GridStructure, range: FreeWindow | null, t
   }
   for (const iv of structure.absorbed) spans.push({ ...iv, pxPerMin: ABSORBED_PX_PER_MIN });
   for (const g of structure.gaps) {
-    if (overlapsRange(range, g.startMin, g.endMin)) continue;
-    spans.push({ start: g.startMin, end: g.endMin, pxPerMin: Math.min(wakePx, (GAP_COLLAPSED_PX * zoom) / g.durationMin) });
+    if (!g.folded || overlapsRange(range, g.startMin, g.endMin)) continue;
+    spans.push({ start: g.startMin, end: g.endMin, pxPerMin: foldedPx(g.durationMin) });
   }
   for (const p of structure.pills) {
     if (overlapsRange(range, p.start, p.end)) continue;
@@ -197,13 +206,15 @@ export function computeDragDisplacement(
 
   for (const item of movable) {
     if (!taken.some(hit(item.startMin, item.startMin + item.durationMin))) continue;
+    // Clear the length that gets committed (5-min rounded), never less than the real one.
+    const footMin = Math.max(item.durationMin, Math.round(item.durationMin / 5) * 5);
     let cand = item.startMin;
     let blocker: LockedInterval | undefined;
-    while ((blocker = [...taken, ...locked].find(hit(cand, cand + item.durationMin)))) {
+    while ((blocker = [...taken, ...locked].find(hit(cand, cand + footMin)))) {
       cand = Math.ceil(blocker.end / 5) * 5;
     }
-    if (cand + item.durationMin > MINUTES_PER_DAY) continue;
-    taken.push({ start: cand, end: cand + item.durationMin });
+    if (cand + footMin > MINUTES_PER_DAY) continue;
+    taken.push({ start: cand, end: cand + footMin });
     out.push({ item, startMin: cand });
   }
   return out;

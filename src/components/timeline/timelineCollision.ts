@@ -69,6 +69,8 @@ export interface MoveClampResult {
   skippedLocked: boolean;
   clampedAtBoundary: boolean;
   blockingLocked?: LockedInterval;
+  /** No free gap holds this duration on the step grid: startMin is just the initial start. */
+  noSlot?: boolean;
 }
 
 export function resolveMoveClamped(
@@ -80,9 +82,12 @@ export function resolveMoveClamped(
   holdStartMin = initialStartMin,
   overshootMin = 15
 ): MoveClampResult {
-  const fitting = getFreeGaps(locked).filter((g) => g.end - g.start >= durationMin);
+  // First / last on-grid start inside a gap. Anchor bounds are often off-grid, so every result stays in [lo, hi].
+  const lo = (g: LockedInterval) => Math.ceil(g.start / stepMin) * stepMin;
+  const hi = (g: LockedInterval) => Math.floor((g.end - durationMin) / stepMin) * stepMin;
+  const fitting = getFreeGaps(locked).filter((g) => lo(g) <= hi(g));
   if (fitting.length === 0) {
-    return { startMin: initialStartMin, skippedLocked: false, clampedAtBoundary: false };
+    return { startMin: initialStartMin, skippedLocked: false, clampedAtBoundary: false, noSlot: true };
   }
 
   const currentGap =
@@ -90,13 +95,8 @@ export function resolveMoveClamped(
     fitting.find((g) => initialStartMin >= g.start && initialStartMin + durationMin <= g.end);
 
   if (currentGap && overshootMin > 0) {
-    const maxInCurrent = currentGap.end - durationMin;
-    if (rawStart > maxInCurrent && rawStart <= maxInCurrent + overshootMin) {
-      const snappedEdge = snapTo(maxInCurrent, stepMin);
-      const startMin =
-        snappedEdge >= currentGap.start && snappedEdge <= maxInCurrent
-          ? snappedEdge
-          : Math.floor(maxInCurrent);
+    if (rawStart > hi(currentGap) && rawStart <= currentGap.end - durationMin + overshootMin) {
+      const startMin = hi(currentGap);
       const blockingLocked = locked.find((l) => l.start >= currentGap.end);
       return {
         startMin,
@@ -105,12 +105,8 @@ export function resolveMoveClamped(
         blockingLocked,
       };
     }
-    if (rawStart < currentGap.start && rawStart >= currentGap.start - overshootMin) {
-      const snappedEdge = snapTo(currentGap.start, stepMin);
-      const startMin =
-        snappedEdge >= currentGap.start && snappedEdge <= maxInCurrent
-          ? snappedEdge
-          : Math.ceil(currentGap.start);
+    if (rawStart < lo(currentGap) && rawStart >= currentGap.start - overshootMin) {
+      const startMin = lo(currentGap);
       const blockingLocked = [...locked].reverse().find((l) => l.end <= currentGap.start);
       return {
         startMin,
@@ -121,7 +117,7 @@ export function resolveMoveClamped(
     }
   }
 
-  const maxStart = Math.max(0, MINUTES_PER_DAY - durationMin);
+  const maxStart = Math.max(0, Math.floor((MINUTES_PER_DAY - durationMin) / stepMin) * stepMin);
   const snapped = Math.max(0, Math.min(maxStart, snapTo(rawStart, stepMin)));
   const fitsSnapped = fitting.some((g) => snapped >= g.start && snapped + durationMin <= g.end);
 
@@ -138,13 +134,7 @@ export function resolveMoveClamped(
   let bestDist = Infinity;
 
   for (const g of fitting) {
-    const maxInGap = g.end - durationMin;
-    const clamped = Math.max(g.start, Math.min(maxInGap, rawStart));
-    const snappedInGap = snapTo(clamped, stepMin);
-    const cand =
-      snappedInGap >= g.start && snappedInGap <= maxInGap
-        ? snappedInGap
-        : Math.round(clamped);
+    const cand = Math.max(lo(g), Math.min(hi(g), snapTo(rawStart, stepMin)));
     const dist = Math.abs(cand - rawStart);
     if (dist < bestDist || (dist === bestDist && rawStart >= initialStartMin && cand > best)) {
       best = cand;

@@ -73,7 +73,9 @@ export function useTimelineDrag(params: {
       s.rawStartMin = toMin(toY(s.rawStartMin) + frameDy);
       const localScale = Math.abs(toY(s.lastStartMin + 1) - toY(s.lastStartMin)) || scale;
       const overshootMin = Math.max(2, Math.min(15, Math.round(16 / Math.max(0.1, localScale))));
-      const res = resolveMoveClamped(s.rawStartMin, s.initialDurationMin, s.initialStartMin, s.locked, tickStep, s.lastStartMin, overshootMin);
+      // Clamp with the length that gets committed (5-min rounded), never less than the real one.
+      const footMin = Math.max(s.initialDurationMin, Math.round(s.initialDurationMin / 5) * 5);
+      const res = resolveMoveClamped(s.rawStartMin, footMin, s.initialStartMin, s.locked, tickStep, s.lastStartMin, overshootMin);
       s.lastStartMin = res.startMin;
       s.lastDurationMin = s.initialDurationMin;
       maybeTick(res.startMin);

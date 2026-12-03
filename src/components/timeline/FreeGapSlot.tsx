@@ -16,6 +16,8 @@ interface FreeGapSlotProps {
   /** Stable key on the DOM node, so the grid can scroll to this gap after it expands. */
   dataGapKey?: string;
   expanded?: boolean;
+  /** A past gap folded into a slim strip; tapping it unfolds through onSelectGap. */
+  folded?: boolean;
 }
 
 export const FreeGapSlot = React.memo(function FreeGapSlot({
@@ -27,6 +29,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   onSelectGap,
   dataGapKey,
   expanded = false,
+  folded = false,
 }: FreeGapSlotProps) {
   const rangeText = `${formatMinutes12h(gap.startMin, language)} – ${formatMinutes12h(gap.endMin, language)}`;
   const className = `group absolute inset-x-1 z-10 flex items-center justify-center gap-1.5 rounded-xl border px-2 transition-colors hover:border-[#7FFFD4]/65 hover:bg-[#7FFFD4]/[0.07] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] cursor-pointer overflow-hidden ${
@@ -71,6 +74,19 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
       )}
     </>
   );
+
+  if (folded) {
+    return (
+      <button
+        type="button"
+        onClick={handleClick}
+        style={{ top: `${topPx}px`, height: `${heightPx}px` }}
+        aria-label={rangeText}
+        aria-expanded={false}
+        className="absolute inset-x-1 z-10 rounded-md border border-dashed border-white/10 bg-white/[0.03] hover:border-[#7FFFD4]/65 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] cursor-pointer"
+      />
+    );
+  }
 
   if (expanded) {
     return (

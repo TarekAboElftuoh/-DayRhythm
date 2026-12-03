@@ -8,11 +8,11 @@ import { TimeGridHeader } from './TimeGridHeader';
 import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler } from './TimeGridLayers';
 import { JumpToNowChip } from './JumpToNowChip';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
-import { PX_PER_MIN, type ActiveTimelineDrag } from './useTimelineDrag';
+import type { ActiveTimelineDrag } from './useTimelineDrag';
 import { MIN_DURATION_MIN, normalizeLockedIntervals, resolveMoveClamped } from './timelineCollision';
 import { toPlacedFromUnplaced } from './types';
 import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
-import { buildGridStructure, buildSpans, type GridStructure } from './timeGridLayout';
+import { buildGridStructure, buildSpans, GRID_PX_PER_MIN, type GridStructure } from './timeGridLayout';
 import { FOCUS_DOM_KEY, useTimeGridFocus } from './useTimeGridFocus';
 import { isBackgroundLockedBlock, useTimeGridSlices } from './useTimeGridSlices';
 import { useTimeGridDragBridge } from './useTimeGridDragBridge';
@@ -93,8 +93,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
   // While dragging, structure freezes to drag-start snapshot so the gap under the finger does not reflow.
   const liveStructure = useMemo(
-    () => buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides),
-    [hardLockedBlocks, model.placedBlocks, optimisticOverrides]
+    () => buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides, nowMinutes),
+    [hardLockedBlocks, model.placedBlocks, optimisticOverrides, nowMinutes]
   );
   const liveStructureRef = useRef(liveStructure);
   liveStructureRef.current = liveStructure;
@@ -102,7 +102,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   const structure = frozenStructureRef.current ?? liveStructure;
 
   const yMap = useMemo(
-    () => createDayYMapper(hardLockedBlocks, PX_PER_MIN, SLEEP_CAP_PX, buildSpans(structure, focusRange, focusRange ? 1 : 0, 1, vh)),
+    () => createDayYMapper(hardLockedBlocks, GRID_PX_PER_MIN, SLEEP_CAP_PX, buildSpans(structure, focusRange, focusRange ? 1 : 0, 1, vh)),
     [hardLockedBlocks, structure, focusRange, vh]
   );
 
@@ -116,7 +116,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       const rawStart = yMap.yToMin(clientY - rect.top);
       const durationMin = Math.max(MIN_DURATION_MIN, Math.round(item.durationMin / 5) * 5);
       const res = resolveMoveClamped(rawStart, durationMin, rawStart, normalizedLocked, 5, rawStart, 0);
-      return { startMin: res.startMin, durationMin, res };
+      return res.noSlot ? null : { startMin: res.startMin, durationMin, res };
     },
     [yMap, normalizedLocked]
   );
@@ -213,7 +213,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           {gapSlices.map((slice) => (
             <FreeGapSlot
               key={slice.key} gap={slice.data} topPx={slice.topPx} heightPx={slice.heightPx}
-              language={language} systemCount={gapSystemCounts.get(slice.key) ?? 0} onSelectGap={toggleGap}
+              folded={slice.data.folded} language={language} systemCount={gapSystemCounts.get(slice.key) ?? 0} onSelectGap={toggleGap}
             />
           ))}
           {focusRange && (
