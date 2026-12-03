@@ -1,0 +1,26 @@
+/** After the first cloud load: what this device holds that the account does not yet. */
+import type { UserSettingsPayload } from '../services/cloudStateService';
+import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
+import { completedCloudCleanup, todayStamp } from '../utils/completedStore';
+import { readStoredSunlight } from './sunlightStore';
+
+export function accountSeedPatch(
+  cloud: Partial<UserSettingsPayload>,
+  todayIso = todayStamp()
+): { patch: Partial<UserSettingsPayload>; expiredCompleted: string[] } {
+  const patch: Partial<UserSettingsPayload> = {};
+
+  const missing = Object.entries(loadSpecialFastDecisions()).filter(([date]) => !cloud.specialFastDecisions?.[date]);
+  if (missing.length > 0) patch.specialFastDecisions = Object.fromEntries(missing);
+
+  const sun = readStoredSunlight();
+  if (sun && (!cloud.sunlightSettings || sun.updatedAt > (cloud.sunlightSettingsUpdatedAt ?? 0))) {
+    patch.sunlightSettings = sun.settings;
+    patch.sunlightSettingsUpdatedAt = sun.updatedAt || 1;
+  }
+
+  const { expired, stamps } = completedCloudCleanup(cloud.completedOverrides, cloud.completedOverrideDates, todayIso);
+  if (Object.keys(stamps).length > 0) patch.completedOverrideDates = stamps;
+
+  return { patch, expiredCompleted: expired };
+}

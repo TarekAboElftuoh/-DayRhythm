@@ -9,6 +9,8 @@ import { migrateAppState } from '../utils/schemaMigration';
 import { sanitizeRhythmPayload, sanitizeTravelState } from './sanitizers';
 import { applyRemoteAlertsAndSettings, type ApplyRemoteCtx } from './applyRemoteAlertsAndSettings';
 import { applyRemoteListsAndHydration, type ApplyRemoteListsCtx } from './applyRemoteLists';
+import { applyRemoteAccountExtras } from './applyRemoteAccountExtras';
+import { takeLocalOnlyOnce } from '../utils/localOnlyPrefs';
 import type {
   CreativeActivityItem,
   DynamicHabit,
@@ -62,7 +64,7 @@ export function shouldApplyFirestoreSnapshot(
 }
 
 export function applyRemotePayload(
-  remote: SyncedRhythmPayload & {
+  incoming: SyncedRhythmPayload & {
     medications?: MedicationItem[];
     creativeActivities?: CreativeActivityItem[];
     habits?: DynamicHabit[];
@@ -70,6 +72,7 @@ export function applyRemotePayload(
   },
   ctx: ApplyRemoteFullCtx
 ): void {
+  const remote = takeLocalOnlyOnce(incoming);
   const migratedRemote = migrateAppState(remote) as unknown as SyncedRhythmPayload;
   const remoteTs = (remote as { updatedAtMs?: number }).updatedAtMs;
   if (typeof remoteTs === 'number' && remoteTs > ctx.lastFirestoreUpdatedAtRef.current) {
@@ -80,10 +83,7 @@ export function applyRemotePayload(
   applyRemoteAlertsAndSettings(remote, migratedRemote, ctx);
   applyRemoteListsAndHydration(remote, ctx);
 
-  if (remote.completedOverrides && JSON.stringify(remote.completedOverrides) !== JSON.stringify(ctx.completedOverridesRef.current)) {
-    ctx.completedOverridesRef.current = remote.completedOverrides;
-    ctx.setCompletedOverrides(remote.completedOverrides);
-  }
+  applyRemoteAccountExtras(remote, ctx);
   if (remote.fastingOverride || remote.fastingOverrideDateKey) {
     ctx.setFastingOverride(remote.fastingOverride, remote.fastingOverrideDateKey);
   }

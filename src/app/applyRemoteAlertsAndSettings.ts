@@ -148,7 +148,7 @@ function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: Synced
       ctx.setSmartChargeAlertEnabled(merged.smartChargeAlertEnabled);
       ctx.setSmartChargeKeepUntilUnplugged(merged.smartChargeKeepUntilUnplugged);
       ctx.setWaterRemindersEnabled(merged.waterRemindersEnabled);
-      animateSunModeRemote(merged.sunMode, ctx.setSunMode);
+      if (typeof a.sunMode === 'boolean') animateSunModeRemote(a.sunMode, ctx.setSunMode);
       if (typeof a.includePrayerAnchors === 'boolean') ctx.setIncludePrayerAnchors(a.includePrayerAnchors);
       try {
         localStorage.setItem('dayrhythm_phone_charge_limit', String(merged.phoneChargeLimitPct));

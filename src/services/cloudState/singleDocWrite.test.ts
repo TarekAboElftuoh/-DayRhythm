@@ -14,11 +14,13 @@ describe('cloud settings persistence', () => {
 
   it('writes exactly one Firestore doc (settings/profile) per coalesced flush', async () => {
     const { enqueueCloudSettingsSave } = await import('./hydrationAndSettings');
-    void enqueueCloudSettingsSave('u1', { surfaceTheme: 'dark' } as never);
+    void enqueueCloudSettingsSave('u1', { adhanOverrideSilent: true, surfaceTheme: 'obsidian' } as never);
     void enqueueCloudSettingsSave('u1', { quietMode: 'normal' } as never);
     await vi.advanceTimersByTimeAsync(500);
     expect(setDoc).toHaveBeenCalledTimes(1);
     expect(doc).toHaveBeenCalledWith(expect.anything(), 'users', 'u1', 'settings', 'profile');
-    expect(setDoc.mock.calls[0][1]).toMatchObject({ surfaceTheme: 'dark', quietMode: 'normal' });
+    expect(setDoc.mock.calls[0][1]).toMatchObject({ adhanOverrideSilent: true, quietMode: 'normal' });
+    // Device-only settings never reach the account.
+    expect(setDoc.mock.calls[0][1]).not.toHaveProperty('surfaceTheme');
   });
 });

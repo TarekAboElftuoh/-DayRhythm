@@ -31,6 +31,8 @@ import {
   SUNLIGHT_SETTINGS_STORAGE_KEY,
 } from './sunlightHelpers';
 import { lockStartedSunlightSessions } from './sunlightKeys';
+import { readStoredSunlight, SUNLIGHT_REMOTE_EVENT, writeStoredSunlight } from './sunlightStore';
+import { emitAccountChange } from '../utils/accountChange';
 
 // Sunlight snooze is gone; the helper still takes offsets, so it gets none.
 const NO_SNOOZE = { dateKey: '', offsets: { morning: 0, noon: 0, evening: 0 } };
@@ -72,8 +74,19 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
 
   const handleUpdateSunlightSettings = useCallback((next: SunlightSettings) => {
     const clean = sanitizeSunlightSettings(next);
+    const updatedAt = Date.now();
     setSunlightSettings(clean);
-    try { localStorage.setItem(SUNLIGHT_SETTINGS_STORAGE_KEY, JSON.stringify(clean)); } catch { /* ignore */ }
+    writeStoredSunlight(clean, updatedAt);
+    emitAccountChange({ sunlightSettings: clean, sunlightSettingsUpdatedAt: updatedAt });
+  }, []);
+
+  useEffect(() => {
+    const onRemote = () => {
+      const stored = readStoredSunlight();
+      if (stored) setSunlightSettings(stored.settings);
+    };
+    window.addEventListener(SUNLIGHT_REMOTE_EVENT, onRemote);
+    return () => window.removeEventListener(SUNLIGHT_REMOTE_EVENT, onRemote);
   }, []);
 
   const sunlightSessions = useMemo<ComputedSunlightSession[]>(() => {

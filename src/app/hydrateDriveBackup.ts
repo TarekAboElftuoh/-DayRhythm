@@ -41,6 +41,7 @@ import {
 import { mergeHydrationHistory } from '../engines/hydration/hydrationRemoteDays';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
 import { pickIncomingQuiet, readStoredQuiet, writeStoredQuiet } from './quietModeState';
+import { isLocalOnlyMigrated } from '../utils/localOnlyPrefs';
 
 export interface HydrateDriveCtx {
   LAST_FIRESTORE_UPDATED_AT_KEY: string;
@@ -154,7 +155,8 @@ export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): P
     ctx.setMemories(cleanMemories);
     try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(cleanMemories)); } catch { /* ignore */ }
   }
-  if (backup.deviceSettings && Date.now() >= ctx.localWriteLockUntilRef.current) {
+  // Device-only settings: an automatic restore fills them once, it never overrides this device.
+  if (backup.deviceSettings && !isLocalOnlyMigrated('deviceSettings') && Date.now() >= ctx.localWriteLockUntilRef.current) {
     const cleanDev = sanitizeDeviceSettings(backup.deviceSettings);
     ctx.setDeviceSettings(cleanDev);
     try {
@@ -163,7 +165,7 @@ export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): P
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, deviceSettings: cleanDev }));
     } catch { /* ignore */ }
   }
-  if (backup.capsulePrefs) {
+  if (backup.capsulePrefs && !isLocalOnlyMigrated('capsule')) {
     ctx.setCapsulePrefs(backup.capsulePrefs);
     try { window.localStorage.setItem(CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(backup.capsulePrefs)); } catch { /* ignore */ }
   }

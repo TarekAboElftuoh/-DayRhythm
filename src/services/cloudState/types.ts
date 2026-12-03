@@ -9,6 +9,7 @@ import {
   PeriodicRitualStatus,
   PomodoroState,
   QuietModeType,
+  SunlightSettings,
   SurfaceTheme,
   TaskSoundCategory,
   TravelState,
@@ -69,6 +70,10 @@ export interface UserSettingsPayload {
   waterTargetDays?: number;
   waterTargetDoneToday?: boolean;
   completedOverrides?: Record<string, boolean>;
+  completedOverrideDates?: Record<string, string>;
+  specialFastDecisions?: Record<string, 'fasting' | 'normal'>;
+  sunlightSettings?: SunlightSettings;
+  sunlightSettingsUpdatedAt?: number;
   fastingOverride?: 'auto' | 'fasting' | 'normal';
   fastingOverrideDateKey?: string;
   isFridayMode?: boolean;

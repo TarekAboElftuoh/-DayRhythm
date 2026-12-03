@@ -3,6 +3,7 @@ import type React from 'react';
 import type { User } from 'firebase/auth';
 import { getNativeCloudAuthPayload, type SyncedRhythmPayload } from '../firebase';
 import {
+  deleteCloudCompleted,
   deleteTasksVaultListIfPresent,
   fetchCloudUserSettings,
   type UserSettingsPayload,
@@ -10,6 +11,7 @@ import {
 import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import { serializeRhythmFields } from '../utils/appHelpers';
 import { sanitizeRhythmPayload } from './sanitizers';
+import { accountSeedPatch } from './accountSeed';
 
 export interface UseInitialCloudSettingsLoaderParams {
   firebaseUser: User | null;
@@ -56,6 +58,12 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
           p.setFirestoreReady(true);
           p.setFirestoreSynced(true);
         }
+
+        // The cloud state is applied: writes from here on must go out, not back into the queue.
+        p.isLoadingSettingsRef.current = false;
+        const seed = accountSeedPatch(cloudData ?? {});
+        if (Object.keys(seed.patch).length > 0) void p.saveCloudUserSettingsImmediately(seed.patch);
+        if (seed.expiredCompleted.length > 0) void deleteCloudCompleted(uid!, seed.expiredCompleted);
 
         if (p.pendingPatchesBeforeHydrationRef.current.length > 0) {
           const queued = [...p.pendingPatchesBeforeHydrationRef.current];

@@ -37,7 +37,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     smartChargeKeepUntilUnplugged, hydrationHistory, setHydrationHistory, medications, 
     setMedications, creativeActivities, setCreativeActivities, habits, setHabits, 
     waterRemindersEnabled, sunMode, setThemeWaveDirection, themeWaveTimerRef, appSettingsRef, 
-    updateAppSettings, acknowledgedBlockIdsRef, memories, setMemories, streaks, selectedLogoId, 
+    updateAppSettings, acknowledgedBlockIdsRef, memories, setMemories, selectedLogoId, 
     setSelectedLogoId, capsulePrefs, setCapsulePrefs, quietModeRef, adhanOverrideSilentRef, 
     medicationsRef, travelStateRef, lastFirestoreUpdatedAtRef, showToast, appendChangelog,
   } = b;
@@ -155,7 +155,6 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     lastSyncedCreativeSigRef,
     lastSyncedHabitsSigRef,
     lastSyncedMemoriesSigRef,
-    lastSyncedStreaksSigRef,
     lastSyncedQuietSigRef,
   } = useThemeAndReactiveSync({
     sunMode,
@@ -178,7 +177,6 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     creativeActivities,
     habits,
     memories,
-    streaks,
     quietMode,
     quietUntilTs,
     adhanOverrideSilent,
@@ -288,7 +286,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     handleSetQuietMode, lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso, 
     setGmailLastSyncedIso, gmailNextRetryInSec, clearGmailRetryTimers, fetchGmailDigest, 
     refreshWorkspace, handleRefreshWorkspaceToken, handleToggleSunMode, lastSyncedCreativeSigRef, 
-    lastSyncedHabitsSigRef, lastSyncedMemoriesSigRef, lastSyncedStreaksSigRef, 
+    lastSyncedHabitsSigRef, lastSyncedMemoriesSigRef, 
     lastSyncedQuietSigRef, pushFullCloudBackupImmediately, handleWorkspaceUnauthorized, 
     fetchCalendarEvents, fetchGoogleTasks, syncedChatTextByIdRef, cloudChatIdsRef, 
     hasHydratedCloudChatRef, permanentLinkActive,

@@ -41,7 +41,6 @@ export interface ApplyRemoteListsCtx {
   lastSyncedHabitsSigRef: React.MutableRefObject<string>;
   selectedLogoIdRef: React.MutableRefObject<string>;
   capsulePrefsRef: React.MutableRefObject<CapsulePrefs>;
-  lastSyncedStreaksSigRef: React.MutableRefObject<string>;
   hydrationHistoryRef: React.MutableRefObject<HydrationDayLog[]>;
   setMedications: React.Dispatch<React.SetStateAction<MedicationItem[]>>;
   setMemories: React.Dispatch<React.SetStateAction<MemoryItem[]>>;
@@ -142,8 +141,8 @@ export function applyRemoteListsAndHydration(
       }
       const curCaps = ctx.capsulePrefsRef.current;
       const nextCaps = {
-        orientation: cleanUi.capsuleOrientation,
-        size: cleanUi.capsuleSize,
+        orientation: cleanUi.capsuleOrientation ?? curCaps.orientation,
+        size: cleanUi.capsuleSize ?? curCaps.size,
         soundKey: normalizeCapsuleSoundKey(cleanUi.capsuleSoundKey ?? curCaps.soundKey),
       } as const;
       if (
@@ -167,7 +166,6 @@ export function applyRemoteListsAndHydration(
   if (typeof remote.dailyCommitmentDays === 'number') {
     const nextDaily = remote.dailyCommitmentDays;
     const nextDailyDone = Boolean(remote.dailyCommitmentDoneToday);
-    ctx.lastSyncedStreaksSigRef.current = `${nextDaily}:${nextDailyDone}`;
     ctx.setStreaks((prev) => {
       if (Date.now() < ctx.localWriteLockUntilRef.current) return prev;
       if (prev.dailyCommitmentDays === nextDaily && prev.dailyCommitmentDoneToday === nextDailyDone) return prev;

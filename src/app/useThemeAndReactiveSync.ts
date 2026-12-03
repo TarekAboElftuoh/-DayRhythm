@@ -3,7 +3,6 @@ import { applyThemeSwitch, prefersReducedMotion, scheduleAfterPaint } from './th
 import { quietSig } from './quietModeState';
 import {
   CreativeActivityItem,
-  DualStreaks,
   DynamicHabit,
   MemoryItem,
   QuietModeType,
@@ -31,7 +30,6 @@ export interface UseThemeAndReactiveSyncParams {
   creativeActivities: CreativeActivityItem[];
   habits: DynamicHabit[];
   memories: MemoryItem[];
-  streaks: DualStreaks;
   quietMode: QuietModeType;
   quietUntilTs: number | null;
   adhanOverrideSilent: boolean;
@@ -59,7 +57,6 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     creativeActivities,
     habits,
     memories,
-    streaks,
     quietMode,
     quietUntilTs,
     adhanOverrideSilent,
@@ -165,18 +162,6 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     void pushToTasksVaultRef.current({ memories });
   }, [hasHydratedRemoteRef, memories, pushToTasksVaultRef]);
 
-  const lastSyncedStreaksSigRef = useRef<string>('');
-  useEffect(() => {
-    if (!hasHydratedRemoteRef.current) return;
-    const sig = `${streaks.dailyCommitmentDays}:${streaks.dailyCommitmentDoneToday}`;
-    if (sig === lastSyncedStreaksSigRef.current) return;
-    lastSyncedStreaksSigRef.current = sig;
-    void pushToTasksVaultRef.current({
-      dailyCommitmentDays: streaks.dailyCommitmentDays,
-      dailyCommitmentDoneToday: streaks.dailyCommitmentDoneToday,
-    });
-  }, [hasHydratedRemoteRef, pushToTasksVaultRef, streaks]);
-
   const lastSyncedQuietSigRef = useRef<string>('');
   useEffect(() => {
     if (!hasHydratedRemoteRef.current) return;
@@ -197,7 +182,6 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     lastSyncedCreativeSigRef,
     lastSyncedHabitsSigRef,
     lastSyncedMemoriesSigRef,
-    lastSyncedStreaksSigRef,
     lastSyncedQuietSigRef,
   };
 }

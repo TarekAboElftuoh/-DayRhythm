@@ -3,7 +3,6 @@ import type React from 'react';
 import type { User } from 'firebase/auth';
 import type {
   CreativeActivityItem,
-  DualStreaks,
   DynamicHabit,
   HydrationDayLog,
   LifeProfile,
@@ -51,7 +50,6 @@ export interface UseAutoBackupEffectsParams {
   memories: MemoryItem[];
   waterRemindersEnabled: boolean;
   hydrationHistory: HydrationDayLog[];
-  streaks: DualStreaks;
   lifeProfile: LifeProfile;
   deviceSettings: OnePlusDeviceSettings;
   quietMode: QuietModeType;
@@ -168,8 +166,6 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
     if (!todayEntry) return;
 
     const payload = {
-      dailyCommitmentDays: p.streaks.dailyCommitmentDays,
-      dailyCommitmentDoneToday: p.streaks.dailyCommitmentDoneToday,
       quietMode: p.quietMode,
       quietUntilTs: p.quietUntilTs,
       quietModeUpdatedAt: (() => {
@@ -201,7 +197,7 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
     p.setFirestoreSynced(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    p.activeTimeZone, p.firebaseUser?.uid, p.firestoreReady, p.hydrationHistory, p.streaks,
+    p.activeTimeZone, p.firebaseUser?.uid, p.firestoreReady, p.hydrationHistory,
     p.quietMode, p.adhanOverrideSilent, p.surfaceTheme, p.deviceSettings, p.lifeProfile,
     p.medications, p.creativeActivities, p.habits, p.memories, p.phoneChargeLimitPct,
     p.smartChargeAlertEnabled, p.smartChargeKeepUntilUnplugged, p.waterRemindersEnabled,

@@ -1,6 +1,8 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
+  FieldPath,
   doc,
   getDoc,
   getDocs,
@@ -34,6 +36,7 @@ import {
 import { createPersistQueue, type PersistQueue } from './persistQueue';
 import type { UserSettingsPayload } from './types';
 import { mergeHydrationTodaySlots } from '../../engines/hydration/hydrationDays';
+import { toCloudPayload } from '../../utils/localOnlyPrefs';
 
 export { mergeHydrationTodaySlots };
 
@@ -59,6 +62,11 @@ export function mergeUserSettingsPayloads(
   const mergedUiPrefs = incoming.uiPrefs
     ? ({ ...(base.uiPrefs || {}), ...incoming.uiPrefs } as UiPrefs)
     : base.uiPrefs;
+
+  // The first load sends only the answers the account lacks; they must not replace queued ones.
+  const specialFast = incoming.specialFastDecisions
+    ? { specialFastDecisions: { ...base.specialFastDecisions, ...incoming.specialFastDecisions } }
+    : {};
 
   const mergedLifeProfile = incoming.lifeProfile
     ? ({ ...(base.lifeProfile || {}), ...incoming.lifeProfile } as LifeProfile)
@@ -104,6 +112,7 @@ export function mergeUserSettingsPayloads(
     ...base,
     ...incoming,
     ...hydrationPatch,
+    ...specialFast,
     appSettings: mergedAppSettings,
     deviceSettings: mergedDeviceSettings,
     uiPrefs: mergedUiPrefs,
@@ -162,7 +171,7 @@ export async function saveCloudUserSettings(
   if (!uid) return false;
   try {
     const payload = {
-      ...patch,
+      ...toCloudPayload(patch),
       updatedAtMs: Date.now(),
       updatedAt: serverTimestamp(),
     };
@@ -171,6 +180,21 @@ export async function saveCloudUserSettings(
   } catch (error) {
     console.error('[CloudSync] Failed saving user settings to cloud:', error);
     return false;
+  }
+}
+
+/** Removes pruned completed items; a merge write alone would keep them forever. */
+export async function deleteCloudCompleted(uid: string, ids: string[]): Promise<void> {
+  const [first, ...rest] = ids.slice(0, 200).flatMap((id) => [
+    new FieldPath('completedOverrides', id),
+    new FieldPath('completedOverrideDates', id),
+  ]);
+  if (!first) return;
+  try {
+    const ref = doc(db, 'users', uid, 'settings', 'profile');
+    await updateDoc(ref, first, deleteField(), ...rest.flatMap((path) => [path, deleteField()]));
+  } catch {
+    // offline or no document yet: the next launch retries
   }
 }
 

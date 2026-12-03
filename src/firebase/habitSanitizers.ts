@@ -62,6 +62,8 @@ import { VALID_THEMES, sanitizeAppSyncSettings, type SyncedRhythmPayload } from 
 import { VALID_CADENCES, clampInt, sanitizeWeekdayList } from './fieldSanitizers';
 import { sanitizeDeviceSettings, sanitizeLifeProfile } from './profileSanitizers';
 import { sanitizeMedicationItem } from './medSanitizers';
+import { sanitizeSpecialFastDecisions } from '../utils/specialFastDecisions';
+import { sanitizeSunlightSettings } from '../app/sunlightHelpers';
 
 import { sanitizeCreativeActivityId, sanitizeCreativeActivityItem } from './creativeSanitizers';
 export { sanitizeCreativeActivityId, sanitizeCreativeActivityItem };
@@ -74,10 +76,9 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
   const obj = raw as Record<string, unknown>;
   const selectedLogoId = String(obj.selectedLogoId ?? '').trim().slice(0, 40);
   if (!selectedLogoId) return undefined;
-  const capsuleOrientation: UiPrefs['capsuleOrientation'] =
-    obj.capsuleOrientation === 'vertical' ? 'vertical' : 'horizontal';
-  const capsuleSize: UiPrefs['capsuleSize'] =
-    obj.capsuleSize === 'sm' || obj.capsuleSize === 'lg' ? obj.capsuleSize : 'md';
+  const { capsuleOrientation: o, capsuleSize: z } = obj;
+  const capsuleOrientation = o === 'vertical' || o === 'horizontal' ? o : undefined;
+  const capsuleSize = z === 'sm' || z === 'md' || z === 'lg' ? z : undefined;
   const rawCloudApiUrl =
     typeof obj.cloudApiUrl === 'string' ? obj.cloudApiUrl.trim().replace(/\/+$/, '').slice(0, 240) : '';
   const cloudApiUrl =
@@ -88,11 +89,17 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
       : undefined;
   return {
     selectedLogoId,
-    capsuleOrientation,
-    capsuleSize,
+    ...(capsuleOrientation ? { capsuleOrientation } : {}),
+    ...(capsuleSize ? { capsuleSize } : {}),
     ...(capsuleSoundKey ? { capsuleSoundKey } : {}),
     ...(cloudApiUrl ? { cloudApiUrl } : {}),
   };
+}
+
+function sanitizeDateStamps(raw: Record<string, unknown>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === 'string' && DATE_KEY_RE.test(e[1]))
+  );
 }
 
 export function sanitizeRhythmPayload(payload: SyncedRhythmPayload): SyncedRhythmPayload {
@@ -125,9 +132,10 @@ export function sanitizeRhythmPayload(payload: SyncedRhythmPayload): SyncedRhyth
     payload.quietMode && VALID_QUIET_MODES.includes(payload.quietMode)
       ? payload.quietMode
       : undefined;
-  const safeTheme: SurfaceTheme = VALID_THEMES.includes(payload.surfaceTheme)
-    ? payload.surfaceTheme
-    : 'amoled';
+  const safeTheme: SurfaceTheme | undefined =
+    payload.surfaceTheme === undefined
+      ? undefined
+      : VALID_THEMES.includes(payload.surfaceTheme) ? payload.surfaceTheme : 'amoled';
 
   const cleanSignal = sanitizeSyncSignal(payload.syncSignal);
   const cleanBattery = sanitizePhoneBattery(payload.phoneBattery);
@@ -155,14 +163,16 @@ export function sanitizeRhythmPayload(payload: SyncedRhythmPayload): SyncedRhyth
     ...(safeSlotOpIds ? { hydrationSlotOpIds: safeSlotOpIds } : {}),
     ...(safeRemovedOpIds ? { hydrationRemovedOpIds: safeRemovedOpIds } : {}),
     ...(safeHydrationUpdatedAtMs !== undefined ? { hydrationUpdatedAtMs: safeHydrationUpdatedAtMs } : {}),
-    dailyCommitmentDays: clampInt(payload.dailyCommitmentDays, 0, 10000, 0),
-    dailyCommitmentDoneToday: Boolean(payload.dailyCommitmentDoneToday),
-    waterTargetDays: clampInt(payload.waterTargetDays, 0, 10000, 0),
-    waterTargetDoneToday: Boolean(payload.waterTargetDoneToday),
+    ...(payload.dailyCommitmentDays !== undefined ? {
+      dailyCommitmentDays: clampInt(payload.dailyCommitmentDays, 0, 10000, 0),
+      dailyCommitmentDoneToday: Boolean(payload.dailyCommitmentDoneToday),
+      waterTargetDays: clampInt(payload.waterTargetDays, 0, 10000, 0),
+      waterTargetDoneToday: Boolean(payload.waterTargetDoneToday),
+    } : {}),
     ...(safeQuiet !== undefined ? { quietMode: safeQuiet } : {}),
     adhanOverrideSilent: Boolean(payload.adhanOverrideSilent),
-    surfaceTheme: safeTheme,
-    deviceSettings: sanitizeDeviceSettings(payload.deviceSettings),
+    ...(safeTheme ? { surfaceTheme: safeTheme } : {}),
+    ...(payload.deviceSettings ? { deviceSettings: sanitizeDeviceSettings(payload.deviceSettings) } : {}),
     lifeProfile: sanitizeLifeProfile(payload.lifeProfile),
     ...(cleanSignal ? { syncSignal: cleanSignal } : {}),
     ...(cleanBattery ? { phoneBattery: cleanBattery } : {}),
@@ -171,6 +181,10 @@ export function sanitizeRhythmPayload(payload: SyncedRhythmPayload): SyncedRhyth
     ...(safeMedicationsUpdatedAt !== undefined ? { medicationsUpdatedAt: safeMedicationsUpdatedAt } : {}),
     ...(safeDeletedMedicationIds ? { deletedMedicationIds: safeDeletedMedicationIds } : {}),
     ...(safeHabits ? { habits: safeHabits } : {}),
+    ...(payload.completedOverrideDates ? { completedOverrideDates: sanitizeDateStamps(payload.completedOverrideDates) } : {}),
+    ...(payload.specialFastDecisions ? { specialFastDecisions: sanitizeSpecialFastDecisions(payload.specialFastDecisions) } : {}),
+    ...(payload.sunlightSettings ? { sunlightSettings: sanitizeSunlightSettings(payload.sunlightSettings) } : {}),
+    ...(typeof payload.sunlightSettingsUpdatedAt === 'number' ? { sunlightSettingsUpdatedAt: payload.sunlightSettingsUpdatedAt } : {}),
   };
 }
 

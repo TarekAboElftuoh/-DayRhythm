@@ -7,6 +7,7 @@ import { useSpircAndAlarmsListener } from './useSpircAndAlarmsListener';
 import { useFirestoreListeners } from './useFirestoreListeners';
 import { SURFACE_THEME_STORAGE_KEY, TRAVEL_STATE_STORAGE_KEY } from './useCoreStates';
 import { useAutoBackupEffects } from './useAutoBackupEffects';
+import { useAccountChangePush } from './useAccountChangePush';
 import { LAST_FIRESTORE_UPDATED_AT_KEY } from './useSunlightAndUiRefs';
 import { STORAGE_KEY, CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY, MEMORIES_STORAGE_KEY, WATER_REMINDER_STORAGE_KEY, SMART_CHARGE_KEEP_KEY, CAPSULE_PREFS_STORAGE_KEY } from '../utils/appHelpers';
 import type { AppBaseState } from './useAppBaseState';
@@ -37,7 +38,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     hydrationHistory, setHydrationHistory, hydrationHistoryRef, medications, setMedications, 
     creativeActivities, setCreativeActivities, habits, setHabits, waterRemindersEnabled, 
     setWaterRemindersEnabled, sunMode, setSunMode, appSettingsRef, acknowledgedBlockIdsRef, 
-    memories, setMemories, streaks, setStreaks, pomodoro, setPomodoro, selectedLogoId, 
+    memories, setMemories, setStreaks, pomodoro, setPomodoro, selectedLogoId, 
     setSelectedLogoId, capsulePrefs, setCapsulePrefs, surfaceThemeRef, quietModeRef, 
     adhanOverrideSilentRef, deviceSettingsRef, medicationsRef, creativeActivitiesRef, habitsRef, 
     memoriesRef, selectedLogoIdRef, capsulePrefsRef, completedOverridesRef, fastingOverrideRef, 
@@ -46,7 +47,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
   } = b;
   const {
     triggerTaskAlert, refreshWorkspace, lastSyncedCreativeSigRef, lastSyncedHabitsSigRef, 
-    lastSyncedMemoriesSigRef, lastSyncedStreaksSigRef, lastSyncedQuietSigRef, fetchCalendarEvents, 
+    lastSyncedMemoriesSigRef, lastSyncedQuietSigRef, fetchCalendarEvents, 
     fetchGoogleTasks,
   } = p0;
 
@@ -75,13 +76,10 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     saveCloudUserSettingsRef,
     hydrationHistory,
     lifeProfile,
-    streaks,
     quietMode,
     quietUntilTs,
     adhanOverrideSilent,
     sanctuaryOverrideUntilMs,
-    surfaceTheme,
-    deviceSettings,
     medications,
     creativeActivities,
     habits,
@@ -113,6 +111,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     showToast,
   });
   saveCloudUserSettingsRef.current = saveCloudUserSettingsImmediately;
+  useAccountChangePush(saveCloudUserSettingsImmediately);
   const {
     applyRemote,
     applyRemoteRef,
@@ -143,7 +142,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
       STORAGE_KEY, SMART_CHARGE_KEEP_KEY, WATER_REMINDER_STORAGE_KEY, SURFACE_THEME_STORAGE_KEY,
       activeTimeZone, medicationsRef, memoriesRef, lastSyncedMemoriesSigRef,
       creativeActivitiesRef, lastSyncedCreativeSigRef, habitsRef, lastSyncedHabitsSigRef,
-      selectedLogoIdRef, capsulePrefsRef, lastSyncedStreaksSigRef, hydrationHistoryRef,
+      selectedLogoIdRef, capsulePrefsRef, hydrationHistoryRef,
       setMedications, setMemories, setCreativeActivities, setHabits, setSelectedLogoId,
       setCapsulePrefs, setStreaks, setHydrationHistory,
       MEMORIES_STORAGE_KEY, CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY,
@@ -226,7 +225,6 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     memories,
     waterRemindersEnabled,
     hydrationHistory,
-    streaks,
     lifeProfile,
     deviceSettings,
     quietMode,

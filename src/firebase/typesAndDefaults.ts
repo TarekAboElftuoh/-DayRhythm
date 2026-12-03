@@ -50,6 +50,7 @@ import {
   SleepStrategy,
   SoundRepeatMap,
   SoundRepeatSetting,
+  SunlightSettings,
   SurfaceTheme,
   TaskSoundCategory,
   TravelState,
@@ -115,14 +116,16 @@ export interface SyncedRhythmPayload {
   hydrationSlotOpIds?: string[];
   hydrationRemovedOpIds?: string[];
   hydrationUpdatedAtMs?: number;
-  dailyCommitmentDays: number;
-  dailyCommitmentDoneToday: boolean;
-  waterTargetDays: number;
-  waterTargetDoneToday: boolean;
+  /** Streak fields are no longer written; old documents still carry them. */
+  dailyCommitmentDays?: number;
+  dailyCommitmentDoneToday?: boolean;
+  waterTargetDays?: number;
+  waterTargetDoneToday?: boolean;
   quietMode?: QuietModeType;
   adhanOverrideSilent: boolean;
-  surfaceTheme: SurfaceTheme;
-  deviceSettings: OnePlusDeviceSettings;
+  /** Device-only now; read once from old documents. */
+  surfaceTheme?: SurfaceTheme;
+  deviceSettings?: OnePlusDeviceSettings;
   lifeProfile: LifeProfile;
   syncSignal?: WorkspaceSyncSignal;
   phoneBattery?: PhoneBatteryTelemetry;
@@ -135,6 +138,10 @@ export interface SyncedRhythmPayload {
   habits?: DynamicHabit[];
   memories?: MemoryItem[];
   completedOverrides?: Record<string, boolean>;
+  completedOverrideDates?: Record<string, string>;
+  specialFastDecisions?: Record<string, 'fasting' | 'normal'>;
+  sunlightSettings?: SunlightSettings;
+  sunlightSettingsUpdatedAt?: number;
   fastingOverride?: 'auto' | 'fasting' | 'normal';
   fastingOverrideDateKey?: string;
   isFridayMode?: boolean;
@@ -150,7 +157,8 @@ export interface AppSyncSettings {
   smartChargeAlertEnabled: boolean;
   smartChargeKeepUntilUnplugged: boolean;
   waterRemindersEnabled: boolean;
-  sunMode: boolean;
+  /** Device-only now; present only when read from an old document. */
+  sunMode?: boolean;
   includePrayerAnchors?: boolean;
 }
 
@@ -162,7 +170,7 @@ export function sanitizeAppSyncSettings(raw: unknown): AppSyncSettings | undefin
     smartChargeAlertEnabled: o.smartChargeAlertEnabled !== false,
     smartChargeKeepUntilUnplugged: o.smartChargeKeepUntilUnplugged !== false,
     waterRemindersEnabled: o.waterRemindersEnabled !== false,
-    sunMode: o.sunMode === true,
+    ...(typeof o.sunMode === 'boolean' ? { sunMode: o.sunMode } : {}),
     includePrayerAnchors: o.includePrayerAnchors !== false,
   };
 }

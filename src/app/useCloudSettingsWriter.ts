@@ -5,7 +5,6 @@ import type {
   AppSettingsPatch,
   CreativeActivityItem,
   DeletedWorkspaceSnapshot,
-  DualStreaks,
   DynamicHabit,
   HydrationDayLog,
   LifeProfile,
@@ -14,13 +13,12 @@ import type {
   PeriodicRitualStatus,
   PomodoroState,
   QuietModeType,
-  SurfaceTheme,
   TaskSoundCategory,
   TravelState,
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
-import type { AppSyncSettings, OnePlusDeviceSettings, SyncedRhythmPayload } from '../firebase';
+import type { AppSyncSettings, SyncedRhythmPayload } from '../firebase';
 import { sanitizeUiPrefs } from '../firebase';
 import {
   enqueueCloudSettingsSave,
@@ -33,6 +31,8 @@ import { persistToNativeSqlite, SPIRC_ACTION, SPIRC_ENTITY, type SpircClusterHan
 import { RHYTHM_FIELD_GROUPS } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt } from '../hooks/medications/storage';
+import { toCloudPayload } from '../utils/localOnlyPrefs';
+import { saveCompleted } from '../utils/completedStore';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { sanitizeRhythmPayload } from './sanitizers';
 import { useIncomingRemoteSync } from './useIncomingRemoteSync';
@@ -58,13 +58,10 @@ export interface UseCloudSyncHandlersParams {
   saveCloudUserSettingsRef: React.MutableRefObject<(patch?: Partial<UserSettingsPayload>) => Promise<void>>;
   hydrationHistory: HydrationDayLog[];
   lifeProfile: LifeProfile;
-  streaks: DualStreaks;
   quietMode: QuietModeType;
   quietUntilTs: number | null;
   adhanOverrideSilent: boolean;
   sanctuaryOverrideUntilMs: number;
-  surfaceTheme: SurfaceTheme;
-  deviceSettings: OnePlusDeviceSettings;
   medications: MedicationItem[];
   creativeActivities: CreativeActivityItem[];
   habits: DynamicHabit[];
@@ -96,11 +93,20 @@ export interface UseCloudSyncHandlersParams {
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
+/** Completed items travel with the date they were marked, so every device can prune them. */
+function withCompletedStamps(payload: Partial<UserSettingsPayload>): Partial<UserSettingsPayload> {
+  if (!payload.completedOverrides) return payload;
+  const { map, dates } = saveCompleted(payload.completedOverrides);
+  return { ...payload, completedOverrides: map, completedOverrideDates: dates };
+}
+
 export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
   const { handleIncomingRemoteSync, handleIncomingRemoteSyncRef } = useIncomingRemoteSync(p);
 
   const saveCloudUserSettingsImmediately = useCallback(
     async (patch?: Partial<UserSettingsPayload>) => {
+      // A patch holding only device-only settings has nothing to send.
+      if (patch && Object.keys(patch).length > 0 && Object.keys(toCloudPayload(patch)).length === 0) return;
       let payload: Partial<UserSettingsPayload>;
       if (patch && Object.keys(patch).length > 0) {
         payload = {
@@ -123,13 +129,9 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           hydrationSlotOpIds: todayEntry?.slotOpIds ?? [],
           hydrationRemovedOpIds: todayEntry?.removedOpIds ?? [],
           hydrationUpdatedAtMs: todayEntry?.hydrationUpdatedAtMs ?? Date.now(),
-          dailyCommitmentDays: p.streaks.dailyCommitmentDays,
-          dailyCommitmentDoneToday: p.streaks.dailyCommitmentDoneToday,
           quietMode: p.quietMode,
           adhanOverrideSilent: p.adhanOverrideSilent,
           sanctuaryOverrideUntilMs: p.sanctuaryOverrideUntilMs,
-          surfaceTheme: p.surfaceTheme,
-          deviceSettings: p.deviceSettings,
           lifeProfile: currentProfile,
           medications: p.medications,
           creativeActivities: p.creativeActivities,
@@ -151,8 +153,6 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           appSettings: { ...p.appSettingsRef.current },
           uiPrefs: sanitizeUiPrefs({
             selectedLogoId: p.selectedLogoId,
-            capsuleOrientation: p.capsulePrefs.orientation,
-            capsuleSize: p.capsulePrefs.size,
             capsuleSoundKey: p.capsulePrefs.soundKey,
             cloudApiUrl: getSavedCloudApiUrl() || undefined,
           }),
@@ -162,6 +162,8 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           deletedMedicationIds: loadDeletedMedicationIds(),
         } as Partial<UserSettingsPayload>;
       }
+
+      payload = withCompletedStamps(toCloudPayload(payload));
 
       if (typeof BroadcastChannel !== 'undefined') {
         try {
@@ -173,7 +175,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
 
       // Spirc (WebSocket) frame goes first: burst limiter only throttles Firestore writes.
       const nowBurstMs = Date.now();
-      const mergedFullState = { ...p.lastSpircFullStateRef.current, ...(payload as unknown as Record<string, unknown>) };
+      const mergedFullState = toCloudPayload({ ...p.lastSpircFullStateRef.current, ...(payload as unknown as Record<string, unknown>) });
       p.lastSpircFullStateRef.current = mergedFullState;
       persistToNativeSqlite('state_v3', SPIRC_ENTITY.STATE_V3, nowBurstMs, p.clientIdRef.current, nowBurstMs, false, mergedFullState);
       const sentViaSpirc = p.spircClusterRef.current?.sendJsonState('state_v3', SPIRC_ENTITY.STATE_V3, SPIRC_ACTION.UPSERT, mergedFullState);
@@ -226,8 +228,8 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
-      p.firebaseUser?.uid, p.firebaseUser?.isAnonymous, p.hydrationHistory, p.lifeProfile, p.streaks,
-      p.quietMode, p.quietUntilTs, p.adhanOverrideSilent, p.surfaceTheme, p.deviceSettings,
+      p.firebaseUser?.uid, p.firebaseUser?.isAnonymous, p.hydrationHistory, p.lifeProfile,
+      p.quietMode, p.quietUntilTs, p.adhanOverrideSilent,
       p.medications, p.creativeActivities, p.habits, p.memories, p.phoneChargeLimitPct,
       p.smartChargeAlertEnabled, p.smartChargeKeepUntilUnplugged, p.waterRemindersEnabled,
       p.sunMode, p.selectedLogoId, p.capsulePrefs,

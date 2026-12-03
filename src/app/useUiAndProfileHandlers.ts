@@ -51,15 +51,17 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
         capsuleOrientation: effectiveCapsule.orientation,
         capsuleSize: effectiveCapsule.size,
         cloudApiUrl: effectiveUrl || undefined,
-      }) ?? { selectedLogoId: DEFAULT_LOGO_ID, capsuleOrientation: 'horizontal', capsuleSize: 'md' };
+      }) ?? { selectedLogoId: DEFAULT_LOGO_ID };
       p.selectedLogoIdRef.current = clean.selectedLogoId;
       p.capsulePrefsRef.current = {
         ...effectiveCapsule,
-        orientation: clean.capsuleOrientation,
-        size: clean.capsuleSize,
+        orientation: clean.capsuleOrientation ?? effectiveCapsule.orientation,
+        size: clean.capsuleSize ?? effectiveCapsule.size,
       };
-      sendEntity('setting', 'uiPrefs', { value: clean });
-      void p.pushToTasksVaultImmediately({ uiPrefs: clean });
+      // Shape and size stay on this device.
+      const { capsuleOrientation: _o, capsuleSize: _s, ...shared } = clean;
+      sendEntity('setting', 'uiPrefs', { value: shared });
+      void p.pushToTasksVaultImmediately({ uiPrefs: shared });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.pushToTasksVaultImmediately]
@@ -135,11 +137,9 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       p.surfaceThemeRef.current = theme;
       p.setSurfaceTheme(theme);
       try { localStorage.setItem(p.SURFACE_THEME_STORAGE_KEY, theme); } catch { /* ignore */ }
-      sendEntity('setting', 'surfaceTheme', { value: theme });
-      void p.pushToTasksVaultImmediately({ surfaceTheme: theme });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [p.pushToTasksVaultImmediately]
+    []
   );
 
   const handleUpdateDeviceSettings = useCallback(
@@ -152,11 +152,9 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
         const parsed = raw ? JSON.parse(raw) : {};
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, deviceSettings: next }));
       } catch { /* ignore */ }
-      sendEntity('setting', 'deviceSettings', { value: next });
-      void p.pushToTasksVaultImmediately({ deviceSettings: next });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [p.pushToTasksVaultImmediately]
+    []
   );
 
   const handleUpdateLifeProfile = useCallback(

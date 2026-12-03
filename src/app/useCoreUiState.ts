@@ -14,6 +14,7 @@ import { INITIAL_CHANGELOG, INITIAL_PERIODIC_RITUALS } from '../utils/appHelpers
 import { SURFACE_THEME_STORAGE_KEY } from './coreStorage';
 import { loadQuietState } from './quietModeState';
 import { resolveNavPlatform } from '../services/platform';
+import { LANGUAGE_STORAGE_KEY } from '../utils/localOnlyPrefs';
 
 /** Tab, language, theme, quiet-mode and other presentation-level state. */
 export function useCoreUiState() {
@@ -27,7 +28,12 @@ export function useCoreUiState() {
     }
   }, [activeTab]);
 
-  const [language, setLanguage] = useState<AppLanguage>('ar');
+  const [language, setLanguage] = useState<AppLanguage>(() => {
+    try { return localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'en' ? 'en' : 'ar'; } catch { return 'ar'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(LANGUAGE_STORAGE_KEY, language); } catch { /* ignore */ }
+  }, [language]);
   const [dayMode] = useState<DayMode>('normal');
   const [includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup] = useState<boolean>(true);
   const [surfaceTheme, setSurfaceTheme] = useState<SurfaceTheme>(() => {
@@ -51,6 +57,9 @@ export function useCoreUiState() {
       return saved === null ? true : saved === '1';
     } catch { return true; }
   });
+  useEffect(() => {
+    try { localStorage.setItem('dayrhythm_adhan_override_silent_v1', adhanOverrideSilent ? '1' : '0'); } catch { /* ignore */ }
+  }, [adhanOverrideSilent]);
   const [syncTier, setSyncTier] = useState<SyncTierMode>('google_calendar_api');
   const [periodicRituals, setPeriodicRituals] = useState<PeriodicRitualStatus[]>(() => INITIAL_PERIODIC_RITUALS);
   const [changelog, setChangelog] = useState<SharedChangelogEntry[]>(INITIAL_CHANGELOG);

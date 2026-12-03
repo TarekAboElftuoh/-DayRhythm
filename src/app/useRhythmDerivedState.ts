@@ -33,6 +33,7 @@ import {
   loadSpecialFastDecisions,
   SPECIAL_FAST_DECISION_EVENT,
 } from '../utils/specialFastDecisions';
+import { loadCompleted, saveCompleted } from '../utils/completedStore';
 import { sanitizeLifeProfile } from './sanitizers';
 import { useActiveSanctuary } from './useActiveSanctuary';
 import { useDayTasks } from '../components/dashboard/useDayTasks';
@@ -83,7 +84,8 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     return true;
   });
   const [useOfflineDemo, setUseOfflineDemo] = useState<boolean>(false);
-  const [completedOverrides, setCompletedOverrides] = useState<Record<string, boolean>>({});
+  const [completedOverrides, setCompletedOverrides] = useState<Record<string, boolean>>(() => loadCompleted());
+  useEffect(() => { saveCompleted(completedOverrides); }, [completedOverrides]);
 
   const profileLocation = useMemo(
     () => ({

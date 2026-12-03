@@ -193,20 +193,15 @@ export function useBackupActions(params: UseBackupActionsParams) {
         setStreaks(nextStreaks);
         setHydrationHistory(nextHydration);
         setSelectedLogoId(nextUi.selectedLogoId);
-        setCapsulePrefs({
-          orientation: nextUi.capsuleOrientation,
-          size: nextUi.capsuleSize,
-        });
+        const nextCapsule = {
+          orientation: nextUi.capsuleOrientation ?? capsulePrefs.orientation,
+          size: nextUi.capsuleSize ?? capsulePrefs.size,
+        };
+        setCapsulePrefs(nextCapsule);
 
         try {
           window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, nextUi.selectedLogoId);
-          window.localStorage.setItem(
-            CAPSULE_PREFS_STORAGE_KEY,
-            JSON.stringify({
-              orientation: nextUi.capsuleOrientation,
-              size: nextUi.capsuleSize,
-            })
-          );
+          window.localStorage.setItem(CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(nextCapsule));
         } catch {
           // ignore storage errors
         }
