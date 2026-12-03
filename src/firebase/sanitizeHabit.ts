@@ -1,0 +1,128 @@
+import type { DynamicHabit, DynamicHabitAnchor, DynamicHabitStatus, HabitCadence } from '../types/dayrhythm';
+import { clampInt } from './fieldSanitizers';
+import { DATE_KEY_RE, sanitizeIdToken } from './sanitizeShared';
+
+const VALID_HABIT_ANCHORS: ReadonlyArray<DynamicHabitAnchor> = [
+  'after-wake',
+  'before-sleep',
+  'after-fajr',
+  'sunrise-light',
+  'duha',
+  'after-dhuhr',
+  'after-asr',
+  'pre-maghrib',
+  'after-maghrib',
+  'after-isha',
+  'sun-morning',
+  'sun-noon',
+  'sun-evening',
+  'sun-morning-end',
+  'sun-noon-end',
+  'sun-evening-end',
+  'any-free-slot',
+];
+
+export function sanitizeHabitId(rawId: string): string {
+  return sanitizeIdToken(rawId, 'hab');
+}
+
+export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
+  const id = sanitizeHabitId(String(raw.id ?? '').trim() || `hab_${Date.now().toString(36)}`);
+  const title = String(raw.title ?? '').trim().slice(0, 100) || 'عادة يومية';
+  const status: DynamicHabitStatus = raw.status === 'planned' ? 'planned' : 'active';
+  const anchor: DynamicHabitAnchor =
+    raw.anchor && VALID_HABIT_ANCHORS.includes(raw.anchor) ? raw.anchor : 'any-free-slot';
+  const durationMin = clampInt(raw.durationMin, 5, 240, 30);
+  const daysOfWeek = Array.isArray(raw.daysOfWeek)
+    ? Array.from(
+        new Set(
+          raw.daysOfWeek
+            .map((d) => Number(d))
+            .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+        )
+      ).sort((a, b) => a - b)
+    : undefined;
+  const completedDates: string[] = [];
+  if (Array.isArray(raw.completedDates)) {
+    for (const d of raw.completedDates) {
+      const s = String(d ?? '').trim();
+      if (DATE_KEY_RE.test(s) && !completedDates.includes(s)) {
+        completedDates.push(s);
+      }
+    }
+  }
+  completedDates.sort();
+  let cleanDailyOverrides: DynamicHabit['dailyOverrides'];
+  if (raw.dailyOverrides && typeof raw.dailyOverrides === 'object' && !Array.isArray(raw.dailyOverrides)) {
+    const entries = Object.entries(raw.dailyOverrides)
+      .filter(([dateKey, ov]) => DATE_KEY_RE.test(dateKey) && ov && typeof ov === 'object')
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-14);
+    const out: NonNullable<DynamicHabit['dailyOverrides']> = {};
+    for (const [dateKey, ov] of entries) {
+      const startMin =
+        typeof ov.startMin === 'number' && Number.isFinite(ov.startMin) && ov.startMin >= 0 && ov.startMin < 1440
+          ? Math.round(ov.startMin)
+          : undefined;
+      const ovDur =
+        typeof ov.durationMin === 'number' && Number.isFinite(ov.durationMin)
+          ? clampInt(ov.durationMin, 5, 240, durationMin)
+          : undefined;
+      const unplaced = ov.unplaced === true ? true : undefined;
+      const updatedAtMs =
+        typeof ov.updatedAtMs === 'number' && Number.isFinite(ov.updatedAtMs)
+          ? Math.round(ov.updatedAtMs)
+          : undefined;
+      const ovAnchor: DynamicHabitAnchor | undefined =
+        ov.anchor && VALID_HABIT_ANCHORS.includes(ov.anchor) ? ov.anchor : undefined;
+      if (startMin !== undefined || unplaced) {
+        out[dateKey] = {
+          ...(ovAnchor ? { anchor: ovAnchor } : {}),
+          ...(startMin !== undefined ? { startMin } : {}),
+          ...(ovDur !== undefined ? { durationMin: ovDur } : {}),
+          ...(unplaced ? { unplaced: true } : {}),
+          ...(updatedAtMs !== undefined ? { updatedAtMs } : {}),
+        };
+      }
+    }
+    if (Object.keys(out).length > 0) {
+      cleanDailyOverrides = out;
+    }
+  }
+  const cadence: HabitCadence | undefined =
+    raw.cadence === 'daily' || raw.cadence === 'weekly' || raw.cadence === 'biweekly' || raw.cadence === 'monthly'
+      ? raw.cadence
+      : undefined;
+  const dayOfMonth =
+    cadence === 'monthly' && Number.isFinite(Number(raw.dayOfMonth))
+      ? clampInt(raw.dayOfMonth, 1, 31, 1)
+      : undefined;
+  const biweeklyStartIso =
+    cadence === 'biweekly' && typeof raw.biweeklyStartIso === 'string' && DATE_KEY_RE.test(raw.biweeklyStartIso)
+      ? raw.biweeklyStartIso
+      : undefined;
+  const fixedTime24 =
+    typeof raw.fixedTime24 === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(raw.fixedTime24)
+      ? raw.fixedTime24.padStart(5, '0')
+      : undefined;
+  const fusedDescriptionAr =
+    anchor.startsWith('sun-') && typeof raw.fusedDescriptionAr === 'string' && raw.fusedDescriptionAr.trim()
+      ? raw.fusedDescriptionAr.trim().slice(0, 280)
+      : undefined;
+  return {
+    id,
+    title,
+    status,
+    anchor,
+    durationMin,
+    ...(fusedDescriptionAr ? { fusedDescriptionAr } : {}),
+    ...(cadence ? { cadence } : {}),
+    ...(dayOfMonth !== undefined ? { dayOfMonth } : {}),
+    ...(biweeklyStartIso ? { biweeklyStartIso } : {}),
+    ...(fixedTime24 ? { fixedTime24 } : {}),
+    ...(daysOfWeek && daysOfWeek.length > 0 && cadence !== 'daily' && cadence !== 'monthly' ? { daysOfWeek } : {}),
+    ...(raw.skipOnFasting ? { skipOnFasting: true } : {}),
+    completedDates: completedDates.slice(-60),
+    ...(cleanDailyOverrides ? { dailyOverrides: cleanDailyOverrides } : {}),
+  };
+}
