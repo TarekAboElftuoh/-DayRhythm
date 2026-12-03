@@ -12,6 +12,7 @@ import type {
 } from '../types/dayrhythm';
 import { getCalendarAccessToken } from '../services/googleCalendarAuth';
 import { computeEventRangeInTimeZone, getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { toastWriteError } from './googleWriteToken';
 import {
   isNetworkFailure,
   type QueuedGoogleOp,
@@ -100,10 +101,11 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
         return await p.executeCalendarActionsNow(resolved, { ...options, alreadyResolved: true });
       } catch (err: unknown) {
         if (isNetworkFailure(err)) return queueNow(resolved);
+        toastWriteError(err, p.showToast);
         throw err;
       }
     },
-    [p.activeTimeZone, p.calendarEvents, p.executeCalendarActionsNow, p.setCalendarEvents, queueGoogleOp]
+    [p.activeTimeZone, p.calendarEvents, p.executeCalendarActionsNow, p.setCalendarEvents, p.showToast, queueGoogleOp]
   );
 
   const handleExecuteTaskActions = useCallback(
@@ -134,10 +136,11 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
         return await p.executeTaskActionsNow(resolved, { ...options, alreadyResolved: true });
       } catch (err: unknown) {
         if (isNetworkFailure(err)) return queueNow(resolved);
+        toastWriteError(err, p.showToast);
         throw err;
       }
     },
-    [p.executeTaskActionsNow, p.googleTasks, p.setGoogleTasks, queueGoogleOp]
+    [p.executeTaskActionsNow, p.googleTasks, p.setGoogleTasks, p.showToast, queueGoogleOp]
   );
 
   const flushingQueueRef = useRef(false);

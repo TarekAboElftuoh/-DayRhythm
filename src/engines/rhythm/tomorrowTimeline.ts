@@ -14,6 +14,7 @@ import { calendarEventsToBlocks } from './calendarEventBlocks';
 import { computeDailyRhythmPlan } from './dailyPlan';
 import { isMedActiveOn } from './medDayContext';
 import { selectTimedDayTasksToday, type DayTaskLike } from './dayTaskTimeline';
+import { applyLocalMoves, type LocalMoves } from './localMoves';
 import { buildDayTimelineModel } from './timelineBuilder';
 import type { DayTimelineModel } from './timelineTypes';
 
@@ -32,6 +33,8 @@ export interface BuildTomorrowTimelineInput {
   sunSettings?: SunlightSettings;
   /** Paused items drop out only while the trip still covers tomorrow. */
   travelState?: TravelState;
+  /** In-memory moves of events that are not written to Google. */
+  localMoves?: LocalMoves;
 }
 
 export interface TomorrowTimeline {
@@ -92,7 +95,7 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
     profile,
     habits: filterTravelPausedHabits(input.habits ?? [], input.travelState, tomorrowIso),
     medications: (input.medications ?? []).filter((m) => isMedActiveOn(m, tomorrowIso, input.travelState)),
-    blocks: [...blocks, ...sunBlocks],
+    blocks: applyLocalMoves([...blocks, ...sunBlocks], tomorrowIso, input.localMoves, plan.bedtimeMin),
     // Dated for tomorrow only: an undated task with a time tag would otherwise show on every day.
     googleTasks: (paused.has('tasks') ? [] : input.googleTasks ?? []).filter((t) => t.due?.slice(0, 10) === tomorrowIso),
     dayTasks: selectTimedDayTasksToday(input.dayTasks ?? [], tomorrowIso),

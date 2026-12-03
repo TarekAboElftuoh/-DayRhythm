@@ -1,6 +1,7 @@
 import React from 'react';
 import { DayTimelineView } from '../DayTimelineView';
 import { MedDoseToggleContext } from '../timeline/MedDoseButtons';
+import { isBackgroundTimelineItem } from '../timeline/types';
 import { formatMinutes24h } from '../../engines/prayerEngine';
 import { nextDayTaskCompleted, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { classifyTaskSound } from '../../engines/audioEngine';
@@ -36,8 +37,16 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     if (item.scheduleBlockId && item.scheduleBlock?.completed) onToggleComplete(item.scheduleBlockId, false);
     if (item.googleTaskId && item.googleTask?.status === 'completed') completeTask(item);
   };
+  const dayDone = timelineFilter === 'today' && dayTimelineModel.unplacedBlocks.length === 0
+    && dayTimelineModel.placedBlocks.every(isBackgroundTimelineItem);
   return (
     <MedDoseToggleContext.Provider value={d.onToggleMedication}>
+    {dayDone && (
+      <div role="status" dir="rtl" className="mt-3.5 rounded-xl border glass-card px-3.5 py-3 text-center text-xs">
+        <div className="text-sm font-bold text-[var(--dr-aqua)]">اليوم انتهى</div>
+        <div className="mt-0.5 text-zinc-400">مفيش مواعيد متبقية النهارده — تقدر تجهّز بكرة من تبويب «غداً».</div>
+      </div>
+    )}
     <DayTimelineView
       listOnly={timelineFilter === 'done'}
       model={dayTimelineModel}

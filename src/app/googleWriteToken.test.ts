@@ -1,0 +1,72 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const m = vi.hoisted(() => ({
+  token: vi.fn(),
+  api: vi.fn(),
+  offline: vi.fn((prev: unknown[]) => prev),
+}));
+
+// The executor is driven without React: useCallback just returns the function.
+vi.mock('react', () => ({ useCallback: (fn: unknown) => fn }));
+vi.mock('../services/googleCalendarAuth', () => ({ getOrRefreshCalendarAccessToken: m.token }));
+vi.mock('../services/apiClient', () => ({ apiFetchJson: m.api }));
+vi.mock('../services/firebaseIdToken', () => ({ getFirebaseIdToken: async () => 'id-token' }));
+vi.mock('../utils/appHelpers', () => ({ extractEmojiPair: vi.fn(), resolveCalendarActionTargets: (a: unknown) => a, resolveTaskActionTargets: (a: unknown) => a }));
+vi.mock('./googleWorkspaceDirect', () => ({ executeCalendarDirect: vi.fn(), executeTasksDirect: vi.fn() }));
+vi.mock('./applyOfflineActionsHelper', () => ({ applyOfflineActionsToBlocks: m.offline }));
+vi.mock('./useAlertSnoozeHandler', () => ({ cancelTargetAlarms: vi.fn() }));
+
+import { useCalendarTaskExecutors, type UseCalendarTaskExecutorsParams } from './useCalendarTaskExecutors';
+import { toastWriteError } from './googleWriteToken';
+
+function setup() {
+  const spies = {
+    showToast: vi.fn(), setOfflineBlocks: vi.fn((fn: (p: unknown[]) => unknown) => fn([])),
+    setCalendarEvents: vi.fn(), fetchCalendarEvents: vi.fn(async () => {}),
+  };
+  const p = {
+    ...spies, activeTimeZone: 'Africa/Cairo', calendarEvents: [], googleTasks: [], googleTaskLists: [], firebaseUser: null,
+    clientIdRef: { current: 'c' }, recentlyCreatedEventIdsRef: { current: new Set() }, acknowledgedBlockIdsRef: { current: new Set() },
+    setCompletedOverrides: vi.fn(), setLastDeletedWorkspaceItem: vi.fn(), handleWorkspaceUnauthorized: vi.fn(),
+    emitCrossDeviceSync: vi.fn(), appendChangelog: vi.fn(),
+  } as unknown as UseCalendarTaskExecutorsParams;
+  return { ...useCalendarTaskExecutors(p), spies };
+}
+
+const update = { operation: 'update' as const, eventId: 'g1', title: 'e', dateIso: '2026-12-04', startTime24: '11:00', durationMinutes: 30 };
+
+describe('calendar writes with an expired Google token', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    m.api.mockResolvedValue({ ok: true, status: 200, data: { results: [] } });
+  });
+
+  it('renews the token, then saves to Google', async () => {
+    m.token.mockResolvedValue('renewed');
+    const s = setup();
+    await expect(s.executeCalendarActionsNow([update])).resolves.toMatchObject({ googleSynced: true });
+    expect(m.api.mock.calls[0][1].headers.Authorization).toBe('Bearer renewed');
+    expect(s.spies.setOfflineBlocks).not.toHaveBeenCalled();
+  });
+
+  it('failed renewal shows an error and leaves the demo list and events untouched', async () => {
+    m.token.mockResolvedValue(null);
+    const s = setup();
+    for (const action of [update, { operation: 'delete' as const, eventId: 'g1', title: 'e' }]) {
+      const err = await s.executeCalendarActionsNow([action]).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(Error);
+      toastWriteError(err, s.spies.showToast); // the caller must not toast a second time
+    }
+    expect(s.spies.showToast.mock.calls.map((c) => c[1])).toEqual(['error', 'error']);
+    expect(s.spies.setOfflineBlocks).not.toHaveBeenCalled();
+    expect(s.spies.setCalendarEvents).not.toHaveBeenCalled();
+    expect(m.api).not.toHaveBeenCalled();
+  });
+
+  it('events that never reached Google still use the preview list', async () => {
+    m.token.mockResolvedValue(null);
+    const s = setup();
+    await s.executeCalendarActionsNow([{ ...update, eventId: 'chat-1' }]);
+    expect(s.spies.setOfflineBlocks).toHaveBeenCalledTimes(1);
+  });
+});

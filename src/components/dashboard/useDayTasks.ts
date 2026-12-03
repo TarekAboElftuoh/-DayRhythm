@@ -14,6 +14,8 @@ export interface DayTask {
   priority: TaskPriority;
   dueDate?: string;
   dueTime?: string;
+  /** Length on the timeline; absent = point in time. */
+  durationMin?: number;
   subtasks: Subtask[];
   rolledOver?: boolean;
   emoji?: string;
@@ -36,19 +38,20 @@ function readLs<T>(key: string, fallback: T): T {
   }
 }
 
-function clean(t: DayTask): Record<string, unknown> {
+export function clean(t: DayTask): Record<string, unknown> {
   const out: Record<string, unknown> = {
     id: t.id, title: t.title, completed: t.completed, listId: t.listId, priority: t.priority,
     subtasks: t.subtasks, createdAt: t.createdAt,
   };
   if (t.dueDate) out.dueDate = t.dueDate;
   if (t.dueTime) out.dueTime = t.dueTime;
+  if (t.durationMin && t.durationMin > 0) out.durationMin = t.durationMin;
   if (t.rolledOver) out.rolledOver = true;
   if (t.emoji) out.emoji = t.emoji;
   return out;
 }
 
-function normalize(raw: Record<string, unknown>, fallbackId: string): DayTask {
+export function normalize(raw: Record<string, unknown>, fallbackId: string): DayTask {
   const p = raw.priority;
   return {
     id: String(raw.id ?? fallbackId),
@@ -58,6 +61,7 @@ function normalize(raw: Record<string, unknown>, fallbackId: string): DayTask {
     priority: p === 'high' || p === 'low' ? p : 'medium',
     dueDate: typeof raw.dueDate === 'string' && raw.dueDate ? raw.dueDate : undefined,
     dueTime: typeof raw.dueTime === 'string' && raw.dueTime ? raw.dueTime : undefined,
+    durationMin: typeof raw.durationMin === 'number' && raw.durationMin > 0 ? raw.durationMin : undefined,
     subtasks: Array.isArray(raw.subtasks) ? (raw.subtasks as Subtask[]) : [],
     rolledOver: raw.rolledOver === true ? true : undefined,
     emoji: typeof raw.emoji === 'string' && raw.emoji ? raw.emoji : undefined,

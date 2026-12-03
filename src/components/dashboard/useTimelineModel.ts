@@ -15,6 +15,7 @@ import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { useMinuteClock } from './HeroCountdownClock';
 import { buildDayTimelineModel, type DayTimelinePlacedItem, type TimedDayTask } from '../../engines/lifeRhythmEngine';
 import { cleanCalendarText } from '../../services/apiClient';
+import { applyLocalMoves } from '../../engines/rhythm/localMoves';
 
 export function useTimelineModel({
   blocks,
@@ -88,19 +89,8 @@ export function useTimelineModel({
   };
 
   const effectiveBlocksForTimeline = useMemo(
-    () =>
-      blocks.map((b) => {
-        if (unplacedLocalBlockIds[b.id]) return { ...b, startMin: dailyRhythmPlan.bedtimeMin };
-        const nextStart = autoPlacedBlockStarts[b.id];
-        const nextDur = autoPlacedBlockDurations[b.id];
-        if (typeof nextStart !== 'number' && typeof nextDur !== 'number') return b;
-        return {
-          ...b,
-          ...(typeof nextStart === 'number' ? { startMin: nextStart } : {}),
-          ...(typeof nextDur === 'number' ? { durationMin: nextDur } : {}),
-        };
-      }),
-    [blocks, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, dailyRhythmPlan.bedtimeMin]
+    () => applyLocalMoves(blocks, todayCairoIso, { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, unplaced: unplacedLocalBlockIds }, dailyRhythmPlan.bedtimeMin),
+    [blocks, todayCairoIso, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, dailyRhythmPlan.bedtimeMin]
   );
 
   const effectiveActiveBlocks = useMemo(() => effectiveBlocksForTimeline.filter((b) => !b.deleted), [effectiveBlocksForTimeline]);

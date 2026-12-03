@@ -14,9 +14,11 @@ import type {
 } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { buildHabitMovePatch } from '../../engines/rhythm/habitMovePatch';
+import { dayTaskMovePatch } from '../../engines/rhythm/dayTaskTimeline';
+import { localMoveKey } from '../../engines/rhythm/localMoves';
 
 export function useTimelineMoves({
-  todayCairoIso,
+  targetDate,
   calendarConnected,
   setIsSyncingAutoPlace,
   setAutoPlacedBlockStarts,
@@ -26,9 +28,13 @@ export function useTimelineMoves({
   onExecuteCalendarActions,
   onExecuteTaskActions,
   onPatchDayTask,
+  getDayTaskDurationMin,
 }: {
-  onPatchDayTask?: (id: string, changes: { dueTime?: string }) => void;
-  todayCairoIso: string;
+  onPatchDayTask?: (id: string, changes: { dueTime?: string; durationMin?: number }) => void;
+  /** Stored length of a day task before this edit. */
+  getDayTaskDurationMin?: (id: string) => number | undefined;
+  /** The day being edited (YYYY-MM-DD): today or tomorrow. */
+  targetDate: string;
   calendarConnected: boolean;
   setIsSyncingAutoPlace: React.Dispatch<React.SetStateAction<boolean>>;
   setAutoPlacedBlockStarts: React.Dispatch<React.SetStateAction<Record<string, number>>>;
@@ -55,11 +61,15 @@ export function useTimelineMoves({
     taskActions: TaskActionProposal[]
   ) => Promise<{ googleSynced: boolean; results: TaskExecutionResult[] }>;
 }) {
+  // Local moves are keyed by date, so editing one day never shifts the same block on another.
+  const keyOf = (id: string) => localMoveKey(targetDate, id);
+
   // Drops local auto-placed overrides for blocks whose time is now owned by the
   // source (Google Calendar) or that were moved back to unplaced, so a stale slot
   // (e.g. 5:00) can't keep overriding the block's real start/duration.
-  const clearAutoPlacedFor = (ids: string[]) => {
-    if (ids.length === 0) return;
+  const clearAutoPlacedFor = (blockIds: string[]) => {
+    if (blockIds.length === 0) return;
+    const ids = blockIds.map(keyOf);
     const drop = (prev: Record<string, number>) => {
       if (!ids.some((id) => id in prev)) return prev;
       const next = { ...prev };
@@ -97,7 +107,7 @@ export function useTimelineMoves({
             taskListId: item.googleTask.taskListId,
             title: item.googleTask.title,
             notes: `${cleanedNotes ? `${cleanedNotes}\n` : ''}⏰ ${item.suggestedSlot.time24}`,
-            dueDateIso: todayCairoIso,
+            dueDateIso: targetDate,
           });
         } else if (item.kind === 'event' && item.scheduleBlock) {
           if (item.scheduleBlock.googleEventId && calendarConnected) {
@@ -107,13 +117,13 @@ export function useTimelineMoves({
               eventId: item.scheduleBlock.googleEventId,
               calendarId: item.scheduleBlock.googleCalendarId,
               title: item.title,
-              dateIso: todayCairoIso,
+              dateIso: targetDate,
               startTime24: item.suggestedSlot.time24,
               durationMinutes: item.durationMin,
             });
           } else {
-            localBlockMoves[item.scheduleBlock.id] = item.suggestedSlot.startMin;
-            localBlockDurations[item.scheduleBlock.id] = item.durationMin;
+            localBlockMoves[keyOf(item.scheduleBlock.id)] = item.suggestedSlot.startMin;
+            localBlockDurations[keyOf(item.scheduleBlock.id)] = item.durationMin;
           }
         }
       }
@@ -143,14 +153,17 @@ export function useTimelineMoves({
     slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor }
   ) => {
     if (!onUpdateHabit) return;
-    onUpdateHabit(habit.id, buildHabitMovePatch(habit, scope, slot, todayCairoIso));
+    onUpdateHabit(habit.id, buildHabitMovePatch(habit, scope, slot, targetDate));
   };
 
   const handleCommitTimelineItemMove = async (
     item: { kind: 'task' | 'event'; title: string; durationMin: number; googleTask?: GoogleTaskItem; scheduleBlock?: ScheduleBlock; dayTaskId?: string },
     slot: { startMin: number; time24: string }
   ) => {
-    if (item.dayTaskId) { onPatchDayTask?.(item.dayTaskId, { dueTime: slot.time24 }); return; }
+    if (item.dayTaskId) {
+      onPatchDayTask?.(item.dayTaskId, dayTaskMovePatch(getDayTaskDurationMin?.(item.dayTaskId), item.durationMin, slot.time24));
+      return;
+    }
     setIsSyncingAutoPlace(true);
     try {
       if (item.kind === 'task' && item.googleTask) {
@@ -161,17 +174,17 @@ export function useTimelineMoves({
         const durTag = `⏱ ${Math.min(480, Math.max(5, Math.round(item.durationMin)))}m`;
         await onExecuteTaskActions([{
           operation: 'update', taskId: item.googleTask.id, taskListId: item.googleTask.taskListId,
-          title: item.googleTask.title, notes: `${cleanedNotes ? `${cleanedNotes}\n` : ''}⏰ ${slot.time24} ${durTag}`, dueDateIso: todayCairoIso,
+          title: item.googleTask.title, notes: `${cleanedNotes ? `${cleanedNotes}\n` : ''}⏰ ${slot.time24} ${durTag}`, dueDateIso: targetDate,
         }]);
       } else if (item.kind === 'event' && item.scheduleBlock) {
         if (item.scheduleBlock.googleEventId && calendarConnected) {
           await onExecuteCalendarActions([{
             operation: 'update', eventId: item.scheduleBlock.googleEventId, calendarId: item.scheduleBlock.googleCalendarId,
-            title: item.title, dateIso: todayCairoIso, startTime24: slot.time24, durationMinutes: item.durationMin,
+            title: item.title, dateIso: targetDate, startTime24: slot.time24, durationMinutes: item.durationMin,
           }]);
           clearAutoPlacedFor([item.scheduleBlock.id]);
         } else {
-          const blkId = item.scheduleBlock.id;
+          const blkId = keyOf(item.scheduleBlock.id);
           setUnplacedLocalBlockIds((prev) => {
             if (!prev[blkId]) return prev;
             const next = { ...prev };
@@ -204,7 +217,7 @@ export function useTimelineMoves({
       // Habits recur daily: skipping today's occurrence is the postpone; tomorrow's is untouched.
       const nextOverrides: Record<string, DynamicHabitDailyOverride> = {
         ...(item.habit.dailyOverrides ?? {}),
-        [todayCairoIso]: { unplaced: true, updatedAtMs: Date.now() },
+        [targetDate]: { unplaced: true, updatedAtMs: Date.now() },
       };
       onUpdateHabit(item.habit.id, {
         title: item.habit.title, status: item.habit.status, anchor: item.habit.anchor, durationMin: item.habit.durationMin,
@@ -218,7 +231,7 @@ export function useTimelineMoves({
     if (item.kind === 'habit' && item.habit && onUpdateHabit) {
       const nextOverrides: Record<string, DynamicHabitDailyOverride> = {
         ...(item.habit.dailyOverrides ?? {}),
-        [todayCairoIso]: { unplaced: true, updatedAtMs: Date.now() },
+        [targetDate]: { unplaced: true, updatedAtMs: Date.now() },
       };
       onUpdateHabit(item.habit.id, {
         title: item.habit.title, status: item.habit.status, anchor: item.habit.anchor, durationMin: item.habit.durationMin,
@@ -230,12 +243,12 @@ export function useTimelineMoves({
       const cleanedNotes = (item.googleTask.notes ?? '').replace(/(?:⏰|@)\s*\d{1,2}:\d{2}/g, '').trim();
       await onExecuteTaskActions([{
         operation: 'update', taskId: item.googleTask.id, taskListId: item.googleTask.taskListId,
-        title: item.googleTask.title, notes: cleanedNotes, dueDateIso: todayCairoIso,
+        title: item.googleTask.title, notes: cleanedNotes, dueDateIso: targetDate,
       }]);
       return;
     }
     if (item.kind === 'event' && item.scheduleBlock) {
-      setUnplacedLocalBlockIds((prev) => ({ ...prev, [item.scheduleBlock!.id]: true }));
+      setUnplacedLocalBlockIds((prev) => ({ ...prev, [keyOf(item.scheduleBlock!.id)]: true }));
       clearAutoPlacedFor([item.scheduleBlock!.id]);
     }
   };

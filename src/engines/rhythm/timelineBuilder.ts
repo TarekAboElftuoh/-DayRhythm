@@ -197,7 +197,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     });
   }
 
-  // 3b. Timed DayTasks: point-in-time markers. Advisory only: no collision check, no free-window claim.
+  // 3b. Timed DayTasks: point-in-time unless resized. Advisory only: no collision check, no free-window claim.
   for (const dt of input.dayTasks ?? []) {
     placedBlocks.push({
       id: `placed_daytask_${dt.id}`,
@@ -206,8 +206,8 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
       title: dt.title,
       emoji: dt.emoji ?? '☑️',
       startMin: dt.startMin,
-      endMin: dt.startMin,
-      durationMin: 0,
+      endMin: dt.startMin + (dt.durationMin ?? 0),
+      durationMin: dt.durationMin ?? 0,
       completed: dt.completed,
       energyCategory: 'light',
       dayTaskId: dt.id,

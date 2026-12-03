@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import type { BackgroundGridItem } from './types';
 import { MedDoseButtons } from './MedDoseButtons';
+import { cardHitZones, isCoarsePointer, isInRect } from './cardHitZones';
 import { columnStyle, DOCKED_PILL_PX, type ColumnSlot } from './timelineColumns';
 
 /** A system pill docked inside a user card (envelop case). Positioned relative to the card. */
@@ -69,15 +70,37 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const movable = Boolean(onMovePointerDown);
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
   const hasDocked = (dockedSystems?.length ?? 0) > 0;
-  const resizeHitPx = Math.max(4, Math.round(Math.min(22, heightPx * 0.35)));
+  const coarse = isCoarsePointer();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [widthPx, setWidthPx] = useState(0);
+  // Only touch layout depends on the card width (the grip needs a wide card).
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    if (!coarse || !el) return undefined;
+    setWidthPx(el.offsetWidth);
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const obs = new ResizeObserver(() => setWidthPx(el.offsetWidth));
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [coarse]);
+  const zones = cardHitZones({ heightPx, widthPx, coarse });
   const resizeHitStyle: React.CSSProperties & { '--resize-hit-h': string } = {
-    '--resize-hit-h': `${resizeHitPx}px`,
+    '--resize-hit-h': `${zones.resizePx}px`,
+    ...(coarse ? { height: `${zones.resizePx}px` } : {}),
   };
+  // Chrome's touch slop can hand a body press to the grip or strip: check where the finger really is.
+  const outsideStrip = (e: React.PointerEvent<HTMLElement>): boolean => {
+    const r = cardRef.current?.getBoundingClientRect();
+    return e.pointerType !== 'mouse' && Boolean(r) && !isInRect(e.clientX, e.clientY, { left: r!.left, right: r!.right, top: r!.bottom - zones.resizePx, bottom: r!.bottom });
+  };
+  const outsideGrip = (e: React.PointerEvent<HTMLElement>): boolean =>
+    e.pointerType !== 'mouse' && !isInRect(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
 
   return (
     // Plain positioned box, like the locked and background cards. A Framer `layout` projection
     // applies transforms from a stale box and caused the drift/shift when zoom or lanes changed.
     <div
+      ref={cardRef}
       role={movable ? 'button' : undefined}
       tabIndex={movable ? 0 : undefined}
       onClick={() => onSelect?.(item)}
@@ -112,19 +135,18 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
       <span aria-hidden="true" className="pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full bg-[#7FFFD4]" />
       <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${isMicro ? 'h-full leading-none' : isTiny ? 'h-full' : ''}`}>
         <div className="flex items-center gap-1 min-w-0">
-          {movable && (
+          {movable && zones.gripPx > 0 && (
             <div
               role="button"
               tabIndex={-1}
               aria-label={language === 'ar' ? 'سحب لتحريك الموعد' : 'Drag to move'}
               style={{ touchAction: 'none' }}
-              onPointerDown={(e) => { e.stopPropagation(); onMovePointerDown?.(e, item, true); }}
+              onPointerDown={(e) => { if (outsideGrip(e)) return; e.stopPropagation(); onMovePointerDown?.(e, item, true); }}
               onPointerMove={(e) => { e.stopPropagation(); onPointerMove?.(e); }}
               onPointerUp={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
               onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
               onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
-              onClick={(e) => e.stopPropagation()}
-              className={`relative touch-none cursor-grab active:cursor-grabbing shrink-0 ${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} self-stretch flex items-center justify-center after:content-[''] after:absolute after:-inset-x-2 after:-inset-y-5 max-sm:after:min-h-[44px]`}
+              className={`relative touch-none cursor-grab active:cursor-grabbing shrink-0 ${coarse ? 'w-[28px]' : `${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} after:content-[''] after:absolute after:-inset-x-2 after:-inset-y-5 max-sm:after:min-h-[44px]`} self-stretch flex items-center justify-center`}
             >
               <span
                 aria-hidden="true"
@@ -181,19 +203,20 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         </div>
       )}
 
-      {movable && (
+      {movable && zones.resizePx > 0 && (
         <div
           role="separator"
           aria-label={language === 'ar' ? 'تغيير المدة' : 'Resize duration'}
           style={resizeHitStyle}
-          onPointerDown={(e) => { e.stopPropagation(); onResizePointerDown?.(e, item); }}
+          onPointerDown={(e) => { if (outsideStrip(e)) return; e.stopPropagation(); onResizePointerDown?.(e, item); }}
           onPointerMove={(e) => { e.stopPropagation(); onPointerMove?.(e); }}
           onPointerUp={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
           onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
           onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
-          onClick={(e) => e.stopPropagation()}
-          className={`absolute inset-x-2 bottom-0 ${isTiny ? 'h-1.5' : 'h-2.5'} cursor-ns-resize touch-none flex items-end justify-center pb-0.5 after:content-[''] after:absolute after:bottom-0 after:top-auto after:start-5 after:end-0 ${
-            isCompact ? 'after:h-[var(--resize-hit-h)]' : 'after:h-[22px] max-sm:after:h-[28px]'
+          className={`absolute inset-x-2 bottom-0 cursor-ns-resize touch-none flex items-end justify-center pb-0.5 ${
+            coarse ? '' : `${isTiny ? 'h-1.5' : 'h-2.5'} after:content-[''] after:absolute after:bottom-0 after:top-auto after:start-5 after:end-0 ${
+              isCompact ? 'after:h-[var(--resize-hit-h)]' : 'after:h-[22px] max-sm:after:h-[28px]'
+            }`
           }`}
         >
           <span className="h-0.5 w-8 rounded-full bg-[#7FFFD4]/30 group-hover:bg-[#7FFFD4]/80 transition-colors" />

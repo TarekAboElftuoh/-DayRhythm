@@ -50,7 +50,7 @@ interface TimeGridProps {
   externalDrag?: { item: DayTimelineUnplacedItem; clientX: number; clientY: number } | null;
   gridHandleRef?: React.MutableRefObject<TimeGridHandle | null>;
   onFocusItem?: (itemId: string | null) => void;
-  /** A future day (غداً): no now line, no folded past gaps, cards are read-only. */
+  /** A future day (غداً): no now line or folded past gaps; cards edit only when handlers are passed. */
   futureDay?: boolean;
 }
 
@@ -82,7 +82,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     const seq = (commitSeqRef.current[item.id] ?? 0) + 1;
     commitSeqRef.current[item.id] = seq;
     // A move invalidates any pending snooze re-alert scheduled for the previous time.
-    cancelSnoozeTimersForTarget({ blockId: item.scheduleBlockId ?? item.id, taskId: item.googleTaskId });
+    if (!futureDay) cancelSnoozeTimersForTarget({ blockId: item.scheduleBlockId ?? item.id, taskId: item.googleTaskId });
     setOptimisticOverrides((prev) => ({ ...prev, [item.id]: next }));
     try {
       await onCommitDragOrResize?.(item, next);
@@ -270,8 +270,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
                 isDragging={Boolean(dragState?.hasMoved && dragState.item.id === slice.data.id)}
                 shiftPx={shiftById && dragState?.item.id !== slice.data.id ? (shiftById.get(slice.data.id) ?? 0) : undefined}
-                dockedSystems={dockedSystemsByKey.get(slice.key)} onSelect={futureDay ? undefined : handleSelectActive}
-                onMovePointerDown={futureDay ? undefined : stableStartMove} onResizePointerDown={futureDay ? undefined : stableStartResize}
+                dockedSystems={dockedSystemsByKey.get(slice.key)} onSelect={futureDay && !onSelectActiveItem ? undefined : handleSelectActive}
+                onMovePointerDown={futureDay && !onCommitDragOrResize ? undefined : stableStartMove} onResizePointerDown={futureDay && !onCommitDragOrResize ? undefined : stableStartResize}
                 onPointerMove={stablePointerMove} onPointerEnd={stablePointerEnd}
               />
             </div>

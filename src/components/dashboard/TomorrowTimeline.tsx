@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import { formatMinutes24h, getTimeZoneUtcOffsetHours } from '../../engines/prayerEngine';
+import { mapMinutesToHabitAnchor, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import { snapTo5 } from '../../engines/rhythm/habitMovePatch';
+import { BlockEditorSheet } from '../timeline/BlockEditorSheet';
 import { formatDurationAr } from '../../engines/rhythm/constants';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
@@ -12,12 +15,15 @@ import { TimelineNodes } from '../timeline/TimelineNodes';
 import { getStoredShowSystemEvents, isBackgroundTimelineItem, type TimelineRenderNode } from '../timeline/types';
 import type { DashboardController } from './useDashboardController';
 
-/** غداً: the full grid / list for tomorrow. Read-only, except quick-add which targets tomorrow's date. */
+/** غداً: the full grid / list for tomorrow. Moves, resizes and edits are written to tomorrow's date only. */
 export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, activeTimeZone, travelState, lifeProfile, habits, medications, googleTasks, calendarEvents,
     calendarConnected, dayTasks, sunlightSettings, tomorrowCairoIso, formatCairoDayHeading, onOpenAssistantWithPrompt,
+    autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, tomorrowMoves,
   } = d;
+  const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [viewMode, setViewMode] = useTimelineViewMode();
   const [showSystem, setShowSystem] = useState(getStoredShowSystemEvents);
   const [decisions, setDecisions] = useState(loadSpecialFastDecisions);
@@ -27,7 +33,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     return () => window.removeEventListener(SPECIAL_FAST_DECISION_EVENT, sync);
   }, []);
 
-  const { model } = useMemo(() => {
+  const { model, prayers, plan } = useMemo(() => {
     const location = resolveLocationOn(travelState, {
       id: 'profile_loc',
       nameAr: lifeProfile.currentCityName,
@@ -40,8 +46,23 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     return buildTomorrowTimeline({
       tomorrowIso: tomorrowCairoIso, location, timeZone: activeTimeZone, profile: lifeProfile, habits, medications,
       googleTasks, calendarEvents, dayTasks: dayTasks.tasks, specialFastDecisions: decisions, sunSettings: sunlightSettings, travelState,
+      localMoves: { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, unplaced: unplacedLocalBlockIds },
     });
-  }, [tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, googleTasks, calendarEvents, dayTasks.tasks, decisions, sunlightSettings]);
+  }, [tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, googleTasks, calendarEvents, dayTasks.tasks, decisions, sunlightSettings, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds]);
+
+  // Same rounding and routing as today's DayTimelineView, against tomorrow's prayers and plan.
+  const commit = async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; scope: 'today' | 'permanent' }) => {
+    const startMin = snapTo5(next.startMin);
+    const durationMin = item.dayTaskId && next.durationMin === 0 ? 0 : Math.max(5, Math.round(next.durationMin / 5) * 5);
+    if (item.kind === 'habit' && item.habit) {
+      await tomorrowMoves.handleCommitHabitMove(item.habit, next.scope, { startMin, durationMin, suggestedAnchor: mapMinutesToHabitAnchor(startMin, prayers, plan) });
+    } else if (item.kind === 'task' || item.kind === 'event') {
+      await tomorrowMoves.handleCommitTimelineItemMove(
+        { kind: item.kind, title: item.title, durationMin, googleTask: item.googleTask, scheduleBlock: item.scheduleBlock, dayTaskId: item.dayTaskId },
+        { startMin, time24: formatMinutes24h(startMin) }
+      );
+    }
+  };
 
   const nodes = useMemo<TimelineRenderNode[]>(() => [
     ...model.lockedBlocks.filter((b) => showSystem || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - model.wakeMin + 1440) % 1440, data: b })),
@@ -108,6 +129,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
       {viewMode === 'grid' ? (
         <TimeGrid
           futureDay model={model} language={language} nowMinutes={0}
+          onSelectActiveItem={setEditingItem} onCommitDragOrResize={(item, next) => commit(item, { ...next, scope: 'today' })}
           showBackgroundEvents={showSystem} onToggleBackgroundEvents={toggleSystem}
           onSelectFreeGap={calendarConnected ? (gap) => {
             d.setNewEvConfirmStep(false);
@@ -118,8 +140,14 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
           } : undefined}
         />
       ) : (
-        <TimelineNodes nodes={nodes} language={language} nowMinutes={-1} />
+        <TimelineNodes nodes={nodes} language={language} nowMinutes={-1} onEditItem={setEditingItem} />
       )}
+
+      <BlockEditorSheet
+        item={editingItem} model={model} prayers={prayers} plan={plan} profile={lifeProfile} todayIso={tomorrowCairoIso} language={language}
+        futureDay isSaving={isSaving} onClose={() => setEditingItem(null)}
+        onSave={async (item, next) => { setIsSaving(true); try { await commit(item, next); setEditingItem(null); } finally { setIsSaving(false); } }}
+      />
     </div>
   );
 };

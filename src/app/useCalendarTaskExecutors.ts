@@ -6,7 +6,8 @@ import type {
   GoogleTaskItem, GoogleTaskList, ScheduleBlock, SharedChangelogEntry, TaskActionProposal, TaskExecutionResult,
 } from '../types/dayrhythm';
 import type { EmitCrossDeviceSync } from '../types/appTypes';
-import { getCalendarAccessToken } from '../services/googleCalendarAuth';
+import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
+import { calendarWriteToken } from './googleWriteToken';
 import { apiFetchJson } from '../services/apiClient';
 import { getFirebaseIdToken } from '../services/firebaseIdToken';
 import { computeEventRangeInTimeZone, getDateIsoInTimeZone, parseIsoToTimeZoneInfo } from '../engines/prayerEngine';
@@ -56,7 +57,8 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
       if (!options?.isUndoRestore && !options?.alreadyResolved) {
         actions = resolveCalendarActionTargets(actions, p.calendarEvents);
       }
-      const token = getCalendarAccessToken();
+      // Resolved before the optimistic delete below, so a blocked write changes nothing.
+      const token = await calendarWriteToken(actions, getOrRefreshCalendarAccessToken, p.showToast);
       let results: CalendarExecutionResult[] = [];
       let googleSynced = false;
 
@@ -198,7 +200,7 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
       if (!options?.isUndoRestore && !options?.alreadyResolved) {
         taskActions = resolveTaskActionTargets(taskActions, p.googleTasks);
       }
-      const token = getCalendarAccessToken();
+      const token = await getOrRefreshCalendarAccessToken();
       if (!token) throw new Error('يرجى تسجيل الدخول بحساب Google لتنفيذ تعديلات Google Tasks.');
 
       const deleteAct = taskActions.find((a) => a.operation === 'delete' && a.taskId);

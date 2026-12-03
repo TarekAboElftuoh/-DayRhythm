@@ -27,6 +27,8 @@ export const BlockEditorSheet: React.FC<{
   todayIso: string;
   language: AppLanguage;
   isSaving: boolean;
+  /** Editing غداً: the one-day button must not say "today". */
+  futureDay?: boolean;
   onClose: () => void;
   onSave: (
     item: DayTimelinePlacedItem,
@@ -35,7 +37,7 @@ export const BlockEditorSheet: React.FC<{
   onToggleComplete?: (item: DayTimelinePlacedItem) => void;
   onRippleShiftFollowing?: (item: DayTimelinePlacedItem, changes: RippleShiftChange[]) => Promise<void> | void;
 }> = ({
-  item, model, prayers, plan, profile, todayIso, language, isSaving, onClose, onSave, onToggleComplete, onRippleShiftFollowing,
+  item, model, prayers, plan, profile, todayIso, language, isSaving, futureDay, onClose, onSave, onToggleComplete, onRippleShiftFollowing,
 }) => {
   const [startMin, setStartMin] = useState(0);
   const [durationMin, setDurationMin] = useState(30);
@@ -191,7 +193,7 @@ export const BlockEditorSheet: React.FC<{
                   className="min-h-[46px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <CalendarClock strokeWidth={1.75} className="w-4 h-4" />
-                  <span>{isSaving ? 'جارٍ الحفظ...' : 'تطبيق لليوم فقط'}</span>
+                  <span>{isSaving ? 'جارٍ الحفظ...' : futureDay ? 'تطبيق لغدٍ فقط' : 'تطبيق لليوم فقط'}</span>
                 </button>
                 <button
                   type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'permanent' })}

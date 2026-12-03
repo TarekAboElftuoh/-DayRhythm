@@ -95,12 +95,15 @@ export function useDashboardController(props: DashboardViewProps) {
     sunSessions: props.sunlightSessions,
   });
 
-  const timelineMoves = useTimelineMoves({
-    todayCairoIso, calendarConnected: props.calendarConnected, setIsSyncingAutoPlace,
+  const moveDeps = {
+    calendarConnected: props.calendarConnected, setIsSyncingAutoPlace,
     setAutoPlacedBlockStarts, setAutoPlacedBlockDurations, setUnplacedLocalBlockIds, onUpdateHabit: props.onUpdateHabit,
     onExecuteCalendarActions: props.onExecuteCalendarActions, onExecuteTaskActions: props.onExecuteTaskActions,
     onPatchDayTask: dayTasks.patch,
-  });
+    getDayTaskDurationMin: (id: string) => dayTasks.tasks.find((t) => t.id === id)?.durationMin,
+  };
+  const timelineMoves = useTimelineMoves({ ...moveDeps, targetDate: todayCairoIso });
+  const tomorrowMoves = useTimelineMoves({ ...moveDeps, targetDate: timelineModelData.tomorrowCairoIso });
 
   const habitBlocks = useMemo(
     () => habitPlacementsToBlocks(props.resolvedHabits, todayCairoIso),
@@ -227,6 +230,7 @@ export function useDashboardController(props: DashboardViewProps) {
     
     activeTimeZone, todayCairoIso, cardSurface,
     showTrash, setShowTrash, autoPlacedBlockStarts, setAutoPlacedBlockStarts, unplacedLocalBlockIds, setUnplacedLocalBlockIds,
+    autoPlacedBlockDurations, tomorrowMoves,
     isSyncingAutoPlace, setIsSyncingAutoPlace, showSilentInbox, setShowSilentInbox, confirmCancelSanctuary, setConfirmCancelSanctuary,
     showGmailDrawer, setShowGmailDrawer, showTaskScheduleRow, setShowTaskScheduleRow, creatingTaskNow, setCreatingTaskNow,
     showAllCreative, setShowAllCreative, showPlannedHabits, setShowPlannedHabits,

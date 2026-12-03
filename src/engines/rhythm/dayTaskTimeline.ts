@@ -6,6 +6,7 @@ export interface DayTaskLike {
   completed: boolean;
   dueDate?: string;
   dueTime?: string;
+  durationMin?: number;
   rolledOver?: boolean;
   emoji?: string;
 }
@@ -15,6 +16,7 @@ export interface TimedDayTask {
   title: string;
   emoji?: string;
   startMin: number;
+  durationMin?: number;
   completed: boolean;
 }
 
@@ -40,9 +42,20 @@ export function selectTimedDayTasksToday(tasks: DayTaskLike[], todayIso: string)
     if (t.dueDate !== todayIso || t.rolledOver === true) continue;
     const startMin = parseDueTimeMin(t.dueTime);
     if (startMin === null) continue;
-    out.push({ id: t.id, title: t.title, emoji: t.emoji, startMin, completed: t.completed });
+    out.push({ id: t.id, title: t.title, emoji: t.emoji, startMin, durationMin: t.durationMin, completed: t.completed });
   }
   return out;
+}
+
+/**
+ * Patch for a timeline move or resize. A point-in-time task (0 min) arrives as 5 min on a plain move
+ * (the grid's minimum), so that stays 0 and only the time is saved.
+ */
+export function dayTaskMovePatch(
+  prevDurationMin: number | undefined, nextDurationMin: number, dueTime: string
+): { dueTime: string; durationMin?: number } {
+  if (!prevDurationMin && nextDurationMin <= 5) return { dueTime };
+  return { dueTime, durationMin: nextDurationMin };
 }
 
 export function anchorHit<A extends AnchorLike>(min: number, anchors: A[]): A | null {
