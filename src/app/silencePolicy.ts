@@ -9,6 +9,8 @@ import type { ActiveSanctuaryState } from '../types/dayrhythm';
  */
 export type AlertRole = 'prayer' | 'wake' | 'charge' | 'other';
 
+export type SanctuaryLike = { type: ActiveSanctuaryState['type']; vibrateOnly?: boolean };
+
 export interface SilenceState {
   inPrayerSilence: boolean;
   meeting: 'off' | 'full' | 'vibrate';
@@ -34,7 +36,7 @@ export function policySilences(role: AlertRole, state: SilenceState): boolean {
 }
 
 /** The active sanctuary already ranks prayer over meeting over sleep. */
-export function silenceStateOf(sanctuary: Pick<ActiveSanctuaryState, 'type' | 'vibrateOnly'>): SilenceState {
+export function silenceStateOf(sanctuary: SanctuaryLike): SilenceState {
   return {
     inPrayerSilence: sanctuary.type === 'prayer',
     meeting: sanctuary.type !== 'meeting' ? 'off' : sanctuary.vibrateOnly ? 'vibrate' : 'full',

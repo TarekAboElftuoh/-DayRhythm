@@ -1,6 +1,6 @@
-import type { ActiveSanctuaryState, LifeProfile, QuietModeType, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
+import type { LifeProfile, QuietModeType, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
-import { classifyAlertRole, policySilences, silenceStateOf } from './silencePolicy';
+import { classifyAlertRole, policySilences, silenceStateOf, type SanctuaryLike } from './silencePolicy';
 
 /** Pure sound/category policy for task alerts: repeat count, default source label, snooze length. */
 
@@ -40,7 +40,7 @@ export function quietSoundRule(quietMode: QuietModeType): SoundRule | undefined 
 /** Applied when a card reaches the screen (including queued ones): silence policy, then vibrate-only meeting mode. */
 export function isAlertSoundMuted(
   alert: { category: TaskSoundCategory; soundRule?: SoundRule; occurrenceKey?: string; blockId?: string },
-  sanctuary: Pick<ActiveSanctuaryState, 'type' | 'vibrateOnly'>
+  sanctuary: SanctuaryLike
 ): boolean {
   if (alert.soundRule) return alert.soundRule === 'vibrate';
   const state = silenceStateOf(sanctuary);

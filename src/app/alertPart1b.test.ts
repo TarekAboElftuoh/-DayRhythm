@@ -8,6 +8,7 @@ vi.mock('../utils/appHelpers', () => ({ extractTaskTimeMinutesForToday: () => nu
 import { addDismissedKeys, isOccurrenceDismissed } from './alarmOccurrenceGuard';
 import { isAlertSoundMuted, shouldAutoSnooze } from './alertAudioPolicy';
 import { isBlockAlert } from './alertMatch';
+import { handleSanctuaryAlert } from './handleSanctuaryAlert';
 import { buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { checkHabitReminders, checkLiveBlockReminders, checkTaskReminders } from './reminderCheckers/blockTaskHabitCheckers';
 import { checkMedicationReminders, checkWaterReminders } from './reminderCheckers/hydrationMedCheckers';
@@ -168,6 +169,17 @@ describe('meeting full mute', () => {
     const timed = build('mute_audio', until);
     expect(timed.every((a) => a.meetingUntilMs === (a.triggerAtMs <= until ? until : undefined))).toBe(true);
     expect(alarms().some((a) => 'meetingUntilMs' in a)).toBe(false);
+  });
+
+  it('lets suhoor ring through a meeting without a bypass flag, but not through prayer', () => {
+    const routed = (type: 'meeting' | 'prayer') =>
+      handleSanctuaryAlert({
+        activeSanctuary: { type, labelAr: '', vibrateOnly: false }, lifeProfile: DEFAULT_LIFE_PROFILE, category: 'general',
+        alertKey: 'suhoor_2026-01-01_240', visibleTitle: 'x', visibleDescription: '', visibleSource: '', isAndroidNative: true,
+        activeTimeZone: 'UTC', setSilentNotifications: vi.fn(), showToast: vi.fn(),
+      });
+    expect(routed('meeting')).toBe(false);
+    expect(routed('prayer')).toBe(true);
   });
 
   it('leaves the web checkers firing so the policy can route them', () => {

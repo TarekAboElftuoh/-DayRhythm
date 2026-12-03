@@ -1075,6 +1075,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 alarmsArrayStr = arr.toString();
             } else {
                 arr = new JSONArray(trimmed);
+                // A boot reschedule replays an old cache, which says nothing about the meeting now.
+                if (!forceReschedule) SilencePolicy.reconcile(context, arr);
             }
             int maxItems = Math.min(arr.length(), 60);
             for (int i = 0; i < maxItems; i++) {

@@ -37,6 +37,26 @@ final class SilencePolicy {
         editor.apply();
     }
 
+    /**
+     * A synced batch (alarm array) carries no meeting state, only stamps. An unstamped alarm inside the stored
+     * full mute means the sender ended that meeting, so forget it.
+     */
+    static void reconcile(Context context, JSONArray alarms) {
+        String mode = prefs(context).getString(KEY_QUIET_MODE, "normal");
+        if ("normal".equals(mode) || "vibrate_only".equals(mode)) return;
+        long until = prefs(context).getLong(KEY_QUIET_UNTIL, 0L);
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < alarms.length(); i++) {
+            JSONObject a = alarms.optJSONObject(i);
+            if (a == null || a.has("meetingUntilMs")) continue;
+            long at = a.optLong("triggerAtMs", 0L);
+            if (at > now && (until <= 0L || at <= until)) {
+                prefs(context).edit().putString(KEY_QUIET_MODE, "normal").apply();
+                return;
+            }
+        }
+    }
+
     /** True: post a silent notification only (no sound, vibration, full screen or auto-snooze). */
     static boolean silences(Context context, String kind, String alarmId, String fusionJson) {
         long now = System.currentTimeMillis();
