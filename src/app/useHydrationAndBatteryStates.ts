@@ -49,6 +49,7 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
       isFriday: new Date().getDay() === 5,
       includeBiweeklyPcCleanup: true,
       weekday: getWeekdayInTimeZone(HOME_LOCATION.timeZone),
+      prayerProfile: p.lifeProfile,
     })
   );
   const [lastDeletedBlock, setLastDeletedBlock] = useState<ScheduleBlock | null>(null);
