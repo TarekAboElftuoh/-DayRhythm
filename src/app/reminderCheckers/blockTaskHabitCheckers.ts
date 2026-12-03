@@ -18,6 +18,8 @@ export function checkLiveBlockReminders(p: UseRemindersEffectParams, ctx: Remind
       block.deleted || block.completed || block.isAllDay || block.source === 'prayer' ||
       block.reflowStatus === 'postponed_travel' ||
       isFastingWakeDuplicate(block, p.dailyRhythmPlan) ||
+      // useSunlightEffects owns sun session alerts; the block card would ring a second (prayer) clip.
+      block.id.startsWith('sunlight_') ||
       (deferCalendar && block.source === 'google_calendar') ||
       (p.lowEnergyActive && !block.isAnchor && block.source !== 'google_calendar') ||
       p.acknowledgedBlockIdsRef.current.has(block.id)

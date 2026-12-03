@@ -8,7 +8,7 @@ import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
-import { resolveHabitSoundFamily, resolveSoundFamily } from '../../engines/audio/soundRegistry';
+import { resolveHabitSoundFamily, resolveSoundFamily, SUN_SESSION_FAMILY } from '../../engines/audio/soundRegistry';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
 /** Builds live schedule block, Google Task, and timed DayTask alarms. */
@@ -22,7 +22,10 @@ export function buildCalendarAndTaskAlarms(
 
   const deferCalendarAlarm = input.travelState.active && (input.travelState.deferredCategories?.includes('calendar') ?? false);
   for (const block of input.liveBlocks) {
+    const sun = input.sunlightSessions.find((s) => `sunlight_${s.id}` === block.id);
     if (
+      // Without a lead, the sunlight_start alarm already rings on this minute.
+      (sun && sun.leadMinutes <= 0) ||
       block.deleted || block.completed || block.isAllDay || block.source === 'prayer' ||
       block.reflowStatus === 'postponed_travel' ||
       isFastingWakeDuplicate(block, input.dailyRhythmPlan) ||
@@ -39,7 +42,9 @@ export function buildCalendarAndTaskAlarms(
       const durMin = Math.max(5, block.durationMin || 30);
       alarms.push({
         id: `event_${input.todayCairoIso}_${block.id}_${block.startMin}`,
-        occurrenceKey: buildOccurrenceKey(block.id, input.todayCairoIso, block.startMin),
+        // With a lead, this block alarm is the phone's "start now" alert: same key and clip as the web.
+        occurrenceKey: buildOccurrenceKey(sun ? `sunlight_start_${sun.id}` : block.id, input.todayCairoIso, block.startMin),
+        soundFamily: sun ? SUN_SESSION_FAMILY[sun.id] : undefined,
         kind: 'event',
         title: `${emoji} ${titleText}`,
         body: `${desc ? `${desc}\n` : ''}📅 تقويم Google · ${formatMinutes12h(block.startMin, 'ar')} (المدة ${durMin} د)`,

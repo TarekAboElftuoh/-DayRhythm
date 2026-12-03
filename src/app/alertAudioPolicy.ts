@@ -38,15 +38,18 @@ export function quietSoundRule(quietMode: QuietModeType): SoundRule | undefined 
 
 /**
  * Applied when a card reaches the screen (including queued ones): meeting / quiet mode is silent,
- * prayer silence lets only the prayer call sound. Focus completion always rings.
+ * prayer silence lets only the prayer call and sanctuary-bypassing alarms (wake, nap) sound.
+ * Focus completion always rings.
  */
 export function isAlertSoundMuted(
   alert: { category: TaskSoundCategory; soundRule?: SoundRule },
-  sanctuary: Pick<ActiveSanctuaryState, 'type'>
+  sanctuary: Pick<ActiveSanctuaryState, 'type'>,
+  bypassSanctuary?: boolean
 ): boolean {
   if (alert.soundRule) return alert.soundRule === 'vibrate';
   if (alert.category === 'pomodoro') return false;
-  return sanctuary.type === 'meeting' || (sanctuary.type === 'prayer' && alert.category !== 'prayer');
+  if (sanctuary.type === 'meeting') return true;
+  return sanctuary.type === 'prayer' && alert.category !== 'prayer' && !bypassSanctuary;
 }
 
 /** Unanswered in-app card. Android native runs its own auto-snooze; like it, skip water and charge cards. */

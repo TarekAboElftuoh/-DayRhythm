@@ -52,7 +52,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   const isContinuous = repeatCount === 'continuous';
   const ringPauseSeconds = lifeProfile.ringPauseSeconds ?? 2;
   // Silent = capsule set to silent, or quiet/prayer rules. Carried on the item so a replay stays muted.
-  const soundKey = loadCapsulePrefs().soundKey === 'none' || isAlertSoundMuted(item, p.sanctuary) ? 'none' : undefined;
+  const soundKey = loadCapsulePrefs().soundKey === 'none' || isAlertSoundMuted(item, p.sanctuary, p.bypassSanctuary) ? 'none' : undefined;
   // Fused sun-habit alert uses the sun session's family, then the caller's / key's family, then kind and emoji.
   const soundFamily =
     item.fusion?.soundFamily ?? item.soundFamily ?? resolveSoundFamily({ kind: item.category, emoji: item.emoji });

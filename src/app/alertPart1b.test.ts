@@ -111,6 +111,25 @@ describe('sound routing', () => {
     expect(alarms().find((a) => a.id.startsWith('habit_'))?.soundFamily).toBe('focus');
   });
 
+  it('a sun session rings once per minute, never as a prayer block', () => {
+    const block = { id: 'sunlight_morning', categoryAr: 'شمس الصباح', emojiPair: '🌅', startMin: 375, durationMin: 20, isAnchor: true, source: 'offline' };
+    const triggerTaskAlert = vi.fn(() => true);
+    checkLiveBlockReminders(
+      { ...shared, liveBlocks: [block], triggerTaskAlert, firedReminderKeysRef: { current: new Set() }, acknowledgedBlockIdsRef: { current: new Set() } } as unknown as UseRemindersEffectParams,
+      { todayIso: '2026-01-01', todayW: 4, canFireScheduled: () => true }
+    );
+    expect(triggerTaskAlert).not.toHaveBeenCalled();
+    const phoneAt = (leadMinutes: number) =>
+      buildExactAlarms({
+        ...shared, activeTimeZone: 'UTC', todayCairoIso: '2026-01-01', quietUntilTs: null, sanctuaryOverrideUntilMs: 0,
+        liveBlocks: [block], habits: [], sunlightSettings: { enabled: true }, targetCups: 8,
+        sunlightSessions: [{ id: 'morning', enabled: true, startMinutes: 375, endMinutes: 395, alertMinutes: 375 - leadMinutes, leadMinutes, durationMinutes: 20 }],
+      } as unknown as BuildExactAlarmsInput).filter((a) => a.id.includes('sunlight_morning') || a.id.startsWith('sunlight_start'));
+    expect(phoneAt(0).map((a) => a.id)).toEqual(['sunlight_start_2026-01-01_morning']);
+    expect(phoneAt(5).map((a) => a.occurrenceKey)).toEqual(['sunlight_lead_morning_2026-01-01_370', 'sunlight_start_morning_2026-01-01_375']);
+    expect(phoneAt(5)[1].soundFamily).toBe('sunrise');
+  });
+
   it('capsule sound is only automatic or silent', () => {
     expect(normalizeCapsuleSoundKey('prayer')).toBe('default');
     expect(normalizeCapsuleSoundKey('none')).toBe('none');
@@ -119,6 +138,8 @@ describe('sound routing', () => {
   it('applies meeting and prayer silence, keeping the prayer call and overrides', () => {
     expect(isAlertSoundMuted({ category: 'general' }, { type: 'meeting' })).toBe(true);
     expect(isAlertSoundMuted({ category: 'general' }, { type: 'prayer' })).toBe(true);
+    expect(isAlertSoundMuted({ category: 'general' }, { type: 'prayer' }, true)).toBe(false);
+    expect(isAlertSoundMuted({ category: 'general' }, { type: 'meeting' }, true)).toBe(true);
     expect(isAlertSoundMuted({ category: 'prayer' }, { type: 'prayer' })).toBe(false);
     expect(isAlertSoundMuted({ category: 'prayer', soundRule: 'ring' }, { type: 'meeting' })).toBe(false);
     expect(isAlertSoundMuted({ category: 'general', soundRule: 'vibrate' }, { type: 'none' })).toBe(true);
