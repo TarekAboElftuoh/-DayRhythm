@@ -32,6 +32,8 @@ export interface FocalHeroCardProps {
   setConfirmHeroCompleteId: (id: string | null) => void;
   nowMinutes: number;
   nextAlarmBlock: ScheduleBlock | null;
+  /** Small second line of "القادم": countdown to what else is coming. */
+  upNextSecond: { emoji: string; title: string; inMin: number } | null;
   nextObligatoryPrayerId: string | null;
   isNextBlockHappeningNow: boolean;
   nextAlarmDisplay: { title: string; detail: string };
@@ -45,7 +47,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
     onOpenPomodoro, calendarConnected, prayersReady, locationResolutionState, onOpenAssistant,
     activeTimeZone, sunlightSessions = EMPTY_SUNLIGHT_SESSIONS, sunlightEnabled = false,
     cardSurface, setConfirmHeroCompleteId, nowMinutes,
-    nextAlarmBlock, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
+    nextAlarmBlock, upNextSecond, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
     guestNextPrayer, heroProgressPct,
   } = props;
   // rect cached on enter so pointermove only writes CSS vars (no layout reads per frame)
@@ -120,6 +122,14 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                             ].filter(Boolean).join(' · ')
                           : 'سجّل الدخول لعرض جدولك الفعلي'}
                     </div>
+                    {upNextSecond && (
+                      <div className="flex items-center gap-1.5 min-w-0 text-xs text-zinc-500 mt-1">
+                        <FluentEmoji emoji={upNextSecond.emoji} size={14} className="shrink-0" />
+                        <span className="truncate">
+                          {upNextSecond.title} · {upNextSecond.inMin > 0 ? `بعد ${formatDurationLabel(upNextSecond.inMin)}` : 'الآن'}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

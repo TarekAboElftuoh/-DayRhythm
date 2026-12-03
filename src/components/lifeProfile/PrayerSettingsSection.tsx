@@ -33,7 +33,7 @@ export const PrayerSettingsSection: React.FC<{
     <div className="flex flex-wrap items-center gap-2">
       {onToggleIncludePrayerAnchors && (
         <button type="button" aria-pressed={includePrayerAnchors} onClick={onToggleIncludePrayerAnchors} className={chipClass(includePrayerAnchors)}>
-          🕌 مراسي الصلاة (-3 د)
+          🕌 تنبيه الأذان
         </button>
       )}
       {onToggleAdhanOverrideSilent && (

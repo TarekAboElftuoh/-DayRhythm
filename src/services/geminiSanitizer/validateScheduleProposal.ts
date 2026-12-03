@@ -183,7 +183,7 @@ export function validateGeminiScheduleProposal(
       validHabits.push(hb);
       continue;
     }
-    const dur = Math.max(10, hb.durationMin ?? 30);
+    const dur = Math.max(10, hb.durationMin ?? 10);
     // Check if there is at least one freeWindow interval inside the anchor that passes constraints
     const candidateStart = freeWindows.find((w) => {
       const ovS = Math.max(w.startMin, bounds.start);

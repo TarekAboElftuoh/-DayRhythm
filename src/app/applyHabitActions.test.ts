@@ -18,7 +18,7 @@ describe('applyHabitActions', () => {
       '2026-12-03'
     );
     expect(prev).toEqual([habit]);
-    expect(next.map((h) => [h.title, h.durationMin])).toEqual([['قراءة', 45], ['مشي', 30]]);
+    expect(next.map((h) => [h.title, h.durationMin])).toEqual([['قراءة', 45], ['مشي', 10]]);
     expect(next[0].completedDates).toEqual(['2026-12-03']);
     expect(results.map((r) => r.status)).toEqual(['active', 'completed', 'active']);
   });

@@ -32,7 +32,7 @@ export function applyOfflineActionsToBlocks(
         emojiPair: extractEmojiPair(act.title, '📅 ✨'),
         categoryAr: act.title,
         startMin,
-        durationMin: act.durationMinutes ?? 30,
+        durationMin: act.durationMinutes ?? 5,
         minDurationMin: 5,
         isAnchor: false,
         travelGroup: 'B_WORK',

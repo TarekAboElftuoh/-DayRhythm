@@ -118,6 +118,10 @@ export function useDashboardController(props: DashboardViewProps) {
     dailyRhythmPlan: props.dailyRhythmPlan, hydrationToday: props.hydrationToday,
     googleTasks: props.googleTasks, selectedTaskListId,
     habitBlocks,
+    upNext: {
+      todayCairoIso, activeTimeZone, lifeProfile: props.lifeProfile, travelState: props.travelState,
+      medications: scheduledMeds, dayTasks: timedDayTasks, sunlightSessions: props.sunlightSessions,
+    },
   });
 
   const propsRef = useRef(props);

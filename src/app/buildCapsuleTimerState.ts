@@ -78,7 +78,6 @@ export function buildCapsuleTimerState(args: {
   const nowSecOfDay = hh * 3600 + mm * 60 + ss;
 
   const { candidates, untimedTaskFallback, calmDay } = collectCapsuleCandidates({ ...args, nowSecOfDay });
-  candidates.sort((a, b) => a.targetSec - b.targetSec);
   const activeCandidates = candidates.filter((c) => c.targetSec > nowSecOfDay);
 
   const resolveEmoji = (raw: string): string => {

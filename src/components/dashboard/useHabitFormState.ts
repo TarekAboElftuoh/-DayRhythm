@@ -38,7 +38,7 @@ export function useHabitFormState({
   const [habitTitle, setHabitTitle] = useState('');
   const [habitStatus, setHabitStatus] = useState<DynamicHabitStatus>('active');
   const [habitAnchor, setHabitAnchor] = useState<DynamicHabitAnchor>('sunrise-light');
-  const [habitDurationMin, setHabitDurationMin] = useState<number>(30);
+  const [habitDurationMin, setHabitDurationMin] = useState<number>(10);
   const [habitDaysOfWeek, setHabitDaysOfWeek] = useState<number[]>([]);
   const [habitSkipOnFasting, setHabitSkipOnFasting] = useState<boolean>(false);
   const [habitCadence, setHabitCadence] = useState<HabitCadence>('daily');
@@ -51,7 +51,7 @@ export function useHabitFormState({
 
   const openNewHabitModal = useCallback(() => {
     setEditingHabitId(null); setHabitTitle(''); setHabitStatus('active'); setHabitAnchor('sunrise-light');
-    setHabitDurationMin(30); setHabitDaysOfWeek([]); setHabitSkipOnFasting(false); setHabitCadence('daily');
+    setHabitDurationMin(10); setHabitDaysOfWeek([]); setHabitSkipOnFasting(false); setHabitCadence('daily');
     setHabitDayOfMonth(Number(todayCairoIso.slice(8, 10)) || 1); setHabitBiweeklyStartIso(todayCairoIso);
     setHabitFixedTime24(''); setHabitMagnet(null); setHabitModalOpen(true);
   }, [todayCairoIso]);

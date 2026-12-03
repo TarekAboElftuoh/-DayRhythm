@@ -16,6 +16,7 @@ import { SCRUB_SPRING as SHEET_SPRING } from '../ui/scrub/tokens';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { DAY_MIN, DUR_MAX, DUR_MIN, TimeScrubber, toSpans } from './TimeScrubber';
 import { DurationBar } from './DurationBar';
+import { EventDeleteRow } from './EventDeleteRow';
 import { rippleShiftFollowingBlocks, type RippleShiftChange } from './timelineRipple';
 
 export const BlockEditorSheet: React.FC<{
@@ -36,8 +37,9 @@ export const BlockEditorSheet: React.FC<{
   ) => Promise<void>;
   onToggleComplete?: (item: DayTimelinePlacedItem) => void;
   onRippleShiftFollowing?: (item: DayTimelinePlacedItem, changes: RippleShiftChange[]) => Promise<void> | void;
+  onDeleteEvent?: (item: DayTimelinePlacedItem) => void;
 }> = ({
-  item, model, prayers, plan, profile, todayIso, language, isSaving, futureDay, onClose, onSave, onToggleComplete, onRippleShiftFollowing,
+  item, model, prayers, plan, profile, todayIso, language, isSaving, futureDay, onClose, onSave, onToggleComplete, onRippleShiftFollowing, onDeleteEvent,
 }) => {
   const [startMin, setStartMin] = useState(0);
   const [durationMin, setDurationMin] = useState(30);
@@ -230,6 +232,16 @@ export const BlockEditorSheet: React.FC<{
                   </span>
                 )}
               </button>
+            )}
+
+            {onDeleteEvent && item.kind === 'event' && (item.googleEventId || item.scheduleBlockId) && (
+              <EventDeleteRow
+                key={item.id}
+                isGoogle={Boolean(item.googleEventId)}
+                disabled={isSaving}
+                // Close first: the sheet shares the confirm modal's z-index.
+                onDelete={() => { onClose(); onDeleteEvent(item); }}
+              />
             )}
           </m.div>
         </m.div>

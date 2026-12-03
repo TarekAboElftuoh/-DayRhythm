@@ -5,6 +5,7 @@ import type {
   HydrationDayLog,
   LifeProfile,
   MedicationItem,
+  PrayerTimeItem,
   ScheduleBlock,
 } from '../types/dayrhythm';
 import type { buildCapsuleTimerState } from './buildCapsuleTimerState';
@@ -23,6 +24,7 @@ export interface UseNativeLiveStatusEffectParams {
   targetCups: number;
   dailyRhythmPlan: DailyRhythmPlan;
   medications: MedicationItem[];
+  prayers: PrayerTimeItem[];
   nextActiveBlock: ScheduleBlock | null;
   activeTimeZone: string;
   liveBlocks: ScheduleBlock[];
@@ -91,6 +93,7 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     const nextUpcomingSchedBlock = findNextScheduleBlock({
       liveBlocks: p.liveBlocks, nowSecOfDay, calmDay,
       acknowledgedBlockIds: p.acknowledgedBlockIdsRef.current, sunlightSessions: p.sunlightSessions,
+      prayers: p.prayers, lifeProfile: p.lifeProfile, todayCairoIso: getDateIsoInTimeZone(p.activeTimeZone),
     });
 
     const upcomingSchedDisplay = nextUpcomingSchedBlock ? resolveBlockDisplayInfo(nextUpcomingSchedBlock) : null;
@@ -157,6 +160,6 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     p.deviceSettings.liveAlertsShowCharging, p.deviceSettings.persistentCountdownNotif,
     p.hydrationToday?.cupsLogged, p.targetCups, p.dailyRhythmPlan.cupSizeMl, p.medications,
     p.nextActiveBlock?.description, p.nextActiveBlock?.emojiPair, p.nextActiveBlock?.deleted,
-    p.nextActiveBlock?.completed, p.lifeProfile.lowEnergyDateKey,
+    p.nextActiveBlock?.completed, p.lifeProfile.lowEnergyDateKey, p.prayers,
   ]);
 }

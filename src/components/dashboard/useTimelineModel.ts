@@ -16,6 +16,7 @@ import { useMinuteClock } from './HeroCountdownClock';
 import { buildDayTimelineModel, type DayTimelinePlacedItem, type TimedDayTask } from '../../engines/lifeRhythmEngine';
 import { cleanCalendarText } from '../../services/apiClient';
 import { applyLocalMoves } from '../../engines/rhythm/localMoves';
+import { advanceReopenedKeys, type ReopenedKeys } from './reopenedKeys';
 
 export function useTimelineModel({
   blocks,
@@ -61,12 +62,12 @@ export function useTimelineModel({
 
   // Items the user restored from المنتهي back to today's schedule. Keyed by schedule block id
   // (or Google task id). They stay active today even when their time has passed.
-  const [reopenedKeys, setReopenedKeys] = useState<Record<string, true>>({});
+  const [reopenedKeys, setReopenedKeys] = useState<ReopenedKeys>({});
   useEffect(() => { setReopenedKeys({}); }, [todayCairoIso]);
   const timelineKeyOf = (p: DayTimelinePlacedItem): string => p.scheduleBlockId ?? p.googleTaskId ?? p.id;
   const restoreTimelineItem = useCallback((item: DayTimelinePlacedItem) => {
     const key = timelineKeyOf(item);
-    setReopenedKeys((prev) => ({ ...prev, [key]: true }));
+    setReopenedKeys((prev) => ({ ...prev, [key]: 'pending' }));
   }, []);
 
   const nowMinutes = useMinuteClock(activeTimeZone);
@@ -234,6 +235,13 @@ export function useTimelineModel({
       }),
     [sunSessions, prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, googleTasks, dayTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone, nowMinutes]
   );
+
+  useEffect(() => {
+    setReopenedKeys((prev) => advanceReopenedKeys(prev, [
+      ...dayWindowBlocks.map((b) => ({ key: b.id, finished: b.completed })),
+      ...rawDayTimelineModel.placedBlocks.map((p) => ({ key: timelineKeyOf(p), finished: p.completed })),
+    ]));
+  }, [dayWindowBlocks, rawDayTimelineModel, reopenedKeys]);
 
   const dayTimelineModel = useMemo(() => {
     const model = rawDayTimelineModel;

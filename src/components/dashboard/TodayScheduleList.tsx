@@ -34,6 +34,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       if (dayTasks.tasks.find((t) => t.id === item.dayTaskId)?.completed) toggleDayTask(item);
       return;
     }
+    if (item.habitId && item.habit?.completedDates.includes(todayCairoIso)) onToggleHabitToday?.(item.habitId);
     if (item.scheduleBlockId && item.scheduleBlock?.completed) onToggleComplete(item.scheduleBlockId, false);
     if (item.googleTaskId && item.googleTask?.status === 'completed') completeTask(item);
   };
@@ -91,7 +92,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
         d.setNewEvConfirmStep(false);
         d.setNewEvDate(todayCairoIso);
         d.applyTime24To12hPicker(formatMinutes24h(gap.startMin), d.setNewEvHour12, d.setNewEvMinute, d.setNewEvPeriod);
-        d.setNewEvDuration(Math.max(5, Math.min(480, Math.round(gap.durationMin / 5) * 5)));
+        d.setNewEvDuration(5);
         d.setNewEventModalOpen(true);
       }}
     />

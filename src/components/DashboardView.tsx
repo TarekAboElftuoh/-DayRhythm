@@ -41,6 +41,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         setConfirmHeroCompleteId={d.setConfirmHeroCompleteId}
         nowMinutes={d.nowMinutes}
         nextAlarmBlock={d.nextAlarmBlock}
+        upNextSecond={d.upNextSecond}
         nextObligatoryPrayerId={d.nextObligatoryPrayerId}
         isNextBlockHappeningNow={d.isNextBlockHappeningNow}
         nextAlarmDisplay={d.nextAlarmDisplay}

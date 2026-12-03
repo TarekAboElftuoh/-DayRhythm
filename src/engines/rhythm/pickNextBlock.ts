@@ -1,18 +1,18 @@
 import type { ScheduleBlock } from '../../types/dayrhythm';
+import { blockKind, rankUpNext } from './upNextRank';
 
-/**
- * The "Up Next" item. Timed items beat all-day events; a habit wins only when it starts earlier.
- * `remaining` is already filtered and ordered by the biological day, so its order is kept.
- */
+/** Earliest timed block or habit still ahead; an all-day event only when nothing timed remains. */
 export function pickNextBlock(
   remaining: ScheduleBlock[],
   habitBlocks: ScheduleBlock[],
   nowMin: number
 ): ScheduleBlock | null {
-  const timed = remaining.find((b) => !b.isAllDay) ?? null;
-  const habit = habitBlocks
-    .filter((b) => b.startMin + Math.max(1, b.durationMin) > nowMin)
-    .sort((a, b) => a.startMin - b.startMin)[0];
-  if (habit && (!timed || habit.startMin < timed.startMin)) return habit;
-  return timed ?? remaining.find((b) => b.isAllDay) ?? null;
+  const { main } = rankUpNext(
+    [
+      ...remaining.filter((b) => !b.isAllDay).map((block) => ({ kind: blockKind(block), block })),
+      ...habitBlocks.map((block) => ({ kind: 'habit' as const, block })),
+    ],
+    nowMin
+  );
+  return main?.block ?? remaining.find((b) => b.isAllDay) ?? null;
 }

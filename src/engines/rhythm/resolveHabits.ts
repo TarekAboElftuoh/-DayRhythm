@@ -187,12 +187,17 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
       const ovWinIdx = remaining.findIndex(
         (w) => ovStart >= w.startMin && ovStart + dur <= w.endMin
       );
-      if (ovWinIdx !== -1) {
+      // A dragged time is always honored, even on busy time; a fixed time needs a free window.
+      if (ovWinIdx !== -1 || typeof todayOv?.startMin === 'number') {
+        if (ovWinIdx === -1) reserveRange(remaining, ovStart, ovStart + dur, prayers, plan);
         results[idx] = {
           habit,
           dueToday: true,
           completedToday,
-          slot: claimFromInterval(ovWinIdx, ovStart, dur),
+          slot: ovWinIdx !== -1 ? claimFromInterval(ovWinIdx, ovStart, dur) : {
+            startMin: ovStart, endMin: ovStart + dur,
+            time24: formatMinutes24h(ovStart), windowLabel: getFreeWindowPeriodLabelAr(ovStart, prayers, plan),
+          },
           isFallbackSlot: false,
           isFlexibleUnplaced: false,
           activeAnchor: todayOv?.anchor ?? movedAnchor(habit, ovStart),

@@ -8,6 +8,8 @@ import type {
 } from '../../types/dayrhythm';
 import { resolveBlockDisplayInfo } from '../../services/apiClient';
 import { pickNextBlock } from '../../engines/rhythm/pickNextBlock';
+import { collectUpNextItems, type UpNextInput } from '../../engines/rhythm/upNextCandidates';
+import { rankUpNext } from '../../engines/rhythm/upNextRank';
 
 export function useHeroAndWater({
   remainingTodayBlocks,
@@ -21,8 +23,10 @@ export function useHeroAndWater({
   googleTasks,
   selectedTaskListId,
   habitBlocks,
+  upNext,
 }: {
   habitBlocks?: ScheduleBlock[];
+  upNext: Pick<UpNextInput, 'todayCairoIso' | 'activeTimeZone' | 'lifeProfile' | 'travelState' | 'medications' | 'dayTasks' | 'sunlightSessions'>;
   remainingTodayBlocks: ScheduleBlock[];
   finishedTodayBlocks: ScheduleBlock[];
   prayers: PrayerTimeItem[];
@@ -34,10 +38,38 @@ export function useHeroAndWater({
   googleTasks: GoogleTaskItem[];
   selectedTaskListId: string;
 }) {
-  const nextAlarmBlock = useMemo(
-    () => pickNextBlock(remainingTodayBlocks, habitBlocks ?? [], nowMinutes),
-    [remainingTodayBlocks, habitBlocks, nowMinutes]
+  const { todayCairoIso, activeTimeZone, lifeProfile, travelState, medications, dayTasks, sunlightSessions } = upNext;
+  const ranked = useMemo(
+    () =>
+      calendarConnected
+        ? rankUpNext(
+            collectUpNextItems({
+              todayCairoIso, activeTimeZone, lifeProfile, travelState, medications, dayTasks, sunlightSessions,
+              nowMin: nowMinutes, blocks: remainingTodayBlocks,
+              knownBlocks: [...remainingTodayBlocks, ...finishedTodayBlocks],
+              habitBlocks, prayers, dailyRhythmPlan, googleTasks, cupsDone: hydrationToday.slots,
+            }),
+            nowMinutes
+          )
+        : null,
+    [calendarConnected, todayCairoIso, activeTimeZone, lifeProfile, travelState, medications, dayTasks, sunlightSessions,
+      nowMinutes, remainingTodayBlocks, finishedTodayBlocks, habitBlocks, prayers, dailyRhythmPlan, googleTasks, hydrationToday.slots]
   );
+
+  const nextAlarmBlock = useMemo(
+    () =>
+      ranked
+        ? ranked.main?.block ?? remainingTodayBlocks.find((b) => b.isAllDay) ?? null
+        : pickNextBlock(remainingTodayBlocks, habitBlocks ?? [], nowMinutes),
+    [ranked, remainingTodayBlocks, habitBlocks, nowMinutes]
+  );
+
+  const upNextSecond = useMemo(() => {
+    const block = ranked?.second?.block;
+    return block
+      ? { emoji: block.emojiPair, title: resolveBlockDisplayInfo(block).title, inMin: block.startMin - nowMinutes }
+      : null;
+  }, [ranked, nowMinutes]);
 
   const nextObligatoryPrayerId = useMemo(() => {
     const obligatory = prayers.filter((p) => p.isObligatory);
@@ -107,7 +139,7 @@ export function useHeroAndWater({
   );
 
   return {
-    nextAlarmBlock, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
+    nextAlarmBlock, upNextSecond, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
     guestNextPrayer, heroProgressPct, scheduledHydrationSlots,
     scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextWaterSlot,
     visibleTasks, openTasksCount,

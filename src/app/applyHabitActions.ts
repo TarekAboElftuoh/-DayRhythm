@@ -1,9 +1,9 @@
 import type { DynamicHabit, DynamicHabitStatus, HabitActionProposal, HabitExecutionResult } from '../types/dayrhythm';
 import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase/sanitizeHabit';
 
-/** A new anchor from the assistant replaces the magnet, which would otherwise override it. */
-const dropMagnetOnAnchorChange = (habit: DynamicHabit, anchor: DynamicHabit['anchor'] | undefined) =>
-  anchor && anchor !== habit.anchor ? { magnet: undefined } : {};
+/** A new anchor from the assistant replaces the magnet and fixed time, which would otherwise override it. */
+const dropPinnedTimeOnAnchorChange = (habit: DynamicHabit, anchor: DynamicHabit['anchor'] | undefined) =>
+  anchor && anchor !== habit.anchor ? { magnet: undefined, fixedTime24: undefined } : {};
 
 /** Applies assistant habit actions in order and reports one result per applied action. Never mutates `prev`. */
 export function applyHabitActions(
@@ -42,7 +42,7 @@ export function applyHabitActions(
           ...target,
           status: targetStatus,
           ...(act.anchor ? { anchor: act.anchor } : {}),
-          ...dropMagnetOnAnchorChange(target, act.anchor),
+          ...dropPinnedTimeOnAnchorChange(target, act.anchor),
           ...(typeof act.durationMin === 'number' ? { durationMin: act.durationMin } : {}),
           ...(Array.isArray(act.daysOfWeek) ? { daysOfWeek: act.daysOfWeek } : {}),
           ...(typeof act.skipOnFasting === 'boolean' ? { skipOnFasting: act.skipOnFasting } : {}),
@@ -55,7 +55,7 @@ export function applyHabitActions(
           title: act.title,
           status: 'active',
           anchor: act.anchor ?? 'any-free-slot',
-          durationMin: act.durationMin ?? 30,
+          durationMin: act.durationMin ?? 10,
           daysOfWeek: act.daysOfWeek,
           skipOnFasting: act.skipOnFasting,
           completedDates: [],
@@ -76,7 +76,7 @@ export function applyHabitActions(
           title: act.title || existing.title,
           status: act.status ?? existing.status,
           anchor: act.anchor ?? existing.anchor,
-          ...dropMagnetOnAnchorChange(existing, act.anchor),
+          ...dropPinnedTimeOnAnchorChange(existing, act.anchor),
           durationMin: act.durationMin ?? existing.durationMin,
           daysOfWeek: act.daysOfWeek ?? existing.daysOfWeek,
           skipOnFasting: act.skipOnFasting ?? existing.skipOnFasting,
@@ -89,7 +89,7 @@ export function applyHabitActions(
           title: act.title,
           status: act.status ?? 'active',
           anchor: act.anchor ?? 'any-free-slot',
-          durationMin: act.durationMin ?? 30,
+          durationMin: act.durationMin ?? 10,
           daysOfWeek: act.daysOfWeek,
           skipOnFasting: act.skipOnFasting,
           completedDates: [],

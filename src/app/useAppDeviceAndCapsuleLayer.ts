@@ -216,6 +216,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     targetCups,
     dailyRhythmPlan,
     medications,
+    prayers,
     nextActiveBlock,
     activeTimeZone,
     liveBlocks,

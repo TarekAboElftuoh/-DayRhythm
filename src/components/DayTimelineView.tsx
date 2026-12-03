@@ -260,7 +260,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
         />
         <BlockEditorSheet
           item={editingItem} model={model} prayers={prayers} plan={plan} profile={profile} todayIso={todayIso} language={language} isSaving={isApplyingMove}
-          onClose={() => setEditingItem(null)} onToggleComplete={handleToggleMovable} onRippleShiftFollowing={handleRippleShift}
+          onClose={() => setEditingItem(null)} onToggleComplete={handleToggleMovable} onRippleShiftFollowing={handleRippleShift} onDeleteEvent={onDeleteEventBlock}
           onSave={async (item, next) => { setIsApplyingMove(true); try { await handleCommitBlockChange(item, next); setEditingItem(null); } finally { setIsApplyingMove(false); } }}
         />
 

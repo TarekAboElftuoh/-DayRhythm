@@ -16,6 +16,7 @@ import { HABITS_STORAGE_KEY } from '../utils/appHelpers';
 import { isSunAnchor } from '../engines/rhythm/sunAnchors';
 import { generateHabitFusedDescription } from '../services/gemini/habitFusedDescription';
 import { applyHabitActions } from './applyHabitActions';
+import { overridesAfterSave } from '../engines/rhythm/habitMovePatch';
 import { sendEntityDiff } from '../services/spircClient';
 import { addDeletedHabitIds, bumpHabitsUpdatedAt, clearDeletedHabitIds } from '../utils/deletedHabits';
 
@@ -136,7 +137,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
                 daysOfWeek: patch.daysOfWeek,
                 skipOnFasting: patch.skipOnFasting,
                 fusedDescriptionAr: h.anchor === patch.anchor && h.title === patch.title ? h.fusedDescriptionAr : undefined,
-                dailyOverrides: patch.dailyOverrides !== undefined ? patch.dailyOverrides : h.dailyOverrides,
+                dailyOverrides: overridesAfterSave(h, patch, getDateIsoInTimeZone(p.activeTimeZone)),
               })
             : h
         )
@@ -144,7 +145,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       attachFusedDescription(id, patch.title, patch.anchor);
       p.showToast('✓ تم تحديث العادة', 'success');
     },
-    [persistHabitsNext, attachFusedDescription, p.showToast]
+    [persistHabitsNext, attachFusedDescription, p.showToast, p.activeTimeZone]
   );
 
   const handleToggleHabitToday = useCallback(

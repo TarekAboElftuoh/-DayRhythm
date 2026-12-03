@@ -43,11 +43,13 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
       tzOffsetHours: getTimeZoneUtcOffsetHours(lifeProfile.currentTimeZone),
       timeZone: lifeProfile.currentTimeZone,
     }, tomorrowCairoIso);
-    return buildTomorrowTimeline({
+    const built = buildTomorrowTimeline({
       tomorrowIso: tomorrowCairoIso, location, timeZone: activeTimeZone, profile: lifeProfile, habits, medications,
       googleTasks, calendarEvents, dayTasks: dayTasks.tasks, specialFastDecisions: decisions, sunSettings: sunlightSettings, travelState,
       localMoves: { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, unplaced: unplacedLocalBlockIds },
     });
+    // Finished items leave tomorrow's grid and list.
+    return { ...built, model: { ...built.model, placedBlocks: built.model.placedBlocks.filter((p) => !p.completed) } };
   }, [tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, googleTasks, calendarEvents, dayTasks.tasks, decisions, sunlightSettings, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds]);
 
   // Same rounding and routing as today's DayTimelineView, against tomorrow's prayers and plan.
@@ -135,7 +137,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
             d.setNewEvConfirmStep(false);
             d.setNewEvDate(tomorrowCairoIso);
             d.applyTime24To12hPicker(formatMinutes24h(gap.startMin), d.setNewEvHour12, d.setNewEvMinute, d.setNewEvPeriod);
-            d.setNewEvDuration(Math.max(5, Math.min(480, Math.round(gap.durationMin / 5) * 5)));
+            d.setNewEvDuration(5);
             d.setNewEventModalOpen(true);
           } : undefined}
         />
@@ -146,6 +148,10 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
       <BlockEditorSheet
         item={editingItem} model={model} prayers={prayers} plan={plan} profile={lifeProfile} todayIso={tomorrowCairoIso} language={language}
         futureDay isSaving={isSaving} onClose={() => setEditingItem(null)}
+        onDeleteEvent={calendarConnected ? (item) => {
+          const ev = calendarEvents.find((e) => e.id === item.googleEventId);
+          if (ev) d.setConfirmDeleteGoogleEv(ev);
+        } : undefined}
         onSave={async (item, next) => { setIsSaving(true); try { await commit(item, next); setEditingItem(null); } finally { setIsSaving(false); } }}
       />
     </div>
