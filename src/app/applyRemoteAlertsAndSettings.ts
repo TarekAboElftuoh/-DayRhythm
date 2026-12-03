@@ -10,6 +10,7 @@ import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
+import { alertRef } from './nativeCard';
 import { sanitizeLifeProfile } from './sanitizers';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { applyThemeSwitch, prefersReducedMotion } from './themeSwitch';
@@ -121,15 +122,10 @@ function applyRemoteDismiss(remote: SyncedRhythmPayload, ctx: ApplyRemoteCtx): v
   if (!matches) return;
 
   stopContinuousAlert();
-  stopNativeAlerts();
+  stopNativeAlerts(alertRef(ctx.persistentAlertRef.current));
   ctx.setActiveAudioAlert(null);
   ctx.setPersistentAlert(null);
   ctx.setAlarmRinging(false);
-  try {
-    const bridge = (window as Window & { DayRhythmNative?: { dismissActiveAlerts?: () => void; stopNativeAlarmSound?: () => void } }).DayRhythmNative;
-    bridge?.stopNativeAlarmSound?.();
-    bridge?.dismissActiveAlerts?.();
-  } catch { /* ignore */ }
   try {
     const webview = (window as Window & { chrome?: { webview?: { postMessage?: (m: string) => void } } }).chrome?.webview;
     webview?.postMessage?.(JSON.stringify({ type: 'alarm_dismiss' }));

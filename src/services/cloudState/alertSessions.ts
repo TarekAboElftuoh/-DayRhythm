@@ -122,6 +122,8 @@ export async function setCloudAlertSession(
     };
     if (session.status === 'dismissed') {
       payload.dismissedAtMs = session.dismissedAtMs || nowMs;
+      // The doc is merged: without this a key-less dismissal would keep the previous alert's key.
+      payload.occurrenceKey = session.occurrenceKey || '';
     }
     for (const k of Object.keys(payload)) if (payload[k] === undefined) delete payload[k];
     await setDoc(liveDocRef, payload, { merge: true });
@@ -167,6 +169,8 @@ export async function broadcastAlertTrigger(
     snoozeMinutes?: number;
     blockId?: string;
     occurrenceKey?: string;
+    soundFamily?: string;
+    muted?: boolean;
     startedAtMs?: number;
   }
 ): Promise<boolean> {
@@ -188,6 +192,8 @@ export async function broadcastAlertTrigger(
       snoozeMinutes: alertData.snoozeMinutes ?? 5,
       blockId: alertData.blockId || '',
       occurrenceKey: alertData.occurrenceKey || '',
+      soundFamily: alertData.soundFamily || '',
+      muted: Boolean(alertData.muted),
       clientId: senderDeviceId,
       originClientId: senderDeviceId,
       originDeviceId: senderDeviceId,
@@ -214,6 +220,8 @@ export async function broadcastAlertTrigger(
         blockId: alertData.blockId,
         alertId: alertData.alertId,
         occurrenceKey: alertData.occurrenceKey || '',
+        soundFamily: alertData.soundFamily || '',
+        muted: Boolean(alertData.muted),
       },
     };
 

@@ -20,6 +20,7 @@ import {
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
+import { alertRef } from './nativeCard';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 import { shouldApplyFirestoreSnapshot } from './applyRemote';
@@ -100,7 +101,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
               if (shouldDismissActive) {
                 stopContinuousAlert();
                 stopSmartChargeCompleteAlert();
-                stopNativeAlerts();
+                stopNativeAlerts(alertRef(p.persistentAlertRef.current));
                 p.setSmartChargeAudioActive(false);
                 p.setActiveAudioAlert(null);
                 p.setPersistentAlert(null);
@@ -183,7 +184,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           if (shouldDismissActive) {
             stopContinuousAlert();
             stopSmartChargeCompleteAlert();
-            stopNativeAlerts();
+            stopNativeAlerts(alertRef(p.persistentAlertRef.current));
             cancelVibration();
             p.setSmartChargeAudioActive(false);
             p.setActiveAudioAlert(null);
@@ -248,6 +249,8 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
               blockId: signal.blockId || (extra.blockId as string | undefined),
               ...extra,
               occurrenceKey: signal.occurrenceKey || (extra.occurrenceKey as string | undefined),
+              soundFamily: (signal as unknown as { soundFamily?: string }).soundFamily || extra.soundFamily,
+              muted: (signal as unknown as { muted?: boolean }).muted ?? extra.muted,
             },
             timestampMs: startTs,
             clientId: signal.clientId,

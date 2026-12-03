@@ -18,6 +18,7 @@ import {
 } from '../services/spircClient';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
+import { alertRef } from './nativeCard';
 import { addDismissedKeys, isOccurrenceDismissed } from './alarmOccurrenceGuard';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 
@@ -93,7 +94,7 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
           if (matches) {
             stopContinuousAlert();
             stopSmartChargeCompleteAlert();
-            stopNativeAlerts();
+            stopNativeAlerts(alertRef(p.persistentAlertRef.current));
             p.setSmartChargeAudioActive(false);
             p.setActiveAudioAlert(null);
             p.setPersistentAlert(null);
@@ -175,7 +176,7 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
           if (shouldDismissActive) {
             stopContinuousAlert();
             stopSmartChargeCompleteAlert();
-            stopNativeAlerts();
+            stopNativeAlerts(alertRef(p.persistentAlertRef.current));
             p.setSmartChargeAudioActive(false);
             p.setActiveAudioAlert(null);
             p.setPersistentAlert(null);

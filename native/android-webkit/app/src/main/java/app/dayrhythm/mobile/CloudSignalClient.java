@@ -50,16 +50,47 @@ public final class CloudSignalClient {
     private static ScheduledFuture<?> watchFuture;
     private static volatile long lastScheduledAlarmsUpdateMs = 0L;
     private static volatile String lastScheduledAlarmsJson = "";
-    private static volatile long lastRemoteDismissAtMs = 0L;
-    private static volatile long lastLocalDismissAtMs = 0L;
+    private static final java.util.Map<String, Long> DISMISSED_AT = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile String lastHandledDismissOpId = "";
 
     private CloudSignalClient() {
     }
 
-    public static void markRemoteDismissReceived(long tsMs) {
+    /** Remembers an answered key / id so a trigger still being sent for it is dropped. */
+    static void noteDismissed(String ref) {
+        if (ref == null || ref.isEmpty()) return;
         long now = System.currentTimeMillis();
-        lastRemoteDismissAtMs = Math.max(now, tsMs);
+        if (DISMISSED_AT.size() > 100) DISMISSED_AT.entrySet().removeIf(e -> now - e.getValue() > 600_000L);
+        DISMISSED_AT.put(ref, now);
+    }
+
+    private static boolean dismissedSince(String ref, long sinceMs) {
+        Long at = ref == null || ref.isEmpty() ? null : DISMISSED_AT.get(ref);
+        return at != null && at >= sinceMs;
+    }
+
+    /** A string signal field, top-level (sync/live) or inside its "extra" map (syncSignal). */
+    private static String signalString(JSONObject fields, String key) {
+        String top = getFirestoreString(fields, key, "");
+        if (!top.isEmpty()) return top;
+        return getFirestoreString(extraOf(fields), key, "");
+    }
+
+    private static JSONObject extraOf(JSONObject fields) {
+        JSONObject extra = fields == null ? null : fields.optJSONObject("extra");
+        JSONObject map = extra == null ? null : extra.optJSONObject("mapValue");
+        return map == null ? null : map.optJSONObject("fields");
+    }
+
+    /** Another device answered an alert: close only the matching one here and in the page. */
+    static void applyRemoteDismiss(Context context, String occurrenceKey, String alertId, String action, long tsMs) {
+        final Context app = context.getApplicationContext();
+        noteDismissed(occurrenceKey);
+        noteDismissed(alertId);
+        MAIN.post(() -> {
+            ReminderAlarmReceiver.dismissMatching(app, occurrenceKey, alertId, action, tsMs);
+            ReminderAlarmReceiver.notifyWebDismissed(occurrenceKey, alertId, action);
+        });
     }
 
     /** {apiKey, projectId, databaseId, uid, refreshToken, idToken} from the web app. */
@@ -139,16 +170,17 @@ public final class CloudSignalClient {
                 + "/documents/users/" + auth.getString("uid");
     }
 
-    /** Phone stopped/snoozed the alert → tell the PC instantly (<100ms). */
-    public static void sendAlarmDismiss(Context context, String action) {
-        sendAlarmDismiss(context, action, null, null, null);
-    }
-
-    public static void sendAlarmDismiss(Context context, String action, String kind, String hydrationDateKey, String waterOpId) {
+    /**
+     * Phone stopped/snoozed an alert → tell the PC instantly (<100ms). identity null = everything.
+     * A snooze names the card by alertId only, so receivers never mark the occurrence as answered.
+     */
+    static void sendAlarmDismiss(Context context, String action, AlertIdentity identity, String hydrationDateKey, String waterOpId) {
         final Context app = context.getApplicationContext();
-        lastLocalDismissAtMs = System.currentTimeMillis();
-        stopWatching();
-        DayRhythmSyncService.sendSpircDismiss(app, action, "all", hydrationDateKey, waterOpId);
+        final String act = action == null || action.isEmpty() ? "native_dismiss" : action;
+        final String kind = identity != null ? identity.kind : "";
+        final String alertId = identity != null && !identity.signalAlertId().isEmpty() ? identity.signalAlertId() : "all";
+        final String occurrenceKey = identity == null || act.contains("snooze") ? "" : identity.occurrenceKey;
+        DayRhythmSyncService.sendSpircDismiss(app, act, alertId, occurrenceKey, hydrationDateKey, waterOpId);
         EXEC.execute(() -> {
             try {
                 JSONObject auth = readAuth(app);
@@ -156,26 +188,25 @@ public final class CloudSignalClient {
                 String token = getIdToken(app, auth);
                 long now = System.currentTimeMillis();
                 String opId = "nat_dism_" + Long.toString(now, 36);
-                JSONObject extraFields = new JSONObject();
-                if (kind != null && !kind.isEmpty()) {
-                    extraFields.put("kind", new JSONObject().put("stringValue", kind));
-                    extraFields.put("alertId", new JSONObject().put("stringValue", kind));
-                }
+                JSONObject extraFields = new JSONObject()
+                        .put("alertId", stringValue(alertId))
+                        .put("occurrenceKey", stringValue(occurrenceKey));
+                if ("water".equals(kind) || "charge".equals(kind)) extraFields.put("kind", stringValue(kind));
                 if (hydrationDateKey != null && !hydrationDateKey.isEmpty()) {
-                    extraFields.put("hydrationDateKey", new JSONObject().put("stringValue", hydrationDateKey));
+                    extraFields.put("hydrationDateKey", stringValue(hydrationDateKey));
                 }
                 if (waterOpId != null && !waterOpId.isEmpty()) {
-                    extraFields.put("waterOpId", new JSONObject().put("stringValue", waterOpId));
+                    extraFields.put("waterOpId", stringValue(waterOpId));
                 }
                 JSONObject extraValue = new JSONObject().put("mapValue", new JSONObject().put("fields", extraFields));
 
                 JSONObject sigFields = new JSONObject()
-                        .put("opId", new JSONObject().put("stringValue", opId))
-                        .put("clientId", new JSONObject().put("stringValue", CLIENT_ID))
-                        .put("scope", new JSONObject().put("stringValue", "alarm_dismiss"))
-                        .put("action", new JSONObject().put("stringValue", action == null || action.isEmpty() ? "native_dismiss" : action))
-                        .put("timestampMs", new JSONObject().put("integerValue", String.valueOf(now)));
-                if (extraFields.length() > 0) sigFields.put("extra", extraValue);
+                        .put("opId", stringValue(opId))
+                        .put("clientId", stringValue(CLIENT_ID))
+                        .put("scope", stringValue("alarm_dismiss"))
+                        .put("action", stringValue(act))
+                        .put("timestampMs", intValue(now))
+                        .put("extra", extraValue);
                 JSONObject write1 = new JSONObject()
                         .put("update", new JSONObject()
                                 .put("name", docName(auth))
@@ -184,153 +215,122 @@ public final class CloudSignalClient {
                         .put("updateMask", new JSONObject().put("fieldPaths", new JSONArray().put("syncSignal")));
 
                 // Standalone commit for write1 (users/{uid}.syncSignal)
-                try {
-                    JSONObject body1 = new JSONObject().put("writes", new JSONArray().put(write1));
-                    Request req1 = new Request.Builder()
-                            .url("https://firestore.googleapis.com/v1/projects/" + auth.getString("projectId")
-                                    + "/databases/" + auth.getString("databaseId") + "/documents:commit")
-                            .header("Authorization", "Bearer " + token)
-                            .post(RequestBody.create(body1.toString(), JSON))
-                            .build();
-                    try (Response res1 = HTTP.newCall(req1).execute()) {
-                        android.util.Log.d("CloudSignalClient", "sendAlarmDismiss (syncSignal) status=" + res1.code());
-                    }
-                } catch (Exception ex) {
-                    android.util.Log.w("CloudSignalClient", "write1 error: " + ex.getMessage());
-                }
+                commit(auth, token, write1, "syncSignal");
 
                 JSONObject liveFields = new JSONObject()
-                        .put("opId", new JSONObject().put("stringValue", opId))
-                        .put("sessionId", new JSONObject().put("stringValue", opId))
-                        .put("clientId", new JSONObject().put("stringValue", CLIENT_ID))
-                        .put("status", new JSONObject().put("stringValue", "dismissed"))
-                        .put("dismissedBy", new JSONObject().put("stringValue", CLIENT_ID))
-                        .put("dismissedByDeviceId", new JSONObject().put("stringValue", CLIENT_ID))
-                        .put("dismissedAtMs", new JSONObject().put("integerValue", String.valueOf(now)))
-                        .put("type", new JSONObject().put("stringValue", "alarm_dismiss"))
-                        .put("action", new JSONObject().put("stringValue", action == null || action.isEmpty() ? "native_dismiss" : action))
-                        .put("timestampMs", new JSONObject().put("integerValue", String.valueOf(now)))
-                        .put("updatedAtMs", new JSONObject().put("integerValue", String.valueOf(now)));
-                if (extraFields.length() > 0) liveFields.put("extra", extraValue);
-                JSONObject write2 = new JSONObject()
+                        .put("opId", stringValue(opId))
+                        .put("sessionId", stringValue(opId))
+                        .put("clientId", stringValue(CLIENT_ID))
+                        .put("status", stringValue("dismissed"))
+                        .put("dismissedBy", stringValue(CLIENT_ID))
+                        .put("dismissedByDeviceId", stringValue(CLIENT_ID))
+                        .put("dismissedAtMs", intValue(now))
+                        .put("type", stringValue("alarm_dismiss"))
+                        .put("action", stringValue(act))
+                        .put("alertId", stringValue(alertId))
+                        .put("occurrenceKey", stringValue(occurrenceKey))
+                        .put("timestampMs", intValue(now))
+                        .put("updatedAtMs", intValue(now))
+                        .put("extra", extraValue);
+                // Standalone commit for write2 (users/{uid}/sync/live) - no updateMask so it upserts without 404
+                commit(auth, token, new JSONObject()
                         .put("update", new JSONObject()
                                 .put("name", docName(auth) + "/sync/live")
-                                .put("fields", liveFields));
-
-                // Standalone commit for write2 (users/{uid}/sync/live) - no updateMask so it upserts without 404
-                try {
-                    JSONObject body2 = new JSONObject().put("writes", new JSONArray().put(write2));
-                    Request req2 = new Request.Builder()
-                            .url("https://firestore.googleapis.com/v1/projects/" + auth.getString("projectId")
-                                    + "/databases/" + auth.getString("databaseId") + "/documents:commit")
-                            .header("Authorization", "Bearer " + token)
-                            .post(RequestBody.create(body2.toString(), JSON))
-                            .build();
-                    try (Response res2 = HTTP.newCall(req2).execute()) {
-                        android.util.Log.d("CloudSignalClient", "sendAlarmDismiss (live) status=" + res2.code());
-                    }
-                } catch (Exception ex) {
-                    android.util.Log.w("CloudSignalClient", "write2 error: " + ex.getMessage());
-                }
-
-                if (MainActivity.activeInstance != null) {
-                    MainActivity.activeInstance.evaluateJavascriptInWebView(
-                            "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', { detail: { remote: true } }));"
-                    );
-                }
+                                .put("fields", liveFields)), "live");
             } catch (Exception e) {
                 android.util.Log.e("CloudSignalClient", "sendAlarmDismiss error", e);
             }
         });
     }
 
+    private static JSONObject stringValue(String v) throws org.json.JSONException {
+        return new JSONObject().put("stringValue", v != null ? v : "");
+    }
+
+    private static JSONObject intValue(long v) throws org.json.JSONException {
+        return new JSONObject().put("integerValue", String.valueOf(v));
+    }
+
+    private static void commit(JSONObject auth, String token, JSONObject write, String label) {
+        try {
+            JSONObject body = new JSONObject().put("writes", new JSONArray().put(write));
+            Request req = new Request.Builder()
+                    .url("https://firestore.googleapis.com/v1/projects/" + auth.getString("projectId")
+                            + "/databases/" + auth.getString("databaseId") + "/documents:commit")
+                    .header("Authorization", "Bearer " + token)
+                    .post(RequestBody.create(body.toString(), JSON))
+                    .build();
+            try (Response res = HTTP.newCall(req).execute()) {
+                android.util.Log.d("CloudSignalClient", label + " commit status=" + res.code());
+            }
+        } catch (Exception ex) {
+            android.util.Log.w("CloudSignalClient", label + " commit error: " + ex.getMessage());
+        }
+    }
+
     /** Phone fired an exact native alarm → tell the PC to show its card in the exact same millisecond (<100ms). */
-    public static void sendAlarmTrigger(Context context, String title, String bodyText, String kind, int snoozeMinutes,
-                                        String privacyEmoji, String sourceLabel, String occurrenceKey) {
+    static void sendAlarmTrigger(Context context, String title, String bodyText, String kind, int snoozeMinutes,
+                                 String privacyEmoji, String sourceLabel, String occurrenceKey,
+                                 String soundFamily, boolean muted) {
         final Context app = context.getApplicationContext();
         final long triggeredAtMs = System.currentTimeMillis();
         DayRhythmSyncService.sendSpircTrigger(app, title, bodyText, kind, snoozeMinutes, triggeredAtMs,
-                privacyEmoji, sourceLabel, occurrenceKey);
+                privacyEmoji, sourceLabel, occurrenceKey, soundFamily, muted);
         EXEC.execute(() -> {
             try {
-                if (lastLocalDismissAtMs >= triggeredAtMs || lastRemoteDismissAtMs >= triggeredAtMs - 5_000L) {
-                    return;
-                }
+                if (dismissedSince(occurrenceKey, triggeredAtMs)) return;
                 JSONObject auth = readAuth(app);
                 if (auth == null) return;
                 String token = getIdToken(app, auth);
-                if (lastLocalDismissAtMs >= triggeredAtMs || lastRemoteDismissAtMs >= triggeredAtMs - 5_000L) {
-                    return;
-                }
+                if (dismissedSince(occurrenceKey, triggeredAtMs)) return;
                 long now = System.currentTimeMillis();
                 String opId = "nat_trig_" + Long.toString(now, 36);
 
                 JSONObject extraFields = new JSONObject()
-                        .put("title", new JSONObject().put("stringValue", title != null ? title : "تنبيه إيقاع اليوم"))
-                        .put("body", new JSONObject().put("stringValue", bodyText != null ? bodyText : ""))
-                        .put("kind", new JSONObject().put("stringValue", kind != null ? kind : "general"))
-                        .put("snoozeMinutes", new JSONObject().put("integerValue", String.valueOf(snoozeMinutes)));
+                        .put("title", stringValue(title != null ? title : "تنبيه إيقاع اليوم"))
+                        .put("body", stringValue(bodyText))
+                        .put("kind", stringValue(kind != null ? kind : "general"))
+                        .put("snoozeMinutes", intValue(snoozeMinutes))
+                        .put("alertId", stringValue(occurrenceKey))
+                        .put("occurrenceKey", stringValue(occurrenceKey))
+                        .put("soundFamily", stringValue(soundFamily))
+                        .put("muted", new JSONObject().put("booleanValue", muted))
+                        .put("privacyEmoji", stringValue(privacyEmoji))
+                        .put("sourceLabel", stringValue(sourceLabel));
 
                 JSONObject sigFields = new JSONObject()
-                        .put("opId", new JSONObject().put("stringValue", opId))
-                        .put("clientId", new JSONObject().put("stringValue", CLIENT_ID))
-                        .put("scope", new JSONObject().put("stringValue", "alarm_trigger"))
-                        .put("action", new JSONObject().put("stringValue", "trigger"))
-                        .put("timestampMs", new JSONObject().put("integerValue", String.valueOf(now)));
-                if (extraFields.length() > 0) {
-                    sigFields.put("extra", new JSONObject().put("mapValue", new JSONObject().put("fields", extraFields)));
-                }
-                JSONObject write1 = new JSONObject()
+                        .put("opId", stringValue(opId))
+                        .put("clientId", stringValue(CLIENT_ID))
+                        .put("scope", stringValue("alarm_trigger"))
+                        .put("action", stringValue("trigger"))
+                        .put("timestampMs", intValue(now))
+                        .put("extra", new JSONObject().put("mapValue", new JSONObject().put("fields", extraFields)));
+                commit(auth, token, new JSONObject()
                         .put("update", new JSONObject()
                                 .put("name", docName(auth))
                                 .put("fields", new JSONObject().put("syncSignal",
                                         new JSONObject().put("mapValue", new JSONObject().put("fields", sigFields)))))
-                        .put("updateMask", new JSONObject().put("fieldPaths", new JSONArray().put("syncSignal")));
+                        .put("updateMask", new JSONObject().put("fieldPaths", new JSONArray().put("syncSignal"))), "syncSignal");
 
-                try {
-                    JSONObject body1 = new JSONObject().put("writes", new JSONArray().put(write1));
-                    Request req1 = new Request.Builder()
-                            .url("https://firestore.googleapis.com/v1/projects/" + auth.getString("projectId")
-                                    + "/databases/" + auth.getString("databaseId") + "/documents:commit")
-                            .header("Authorization", "Bearer " + token)
-                            .post(RequestBody.create(body1.toString(), JSON))
-                            .build();
-                    try (Response ignored = HTTP.newCall(req1).execute()) {}
-                } catch (Exception ignored) {}
-
-                JSONObject liveFields = new JSONObject()
-                        .put("opId", new JSONObject().put("stringValue", opId))
-                        .put("sessionId", new JSONObject().put("stringValue", opId))
-                        .put("clientId", new JSONObject().put("stringValue", CLIENT_ID))
-                        .put("originClientId", new JSONObject().put("stringValue", CLIENT_ID))
-                        .put("originDeviceId", new JSONObject().put("stringValue", CLIENT_ID))
-                        .put("status", new JSONObject().put("stringValue", "ringing"))
-                        .put("title", new JSONObject().put("stringValue", title != null ? title : "تنبيه إيقاع اليوم"))
-                        .put("body", new JSONObject().put("stringValue", bodyText != null ? bodyText : ""))
-                        .put("kind", new JSONObject().put("stringValue", kind != null ? kind : "general"))
-                        .put("snoozeMinutes", new JSONObject().put("integerValue", String.valueOf(snoozeMinutes)))
-                        .put("startedAtMs", new JSONObject().put("integerValue", String.valueOf(now)))
-                        .put("originTimestampMs", new JSONObject().put("integerValue", String.valueOf(now)))
-                        .put("type", new JSONObject().put("stringValue", "alarm_trigger"))
-                        .put("action", new JSONObject().put("stringValue", "trigger"))
-                        .put("timestampMs", new JSONObject().put("integerValue", String.valueOf(now)))
-                        .put("updatedAtMs", new JSONObject().put("integerValue", String.valueOf(now)))
+                // The live doc carries the same payload top-level.
+                JSONObject liveFields = new JSONObject(extraFields.toString())
+                        .put("opId", stringValue(opId))
+                        .put("sessionId", stringValue(opId))
+                        .put("clientId", stringValue(CLIENT_ID))
+                        .put("originClientId", stringValue(CLIENT_ID))
+                        .put("originDeviceId", stringValue(CLIENT_ID))
+                        .put("status", stringValue("ringing"))
+                        .put("startedAtMs", intValue(now))
+                        .put("originTimestampMs", intValue(now))
+                        .put("type", stringValue("alarm_trigger"))
+                        .put("action", stringValue("trigger"))
+                        .put("timestampMs", intValue(now))
+                        .put("updatedAtMs", intValue(now))
                         .put("extra", new JSONObject().put("mapValue", new JSONObject().put("fields", extraFields)));
-                JSONObject write2 = new JSONObject()
+                commit(auth, token, new JSONObject()
                         .put("update", new JSONObject()
                                 .put("name", docName(auth) + "/sync/live")
-                                .put("fields", liveFields));
-
-                try {
-                    JSONObject body2 = new JSONObject().put("writes", new JSONArray().put(write2));
-                    Request req2 = new Request.Builder()
-                            .url("https://firestore.googleapis.com/v1/projects/" + auth.getString("projectId")
-                                    + "/databases/" + auth.getString("databaseId") + "/documents:commit")
-                            .header("Authorization", "Bearer " + token)
-                            .post(RequestBody.create(body2.toString(), JSON))
-                            .build();
-                    try (Response ignored = HTTP.newCall(req2).execute()) {}
-                } catch (Exception ignored) {}
+                                .put("fields", liveFields)), "live");
             } catch (Exception ignored) {
             }
         });
@@ -398,7 +398,7 @@ public final class CloudSignalClient {
     }
 
     /** Alert started on the phone → stop it here as soon as another device dismisses it (<500ms). */
-    public static synchronized void watchForRemoteDismiss(Context context, long firedAtMs) {
+    static synchronized void watchForRemoteDismiss(Context context, long firedAtMs, AlertIdentity ringing) {
         final Context app = context.getApplicationContext();
         stopWatching();
         final long deadline = firedAtMs + 30 * 60_000L;
@@ -438,12 +438,15 @@ public final class CloudSignalClient {
                             String effectiveOp = !opId.isEmpty() ? opId : ("live_" + ts + "_" + dismissedBy);
 
                             if (isDismissed && isFromRemote && !effectiveOp.equals(lastHandledDismissOpId)) {
-                                if ((ts == 0L || (ts >= firedAtMs - 15_000L && Math.abs(now - ts) <= 300_000L))) {
+                                String key = signalString(docFields, "occurrenceKey");
+                                String alertId = signalString(docFields, "alertId");
+                                String action = getFirestoreString(docFields, "action", "");
+                                if ((ts == 0L || Math.abs(now - ts) <= 300_000L)
+                                        && ringing.matches(key, alertId, action, ts, firedAtMs)) {
                                     lastHandledDismissOpId = effectiveOp;
-                                    markRemoteDismissReceived(ts);
-                                    android.util.Log.d("CloudSignalClient", "Spotify Connect: Remote dismiss received from PC, stopping phone alarm");
+                                    android.util.Log.d("CloudSignalClient", "Remote dismiss (live) matches the ringing alert");
                                     stopWatching();
-                                    MAIN.post(() -> ReminderAlarmReceiver.cancelAllActiveAlarms(app));
+                                    applyRemoteDismiss(app, key, alertId, action, ts);
                                     return;
                                 }
                             }
@@ -473,12 +476,15 @@ public final class CloudSignalClient {
                             long ts = getFirestoreLong(sf, "timestampMs", 0L);
                             String effectiveOp = !opId.isEmpty() ? opId : ("sig_" + ts + "_" + client);
                             if ("alarm_dismiss".equals(scope) && !CLIENT_ID.equals(client) && !effectiveOp.equals(lastHandledDismissOpId)) {
-                                if (ts == 0L || (ts >= firedAtMs - 15_000L && (Math.abs(now - ts) <= 300_000L || Math.abs(ts - firedAtMs) <= 300_000L))) {
+                                String key = signalString(sf, "occurrenceKey");
+                                String alertId = signalString(sf, "alertId");
+                                String action = getFirestoreString(sf, "action", "");
+                                if ((ts == 0L || Math.abs(now - ts) <= 300_000L)
+                                        && ringing.matches(key, alertId, action, ts, firedAtMs)) {
                                     lastHandledDismissOpId = effectiveOp;
-                                    markRemoteDismissReceived(ts);
-                                    android.util.Log.d("CloudSignalClient", "Remote dismiss received from syncSignal, stopping phone alarm");
+                                    android.util.Log.d("CloudSignalClient", "Remote dismiss (syncSignal) matches the ringing alert");
                                     stopWatching();
-                                    MAIN.post(() -> ReminderAlarmReceiver.cancelAllActiveAlarms(app));
+                                    applyRemoteDismiss(app, key, alertId, action, ts);
                                 }
                             }
                         }
@@ -551,6 +557,48 @@ public final class CloudSignalClient {
         return fallback;
     }
 
+    /** Hands a remote trigger to the page (foreground) or rings natively, keeping key, kind and silence rule. */
+    private static void relayTrigger(Context app, JSONObject payload) {
+        String emoji = getFirestoreString(payload, "privacyEmoji", "");
+        String rawTitle = getFirestoreString(payload, "title", "تنبيه إيقاع اليوم");
+        String title = !emoji.isEmpty() && !rawTitle.contains(emoji) ? emoji + " " + rawTitle : rawTitle;
+        String body = getFirestoreString(payload, "body", "");
+        String kind = getFirestoreString(payload, "kind", "general");
+        int snoozeMin = getFirestoreInt(payload, "snoozeMinutes", 5);
+        String sourceLabel = getFirestoreString(payload, "sourceLabel", "");
+        String occurrenceKey = getFirestoreString(payload, "occurrenceKey", "");
+        String alertId = getFirestoreString(payload, "alertId", "");
+        String soundFamily = getFirestoreString(payload, "soundFamily", "");
+        boolean muted = getFirestoreBool(payload, "muted");
+        MAIN.post(() -> {
+            if (MainActivity.isInForeground && MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) {
+                try {
+                    JSONObject detail = new JSONObject()
+                            .put("title", title)
+                            .put("body", body)
+                            .put("kind", kind)
+                            .put("privacyEmoji", emoji)
+                            .put("sourceLabel", sourceLabel)
+                            .put("occurrenceKey", occurrenceKey)
+                            .put("soundFamily", soundFamily)
+                            .put("muted", muted);
+                    MainActivity.activeInstance.evaluateJavascriptInWebView(
+                            "window.dispatchEvent(new CustomEvent('dayrhythm:cloud-alert-trigger', { detail: " + detail + " }));"
+                    );
+                } catch (Exception ignored) {
+                }
+            } else {
+                ReminderAlarmReceiver.triggerRemoteAlarm(
+                        app, title, body, kind, snoozeMin, occurrenceKey, alertId, soundFamily, muted);
+            }
+        });
+    }
+
+    private static boolean getFirestoreBool(JSONObject fields, String key) {
+        JSONObject v = fields == null ? null : fields.optJSONObject(key);
+        return v != null && v.optBoolean("booleanValue", false);
+    }
+
     /**
      * Periodic background check for real-time alarm triggers, dismissals, and PC-scheduled alarms.
      * Invoked periodically by DayRhythmSyncService so alerts ring immediately even when WebView is frozen.
@@ -595,9 +643,9 @@ public final class CloudSignalClient {
                                 if (!CLIENT_ID.equals(dismissedBy) && !dKey.equals(lastHandledDismissOpId)) {
                                     if (dTs == 0L || Math.abs(now - dTs) <= 300_000L) {
                                         lastHandledDismissOpId = dKey;
-                                        markRemoteDismissReceived(dTs);
-                                        android.util.Log.d("CloudSignalClient", "Spotify Connect: Poll found remote dismiss from " + dismissedBy);
-                                        MAIN.post(() -> ReminderAlarmReceiver.cancelAllActiveAlarms(app));
+                                        android.util.Log.d("CloudSignalClient", "Poll found remote dismiss from " + dismissedBy);
+                                        applyRemoteDismiss(app, signalString(docFields, "occurrenceKey"),
+                                                signalString(docFields, "alertId"), getFirestoreString(docFields, "action", ""), dTs);
                                     }
                                 }
                             } else if (isRinging) {
@@ -608,71 +656,14 @@ public final class CloudSignalClient {
                                     lastHandledOpId = sessionId;
                                     lastHandledTriggerMs = startTs > 0L ? startTs : now;
 
-                                    String rawTitle = getFirestoreString(docFields, "title", "");
-                                    String emoji = getFirestoreString(docFields, "privacyEmoji", "");
-                                    String body = getFirestoreString(docFields, "body", "");
-                                    String kind = getFirestoreString(docFields, "kind", "general");
-                                    int snoozeMin = getFirestoreInt(docFields, "snoozeMinutes", 5);
-                                    String srcLabel = getFirestoreString(docFields, "sourceLabel", "");
-                                    String occKey = getFirestoreString(docFields, "occurrenceKey", "");
-
-                                    if (rawTitle.isEmpty()) {
-                                        JSONObject extraMap = docFields.optJSONObject("extra");
-                                        JSONObject packetFields = extraMap != null && extraMap.optJSONObject("mapValue") != null
-                                                ? extraMap.optJSONObject("mapValue").optJSONObject("fields") : null;
-                                        JSONObject payloadFields = packetFields;
-                                        if (packetFields != null && packetFields.optJSONObject("extra") != null
-                                                && packetFields.optJSONObject("extra").optJSONObject("mapValue") != null) {
-                                            payloadFields = packetFields.optJSONObject("extra").optJSONObject("mapValue").optJSONObject("fields");
-                                        }
-                                        rawTitle = getFirestoreString(payloadFields, "title", "تنبيه إيقاع اليوم");
-                                        emoji = getFirestoreString(payloadFields, "privacyEmoji", "");
-                                        body = getFirestoreString(payloadFields, "body", "");
-                                        kind = getFirestoreString(payloadFields, "kind", "general");
-                                        snoozeMin = getFirestoreInt(payloadFields, "snoozeMinutes", 5);
-                                        srcLabel = getFirestoreString(payloadFields, "sourceLabel", "");
-                                        occKey = getFirestoreString(payloadFields, "occurrenceKey", "");
+                                    JSONObject payload = docFields;
+                                    if (getFirestoreString(docFields, "title", "").isEmpty()) {
+                                        JSONObject nested = extraOf(docFields);
+                                        JSONObject inner = extraOf(nested);
+                                        if (inner != null) payload = inner;
+                                        else if (nested != null) payload = nested;
                                     }
-
-                                    String title = !emoji.isEmpty() && !rawTitle.contains(emoji) ? emoji + " " + rawTitle : rawTitle;
-
-                                    final String fEmoji = emoji;
-                                    final String fSource = srcLabel;
-                                    final String fOcc = occKey;
-                                    final String fTitle = title;
-                                    final String fBody = body;
-                                    final String fKind = kind;
-                                    final int fSnooze = snoozeMin;
-                                    MAIN.post(() -> {
-                                        if (MainActivity.isInForeground && MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) {
-                                            try {
-                                                JSONObject detail = new JSONObject()
-                                                        .put("title", fTitle)
-                                                        .put("body", fBody)
-                                                        .put("kind", fKind)
-                                                        .put("privacyEmoji", fEmoji)
-                                                        .put("sourceLabel", fSource)
-                                                        .put("occurrenceKey", fOcc)
-                                                        .put("bypassSanctuary", true);
-                                                MainActivity.activeInstance.evaluateJavascriptInWebView(
-                                                        "window.dispatchEvent(new CustomEvent('dayrhythm:cloud-alert-trigger', { detail: " + detail.toString() + " }));"
-                                                );
-                                            } catch (Exception ignored) {
-                                                MainActivity.activeInstance.evaluateJavascriptInWebView(
-                                                        "window.dispatchEvent(new CustomEvent('dayrhythm:cloud-alert-trigger'));"
-                                                );
-                                            }
-                                        } else {
-                                            ReminderAlarmReceiver.triggerImmediateNativeAlarm(
-                                                    app,
-                                                    fTitle,
-                                                    fBody,
-                                                    fKind,
-                                                    true,
-                                                    fSnooze
-                                            );
-                                        }
-                                    });
+                                    relayTrigger(app, payload);
                                 }
                             }
                         }
@@ -706,30 +697,16 @@ public final class CloudSignalClient {
                                         if (isRecent && !opId.equals(lastHandledOpId)) {
                                             lastHandledOpId = opId;
                                             lastHandledTriggerMs = ts > 0L ? ts : now;
-                                            MAIN.post(() -> {
-                                                if (MainActivity.isInForeground && MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) {
-                                                    MainActivity.activeInstance.evaluateJavascriptInWebView(
-                                                            "window.dispatchEvent(new CustomEvent('dayrhythm:cloud-alert-trigger', { detail: { bypassSanctuary: true } }));"
-                                                    );
-                                                } else {
-                                                    ReminderAlarmReceiver.triggerImmediateNativeAlarm(
-                                                            app,
-                                                            "🔔 تنبيه متزامن",
-                                                            "مزامنة سحابية من جهازك الآخر",
-                                                            "general",
-                                                            true,
-                                                            5
-                                                    );
-                                                }
-                                            });
+                                            JSONObject payload = extraOf(sf);
+                                            relayTrigger(app, payload != null ? payload : sf);
                                         }
                                     } else if ("alarm_dismiss".equals(scope)) {
                                         boolean isRecent = (ts > 0L && Math.abs(now - ts) <= 300_000L);
                                         String dKey = !opId.isEmpty() ? opId : ("sig_" + ts + "_" + client);
                                         if (isRecent && !dKey.equals(lastHandledDismissOpId)) {
                                             lastHandledDismissOpId = dKey;
-                                            markRemoteDismissReceived(ts);
-                                            MAIN.post(() -> ReminderAlarmReceiver.cancelAllActiveAlarms(app));
+                                            applyRemoteDismiss(app, signalString(sf, "occurrenceKey"),
+                                                    signalString(sf, "alertId"), getFirestoreString(sf, "action", ""), ts);
                                         }
                                     }
                                 }

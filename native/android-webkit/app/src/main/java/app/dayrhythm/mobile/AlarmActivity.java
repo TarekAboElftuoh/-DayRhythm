@@ -155,7 +155,9 @@ public class AlarmActivity extends Activity {
     private final BroadcastReceiver closeReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            finish();
+            int target = intent != null ? intent.getIntExtra(ReminderAlarmReceiver.EXTRA_NOTIF_ID, -1) : -1;
+            int shown = getIntent() != null ? getIntent().getIntExtra(ReminderAlarmReceiver.EXTRA_NOTIF_ID, -1) : -1;
+            if (target == -1 || target == shown) finish();
         }
     };
 
@@ -506,64 +508,34 @@ public class AlarmActivity extends Activity {
         } else {
             registerReceiver(closeReceiver, f);
         }
-
-        // Actively watch for remote dismissals from PC (<600ms latency)
-        CloudSignalClient.watchForRemoteDismiss(this, System.currentTimeMillis());
     }
 
+    // ReminderAlarmReceiver alone performs the action (sound, cloud signal, page queue), exactly once.
     private void sendDoneAction() {
-        Intent src = getIntent();
-        boolean isWater = src != null && "water".equals(src.getStringExtra(ReminderAlarmReceiver.EXTRA_KIND));
-        String waterOpId = "w_nat_" + Long.toString(System.currentTimeMillis(), 36);
-        if (isWater) {
-            // Full payload so the desktop logs the cup AND silences itself immediately.
-            CloudSignalClient.sendAlarmDismiss(this, "water_confirmed", "water",
-                    ReminderAlarmReceiver.localDateKey(), waterOpId);
-        } else {
-            CloudSignalClient.sendAlarmDismiss(this, "native_done");
-        }
-        if (MainActivity.activeInstance != null) {
-            MainActivity.activeInstance.evaluateJavascriptInWebView(
-                    "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', { detail: { remote: true } }));"
-            );
-        }
-        Intent i = new Intent(this, ReminderAlarmReceiver.class);
-        i.setAction(ReminderAlarmReceiver.ACTION_MARK_DONE);
-        if (src != null) i.putExtras(src);
-        i.putExtra(ReminderAlarmReceiver.EXTRA_WATER_OP_ID, waterOpId);
+        Intent i = actionIntent(ReminderAlarmReceiver.ACTION_MARK_DONE);
+        i.putExtra(ReminderAlarmReceiver.EXTRA_WATER_OP_ID, "w_nat_" + Long.toString(System.currentTimeMillis(), 36));
         sendBroadcast(i);
         finish();
     }
 
     private void sendSnoozeAction(int minutes) {
-        CloudSignalClient.sendAlarmDismiss(this, "native_snooze");
-        if (MainActivity.activeInstance != null) {
-            MainActivity.activeInstance.evaluateJavascriptInWebView(
-                    "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', { detail: { remote: true, snooze: true } }));"
-            );
-        }
-        Intent src = getIntent();
-        Intent i = new Intent(this, ReminderAlarmReceiver.class);
-        i.setAction(ReminderAlarmReceiver.ACTION_SNOOZE);
-        if (src != null) i.putExtras(src);
+        Intent i = actionIntent(ReminderAlarmReceiver.ACTION_SNOOZE);
         i.putExtra(ReminderAlarmReceiver.EXTRA_SNOOZE_MIN, minutes);
         sendBroadcast(i);
         finish();
     }
 
     private void sendDismissAction() {
-        CloudSignalClient.sendAlarmDismiss(this, "native_dismiss");
-        if (MainActivity.activeInstance != null) {
-            MainActivity.activeInstance.evaluateJavascriptInWebView(
-                    "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', { detail: { remote: true } }));"
-            );
-        }
-        Intent src = getIntent();
-        Intent i = new Intent(this, ReminderAlarmReceiver.class);
-        i.setAction(ReminderAlarmReceiver.ACTION_DISMISS);
-        if (src != null) i.putExtras(src);
-        sendBroadcast(i);
+        sendBroadcast(actionIntent(ReminderAlarmReceiver.ACTION_DISMISS));
         finish();
+    }
+
+    private Intent actionIntent(String action) {
+        Intent i = new Intent(this, ReminderAlarmReceiver.class);
+        i.setAction(action);
+        Intent src = getIntent();
+        if (src != null) i.putExtras(src);
+        return i;
     }
 
     private int dp(int v) {

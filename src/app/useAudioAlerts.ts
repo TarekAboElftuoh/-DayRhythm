@@ -26,6 +26,7 @@ import { resolveAlertRepeatCount, resolveDefaultAlertSourceLabel, type SoundRule
 import { resolveKeyedSoundFamily, type SoundFamily } from '../engines/audio/soundRegistry';
 import { enqueueAlert, queuedAlertCount, removeQueuedAlerts, type QueuedAlertEntry } from './alertQueue';
 import { useAlertQueuePromotion } from './useAlertQueuePromotion';
+import { alertRef, useNativeCardSync } from './nativeCard';
 
 export interface UseAudioAlertsParams {
   activeAudioAlert: { id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null;
@@ -79,6 +80,7 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
   }, [activeSanctuary, authUser, clientIdRef, emitCrossDeviceSync, firebaseUser, getEffectiveUid, lifeProfile, setActiveAudioAlert, setPersistentAlert, showToast]);
 
   useAlertQueuePromotion(persistentAlert, setPersistentAlert, persistentAlertRef, presentQueued);
+  useNativeCardSync(persistentAlert);
 
   const handleAcknowledgeAudioAlert = useCallback((opts?: { occurrenceKey?: string; completeLocal?: () => void }) => {
     const current = persistentAlertRef.current;
@@ -99,7 +101,7 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
     }
 
     stopContinuousAlert();
-    stopNativeAlerts();
+    stopNativeAlerts(explicitKey || alertRef(current));
     const hadAlert = Boolean(activeAudioAlert || current || alarmRinging);
     const title = activeAudioAlert?.title || current?.title || 'التنبيه';
     const alertId = current?.id || activeAudioAlert?.id || 'all';

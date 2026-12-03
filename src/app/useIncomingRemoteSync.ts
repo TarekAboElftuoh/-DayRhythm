@@ -4,6 +4,8 @@ import type { DeletedWorkspaceSnapshot, TaskSoundCategory } from '../types/dayrh
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
+import { alertRef } from './nativeCard';
+import { remoteSoundOptions } from './cloudAlertTrigger';
 import { addDismissedKeys, shouldAcceptRemoteTrigger } from './alarmOccurrenceGuard';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 
@@ -67,7 +69,7 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
         if (matches) {
           stopContinuousAlert();
           stopSmartChargeCompleteAlert();
-          stopNativeAlerts();
+          stopNativeAlerts(alertRef(p.persistentAlertRef.current));
           p.setSmartChargeAudioActive(false);
           p.setActiveAudioAlert(null);
           p.setPersistentAlert(null);
@@ -88,6 +90,7 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
         const extra = payload.extra as {
           title?: string; body?: string; kind?: TaskSoundCategory; privacyEmoji?: string;
           sourceLabel?: string; blockId?: string; occurrenceKey?: string; bypassSanctuary?: boolean;
+          soundFamily?: string; muted?: boolean;
         } | undefined;
         // Replay protection: a trigger without an occurrenceKey, or one older than the max age, is a stale doc.
         if (!shouldAcceptRemoteTrigger(extra?.occurrenceKey, payload.timestampMs)) return;
@@ -100,6 +103,7 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
           description: extra?.body,
           blockId: extra?.blockId,
           occurrenceKey: extra?.occurrenceKey,
+          ...remoteSoundOptions(extra),
           isRemoteSignal: true,
           bypassSanctuary: Boolean(extra?.bypassSanctuary),
         });

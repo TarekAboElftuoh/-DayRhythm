@@ -194,18 +194,13 @@ public class MainActivity extends Activity {
         webView.evaluateJavascript(js, null);
     }
 
+    /**
+     * Only pings the page. The page pulls with consumePendingNativeActions() once its listener is attached
+     * and its data is loaded, so an early ping (page still booting) loses nothing.
+     */
     private void dispatchPendingQuickActionsToWebView() {
         if (webView == null) return;
-        try {
-            String pending = ReminderAlarmReceiver.consumePendingQuickActionsJson(MainActivity.this);
-            if (pending != null && !pending.equals("[]")) {
-                webView.evaluateJavascript(
-                        "window.dispatchEvent(new CustomEvent('dayrhythm:native-quick-actions', { detail: " + pending + " }));",
-                        null
-                );
-            }
-        } catch (Exception ignored) {
-        }
+        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('dayrhythm:native-quick-actions'));", null);
     }
 
     public void evaluateJavascriptInWebView(String script) {
@@ -859,6 +854,13 @@ public class MainActivity extends Activity {
             @JavascriptInterface
             public void cancelFocusAlarm() {
                 executor.execute(() -> ReminderAlarmReceiver.cancelFocusAlarm(MainActivity.this));
+            }
+
+            /** Closes only the alert with this occurrenceKey (or alert id, for alerts without one). */
+            @JavascriptInterface
+            public void dismissAlertByKey(String ref) {
+                if (ref == null || ref.isEmpty()) return;
+                executor.execute(() -> ReminderAlarmReceiver.dismissFromPage(MainActivity.this, ref));
             }
 
             @JavascriptInterface

@@ -21,12 +21,10 @@ namespace DayRhythm
         private const string AlertUrl = "https://gen-lang-client-0625331922.web.app/alert.html";
 
         private readonly NativeAlertPayload _payload;
-        private readonly Action _onWaterConfirmed;
-        private readonly Action<string, string> _onMedicationConfirmed;
+        private readonly Action<NativeAlertPayload> _onDone;
         private readonly Action<NativeAlertPayload, int, bool> _onSnoozed;
         private readonly Action<string> _onDismissed;
         private readonly bool _compact;
-        private readonly Action<string> _onHabitCompleted;
         private WebView2 _web;
         private bool _actionDone;
 
@@ -38,18 +36,14 @@ namespace DayRhythm
         public SecondaryScreenAlertForm(
             NativeAlertPayload payload,
             Screen target,
-            Action onWaterConfirmed,
-            Action<string, string> onMedicationConfirmed,
+            Action<NativeAlertPayload> onDone,
             Action<NativeAlertPayload, int, bool> onSnoozed,
             Action<string> onDismissed,
-            Action<string> onHabitCompleted = null,
             bool compact = false)
         {
             _compact = compact;
-            _onHabitCompleted = onHabitCompleted;
             _payload = payload ?? new NativeAlertPayload();
-            _onWaterConfirmed = onWaterConfirmed;
-            _onMedicationConfirmed = onMedicationConfirmed;
+            _onDone = onDone;
             _onSnoozed = onSnoozed;
             _onDismissed = onDismissed;
 
@@ -71,6 +65,8 @@ namespace DayRhythm
                 Bounds = target.Bounds;
             }
         }
+
+        public NativeAlertPayload Payload => _payload;
 
         protected override bool ShowWithoutActivation => true;
 
@@ -158,12 +154,8 @@ namespace DayRhythm
             {
                 case "alert-primary":
                     _actionDone = true;
-                    bool isMed = _payload.isMedication || !string.IsNullOrWhiteSpace(_payload.medicationId);
-                    // Completion first (habit / water / medication), then ONE dismiss carrying the exact occurrenceKey.
-                    if (!string.IsNullOrWhiteSpace(_payload.habitId)) _onHabitCompleted?.Invoke(_payload.habitId);
-                    else if (_payload.isHydration) _onWaterConfirmed?.Invoke();
-                    else if (isMed && !string.IsNullOrWhiteSpace(_payload.medicationId)) _onMedicationConfirmed?.Invoke(_payload.medicationId, _payload.medicationDoseTime24 ?? "");
-                    _onDismissed?.Invoke(_payload.occurrenceKey ?? "");
+                    // One event with every id: the web completes the item and dismisses its occurrenceKey.
+                    _onDone?.Invoke(_payload);
                     Close();
                     break;
                 case "alert-snooze":

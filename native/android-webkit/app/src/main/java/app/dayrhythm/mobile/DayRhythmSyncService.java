@@ -645,11 +645,8 @@ public class DayRhythmSyncService extends Service {
         }
     }
 
-    public static void sendSpircDismiss(Context context, String action, String alertId) {
-        sendSpircDismiss(context, action, alertId, null, null);
-    }
-
-    public static void sendSpircDismiss(Context context, String action, String alertId, String hydrationDateKey, String waterOpId) {
+    public static void sendSpircDismiss(Context context, String action, String alertId, String occurrenceKey,
+                                        String hydrationDateKey, String waterOpId) {
         DayRhythmSyncService svc = instance;
         if (svc == null) return;
         WebSocket ws = svc.activeWebSocket;
@@ -661,6 +658,7 @@ public class DayRhythmSyncService extends Service {
             JSONObject body = new JSONObject();
             body.put("action", (action != null && !action.isEmpty()) ? action : "native_dismiss");
             body.put("alertId", (alertId != null && !alertId.isEmpty()) ? alertId : "all");
+            if (occurrenceKey != null && !occurrenceKey.isEmpty()) body.put("occurrenceKey", occurrenceKey);
             body.put("clientId", CloudSignalClient.CLIENT_ID);
             body.put("dismissedBy", CloudSignalClient.CLIENT_ID);
             body.put("timestampMs", now);
@@ -683,7 +681,8 @@ public class DayRhythmSyncService extends Service {
     }
 
     public static void sendSpircTrigger(Context context, String title, String bodyText, String kind, int snoozeMinutes, long startedAtMs,
-                                        String privacyEmoji, String sourceLabel, String occurrenceKey) {
+                                        String privacyEmoji, String sourceLabel, String occurrenceKey,
+                                        String soundFamily, boolean muted) {
         DayRhythmSyncService svc = instance;
         if (svc == null) return;
         WebSocket ws = svc.activeWebSocket;
@@ -702,6 +701,8 @@ public class DayRhythmSyncService extends Service {
             if (privacyEmoji != null && !privacyEmoji.isEmpty()) payload.put("privacyEmoji", privacyEmoji);
             if (sourceLabel != null && !sourceLabel.isEmpty()) payload.put("sourceLabel", sourceLabel);
             if (occurrenceKey != null && !occurrenceKey.isEmpty()) payload.put("occurrenceKey", occurrenceKey);
+            if (soundFamily != null && !soundFamily.isEmpty()) payload.put("soundFamily", soundFamily);
+            if (muted) payload.put("muted", true);
             payload.put("startedAtMs", now);
             payload.put("clientId", CloudSignalClient.CLIENT_ID);
             byte[] frameBytes = SpircWireCodec.encodeFrame(
@@ -1187,10 +1188,12 @@ public class DayRhythmSyncService extends Service {
                     chargeSessionStartLevel = -1;
                     if (chargeAlertFiredThisSession) {
                         chargeAlertFiredThisSession = false; // re-arm for next charge
-                        // Instantly silence phone and close lockscreen alarm card!
-                        ReminderAlarmReceiver.cancelAllActiveAlarms(DayRhythmSyncService.this);
+                        // Instantly silence the charge alert and close its lockscreen card!
+                        ReminderAlarmReceiver.dismissMatching(DayRhythmSyncService.this, "", "charge", "unplugged", 0L);
+                        ReminderAlarmReceiver.notifyWebDismissed("", "charge", "unplugged");
                         // Instantly notify PC to silence smart charge alert and close popup!
-                        CloudSignalClient.sendAlarmDismiss(DayRhythmSyncService.this, "unplugged");
+                        CloudSignalClient.sendAlarmDismiss(DayRhythmSyncService.this, "unplugged",
+                                new AlertIdentity("", "charge", "charge", ""), null, null);
                     }
                     if (lastBroadcastCharging || lastBroadcastBatteryLevel != pct) {
                         lastBroadcastCharging = false;
@@ -1602,13 +1605,15 @@ public class DayRhythmSyncService extends Service {
 
                     if (frame.action == SpircWireCodec.ACTION_DISMISS_ALARM) {
                         long dTs = frame.timestampMs > 0L ? frame.timestampMs : System.currentTimeMillis();
-                        CloudSignalClient.markRemoteDismissReceived(dTs);
-                        ReminderAlarmReceiver.cancelAllActiveAlarms(DayRhythmSyncService.this);
-                        if (MainActivity.activeInstance != null) {
-                            MainActivity.activeInstance.evaluateJavascriptInWebView(
-                                    "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', { detail: { remote: true } }));"
-                            );
+                        JSONObject dismiss;
+                        try {
+                            dismiss = new JSONObject(frame.payloadAsUtf8());
+                        } catch (Exception e) {
+                            dismiss = new JSONObject();
                         }
+                        CloudSignalClient.applyRemoteDismiss(DayRhythmSyncService.this,
+                                dismiss.optString("occurrenceKey", ""), dismiss.optString("alertId", ""),
+                                dismiss.optString("action", ""), dTs);
                         return;
                     }
 
@@ -1635,18 +1640,23 @@ public class DayRhythmSyncService extends Service {
                                         .put("privacyEmoji", json.optString("privacyEmoji", ""))
                                         .put("sourceLabel", json.optString("sourceLabel", ""))
                                         .put("occurrenceKey", json.optString("occurrenceKey", ""))
+                                        .put("soundFamily", json.optString("soundFamily", ""))
+                                        .put("muted", json.optBoolean("muted", false))
                                         .put("bypassSanctuary", bypassSanctuary);
                                 MainActivity.activeInstance.evaluateJavascriptInWebView(
                                         "window.dispatchEvent(new CustomEvent('dayrhythm:cloud-alert-trigger', { detail: " + detail.toString() + " }));"
                                 );
                             } else {
-                                ReminderAlarmReceiver.triggerImmediateNativeAlarm(
+                                ReminderAlarmReceiver.triggerRemoteAlarm(
                                         DayRhythmSyncService.this,
                                         title,
                                         body,
                                         kind,
-                                        true,
-                                        snoozeMin
+                                        snoozeMin,
+                                        json.optString("occurrenceKey", ""),
+                                        json.optString("alertId", ""),
+                                        json.optString("soundFamily", ""),
+                                        json.optBoolean("muted", false)
                                 );
                             }
                         } catch (Exception ignored) {
@@ -1674,27 +1684,27 @@ public class DayRhythmSyncService extends Service {
                     try {
                         JSONObject json = new JSONObject(text);
                         String scope = json.optString("scope", "");
+                        JSONObject extra = json.optJSONObject("extra");
+                        JSONObject data = extra != null ? extra : json;
                         if ("alarm_trigger".equals(scope)) {
-                            JSONObject extra = json.optJSONObject("extra");
-                            String title = extra != null ? extra.optString("title", "") : json.optString("title", "");
-                            if (title == null || title.isEmpty()) title = "تنبيه إيقاع اليوم";
-                            String body = extra != null ? extra.optString("body", "") : json.optString("body", "");
-                            String kind = extra != null ? extra.optString("kind", "") : json.optString("action", "general");
-                            if (kind == null || kind.isEmpty()) kind = "general";
-                            int snoozeMin = extra != null ? extra.optInt("snoozeMinutes", 5) : 5;
-                            boolean showFullScreen = ReminderAlarmReceiver.shouldShowFullScreenAlert(DayRhythmSyncService.this);
-                            ReminderAlarmReceiver.triggerImmediateNativeAlarm(
+                            String title = data.optString("title", "");
+                            if (title.isEmpty()) title = "تنبيه إيقاع اليوم";
+                            ReminderAlarmReceiver.triggerRemoteAlarm(
                                     DayRhythmSyncService.this,
                                     title,
-                                    body,
-                                    kind,
-                                    showFullScreen,
-                                    snoozeMin
+                                    data.optString("body", ""),
+                                    data.optString("kind", "general"),
+                                    data.optInt("snoozeMinutes", 5),
+                                    data.optString("occurrenceKey", ""),
+                                    data.optString("alertId", ""),
+                                    data.optString("soundFamily", ""),
+                                    data.optBoolean("muted", false)
                             );
                             skipSyncBroadcast = true;
                         } else if ("alarm_dismiss".equals(scope)) {
-                            CloudSignalClient.markRemoteDismissReceived(System.currentTimeMillis());
-                            ReminderAlarmReceiver.cancelAllActiveAlarms(DayRhythmSyncService.this);
+                            CloudSignalClient.applyRemoteDismiss(DayRhythmSyncService.this,
+                                    data.optString("occurrenceKey", ""), data.optString("alertId", ""),
+                                    json.optString("action", ""), json.optLong("timestampMs", 0L));
                         }
                     } catch (Exception ignored) {
                     }
@@ -1979,6 +1989,7 @@ public class DayRhythmSyncService extends Service {
                 Intent dismissChargeIntent = new Intent(this, ReminderAlarmReceiver.class);
                 dismissChargeIntent.setAction(ReminderAlarmReceiver.ACTION_DISMISS);
                 dismissChargeIntent.putExtra(ReminderAlarmReceiver.EXTRA_NOTIF_ID, NOTIF_KEEPALIVE_ID);
+                dismissChargeIntent.putExtra(ReminderAlarmReceiver.EXTRA_KIND, "charge");
                 PendingIntent dismissPi = PendingIntent.getBroadcast(
                         this,
                         9105,

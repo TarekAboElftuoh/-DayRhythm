@@ -90,9 +90,16 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     ...buildNapAlarms(input, ctx),
   ];
 
+  // Same exemption as the web path: the adhan override still rings in vibrate-only.
+  const isVibrateOnlyAt = (a: ExactAlarmEntry) =>
+    input.quietMode === 'vibrate_only' &&
+    !(hasFiniteQuietUntil && a.triggerAtMs > (input.quietUntilTs as number)) &&
+    !(a.kind === 'prayer' && input.adhanOverrideSilent);
+
   alarms.sort((a, b) => a.triggerAtMs - b.triggerAtMs);
   return alarms.slice(0, 60).map((alarm) => ({
     ...alarm,
+    ...(isVibrateOnlyAt(alarm) ? { muted: true } : {}),
     soundFamily: resolveAlarmFamily(alarm),
     title: sanitizeEmojis(alarm.title, 2),
     body: sanitizeEmojis(alarm.body, 2),

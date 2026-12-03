@@ -8,6 +8,7 @@ import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
 import { loadCapsulePrefs } from '../components/pip/types';
 import { resolveSoundFamily } from '../engines/audio/soundRegistry';
 import { isAlertSoundMuted } from './alertAudioPolicy';
+import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
 
 export interface PresentAlertParams {
   item: PersistentAlertItem;
@@ -52,7 +53,9 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   const isContinuous = repeatCount === 'continuous';
   const ringPauseSeconds = lifeProfile.ringPauseSeconds ?? 2;
   // Silent = capsule set to silent, or quiet/prayer rules. Carried on the item so a replay stays muted.
-  const soundKey = loadCapsulePrefs().soundKey === 'none' || isAlertSoundMuted(item, p.sanctuary, p.bypassSanctuary) ? 'none' : undefined;
+  const ruleMuted = isAlertSoundMuted(item, p.sanctuary, p.bypassSanctuary);
+  // ruleMuted travels to other devices; the capsule's own silent setting stays on this one.
+  const soundKey = loadCapsulePrefs().soundKey === 'none' || ruleMuted ? 'none' : undefined;
   // Fused sun-habit alert uses the sun session's family, then the caller's / key's family, then kind and emoji.
   const soundFamily =
     item.fusion?.soundFamily ?? item.soundFamily ?? resolveSoundFamily({ kind: item.category, emoji: item.emoji });
@@ -116,7 +119,8 @@ export function presentAudioAlert(p: PresentAlertParams): void {
         medicationId: item.medicationId || '',
         doseTime24: item.medicationDoseTime24 || '',
         occurrenceKey: item.occurrenceKey || '',
-        ...(item.soundFamily ? { soundFamily: item.soundFamily } : {}),
+        soundFamily,
+        muted: soundKey === 'none',
         ...(item.fusion
           ? {
               habitId: item.fusion.habitId,
@@ -152,13 +156,19 @@ export function presentAudioAlert(p: PresentAlertParams): void {
       cupSizeMl: lifeProfile.cupSizeMl,
       durationSeconds: Math.round(item.durationMs / 1000),
       snoozeMinutes: defaultSnooze,
+      habitId: item.habitId || item.fusion?.habitId || '',
+      dayTaskId: item.dayTaskId || parseDayTaskAlarmId(item.occurrenceKey) || '',
+      taskId: item.taskId || '',
+      taskListId: item.taskListId || '',
+      blockId: item.blockId || '',
+      soundFamily,
+      muted: soundKey === 'none',
       ...(item.fusion
         ? {
             secondaryEmoji: item.fusion.secondaryEmoji,
             primaryColorHex: item.fusion.primaryColorHex,
             secondaryColorHex: item.fusion.secondaryColorHex,
             fusedDescriptionAr: item.fusion.fusedDescriptionAr,
-            habitId: item.fusion.habitId,
           }
         : {}),
     }));
@@ -175,6 +185,8 @@ export function presentAudioAlert(p: PresentAlertParams): void {
       alertId: item.id,
       blockId: item.blockId,
       occurrenceKey: item.occurrenceKey,
+      soundFamily,
+      muted: ruleMuted,
       bypassSanctuary: Boolean(p.bypassSanctuary),
     });
     if (p.effectiveUid) {
@@ -186,6 +198,8 @@ export function presentAudioAlert(p: PresentAlertParams): void {
         snoozeMinutes: defaultSnooze,
         blockId: item.blockId,
         occurrenceKey: item.occurrenceKey,
+        soundFamily,
+        muted: ruleMuted,
         startedAtMs: Date.now(),
       });
     }

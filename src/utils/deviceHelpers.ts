@@ -12,6 +12,7 @@ interface NativeBridgeWindow {
   DayRhythmNative?: {
     getBatterySnapshotJson?: () => string;
     dismissActiveAlerts?: () => void;
+    dismissAlertByKey?: (ref: string) => void;
     stopNativeAlarmSound?: () => void;
     dismissAlarm?: () => void;
   };
@@ -49,8 +50,30 @@ function detectDeviceId(): string {
   }
 }
 
-/** Silences any alert already playing in the WebView2 / Android shell. */
-export function stopNativeAlerts(): void {
+/**
+ * Closes only the native card / notification named by `ref` (occurrenceKey, else alert id).
+ * Returns false when an older Android shell cannot close by key.
+ */
+export function closeNativeCard(ref: string): boolean {
+  try {
+    nativeBridgeWindow().chrome?.webview?.postMessage?.(JSON.stringify({ type: 'stop-alert', ref }));
+  } catch {
+    // ignore WebView2 postMessage errors
+  }
+  try {
+    const androidBridge = nativeBridgeWindow().DayRhythmNative;
+    if (!androidBridge) return true;
+    if (!androidBridge.dismissAlertByKey) return false;
+    androidBridge.dismissAlertByKey(ref);
+  } catch {
+    // ignore Android bridge errors
+  }
+  return true;
+}
+
+/** Silences alerts in the WebView2 / Android shell; with `ref`, only that alert's card is closed. */
+export function stopNativeAlerts(ref?: string): void {
+  if (ref && closeNativeCard(ref)) return;
   try {
     nativeBridgeWindow().chrome?.webview?.postMessage?.(JSON.stringify({ type: 'stop-alert' }));
   } catch {

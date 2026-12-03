@@ -77,6 +77,8 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
             wv?.postMessage?.(
               JSON.stringify({
                 type: 'native-alert',
+                id: next.id,
+                soundFamily: 'charge',
                 emoji: next.emoji,
                 title: next.title,
                 sourceLabel: 'تنبيه الشحن · دقيقة كل 5 دقائق حتى الفصل',

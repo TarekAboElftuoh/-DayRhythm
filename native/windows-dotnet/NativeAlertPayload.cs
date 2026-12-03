@@ -27,5 +27,17 @@ namespace DayRhythm
         public string secondaryColorHex { get; set; } = "";
         public string fusedDescriptionAr { get; set; } = "";
         public string habitId { get; set; } = "";
+        // Completion ids: "done" hands the whole payload back so the web completes the right item.
+        public string dayTaskId { get; set; } = "";
+        public string taskId { get; set; } = "";
+        public string taskListId { get; set; } = "";
+        public string blockId { get; set; } = "";
+        public string soundFamily { get; set; } = "";
+        public bool muted { get; set; }
+
+        /// <summary>Is a close request about this card? An empty ref never matches.</summary>
+        public bool Matches(string cardRef) =>
+            !string.IsNullOrEmpty(cardRef)
+            && string.Equals(cardRef, string.IsNullOrEmpty(occurrenceKey) ? id : occurrenceKey, StringComparison.Ordinal);
     }
 }

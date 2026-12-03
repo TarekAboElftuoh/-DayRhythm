@@ -418,11 +418,13 @@ namespace DayRhythm
                                     }
                                     else if (string.Equals(msgType, "stop-alert", StringComparison.OrdinalIgnoreCase))
                                     {
+                                        // Close only the card the page names; an unnamed request closes nothing.
+                                        string cardRef = doc.RootElement.TryGetProperty("ref", out JsonElement refProp) ? (refProp.GetString() ?? "") : "";
                                         RunOnUi(() =>
                                         {
-                                             CloseActiveScreenAlert();
-                                         });
-                                     }
+                                            if (_activeScreenAlert?.Payload.Matches(cardRef) == true) CloseActiveScreenAlert();
+                                        });
+                                    }
                                     else if (string.Equals(msgType, "alarm_dismiss", StringComparison.OrdinalIgnoreCase))
                                     {
                                         RunOnUi(() => _capsuleForm?.DismissTemporarily());
@@ -768,8 +770,8 @@ namespace DayRhythm
 
         /// <summary>
         /// ONE unified AlertCard (alert.html in WebView2) everywhere on Windows: full-screen on the secondary
-        /// monitor when enabled, otherwise a compact card on the primary screen. "Done" completes habit / water /
-        /// medication and always dismisses with the exact occurrenceKey.
+        /// monitor when enabled, otherwise a compact card on the primary screen. "Done" hands every item id back to
+        /// the web, which completes it and dismisses with the exact occurrenceKey.
         /// </summary>
         private void ShowSecondaryMonitorAlert(NativeAlertPayload payload)
         {
@@ -778,7 +780,7 @@ namespace DayRhythm
             Screen target = fullScreen ? secondary : (Screen.PrimaryScreen ?? (Screen.AllScreens.Length > 0 ? Screen.AllScreens[0] : null));
             if (_webViewEnv == null || target == null)
             {
-                PlayFallbackBeep();
+                PlayFallbackBeep(payload);
                 return;
             }
             try
@@ -788,14 +790,10 @@ namespace DayRhythm
                 var form = new SecondaryScreenAlertForm(
                     payload,
                     target,
-                    onWaterConfirmed: () =>
+                    onDone: alertPayload =>
                     {
-                        DispatchToWeb("window.dispatchEvent(new CustomEvent('dayrhythm:water-confirmed'));");
-                    },
-                    onMedicationConfirmed: (medId, doseTime24) =>
-                    {
-                        string detailJson = JsonSerializer.Serialize(new { medicationId = medId ?? "", doseTime24 = doseTime24 ?? "" });
-                        DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:medication-confirmed', {{ detail: {detailJson} }}));");
+                        string detailJson = JsonSerializer.Serialize(alertPayload);
+                        DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:alert-done', {{ detail: {detailJson} }}));");
                     },
                     onSnoozed: (alertPayload, minutes, localOnly) =>
                     {
@@ -815,6 +813,11 @@ namespace DayRhythm
                             secondaryColorHex = alertPayload?.secondaryColorHex ?? "",
                             fusedDescriptionAr = alertPayload?.fusedDescriptionAr ?? "",
                             habitId = alertPayload?.habitId ?? "",
+                            dayTaskId = alertPayload?.dayTaskId ?? "",
+                            taskId = alertPayload?.taskId ?? "",
+                            taskListId = alertPayload?.taskListId ?? "",
+                            blockId = alertPayload?.blockId ?? "",
+                            soundFamily = alertPayload?.soundFamily ?? "",
                             minutes = minutes > 0 ? minutes : fallbackSnooze,
                             localOnly = localOnly,
                         });
@@ -825,11 +828,6 @@ namespace DayRhythm
                         string detailJson = JsonSerializer.Serialize(new { occurrenceKey = occurrenceKey ?? "" });
                         DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', {{ detail: {detailJson} }}));");
                     },
-                    onHabitCompleted: habitId =>
-                    {
-                        string detailJson = JsonSerializer.Serialize(new { habitId = habitId ?? "" });
-                        DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', {{ detail: {detailJson} }}));");
-                    },
                     compact: !fullScreen
                 );
                 _activeScreenAlert = form;
@@ -839,7 +837,7 @@ namespace DayRhythm
             }
             catch
             {
-                PlayFallbackBeep();
+                PlayFallbackBeep(payload);
             }
         }
 
@@ -860,19 +858,21 @@ namespace DayRhythm
                 {
                     // ignore
                 }
-                PlayFallbackBeep();
+                PlayFallbackBeep(form.Payload);
             }
         }
 
         /// <summary>Last resort when the WebView2 card cannot be shown: audible cue only (no GDI card).</summary>
-        private void PlayFallbackBeep()
+        private void PlayFallbackBeep(NativeAlertPayload payload)
         {
             try
             {
-                bool soundOff = _desktopVolume <= 0 || string.Equals(_capsuleSoundKey, "none", StringComparison.OrdinalIgnoreCase);
+                bool soundOff = payload?.muted == true || _desktopVolume <= 0 || string.Equals(_capsuleSoundKey, "none", StringComparison.OrdinalIgnoreCase);
                 if (!soundOff && (_webView?.CoreWebView2?.IsMuted == true || !Visible || WindowState == FormWindowState.Minimized))
                 {
-                    string wav = System.IO.Path.Combine(ResolveWwwDirectory(), "sounds", "dr_general.wav");
+                    string sounds = System.IO.Path.Combine(ResolveWwwDirectory(), "sounds");
+                    string wav = System.IO.Path.Combine(sounds, $"dr_{FallbackSoundFamily(payload)}.wav");
+                    if (!System.IO.File.Exists(wav)) wav = System.IO.Path.Combine(sounds, "dr_general.wav");
                     if (System.IO.File.Exists(wav))
                     {
                         new System.Media.SoundPlayer(wav).Play(); // async; disposing here would cut the clip
@@ -884,6 +884,33 @@ namespace DayRhythm
                 }
             }
             catch { }
+        }
+
+        /// <summary>The alert's own sound family; the category decides when the page sent none.</summary>
+        private static string FallbackSoundFamily(NativeAlertPayload payload)
+        {
+            string family = payload?.soundFamily ?? "";
+            // Only plain family names may become a file name.
+            if (family.Length > 0 && System.Text.RegularExpressions.Regex.IsMatch(family, "^[a-z_]+$")) return family;
+            switch (payload?.category)
+            {
+                case "prayer":
+                case "water":
+                case "medication":
+                case "pomodoro":
+                case "charge":
+                    return payload.category;
+                case "meeting_event":
+                    return "meeting";
+                case "walk_health":
+                    return "movement";
+                case "focus_work":
+                    return "focus";
+                case "sleep_suhoor":
+                    return "sleep";
+                default:
+                    return "general";
+            }
         }
 
         private void OnMainFormResize(object sender, EventArgs e)

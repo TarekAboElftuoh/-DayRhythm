@@ -9,6 +9,7 @@ import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { resolveSnoozeMinutes } from './alertAudioPolicy';
 import { isOccurrenceDismissed } from './alarmOccurrenceGuard';
 import { snoozeTargetMap } from './alertSnoozeTimers';
+import { alertRef } from './nativeCard';
 
 export { cancelSnoozeTimersForTarget, cancelTargetAlarms } from './alertSnoozeTimers';
 
@@ -61,7 +62,7 @@ export function useAlertSnoozeHandler(p: {
       const keepScreen = onAfterSnooze?.(alertItem) ?? false;
       if (!keepScreen) {
         stopContinuousAlert();
-        stopNativeAlerts();
+        stopNativeAlerts(alertRef(alertItem));
         cancelVibration();
         setActiveAudioAlert(null);
         setPersistentAlert(null);

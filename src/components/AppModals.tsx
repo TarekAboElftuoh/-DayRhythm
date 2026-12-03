@@ -6,6 +6,7 @@ import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 import { isAndroidNativeApp } from '../services/platform';
 import { isWindowsWebView } from '../app/alertMatch';
 import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT } from '../app/completeAlertItem';
+import { useNativeCardDone } from '../app/nativeCard';
 import { FloatingPiPCapsule, LifeProfileModal, type AppModalsProps } from './modals/types';
 import { SecondaryModals } from './modals/SecondaryModals';
 export type { AppModalsProps };
@@ -108,6 +109,7 @@ export function AppModals(props: AppModalsProps) {
     },
     completeBlock: (blockId: string) => handleToggleComplete(blockId, true),
   };
+  useNativeCardDone({ persistentAlert, completeDeps, handleAcknowledgeAudioAlert, handleStopSmartChargeAlert });
 
   return (
     <>

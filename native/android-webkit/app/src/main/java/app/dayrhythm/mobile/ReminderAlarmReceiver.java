@@ -69,13 +69,15 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         String habitId = item.optString("habitId", "");
         String secondary = item.optString("secondaryEmoji", "");
         String family = item.optString("soundFamily", "");
-        String occKey = item.optString("occurrenceKey", item.optString("id", ""));
+        String occKey = item.optString("occurrenceKey", "");
+        boolean muted = item.optBoolean("muted", false);
         boolean fused = !habitId.isEmpty() && !secondary.isEmpty();
-        if (!fused && family.isEmpty() && occKey.isEmpty()) return "";
+        if (!fused && !muted && family.isEmpty() && occKey.isEmpty()) return "";
         try {
             JSONObject o = new JSONObject();
             o.put("soundFamily", family);
             o.put("occurrenceKey", occKey);
+            if (muted) o.put("muted", true);
             if (!fused) return o.toString();
             o.put("habitId", habitId);
             o.put("secondaryEmoji", secondary);
@@ -107,6 +109,16 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         }
     }
 
+    /** Silent / vibrate-only / prayer-silence rule carried with the alarm. */
+    static boolean fusionMuted(String fusionJson) {
+        if (fusionJson == null || fusionJson.isEmpty()) return false;
+        try {
+            return new JSONObject(fusionJson).optBoolean("muted", false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     static String fusionHabitId(String fusionJson) {
         if (fusionJson == null || fusionJson.isEmpty()) return "";
         try {
@@ -123,7 +135,6 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     public static final String PREFS_ALARMS = "dayrhythm_exact_alarms_prefs";
     public static final String KEY_SCHEDULED_IDS = "scheduled_request_codes";
     public static final String KEY_CACHED_SCHEDULE = "cached_schedule_json";
-    private static final String KEY_ACTIVE_NOTIF_IDS = "active_notif_ids";
     private static final String KEY_PENDING_ACTIONS = "pending_quick_actions_json";
     private static final long[] VIBRATION_PATTERN = new long[]{0, 420, 220, 420, 220, 520};
 
@@ -195,25 +206,52 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     /** Set when a primary alarm notification is posted; the Live Alert capsule stays out of its way. */
     public static volatile long lastPrimaryAlertPostedMs = 0L;
 
-    // One key per event for BOTH fire paths (scheduled AlarmManager + live JS trigger):
-    // normalized title only — alarmId/kind differ between the two paths.
-    private static String fireDedupeKey(String title) {
-        String t = title != null ? title.replaceAll("\\s+", " ").trim() : "";
-        return t.isEmpty() ? "" : "fire:" + t;
+    // Shorter than the smallest snooze re-fire (5 min), long enough for the scheduled, live and relayed paths.
+    private static final long KEY_DEDUPE_MS = 240_000L;
+    private static final long TITLE_DEDUPE_MS = 90_000L;
+
+    private static boolean firedWithin(String entry, long windowMs, long now) {
+        Long prev = RECENT_FIRED_KEYS.get(entry);
+        return prev != null && now - prev < windowMs;
     }
 
-    private static boolean isRecentlyFired(String key) {
-        if (key == null || key.isEmpty()) return false;
+    /**
+     * One ring per occurrence across every fire path. Keyed alarms dedupe by occurrenceKey; the title is
+     * only compared when one of the two fires has no key.
+     */
+    private static synchronized boolean isDuplicateFire(String occurrenceKey, String title) {
         long now = System.currentTimeMillis();
-        Long prev = RECENT_FIRED_KEYS.get(key);
-        if (prev != null && (now - prev) < 90_000L) {
-            return true;
+        String t = title != null ? title.replaceAll("\\s+", " ").trim() : "";
+        boolean keyed = occurrenceKey != null && !occurrenceKey.isEmpty();
+        if (keyed) {
+            if (firedWithin("occ:" + occurrenceKey, KEY_DEDUPE_MS, now)
+                    || firedWithin("unkeyed:" + t, TITLE_DEDUPE_MS, now)) return true;
+            RECENT_FIRED_KEYS.put("occ:" + occurrenceKey, now);
+        } else {
+            if (t.isEmpty()) return false;
+            if (firedWithin("title:" + t, TITLE_DEDUPE_MS, now)) return true;
+            RECENT_FIRED_KEYS.put("unkeyed:" + t, now);
         }
-        RECENT_FIRED_KEYS.put(key, now);
-        if (RECENT_FIRED_KEYS.size() > 40) {
-            RECENT_FIRED_KEYS.entrySet().removeIf(entry -> (now - entry.getValue()) > 90_000L);
+        RECENT_FIRED_KEYS.put("title:" + t, now);
+        if (RECENT_FIRED_KEYS.size() > 80) {
+            RECENT_FIRED_KEYS.entrySet().removeIf(e -> now - e.getValue() > KEY_DEDUPE_MS);
         }
         return false;
+    }
+
+    /** Notification that owns the current sound / watcher, and the one owning the pending auto-snooze. */
+    private static volatile int ringingNotifId = -1;
+    private static volatile int autoSnoozeNotifId = -1;
+
+    /** Rings by the alarm's own sound family, or only vibrates when its silence rule applies. */
+    private static void ringForAlarm(Context context, int notifId, boolean continuous, String kind, String fusionJson) {
+        ringingNotifId = notifId;
+        if (fusionMuted(fusionJson)) {
+            stopRinging();
+            vibrateOnce(context);
+        } else {
+            playNativeAlarmSound(context, continuous, kind, soundFamilyFrom(fusionJson));
+        }
     }
 
     // Each category repeats smoothly after completion with a comfortable breathing pause.
@@ -241,11 +279,13 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         cancelAutoSnooze();
         if (context == null || "charge".equals(kind) || "water".equals(kind)) return;
         final Context app = context.getApplicationContext();
+        final AlertIdentity identity = new AlertIdentity(fusionOccurrenceKey(fusionJson), alarmId, kind, medId);
+        autoSnoozeNotifId = notifId;
         autoSnoozeRunnable = () -> {
             autoSnoozeRunnable = null;
-            stopRinging();
-            cancelNotification(app, notifId);
-            closeAlarmUi(app);
+            closeAlert(app, notifId);
+            // The web card has no timer of its own on Android: release it (and its queue) by key.
+            notifyWebDismissed("", identity.signalAlertId(), "auto_snooze");
             long retryAtMs = System.currentTimeMillis() + 5L * 60_000L;
             scheduleSingleExactAlarm(
                     app,
@@ -651,7 +691,10 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         final String medId = medIdIn != null ? medIdIn : "";
         final String doseTime = doseTimeIn != null ? doseTimeIn : "";
         final String fusionJson = fusionJsonIn != null ? fusionJsonIn : "";
-        if (isRecentlyFired(fireDedupeKey(title))) return;
+        if (isDuplicateFire(fusionOccurrenceKey(fusionJson), title)) {
+            if (fusionMuted(fusionJson)) stopRinging();
+            return;
+        }
 
         boolean fullScreen = shouldShowFullScreenAlert(context);
         if (fullScreen) {
@@ -674,7 +717,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         try {
             int notifId = 7100 + Math.abs((title != null ? title : "alarm").hashCode() % 1000);
             final String alarmId = alarmIdIn != null && !alarmIdIn.isEmpty() ? alarmIdIn : "live_" + notifId;
-            playNativeAlarmSound(context, continuous, kind, soundFamilyFrom(fusionJson));
+            ringForAlarm(context, notifId, continuous, kind, fusionJson);
             showInteractiveNotification(
                     context,
                     notifId,
@@ -715,9 +758,27 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                         fusionJson
                 );
             }
-            CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis());
+            CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis(),
+                    new AlertIdentity(fusionOccurrenceKey(fusionJson), alarmId, kind, medId));
         } catch (Exception ignored) {
         }
+    }
+
+    /** Alert relayed from another device: keeps its key, sound family and silence rule. */
+    static void triggerRemoteAlarm(
+            Context context, String title, String body, String kind, int snoozeMinutes,
+            String occurrenceKey, String alertId, String soundFamily, boolean muted
+    ) {
+        String fusionJson = "";
+        try {
+            fusionJson = fusionJsonFrom(new JSONObject()
+                    .put("occurrenceKey", occurrenceKey != null ? occurrenceKey : "")
+                    .put("soundFamily", soundFamily != null ? soundFamily : "")
+                    .put("muted", muted));
+        } catch (Exception ignored) {
+        }
+        String id = occurrenceKey != null && !occurrenceKey.isEmpty() ? occurrenceKey : alertId;
+        triggerImmediateNativeAlarm(context, title, body, kind, true, snoozeMinutes, id, "", "", fusionJson);
     }
 
     @Override
@@ -737,19 +798,25 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         if (fusionJson == null) fusionJson = "";
         int snoozeMin = sanitizeSnoozeMinutes(intent.getIntExtra(EXTRA_SNOOZE_MIN, 5));
 
+        AlertIdentity identity = new AlertIdentity(fusionOccurrenceKey(fusionJson), alarmId, kind, medId);
+
         if (ACTION_DISMISS.equals(action)) {
-            cancelAllActiveAlarms(context);
-            CloudSignalClient.sendAlarmDismiss(context, "native_dismiss");
+            closeAlert(context, notifId);
+            // The charging capsule's button carries no alert of its own: close the charge alert by kind.
+            if ("charge".equals(kind)) dismissMatching(context, "", "charge", "native_dismiss", 0L);
+            CloudSignalClient.noteDismissed(identity.ref());
+            CloudSignalClient.sendAlarmDismiss(context, "native_dismiss", identity, null, null);
+            notifyWebDismissed(identity.occurrenceKey, identity.signalAlertId(), "native_dismiss");
+            DayRhythmSyncService.advanceScheduleIfExpired(context);
             return;
         }
 
+        // Done / snooze reach the page once, through the pending-action queue: no second "close" event.
         if (ACTION_SNOOZE.equals(action)) {
-            cancelAutoSnooze();
-            stopRinging();
-            cancelNotification(context, notifId);
-            closeAlarmUi(context);
+            closeAlert(context, notifId);
+            CloudSignalClient.noteDismissed(identity.ref());
             if (!intent.getBooleanExtra(EXTRA_LOCAL_ONLY, false)) {
-                CloudSignalClient.sendAlarmDismiss(context, "native_snooze");
+                CloudSignalClient.sendAlarmDismiss(context, "native_snooze", identity, null, null);
             }
             long snoozeAtMs = System.currentTimeMillis() + (long) snoozeMin * 60_000L;
             scheduleSingleExactAlarm(
@@ -766,40 +833,33 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     fusionJson
             );
             enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null, "", fusionOccurrenceKey(fusionJson));
-            Intent notifyIntent = new Intent(ACTION_PENDING_QUEUE_UPDATED);
-            notifyIntent.setPackage(context.getPackageName());
-            context.sendBroadcast(notifyIntent);
+            broadcastPendingQueueUpdated(context);
             return;
         }
 
         if (ACTION_MARK_DONE.equals(action)) {
-            cancelAutoSnooze();
-            stopRinging();
-            cancelNotification(context, notifId);
-            closeAlarmUi(context);
+            closeAlert(context, notifId);
+            CloudSignalClient.noteDismissed(identity.ref());
             if ("water".equals(kind)) {
                 String waterOpId = intent.getStringExtra(EXTRA_WATER_OP_ID);
                 if (waterOpId == null || waterOpId.isEmpty()) {
                     waterOpId = "w_nat_" + Long.toString(System.currentTimeMillis(), 36);
                 }
-                CloudSignalClient.sendAlarmDismiss(context, "water_confirmed", "water", localDateKey(), waterOpId);
+                CloudSignalClient.sendAlarmDismiss(context, "water_confirmed", identity, localDateKey(), waterOpId);
                 enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson));
             } else {
-                CloudSignalClient.sendAlarmDismiss(context, "native_done");
+                CloudSignalClient.sendAlarmDismiss(context, "native_done", identity, null, null);
                 // Fused sun-habit card: the queued action carries habitId so the web completes that habit.
                 enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, null, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson));
             }
-            Intent notifyIntent = new Intent(ACTION_PENDING_QUEUE_UPDATED);
-            notifyIntent.setPackage(context.getPackageName());
-            context.sendBroadcast(notifyIntent);
+            broadcastPendingQueueUpdated(context);
             DayRhythmSyncService.advanceScheduleIfExpired(context);
             return;
         }
 
         if (ACTION_FIRE_ALARM.equals(action)) {
-            String dedupeKey = fireDedupeKey(title);
-            if (dedupeKey.isEmpty()) dedupeKey = (alarmId != null ? alarmId : "") + ":" + (kind != null ? kind : "");
-            if (isRecentlyFired(dedupeKey)) return;
+            String dedupeTitle = title != null && !title.trim().isEmpty() ? title : alarmId + ":" + kind;
+            if (isDuplicateFire(identity.occurrenceKey, dedupeTitle)) return;
 
             boolean fullScreen = shouldShowFullScreenAlert(context);
             if (fullScreen) {
@@ -820,7 +880,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             try {
                 // Play distinct per-category sound continuously with repeating vibration pulses
                 boolean isContinuous = !"water".equals(kind) || getRingRepeats(context, kind) <= 0;
-                playNativeAlarmSound(context, isContinuous, kind, soundFamilyFrom(fusionJson));
+                ringForAlarm(context, notifId, isContinuous, kind, fusionJson);
                 showInteractiveNotification(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fullScreen, fusionJson);
 
                 // Launch desktop-style AlarmActivity card only when screen is off or device is locked
@@ -846,10 +906,11 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     }
                 } catch (Exception ignored) {
                 }
-                CloudSignalClient.sendAlarmTrigger(context, title, body, kind, snoozeMin, trigEmoji, trigSource, trigOcc);
+                CloudSignalClient.sendAlarmTrigger(context, title, body, kind, snoozeMin, trigEmoji, trigSource, trigOcc,
+                        soundFamilyFrom(fusionJson), fusionMuted(fusionJson));
 
                 // If the PC (or another device) stops this alert, stop it here too.
-                CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis());
+                CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis(), identity);
 
                 // Immediately advance the background Live Alerts countdown to the next scheduled event
                 DayRhythmSyncService.advanceScheduleIfExpired(context);
@@ -1301,6 +1362,10 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         Intent dismissIntent = new Intent(context, ReminderAlarmReceiver.class);
         dismissIntent.setAction(ACTION_DISMISS);
         dismissIntent.putExtra(EXTRA_NOTIF_ID, notifId);
+        dismissIntent.putExtra(EXTRA_ALARM_ID, alarmId);
+        dismissIntent.putExtra(EXTRA_KIND, kind);
+        dismissIntent.putExtra(EXTRA_MED_ID, medId);
+        dismissIntent.putExtra(EXTRA_FUSION, fusion);
         PendingIntent dismissPi = PendingIntent.getBroadcast(
                 context,
                 notifId + 400_000,
@@ -1373,48 +1438,67 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             builder.setFullScreenIntent(fullScreenPi, true);
         }
 
+        ActiveAlertStore.put(context, notifId, new AlertIdentity(fusionOccurrenceKey(fusion), alarmId, kind, medId));
         try {
             // Its own id, never the service's 1001: the service rewrites 1001 with the countdown
             // every few seconds, which wiped this alert (and its تم / تأجيل buttons) right away.
             nm.notify(notifId, builder.build());
             lastPrimaryAlertPostedMs = System.currentTimeMillis();
-            trackActiveNotifId(context, notifId);
         } catch (SecurityException ignored) {
         }
     }
 
-    private static void trackActiveNotifId(Context context, int notifId) {
+    /** Closes the lock-screen card for one notification, or every card when notifId is -1. */
+    private static void closeAlarmUi(Context context, int notifId) {
         try {
-            SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
-            String csv = prefs.getString(KEY_ACTIVE_NOTIF_IDS, "");
-            String token = String.valueOf(notifId);
-            if (csv == null || csv.isEmpty()) {
-                prefs.edit().putString(KEY_ACTIVE_NOTIF_IDS, token).apply();
-            } else if (!("," + csv + ",").contains("," + token + ",")) {
-                prefs.edit().putString(KEY_ACTIVE_NOTIF_IDS, csv + "," + token).apply();
-            }
+            Intent close = new Intent(AlarmActivity.ACTION_CLOSE_ALARM_UI);
+            close.setPackage(context.getPackageName());
+            close.putExtra(EXTRA_NOTIF_ID, notifId);
+            context.sendBroadcast(close);
         } catch (Exception ignored) {
         }
     }
 
-    private static void closeAlarmUi(Context context) {
-        if (AlarmActivity.activeInstance != null) {
-            try {
-                AlarmActivity.activeInstance.finish();
-            } catch (Exception ignored) {
-            }
-        }
+    /** Tells the page to close only the card matching this key / id. */
+    static void notifyWebDismissed(String occurrenceKey, String alertId, String action) {
+        MainActivity activity = MainActivity.activeInstance;
+        if (activity == null) return;
         try {
-            Intent close = new Intent(AlarmActivity.ACTION_CLOSE_ALARM_UI);
-            close.setPackage(context.getPackageName());
-            context.sendBroadcast(close);
+            JSONObject detail = new JSONObject()
+                    .put("remote", true)
+                    .put("occurrenceKey", occurrenceKey != null ? occurrenceKey : "")
+                    .put("alertId", alertId != null ? alertId : "")
+                    .put("action", action != null ? action : "");
+            activity.evaluateJavascriptInWebView(
+                    "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', { detail: " + detail + " }));"
+            );
         } catch (Exception ignored) {
         }
-        if (MainActivity.activeInstance != null) {
-            MainActivity.activeInstance.evaluateJavascriptInWebView(
-                    "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', { detail: { remote: true } }));"
-            );
+    }
+
+    /** Closes one alert; sound, auto-snooze and watcher stop only if that alert owns them. */
+    static void closeAlert(Context context, int notifId) {
+        if (autoSnoozeNotifId == notifId) cancelAutoSnooze();
+        if (ringingNotifId == notifId) {
+            stopRinging();
+            CloudSignalClient.stopWatching();
         }
+        cancelNotification(context, notifId);
+        ActiveAlertStore.remove(context, notifId);
+        closeAlarmUi(context, notifId);
+    }
+
+    /** Closes only the posted alerts this dismissal is about. */
+    static void dismissMatching(Context context, String signalKey, String signalAlertId, String action, long signalTsMs) {
+        if (context == null) return;
+        boolean closed = false;
+        for (ActiveAlertStore.Entry e : ActiveAlertStore.all(context)) {
+            if (e.identity.matches(signalKey, signalAlertId, action, signalTsMs, e.firedAtMs)) {
+                closeAlert(context, e.notifId);
+                closed = true;
+            }
+        }
+        if (closed) DayRhythmSyncService.advanceScheduleIfExpired(context);
     }
 
     public static String findNextScheduledSummary(Context context, String excludeAlarmId) {
@@ -1445,25 +1529,24 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         return "";
     }
 
+    /** The page closed one card: close its alert here, and let a deliberate re-trigger ring again. */
+    static void dismissFromPage(Context context, String ref) {
+        RECENT_FIRED_KEYS.keySet().removeIf(k -> !k.startsWith("occ:"));
+        dismissMatching(context, ref, "", "", 0L);
+    }
+
+    /** Unkeyed "silence everything" from the page. Keyed dedupe entries stay, so nothing rings twice. */
     public static void cancelAllActiveAlarms(Context context) {
-        RECENT_FIRED_KEYS.clear();
+        RECENT_FIRED_KEYS.keySet().removeIf(k -> !k.startsWith("occ:"));
         cancelAutoSnooze();
         stopRinging();
         CloudSignalClient.stopWatching();
         if (context == null) return;
-        closeAlarmUi(context);
-        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
-        String csv = prefs.getString(KEY_ACTIVE_NOTIF_IDS, "");
-        if (nm != null && csv != null && !csv.isEmpty()) {
-            for (String token : csv.split(",")) {
-                try {
-                    nm.cancel(Integer.parseInt(token.trim()));
-                } catch (Exception ignored) {
-                }
-            }
+        closeAlarmUi(context, -1);
+        for (ActiveAlertStore.Entry e : ActiveAlertStore.all(context)) {
+            cancelNotification(context, e.notifId);
         }
-        prefs.edit().putString(KEY_ACTIVE_NOTIF_IDS, "").apply();
+        ActiveAlertStore.clear(context);
         DayRhythmSyncService.advanceScheduleIfExpired(context);
     }
 
@@ -1485,7 +1568,13 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, "", "");
     }
 
-    private static void enqueuePendingQuickAction(
+    private static void broadcastPendingQueueUpdated(Context context) {
+        Intent notifyIntent = new Intent(ACTION_PENDING_QUEUE_UPDATED);
+        notifyIntent.setPackage(context.getPackageName());
+        context.sendBroadcast(notifyIntent);
+    }
+
+    private static synchronized void enqueuePendingQuickAction(
             Context context,
             String kind,
             String alarmId,
@@ -1517,7 +1606,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         }
     }
 
-    public static String consumePendingQuickActionsJson(Context context) {
+    public static synchronized String consumePendingQuickActionsJson(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
         String raw = prefs.getString(KEY_PENDING_ACTIONS, "[]");
         if (raw != null && !raw.equals("[]")) {

@@ -9,7 +9,7 @@ import { auth } from '../firebase';
 import { dismissActiveAlarmInCloud, setCloudAlertSession } from '../services/cloudStateService';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
-import { resolveSoundFamily } from '../engines/audio/soundRegistry';
+import { isSoundFamily, resolveSoundFamily } from '../engines/audio/soundRegistry';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
@@ -142,7 +142,9 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         id?: string; emoji?: string; title?: string; sourceLabel?: string; category?: TaskSoundCategory;
         isHydration?: boolean; medicationId?: string; medicationDoseTime24?: string; minutes?: number; localOnly?: boolean;
         secondaryEmoji?: string; primaryColorHex?: string; secondaryColorHex?: string; fusedDescriptionAr?: string; habitId?: string;
+        occurrenceKey?: string; dayTaskId?: string; taskId?: string; taskListId?: string; blockId?: string; soundFamily?: string;
       }>).detail;
+      const family = detail?.soundFamily;
       const alertItem: PersistentAlertItem = {
         id: detail?.id || `snooze_${Date.now()}`,
         emoji: detail?.emoji || '🔔',
@@ -155,6 +157,14 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         isHydration: Boolean(detail?.isHydration),
         medicationId: detail?.medicationId || undefined,
         medicationDoseTime24: detail?.medicationDoseTime24 || undefined,
+        occurrenceKey: detail?.occurrenceKey || undefined,
+        habitId: detail?.habitId || undefined,
+        // The re-ring is key-less, so a DayTask id must travel on its own.
+        dayTaskId: detail?.dayTaskId || parseDayTaskAlarmId(detail?.occurrenceKey),
+        taskId: detail?.taskId || undefined,
+        taskListId: detail?.taskListId || undefined,
+        blockId: detail?.blockId || undefined,
+        soundFamily: isSoundFamily(family) ? family : undefined,
         // Fused sun-habit alert keeps its card after a native snooze.
         fusion: detail?.habitId && detail.secondaryEmoji
           ? {
@@ -166,7 +176,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
               soundFamily: resolveSoundFamily({ emoji: detail.secondaryEmoji }),
             }
           : undefined,
-        description: detail?.habitId ? detail.fusedDescriptionAr || undefined : undefined,
+        description: detail?.fusedDescriptionAr || undefined,
       };
       p.handleSnoozeAlert(alertItem, detail?.minutes || 5, { localOnly: Boolean(detail?.localOnly) });
     };
@@ -176,10 +186,12 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       else flushAndroidPendingActions();
     };
     const onAlertDismissed = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ remote?: boolean; snooze?: boolean; occurrenceKey?: string }>).detail;
+      const detail = (ev as CustomEvent<{ remote?: boolean; occurrenceKey?: string; alertId?: string; action?: string }>).detail;
       if (detail?.remote) {
-        // Native Android sends no key yet; when one is present it must match the card on screen.
-        if (detail.occurrenceKey && !shouldCloseActive(p.persistentAlertRef.current, { occurrenceKey: detail.occurrenceKey })) return;
+        // Native Android names the alert it closed: only that card may go.
+        if (!shouldCloseActive(p.persistentAlertRef.current, {
+          occurrenceKey: detail.occurrenceKey || undefined, alertId: detail.alertId || undefined, action: detail.action,
+        })) return;
         stopContinuousAlert();
         stopSmartChargeCompleteAlert();
         p.setSmartChargeAudioActive(false);
