@@ -33,6 +33,28 @@ export function isCalmDaySuppressedBlock(block: ScheduleBlock): boolean {
   return block.id.startsWith('sunlight_') || (!block.isAnchor && block.source !== 'google_calendar');
 }
 
+/** Next block for Android's schedule line. */
+export function findNextScheduleBlock(args: {
+  liveBlocks: ScheduleBlock[];
+  nowSecOfDay: number;
+  calmDay: boolean;
+  acknowledgedBlockIds: Set<string>;
+  sunlightSessions: ComputedSunlightSession[];
+}): ScheduleBlock | null {
+  let next: ScheduleBlock | null = null;
+  for (const block of args.liveBlocks) {
+    if (block.completed || block.deleted || block.isAllDay || args.acknowledgedBlockIds.has(block.id)) continue;
+    if (args.calmDay && isCalmDaySuppressedBlock(block)) continue;
+    if (block.id.startsWith('sunlight_')) {
+      const matchedSun = args.sunlightSessions.find((s) => `sunlight_${s.id}` === block.id);
+      if (matchedSun?.isCloudBlocked) continue;
+    }
+    if (block.startMin * 60 <= args.nowSecOfDay) continue;
+    if (!next || block.startMin < next.startMin) next = block;
+  }
+  return next;
+}
+
 export function collectCapsuleCandidates(args: {
   activeTimeZone: string;
   nowSecOfDay: number;

@@ -10,10 +10,11 @@ import type {
 import type { buildCapsuleTimerState } from './buildCapsuleTimerState';
 import type { OnePlusDeviceSettings } from '../firebase';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
-import { formatMinutes12h } from '../engines/prayerEngine';
+import { formatMinutes12h, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/apiClient';
 import { cleanCompactNote, formatCompactTimeRange, sanitizeEmojis } from './capsuleTextHelpers';
 import { resolveFluentEmojiString } from '../utils/fluentEmojiResolver';
+import { findNextScheduleBlock, isCalmDaySuppressedBlock } from './capsuleCandidates';
 
 export interface UseNativeLiveStatusEffectParams {
   capsuleTimerState: ReturnType<typeof buildCapsuleTimerState>;
@@ -64,6 +65,7 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     const cleanTitle = sanitizeEmojis(p.capsuleTimerState.title, 2);
     const cleanStatusLabel = sanitizeEmojis(p.capsuleTimerState.statusLabel, 2);
 
+    const calmDay = p.lifeProfile.lowEnergyDateKey === getDateIsoInTimeZone(p.activeTimeZone);
     let description = '';
     if (p.capsuleTimerState.sourceKind === 'water' && p.hydrationToday) {
       const nextCupNum = Math.min(p.targetCups, p.hydrationToday.cupsLogged + 1);
@@ -71,7 +73,8 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     } else if (p.capsuleTimerState.sourceKind === 'medication') {
       const matchedMed = p.medications.find((m) => p.capsuleTimerState.title.includes(m.name));
       if (matchedMed?.doseNote) description = cleanCompactNote(matchedMed.doseNote, cleanTitle, clockLabel);
-    } else if (p.capsuleTimerState.sourceKind === 'calendar' && p.nextActiveBlock?.description) {
+    } else if (p.capsuleTimerState.sourceKind === 'calendar' && p.nextActiveBlock?.description
+      && !(calmDay && isCalmDaySuppressedBlock(p.nextActiveBlock))) {
       description = cleanCompactNote(cleanCalendarText(p.nextActiveBlock.description), cleanTitle, clockLabel);
     }
 
@@ -85,16 +88,10 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     const nowSs = Number(nowParts.find((x) => x.type === 'second')?.value ?? '0');
     const nowSecOfDay = nowHh * 3600 + nowMm * 60 + nowSs;
 
-    let nextUpcomingSchedBlock: ScheduleBlock | null = null;
-    for (const block of p.liveBlocks) {
-      if (block.completed || block.deleted || block.isAllDay || p.acknowledgedBlockIdsRef.current.has(block.id)) continue;
-      if (block.id.startsWith('sunlight_')) {
-        const matchedSun = p.sunlightSessions.find((s) => `sunlight_${s.id}` === block.id);
-        if (matchedSun?.isCloudBlocked) continue;
-      }
-      if (block.startMin * 60 <= nowSecOfDay) continue;
-      if (!nextUpcomingSchedBlock || block.startMin < nextUpcomingSchedBlock.startMin) nextUpcomingSchedBlock = block;
-    }
+    const nextUpcomingSchedBlock = findNextScheduleBlock({
+      liveBlocks: p.liveBlocks, nowSecOfDay, calmDay,
+      acknowledgedBlockIds: p.acknowledgedBlockIdsRef.current, sunlightSessions: p.sunlightSessions,
+    });
 
     const upcomingSchedDisplay = nextUpcomingSchedBlock ? resolveBlockDisplayInfo(nextUpcomingSchedBlock) : null;
     const upcomingSchedStartMin = nextUpcomingSchedBlock
@@ -160,6 +157,6 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     p.deviceSettings.liveAlertsShowCharging, p.deviceSettings.persistentCountdownNotif,
     p.hydrationToday?.cupsLogged, p.targetCups, p.dailyRhythmPlan.cupSizeMl, p.medications,
     p.nextActiveBlock?.description, p.nextActiveBlock?.emojiPair, p.nextActiveBlock?.deleted,
-    p.nextActiveBlock?.completed,
+    p.nextActiveBlock?.completed, p.lifeProfile.lowEnergyDateKey,
   ]);
 }

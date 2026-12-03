@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildCapsuleTimerState } from './buildCapsuleTimerState';
-import { collectCapsuleCandidates } from './capsuleCandidates';
+import { collectCapsuleCandidates, findNextScheduleBlock } from './capsuleCandidates';
 import type { ScheduleBlock } from '../types/dayrhythm';
 
 const TODAY = '2026-01-01';
@@ -89,5 +89,15 @@ describe('Calm Day capsule state', () => {
   it('keeps the normal all-day fallback outside Calm Day', () => {
     expect(state('').title).not.toBe('يوم هادئ');
     expect(state('').sourceKind).toBe('calendar');
+  });
+});
+
+describe('Calm Day Android schedule line', () => {
+  const next = (calmDay: boolean) =>
+    findNextScheduleBlock({ ...args(TODAY), calmDay })?.id;
+
+  it('skips suppressed blocks only on Calm Day', () => {
+    expect(next(true)).toBe('anchor');
+    expect(next(false)).toBe('flex');
   });
 });
