@@ -15,7 +15,6 @@ import { t } from '../engines/i18n';
 import { PWAInstallButton } from './PWAInstallButton';
 import type { UpdateCheckResult } from '../services/updateCheckService';
 import { TopBarUpdateBanner } from './TopBarUpdateBanner';
-import { Pressable } from './ui/Pressable';
 import { MotionMaxScope } from './ui/MotionMaxScope';
 
 interface TopBarProps {

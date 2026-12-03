@@ -6,7 +6,6 @@ import { haptic } from '../services/hapticBridge';
 import { AndroidPermissionsCard } from './AndroidPermissionsCard';
 import { isAndroidNative } from '../services/androidPermissions';
 import { isMobileDevice } from '../services/platform';
-import type { LifeProfile } from '../types/dayrhythm';
 import { computeDailyRhythmPlan } from '../engines/lifeRhythmEngine';
 import { getWeekdayInTimeZone } from '../engines/prayerEngine';
 import { useIsMobileViewport, type LifeProfileModalProps } from './lifeProfile/types';
