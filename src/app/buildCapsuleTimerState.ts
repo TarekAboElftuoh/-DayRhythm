@@ -12,7 +12,7 @@ import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import type { CapsuleTrackInfo } from '../components/FloatingPiPCapsule';
 import { formatCountdown } from '../hooks/useCountdown';
 import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/apiClient';
-import { collectCapsuleCandidates, type UnifiedCapsuleCandidate } from './capsuleCandidates';
+import { collectCapsuleCandidates, isCalmDaySuppressedBlock, type UnifiedCapsuleCandidate } from './capsuleCandidates';
 import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
 import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 
@@ -36,7 +36,13 @@ export function buildCapsuleTimerState(args: {
   nextActiveBlock: ScheduleBlock | null;
   habitBlocks?: ScheduleBlock[];
 }) {
-  const { needsAuth, useOfflineDemo, activeTimeZone, capsuleNowMs, nextActiveBlock } = args;
+  const { needsAuth, useOfflineDemo, activeTimeZone, capsuleNowMs } = args;
+  const nextActiveBlock =
+    args.nextActiveBlock &&
+    args.lifeProfile.lowEnergyDateKey === args.todayCairoIso &&
+    isCalmDaySuppressedBlock(args.nextActiveBlock)
+      ? null
+      : args.nextActiveBlock;
   const display = resolveBlockDisplayInfo(nextActiveBlock);
   const fallbackEmoji = (nextActiveBlock?.emojiPair || '✅').split(' ')[0] || '📅';
 
@@ -71,7 +77,7 @@ export function buildCapsuleTimerState(args: {
   const ss = Number(parts.find((p) => p.type === 'second')?.value ?? '0');
   const nowSecOfDay = hh * 3600 + mm * 60 + ss;
 
-  const { candidates, untimedTaskFallback } = collectCapsuleCandidates({ ...args, nowSecOfDay });
+  const { candidates, untimedTaskFallback, calmDay } = collectCapsuleCandidates({ ...args, nowSecOfDay });
   candidates.sort((a, b) => a.targetSec - b.targetSec);
   const activeCandidates = candidates.filter((c) => c.targetSec > nowSecOfDay);
 
@@ -199,9 +205,10 @@ export function buildCapsuleTimerState(args: {
   }
 
   return {
-    emoji: '✅',
-    title: 'أنجزت مهام اليوم',
-    statusLabel: 'يوم هادئ ومكتمل',
+    // Calm Day hides items rather than completing them, so never claim the day is done.
+    emoji: calmDay ? '🍃' : '✅',
+    title: calmDay ? 'يوم هادئ' : 'أنجزت مهام اليوم',
+    statusLabel: calmDay ? 'الأولوية للصلاة والنوم' : 'يوم هادئ ومكتمل',
     sourceKind: 'none' as const,
     countdownText: '',
     isNow: false,

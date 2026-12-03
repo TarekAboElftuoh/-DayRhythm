@@ -27,6 +27,12 @@ export interface UnifiedCapsuleCandidate {
   durationSec: number;
 }
 
+/** Same rule as the Calm Day alarms/reminders: prayers, anchors and Google events stay. */
+export function isCalmDaySuppressedBlock(block: ScheduleBlock): boolean {
+  if (block.source === 'prayer') return false;
+  return block.id.startsWith('sunlight_') || (!block.isAnchor && block.source !== 'google_calendar');
+}
+
 export function collectCapsuleCandidates(args: {
   activeTimeZone: string;
   nowSecOfDay: number;
@@ -43,7 +49,7 @@ export function collectCapsuleCandidates(args: {
   googleTasks: GoogleTaskItem[];
   dayTasks?: TimedDayTask[];
   habitBlocks?: ScheduleBlock[];
-}): { candidates: UnifiedCapsuleCandidate[]; untimedTaskFallback: GoogleTaskItem | null } {
+}): { candidates: UnifiedCapsuleCandidate[]; untimedTaskFallback: GoogleTaskItem | null; calmDay: boolean } {
   const {
     activeTimeZone, nowSecOfDay, todayCairoIso, travelState, liveBlocks,
     acknowledgedBlockIds, sunlightSessions, lifeProfile, hydrationHistory,
@@ -51,8 +57,9 @@ export function collectCapsuleCandidates(args: {
   } = args;
 
   const candidates: UnifiedCapsuleCandidate[] = [];
+  const calmDay = lifeProfile.lowEnergyDateKey === todayCairoIso;
 
-  for (const hb of habitBlocks ?? []) {
+  for (const hb of calmDay ? [] : habitBlocks ?? []) {
     if (acknowledgedBlockIds.has(hb.id)) continue;
     const startSec = hb.startMin * 60;
     const durationSec = Math.max(60, hb.durationMin * 60);
@@ -80,6 +87,7 @@ export function collectCapsuleCandidates(args: {
       block.isAllDay ||
       block.reflowStatus === 'postponed_travel' ||
       (deferCalendarCapsule && block.source === 'google_calendar') ||
+      (calmDay && isCalmDaySuppressedBlock(block)) ||
       acknowledgedBlockIds.has(block.id)
     ) continue;
     if (block.id.startsWith('sunlight_')) {
@@ -112,7 +120,7 @@ export function collectCapsuleCandidates(args: {
   const hydrationTodayEntry = hydrationHistory[hydrationHistory.length - 1];
   if (!deferWaterCapsule && hydrationTodayEntry && dailyRhythmPlan.hydrationSlots.length > 0) {
     const nextUpcomingCup = dailyRhythmPlan.hydrationSlots.find(
-      (slot, idx) => !hydrationTodayEntry.slots[idx] && slot.timeMinutes * 60 > nowSecOfDay
+      (slot, idx) => !hydrationTodayEntry.slots[idx] && !(calmDay && idx % 2 === 1) && slot.timeMinutes * 60 > nowSecOfDay
     );
     if (nextUpcomingCup) {
       const startSec = nextUpcomingCup.timeMinutes * 60;
@@ -173,7 +181,7 @@ export function collectCapsuleCandidates(args: {
 
   let untimedTaskFallback: GoogleTaskItem | null = null;
   const deferTasksCapsule = travelState.active && (travelState.deferredCategories?.includes('tasks') ?? false);
-  if (!deferTasksCapsule) {
+  if (!deferTasksCapsule && !calmDay) {
     for (const tk of googleTasks) {
       const info = extractTaskTimeMinutesForToday(tk, todayCairoIso, activeTimeZone);
       if (!info) continue;
@@ -217,5 +225,5 @@ export function collectCapsuleCandidates(args: {
     }
   }
 
-  return { candidates, untimedTaskFallback };
+  return { candidates, untimedTaskFallback, calmDay };
 }
