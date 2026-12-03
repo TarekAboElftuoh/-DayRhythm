@@ -66,7 +66,7 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
     <div className="flex flex-col items-center gap-2" dir="rtl">
       <div
         ref={dialRef}
-        className="relative shrink-0 w-[calc(100%+16px)] max-w-[min(380px,52dvh)] aspect-square select-none bg-black"
+        className="relative shrink-0 w-[min(280px,100%)] md:w-[min(380px,62dvh)] aspect-square select-none bg-black"
         style={{ touchAction: 'none' }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -163,14 +163,14 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
 
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black border border-white/10 flex flex-col items-center justify-center gap-1"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black border border-white/10 flex flex-col items-center justify-center gap-1 md:gap-1.5"
           style={{ width: pct(R_HUB * 2), height: pct(R_HUB * 2) }}
         >
-          <span className={`font-mono-tabular text-xl font-bold ${anyFree ? 'text-zinc-500' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
+          <span className={`font-mono-tabular text-xl md:text-3xl font-bold ${anyFree ? 'text-zinc-500' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
             {anyFree ? '— : —' : formatTime24To12h(to24(curMin), 'ar')}
           </span>
           <span
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border"
+            className="inline-flex items-center gap-1 px-2 md:px-3 py-0.5 rounded-full text-[11px] md:text-sm font-bold border"
             style={{ borderColor: `${activeKey ? TINTS[activeKey] : '#52525b'}66`, color: activeKey ? TINTS[activeKey] : '#a1a1aa' }}
           >
             <FluentEmoji emoji={activeMeta.emoji} size={12} />
@@ -189,12 +189,12 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
             onPointerUp={onDurUp}
             onPointerCancel={onDurUp}
             onKeyDown={onDurKey}
-            className="flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-white/10 cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
+            className="flex items-center gap-1 md:gap-2 px-2.5 md:px-4 py-0.5 md:py-1 rounded-full border border-white/10 cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
             style={{ touchAction: 'none' }}
           >
-            <span className="text-[10px] text-zinc-600" aria-hidden>‹</span>
-            <span className="font-mono-tabular text-xs font-bold text-white min-w-[34px] text-center">{habitDurationMin}د</span>
-            <span className="text-[10px] text-zinc-600" aria-hidden>›</span>
+            <span className="text-[10px] md:text-sm text-zinc-600" aria-hidden>‹</span>
+            <span className="font-mono-tabular text-xs md:text-sm font-bold text-white min-w-[34px] md:min-w-[42px] text-center">{habitDurationMin}د</span>
+            <span className="text-[10px] md:text-sm text-zinc-600" aria-hidden>›</span>
           </div>
           <div className="h-[18px] flex items-center justify-center" aria-live="polite">
             {conflicting ? (

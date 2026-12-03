@@ -130,7 +130,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={SCRUB_SPRING}
-        className={`w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black p-4 sm:p-5 space-y-5`}
+        className={`w-full max-w-md md:max-w-[540px] max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black p-4 sm:p-5 space-y-5`}
       >
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
