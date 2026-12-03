@@ -49,8 +49,7 @@ final class SnoozeStore {
                     .put("dose", doseTime)
                     .put("at", atMs)
                     .put("min", snoozeMin)
-                    .put("fusion", fusionJson)
-                    .put("savedAt", System.currentTimeMillis());
+                    .put("fusion", fusionJson);
             prefs(context).edit().putString(String.valueOf(code), o.toString()).apply();
         } catch (Exception ignored) {
         }
@@ -82,20 +81,23 @@ final class SnoozeStore {
         fired(context, code);
     }
 
-    /** Done / stopped on another device. A snooze there must not cancel the one here. */
+    /**
+     * Done / stopped on another device. Only a signal naming this alert's own key cancels (or water drunk):
+     * the page sends broad "all" and medication-id sweeps right after a snooze here, which must not undo it.
+     */
     static synchronized void cancelMatching(
             Context context, String signalKey, String signalAlertId, String action, long signalTsMs
     ) {
-        if (signalTsMs <= 0L || String.valueOf(action).contains("snooze")) return;
+        String act = String.valueOf(action);
+        if (signalTsMs <= 0L || act.contains("snooze")) return;
         for (Map.Entry<String, ?> e : prefs(context).getAll().entrySet()) {
             try {
                 JSONObject o = new JSONObject(String.valueOf(e.getValue()));
-                AlertIdentity identity = new AlertIdentity(
-                        ReminderAlarmReceiver.fusionOccurrenceKey(o.optString("fusion")),
-                        o.optString("alarmId"), o.optString("kind"), o.optString("med"));
-                if (identity.matches(signalKey, signalAlertId, action, signalTsMs, o.optLong("savedAt"))) {
-                    cancel(context, Integer.parseInt(e.getKey()));
-                }
+                String key = ReminderAlarmReceiver.fusionOccurrenceKey(o.optString("fusion"));
+                String ref = key.isEmpty() ? o.optString("alarmId") : key;
+                boolean named = !ref.isEmpty() && (ref.equals(signalKey) || ref.equals(signalAlertId));
+                boolean drank = "water_confirmed".equals(act) && "water".equals(o.optString("kind"));
+                if (named || drank) cancel(context, Integer.parseInt(e.getKey()));
             } catch (Exception ignored) {
             }
         }
