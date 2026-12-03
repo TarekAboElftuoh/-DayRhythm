@@ -81,6 +81,8 @@ export interface ResolvedHabitPlacement {
   } | null;
   isFallbackSlot: boolean;
   isFlexibleUnplaced: boolean;
+  /** Period of the active slot when it was moved off the habit's anchor (override / fixed / fallback). */
+  activeAnchor?: DynamicHabitAnchor;
 }
 
 export interface HabitActionProposal extends HabitScheduleFields {

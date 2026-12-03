@@ -14,6 +14,8 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
+import { parseHabitFixedMin } from './habitSchedule';
+import { mapMinutesToHabitAnchor } from './timelineHelpers';
 
 export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHabitPlacement[] {
   const { habits, prayers, plan, profile, occupiedBlocks, calendarEvents, todayIso, timeZone, sunSessions } =
@@ -131,8 +133,9 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
       continue;
     }
 
-    if (typeof todayOv?.startMin === 'number') {
-      const ovStart = todayOv.startMin;
+    // Same precedence as the timeline: today override, then permanent fixed time.
+    const ovStart = todayOv?.startMin ?? parseHabitFixedMin(habit);
+    if (ovStart !== null) {
       const ovWinIdx = remaining.findIndex(
         (w) => ovStart >= w.startMin && ovStart + dur <= w.endMin
       );
@@ -144,6 +147,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
           slot: claimFromInterval(ovWinIdx, ovStart, dur),
           isFallbackSlot: false,
           isFlexibleUnplaced: false,
+          activeAnchor: todayOv?.anchor ?? mapMinutesToHabitAnchor(ovStart, prayers, plan),
         };
         continue;
       }
@@ -218,6 +222,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
         slot: claimFromInterval(chosenWinIdx, chosenStart, dur),
         isFallbackSlot,
         isFlexibleUnplaced: false,
+        activeAnchor: isFallbackSlot ? mapMinutesToHabitAnchor(chosenStart, prayers, plan) : undefined,
       };
     } else {
       results[idx] = {

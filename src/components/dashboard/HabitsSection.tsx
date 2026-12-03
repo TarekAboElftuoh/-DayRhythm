@@ -91,7 +91,7 @@ export const HabitsSection = React.memo(function HabitsSection({
               <div className="divide-y divide-[var(--border-subtle)]">
                 {resolvedHabits.map((item) => {
                   const { habit, dueToday, completedToday, skippedReasonAr, slot, isFallbackSlot, isFlexibleUnplaced } = item;
-                  const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[habit.anchor];
+                  const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[item.activeAnchor ?? habit.anchor];
                   return (
                     <div
                       key={habit.id}
@@ -121,7 +121,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                           <div className="text-xs text-zinc-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                             <span><FluentEmoji emoji={anchorMeta.emoji} size={13} className="inline-block align-[-2px] me-1" />{anchorMeta.labelAr}</span>
                             <span>·</span>
-                            <span className="font-mono-tabular">{habit.durationMin} د</span>
+                            <span className="font-mono-tabular">{slot ? slot.endMin - slot.startMin : habit.durationMin} د</span>
                             {!dueToday && skippedReasonAr ? (
                               <span className="text-zinc-500">· {skippedReasonAr}</span>
                             ) : slot ? (

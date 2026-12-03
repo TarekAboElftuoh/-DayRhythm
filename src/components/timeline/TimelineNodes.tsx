@@ -77,11 +77,6 @@ const PlacedRow = React.memo<{
               {isNow && (
                 <span className="text-xs font-bold text-[var(--dr-success)]">· الآن</span>
               )}
-              {item.isTodayOverride && (
-                <span className="rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25 px-1.5 py-0.2 text-xs text-[var(--dr-aqua)]">
-                  اليوم فقط
-                </span>
-              )}
             </div>
             <div className="font-mono-tabular text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
               <span className="text-[#7FFFD4]/90">
