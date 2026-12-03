@@ -12,6 +12,7 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { cleanCalendarText } from '../services/apiClient';
 import { CREATIVE_STORAGE_KEY, normalizeSkipPatternKey, SKIP_PATTERN_STORAGE_KEY } from '../utils/appHelpers';
 import { dismissBlockAlert } from './dismissBlockAlert';
+import { buildTravelReset } from '../engines/schedule/travelPause';
 import type { ActiveAlertRef } from './alertMatch';
 import { sendEntity } from '../services/spircClient';
 
@@ -109,16 +110,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
   };
 
   const handleDisableTravel = () => {
-    const resetTravel: TravelState = {
-      ...p.travelState,
-      active: false,
-      location: p.profileLocation,
-      distanceKm: 0,
-      returnDate: undefined,
-      deferredCategories: [],
-      deferredMedIds: [],
-      updatedAt: Date.now(),
-    };
+    const resetTravel = buildTravelReset(p.travelState, p.profileLocation);
     p.travelStateRef.current = resetTravel;
     p.setTravelState(resetTravel);
     try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(resetTravel)); } catch { /* ignore */ }
@@ -132,16 +124,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
   useEffect(() => {
     if (!p.travelState.active || !p.travelState.returnDate) return;
     if (p.todayCairoIso >= p.travelState.returnDate) {
-      const expiredTravel: TravelState = {
-        ...p.travelState,
-        active: false,
-        location: p.profileLocation,
-        distanceKm: 0,
-        returnDate: undefined,
-        deferredCategories: [],
-        deferredMedIds: [],
-        updatedAt: Date.now(),
-      };
+      const expiredTravel = buildTravelReset(p.travelState, p.profileLocation);
       p.travelStateRef.current = expiredTravel;
       p.setTravelState(expiredTravel);
       try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(expiredTravel)); } catch { /* ignore */ }

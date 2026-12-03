@@ -3,6 +3,7 @@ import { useAppScheduleDerived } from './useAppScheduleDerived';
 import { useCalendarTaskExecutors } from './useCalendarTaskExecutors';
 import { useGpsLocationSync } from './useGpsLocationSync';
 import { SURFACE_THEME_STORAGE_KEY, TRAVEL_STATE_STORAGE_KEY } from './useCoreStates';
+import { sendEntity } from '../services/spircClient';
 import { useMemoryAndSleepHandlers } from './useMemoryAndSleepHandlers';
 import { useUpdatesAndSignOut } from './useUpdatesAndSignOut';
 import { usePomodoroAndUndoEffects } from './usePomodoroAndUndoEffects';
@@ -113,6 +114,14 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     setIsDetectingGps,
     setLocationResolutionState,
     updateLifeProfileLocal,
+    travelStateRef,
+    onTravelLocationChange: (next) => {
+      travelStateRef.current = next;
+      setTravelState(next);
+      try { localStorage.setItem(TRAVEL_STATE_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      sendEntity('travel', '', next);
+      void saveCloudUserSettingsImmediately({ travelState: next });
+    },
     showToast,
   });
 

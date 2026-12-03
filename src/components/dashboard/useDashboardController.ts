@@ -12,6 +12,7 @@ import type {
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { buildLockedIntervalsAndBlocks, selectTimedDayTasksToday } from '../../engines/lifeRhythmEngine';
 import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
+import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
 import type { DashboardViewProps } from './types';
 import { useMedicationsSummary } from './useMedicationsSummary';
 import { useTimelineModel } from './useTimelineModel';
@@ -75,10 +76,15 @@ export function useDashboardController(props: DashboardViewProps) {
     [props.prayers, props.dailyRhythmPlan, props.lifeProfile, todayCairoIso]
   );
 
+  const scheduledHabits = useMemo(
+    () => filterTravelPausedHabits(props.habits ?? [], props.travelState, todayCairoIso),
+    [props.habits, props.travelState, todayCairoIso]
+  );
+
   const timelineModelData = useTimelineModel({
     dayTasks: timedDayTasks,
     blocks: props.blocks, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
-    lifeProfile: props.lifeProfile, habits: props.habits ?? [], medications: props.medications ?? [], googleTasks: props.googleTasks,
+    lifeProfile: props.lifeProfile, habits: scheduledHabits, medications: props.medications ?? [], googleTasks: props.googleTasks,
     calendarEvents: props.calendarEvents, todayCairoIso,
     todayWeekday: medSummary.last7CairoDays[medSummary.last7CairoDays.length - 1]?.weekdayNum,
     activeTimeZone, language: props.language, timelineFilter, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds,

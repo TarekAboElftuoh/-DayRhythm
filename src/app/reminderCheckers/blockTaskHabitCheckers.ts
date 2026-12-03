@@ -8,6 +8,7 @@ import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers';
 import { buildOccurrenceKey, markFiredInSession } from '../alarmOccurrenceGuard';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
+import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
 /** Checks live timeline blocks (calendar events & scheduled blocks). */
@@ -85,9 +86,10 @@ export function checkTaskReminders(p: UseRemindersEffectParams, ctx: ReminderChe
 export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
   if (!p.habits || !p.lifeProfile || p.lowEnergyActive) return;
 
+  const habits = filterTravelPausedHabits(p.habits, p.travelState, ctx.todayIso);
   const fusionByHabit = new Map(
     resolveSunHabitFusions({
-      habits: p.habits,
+      habits,
       todayIso: ctx.todayIso,
       todayWeekday: ctx.todayW,
       isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
@@ -101,7 +103,7 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     }).map((f) => [f.habitId, f] as const)
   );
 
-  for (const habit of p.habits) {
+  for (const habit of habits) {
     if (habit.status !== 'active' || habit.completedDates.includes(ctx.todayIso)) continue;
     if (habit.skipOnFasting && p.dailyRhythmPlan.isFastingToday) continue;
     if (!isHabitCadenceDue(habit, ctx.todayIso, ctx.todayW)) continue;

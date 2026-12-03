@@ -1,30 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  X,
-  Plane,
-  MapPin,
-  Droplets,
-  Sun,
-  Calendar,
-  CheckSquare,
-  Pill,
-  PauseCircle,
-  PlayCircle,
-  RotateCcw,
-  Clock,
-} from 'lucide-react';
+import { X, Plane, MapPin, RotateCcw } from 'lucide-react';
 import { Drawer } from 'vaul';
 import {
-  GeoLocation,
-  MedicationItem,
-  ScheduleBlock,
   TravelDeferrableCategory,
   TravelDurationMode,
   TravelState,
 } from '../types/dayrhythm';
 import { HOME_LOCATION } from '../engines/prayerEngine';
 
-import { CATEGORY_ITEMS, DURATION_CHIPS, addDaysIso, normalizeDurationMode, useIsMobileViewport, type TravelModeModalProps } from './travel/constants';
+import { addDaysIso, normalizeDurationMode, useIsMobileViewport, type TravelModeModalProps } from './travel/constants';
 import { TravelSections } from './travel/TravelSections';
 
 export const TravelModeModal: React.FC<TravelModeModalProps> = ({
@@ -32,6 +16,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
   onClose,
   travelState,
   medications = [],
+  habits = [],
   currentLocation,
   adhanLeadMinutes = 0,
   todayIso,
@@ -56,6 +41,9 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
   const [deferredMedIds, setDeferredMedIds] = useState<string[]>(
     travelState.deferredMedIds ?? []
   );
+  const [deferredHabitIds, setDeferredHabitIds] = useState<string[]>(
+    travelState.deferredHabitIds ?? []
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -63,6 +51,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
     setCustomDate(travelState.returnDate || addDaysIso(resolvedTodayIso, 3));
     setDeferredCategories(travelState.deferredCategories ?? []);
     setDeferredMedIds(travelState.deferredMedIds ?? []);
+    setDeferredHabitIds(travelState.deferredHabitIds ?? []);
   }, [isOpen, travelState, resolvedTodayIso]);
 
   const activeLoc = currentLocation || travelState.location || HOME_LOCATION;
@@ -88,13 +77,11 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
     );
   };
 
-  const activeCategories = CATEGORY_ITEMS.filter((c) => !deferredCategories.includes(c.id));
-  const pausedCategories = CATEGORY_ITEMS.filter((c) => deferredCategories.includes(c.id));
-
-  const activeMeds = medications.filter((m) => !deferredMedIds.includes(m.id));
-  const pausedMeds = medications.filter((m) => deferredMedIds.includes(m.id));
-
-  const totalDeferredCount = pausedCategories.length + pausedMeds.length;
+  const toggleHabit = (habitId: string) => {
+    setDeferredHabitIds((prev) =>
+      prev.includes(habitId) ? prev.filter((id) => id !== habitId) : [...prev, habitId]
+    );
+  };
 
   const handleConfirm = () => {
     onApplyTravel({
@@ -105,6 +92,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       returnDate: computedReturnDate,
       deferredCategories,
       deferredMedIds,
+      deferredHabitIds,
       updatedAt: Date.now(),
     });
     onClose();
@@ -197,6 +185,9 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
         medications={medications}
         deferredMedIds={deferredMedIds}
         toggleMed={toggleMed}
+        habits={habits.filter((h) => h.status === 'active')}
+        deferredHabitIds={deferredHabitIds}
+        toggleHabit={toggleHabit}
       />
       {/* Footer CTA */}
       <div className="mt-6 pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-end gap-2.5">

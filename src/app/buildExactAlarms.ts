@@ -8,6 +8,8 @@ import { buildNapAlarms, buildPrayerAndSolarAlarms, buildSunlightAlarms, buildWa
 import { buildMedAlarms, buildWaterAlarms } from './exactAlarms/medWaterAlarms';
 import { buildCalendarAndTaskAlarms, buildHabitAlarms } from './exactAlarms/calendarHabitAlarms';
 
+import { filterTravelPausedHabits } from '../engines/schedule/travelPause';
+
 export type { BuildExactAlarmsInput, ExactAlarmEntry, PrayerTimeEntry };
 
 const KIND_FAMILY: Record<ExactAlarmEntry['kind'], SoundFamily> = {
@@ -61,8 +63,9 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
   };
 
   const sunlightDeferred = input.travelState.active && (input.travelState.deferredCategories?.includes('sunlight') ?? false);
+  const habits = filterTravelPausedHabits(input.habits ?? [], input.travelState, input.todayCairoIso);
   const fusions = resolveSunHabitFusions({
-    habits: input.habits ?? [],
+    habits,
     todayIso: input.todayCairoIso,
     todayWeekday: todayW,
     isFastingToday: Boolean(input.dailyRhythmPlan.isFastingToday),
@@ -82,7 +85,7 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     ...buildWaterAlarms(input, ctx),
     ...buildMedAlarms(input, ctx),
     ...buildCalendarAndTaskAlarms(input, ctx, fusedSessionIds),
-    ...buildHabitAlarms(input, ctx, fusionByHabit),
+    ...buildHabitAlarms({ ...input, habits }, ctx, fusionByHabit),
     ...buildSunlightAlarms(input, ctx, fusedSessionIds, sunlightDeferred),
     ...buildWakeAndSuhoorAlarms(input, ctx),
     ...buildNapAlarms(input, ctx),

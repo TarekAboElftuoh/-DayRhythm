@@ -76,6 +76,7 @@ function sanitizeTravelStateForMigration(rawValue: unknown): TravelState {
       ...DEFAULT_TRAVEL_STATE,
       deferredCategories: [],
       deferredMedIds: [],
+      deferredHabitIds: [],
       postponedTaskIds: [...DEFAULT_TRAVEL_POSTPONED_IDS],
       enabledWorkTaskIds: [...DEFAULT_TRAVEL_WORK_IDS],
     };
@@ -110,6 +111,9 @@ function sanitizeTravelStateForMigration(rawValue: unknown): TravelState {
       : [],
     deferredMedIds: Array.isArray(rawValue.deferredMedIds)
       ? rawValue.deferredMedIds.filter((id): id is string => typeof id === 'string')
+      : [],
+    deferredHabitIds: Array.isArray(rawValue.deferredHabitIds)
+      ? rawValue.deferredHabitIds.filter((id): id is string => typeof id === 'string')
       : [],
     updatedAt:
       typeof rawValue.updatedAt === 'number' && Number.isFinite(rawValue.updatedAt)

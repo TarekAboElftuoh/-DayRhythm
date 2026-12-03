@@ -17,6 +17,7 @@ export function sanitizeTravelState(raw: Partial<TravelState> | null | undefined
     returnDate: typeof raw?.returnDate === 'string' && raw.returnDate ? raw.returnDate : undefined,
     deferredCategories: Array.isArray(raw?.deferredCategories) ? raw.deferredCategories : [],
     deferredMedIds: Array.isArray(raw?.deferredMedIds) ? raw.deferredMedIds : [],
+    deferredHabitIds: Array.isArray(raw?.deferredHabitIds) ? raw.deferredHabitIds : [],
     updatedAt: typeof raw?.updatedAt === 'number' ? raw.updatedAt : 0,
     postponedTaskIds: Array.isArray(raw?.postponedTaskIds) ? raw.postponedTaskIds : ['room_cleanup'],
     enabledWorkTaskIds: Array.isArray(raw?.enabledWorkTaskIds)

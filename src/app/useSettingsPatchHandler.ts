@@ -25,6 +25,7 @@ import { STORAGE_KEY } from '../utils/appHelpers';
 import { validateAndNormalizeSettingsPatch } from '../utils/settingsPatchValidator';
 import { sanitizeLifeProfile } from './sanitizers';
 import { applyAppSettingsPatch } from './applyAppSettingsHelper';
+import { buildTravelFromPatch } from './buildTravelFromPatch';
 
 export interface UseSettingsPatchHandlerParams {
   lifeProfile: LifeProfile;
@@ -224,31 +225,20 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
         cloudPatch.sanctuaryOverrideUntilMs = untilMs;
       }
 
+      let travelRejected = false;
       if (validated.travelStatePatch) {
         const tp = validated.travelStatePatch;
         if (tp.active === false) {
           p.handleDisableTravel();
         } else {
-          const nextLoc: TravelState['location'] = {
-            ...p.travelStateRef.current.location,
-            ...(tp.cityName ? { nameAr: tp.cityName, nameEn: tp.cityName } : {}),
-            ...(typeof tp.lat === 'number' ? { lat: tp.lat } : {}),
-            ...(typeof tp.lng === 'number' ? { lng: tp.lng } : {}),
-            ...(tp.timeZone ? { timeZone: tp.timeZone } : {}),
-          };
-          const nextTravel: TravelState = {
-            ...p.travelStateRef.current,
-            active: tp.active ?? true,
-            location: nextLoc,
-            distanceKm: tp.distanceKm ?? p.travelStateRef.current.distanceKm,
-            durationMode: tp.durationMode ?? p.travelStateRef.current.durationMode,
-            returnDate: tp.returnDate ?? p.travelStateRef.current.returnDate,
-            deferredCategories: tp.deferredCategories ?? p.travelStateRef.current.deferredCategories,
-            deferredMedIds: tp.deferredMedIds ?? p.travelStateRef.current.deferredMedIds,
-          };
-          p.handleApplyTravel(nextTravel);
-          cloudPatch.travelState = nextTravel;
-          driveOverrides.travelState = nextTravel;
+          const nextTravel = buildTravelFromPatch(p.travelStateRef.current, tp, p.lifeProfile);
+          if (nextTravel) {
+            p.handleApplyTravel(nextTravel);
+            cloudPatch.travelState = nextTravel;
+            driveOverrides.travelState = nextTravel;
+          } else {
+            travelRejected = true;
+          }
         }
       }
 
@@ -268,7 +258,8 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
 
       if (Object.keys(cloudPatch).length > 0) void p.saveCloudUserSettingsImmediately(cloudPatch);
       void p.pushFullCloudBackupImmediately(undefined, driveOverrides);
-      p.showToast('⚙️ تم تطبيق التغييرات وحفظها ومزامنتها ✓', 'success');
+      if (travelRejected) p.showToast(`⚠️ لم يُفعَّل وضع السفر: تعذر تحديد موقع «${validated.travelStatePatch?.cityName ?? ''}». أرسل الإحداثيات أو فعّله من شاشة السفر.`, 'warning');
+      else p.showToast('⚙️ تم تطبيق التغييرات وحفظها ومزامنتها ✓', 'success');
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [

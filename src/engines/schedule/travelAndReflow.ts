@@ -10,9 +10,14 @@ export function applyTravelMatrix(
   const deferCalendar = travel.deferredCategories?.includes('calendar') ?? false;
   const deferTasks = travel.deferredCategories?.includes('tasks') ?? false;
 
+  const pausedHabits = new Set(travel.deferredHabitIds ?? []);
+
   return blocks.map((b) => {
     if (b.isAnchor || b.travelGroup === 'ANCHOR') {
       return b;
+    }
+    if (b.id.startsWith('habit_') && pausedHabits.has(b.id.slice('habit_'.length))) {
+      return { ...b, reflowStatus: 'postponed_travel' };
     }
     if (b.source === 'google_calendar') {
       return {
@@ -67,6 +72,9 @@ export function computeCollisionFreeReflow(
   const deferCalendar = travel?.active ? (travel.deferredCategories?.includes('calendar') ?? false) : false;
   const deferTasks = travel?.active ? (travel.deferredCategories?.includes('tasks') ?? false) : false;
   const deferredMeds = travel?.active ? new Set(travel.deferredMedIds ?? []) : null;
+  const deferredHabitBlockIds = new Set(
+    travel?.active ? (travel.deferredHabitIds ?? []).map((id) => `habit_${id}`) : []
+  );
 
   const isDeferredByTravelOrEnergy = (b: ScheduleBlock): boolean => {
     if (b.reflowStatus === 'postponed_travel') return true;
@@ -76,6 +84,7 @@ export function computeCollisionFreeReflow(
     if (travel?.active && !b.isAnchor) {
       if (b.source === 'google_calendar' && deferCalendar) return true;
       if (isDeferredMed) return true;
+      if (deferredHabitBlockIds.has(b.id)) return true;
       if (deferTasks && b.source !== 'google_calendar' && b.travelGroup !== 'C_PORTABLE') {
         return true;
       }

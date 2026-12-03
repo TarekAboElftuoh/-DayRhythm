@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
-import type { LifeProfile } from '../types/dayrhythm';
+import type { LifeProfile, TravelState } from '../types/dayrhythm';
 import {
   haversineDistanceKm,
   PRESET_LOCATIONS,
@@ -9,6 +9,7 @@ import {
 } from '../engines/prayerEngine';
 import { detectIsMobileDeviceClient } from '../utils/appHelpers';
 import { sanitizeLifeProfile } from './sanitizers';
+import { routeGpsFix, travelWithGpsFix, type GpsFix, type GpsRoute } from './travelGps';
 
 export interface UseGpsLocationSyncParams {
   lifeProfile: LifeProfile;
@@ -18,6 +19,8 @@ export interface UseGpsLocationSyncParams {
     React.SetStateAction<'idle' | 'resolving_gps' | 'gps_locked' | 'timezone_fallback'>
   >;
   updateLifeProfileLocal: (updater: (prev: LifeProfile) => LifeProfile) => void;
+  travelStateRef: React.MutableRefObject<TravelState>;
+  onTravelLocationChange: (next: TravelState) => void;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
@@ -29,6 +32,42 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
   useEffect(() => {
     lastCoordsRef.current = { lat: p.lifeProfile.currentLat, lng: p.lifeProfile.currentLng };
   }, [p.lifeProfile.currentLat, p.lifeProfile.currentLng]);
+
+  // Refs: the callbacks below keep their first-render closures.
+  const homeRef = useRef(p.lifeProfile);
+  homeRef.current = p.lifeProfile;
+  const travelChangeRef = useRef(p.onTravelLocationChange);
+  travelChangeRef.current = p.onTravelLocationChange;
+
+  /** Single write path for a position: home profile normally, travel location while travelling. */
+  const applyFix = useCallback((fix: GpsFix, precise: boolean): GpsRoute => {
+    const travel = p.travelStateRef.current;
+    const home = { lat: homeRef.current.currentLat, lng: homeRef.current.currentLng };
+    const route = routeGpsFix(travel, home, fix, precise);
+    if (route === 'home') {
+      p.updateLifeProfileLocal((prev) =>
+        sanitizeLifeProfile({ ...prev, currentCityName: fix.cityName, currentTimeZone: fix.timeZone, currentLat: fix.lat, currentLng: fix.lng })
+      );
+    } else if (route === 'travel') {
+      travelChangeRef.current(travelWithGpsFix(travel, fix, home));
+    }
+    return route;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const refineCityName = useCallback((fix: GpsFix, route: GpsRoute) => {
+    if (route === 'skip') return;
+    void reverseGeocodeCityName(fix.lat, fix.lng, fix.cityName).then((refined) => {
+      if (!refined || refined === fix.cityName) return;
+      const travel = p.travelStateRef.current;
+      if (route === 'home') {
+        if (!travel.active) p.updateLifeProfileLocal((prev) => sanitizeLifeProfile({ ...prev, currentCityName: refined }));
+      } else if (travel.active && travel.location.lat === fix.lat && travel.location.lng === fix.lng) {
+        travelChangeRef.current({ ...travel, location: { ...travel.location, nameAr: refined, nameEn: refined }, updatedAt: Date.now() });
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleDetectGpsLocation = useCallback(async () => {
     const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo';
@@ -55,16 +94,15 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
         const offlineCity = resolveOfflineCityName(roundedLat, roundedLng, tz);
         const displayCity = geo.city ? `${geo.city}` : offlineCity;
         lastCoordsRef.current = { lat: roundedLat, lng: roundedLng };
-        p.updateLifeProfileLocal((prev) =>
-          sanitizeLifeProfile({ ...prev, currentCityName: displayCity, currentTimeZone: tz, currentLat: roundedLat, currentLng: roundedLng })
-        );
+        const fix: GpsFix = { lat: roundedLat, lng: roundedLng, cityName: displayCity, timeZone: tz };
+        const route = applyFix(fix, false);
         p.setLocationResolutionState('gps_locked');
-        p.showToast(`🌐 تم تحديد موقعك التقريبي (${displayCity}) — وموقع GPS الموبايل يتزامن تلقائياً`);
-        void reverseGeocodeCityName(roundedLat, roundedLng, displayCity).then((refined) => {
-          if (refined && refined !== displayCity) {
-            p.updateLifeProfileLocal((prev) => sanitizeLifeProfile({ ...prev, currentCityName: refined }));
-          }
-        });
+        p.showToast(
+          route === 'skip'
+            ? '✈️ وضع السفر مفعّل — موقعك الأساسي محفوظ ولن يتغيّر'
+            : `🌐 تم تحديد موقعك التقريبي (${displayCity}) — وموقع GPS الموبايل يتزامن تلقائياً`
+        );
+        refineCityName(fix, route);
         return true;
       } catch {
         return false;
@@ -92,20 +130,17 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
       const lng = Math.round(pos.coords.longitude * 10000) / 10000;
       const offlineCityName = resolveOfflineCityName(lat, lng, browserTz);
       lastCoordsRef.current = { lat, lng };
-      p.updateLifeProfileLocal((prev) =>
-        sanitizeLifeProfile({ ...prev, currentCityName: offlineCityName, currentTimeZone: browserTz, currentLat: lat, currentLng: lng })
-      );
+      const fix: GpsFix = { lat, lng, cityName: offlineCityName, timeZone: browserTz };
+      const route = applyFix(fix, isMobileClient);
       p.setLocationResolutionState('gps_locked');
       p.showToast(
-        isMobileClient
-          ? `📍 تم تحديد موقعك بالـ GPS (${offlineCityName}) ومزامنته تلقائياً للكمبيوتر ✓`
-          : `📍 تم تحديد موقعك بالـ GPS وحساب المواقيت بدقة: ${offlineCityName}`
+        route === 'skip'
+          ? '✈️ وضع السفر مفعّل — موقعك الأساسي محفوظ ولن يتغيّر'
+          : isMobileClient
+            ? `📍 تم تحديد موقعك بالـ GPS (${offlineCityName}) ومزامنته تلقائياً للكمبيوتر ✓`
+            : `📍 تم تحديد موقعك بالـ GPS وحساب المواقيت بدقة: ${offlineCityName}`
       );
-      void reverseGeocodeCityName(lat, lng, offlineCityName).then((refinedName) => {
-        if (refinedName && refinedName !== offlineCityName) {
-          p.updateLifeProfileLocal((prev) => sanitizeLifeProfile({ ...prev, currentCityName: refinedName }));
-        }
-      });
+      refineCityName(fix, route);
     } catch (err: unknown) {
       if (!isMobileClient) {
         const ipOk = await tryIpGeolocationFallback();
@@ -145,15 +180,11 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
           const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo';
           const cityName = resolveOfflineCityName(lat, lng, browserTz);
           lastCoordsRef.current = { lat, lng };
-          p.updateLifeProfileLocal((prev) =>
-            sanitizeLifeProfile({ ...prev, currentCityName: cityName, currentTimeZone: browserTz, currentLat: lat, currentLng: lng })
-          );
+          const fix: GpsFix = { lat, lng, cityName, timeZone: browserTz };
+          const route = applyFix(fix, true);
+          if (route === 'skip') return;
           p.showToast(`📍 تم رصد انتقالك تلقائياً (${Math.round(movedKm)} كم) وتحديث المواقيت أوفلاين: ${cityName}`);
-          void reverseGeocodeCityName(lat, lng, cityName).then((refined) => {
-            if (refined && refined !== cityName) {
-              p.updateLifeProfileLocal((prev) => sanitizeLifeProfile({ ...prev, currentCityName: refined }));
-            }
-          });
+          refineCityName(fix, route);
         },
         () => {},
         { enableHighAccuracy: false, maximumAge: 180_000, timeout: 12_000 }
@@ -176,7 +207,9 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
     if (!browserTz || browserTz === p.lifeProfile.currentTimeZone || autoSyncedTzRef.current === browserTz) return;
     autoSyncedTzRef.current = browserTz;
 
-    const tzPreset = PRESET_LOCATIONS.find((l) => l.timeZone === browserTz);
+    // While travelling a bare time zone never rewrites home; only a real GPS fix moves the trip location.
+    const travelling = p.travelStateRef.current.active;
+    const tzPreset = travelling ? undefined : PRESET_LOCATIONS.find((l) => l.timeZone === browserTz);
     if (tzPreset) {
       p.updateLifeProfileLocal((prev) =>
         sanitizeLifeProfile({ ...prev, currentCityName: tzPreset.nameAr, currentTimeZone: browserTz, currentLat: tzPreset.lat, currentLng: tzPreset.lng })
@@ -189,7 +222,7 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
       navigator.permissions.query({ name: 'geolocation' }).then((perm) => {
         if (perm.state === 'granted') {
           void handleDetectGpsLocation();
-        } else {
+        } else if (!travelling) {
           p.updateLifeProfileLocal((prev) =>
             sanitizeLifeProfile({
               ...prev,
@@ -234,15 +267,10 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
         const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || p.lifeProfile.currentTimeZone || 'Africa/Cairo';
         const offlineCityName = resolveOfflineCityName(lat, lng, browserTz);
         lastCoordsRef.current = { lat, lng };
-        p.updateLifeProfileLocal((prev) =>
-          sanitizeLifeProfile({ ...prev, currentCityName: offlineCityName, currentTimeZone: browserTz, currentLat: lat, currentLng: lng })
-        );
+        const fix: GpsFix = { lat, lng, cityName: offlineCityName, timeZone: browserTz };
+        const route = applyFix(fix, true);
         p.setLocationResolutionState('gps_locked');
-        void reverseGeocodeCityName(lat, lng, offlineCityName).then((refined) => {
-          if (refined && refined !== offlineCityName) {
-            p.updateLifeProfileLocal((prev) => sanitizeLifeProfile({ ...prev, currentCityName: refined }));
-          }
-        });
+        refineCityName(fix, route);
       },
       () => {
         if (settled) return;

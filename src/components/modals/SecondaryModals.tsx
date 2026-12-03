@@ -5,7 +5,7 @@ import { TravelModeModal, SmartCatchUpModal, PomodoroModal, LogoPickerModal, typ
 
 export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
   const {
-    isTravelModalOpen, setIsTravelModalOpen, travelState, liveBlocks, medications,
+    isTravelModalOpen, setIsTravelModalOpen, travelState, liveBlocks, medications, habits,
     activeLocation, lifeProfile, todayCairoIso, handleApplyTravel, handleDisableTravel,
     isCatchUpModalOpen, setIsCatchUpModalOpen, activeTimeZone, undoSnapshot,
     handleCommitReflow, handleUndoReflow,
@@ -22,6 +22,7 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
             travelState={travelState}
             scheduleBlocks={liveBlocks}
             medications={medications}
+            habits={habits}
             currentLocation={activeLocation}
             adhanLeadMinutes={lifeProfile.adhanLeadMinutes}
             todayIso={todayCairoIso}

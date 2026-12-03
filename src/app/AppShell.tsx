@@ -28,7 +28,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     handleUpdatePhoneChargeLimit, handleUpdateSoundRepeat, handleUpdateSunlightSettings,
     includeBiweeklyPcCleanup, includePrayerAnchors, isCatchUpModalOpen, isDetectingGps,
     isFridayMode, isLifeProfileModalOpen, isLogoPickerOpen, isPomodoroModalOpen,
-    isSyncingGoogleDrive, isTravelModalOpen, lifeProfile, liveBlocks, medications,
+    isSyncingGoogleDrive, isTravelModalOpen, lifeProfile, liveBlocks, medications, habits,
     memories, nextMedicationQuick, persistentAlert, phoneBattery, phoneChargeLimitPct,
     pomodoro, prayers, pushFullCloudBackupImmediately, pushToTasksVaultImmediately,
     quietMode, selectedLogoId, setIsLifeProfileModalOpen, setIsLogoPickerOpen,
@@ -193,6 +193,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         lifeProfile={lifeProfile}
         liveBlocks={liveBlocks}
         medications={medications}
+        habits={habits}
         memories={memories}
         needsAuth={needsAuth}
         nextMedicationQuick={nextMedicationQuick}

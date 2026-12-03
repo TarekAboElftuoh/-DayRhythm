@@ -10,7 +10,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
   } = d;
   return (
     <>
-      /* Non-Routine / Special Upcoming Events (7 days) */
+      {/* Non-Routine / Special Upcoming Events (7 days) */}
               <div className="mt-4">
                 {!calendarConnected ? (
                   <div className="py-6 text-center text-xs text-zinc-500">

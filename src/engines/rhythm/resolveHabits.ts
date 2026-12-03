@@ -64,6 +64,18 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
       };
       continue;
     }
+    if (input.pausedHabitIds?.has(habit.id)) {
+      results[i] = {
+        habit,
+        dueToday: false,
+        completedToday,
+        skippedReasonAr: 'مؤجلة أثناء السفر',
+        slot: null,
+        isFallbackSlot: false,
+        isFlexibleUnplaced: false,
+      };
+      continue;
+    }
     if (habit.skipOnFasting && plan.isFastingToday) {
       results[i] = {
         habit,

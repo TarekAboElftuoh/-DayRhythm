@@ -36,6 +36,8 @@ export const DYNAMIC_HABIT_ANCHOR_LABELS: Record<
 
 export interface ResolveHabitsForDayInput {
   habits: DynamicHabit[];
+  /** Habits paused by Travel Mode: listed as not due and never claim a free window. */
+  pausedHabitIds?: ReadonlySet<string>;
   prayers: PrayerTimeItem[];
   plan: DailyRhythmPlan;
   freeWindows?: FreeWindow[];

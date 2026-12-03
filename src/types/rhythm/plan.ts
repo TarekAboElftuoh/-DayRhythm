@@ -163,6 +163,7 @@ export interface TravelState {
   returnDate?: string;
   deferredCategories?: TravelDeferrableCategory[];
   deferredMedIds?: string[];
+  deferredHabitIds?: string[];
   updatedAt?: number;
   postponedTaskIds: string[];
   enabledWorkTaskIds: string[];

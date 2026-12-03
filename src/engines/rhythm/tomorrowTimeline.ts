@@ -1,10 +1,11 @@
 import type {
   DailyRhythmPlan, DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem,
-  HabitSunSessions, LifeProfile, MedicationItem, PrayerTimeItem,
+  HabitSunSessions, LifeProfile, MedicationItem, PrayerTimeItem, TravelState,
 } from '../../types/dayrhythm';
 import type { SpecialFastDecisions } from '../../utils/specialFastDecisions';
 import { calculateEgyptianPrayerTimes, getSpecialFastDay } from '../prayerEngine';
 import { FRIDAY_WEEKDAY, weekdayOfIso } from '../prayer/prayerWindows';
+import { filterTravelPausedHabits, isTravelActiveOn } from '../schedule/travelPause';
 import { calendarEventsToBlocks } from './calendarEventBlocks';
 import { computeDailyRhythmPlan } from './dailyPlan';
 import { selectTimedDayTasksToday, type DayTaskLike } from './dayTaskTimeline';
@@ -23,6 +24,8 @@ export interface BuildTomorrowTimelineInput {
   dayTasks?: DayTaskLike[];
   specialFastDecisions?: SpecialFastDecisions;
   sunSessions?: HabitSunSessions;
+  /** Paused items drop out only while the trip still covers tomorrow. */
+  travelState?: TravelState;
 }
 
 export interface TomorrowTimeline {
@@ -61,16 +64,23 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
     specialFastTomorrowAr: specialFastAr(dayAfterIso),
   });
 
-  const calendarEvents = input.calendarEvents ?? [];
+  const away = isTravelActiveOn(input.travelState, tomorrowIso) ? input.travelState : undefined;
+  const paused = new Set(away?.deferredCategories ?? []);
+  const pausedMeds = new Set(away?.deferredMedIds ?? []);
+  const dayPlan = paused.has('water') ? { ...plan, hydrationSlots: [] } : plan;
+  const calendarEvents = paused.has('calendar') ? [] : input.calendarEvents ?? [];
+  // Prayer events survive a paused calendar, same as today's view.
+  const blocks = calendarEventsToBlocks(input.calendarEvents ?? [], tomorrowIso, timeZone)
+    .filter((b) => !paused.has('calendar') || b.emojiPair.includes('🕌'));
   const model = buildDayTimelineModel({
     prayers,
-    plan,
+    plan: dayPlan,
     profile,
-    habits: input.habits,
-    medications: (input.medications ?? []).filter((m) => !m.courseEndDate || m.courseEndDate >= tomorrowIso),
-    blocks: calendarEventsToBlocks(calendarEvents, tomorrowIso, timeZone),
+    habits: filterTravelPausedHabits(input.habits ?? [], input.travelState, tomorrowIso),
+    medications: (input.medications ?? []).filter((m) => !pausedMeds.has(m.id) && (!m.courseEndDate || m.courseEndDate >= tomorrowIso)),
+    blocks,
     // Dated for tomorrow only: an undated task with a time tag would otherwise show on every day.
-    googleTasks: (input.googleTasks ?? []).filter((t) => t.due?.slice(0, 10) === tomorrowIso),
+    googleTasks: (paused.has('tasks') ? [] : input.googleTasks ?? []).filter((t) => t.due?.slice(0, 10) === tomorrowIso),
     dayTasks: selectTimedDayTasksToday(input.dayTasks ?? [], tomorrowIso),
     calendarEvents,
     todayIso: tomorrowIso,
@@ -83,5 +93,5 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
   const dhuhr = weekday === FRIDAY_WEEKDAY ? model.lockedBlocks.find((b) => b.id === 'locked_prayer_dhuhr') : undefined;
   if (dhuhr) dhuhr.titleAr = dhuhr.titleAr.replace('الظهر', 'الجمعة');
 
-  return { weekday, prayers, plan, model };
+  return { weekday, prayers, plan: dayPlan, model };
 }

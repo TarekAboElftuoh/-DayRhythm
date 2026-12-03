@@ -100,7 +100,7 @@ interface OfflineCityEntry {
   lng: number;
 }
 
-const OFFLINE_CITY_CATALOG: OfflineCityEntry[] = [
+export const OFFLINE_CITY_CATALOG: ReadonlyArray<OfflineCityEntry> = [
   // User's home & Dakahlia local precision first
   { nameAr: 'الضهرية · شربين (الدقهلية)', lat: 31.227, lng: 31.6148 },
   { nameAr: 'شربين · الدقهلية', lat: 31.1965, lng: 31.5245 },

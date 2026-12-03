@@ -25,6 +25,7 @@ import {
   resolveHabitsForDay,
 } from '../engines/lifeRhythmEngine';
 import { applyTravelMatrix, buildBaseSchedule } from '../engines/scheduleEngine';
+import { pausedHabitIdsOn } from '../engines/schedule/travelPause';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { useBaseLiveBlocks } from './useBaseLiveBlocks';
 
@@ -131,6 +132,7 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
     () =>
       resolveHabitsForDay({
         habits,
+        pausedHabitIds: pausedHabitIdsOn(travelState, todayCairoIso),
         prayers,
         plan: dailyRhythmPlan,
         freeWindows: freeSlotsToday,
@@ -140,7 +142,7 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
         timeZone: activeTimeZone,
         sunSessions: sunlightSessions,
       }),
-    [habits, prayers, dailyRhythmPlan, freeSlotsToday, lifeProfile, todayCairoIso, activeTimeZone, sunlightSessions]
+    [habits, travelState, prayers, dailyRhythmPlan, freeSlotsToday, lifeProfile, todayCairoIso, activeTimeZone, sunlightSessions]
   );
 
   const liveBlocks: ScheduleBlock[] = useMemo(() => {

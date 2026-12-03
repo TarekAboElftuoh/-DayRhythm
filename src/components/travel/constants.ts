@@ -17,6 +17,7 @@ import { Drawer } from 'vaul';
 import {
   GeoLocation,
   MedicationItem,
+  DynamicHabit,
   ScheduleBlock,
   TravelDeferrableCategory,
   TravelDurationMode,
@@ -46,6 +47,7 @@ export interface TravelModeModalProps {
   travelState: TravelState;
   scheduleBlocks: ScheduleBlock[];
   medications?: MedicationItem[];
+  habits?: DynamicHabit[];
   currentLocation?: GeoLocation;
   adhanLeadMinutes?: number;
   todayIso?: string;
@@ -74,26 +76,4 @@ export const DURATION_CHIPS: ReadonlyArray<{ id: TravelDurationMode; label: stri
   { id: 'custom_date', label: 'تاريخ محدد 📅' },
 ];
 
-export function addDaysIso(baseIso: string, days: number): string {
-  const [y, m, d] = baseIso.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
-  dt.setUTCDate(dt.getUTCDate() + days);
-  return dt.toISOString().slice(0, 10);
-}
-
-export function normalizeDurationMode(mode: TravelDurationMode): TravelDurationMode {
-  if (
-    mode === 'until_return' ||
-    mode === '1d' ||
-    mode === '2d' ||
-    mode === '7d' ||
-    mode === '14d' ||
-    mode === 'custom_date'
-  ) {
-    return mode;
-  }
-  if (mode === 'today') return '1d';
-  if (mode === 'tomorrow') return '2d';
-  return 'until_return';
-}
-
+export { addDaysIso, normalizeDurationMode } from '../../engines/schedule/travelPause';

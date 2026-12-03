@@ -1,6 +1,6 @@
 import React from 'react';
-import { Clock, PauseCircle, Pill, PlayCircle } from 'lucide-react';
-import type { MedicationItem, TravelDeferrableCategory, TravelDurationMode } from '../../types/dayrhythm';
+import { Clock, PauseCircle, Pill, PlayCircle, Repeat } from 'lucide-react';
+import type { DynamicHabit, MedicationItem, TravelDeferrableCategory, TravelDurationMode } from '../../types/dayrhythm';
 import { CATEGORY_ITEMS, DURATION_CHIPS } from './constants';
 
 export const TravelSections: React.FC<{
@@ -14,15 +14,21 @@ export const TravelSections: React.FC<{
   medications: MedicationItem[];
   deferredMedIds: string[];
   toggleMed: (medId: string) => void;
+  habits: DynamicHabit[];
+  deferredHabitIds: string[];
+  toggleHabit: (habitId: string) => void;
 }> = ({
   durationMode, setDurationMode, customDate, setCustomDate, resolvedTodayIso,
   deferredCategories, toggleCategory, medications, deferredMedIds, toggleMed,
+  habits, deferredHabitIds, toggleHabit,
 }) => {
   const activeCategories = CATEGORY_ITEMS.filter((c) => !deferredCategories.includes(c.id));
   const pausedCategories = CATEGORY_ITEMS.filter((c) => deferredCategories.includes(c.id));
   const activeMeds = medications.filter((m) => !deferredMedIds.includes(m.id));
   const pausedMeds = medications.filter((m) => deferredMedIds.includes(m.id));
-  const totalDeferredCount = pausedCategories.length + pausedMeds.length;
+  const activeHabits = habits.filter((h) => !deferredHabitIds.includes(h.id));
+  const pausedHabits = habits.filter((h) => deferredHabitIds.includes(h.id));
+  const totalDeferredCount = pausedCategories.length + pausedMeds.length + pausedHabits.length;
   return (
     <>
       {/* Section 1: Duration Quick Chips */}
@@ -124,9 +130,24 @@ export const TravelSections: React.FC<{
             </button>
           ))}
 
-          {activeCategories.length === 0 && activeMeds.length === 0 && (
+          {activeHabits.map((habit) => (
+            <button
+              key={habit.id}
+              type="button"
+              onClick={() => toggleHabit(habit.id)}
+              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] hover:border-amber-400/40 hover:bg-amber-400/[0.05] text-end transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2.5">
+                <Repeat strokeWidth={1.75} className="w-4 h-4 text-violet-300 shrink-0" />
+                <span className="block text-xs font-medium text-white">{habit.title}</span>
+              </span>
+              <span className="text-xs text-amber-300 shrink-0">تأجيل مؤقت</span>
+            </button>
+          ))}
+
+          {activeCategories.length === 0 && activeMeds.length === 0 && activeHabits.length === 0 && (
             <p className="text-xs text-zinc-500 text-center py-2">
-              تم تأجيل جميع الفئات والأدوية القابلة للتأجيل
+              تم تأجيل جميع الفئات والأدوية والعادات القابلة للتأجيل
             </p>
           )}
         </div>
@@ -179,6 +200,21 @@ export const TravelSections: React.FC<{
                   <span className="flex items-center gap-2.5">
                     <Pill strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />
                     <span className="text-xs font-medium text-amber-100">{med.name}</span>
+                  </span>
+                  <span className="text-xs text-emerald-300 shrink-0">استعادة</span>
+                </button>
+              ))}
+
+              {pausedHabits.map((habit) => (
+                <button
+                  key={habit.id}
+                  type="button"
+                  onClick={() => toggleHabit(habit.id)}
+                  className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40 text-end transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Repeat strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />
+                    <span className="text-xs font-medium text-amber-100">{habit.title}</span>
                   </span>
                   <span className="text-xs text-emerald-300 shrink-0">استعادة</span>
                 </button>

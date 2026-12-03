@@ -4,6 +4,7 @@ import { formatMinutes24h, getTimeZoneUtcOffsetHours } from '../../engines/praye
 import { formatDurationAr } from '../../engines/rhythm/constants';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
+import { isTravelActiveOn, resolveLocationOn } from '../../engines/schedule/travelPause';
 import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../../utils/specialFastDecisions';
 import { TimeGrid } from '../timeline/TimeGrid';
 import { TimelineNodes } from '../timeline/TimelineNodes';
@@ -26,7 +27,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   }, []);
 
   const { model } = useMemo(() => {
-    const location = travelState.active ? travelState.location : {
+    const location = resolveLocationOn(travelState, {
       id: 'profile_loc',
       nameAr: lifeProfile.currentCityName,
       nameEn: lifeProfile.currentCityName,
@@ -34,10 +35,10 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
       lng: lifeProfile.currentLng,
       tzOffsetHours: getTimeZoneUtcOffsetHours(lifeProfile.currentTimeZone),
       timeZone: lifeProfile.currentTimeZone,
-    };
+    }, tomorrowCairoIso);
     return buildTomorrowTimeline({
       tomorrowIso: tomorrowCairoIso, location, timeZone: activeTimeZone, profile: lifeProfile, habits, medications,
-      googleTasks, calendarEvents, dayTasks: dayTasks.tasks, specialFastDecisions: decisions, sunSessions: sunlightSessions,
+      googleTasks, calendarEvents, dayTasks: dayTasks.tasks, specialFastDecisions: decisions, sunSessions: sunlightSessions, travelState,
     });
   }, [tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, googleTasks, calendarEvents, dayTasks.tasks, decisions, sunlightSessions]);
 
@@ -46,7 +47,8 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     ...model.placedBlocks.filter((p) => showSystem || !isBackgroundTimelineItem(p)).map((p) => ({ kind: 'placed' as const, sortMin: (p.startMin - model.wakeMin + 1440) % 1440, data: p })),
   ].sort((a, b) => a.sortMin - b.sortMin), [model, showSystem]);
 
-  const allDayEvents = d.tomorrowEvents.filter((ev) => ev.isAllDay);
+  const calendarPaused = isTravelActiveOn(travelState, tomorrowCairoIso) && travelState.deferredCategories?.includes('calendar');
+  const allDayEvents = calendarPaused ? [] : d.tomorrowEvents.filter((ev) => ev.isAllDay);
   const toggleSystem = () => setShowSystem((prev) => {
     try { localStorage.setItem('dayrhythm_show_system_events', String(!prev)); } catch { /* ignore */ }
     return !prev;

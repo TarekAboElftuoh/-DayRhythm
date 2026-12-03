@@ -2,6 +2,7 @@ import { lazy, Suspense, type ComponentProps } from 'react';
 import {
   ActiveTab,
   AppLanguage,
+  DynamicHabit,
   LifeProfile,
   MedicationItem,
   MemoryItem,
@@ -111,6 +112,7 @@ export interface AppModalsProps {
   lifeProfile: LifeProfile;
   liveBlocks: ScheduleBlock[];
   medications: MedicationItem[];
+  habits?: DynamicHabit[];
   memories: MemoryItem[];
   needsAuth: boolean;
   nextMedicationQuick: FloatingPiPProps['nextMedicationQuick'];

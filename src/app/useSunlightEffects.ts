@@ -21,6 +21,7 @@ import type {
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { getDateIsoInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
 import { resolveSunHabitFusions } from '../engines/rhythm/sunHabitFusion';
+import { filterTravelPausedHabits } from '../engines/schedule/travelPause';
 
 export interface UseSunlightEffectsParams {
   activeTimeZone: string;
@@ -77,7 +78,7 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
     const fusedSessionIds = new Set<SunlightSessionId>(
       !nativeOwnsReminders && p.habits && p.prayers && p.dailyRhythmPlan
         ? resolveSunHabitFusions({
-            habits: p.habits,
+            habits: filterTravelPausedHabits(p.habits, p.travelState, todayIso),
             todayIso,
             todayWeekday: getWeekdayInTimeZone(p.activeTimeZone),
             isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
@@ -150,7 +151,7 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.sunlightSettings.enabled, p.sunlightSessions, p.nowTickMin, p.activeTimeZone, p.activeSanctuary.type, p.quietMode, p.triggerTaskAlert, p.habits, p.prayers, p.dailyRhythmPlan, p.lifeProfile]);
+  }, [p.sunlightSettings.enabled, p.sunlightSessions, p.nowTickMin, p.activeTimeZone, p.activeSanctuary.type, p.quietMode, p.triggerTaskAlert, p.habits, p.travelState, p.prayers, p.dailyRhythmPlan, p.lifeProfile]);
 
   return { handleSunlightSessionEnd };
 }

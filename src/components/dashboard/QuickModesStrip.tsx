@@ -171,10 +171,12 @@ export const QuickModesStrip: React.FC<{ d: DashboardController; compact?: boole
                 <span className="relative z-10 hidden sm:inline">{travelState.active ? 'في السفر' : 'السفر'}</span>
                 {travelState.active &&
                   ((travelState.deferredCategories?.length ?? 0) +
-                    (travelState.deferredMedIds?.length ?? 0)) > 0 && (
+                    (travelState.deferredMedIds?.length ?? 0) +
+                    (travelState.deferredHabitIds?.length ?? 0)) > 0 && (
                     <span className="relative z-10 hidden sm:inline px-1.5 py-0.5 rounded-full bg-[var(--dr-aqua)]/20 text-xs font-mono-tabular">
                       {(travelState.deferredCategories?.length ?? 0) +
-                        (travelState.deferredMedIds?.length ?? 0)}
+                        (travelState.deferredMedIds?.length ?? 0) +
+                        (travelState.deferredHabitIds?.length ?? 0)}
                     </span>
                   )}
               </m.button>
