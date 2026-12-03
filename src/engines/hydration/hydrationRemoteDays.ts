@@ -84,3 +84,37 @@ export function applyRemoteHydration(
     next.every((d, i) => d.labelAr === prev[i].labelAr && sameHydrationDay(d, prev[i]));
   return unchanged ? prev : next;
 }
+
+/** Merges a backed-up 7-day window into the local one by date; logged cups are never dropped. */
+export function mergeHydrationHistory(prev: HydrationDayLog[], backup: HydrationDayLog[]): HydrationDayLog[] {
+  if (prev.length === 0 || backup.length === 0) return prev.length ? prev : backup;
+  const localLast = prev[prev.length - 1].dateKey;
+  const local = withRealDateKeys(prev, localLast);
+  const saved = withRealDateKeys(backup, local[local.length - 1].dateKey);
+  const lastLocal = local[local.length - 1];
+  const lastSaved = saved[saved.length - 1].dateKey;
+  const endKey = lastSaved > lastLocal.dateKey ? lastSaved : lastLocal.dateKey;
+  const localByDate = new Map(local.map((d) => [d.dateKey, d]));
+  const savedByDate = new Map(saved.map((d) => [d.dateKey, d]));
+
+  const next = prev.map(({ labelAr }, idx) => {
+    const dateKey = addDaysIso(endKey, idx - (prev.length - 1));
+    const mine = localByDate.get(dateKey);
+    const theirs = savedByDate.get(dateKey);
+    if (!theirs) return mine ? { ...mine, labelAr } : emptyHydrationDay(dateKey, labelAr, lastLocal.targetCups);
+    if (!mine) return { ...theirs, labelAr };
+    return mergeRemoteDay(
+      { ...mine, labelAr },
+      {
+        cupsLogged: theirs.cupsLogged,
+        // Always positional ids, so an old copy without them can't trigger the legacy decrement.
+        slotOpIds: dayCupIds(theirs),
+        removedOpIds: theirs.removedOpIds,
+        updatedAtMs: theirs.hydrationUpdatedAtMs ?? 0,
+      }
+    );
+  });
+
+  const unchanged = next.every((d, i) => d.labelAr === prev[i].labelAr && sameHydrationDay(d, prev[i]));
+  return unchanged ? prev : next;
+}

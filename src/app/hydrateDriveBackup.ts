@@ -38,6 +38,7 @@ import {
   MEDS_STORAGE_KEY,
   MEDS_UPDATED_AT_STORAGE_KEY,
 } from '../hooks/medications/storage';
+import { mergeHydrationHistory } from '../engines/hydration/hydrationRemoteDays';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
 import { pickIncomingQuiet, readStoredQuiet, writeStoredQuiet } from './quietModeState';
 
@@ -133,13 +134,10 @@ export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): P
     }
   }
 
-  if (Array.isArray(backup.hydrationHistory) && backup.hydrationHistory.length === 7) {
-    ctx.setHydrationHistory(backup.hydrationHistory);
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, hydrationHistory: backup.hydrationHistory }));
-    } catch { /* ignore */ }
+  const driveHistory = backup.hydrationHistory;
+  if (Array.isArray(driveHistory) && driveHistory.length === 7) {
+    // Merge, never replace: cups logged here survive an older copy. The autosave effect persists it.
+    ctx.setHydrationHistory((prev) => mergeHydrationHistory(prev, driveHistory));
   }
   if (Array.isArray(backup.creativeActivities)) {
     const cleanCreative = backup.creativeActivities.map((a) => sanitizeCreativeActivityItem(a));
