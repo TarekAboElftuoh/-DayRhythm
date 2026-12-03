@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { CheckSquare, Undo2 } from 'lucide-react';
 import { haptic } from '../../services/hapticBridge';
+import { refineSavedEmoji } from '../../services/gemini/eventEmoji';
 import { EmptyState } from '../ui/EmptyState';
 import { ListStrip } from '../tasks/ListStrip';
 import { TaskCard } from '../tasks/TaskCard';
@@ -37,11 +38,14 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
   );
 
   const create = (v: ComposerValue) => {
+    const id = newId();
     upsert({
-      id: newId(), title: v.title, completed: false, listId: v.listId, priority: v.priority,
+      id, title: v.title, completed: false, listId: v.listId, priority: v.priority,
       dueDate: v.dueDate || undefined, dueTime: v.dueTime || undefined, emoji: v.emoji || undefined,
       subtasks: [], createdAt: Date.now(),
     });
+    // Saved at once; a later Gemini answer replaces the offline guess.
+    void refineSavedEmoji(v.title, v.emoji, (emoji) => patch(id, { emoji }));
   };
 
   const deleteWithUndo = (t: DayTask) => {
@@ -70,7 +74,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
         onRename={renameList}
         onRemove={removeList}
       />
-      <TaskComposer tz={activeTimeZone} todayIso={todayCairoIso} filter={activeFilter} lists={lists} onSubmit={create} anchors={d.taskAnchors} />
+      <TaskComposer tz={activeTimeZone} todayIso={todayCairoIso} filter={activeFilter} lists={lists} onSubmit={create} anchors={d.taskAnchors} busy={d.taskBusy} />
 
       {visible.length === 0 ? (
         <EmptyState icon={CheckSquare} title="لا توجد مهام حالياً." />
@@ -88,6 +92,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
               onPatch={patch}
               onRemove={deleteWithUndo}
               anchors={d.taskAnchors}
+              busy={d.taskBusy}
             />
           ))}
         </div>

@@ -1,9 +1,16 @@
 import type { DailyRhythmPlan, DynamicHabit, FreeWindow, HabitSunSessions, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { FRIDAY_WEEKDAY } from '../prayer/prayerWindows';
+import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from './habitAnchors';
 import { magnetLabelAr, resolveMagnetSlots } from './habitMagnet';
 import { claimFreeInterval } from './timelineHelpers';
 import { classifyScientificTaskEnergy, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
+
+/** The habit's own emoji and bare name; the period's emoji only when the title has none. */
+export function habitFace(habit: DynamicHabit, periodEmoji: string): { emoji: string; title: string } {
+  const { emoji, cleanTitle } = splitLeadingEmoji(habit.title, periodEmoji);
+  return { emoji, title: cleanTitle || habit.title };
+}
 
 /** Takes [start, end) out of every free window it touches. */
 export function reserveRange(
@@ -42,8 +49,7 @@ export function placeTimelineMagnets(params: {
     const shared = {
       sourceId: habit.id,
       kind: 'habit' as const,
-      title: habit.title,
-      emoji: DYNAMIC_HABIT_ANCHOR_LABELS[habit.anchor].emoji,
+      ...habitFace(habit, DYNAMIC_HABIT_ANCHOR_LABELS[habit.anchor].emoji),
       durationMin,
       habit,
     };

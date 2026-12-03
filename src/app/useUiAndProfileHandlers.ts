@@ -178,7 +178,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
 
   const handleQuickUpdateWeight = useCallback(
     (nextWeightKg: number) => {
-      const clamped = Math.max(35, Math.min(220, Math.round(nextWeightKg * 2) / 2));
+      const clamped = Math.max(30, Math.min(250, Math.round(nextWeightKg * 10) / 10));
       p.localWriteLockUntilRef.current = Date.now() + 300;
       const nextProfile = sanitizeLifeProfile({ ...p.lifeProfileRef.current, weightKg: clamped });
       p.lifeProfileRef.current = nextProfile;

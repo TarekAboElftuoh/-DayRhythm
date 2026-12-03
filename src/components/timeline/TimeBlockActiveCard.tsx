@@ -7,6 +7,7 @@ import type { BackgroundGridItem } from './types';
 import { MedDoseButtons } from './MedDoseButtons';
 import { cardHitZones, isCoarsePointer, isInRect } from './cardHitZones';
 import { columnStyle, DOCKED_PILL_PX, type ColumnSlot } from './timelineColumns';
+import { KIND_MARKS } from './kindMark';
 
 /** A system pill docked inside a user card (envelop case). Positioned relative to the card. */
 export interface DockedSystemView {
@@ -68,6 +69,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const isPill = heightPx < 20;
   const showText = heightPx >= 12;
   const movable = Boolean(onMovePointerDown);
+  const mark = KIND_MARKS[item.kind];
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
   const hasDocked = (dockedSystems?.length ?? 0) > 0;
   const coarse = isCoarsePointer();
@@ -132,7 +134,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           : 'border-[#7FFFD4]/25'
       } ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
     >
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full bg-[#7FFFD4]" />
+      <span aria-hidden="true" style={mark.barStyle} className={`pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full ${mark.barClass}`} />
       <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${isMicro ? 'h-full leading-none' : isTiny ? 'h-full' : ''}`}>
         <div className="flex items-center gap-1 min-w-0">
           {movable && zones.gripPx > 0 && (
@@ -160,6 +162,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           )}
           {showText && (
             <>
+              {!isMicro && <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className="h-3 w-3 shrink-0 text-zinc-500" />}
               <span className={`${isMicro ? 'text-[10px]' : 'text-xs'} leading-none shrink-0`} aria-hidden="true">
                 {item.emoji}
               </span>

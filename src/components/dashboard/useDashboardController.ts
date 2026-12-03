@@ -1,3 +1,5 @@
+import { busySpans } from '../tasks/taskScrub';
+import { isBackgroundTimelineItem } from '../timeline/types';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import type {
@@ -94,6 +96,11 @@ export function useDashboardController(props: DashboardViewProps) {
     activeTimeZone, language: props.language, timelineFilter, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds,
     sunSessions: props.sunlightSessions,
   });
+
+  const taskBusy = useMemo(
+    () => busySpans(timelineModelData.todayPlaced.filter((p) => !isBackgroundTimelineItem(p))),
+    [timelineModelData.todayPlaced]
+  );
 
   const moveDeps = {
     calendarConnected: props.calendarConnected, setIsSyncingAutoPlace,
@@ -250,7 +257,7 @@ export function useDashboardController(props: DashboardViewProps) {
     handleConfirmAddGmailEvent, handleConfirmScheduleCreative,
     ...medSummary, ...timelineModelData, ...timelineMoves, ...heroAndWater,
     // DayTasks own the المهام tab: badge + header count must match them, not Google Tasks.
-    dayTasks, taskAnchors, openTasksCount: countOpenTasks(dayTasks.tasks),
+    dayTasks, taskAnchors, taskBusy, openTasksCount: countOpenTasks(dayTasks.tasks),
   };
 }
 

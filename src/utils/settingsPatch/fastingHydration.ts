@@ -227,7 +227,7 @@ export function applyFastingHydrationSection(ctx: SettingsValidationCtx): void {
     if (!H.isFiniteNumber(val) || val < 30 || val > 250) {
       ctx.errors.push('الوزن يجب أن يكون بين 30 و250 كجم.');
     } else {
-      const w = Math.round(val * 2) / 2;
+      const w = Math.round(val * 10) / 10;
       ctx.profilePatch.weightKg = w;
       ctx.normalizedPatch.weightKg = w;
       if (ctx.currentProfile.weightKg !== w) {

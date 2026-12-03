@@ -1,3 +1,4 @@
+import { isWaterPaused } from './dashboard/hydration/cupState';
 import React, { Suspense, lazy } from 'react';
 import { useDashboardController } from './dashboard/useDashboardController';
 import type { DashboardViewProps } from './dashboard/types';
@@ -104,7 +105,10 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
               totalMl={d.totalMl}
               targetMl={d.targetMl}
               waterPct={d.waterPct}
-              nextWaterSlot={d.nextWaterSlot}
+              nextCup={d.nextCup}
+              nowMinutes={d.nowMinutes}
+              lowEnergyActive={d.lowEnergyActive}
+              waterPaused={isWaterPaused(d.travelState)}
             />
           </div>
           <div className="order-4 lg:order-none min-w-0 empty:hidden">

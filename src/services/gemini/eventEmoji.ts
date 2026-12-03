@@ -1,3 +1,4 @@
+import { emojiCacheKey, localEventEmoji } from '../../utils/emojiRules';
 import { getGeminiApiKey, markModelUnavailable, resolveGeminiModelOrder, withModelConfig } from './config';
 
 const GEMINI_EMOJI_TIMEOUT_MS = 2500;
@@ -7,9 +8,6 @@ const MAX_MODEL_ATTEMPTS = 3;
 const LS_EMOJI_CACHE = 'dr.emojiCache.v1';
 const CACHE_MAX = 300;
 let emojiCache: Map<string, string> | null = null;
-
-/** Normalized cache key: trimmed, whitespace-collapsed, lowercase. */
-export const emojiCacheKey = (title: string): string => title.trim().replace(/\s+/g, ' ').toLowerCase();
 
 function loadCache(): Map<string, string> {
   if (emojiCache) return emojiCache;
@@ -34,27 +32,6 @@ function cacheSet(title: string, emoji: string): void {
   c.set(key, emoji);
   if (c.size > CACHE_MAX) c.delete(c.keys().next().value as string);
   try { localStorage.setItem(LS_EMOJI_CACHE, JSON.stringify(Object.fromEntries(c))); } catch { /* quota */ }
-}
-
-const LOCAL_EMOJI_RULES: Array<[RegExp, string]> = [
-  [/دكتور|طبيب|عيادة|صيدلية|مستشفى|كشف|تحليل|أسنان/, '🩺'],
-  [/اجتماع|شغل|مكتب|ميتنج|مقابلة|عمل/, '💼'],
-  [/رياض|جيم|تمرين|كرة|جري/, '🏋️'],
-  [/مذاكرة|امتحان|محاضرة|درس|كورس/, '📚'],
-  [/غداء|عشا|فطار|أكل|قهوة|مطعم/, '🍽️'],
-  [/صلاة|مسجد|جمعة|قرآن|قران/, '🕌'],
-  [/مكالمة|اتصال/, '📞'],
-  [/سفر|طيران|مطار|رحلة/, '✈️'],
-  [/تسوق|شراء|سوبر ماركت/, '🛒'],
-  [/حفلة|عيد|مناسبة|صديق/, '🎉'],
-];
-
-/** Instant offline fallback: keyword → emoji. Never blocks, never hits the network. */
-export function localEventEmoji(title: string): string {
-  for (const [re, emoji] of LOCAL_EMOJI_RULES) {
-    if (re.test(title)) return emoji;
-  }
-  return '📌';
 }
 
 export async function requestGeminiText(
@@ -92,8 +69,9 @@ export async function requestGeminiText(
         }
       );
       if (!res.ok) {
-        markModelUnavailable(model);
-        continue; // dead/limited model: try the next fast one
+        // Only a model that no longer exists is skipped for 24 h; "busy" / rate limits pass.
+        if (res.status === 404) markModelUnavailable(model);
+        continue;
       }
       const data = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
       return (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('');
@@ -107,15 +85,48 @@ export async function requestGeminiText(
   return null;
 }
 
-/** Emoji-only variant (forms, tasks): cached, lightweight prompt without the sound list. */
-export async function pickEventEmojiWithGemini(title: string, signal: AbortSignal): Promise<string | null> {
+const inFlight = new Map<string, Promise<string | null>>();
+
+/**
+ * Emoji-only variant (forms, tasks): cached, lightweight prompt without the sound list. One shared request per title
+ * that no caller can cancel, so an answer arriving after a save is still used.
+ */
+export function pickEventEmojiWithGemini(title: string): Promise<string | null> {
   const cached = getCachedEventEmoji(title);
-  if (cached) return cached;
-  const text = await requestGeminiText(
-    `Reply with exactly one emoji that best fits this title. No other text.\nTitle: ${title}`,
-    signal
-  );
-  const emoji = text?.match(EMOJI_RE)?.[0] ?? null;
-  if (emoji) cacheSet(title, emoji);
-  return emoji;
+  if (cached) return Promise.resolve(cached);
+  const key = emojiCacheKey(title);
+  let pending = inFlight.get(key);
+  if (!pending) {
+    pending = requestGeminiText(
+      `Reply with exactly one emoji that best fits this title. No other text.\nTitle: ${title}`,
+      new AbortController().signal
+    )
+      .then((text) => {
+        const emoji = text?.match(EMOJI_RE)?.[0] ?? null;
+        if (emoji) cacheSet(title, emoji);
+        return emoji;
+      })
+      .catch(() => null)
+      .finally(() => inFlight.delete(key));
+    inFlight.set(key, pending);
+  }
+  return pending;
+}
+
+/** After a save that kept the offline guess: report Gemini's better emoji whenever it arrives. */
+export async function refineSavedEmoji(title: string, saved: string, apply: (next: string) => void): Promise<void> {
+  if (!saved || saved !== localEventEmoji(title)) return;
+  const next = await pickEventEmojiWithGemini(title);
+  if (next && next !== saved) apply(next);
+}
+
+/** Gemini's emoji if it answers within `maxMs`, otherwise the one on screen. */
+export function settleEmoji(title: string, shown: string, maxMs: number): Promise<string> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(shown), maxMs);
+    void pickEventEmojiWithGemini(title).then((next) => {
+      clearTimeout(timer);
+      resolve(next ?? shown);
+    });
+  });
 }

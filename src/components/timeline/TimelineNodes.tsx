@@ -11,6 +11,7 @@ import {
 } from '../../engines/lifeRhythmEngine';
 import { SPRING_SNAPPY, type TimelineRenderNode } from './types';
 import { TimelineLockedNode } from './TimelineStaticNodes';
+import { KIND_MARKS } from './kindMark';
 
 const ROW_EXIT = { opacity: 0, scale: 0.97 };
 
@@ -25,6 +26,7 @@ const PlacedRow = React.memo<{
 }>(({ item, language, isNow, onToggleMovable, onRestore, onDelete, onEdit }) => {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const canDelete = !!onDelete && item.kind === 'event' && !!item.scheduleBlockId;
+  const mark = KIND_MARKS[item.kind];
   return (
     <div className="relative flex items-stretch gap-3">
       <span
@@ -43,6 +45,7 @@ const PlacedRow = React.memo<{
           item.completed ? 'opacity-55' : ''
         }`}
       >
+        <span aria-hidden="true" style={mark.barStyle} className={`pointer-events-none absolute inset-y-2 start-1 w-[3px] rounded-full ${mark.barClass}`} />
         {isNow && (
           // glides to the next row when "now" advances; no blur on scrolling rows
           <m.div layoutId="timeline-now-highlight" transition={SPRING_SNAPPY} className="absolute -inset-px -z-10 rounded-2xl glass-pill-active pointer-events-none" />
@@ -79,6 +82,7 @@ const PlacedRow = React.memo<{
               )}
             </div>
             <div className="font-mono-tabular text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+              <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className="h-3 w-3 shrink-0 text-zinc-500" />
               <span className="text-[#7FFFD4]/90">
                 {formatMinutes12h(item.startMin, language)} –{' '}
                 {formatMinutes12h(item.endMin, language)}

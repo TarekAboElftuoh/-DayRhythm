@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { parseTyped, stepBy } from './scrubMath';
 import { SCRUB_BORDER } from './tokens';
 
@@ -10,7 +11,9 @@ const BTN_CLS = 'h-full w-8 shrink-0 touch-manipulation select-none text-lg text
 export const NumberScrub: React.FC<{
   value: number; min: number; max: number; step?: number;
   unit?: string; label?: string; onChange: (n: number) => void;
-}> = ({ value, min, max, step = 1, unit = '', label, onChange }) => {
+  /** Pencil beside the number: it can be typed directly. */
+  typedHint?: boolean;
+}> = ({ value, min, max, step = 1, unit = '', label, onChange, typedHint }) => {
   const [draft, setDraft] = useState<string | null>(null);
   const cancelled = useRef(false);
   const timer = useRef<number | undefined>(undefined);
@@ -72,6 +75,7 @@ export const NumberScrub: React.FC<{
           className="h-full min-w-0 flex-1 font-mono-tabular text-sm font-bold text-[var(--dr-aqua)] cursor-text"
         >
           <span dir="rtl">{value}{unit && <span className="ms-1 text-[10px] font-medium text-zinc-500">{unit}</span>}</span>
+          {typedHint && <Pencil aria-hidden="true" strokeWidth={1.75} className="ms-1.5 inline h-3 w-3 text-zinc-500" />}
         </button>
       ) : (
         <input

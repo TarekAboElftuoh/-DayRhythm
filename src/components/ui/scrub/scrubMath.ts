@@ -1,8 +1,13 @@
 /** Pure scrub math (no DOM). */
 export type Resolve = (prev: number, next: number) => number;
 
-export const clampSnap = (v: number, min: number, max: number, step: number): number =>
-  Math.max(min, Math.min(max, min + Math.round((v - min) / step) * step));
+const decimals = (n: number): number => String(n).split('.')[1]?.length ?? 0;
+
+/** Snapped to the step and rounded to its decimals, so 0.1 steps never read 70.30000000000001. */
+export const clampSnap = (v: number, min: number, max: number, step: number): number => {
+  const snapped = Math.max(min, Math.min(max, min + Math.round((v - min) / step) * step));
+  return Number(snapped.toFixed(Math.max(decimals(step), decimals(min))));
+};
 
 /** Pixels the pointer must leave the track vertically before fine-scrub engages. */
 export const FINE_OFFSET_PX = 48;

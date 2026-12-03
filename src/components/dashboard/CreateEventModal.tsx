@@ -1,7 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Calendar, X, AlertCircle } from 'lucide-react';
 import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
-import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
+import { settleEmoji } from '../../services/gemini/eventEmoji';
+import { useAutoEmoji } from '../../hooks/useAutoEmoji';
 import { CreateEventTimePicker } from './CreateEventTimePicker';
 import { CreateEventDatePicker } from './CreateEventDatePicker';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
@@ -9,18 +10,17 @@ import { PillSegment } from '../ui/scrub/PillSegment';
 import type { DashboardController } from './useDashboardController';
 import { PcModalFrame } from '../ui/PcModalFrame';
 
-const EMOJI_LEAD_RE = /^\p{Extended_Pictographic}/u;
-const EMOJI_DEBOUNCE_MS = 300;
+const EMOJI_WAIT_MS = 1000;
 
 export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, activeTimeZone, onOpenAssistantWithPrompt, todayCairoIso, syncLoading, newEventModalOpen, setNewEventModalOpen, newEvTitle, setNewEvTitle, newEvDate, setNewEvDate, setNewEvHour12, setNewEvMinute, setNewEvPeriod, newEvDuration, setNewEvDuration, newEvConfirmStep, setNewEvConfirmStep, newEventTime24, applyTime24To12hPicker, newEventConflict, handleConfirmCreateGoogleEvent,
   } = d;
 
-  // Auto emoji: a local fallback shows instantly, Gemini refines it when it answers in time.
-  const [evEmoji, setEvEmoji] = useState('');
-  const dismissedBaseRef = useRef('');
-  const lastQueriedRef = useRef('');
+  const { emoji: evEmoji, dismiss } = useAutoEmoji(newEvTitle, { active: newEventModalOpen });
+  // Guards the up-to-1s wait for Gemini against a second tap.
+  const [settling, setSettling] = useState(false);
+  const settlingRef = useRef(false);
   // True while the time ruler is being dragged: the conflict banner stays hidden until release.
   const [scrubbing, setScrubbing] = useState(false);
 
@@ -35,45 +35,21 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newEventModalOpen]);
 
-  // Depends on the normalized title only: stray/trailing spaces never re-trigger or abort a search.
-  const emojiKey = emojiCacheKey(newEvTitle);
-  useEffect(() => {
-    const base = emojiKey;
-    if (!newEventModalOpen || !base || EMOJI_LEAD_RE.test(base) || base === dismissedBaseRef.current) {
-      setEvEmoji('');
-      lastQueriedRef.current = '';
-      return;
-    }
-    if (base === lastQueriedRef.current) return;
-    lastQueriedRef.current = base;
-    const cached = getCachedEventEmoji(base);
-    if (cached) {
-      setEvEmoji(cached);
-      return;
-    }
-    const ctrl = new AbortController();
-    const timer = window.setTimeout(() => {
-      setEvEmoji(localEventEmoji(base));
-      void pickEventEmojiWithGemini(base, ctrl.signal).then((picked) => {
-        if (!ctrl.signal.aborted && picked) setEvEmoji(picked);
-      });
-    }, EMOJI_DEBOUNCE_MS);
-    return () => {
-      window.clearTimeout(timer);
-      ctrl.abort();
-      lastQueriedRef.current = '';
-    };
-  }, [emojiKey, newEventModalOpen]);
-
-  useEffect(() => {
-    if (!newEventModalOpen) {
-      setEvEmoji('');
-      dismissedBaseRef.current = '';
-      lastQueriedRef.current = '';
-    }
-  }, [newEventModalOpen]);
-
   const finalTitle = evEmoji ? `${evEmoji} ${newEvTitle.trim()}` : newEvTitle.trim();
+  const createEvent = async () => {
+    if (settlingRef.current) return;
+    settlingRef.current = true;
+    setSettling(true);
+    const title = newEvTitle.trim();
+    const emoji = evEmoji ? await settleEmoji(title, evEmoji, EMOJI_WAIT_MS) : '';
+    try {
+      await handleConfirmCreateGoogleEvent(emoji ? `${emoji} ${title}` : title);
+    } finally {
+      settlingRef.current = false;
+      setSettling(false);
+    }
+  };
+  const busy = syncLoading || settling;
 
   const getOffsetDate = (daysAhead: number) =>
     getDateIsoInTimeZone(activeTimeZone, new Date(Date.now() + daysAhead * 86_400_000));
@@ -125,10 +101,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                     type="button"
                     aria-label="إزالة الإيموجي"
                     title="إزالة الإيموجي"
-                    onClick={() => {
-                      dismissedBaseRef.current = emojiKey;
-                      setEvEmoji('');
-                    }}
+                    onClick={dismiss}
                     className="shrink-0 rounded-xl px-1 py-0.5 text-lg leading-none hover:bg-white/10 cursor-pointer"
                   >
                     {evEmoji}
@@ -213,17 +186,17 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button"
-                  disabled={!newEvTitle.trim() || syncLoading}
+                  disabled={!newEvTitle.trim() || busy}
                   onClick={() => {
                     if (newEventConflict.hasConflict) {
                       setNewEvConfirmStep(true);
                     } else {
-                      void handleConfirmCreateGoogleEvent(finalTitle);
+                      void createEvent();
                     }
                   }}
                   className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 cursor-pointer"
                 >
-                  {syncLoading
+                  {busy
                     ? 'جارٍ الإضافة...'
                     : newEventConflict.hasConflict
                       ? 'تجاوز التعارض ومراجعة'
@@ -249,11 +222,11 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  disabled={syncLoading}
-                  onClick={() => void handleConfirmCreateGoogleEvent(finalTitle)}
+                  disabled={busy}
+                  onClick={() => void createEvent()}
                   className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-50 cursor-pointer"
                 >
-                  {syncLoading ? 'جارٍ الإضافة...' : 'تأكيد الإضافة'}
+                  {busy ? 'جارٍ الإضافة...' : 'تأكيد الإضافة'}
                 </button>
                 <button
                   type="button"

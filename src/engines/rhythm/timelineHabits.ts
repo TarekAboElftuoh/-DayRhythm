@@ -7,7 +7,7 @@ import { getHabitAnchorWindow } from './habitAnchors';
 import { pushPastDawnBlocks } from './dawnGuard';
 import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
 import { findLockedCollision } from './timelineIntervals';
-import { placeTimelineMagnets } from './timelineMagnets';
+import { habitFace, placeTimelineMagnets } from './timelineMagnets';
 import { claimFreeInterval, mapMinutesToHabitAnchor } from './timelineHelpers';
 import { classifyScientificTaskEnergy, type DayTimelineLockedBlock, type DayTimelinePlacedItem, type DayTimelineUnplacedItem, type LockedInterval } from './timelineTypes';
 
@@ -49,6 +49,7 @@ export function placeTimelineHabits(params: {
     // Today's dragged slot may carry its own anchor so the period label follows the new slot.
     const effAnchor = todayOv?.anchor ?? habit.anchor;
     const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[effAnchor];
+    const face = habitFace(habit, anchorMeta.emoji);
     const fixedMin = parseHabitFixedMin(habit);
     // A wake-anchored fixed time keeps its slot unless it hits Suhoor, Fajr or post-Fajr sleep.
     const guardedFixedMin =
@@ -65,8 +66,7 @@ export function placeTimelineHabits(params: {
         id: `unplaced_habit_${habit.id}`,
         kind: 'habit',
         sourceId: habit.id,
-        title: habit.title,
-        emoji: anchorMeta.emoji,
+        ...face,
         durationMin: dur,
         requestedStartMin: null,
         conflictKind: 'anchor_unavailable',
@@ -82,8 +82,7 @@ export function placeTimelineHabits(params: {
         id: `placed_habit_${habit.id}`,
         kind: 'habit',
         sourceId: habit.id,
-        title: habit.title,
-        emoji: anchorMeta.emoji,
+        ...face,
         startMin,
         endMin: startMin + dur,
         durationMin: dur,
@@ -117,8 +116,7 @@ export function placeTimelineHabits(params: {
           id: `placed_habit_${habit.id}`,
           kind: 'habit',
           sourceId: habit.id,
-          title: habit.title,
-          emoji: anchorMeta.emoji,
+          ...face,
           startMin: ovStart,
           endMin: ovStart + dur,
           durationMin: dur,
@@ -140,8 +138,7 @@ export function placeTimelineHabits(params: {
         id: `unplaced_habit_${habit.id}`,
         kind: 'habit',
         sourceId: habit.id,
-        title: habit.title,
-        emoji: anchorMeta.emoji,
+        ...face,
         durationMin: dur,
         requestedStartMin: ovStart,
         conflictKind: ovCollision.kind,
@@ -167,8 +164,7 @@ export function placeTimelineHabits(params: {
           id: `placed_habit_${habit.id}`,
           kind: 'habit',
           sourceId: habit.id,
-          title: habit.title,
-          emoji: anchorMeta.emoji,
+          ...face,
           startMin: picked.startMin,
           endMin: picked.endMin,
           durationMin: dur,
@@ -186,8 +182,7 @@ export function placeTimelineHabits(params: {
           id: `unplaced_habit_${habit.id}`,
           kind: 'habit',
           sourceId: habit.id,
-          title: habit.title,
-          emoji: anchorMeta.emoji,
+          ...face,
           durationMin: dur,
           requestedStartMin: null,
           conflictKind: 'anchor_unavailable',
@@ -246,8 +241,7 @@ export function placeTimelineHabits(params: {
           id: `placed_habit_${habit.id}`,
           kind: 'habit',
           sourceId: habit.id,
-          title: habit.title,
-          emoji: anchorMeta.emoji,
+          ...face,
           startMin: placedStart,
           endMin: placedStart + dur,
           durationMin: dur,
@@ -275,8 +269,7 @@ export function placeTimelineHabits(params: {
       id: `unplaced_habit_${habit.id}`,
       kind: 'habit',
       sourceId: habit.id,
-      title: habit.title,
-      emoji: anchorMeta.emoji,
+      ...face,
       durationMin: dur,
       requestedStartMin: pref ? pref.start : null,
       conflictKind: anchorCollision ? anchorCollision.kind : 'anchor_unavailable',

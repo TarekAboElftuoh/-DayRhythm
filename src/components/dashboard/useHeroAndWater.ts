@@ -10,6 +10,7 @@ import { resolveBlockDisplayInfo } from '../../services/apiClient';
 import { pickNextBlock } from '../../engines/rhythm/pickNextBlock';
 import { collectUpNextItems, type UpNextInput } from '../../engines/rhythm/upNextCandidates';
 import { rankUpNext } from '../../engines/rhythm/upNextRank';
+import { resolveNextCup } from './hydration/cupState';
 
 export function useHeroAndWater({
   remainingTodayBlocks,
@@ -121,10 +122,10 @@ export function useHeroAndWater({
   const targetMl = scheduledTargetCups * dailyRhythmPlan.cupSizeMl;
   const waterPct = Math.min(100, Math.round((displayedCupsLogged / Math.max(1, scheduledTargetCups)) * 100));
 
-  const nextWaterSlot = useMemo(() => {
-    const upcoming = dailyRhythmPlan.hydrationSlots.find((slot, idx) => !hydrationToday.slots[idx] && slot.timeMinutes >= nowMinutes);
-    return upcoming ?? dailyRhythmPlan.hydrationSlots.find((_, idx) => !hydrationToday.slots[idx]) ?? null;
-  }, [dailyRhythmPlan.hydrationSlots, hydrationToday.slots, nowMinutes]);
+  const nextCup = useMemo(
+    () => resolveNextCup(dailyRhythmPlan.hydrationSlots, hydrationToday.slots, nowMinutes),
+    [dailyRhythmPlan.hydrationSlots, hydrationToday.slots, nowMinutes]
+  );
 
   const visibleTasks = useMemo(() => {
     const base = selectedTaskListId === 'all' ? googleTasks : googleTasks.filter((tk) => tk.taskListId === selectedTaskListId);
@@ -141,7 +142,7 @@ export function useHeroAndWater({
   return {
     nextAlarmBlock, upNextSecond, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
     guestNextPrayer, heroProgressPct, scheduledHydrationSlots,
-    scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextWaterSlot,
+    scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextCup,
     visibleTasks, openTasksCount,
   };
 }

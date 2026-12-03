@@ -6,7 +6,8 @@ import { formatHourRulerLabel } from '../timeline/types';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { PillSegment } from '../ui/scrub/PillSegment';
 import { AnchorWhisper } from '../ui/scrub/AnchorWhisper';
-import { MAX_TIME_MIN, QUICK_DATES, TIME_STEP, minutesToTime, timeToMinutes } from './taskScrub';
+import { BusyBands } from './BusyBands';
+import { MAX_TIME_MIN, QUICK_DATES, TIME_STEP, minutesToTime, timeToMinutes, type BusySpan } from './taskScrub';
 
 /** Horizontal date scrub strip. `dates[i]` is the ISO for QUICK_DATES[i] ('' = no date). RTL: first = right. */
 export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange: (iso: string) => void }> = ({ dates, value, onChange }) => {
@@ -32,7 +33,7 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
 };
 
 /** 1:1 time-of-day scrub in 5-min steps + quick clear. */
-export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => void; anchors?: AnchorLike[] }> = ({ value, onChange, anchors }) => {
+export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => void; anchors?: AnchorLike[]; busy?: BusySpan[] }> = ({ value, onChange, anchors, busy }) => {
   const min = value ? timeToMinutes(value) : 0;
   const pct = (min / 1440) * 100;
   // Advisory only: whisper while the selected minute sits inside a prayer/sleep anchor. Never blocks saving.
@@ -53,24 +54,22 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
         aria-valuetext={value ? formatTime24To12h(value, 'ar') : ''}
         className="relative h-11 flex-1 rounded-full"
       >
-        {anchors?.map((a, i) => (
-          <span
-            key={`${a.kind}-${a.startMin}-${i}`}
-            className="pointer-events-none absolute inset-y-0 bg-amber-400/5"
-            style={{ left: `${(a.startMin / 1440) * 100}%`, width: `${((a.endMin - a.startMin) / 1440) * 100}%` }}
-          />
-        ))}
+        {/* Own clip layer: bands and thumb stay inside the capsule; the shared slider is untouched. */}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+          <BusyBands anchors={anchors} busy={busy} />
+          {value && (
+            // Held 8px off the ends so the rounded clip never swallows it at 00:00 / 23:55.
+            <span
+              style={{ left: `clamp(8px, ${pct}%, calc(100% - 8px))` }}
+              className="absolute top-1 bottom-1 w-1 -translate-x-1/2 rounded-full bg-[var(--dr-aqua)]"
+            />
+          )}
+        </span>
         {[0, 6, 12, 18].map((h) => (
           <span key={h} className="pointer-events-none absolute bottom-1 text-[9px] font-mono-tabular text-zinc-600" style={{ left: `${(h / 24) * 100}%`, transform: 'translateX(6px)' }}>
             {formatHourRulerLabel(h, 'ar')}
           </span>
         ))}
-        {value && (
-          <span
-            style={{ left: `${pct}%` }}
-            className="pointer-events-none absolute top-1 bottom-1 w-1 -translate-x-1/2 rounded-full bg-[var(--dr-aqua)] shadow-[0_0_8px_var(--dr-aqua)]"
-          />
-        )}
         <span className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular text-xs font-bold text-[var(--dr-aqua)]">
           {value ? formatTime24To12h(value, 'ar') : ''}
         </span>

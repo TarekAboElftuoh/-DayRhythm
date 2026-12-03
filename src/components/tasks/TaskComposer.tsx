@@ -1,14 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { ArrowUp, Clock } from 'lucide-react';
-import { emojiCacheKey, getCachedEventEmoji, localEventEmoji, pickEventEmojiWithGemini } from '../../services/gemini/eventEmoji';
+import { useAutoEmoji } from '../../hooks/useAutoEmoji';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { formatTime24To12h } from '../../engines/prayer/formatting';
 import { haptic } from '../../services/hapticBridge';
 import type { TaskPriority } from '../dashboard/useDayTasks';
 import { DateScrubTrack, TimeScrubTrack } from './ScrubTracks';
 import type { AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
-import { DATE_PX, PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, QUICK_DATES, scrubIndex, scrubPriority } from './taskScrub';
+import { DATE_PX, PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, QUICK_DATES, scrubIndex, scrubPriority, type BusySpan } from './taskScrub';
 
 export interface ComposerValue {
   title: string; listId: string; priority: TaskPriority; dueDate: string; dueTime: string; emoji: string;
@@ -30,48 +30,27 @@ export const TaskComposer: React.FC<{
   lists: string[];
   onSubmit: (v: ComposerValue) => void;
   anchors?: AnchorLike[];
-}> = ({ tz, todayIso, filter, lists, onSubmit, anchors }) => {
+  /** Today's taken time; shown while the picked date is today. */
+  busy?: BusySpan[];
+}> = ({ tz, todayIso, filter, lists, onSubmit, anchors, busy }) => {
   const dates = useQuickDates(tz, todayIso);
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [dueDate, setDueDate] = useState('');
   const [dueTime, setDueTime] = useState('');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [overrideList, setOverrideList] = useState<string | null>(null);
   const listId = filter === 'all' ? (overrideList && lists.includes(overrideList) ? overrideList : lists[0]) : filter;
 
-  // Auto emoji: cache → local guess → Gemini (300ms debounce). Tap the emoji to dismiss.
-  const [emoji, setEmoji] = useState('');
-  const dismissedRef = useRef('');
-  const lastQueriedRef = useRef('');
-  const emojiKey = emojiCacheKey(title);
-  useEffect(() => {
-    if (!emojiKey || emojiKey === dismissedRef.current) {
-      if (!emojiKey) { setEmoji(''); dismissedRef.current = ''; }
-      lastQueriedRef.current = '';
-      return undefined;
-    }
-    if (emojiKey === lastQueriedRef.current) return undefined;
-    lastQueriedRef.current = emojiKey;
-    const cached = getCachedEventEmoji(emojiKey);
-    if (cached) { setEmoji(cached); return undefined; }
-    const ac = new AbortController();
-    const timer = window.setTimeout(() => {
-      setEmoji(localEventEmoji(emojiKey));
-      pickEventEmojiWithGemini(emojiKey, ac.signal)
-        .then((g) => { if (g && !ac.signal.aborted) setEmoji(g); })
-        .catch(() => undefined);
-    }, 300);
-    return () => { window.clearTimeout(timer); ac.abort(); lastQueriedRef.current = ''; };
-  }, [emojiKey]);
+  // Shared auto emoji: instant local guess, then Gemini. Tap the emoji to dismiss.
+  const { emoji, dismiss } = useAutoEmoji(title, { active: true });
 
   const submit = (e?: React.FormEvent) => {
     e?.preventDefault();
     const t = title.trim();
     if (!t) return;
     onSubmit({ title: t, listId, priority, dueDate: dueDate || (dueTime ? todayIso : ''), dueTime, emoji });
-    setTitle(''); setEmoji(''); setDueDate(''); setDueTime(''); setOpen(false);
-    dismissedRef.current = ''; lastQueriedRef.current = '';
+    setTitle(''); setDueDate(''); setDueTime(''); setOpen(true);
     haptic('click');
   };
 
@@ -140,7 +119,7 @@ export const TaskComposer: React.FC<{
               initial={{ scale: 0.6, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.6, opacity: 0 }}
-              onClick={() => { dismissedRef.current = emojiKey; setEmoji(''); }}
+              onClick={dismiss}
               className="flex min-h-[44px] min-w-[44px] items-center justify-center text-lg cursor-pointer"
               aria-label="إزالة الإيموجي"
             >
@@ -214,7 +193,7 @@ export const TaskComposer: React.FC<{
           >
             <div className="space-y-2 rounded-2xl border border-white/[0.07] bg-black p-2">
               <DateScrubTrack dates={dates} value={dueDate} onChange={(iso) => { setDueDate(iso); if (!iso) setDueTime(''); }} />
-              <TimeScrubTrack value={dueTime} onChange={setDueTime} anchors={anchors} />
+              <TimeScrubTrack value={dueTime} onChange={setDueTime} anchors={anchors} busy={!dueDate || dueDate === todayIso ? busy : undefined} />
             </div>
           </m.div>
         )}

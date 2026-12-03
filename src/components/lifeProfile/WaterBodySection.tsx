@@ -4,6 +4,7 @@ import type { DailyRhythmPlan, LifeProfile } from '../../types/dayrhythm';
 import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { haptic } from '../../services/hapticBridge';
 import { SettingsCard } from './SettingsCard';
+import { NUMERIC_FIELD_BOUNDS } from './types';
 
 export const WaterBodySection: React.FC<{
   draft: LifeProfile;
@@ -11,6 +12,7 @@ export const WaterBodySection: React.FC<{
   previewPlan: DailyRhythmPlan;
 }> = ({ draft, updateDraft, previewPlan }) => {
   const [unlockHeight, setUnlockHeight] = useState(false);
+  const weight = NUMERIC_FIELD_BOUNDS.weightKg;
   const set = (key: 'weightKg' | 'heightCm' | 'cupSizeMl') => (n: number) => {
     haptic('tick');
     updateDraft((p) => ({ ...p, [key]: n }));
@@ -21,7 +23,7 @@ export const WaterBodySection: React.FC<{
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <div className="space-y-1">
           <span className="text-zinc-400 block">الوزن (كجم)</span>
-          <NumberScrub label="الوزن" value={draft.weightKg} min={40} max={200} step={0.5} onChange={set('weightKg')} />
+          <NumberScrub label="الوزن" value={draft.weightKg} min={weight.min} max={weight.max} step={0.1} typedHint onChange={set('weightKg')} />
         </div>
         <div className="space-y-1">
           <span className="text-zinc-400 flex items-center justify-between">

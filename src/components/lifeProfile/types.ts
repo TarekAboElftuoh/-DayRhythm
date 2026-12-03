@@ -90,7 +90,7 @@ export const NUMERIC_FIELD_BOUNDS: Record<
   NumericProfileKey,
   { min: number; max: number; fallback: number; allowFloat?: boolean }
 > = {
-  weightKg: { min: 40, max: 200, fallback: 70, allowFloat: true },
+  weightKg: { min: 30, max: 250, fallback: 70, allowFloat: true },
   heightCm: { min: 120, max: 230, fallback: 177 },
   cupSizeMl: { min: 100, max: 1000, fallback: 250 },
   suhoorLeadMinutes: { min: 10, max: 120, fallback: 50 },

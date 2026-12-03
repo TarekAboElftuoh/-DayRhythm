@@ -15,6 +15,8 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { HABITS_STORAGE_KEY } from '../utils/appHelpers';
 import { isSunAnchor } from '../engines/rhythm/sunAnchors';
 import { generateHabitFusedDescription } from '../services/gemini/habitFusedDescription';
+import { refineSavedEmoji } from '../services/gemini/eventEmoji';
+import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { applyHabitActions } from './applyHabitActions';
 import { overridesAfterSave } from '../engines/rhythm/habitMovePatch';
 import { sendEntityDiff } from '../services/spircClient';
@@ -99,6 +101,13 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       });
       persistHabitsNext((prev) => [...prev, created]);
       attachFusedDescription(created.id, created.title, created.anchor);
+      // Saved with the offline guess: swap in Gemini's emoji if the habit is still as saved.
+      const { emoji, cleanTitle } = splitLeadingEmoji(created.title, '');
+      void refineSavedEmoji(cleanTitle, emoji, (next) =>
+        persistHabitsNext((prev) =>
+          prev.map((h) => (h.id === created.id && h.title === created.title ? { ...h, title: `${next} ${cleanTitle}` } : h))
+        )
+      );
       p.showToast(
         created.status === 'active'
           ? `✓ تمت إضافة العادة «${created.title}» وتسكينها تلقائياً في أوقاتك الفاضية`

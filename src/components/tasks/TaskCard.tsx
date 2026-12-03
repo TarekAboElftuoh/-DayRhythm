@@ -8,6 +8,7 @@ import { previewFamilyBurst } from '../../engines/audio/tones';
 import { newId, type DayTask, type TaskPriority } from '../dashboard/useDayTasks';
 import { DateScrubTrack, TimeScrubTrack } from './ScrubTracks';
 import type { AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
+import type { BusySpan } from './taskScrub';
 import { PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, scrubPriority, swipeStage, type SwipeStage } from './taskScrub';
 
 export const TaskCard: React.FC<{
@@ -20,7 +21,8 @@ export const TaskCard: React.FC<{
   onPatch: (id: string, c: Partial<DayTask>) => void;
   onRemove: (task: DayTask) => void;
   anchors?: AnchorLike[];
-}> = ({ task, lists, dates, todayIso, tomorrowIso, showList, onPatch, onRemove, anchors }) => {
+  busy?: BusySpan[];
+}> = ({ task, lists, dates, todayIso, tomorrowIso, showList, onPatch, onRemove, anchors, busy }) => {
   const [open, setOpen] = useState(false);
   const [stage, setStage] = useState<SwipeStage>('none');
   const [sub, setSub] = useState('');
@@ -205,6 +207,7 @@ export const TaskCard: React.FC<{
                 />
                 <TimeScrubTrack
                   anchors={anchors}
+                  busy={!task.dueDate || task.dueDate === todayIso ? busy?.filter((b) => b.id !== task.id) : undefined}
                   value={task.dueTime ?? ''}
                   onChange={(t) => onPatch(task.id, { dueTime: t || undefined, dueDate: t && !task.dueDate ? todayIso : task.dueDate })}
                 />

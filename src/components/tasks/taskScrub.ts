@@ -26,6 +26,17 @@ export function scrubIndex(startIdx: number, dx: number, len: number, pxPerStep 
   return Math.max(0, Math.min(len - 1, startIdx - Math.round(dx / pxPerStep)));
 }
 
+/** Time already taken today on the task bar (tasks and events; prayers and sleep come as anchors). */
+export interface BusySpan { id: string; startMin: number; endMin: number }
+
+export function busySpans(
+  items: ReadonlyArray<{ id: string; kind: string; startMin: number; endMin: number; completed: boolean; dayTaskId?: string }>
+): BusySpan[] {
+  return items
+    .filter((i) => i.kind === 'event' || (i.kind === 'task' && !i.completed))
+    .map((i) => ({ id: i.dayTaskId ?? i.id, startMin: i.startMin, endMin: Math.max(i.endMin, i.startMin + TIME_STEP) }));
+}
+
 export const TIME_STEP = 5;
 export const MAX_TIME_MIN = 24 * 60 - TIME_STEP;
 export const TIME_PX = 7;

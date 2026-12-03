@@ -6,11 +6,12 @@ import type { AppLanguage, DailyRhythmPlan, HydrationDayLog, WeatherHydrationInf
 import { Celebrate } from '../ui/Celebrate';
 import { HydrationHeader } from './hydration/HydrationHeader';
 import { HydrationCupGrid } from './hydration/HydrationCupGrid';
+import type { CupRules, NextCup } from './hydration/cupState';
 import { HydrationHistory } from './hydration/HydrationHistory';
 
 type HydrationSlotItem = DailyRhythmPlan['hydrationSlots'][number];
 
-export interface HydrationCardProps {
+export interface HydrationCardProps extends CupRules {
   language: AppLanguage;
   hydrationToday: HydrationDayLog;
   hydrationHistory: HydrationDayLog[];
@@ -34,7 +35,7 @@ export interface HydrationCardProps {
   totalMl: number;
   targetMl: number;
   waterPct: number;
-  nextWaterSlot: HydrationSlotItem | null;
+  nextCup: NextCup;
 }
 
 export const HydrationCard = React.memo(function HydrationCard(props: HydrationCardProps) {
@@ -43,7 +44,8 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
     hydrationSlots, weatherInfo, waterRemindersEnabled, notificationPermission,
     onToggleWaterReminders, onRequestNotificationPermission, cardSurface, showHydrationSchedule,
     setShowHydrationSchedule, showWaterChart, setShowWaterChart, scheduledHydrationSlots,
-    scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextWaterSlot,
+    scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextCup,
+    nowMinutes, lowEnergyActive, waterPaused,
   } = props;
   // Burst only when this view sees the goal reached from below (not when cloud sync lands at 100%).
   const prevWaterPctRef = useRef(waterPct);
@@ -77,6 +79,9 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
           slots={hydrationToday.slots}
           scheduledSlots={scheduledHydrationSlots}
           onToggleWaterSlot={onToggleWaterSlot}
+          nowMinutes={nowMinutes}
+          lowEnergyActive={lowEnergyActive}
+          waterPaused={waterPaused}
         />
 
         {/* Clean Next-Cup Reminder Line */}
@@ -87,13 +92,15 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
                 waterRemindersEnabled ? 'text-[var(--dr-aqua)]' : 'text-zinc-500'
               }`}
             />
-            {nextWaterSlot ? (
+            {nextCup.kind === 'next' ? (
               <span className="truncate font-mono-tabular">
-                كوب #{nextWaterSlot.cupIndex} ·{' '}
+                كوب #{nextCup.slot.cupIndex} ·{' '}
                 <strong className="text-[var(--dr-aqua)]">
-                  {formatMinutes12h(nextWaterSlot.timeMinutes, language)}
+                  {formatMinutes12h(nextCup.slot.timeMinutes, language)}
                 </strong>
               </span>
+            ) : nextCup.kind === 'remaining' ? (
+              <span className="truncate font-mono-tabular text-zinc-400">أكواب لم تُسجَّل: {nextCup.count}</span>
             ) : (
               <span className="text-[var(--dr-success)] font-semibold">أتممت هدف اليوم ✓</span>
             )}

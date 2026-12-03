@@ -116,7 +116,7 @@ export const GEMINI_ACTION_CHAIN = [
 export const GEMINI_MODEL_CHAIN = GEMINI_ACTION_CHAIN;
 
 export type GeminiRoute = 'fast' | 'action';
-const GEMINI_DEAD_MODELS_KEY = 'dayrhythm_gemini_dead_models_v1';
+const GEMINI_DEAD_MODELS_KEY = 'dayrhythm_gemini_dead_models_v2';
 const GEMINI_LAST_GOOD_KEY = 'dayrhythm_gemini_last_good_v1';
 const DEAD_MODEL_TTL_MS = 24 * 60 * 60_000;
 export const GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS = 10_000;

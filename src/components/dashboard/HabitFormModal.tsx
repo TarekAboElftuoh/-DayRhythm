@@ -35,7 +35,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     const clean = habitTitle.trim();
     if (!clean) return;
     const payload = {
-      title: isEditing ? clean : `${emoji} ${clean}`,
+      title: isEditing || !emoji ? clean : `${emoji} ${clean}`,
       status,
       ...buildHabitPayload({
         anchor: habitAnchor, magnet: habitMagnet, durationMin: habitDurationMin, daysOfWeek: habitDaysOfWeek,
@@ -115,7 +115,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         {/* a) Top input: emoji (start) · name · crescent fasting toggle (end) */}
         <div className="relative lg:col-start-2 lg:row-start-1">
           <span aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2 text-base">
-            {isEditing ? '✏️' : emoji}
+            {isEditing ? '✏️' : emoji || '📌'}
           </span>
           <input
             type="text"
