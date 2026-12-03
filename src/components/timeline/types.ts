@@ -106,35 +106,6 @@ export const getStoredShowSystemEvents = (): boolean => {
 
 export const SPRING_SNAPPY = { type: 'spring', stiffness: 380, damping: 30 } as const;
 
-export function toPlacementTargetFromPlaced(item: DayTimelinePlacedItem): PlacementTarget {
-  return {
-    id: item.id,
-    kind: item.kind,
-    title: item.title,
-    emoji: item.emoji,
-    durationMin: item.durationMin,
-    currentRange: [item.startMin, item.endMin],
-    habit: item.habit,
-    googleTask: item.googleTask,
-    scheduleBlock: item.scheduleBlock,
-    dayTaskId: item.dayTaskId,
-  };
-}
-
-export function toPlacementTargetFromUnplaced(item: DayTimelineUnplacedItem): PlacementTarget {
-  return {
-    id: item.id,
-    kind: item.kind,
-    title: item.title,
-    emoji: item.emoji,
-    durationMin: item.durationMin,
-    currentRange: null,
-    habit: item.habit,
-    googleTask: item.googleTask,
-    scheduleBlock: item.scheduleBlock,
-  };
-}
-
 /** Shapes an unplaced item like a placed one so the editor and the done-toggle can reuse their handlers. */
 export function toPlacedFromUnplaced(item: DayTimelineUnplacedItem, fallbackStartMin: number): DayTimelinePlacedItem {
   const startMin = item.requestedStartMin ?? item.suggestedSlot?.startMin ?? fallbackStartMin;
@@ -204,38 +175,6 @@ export function clampToDaySlices<T>(
     slices.push({ key: `${id}-p2`, data, topPx: 0, heightPx: Math.max(minPx, secondDur * pxPerMin), startMin: 0, endMin: secondDur });
   }
   return slices;
-}
-
-export const EDITOR_DURATION_CHIPS = [
-  { min: 5, label: '5د' },
-  { min: 15, label: '15د' },
-  { min: 30, label: '30د' },
-  { min: 45, label: '45د' },
-  { min: 60, label: '1س' },
-  { min: 90, label: '1.5س' },
-] as const;
-
-export const EDITOR_NUDGE_STEPS = [
-  { delta: -15, label: '-15د' },
-  { delta: -5, label: '-5د' },
-  { delta: 5, label: '+5د' },
-  { delta: 15, label: '+15د' },
-] as const;
-
-export function splitStartMin12h(startMin: number) {
-  const clamped = ((Math.round(startMin) % 1440) + 1440) % 1440;
-  const h24 = Math.floor(clamped / 60);
-  return {
-    hour12: h24 % 12 === 0 ? 12 : h24 % 12,
-    minute: clamped % 60,
-    period: (h24 >= 12 ? 'PM' : 'AM') as 'AM' | 'PM',
-  };
-}
-
-export function combine12hToStartMin(hour12: number, minute: number, period: 'AM' | 'PM'): number {
-  let h24 = hour12 % 12;
-  if (period === 'PM') h24 += 12;
-  return h24 * 60 + Math.max(0, Math.min(59, minute));
 }
 
 export function toOccupiedScheduleBlocks(

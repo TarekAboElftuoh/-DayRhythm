@@ -2,7 +2,6 @@ import { clamp } from './constants';
 import { getFreeWindowPeriodLabelAr } from './freeWindows';
 import { mapMinutesToHabitAnchor } from './timelineHelpers';
 import { findLockedCollision } from './timelineIntervals';
-import type { DayTimelineSuggestedSlot } from './timelineTypes';
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
   DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
@@ -15,9 +14,7 @@ import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
-import { computeFreeWindows } from './freeWindows';
 import { buildLockedIntervalsAndBlocks } from './timelineIntervals';
-import { pickScientificFreeSlot } from './timelineHelpers';
 import type { LockedInterval } from './timelineTypes';
 
 export interface DayTimelineGhostSlot {
@@ -207,53 +204,3 @@ export function snapToValidFreeWindow(params: SnapToFreeWindowParams): SnapToFre
     jumpedOverLocked: hitsLockedAtTarget || Math.abs(bestStart - params.targetStartMin) > 5,
   };
 }
-
-/**
- * Swipe-Right helper: proposes moving an item to the next best logical freeWindow after its current start.
- */
-export function findNextLogicalFreeSlot(params: {
-  title: string;
-  currentStartMin: number;
-  durationMin: number;
-  freeWindows: FreeWindow[];
-  prayers: PrayerTimeItem[];
-  plan: DailyRhythmPlan;
-  profile: LifeProfile;
-}): DayTimelineSuggestedSlot | null {
-  const dur = clamp(Math.round(params.durationMin || 30), 5, 240);
-  const { collisionIntervals } = buildLockedIntervalsAndBlocks(
-    params.prayers,
-    params.plan,
-    params.profile
-  );
-  const safeWindows = subtractLockedFromWindows(params.freeWindows, collisionIntervals, dur);
-  const laterWindows = safeWindows.filter((w) => w.endMin - dur > params.currentStartMin + 5).map((w) => {
-    const minStart = Math.max(w.startMin, params.currentStartMin + 15);
-    return {
-      ...w,
-      startMin: minStart,
-      durationMin: w.endMin - minStart,
-    };
-  }).filter((w) => w.durationMin >= dur);
-
-  const laterPick = pickScientificFreeSlot({
-    title: params.title,
-    durationMin: dur,
-    remainingWindows: laterWindows,
-    prayers: params.prayers,
-    plan: params.plan,
-  });
-  if (laterPick) return laterPick;
-
-  const altWindows = safeWindows.filter(
-    (w) => !(params.currentStartMin >= w.startMin && params.currentStartMin < w.endMin)
-  );
-  return pickScientificFreeSlot({
-    title: params.title,
-    durationMin: dur,
-    remainingWindows: altWindows.length > 0 ? altWindows : safeWindows,
-    prayers: params.prayers,
-    plan: params.plan,
-  });
-}
-

@@ -51,17 +51,6 @@ import type {
 import type { ComputedSunlightSession } from '../../engines/sunlightEngine';
 import type { useDayTasks } from './useDayTasks';
 
-export const MED_FASTING_POLICY_OPTIONS: ReadonlyArray<{
-  value: MedicationFastingPolicy;
-  labelAr: string;
-}> = [
-  { value: 'auto-nearest', labelAr: 'تلقائي للأقرب (سحور / إفطار)' },
-  { value: 'before-fajr', labelAr: 'قبل الفجر بـ 15 د (السحور)' },
-  { value: 'after-maghrib', labelAr: 'بعد المغرب بـ 15 د (الإفطار)' },
-  { value: 'skip', labelAr: 'تخطي في أيام الصيام' },
-  { value: 'unchanged', labelAr: 'تثبيت نفس الموعد' },
-];
-
 export interface DashboardViewProps {
   /** App-level DayTasks store (single Firestore listener). */
   dayTasks: ReturnType<typeof useDayTasks>;

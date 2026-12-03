@@ -1,10 +1,4 @@
 import { getGeminiApiKey, markModelUnavailable, resolveGeminiModelOrder, withModelConfig } from './config';
-import {
-  SOUND_FAMILIES,
-  isSoundFamily,
-  resolveSoundFamily,
-  type SoundFamily,
-} from '../../engines/audio/soundRegistry';
 
 const GEMINI_EMOJI_TIMEOUT_MS = 2500;
 const EMOJI_RE = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*/u;
@@ -42,11 +36,6 @@ function cacheSet(title: string, emoji: string): void {
   try { localStorage.setItem(LS_EMOJI_CACHE, JSON.stringify(Object.fromEntries(c))); } catch { /* quota */ }
 }
 
-export interface EventEmojiPick {
-  emoji: string;
-  soundFamily: SoundFamily;
-}
-
 const LOCAL_EMOJI_RULES: Array<[RegExp, string]> = [
   [/دكتور|طبيب|عيادة|صيدلية|مستشفى|كشف|تحليل|أسنان/, '🩺'],
   [/اجتماع|شغل|مكتب|ميتنج|مقابلة|عمل/, '💼'],
@@ -66,27 +55,6 @@ export function localEventEmoji(title: string): string {
     if (re.test(title)) return emoji;
   }
   return '📌';
-}
-
-/** Parses the Gemini reply. Accepts the JSON object, or a bare emoji as a fallback. */
-function parseEmojiPick(text: string): EventEmojiPick | null {
-  let emojiSource = text;
-  let rawFamily: unknown;
-  const json = text.match(/\{[\s\S]*\}/);
-  if (json) {
-    try {
-      const obj = JSON.parse(json[0]) as { emoji?: unknown; soundFamily?: unknown };
-      if (typeof obj.emoji === 'string') emojiSource = obj.emoji;
-      rawFamily = obj.soundFamily;
-    } catch {
-      // not JSON: keep scanning the raw text for an emoji
-    }
-  }
-  const match = emojiSource.match(EMOJI_RE);
-  if (!match) return null;
-  const emoji = match[0];
-  const soundFamily = isSoundFamily(rawFamily) ? rawFamily : resolveSoundFamily({ emoji });
-  return { emoji, soundFamily };
 }
 
 export async function requestGeminiText(
@@ -137,25 +105,6 @@ export async function requestGeminiText(
     }
   }
   return null;
-}
-
-/**
- * Asks the fastest Gemini model for one emoji plus a sound family. Resolves null on any
- * failure (no key, offline, timeout, abort, bad reply) so the caller keeps its fallback.
- */
-export async function pickEventEmojiAndSoundWithGemini(
-  title: string,
-  signal: AbortSignal
-): Promise<EventEmojiPick | null> {
-  const text = await requestGeminiText(
-    `Reply with ONLY a JSON object: {"emoji": "<exactly one emoji>", "soundFamily": "<one of: ${SOUND_FAMILIES.join(', ')}>"} ` +
-      `that best fits this calendar event title. No other text.\nTitle: ${title}`,
-    signal
-  );
-  if (!text) return null;
-  const pick = parseEmojiPick(text);
-  if (pick) cacheSet(title, pick.emoji);
-  return pick;
 }
 
 /** Emoji-only variant (forms, tasks): cached, lightweight prompt without the sound list. */

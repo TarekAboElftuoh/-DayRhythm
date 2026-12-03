@@ -238,21 +238,3 @@ export function clampRangeToLockedMinutes(
   }
   return { startMin: s, endMin: Math.max(s, e) };
 }
-
-export function getClampedDragPreviewRect(
-  startMin: number,
-  durationMin: number,
-  minBlockPx: number,
-  pxPerMin: number,
-  lockedBounds: VisualLockedBound[],
-  gridHeightPx: number
-): { topPx: number; heightPx: number } {
-  return clampVisualSliceToLocked(
-    startMin,
-    startMin + durationMin,
-    startMin * pxPerMin,
-    Math.max(minBlockPx, durationMin * pxPerMin),
-    lockedBounds,
-    gridHeightPx
-  );
-}

@@ -1,5 +1,3 @@
-import { getTimeZoneUtcOffsetHours } from './astronomy';
-
 export function formatMinutes12h(
   totalMin: number,
   lang: 'ar' | 'en' = 'ar'
@@ -105,13 +103,6 @@ export function getCairoNowMinutes(date: Date = new Date()): number {
   return getNowMinutesInTimeZone('Africa/Cairo', date);
 }
 
-export function formatCairoNow12h(
-  lang: 'ar' | 'en' = 'ar',
-  date: Date = new Date()
-): string {
-  return formatNow12hInTimeZone('Africa/Cairo', lang, date);
-}
-
 export function parseIsoToTimeZoneInfo(
   isoStr?: string,
   timeZone: string = 'Africa/Cairo'
@@ -161,14 +152,6 @@ export function parseIsoToTimeZoneInfo(
   }
 }
 
-export function parseIsoToCairoInfo(isoStr?: string): {
-  dateIso: string;
-  minutesSinceMidnight: number;
-  isAllDay: boolean;
-} {
-  return parseIsoToTimeZoneInfo(isoStr, 'Africa/Cairo');
-}
-
 export function formatIsoTo12h(
   isoStr?: string,
   lang: 'ar' | 'en' = 'ar',
@@ -207,4 +190,3 @@ export function formatMinutes24h(totalMin: number): string {
   const mins = m % 60;
   return `${String(h24).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
 }
-

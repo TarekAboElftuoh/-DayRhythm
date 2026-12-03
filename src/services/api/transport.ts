@@ -60,15 +60,6 @@ export function hasSameOriginBackend(): boolean {
   return !isStandaloneVirtualHost();
 }
 
-export function isNonApiShareUrl(rawUrl: string): boolean {
-  const lower = rawUrl.trim().toLowerCase();
-  return (
-    lower.includes('share.gemini.google') ||
-    lower.includes('aistudio.google.com') ||
-    lower.includes('gemini.google.com')
-  );
-}
-
 const CLOUD_API_URL_KEY = 'dayrhythm_cloud_api_url';
 export const DEFAULT_SPIRC_BROKER_URL = 'https://dayrhythm-spirc-broker.tarek13us.workers.dev';
 
@@ -82,27 +73,6 @@ export function getSavedCloudApiUrl(): string {
   return DEFAULT_SPIRC_BROKER_URL;
 }
 
-export function setSavedCloudApiUrl(rawUrl: string): { saved: string; error?: string } {
-  const clean = (rawUrl || '').trim().replace(/\/+$/, '');
-  try {
-    if (typeof localStorage !== 'undefined') {
-      if (clean) localStorage.setItem(CLOUD_API_URL_KEY, clean);
-      else localStorage.removeItem(CLOUD_API_URL_KEY);
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return { saved: clean || DEFAULT_SPIRC_BROKER_URL };
-}
-
-export function clearSavedCloudApiUrl(): void {
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.removeItem(CLOUD_API_URL_KEY);
-  } catch {
-    // ignore
-  }
-}
-
 export function syncSavedCloudApiUrlFromRemote(remoteUrl?: string): void {
   if (!remoteUrl || !remoteUrl.trim()) return;
   try {
@@ -112,10 +82,6 @@ export function syncSavedCloudApiUrlFromRemote(remoteUrl?: string): void {
   } catch {
     // ignore
   }
-}
-
-export function warmGeminiChatSocket(): void {
-  // Zero-backend client architecture: pre-warming WS is not needed
 }
 
 export interface ApiJsonResult<T = Record<string, unknown>> {
@@ -265,4 +231,3 @@ export async function apiFetchStream(
   // Default to Gemini Chat
   return apiStreamGeminiChatClient(body as unknown as ChatRequestPayload, handlers);
 }
-

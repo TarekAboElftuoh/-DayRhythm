@@ -1,6 +1,5 @@
 import { durationForward, wrap1440 } from './constants';
 import { SEASONAL_SLEEP_CONSTANTS } from './seasonalSleep';
-import { computeDailyRhythmPlan } from './dailyPlan';
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
   DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
@@ -13,7 +12,6 @@ import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
-import { computeSeasonalSleepPlan, isFastingDay } from './seasonalSleep';
 
 /**
  * Computes annual summer shortest vs winter longest night (Isha+20m → Fajr-15m) at the user's coordinates
@@ -60,56 +58,6 @@ export function computeAnnualSleepForecast(location: GeoLocation): {
     summerIshaMin: sIsha,
     winterFajrMin: wFajr,
     winterIshaMin: wIsha,
-  };
-}
-
-/**
- * Autonomous Future Season Simulator (e.g. +5 months ahead):
- * Shows exactly how prayers, night-only sleep, suhoor, and flexible study automatically adapt
- * when seasons shift without any manual reconfiguration.
- */
-export function simulateFutureSeasonPlan(
-  profile: LifeProfile,
-  location: GeoLocation,
-  monthsAhead: number
-): {
-  dateLabelAr: string;
-  fajrMin: number;
-  ishaMin: number;
-  normalNightPlan: DailyRhythmPlan;
-  fastingEvePlan: DailyRhythmPlan;
-} {
-  const futureDate = new Date();
-  futureDate.setMonth(futureDate.getMonth() + monthsAhead);
-  const futurePrayers = calculateEgyptianPrayerTimes(location, futureDate);
-  const fajrMin = futurePrayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 15;
-  const ishaMin = futurePrayers.find((p) => p.id === 'isha')?.adhanMinutes ?? 21 * 60;
-
-  // Normal weekday (e.g., Tue -> Wed)
-  const normalNightPlan = computeDailyRhythmPlan(profile, futurePrayers, {
-    todayWeekday: 2,
-    tomorrowWeekday: 3,
-    fastingOverride: 'normal',
-  });
-
-  // Fasting eve (Sun -> Mon)
-  const fastingEvePlan = computeDailyRhythmPlan(profile, futurePrayers, {
-    todayWeekday: 0,
-    tomorrowWeekday: 1,
-    fastingOverride: 'auto',
-  });
-
-  const dateLabelAr = new Intl.DateTimeFormat('ar-EG', {
-    month: 'long',
-    year: 'numeric',
-  }).format(futureDate);
-
-  return {
-    dateLabelAr,
-    fajrMin,
-    ishaMin,
-    normalNightPlan,
-    fastingEvePlan,
   };
 }
 
@@ -263,4 +211,3 @@ export function analyzeTomorrowAlert(
     detailAr,
   };
 }
-
