@@ -178,17 +178,6 @@ export interface PomodoroState {
   completedCycles: number;
 }
 
-export interface ReflowResult {
-  reflowedBlocks: ScheduleBlock[];
-  compressedCount: number;
-  shiftedCount: number;
-  skippedCount: number;
-  availableBudgetMin: number;
-  requiredWorkMin: number;
-  collisionFree: boolean;
-  notesAr: string[];
-}
-
 export interface CalendarTombstone {
   id: string;
   blockId: string;

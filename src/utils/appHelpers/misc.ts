@@ -33,7 +33,6 @@ import {
 } from '../../engines/prayerEngine';
 import { clearGeminiClientCache, sanitizePersistedChats } from '../../services/apiClient';
 
-export const SKIP_PATTERN_STORAGE_KEY = 'dayrhythm_skip_pattern_counts_v1';
 
 // Fields that only make sense together are written together (a cup count without its date key
 // could land on the wrong day).
@@ -74,16 +73,6 @@ export function serializeRhythmFields(p: SyncedRhythmPayload): Record<string, st
     for (const key of group) out[key] = JSON.stringify(p[key] ?? null);
   }
   return out;
-}
-
-/** Stable key for a block title across days (strips emoji/whitespace so "☕ 😌 استراحة" always matches itself). */
-export function normalizeSkipPatternKey(titleAr: string): string {
-  return titleAr
-    .replace(/\p{Extended_Pictographic}/gu, '')
-    .replace(/[️‍\s]/g, '')
-    .trim()
-    .toLowerCase()
-    .slice(0, 80);
 }
 
 export function detectIsMobileDeviceClient(): boolean {

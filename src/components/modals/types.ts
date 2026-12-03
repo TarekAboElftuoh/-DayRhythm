@@ -30,9 +30,6 @@ export const LifeProfileModal = lazy(() =>
 export const TravelModeModal = lazy(() =>
   import('../TravelModeModal').then((m) => ({ default: m.TravelModeModal }))
 );
-export const SmartCatchUpModal = lazy(() =>
-  import('../SmartCatchUpModal').then((m) => ({ default: m.SmartCatchUpModal }))
-);
 export const PomodoroModal = lazy(() =>
   import('../PomodoroModal').then((m) => ({ default: m.PomodoroModal }))
 );
@@ -70,7 +67,6 @@ export interface AppModalsProps {
   handleAddMemory: LifeProfileProps['onAddMemory'];
   handleApplyTravel: (nextTravel: TravelState) => void;
   handleCheckAppUpdates: () => void;
-  handleCommitReflow: (reflowed: ScheduleBlock[]) => void;
   handleDeleteMemory: LifeProfileProps['onDeleteMemory'];
   handleDetectGpsLocation: () => Promise<void>;
   handleDisableTravel: () => void;
@@ -92,7 +88,6 @@ export interface AppModalsProps {
   handleToggleMedication: (id: string, doseTime24?: string, opts?: { ensureTaken?: boolean; dateIso?: string }) => void;
   handleToggleSmartChargeAlertEnabled: () => void;
   handleToggleSmartChargeKeepUntilUnplugged: () => void;
-  handleUndoReflow: () => void;
   handleUpdateCapsulePrefs: (next: CapsulePrefs) => void;
   handleUpdateLifeProfile: LifeProfileProps['onSaveProfile'];
   handleUpdateMemory: LifeProfileProps['onUpdateMemory'];
@@ -100,7 +95,6 @@ export interface AppModalsProps {
   handleUpdateSoundRepeat: (cat: TaskSoundCategory, val: SoundRepeatSetting) => void;
   includeBiweeklyPcCleanup: boolean;
   includePrayerAnchors: boolean;
-  isCatchUpModalOpen: boolean;
   isDetectingGps: boolean;
   isFridayMode: boolean;
   isLifeProfileModalOpen: boolean;
@@ -125,7 +119,6 @@ export interface AppModalsProps {
   pushToTasksVaultImmediately: (overrides?: Partial<SyncedRhythmPayload>) => Promise<void>;
   quietMode: QuietModeType;
   selectedLogoId: string;
-  setIsCatchUpModalOpen: (open: boolean) => void;
   setIsLifeProfileModalOpen: (open: boolean) => void;
   setIsLogoPickerOpen: (open: boolean) => void;
   setIsPomodoroModalOpen: (open: boolean) => void;
@@ -140,6 +133,5 @@ export interface AppModalsProps {
   todayCairoIso: string;
   travelState: TravelState;
   triggerTaskAlert: LifeProfileProps['onTriggerTaskAlert'];
-  undoSnapshot: ScheduleBlock[] | null;
 }
 

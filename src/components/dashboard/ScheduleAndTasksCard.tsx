@@ -14,7 +14,7 @@ import { SCRUB_SPRING } from '../ui/scrub/tokens';
 
 export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, hasUndoSnapshot, onUndoReflow, calendarConnected, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, nonRoutineUpcomingEvents, dayTimelineModel, openTasksCount, setNewEvDate, todayCairoIso, tomorrowCairoIso,
+    language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, calendarConnected, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, nonRoutineUpcomingEvents, dayTimelineModel, openTasksCount, setNewEvDate, todayCairoIso, tomorrowCairoIso,
   } = d;
   const isSchedule = scheduleCardMode === 'schedule';
   return (
@@ -39,17 +39,6 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
               </h2>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                {isSchedule && hasUndoSnapshot && (
-                  <button
-                    type="button"
-                    aria-label="استعادة آخر تعديل"
-                    title="استعادة"
-                    onClick={onUndoReflow}
-                    className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border border-amber-400/35 text-amber-300 hover:bg-amber-400/10 flex items-center justify-center cursor-pointer"
-                  >
-                    <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
-                  </button>
-                )}
                 {isSchedule && deletedBlocks.length > 0 && (
                   <button
                     type="button"

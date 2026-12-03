@@ -2,7 +2,7 @@ import React, { Suspense, useRef } from 'react';
 import type { PomodoroState } from '../../types/dayrhythm';
 import { sendEntity } from '../../services/spircClient';
 import { getPomodoroTickRemaining } from '../../app/pomodoroTickStore';
-import { TravelModeModal, SmartCatchUpModal, PomodoroModal, LogoPickerModal, type AppModalsProps } from './types';
+import { TravelModeModal, PomodoroModal, LogoPickerModal, type AppModalsProps } from './types';
 
 function useOpenedOnce(isOpen: boolean): boolean {
   const openedRef = useRef(isOpen);
@@ -14,13 +14,10 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
   const {
     isTravelModalOpen, setIsTravelModalOpen, travelState, liveBlocks, medications, habits,
     activeLocation, lifeProfile, todayCairoIso, handleApplyTravel, handleDisableTravel,
-    isCatchUpModalOpen, setIsCatchUpModalOpen, activeTimeZone, undoSnapshot,
-    handleCommitReflow, handleUndoReflow,
     isPomodoroModalOpen, setIsPomodoroModalOpen, pomodoro, setPomodoro, pushToTasksVaultImmediately,
     isLogoPickerOpen, setIsLogoPickerOpen, selectedLogoId, handleSelectBrandLogo, handleResetBrandLogo,
   } = p;
   const travelOpened = useOpenedOnce(isTravelModalOpen);
-  const catchUpOpened = useOpenedOnce(isCatchUpModalOpen);
   const pomodoroOpened = useOpenedOnce(isPomodoroModalOpen);
   const logoOpened = useOpenedOnce(isLogoPickerOpen);
   return (
@@ -39,20 +36,6 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
             todayIso={todayCairoIso}
             onApplyTravel={handleApplyTravel}
             onDisableTravel={handleDisableTravel}
-          />
-        </Suspense>
-      )}
-
-      {catchUpOpened && (
-        <Suspense fallback={null}>
-          <SmartCatchUpModal
-            isOpen={isCatchUpModalOpen}
-            onClose={() => setIsCatchUpModalOpen(false)}
-            blocks={liveBlocks}
-            activeTimeZone={activeTimeZone}
-            hasUndoSnapshot={!!undoSnapshot}
-            onCommitReflow={handleCommitReflow}
-            onUndoToOriginal={handleUndoReflow}
           />
         </Suspense>
       )}

@@ -18,7 +18,6 @@ import type {
   PeriodicRitualStatus,
   PersistedChatMessage,
   PhoneBatteryTelemetry,
-  ScheduleBlock,
   SharedChangelogEntry,
   SilentNotificationItem,
 } from '../types/dayrhythm';
@@ -76,7 +75,6 @@ export interface UseUpdatesAndSignOutParams {
   setPersistentAlert: React.Dispatch<React.SetStateAction<PersistentAlertItem | null>>;
   setStreaks: React.Dispatch<React.SetStateAction<DualStreaks>>;
   setHydrationHistory: React.Dispatch<React.SetStateAction<HydrationDayLog[]>>;
-  setReflowedBlocksOverride: React.Dispatch<React.SetStateAction<ScheduleBlock[] | null>>;
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;
   clearGmailRetryTimers: () => void;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
@@ -206,7 +204,6 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
     p.setPersistentAlert(null);
     p.setStreaks({ dailyCommitmentDays: 0, dailyCommitmentDoneToday: false, waterTargetDays: 0, waterTargetDoneToday: false });
     p.setHydrationHistory(buildInitialHydrationHistory(10, p.activeTimeZone));
-    p.setReflowedBlocksOverride(null);
     p.showToast('تم تسجيل الخروج وتنظيف جميع البيانات الشخصية من هذا الجهاز ✓', 'success');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.activeTimeZone, p.showToast, p.clearGmailRetryTimers]);

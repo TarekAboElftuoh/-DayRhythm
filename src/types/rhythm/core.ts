@@ -35,8 +35,6 @@ export type TravelDurationMode =
 
 export type TravelDeferrableCategory = 'water' | 'sunlight' | 'calendar' | 'tasks';
 
-export type CatchUpDecision = 'start_now' | 'shift_evening' | 'skip_today';
-
 export type QuietModeType = 'normal' | 'mute_audio' | 'vibrate_only' | 'silent_all';
 
 export type SyncTierMode =

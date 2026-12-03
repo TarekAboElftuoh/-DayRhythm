@@ -10,23 +10,23 @@ import type { AppControllerModel } from './useAppController';
 
 export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
-    themeWaveDirection, activeTab, handleSelectTab, setIsCatchUpModalOpen,
+    themeWaveDirection, activeTab, handleSelectTab, 
     language, setLanguage, activeBrandLogo, handleCheckAppUpdates, isCheckingUpdates,
     availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage, toastTone,
     authUser, needsAuth, workspaceTokenExpired, permanentLinkActive, permanentLinkHintDismissed,
     isStartingPermanentLink, handleStartPermanentLink, handleRefreshWorkspaceToken,
     isRefreshingWorkspaceToken, setPermanentLinkHintDismissed, queuedGoogleOpsCount,
     activeLocation, activeTimeZone, capsulePrefs, capsuleTimerState, googleDriveSynced,
-    handleAcknowledgeAudioAlert, handleAddMemory, handleApplyTravel, handleCommitReflow,
+    handleAcknowledgeAudioAlert, handleAddMemory, handleApplyTravel, 
     handleDeleteMemory, handleDetectGpsLocation, handleDisableTravel, handleExecuteTaskActions,
     handleExportBackupJson, handleGoogleSignOut, handleImportBackupJson, handleLogWaterCup,
     handleResetBrandLogo, handleSelectBrandLogo, handleSetQuietMode, handleSnoozeAlert,
     handleStopSmartChargeAlert, handleTestSmartChargeAlert, handleToggleBiweeklyPcCleanup, handleToggleComplete,
     handleToggleFridayMode, handleToggleIncludePrayerAnchors, handleToggleMedication,
     handleToggleSmartChargeAlertEnabled, handleToggleSmartChargeKeepUntilUnplugged,
-    handleUndoReflow, handleUpdateCapsulePrefs, handleUpdateLifeProfile, handleUpdateMemory,
+    handleUpdateCapsulePrefs, handleUpdateLifeProfile, handleUpdateMemory,
     handleUpdatePhoneChargeLimit, handleUpdateSoundRepeat, handleUpdateSunlightSettings,
-    includeBiweeklyPcCleanup, includePrayerAnchors, isCatchUpModalOpen, isDetectingGps,
+    includeBiweeklyPcCleanup, includePrayerAnchors, isDetectingGps,
     isFridayMode, isLifeProfileModalOpen, isLogoPickerOpen, isPomodoroModalOpen,
     isSyncingGoogleDrive, isTravelModalOpen, lifeProfile, liveBlocks, medications, habits,
     memories, nextMedicationQuick, persistentAlert, phoneBattery, phoneChargeLimitPct,
@@ -34,7 +34,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     quietMode, selectedLogoId, setIsLifeProfileModalOpen, setIsLogoPickerOpen,
     setIsPomodoroModalOpen, setIsTravelModalOpen, setPersistentAlert, setPomodoro,
     smartChargeAlertEnabled, smartChargeAudioActive, smartChargeKeepUntilUnplugged,
-    sunlightSettings, todayCairoIso, travelState, triggerTaskAlert, undoSnapshot,
+    sunlightSettings, todayCairoIso, travelState, triggerTaskAlert, 
   } = a;
 
   return (
@@ -55,7 +55,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       <TopBar
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
-        onOpenCatchUp={() => setIsCatchUpModalOpen(true)}
         language={language}
         onToggleLanguage={() => setLanguage((l: 'ar' | 'en') => (l === 'ar' ? 'en' : 'ar'))}
         brandLogoSrc={activeBrandLogo?.src ?? null}
@@ -150,7 +149,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleAddMemory={handleAddMemory}
         handleApplyTravel={handleApplyTravel}
         handleCheckAppUpdates={handleCheckAppUpdates}
-        handleCommitReflow={handleCommitReflow}
         handleDeleteMemory={handleDeleteMemory}
         handleDetectGpsLocation={handleDetectGpsLocation}
         handleDisableTravel={handleDisableTravel}
@@ -173,7 +171,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleToggleMedication={handleToggleMedication}
         handleToggleSmartChargeAlertEnabled={handleToggleSmartChargeAlertEnabled}
         handleToggleSmartChargeKeepUntilUnplugged={handleToggleSmartChargeKeepUntilUnplugged}
-        handleUndoReflow={handleUndoReflow}
         handleUpdateCapsulePrefs={handleUpdateCapsulePrefs}
         handleUpdateLifeProfile={handleUpdateLifeProfile}
         handleUpdateMemory={handleUpdateMemory}
@@ -181,7 +178,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleUpdateSoundRepeat={handleUpdateSoundRepeat}
         includeBiweeklyPcCleanup={includeBiweeklyPcCleanup}
         includePrayerAnchors={includePrayerAnchors}
-        isCatchUpModalOpen={isCatchUpModalOpen}
         isDetectingGps={isDetectingGps}
         isFridayMode={isFridayMode}
         isLifeProfileModalOpen={isLifeProfileModalOpen}
@@ -206,7 +202,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         pushToTasksVaultImmediately={pushToTasksVaultImmediately}
         quietMode={quietMode}
         selectedLogoId={selectedLogoId}
-        setIsCatchUpModalOpen={setIsCatchUpModalOpen}
         setIsLifeProfileModalOpen={setIsLifeProfileModalOpen}
         setIsLogoPickerOpen={setIsLogoPickerOpen}
         setIsPomodoroModalOpen={setIsPomodoroModalOpen}
@@ -221,7 +216,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         todayCairoIso={todayCairoIso}
         travelState={travelState}
         triggerTaskAlert={triggerTaskAlert}
-        undoSnapshot={undoSnapshot}
       />
     </div>
     </ErrorBoundary>

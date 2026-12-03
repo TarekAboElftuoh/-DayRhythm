@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import type React from 'react';
 import type {
-  CalendarTombstone, CreativeActivityItem, DayMode, MemoryCategory, MemoryItem,
+  CalendarTombstone, CreativeActivityItem, DayMode,
   PeriodicRitualStatus, ScheduleBlock, SharedChangelogEntry, TaskSoundCategory, TravelState,
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
@@ -9,8 +9,7 @@ import type { EmitCrossDeviceSync, TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudStateService';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { cleanCalendarText } from '../services/apiClient';
-import { CREATIVE_STORAGE_KEY, normalizeSkipPatternKey, SKIP_PATTERN_STORAGE_KEY } from '../utils/appHelpers';
+import { CREATIVE_STORAGE_KEY } from '../utils/appHelpers';
 import { dismissBlockAlert } from './dismissBlockAlert';
 import { buildTravelReset } from '../engines/schedule/travelPause';
 import type { ActiveAlertRef } from './alertMatch';
@@ -25,9 +24,7 @@ export interface UseScheduleAndTravelHandlersParams {
   isFridayMode: boolean;
   includeBiweeklyPcCleanup: boolean;
   liveBlocks: ScheduleBlock[];
-  undoSnapshot: ScheduleBlock[] | null;
   tombstones: CalendarTombstone[];
-  memories: MemoryItem[];
   TRAVEL_STATE_STORAGE_KEY: string;
   isFridayModeRef: React.MutableRefObject<boolean>;
   includeBiweeklyPcCleanupRef: React.MutableRefObject<boolean>;
@@ -38,8 +35,6 @@ export interface UseScheduleAndTravelHandlersParams {
   setIncludeBiweeklyPcCleanup: React.Dispatch<React.SetStateAction<boolean>>;
   setAdhanOverrideSilent: React.Dispatch<React.SetStateAction<boolean>>;
   setTravelState: React.Dispatch<React.SetStateAction<TravelState>>;
-  setUndoSnapshot: React.Dispatch<React.SetStateAction<ScheduleBlock[] | null>>;
-  setReflowedBlocksOverride: React.Dispatch<React.SetStateAction<ScheduleBlock[] | null>>;
   setUseOfflineDemo: React.Dispatch<React.SetStateAction<boolean>>;
   setOfflineBlocks: React.Dispatch<React.SetStateAction<ScheduleBlock[]>>;
   setPeriodicRituals: React.Dispatch<React.SetStateAction<PeriodicRitualStatus[]>>;
@@ -60,7 +55,6 @@ export interface UseScheduleAndTravelHandlersParams {
   saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
   pushFullCloudBackupImmediately: () => Promise<boolean>;
   emitCrossDeviceSync: EmitCrossDeviceSync;
-  handleAddMemory: (input: { category: MemoryCategory; ruleText: string; source?: MemoryItem['source'] }) => void;
   appendChangelog: (device: SharedChangelogEntry['device'], noteAr: string, noteEn: string) => void;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
@@ -69,8 +63,6 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
   const handleToggleFridayMode = (v: boolean) => {
     p.isFridayModeRef.current = v;
     p.setIsFridayMode(v);
-    p.setUndoSnapshot(null);
-    p.setReflowedBlocksOverride(null);
     p.rebuildOfflineSchedule(p.effectiveDayMode, p.travelState, v, p.includeBiweeklyPcCleanup);
     sendEntity('setting', 'isFridayMode', { value: v });
     void p.pushToTasksVaultImmediately({ isFridayMode: v });
@@ -79,8 +71,6 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
   const handleToggleBiweeklyPcCleanup = (v: boolean) => {
     p.includeBiweeklyPcCleanupRef.current = v;
     p.setIncludeBiweeklyPcCleanup(v);
-    p.setUndoSnapshot(null);
-    p.setReflowedBlocksOverride(null);
     p.rebuildOfflineSchedule(p.effectiveDayMode, p.travelState, p.isFridayMode, v);
     sendEntity('setting', 'includeBiweeklyPcCleanup', { value: v });
     void p.pushToTasksVaultImmediately({ includeBiweeklyPcCleanup: v });
@@ -102,7 +92,6 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     p.travelStateRef.current = stamped;
     p.setTravelState(stamped);
     try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(stamped)); } catch { /* ignore */ }
-    p.setReflowedBlocksOverride(null);
     p.rebuildOfflineSchedule(p.effectiveDayMode, stamped, p.isFridayMode, p.includeBiweeklyPcCleanup);
     p.appendChangelog('Web/PC', `تفعيل وضع السفر (${stamped.location.nameAr})`, `Activated Travel Mode`);
     p.showToast('تم تفعيل وضع السفر وتحديث التنبيهات.');
@@ -115,7 +104,6 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     p.travelStateRef.current = resetTravel;
     p.setTravelState(resetTravel);
     try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(resetTravel)); } catch { /* ignore */ }
-    p.setReflowedBlocksOverride(null);
     p.rebuildOfflineSchedule(p.effectiveDayMode, resetTravel, p.isFridayMode, p.includeBiweeklyPcCleanup);
     p.showToast('تم إنهاء وضع السفر واستعادة جميع التنبيهات ✓', 'success');
     sendEntity('travel', '', resetTravel);
@@ -209,7 +197,6 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
   const handleDeleteBlock = (id: string) => {
     const target = p.liveBlocks.find((b) => b.id === id) ?? null;
     p.setOfflineBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, deleted: true } : b)));
-    p.setReflowedBlocksOverride((prev) => (prev ? prev.filter((b) => b.id !== id) : prev));
     p.acknowledgedBlockIdsRef.current.add(id);
     dismissBlockAlert(p, id, 'block_deleted');
     if (target?.googleEventId) {
@@ -238,45 +225,10 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     return expired;
   };
 
-  const handleCommitReflow = (reflowed: ScheduleBlock[]) => {
-    if (!p.undoSnapshot) p.setUndoSnapshot(p.liveBlocks);
-    p.setReflowedBlocksOverride(reflowed);
-    p.appendChangelog('Web/PC', 'تطبيق زحزحة وتدارك اليوم الخالية من التصادم', 'Applied Collision-Free Reflow');
-    try {
-      const skipped = reflowed.filter((b) => b.reflowStatus === 'skipped');
-      if (skipped.length > 0) {
-        const counts: Record<string, number> = JSON.parse(localStorage.getItem(SKIP_PATTERN_STORAGE_KEY) || '{}');
-        const flaggedTitles: string[] = [];
-        skipped.forEach((b) => {
-          const titleAr = cleanCalendarText(b.categoryAr) || b.emojiPair;
-          const key = normalizeSkipPatternKey(titleAr);
-          if (!key) return;
-          counts[key] = (counts[key] ?? 0) + 1;
-          if (counts[key] === 3 && !p.memories.some((m) => m.ruleText.includes(titleAr))) flaggedTitles.push(titleAr);
-        });
-        localStorage.setItem(SKIP_PATTERN_STORAGE_KEY, JSON.stringify(counts));
-        flaggedTitles.forEach((titleAr) => {
-          p.handleAddMemory({
-            category: 'priority',
-            ruleText: `لاحظ النظام أن المستخدم تخطّى «${titleAr}» ٣ أيام على الأقل عبر "تدارك اليوم" — هذا نمط متكرر، فاقترح بنفسك تعديل ميعاده أو تبسيطه أو حذفه بدل الاستمرار في جدولته كما هو دون تغيير.`,
-            source: 'system_seed',
-          });
-        });
-      }
-    } catch { /* ignore */ }
-  };
-
-  const handleUndoReflow = () => {
-    if (p.undoSnapshot) {
-      p.setReflowedBlocksOverride(null);
-      p.setUndoSnapshot(null);
-    }
-  };
-
   return {
     handleToggleFridayMode, handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent,
     handleApplyTravel, handleDisableTravel, handleImportIcsBlocks, handleCompletePeriodicRitual,
     handleToggleCreativeToday, handleToggleComplete, handleDeleteBlock, handleRestoreBlock,
-    handleRestoreAllDeleted, handleSweepOldTombstones, handleCommitReflow, handleUndoReflow,
+    handleRestoreAllDeleted, handleSweepOldTombstones,
   };
 }

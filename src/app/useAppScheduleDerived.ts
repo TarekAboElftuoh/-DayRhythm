@@ -32,7 +32,6 @@ import { useBaseLiveBlocks } from './useBaseLiveBlocks';
 export interface UseAppScheduleDerivedParams {
   lifeProfile: LifeProfile;
   setOfflineBlocks: Dispatch<SetStateAction<ScheduleBlock[]>>;
-  reflowedBlocksOverride: ScheduleBlock[] | null;
   includePrayerAnchors: boolean;
   prayers: PrayerTimeItem[];
   isFridayMode: boolean;
@@ -57,7 +56,6 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
   const {
     lifeProfile,
     setOfflineBlocks,
-    reflowedBlocksOverride,
     includePrayerAnchors,
     prayers,
     todayCairoIso,
@@ -93,7 +91,6 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
   );
 
   const baseLiveBlocks = useBaseLiveBlocks({
-    reflowedBlocksOverride,
     includePrayerAnchors,
     prayers,
     todayCairoIso,

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { DynamicHabit, GeoLocation, GoogleTaskItem, MedicationItem, ScheduleBlock, TravelState } from '../../types/dayrhythm';
 import { DEFAULT_LIFE_PROFILE, resolveHabitsForDay } from '../lifeRhythmEngine';
 import { buildTomorrowTimeline } from '../rhythm/tomorrowTimeline';
-import { applyTravelMatrix, computeCollisionFreeReflow } from './travelAndReflow';
+import { applyTravelMatrix } from './travelAndReflow';
 import { buildTravelReset, filterTravelPausedHabits, isTravelActiveOn, resolveLocationOn } from './travelPause';
 import { sanitizeTravelState } from '../../app/sanitizers';
 import { DEFAULT_TRAVEL_STATE, migrateAppState } from '../../utils/schemaMigration';
@@ -65,12 +65,9 @@ describe('pausing habits', () => {
     isAnchor: false, travelGroup: 'B_WORK', canShiftEvening: false, completed: false, deleted: false,
   });
 
-  it('applyTravelMatrix and reflow postpone only paused habits', () => {
+  it('applyTravelMatrix postpones only paused habits', () => {
     const blocks = [block('habit_h1'), block('habit_h2')];
     expect(applyTravelMatrix(blocks, trip()).map((b) => b.reflowStatus)).toEqual(['postponed_travel', undefined]);
-    const reflowed = computeCollisionFreeReflow(blocks, 500, {}, { travelState: trip() }).reflowedBlocks;
-    expect(reflowed.find((b) => b.id === 'habit_h1')?.reflowStatus).toBe('postponed_travel');
-    expect(reflowed.find((b) => b.id === 'habit_h2')?.reflowStatus).not.toBe('postponed_travel');
   });
 
   it('filters scheduling consumers without touching stored habits, until the trip ends', () => {

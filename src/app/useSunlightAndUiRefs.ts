@@ -147,7 +147,6 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
   });
 
   const [isTravelModalOpen, setIsTravelModalOpen] = useState(false);
-  const [isCatchUpModalOpen, setIsCatchUpModalOpen] = useState(false);
   const [isPomodoroModalOpen, setIsPomodoroModalOpen] = useState(false);
   const [isLogoPickerOpen, setIsLogoPickerOpen] = useState(false);
   const [selectedLogoId, setSelectedLogoId] = useState<string>(() => {
@@ -188,7 +187,7 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
     acknowledgedBlockIdsRef, memories, setMemories, seededDefaultMemoriesRef,
     pendingAssistantPrompt, setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice,
     shortcutHandledRef, streaks, setStreaks, pomodoro, setPomodoro,
-    isTravelModalOpen, setIsTravelModalOpen, isCatchUpModalOpen, setIsCatchUpModalOpen,
+    isTravelModalOpen, setIsTravelModalOpen, 
     isPomodoroModalOpen, setIsPomodoroModalOpen, isLogoPickerOpen, setIsLogoPickerOpen,
     selectedLogoId, setSelectedLogoId, capsulePrefs, setCapsulePrefs,
     surfaceThemeRef, quietModeRef, adhanOverrideSilentRef, deviceSettingsRef,

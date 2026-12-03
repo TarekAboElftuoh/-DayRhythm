@@ -23,7 +23,6 @@ export function AppModals(props: AppModalsProps) {
     handleAddMemory,
     handleApplyTravel,
     handleCheckAppUpdates,
-    handleCommitReflow,
     handleDeleteMemory,
     handleDetectGpsLocation,
     handleDisableTravel,
@@ -46,7 +45,6 @@ export function AppModals(props: AppModalsProps) {
     handleToggleMedication,
     handleToggleSmartChargeAlertEnabled,
     handleToggleSmartChargeKeepUntilUnplugged,
-    handleUndoReflow,
     handleUpdateCapsulePrefs,
     handleUpdateLifeProfile,
     handleUpdateMemory,
@@ -55,7 +53,6 @@ export function AppModals(props: AppModalsProps) {
     handleUpdateSunlightSettings,
     includeBiweeklyPcCleanup,
     includePrayerAnchors,
-    isCatchUpModalOpen,
     isDetectingGps,
     isFridayMode,
     isLifeProfileModalOpen,
@@ -79,7 +76,6 @@ export function AppModals(props: AppModalsProps) {
     pushToTasksVaultImmediately,
     quietMode,
     selectedLogoId,
-    setIsCatchUpModalOpen,
     setIsLifeProfileModalOpen,
     setIsLogoPickerOpen,
     setIsPomodoroModalOpen,
@@ -93,7 +89,6 @@ export function AppModals(props: AppModalsProps) {
     todayCairoIso,
     travelState,
     triggerTaskAlert,
-    undoSnapshot,
   } = props;
 
   const completeDeps = {

@@ -12,7 +12,6 @@ import { calendarEventsToBlocks } from '../engines/rhythm/calendarEventBlocks';
 import { FRIDAY_WEEKDAY, resolvePrayerWindows, weekdayOfIso } from '../engines/prayer/prayerWindows';
 
 export interface UseBaseLiveBlocksParams {
-  reflowedBlocksOverride: ScheduleBlock[] | null;
   includePrayerAnchors: boolean;
   prayers: PrayerTimeEntry[];
   todayCairoIso: string;
@@ -30,13 +29,6 @@ export interface UseBaseLiveBlocksParams {
 
 export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
   return useMemo(() => {
-    if (p.reflowedBlocksOverride) {
-      return p.reflowedBlocksOverride.map((b) => ({
-        ...b,
-        completed: p.completedOverrides[b.id] ?? b.completed,
-      }));
-    }
-
     let todaysGoogleBlocks: ScheduleBlock[] = [];
     if (!p.needsAuth) {
       todaysGoogleBlocks = calendarEventsToBlocks(p.calendarEvents, p.todayCairoIso, p.activeTimeZone).map((b) => ({
@@ -123,7 +115,7 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
 
     return sunlightBlocks;
   }, [
-    p.reflowedBlocksOverride, p.includePrayerAnchors, p.prayers, p.todayCairoIso,
+    p.includePrayerAnchors, p.prayers, p.todayCairoIso,
     p.needsAuth, p.calendarEvents, p.completedOverrides, p.useOfflineDemo, p.offlineBlocks,
     p.lifeProfile, p.activeTimeZone, p.sunlightSettings.enabled, p.sunlightSessions,
     p.travelState.active, p.travelState.deferredCategories,

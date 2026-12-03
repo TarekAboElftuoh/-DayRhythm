@@ -10,7 +10,6 @@ import type {
   LifeProfile,
   PersistedChatMessage,
   QuietModeType,
-  ScheduleBlock,
   TodayCalendarMeta,
   TomorrowAlertInfo,
   TravelState,
@@ -86,8 +85,6 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   });
   const [useOfflineDemo, setUseOfflineDemo] = useState<boolean>(false);
   const [completedOverrides, setCompletedOverrides] = useState<Record<string, boolean>>({});
-  const [reflowedBlocksOverride, setReflowedBlocksOverride] = useState<ScheduleBlock[] | null>(null);
-  const [undoSnapshot, setUndoSnapshot] = useState<ScheduleBlock[] | null>(null);
 
   const profileLocation = useMemo(
     () => ({
@@ -246,8 +243,8 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     gmailDigest, setGmailDigest, gmailScannedCount, setGmailScannedCount, loadingGmail, setLoadingGmail,
     gmailNeedsReauth, setGmailNeedsReauth, gmailError, setGmailError, chatMessages, setChatMessages,
     includePrayerAnchors, setIncludePrayerAnchors, useOfflineDemo, setUseOfflineDemo,
-    completedOverrides, setCompletedOverrides, reflowedBlocksOverride, setReflowedBlocksOverride,
-    undoSnapshot, setUndoSnapshot, profileLocation, activeLocation, activeTimeZone, todayCairoIso,
+    completedOverrides, setCompletedOverrides, 
+    profileLocation, activeLocation, activeTimeZone, todayCairoIso,
     dayTasks, timedDayTasks, prayers, todayCalendarMeta, tomorrowInfo, dailyRhythmPlan, tomorrowAlert, lowEnergyActive,
     activeOneTimeSilenceMinutes, sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs,
     sanctuaryOverrideUntilMsRef, activeSanctuary, handleCancelActiveSanctuaryEarly, effectiveDayMode,

@@ -119,9 +119,6 @@ export interface DashboardViewProps {
   onOpenPomodoro: () => void;
   travelState: TravelState;
   onOpenTravel: () => void;
-  onOpenCatchUp: () => void;
-  hasUndoSnapshot: boolean;
-  onUndoReflow: () => void;
   quietMode: QuietModeType;
   quietRemainingSec: number;
   onSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;

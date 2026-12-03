@@ -6,7 +6,7 @@ import { buildFastingMorningBlocks } from './schedule/fastingMorning';
 import { buildFastingAfternoonBlocks } from './schedule/fastingAfternoon';
 
 export type { ScheduleBuildOptions } from './schedule/types';
-export { applyTravelMatrix, computeCollisionFreeReflow } from './schedule/travelAndReflow';
+export { applyTravelMatrix } from './schedule/travelAndReflow';
 
 export function buildBaseSchedule(
   mode: DayMode,

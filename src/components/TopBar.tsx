@@ -21,7 +21,6 @@ import { MotionMaxScope } from './ui/MotionMaxScope';
 interface TopBarProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
-  onOpenCatchUp: () => void;
   language: AppLanguage;
   onToggleLanguage: () => void;
   brandLogoSrc?: string | null;
@@ -42,7 +41,6 @@ function detectIsMobileEnvironment(): boolean {
 export const TopBar: React.FC<TopBarProps> = ({
   activeTab,
   onSelectTab,
-  onOpenCatchUp,
   language,
   onToggleLanguage,
   brandLogoSrc,
@@ -223,15 +221,6 @@ export const TopBar: React.FC<TopBarProps> = ({
               <span className="sm:hidden">{language === 'ar' ? 'EN' : 'ع'}</span>
               <span className="hidden sm:inline">{t(language, 'langSwitchLabel')}</span>
             </button>
-
-            <Pressable
-              type="button"
-              onClick={onOpenCatchUp}
-              className="min-h-[44px] sm:min-h-[40px] px-3.5 sm:px-4 py-1.5 text-xs font-bold rounded-xl bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span className="sm:hidden">{language === 'ar' ? 'تدارك' : 'Catch-Up'}</span>
-              <span className="hidden sm:inline">{t(language, 'ctaCatchUp').replace(/⚡\s*/g, '')}</span>
-            </Pressable>
           </div>
         </div>
       </header>

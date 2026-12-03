@@ -28,7 +28,6 @@ export interface UseCalendarTaskExecutorsParams {
   setOfflineBlocks: React.Dispatch<React.SetStateAction<ScheduleBlock[]>>;
   setCalendarEvents: React.Dispatch<React.SetStateAction<GoogleCalendarEventItem[]>>;
   setGoogleTasks: React.Dispatch<React.SetStateAction<GoogleTaskItem[]>>;
-  setReflowedBlocksOverride: React.Dispatch<React.SetStateAction<ScheduleBlock[] | null>>;
   setCompletedOverrides: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
   setLastDeletedWorkspaceItem: React.Dispatch<React.SetStateAction<DeletedWorkspaceSnapshot | null>>;
   handleWorkspaceUnauthorized: () => void;
@@ -86,7 +85,6 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
         const deleteIds = new Set(actions.filter((a) => a.operation === 'delete' && a.eventId).map((a) => a.eventId!));
         if (deleteIds.size > 0) {
           p.setCalendarEvents((prev) => prev.filter((ev) => !deleteIds.has(ev.id)));
-          p.setReflowedBlocksOverride((prev) => (prev ? prev.filter((b) => !b.googleEventId || !deleteIds.has(b.googleEventId)) : prev));
           actions.filter((a) => a.operation === 'delete' && a.eventId).forEach((a) => {
             const bId = `gcal_${a.calendarId || 'primary'}_${a.eventId}`;
             p.acknowledgedBlockIdsRef.current.add(bId);
@@ -132,7 +130,6 @@ export function useCalendarTaskExecutors(p: UseCalendarTaskExecutorsParams) {
 
         if (serverHandled) {
           googleSynced = true;
-          p.setReflowedBlocksOverride(null);
           const createdItems: GoogleCalendarEventItem[] = [];
           for (const act of actions) {
             if (act.operation === 'create' && act.dateIso && act.startTime24) {
