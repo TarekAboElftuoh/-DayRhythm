@@ -6,7 +6,8 @@ import { toFusionPayload, type SunHabitFusion } from '../../engines/rhythm/sunHa
 import { cleanCalendarText } from '../../services/apiClient';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers';
-import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
+import { buildOccurrenceKey, isOccurrenceDismissed } from '../alarmOccurrenceGuard';
+import { hasMagnetRung, magnetOccurrenceKey, noteMagnetAlarm } from '../magnetRingLedger';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
 import { resolveHabitSoundFamily, resolveSoundFamily } from '../../engines/audio/soundRegistry';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
@@ -117,8 +118,16 @@ export function buildHabitAlarms(
     if (startMin === null) continue;
     const triggerAtMs = msForMinuteToday(startMin);
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(startMin, triggerAtMs)) {
+      const isMagnet = magnetSlots.has(habit.id);
+      const occurrenceKey = isMagnet
+        ? magnetOccurrenceKey(habit.id, input.todayCairoIso)
+        : buildOccurrenceKey(`habit_${habit.id}`, input.todayCairoIso, startMin);
+      if (isMagnet) {
+        const nowMin = startMin - (triggerAtMs - nowMs) / 60_000;
+        if (isOccurrenceDismissed(occurrenceKey) || hasMagnetRung(habit.id, input.todayCairoIso, startMin, nowMin)) continue;
+        noteMagnetAlarm(habit.id, input.todayCairoIso, startMin);
+      }
       const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
-      const occurrenceKey = buildOccurrenceKey(`habit_${habit.id}`, input.todayCairoIso, startMin);
       if (fusion) {
         // ONE fused alarm replaces the habit alarm + the sun "start" alarm. 'event' kind = the sun sessions' native sound.
         alarms.push({

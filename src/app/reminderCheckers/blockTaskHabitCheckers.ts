@@ -9,6 +9,7 @@ import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers';
 import { buildOccurrenceKey, markFiredInSession } from '../alarmOccurrenceGuard';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
+import { hasMagnetRung, magnetOccurrenceKey, noteMagnetAlarm } from '../magnetRingLedger';
 import { sunlightOccurrenceKey } from '../sunlightKeys';
 import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
@@ -121,7 +122,11 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
       resolveHabitAlarmMin(habit, ctx.todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile, p.sunlightSessions, magnetSlots) ??
       resolveHabitFallbackStartMin(p.resolvedHabits, habit.id);
     if (startMin === null) continue;
-    const occurrenceKeyHabit = buildOccurrenceKey(`habit_${habit.id}`, ctx.todayIso, startMin);
+    const isMagnet = magnetSlots.has(habit.id);
+    if (isMagnet && hasMagnetRung(habit.id, ctx.todayIso, startMin, p.nowTickMin)) continue;
+    const occurrenceKeyHabit = isMagnet
+      ? magnetOccurrenceKey(habit.id, ctx.todayIso)
+      : buildOccurrenceKey(`habit_${habit.id}`, ctx.todayIso, startMin);
     const keyHabit = `${ctx.todayIso}:habit:${habit.id}:${startMin}`;
     if (p.firedReminderKeysRef.current.has(keyHabit)) continue;
     if (!ctx.canFireScheduled(occurrenceKeyHabit, startMin, 2)) continue;
@@ -155,6 +160,9 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
       habitId: habit.id,
       occurrenceKey: occurrenceKeyHabit,
     });
-    if (firedHabit !== false) p.firedReminderKeysRef.current.add(keyHabit);
+    if (firedHabit !== false) {
+      p.firedReminderKeysRef.current.add(keyHabit);
+      if (isMagnet) noteMagnetAlarm(habit.id, ctx.todayIso, startMin);
+    }
   }
 }
