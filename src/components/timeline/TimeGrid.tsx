@@ -92,9 +92,11 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   const { focusRange, ticksVisible, toggleGap, collapseRef } = useTimeGridFocus(rootRef);
 
   // While dragging, structure freezes to drag-start snapshot so the gap under the finger does not reflow.
+  // Whole minutes, so the layout rebuilds at most once a minute.
+  const foldNow = Math.floor(nowMinutes);
   const liveStructure = useMemo(
-    () => buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides, nowMinutes),
-    [hardLockedBlocks, model.placedBlocks, optimisticOverrides, nowMinutes]
+    () => buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow),
+    [hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow]
   );
   const liveStructureRef = useRef(liveStructure);
   liveStructureRef.current = liveStructure;
