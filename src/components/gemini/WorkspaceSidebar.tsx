@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import {
@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { WorkspaceSidebarLists } from './WorkspaceSidebarLists';
 import type { User } from 'firebase/auth';
-import { MemoryItemCard } from '../MemoryItemCard';
+import { MemoryList } from '../MemoryList';
 import type {
   AppLanguage,
   GeoLocation,
@@ -76,17 +76,6 @@ export const WorkspaceSidebar: React.FC<{
 }) => {
   const [newMemoryCat, setNewMemoryCat] = useState<MemoryCategory>('priority');
   const [newMemoryRule, setNewMemoryRule] = useState('');
-  const [memorySearch, setMemorySearch] = useState('');
-
-  const filteredMemories = useMemo(() => {
-    const q = memorySearch.trim().toLowerCase();
-    if (!q) return memories;
-    return memories.filter(
-      (m) =>
-        m.ruleText.toLowerCase().includes(q) ||
-        MEMORY_CATEGORY_LABELS[m.category].toLowerCase().includes(q)
-    );
-  }, [memories, memorySearch]);
 
   const handleQuickAddMemory = (e: React.FormEvent) => {
     e.preventDefault();
@@ -199,33 +188,7 @@ export const WorkspaceSidebar: React.FC<{
             </div>
           </form>
 
-          <div className="space-y-2.5">
-            {memories.length > 4 && (
-              <input
-                type="search"
-                value={memorySearch}
-                onChange={(e) => setMemorySearch(e.target.value)}
-                placeholder="بحث في قواعد الذاكرة..."
-                className="w-full min-h-[40px] sm:min-h-[34px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
-              />
-            )}
-
-            {filteredMemories.length === 0 ? (
-              <p className="text-xs text-zinc-500 py-4 text-center">
-                {memories.length === 0
-                  ? 'لا توجد قواعد محفوظة بعد — أضف أول قاعدة ليعتمدها Gemini في كل رد.'
-                  : 'لا توجد قواعد مطابقة للبحث.'}
-              </p>
-            ) : (
-              <ul className="divide-y divide-white/[0.06] max-h-[340px] overflow-y-auto ps-1">
-                {filteredMemories.map((mem) => (
-                  <li key={mem.id}>
-                    <MemoryItemCard memory={mem} onSave={onUpdateMemory} onDelete={onDeleteMemory} variant="sidebar" />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <MemoryList memories={memories} onSave={onUpdateMemory} onDelete={onDeleteMemory} variant="sidebar" />
         </div>
       )}
 

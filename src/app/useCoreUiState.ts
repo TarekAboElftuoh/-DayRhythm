@@ -30,7 +30,6 @@ export function useCoreUiState() {
 
   const [language, setLanguage] = useState<AppLanguage>('ar');
   const [dayMode] = useState<DayMode>('normal');
-  const [isFridayMode, setIsFridayMode] = useState<boolean>(() => new Date().getDay() === 5);
   const [includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup] = useState<boolean>(true);
   const [surfaceTheme, setSurfaceTheme] = useState<SurfaceTheme>(() => {
     try {
@@ -61,7 +60,7 @@ export function useCoreUiState() {
 
   return {
     activeTab, setActiveTab, hasOpenedAssistantRef, language, setLanguage, dayMode,
-    isFridayMode, setIsFridayMode, includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup,
+    includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup,
     surfaceTheme, setSurfaceTheme, quietMode, setQuietMode, quietUntilTs, setQuietUntilTs,
     quietRemainingSec, setQuietRemainingSec, stealthAudioOnly, setStealthAudioOnly,
     adhanOverrideSilent, setAdhanOverrideSilent, syncTier, setSyncTier,

@@ -46,7 +46,6 @@ export interface UseRhythmDerivedStateParams {
   nowTickMin: number;
   fastingOverride: 'auto' | 'fasting' | 'normal';
   quietMode: QuietModeType;
-  isFridayMode: boolean;
   dayMode: DayMode;
   wasInPrayerSanctuaryRef: React.MutableRefObject<boolean>;
   localWriteLockUntilRef: React.MutableRefObject<number>;

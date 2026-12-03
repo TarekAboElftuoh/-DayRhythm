@@ -1,8 +1,8 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy } from 'react';
 import { useDashboardController } from './dashboard/useDashboardController';
 import type { DashboardViewProps } from './dashboard/types';
 import { ContextBar } from './dashboard/ContextBar';
-import { QuickModesStrip } from './dashboard/QuickModesStrip';
+import { DashboardStatusStrip } from './dashboard/DashboardStatusStrip';
 import { PriorityAlertsStrip } from './dashboard/PriorityAlertsStrip';
 import { LowStockAlertBanner } from './dashboard/LowStockAlertBanner';
 import { FocalHeroCard } from './dashboard/FocalHeroCard';
@@ -16,27 +16,13 @@ const ConfirmActionModals = lazy(() => import('./dashboard/ConfirmActionModals')
 const DeleteMedModal = lazy(() => import('./dashboard/DeleteMedModal').then((m) => ({ default: m.DeleteMedModal })));
 const HabitFormModal = lazy(() => import('./dashboard/HabitFormModal').then((m) => ({ default: m.HabitFormModal })));
 
-function useIsDesktopLayout(): boolean {
-  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
-    typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches,
-  );
-  useEffect(() => {
-    const mql = window.matchMedia('(min-width: 768px)');
-    const onChange = () => setIsDesktop(mql.matches);
-    mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
-  }, []);
-  return isDesktop;
-}
-
 export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const d = useDashboardController(props);
-  const isDesktop = useIsDesktopLayout();
 
   return (
     <div className="mx-auto max-w-[1380px] px-3 sm:px-5 py-3 sm:py-5 space-y-4 md:space-y-6 overflow-x-hidden text-sm md:text-base">
-      <ContextBar d={d} actions={isDesktop ? <QuickModesStrip d={d} compact /> : undefined} />
-      {!isDesktop && <QuickModesStrip d={d} />}
+      <ContextBar d={d} />
+      <DashboardStatusStrip d={d} />
       <PriorityAlertsStrip d={d} />
       <LowStockAlertBanner d={d} />
       <FocalHeroCard

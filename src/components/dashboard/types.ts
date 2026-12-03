@@ -66,8 +66,6 @@ export interface DashboardViewProps {
   /** App-level DayTasks store (single Firestore listener). */
   dayTasks: ReturnType<typeof useDayTasks>;
   language: AppLanguage;
-  isFridayMode: boolean;
-  onToggleFridayMode: (v: boolean) => void;
   includeBiweeklyPcCleanup: boolean;
   onToggleBiweeklyPcCleanup: (v: boolean) => void;
   surfaceTheme: SurfaceTheme;
@@ -114,7 +112,6 @@ export interface DashboardViewProps {
   pomodoro: PomodoroState;
   onOpenPomodoro: () => void;
   travelState: TravelState;
-  onOpenTravel: () => void;
   quietMode: QuietModeType;
   quietRemainingSec: number;
   onSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
@@ -132,7 +129,6 @@ export interface DashboardViewProps {
   chatMessages: PersistedChatMessage[];
   onGoogleSignIn: () => Promise<void>;
   onGoogleSignOut: () => Promise<void>;
-  onRefreshWorkspace: () => Promise<void>;
   onExecuteCalendarActions: (
     actions: CalendarActionProposal[]
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;

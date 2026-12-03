@@ -1,121 +1,59 @@
 import React from 'react';
-import { Compass, MapPin, VolumeX } from 'lucide-react';
+import { VolumeX } from 'lucide-react';
 import type { LifeProfile } from '../../types/dayrhythm';
 import type { SanctuarySilenceMode } from '../../services/cloudStateService';
-import type { NumericProfileKey } from './types';
 import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { haptic } from '../../services/hapticBridge';
 import { PrayerDurationControls } from './PrayerDurationControls';
+import { SettingsCard, chipClass } from './SettingsCard';
+
+const SILENCE_OPTIONS: ReadonlyArray<{ id: SanctuarySilenceMode; title: string; desc: string }> = [
+  { id: 'silent_inbox', title: 'كتم الصوت + حفظ في الصامت', desc: 'حفظ التنبيه في صندوق الصامت فقط بدون إزعاج' },
+  { id: 'silent_notif', title: 'إشعار صامت بدون صوت', desc: 'إظهار إشعار مرئي صامت دون رنين أو اهتزاز' },
+  { id: 'vibrate_notif', title: 'اهتزاز + إشعار بدون صوت', desc: 'اهتزاز خفيف وإشعار مرئي مع كتم الصوت تماماً' },
+  { id: 'hide_all', title: 'إخفاء تام', desc: 'إخفاء جميع التنبيهات كلياً طوال فترة الصمت' },
+];
 
 export const PrayerSettingsSection: React.FC<{
   draft: LifeProfile;
-  rawInputs: Partial<Record<NumericProfileKey, string>>;
   updateDraft: (updater: (prev: LifeProfile) => LifeProfile) => void;
-  handleNumericChange: (key: NumericProfileKey, raw: string) => void;
-  handleNumericBlur: (key: NumericProfileKey) => void;
-  isMobile: boolean;
   includePrayerAnchors: boolean;
   onToggleIncludePrayerAnchors?: () => void;
   adhanOverrideSilent: boolean;
   onToggleAdhanOverrideSilent?: () => void;
-  isFridayMode: boolean;
-  onToggleFridayMode?: (v: boolean) => void;
-  includeBiweeklyPcCleanup: boolean;
-  onToggleBiweeklyPcCleanup?: (v: boolean) => void;
-  onDetectGpsLocation: () => Promise<void>;
-  isDetectingGps: boolean;
 }> = ({
   draft,
   updateDraft,
-  handleNumericChange,
-  isMobile,
   includePrayerAnchors,
   onToggleIncludePrayerAnchors,
   adhanOverrideSilent,
   onToggleAdhanOverrideSilent,
-  isFridayMode,
-  onToggleFridayMode,
-  includeBiweeklyPcCleanup,
-  onToggleBiweeklyPcCleanup,
-  onDetectGpsLocation,
-  isDetectingGps,
 }) => (
-  <section className="rounded-2xl border border-white/[0.07] bg-black p-4 space-y-3.5">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-sm font-bold text-white flex items-center gap-2">
-        <VolumeX strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-        <span>إعدادات الصلاة</span>
-      </h3>
-      <span className="text-xs text-zinc-400">المراسي، الكتم، الجمعة، وحساب المواقيت</span>
-    </div>
-
+  <SettingsCard title="الصلاة" Icon={VolumeX}>
     <div className="flex flex-wrap items-center gap-2">
       {onToggleIncludePrayerAnchors && (
-        <button
-          type="button"
-          onClick={onToggleIncludePrayerAnchors}
-          className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-            includePrayerAnchors ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:text-white'
-          }`}
-        >
+        <button type="button" aria-pressed={includePrayerAnchors} onClick={onToggleIncludePrayerAnchors} className={chipClass(includePrayerAnchors)}>
           🕌 مراسي الصلاة (-3 د)
         </button>
       )}
       {onToggleAdhanOverrideSilent && (
-        <button
-          type="button"
-          aria-pressed={adhanOverrideSilent}
-          onClick={() => onToggleAdhanOverrideSilent()}
-          className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-            adhanOverrideSilent ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:text-white'
-          }`}
-        >
+        <button type="button" aria-pressed={adhanOverrideSilent} onClick={() => onToggleAdhanOverrideSilent()} className={chipClass(adhanOverrideSilent)}>
           🔊 نداء الأذان · {adhanOverrideSilent ? 'مفعّل' : 'صامت'}
-        </button>
-      )}
-      {onToggleFridayMode && (
-        <button
-          type="button"
-          onClick={() => onToggleFridayMode(!isFridayMode)}
-          className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-            isFridayMode ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:text-white'
-          }`}
-        >
-          🕌 طقوس الجمعة
-        </button>
-      )}
-      {!isMobile && isFridayMode && onToggleBiweeklyPcCleanup && (
-        <button
-          type="button"
-          onClick={() => onToggleBiweeklyPcCleanup(!includeBiweeklyPcCleanup)}
-          className={`px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer ${
-            includeBiweeklyPcCleanup ? 'border-indigo-400/50 bg-indigo-400/15 text-indigo-200' : 'border-white/10 text-zinc-400'
-          }`}
-          title="تذكير دوري بصيانة ونظافة جهاز الكمبيوتر"
-        >
-          💻 صيانة الكمبيوتر (كل جمعتين)
         </button>
       )}
     </div>
 
-    <div className="space-y-1 text-xs">
+    <div className="space-y-1">
       <span className="text-zinc-400 block">تنبيه قبل الأذان (د)</span>
-      <NumberScrub label="adhanLeadMinutes" value={draft.adhanLeadMinutes} min={0} max={30} step={1} unit="د" onChange={(n) => { haptic('tick'); handleNumericChange('adhanLeadMinutes', String(n)); }} />
+      <NumberScrub label="تنبيه قبل الأذان" value={draft.adhanLeadMinutes} min={0} max={30} step={1} unit="د" onChange={(n) => { haptic('tick'); updateDraft((p) => ({ ...p, adhanLeadMinutes: n })); }} />
     </div>
 
     <PrayerDurationControls draft={draft} updateDraft={updateDraft} />
 
     <div className="space-y-2 pt-1">
-      <span className="text-xs text-zinc-400 block">سلوك التنبيهات أثناء صمت الصلاة والنوم:</span>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-        {(
-          [
-            { id: 'silent_inbox' as SanctuarySilenceMode, title: 'كتم الصوت + حفظ في الصامت', desc: 'حفظ التنبيه في صندوق الصامت فقط بدون إزعاج' },
-            { id: 'silent_notif' as SanctuarySilenceMode, title: 'إشعار صامت بدون صوت', desc: 'إظهار إشعار مرئي صامت دون رنين أو اهتزاز' },
-            { id: 'vibrate_notif' as SanctuarySilenceMode, title: 'اهتزاز + إشعار بدون صوت', desc: 'اهتزاز خفيف وإشعار مرئي مع كتم الصوت تماماً' },
-            { id: 'hide_all' as SanctuarySilenceMode, title: 'إخفاء تام', desc: 'إخفاء جميع التنبيهات كلياً طوال فترة الصمت' },
-          ] as const
-        ).map((opt) => {
+      <span className="text-zinc-400 block">سلوك التنبيهات أثناء صمت الصلاة والنوم:</span>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {SILENCE_OPTIONS.map((opt) => {
           const active = (draft.sanctuarySilenceMode ?? 'silent_inbox') === opt.id;
           return (
             <button
@@ -133,33 +71,8 @@ export const PrayerSettingsSection: React.FC<{
       </div>
     </div>
 
-    <p className="text-xs text-zinc-500">
+    <p className="text-zinc-500">
       يوم الجمعة تحل مدة الجمعة محل مدة الظهر تلقائياً، وفي وقت النوم يُكتم الصوت كلياً حتى الاستيقاظ مع حفظ التنبيهات الصامتة.
     </p>
-
-    <div className="pt-3 border-t border-white/10 space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-white flex items-center gap-1.5">
-          <Compass strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-          <span>حساب المواقيت أوفلاين والموقع (GPS)</span>
-        </span>
-        <button
-          type="button" onClick={() => void onDetectGpsLocation()} disabled={isDetectingGps}
-          className="px-3 py-1.5 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/40 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-        >
-          <MapPin strokeWidth={1.75} className="w-4 h-4" />
-          <span>{isDetectingGps ? 'جارٍ الكشف...' : 'تحديث الموقع الآن'}</span>
-        </button>
-      </div>
-
-      <label className="flex items-center justify-between gap-3 text-xs cursor-pointer">
-        <span className="text-zinc-300">تتبّع التحرك تلقائياً عبر GPS (بدون إنترنت) لتحديث الصلاة والشروق والغروب فور تغيّر مكانك</span>
-        <input
-          type="checkbox" checked={draft.autoLocationSync}
-          onChange={(e) => updateDraft((p) => ({ ...p, autoLocationSync: e.target.checked }))}
-          className="w-4 h-4 accent-[#7FFFD4]"
-        />
-      </label>
-    </div>
-  </section>
+  </SettingsCard>
 );

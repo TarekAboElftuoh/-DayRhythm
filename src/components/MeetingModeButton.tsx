@@ -1,0 +1,88 @@
+import React, { useState } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
+import { MicOff } from 'lucide-react';
+import type { QuietModeType } from '../types/dayrhythm';
+import { MEETING_DURATIONS, meetingDurationLabel, meetingTapAction } from '../utils/meetingMode';
+import { topBarIconClass } from './topBarStyles';
+
+const ROWS = [
+  { mode: 'mute_audio' as const, label: '🔇 ميوت تام + إشعار' },
+  { mode: 'vibrate_only' as const, label: '📳 اهتزاز فقط + إشعار' },
+];
+
+/** Top-bar Meeting Mode: stays lit while active; a tap ends it. */
+export const MeetingModeButton: React.FC<{
+  quietMode: QuietModeType;
+  onSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
+}> = ({ quietMode, onSetQuietMode }) => {
+  const [open, setOpen] = useState(false);
+  const active = quietMode !== 'normal';
+  const label = active ? 'إنهاء الاجتماع' : 'وضع الاجتماع';
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-pressed={active}
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        onClick={() => {
+          if (meetingTapAction(quietMode) === 'end') {
+            onSetQuietMode('normal', 0);
+            setOpen(false);
+            return;
+          }
+          setOpen((v) => !v);
+        }}
+        className={topBarIconClass(active)}
+      >
+        <MicOff strokeWidth={1.75} className="w-4 h-4" />
+      </button>
+
+      <AnimatePresence>
+        {open && !active && (
+          <m.div
+            dir="rtl"
+            role="dialog"
+            aria-label="مدة وضع الاجتماع"
+            initial={{ opacity: 0, y: -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            transition={{ duration: 0.16 }}
+            className="absolute z-50 top-full mt-2 end-0 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 space-y-2.5 shadow-xl"
+          >
+            <div className="text-xs text-zinc-400">اختر المدة والطريقة، وهتخلص لوحدها تلقائياً</div>
+            {ROWS.map((row) => (
+              <div key={row.mode} className="space-y-1">
+                <div className="text-xs font-medium text-zinc-300">{row.label}</div>
+                <div className="grid grid-cols-5 gap-1">
+                  {MEETING_DURATIONS.map((mins) => (
+                    <button
+                      key={mins}
+                      type="button"
+                      onClick={() => {
+                        onSetQuietMode(row.mode, mins);
+                        setOpen(false);
+                      }}
+                      className="min-h-[34px] rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-xs font-mono-tabular text-zinc-200 cursor-pointer transition-colors"
+                    >
+                      {meetingDurationLabel(mins)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="w-full min-h-[34px] text-xs text-zinc-500 hover:text-zinc-300 cursor-pointer pt-1"
+            >
+              إلغاء
+            </button>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};

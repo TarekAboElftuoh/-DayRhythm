@@ -16,7 +16,7 @@ export function useAppController() {
   const dc = useAppDeviceAndCapsuleLayer(b, sw, sc, sa, ha);
 
   const {
-    activeTab, hasOpenedAssistantRef, language, setLanguage, isFridayMode, 
+    activeTab, hasOpenedAssistantRef, language, setLanguage, 
     includeBiweeklyPcCleanup, surfaceTheme, quietMode, quietRemainingSec, stealthAudioOnly, 
     setStealthAudioOnly, adhanOverrideSilent, syncTier, setSyncTier, periodicRituals, travelState, 
     needsAuth, authUser, firestoreSynced, googleDriveSynced, isSyncingGoogleDrive, isLoggingIn, 
@@ -59,7 +59,7 @@ export function useAppController() {
     handleDeleteMemory, handleUpdateMemory, handleResetChatMode, handleExecuteMemoryActions, 
     handleDetectGpsLocation,
     freeSlotsToday, creativePlacements, resolvedHabits, liveBlocks, handleTriggerShakeUndo, 
-    handleToggleFridayMode, handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent, 
+    handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent, 
     handleApplyTravel, handleDisableTravel, handleImportIcsBlocks, handleCompletePeriodicRitual, 
     handleToggleCreativeToday, handleToggleComplete, handleDeleteBlock, handleRestoreBlock, 
     handleRestoreAllDeleted, handleSweepOldTombstones, 
@@ -165,12 +165,12 @@ export function useAppController() {
     handleExportBackupJson, handleGoogleSignOut, handleImportBackupJson, handleLogWaterCup,
     handleResetBrandLogo, handleSelectBrandLogo, handleSetQuietMode, handleSnoozeAlert,
     handleStopSmartChargeAlert, handleTestSmartChargeAlert, handleToggleBiweeklyPcCleanup,
-    handleToggleFridayMode, handleToggleIncludePrayerAnchors, handleToggleMedication,
+    handleToggleIncludePrayerAnchors, handleToggleMedication,
     handleToggleSmartChargeAlertEnabled, handleToggleSmartChargeKeepUntilUnplugged,
     handleUpdateCapsulePrefs, handleUpdateLifeProfile, handleUpdateMemory,
     handleUpdatePhoneChargeLimit, handleUpdateSoundRepeat, handleUpdateSunlightSettings,
     includeBiweeklyPcCleanup, includePrayerAnchors, isDetectingGps,
-    isFridayMode, isLifeProfileModalOpen, isLogoPickerOpen, isPomodoroModalOpen,
+    isLifeProfileModalOpen, isLogoPickerOpen, isPomodoroModalOpen,
     isSyncingGoogleDrive, isTravelModalOpen, lifeProfile, liveBlocks, medications,
     memories, nextMedicationQuick, persistentAlert, phoneBattery, phoneChargeLimitPct,
     pomodoro, prayers, pushFullCloudBackupImmediately, pushToTasksVaultImmediately,

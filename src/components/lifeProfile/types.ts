@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
-import type { CapsulePrefs } from '../FloatingPiPCapsule';
 import type {
-  GeoLocation,
+  AppLanguage,
   LifeProfile,
   MemoryCategory,
   MemoryItem,
-  PhoneBatteryTelemetry,
   PrayerTimeItem,
-  QuietModeType,
   SoundRepeatMap,
   SoundRepeatSetting,
   SunlightSettings,
   TaskSoundCategory,
 } from '../../types/dayrhythm';
+import type { UpdateCheckResult } from '../../services/updateCheckService';
 
 export function useIsMobileViewport(): boolean {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -34,7 +32,13 @@ export interface LifeProfileModalProps {
   onClose: () => void;
   profile: LifeProfile;
   prayers: PrayerTimeItem[];
-  activeLocation: GeoLocation;
+  language: AppLanguage;
+  onToggleLanguage: () => void;
+  lowEnergyActive: boolean;
+  onToggleLowEnergyToday: () => void;
+  travelActive: boolean;
+  onOpenTravel: () => void;
+  onOpenPhoneTab: () => void;
   memories: MemoryItem[];
   onAddMemory: (input: { category: MemoryCategory; ruleText: string }) => void;
   onUpdateMemory?: (id: string, patch: { category: MemoryCategory; ruleText: string }) => void;
@@ -46,14 +50,10 @@ export interface LifeProfileModalProps {
   onToggleIncludePrayerAnchors?: () => void;
   adhanOverrideSilent?: boolean;
   onToggleAdhanOverrideSilent?: () => void;
-  isFridayMode?: boolean;
-  onToggleFridayMode?: (v: boolean) => void;
   includeBiweeklyPcCleanup?: boolean;
   onToggleBiweeklyPcCleanup?: (v: boolean) => void;
   calendarConnected?: boolean;
   onGoogleSignOut?: () => Promise<void>;
-  quietMode?: QuietModeType;
-  onSetQuietMode?: (mode: QuietModeType, durationMinutes: number) => void;
   soundRepeats?: SoundRepeatMap;
   onUpdateSoundRepeat?: (category: TaskSoundCategory, setting: SoundRepeatSetting) => void;
   onTriggerTaskAlert?: (
@@ -61,20 +61,11 @@ export interface LifeProfileModalProps {
     category: TaskSoundCategory,
     options?: { bypassSanctuary?: boolean; privacyEmoji?: string }
   ) => void;
-  phoneBattery?: PhoneBatteryTelemetry | null;
-  phoneChargeLimitPct?: number;
-  onUpdatePhoneChargeLimit?: (limitPct: number) => void;
-  smartChargeAlertEnabled?: boolean;
-  onToggleSmartChargeAlertEnabled?: () => void;
-  smartChargeKeepUntilUnplugged?: boolean;
-  onToggleSmartChargeKeepUntilUnplugged?: () => void;
-  smartChargeAudioActive?: boolean;
-  onTestSmartChargeAlert?: () => void;
   onCheckAppUpdates?: () => void;
+  isCheckingUpdates?: boolean;
+  availableUpdate?: UpdateCheckResult | null;
   activeBrandLogo?: { titleAr: string; src: string; isDefault?: boolean } | null;
   onOpenLogoPicker?: () => void;
-  capsulePrefs?: CapsulePrefs;
-  onChangeCapsulePrefs?: (next: CapsulePrefs) => void;
   googleDriveSynced?: boolean;
   onSyncGoogleDriveNow?: () => Promise<boolean>;
   isSyncingGoogleDrive?: boolean;

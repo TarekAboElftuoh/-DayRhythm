@@ -67,6 +67,13 @@ export function schedulePostDhuhrNapStart(
   return wrap1440(Math.max(minFallbackStart, dhuhrMin + 25));
 }
 
+/** Minutes before Fajr to wake on a fasting day: the saved Suhoor lead, never under 15. */
+export const fastingWakeLeadMin = (suhoorLeadMinutes?: number): number =>
+  Math.max(
+    SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN,
+    suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN
+  );
+
 /**
  * Unified Dynamic Sleep Solver using fixed physiological & circadian constants:
  * - wakeTime: Fajr - 15m (normal) or Fajr - max(15m, suhoorLeadMinutes) (fasting)
@@ -81,10 +88,7 @@ export function computeSeasonalSleepPlan(input: SeasonalSleepSolverInput): Seaso
     720
   );
   const wakeLead = input.isFasting
-    ? Math.max(
-        SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN,
-        input.suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN
-      )
+    ? fastingWakeLeadMin(input.suhoorLeadMinutes)
     : SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN;
   const wakeTimeMin = wrap1440(input.fajrMin - wakeLead);
 

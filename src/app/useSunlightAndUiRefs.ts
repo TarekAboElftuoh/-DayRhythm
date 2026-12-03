@@ -11,7 +11,6 @@ import {
   type PeriodicRitualStatus,
   type PomodoroState,
   type QuietModeType,
-  type SunlightSessionId,
   type SunlightSettings,
   type SurfaceTheme,
   type TravelState,
@@ -33,6 +32,9 @@ import {
 } from './sunlightHelpers';
 import { lockStartedSunlightSessions } from './sunlightKeys';
 
+// Sunlight snooze is gone; the helper still takes offsets, so it gets none.
+const NO_SNOOZE = { dateKey: '', offsets: { morning: 0, noon: 0, evening: 0 } };
+
 export const LAST_FIRESTORE_UPDATED_AT_KEY = 'dayrhythm_firestore_updated_at_v1';
 
 export interface UseSunlightAndUiRefsParams {
@@ -49,7 +51,6 @@ export interface UseSunlightAndUiRefsParams {
   habits: DynamicHabit[];
   completedOverrides: Record<string, boolean>;
   fastingOverride: 'auto' | 'fasting' | 'normal';
-  isFridayMode: boolean;
   includeBiweeklyPcCleanup: boolean;
   travelState: TravelState;
   periodicRituals: PeriodicRitualStatus[];
@@ -75,19 +76,6 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
     try { localStorage.setItem(SUNLIGHT_SETTINGS_STORAGE_KEY, JSON.stringify(clean)); } catch { /* ignore */ }
   }, []);
 
-  const [sunlightSnooze, setSunlightSnooze] = useState<{
-    dateKey: string;
-    offsets: Record<SunlightSessionId, number>;
-  }>(() => ({ dateKey: p.todayCairoIso, offsets: { morning: 0, noon: 0, evening: 0 } }));
-
-  useEffect(() => {
-    setSunlightSnooze((prev) =>
-      prev.dateKey === p.todayCairoIso
-        ? prev
-        : { dateKey: p.todayCairoIso, offsets: { morning: 0, noon: 0, evening: 0 } }
-    );
-  }, [p.todayCairoIso]);
-
   const sunlightSessions = useMemo<ComputedSunlightSession[]>(() => {
     const weekday = new Date(`${p.todayCairoIso}T00:00:00Z`).getUTCDay();
     const { bedtimeMin, wakeMin } = p.dailyRhythmPlan;
@@ -99,19 +87,19 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
       p.weatherInfo,
       sunlightSettings,
       p.nowTickMin,
-      sunlightSnooze,
+      NO_SNOOZE,
       p.todayCairoIso,
       hardBlocks
     );
     return lockStartedSunlightSessions(computed, {
       dateIso: p.todayCairoIso,
       nowMin: p.nowTickMin,
-      offsets: sunlightSnooze.dateKey === p.todayCairoIso ? sunlightSnooze.offsets : {},
+      offsets: {},
       settings: sunlightSettings,
       anchors: p.prayers.filter((x) => x.id === 'sunrise' || x.id === 'dhuhr' || x.id === 'maghrib').map((x) => x.adhanMinutes),
       canLock: Boolean(p.weatherInfo),
     });
-  }, [p.prayers, p.lifeProfile, p.dailyRhythmPlan, p.calendarEvents, p.activeTimeZone, p.weatherInfo, sunlightSettings, p.nowTickMin, sunlightSnooze, p.todayCairoIso]);
+  }, [p.prayers, p.lifeProfile, p.dailyRhythmPlan, p.calendarEvents, p.activeTimeZone, p.weatherInfo, sunlightSettings, p.nowTickMin, p.todayCairoIso]);
 
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
@@ -153,7 +141,6 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
   const capsulePrefsRef = useRef(capsulePrefs); capsulePrefsRef.current = capsulePrefs;
   const completedOverridesRef = useRef(p.completedOverrides); completedOverridesRef.current = p.completedOverrides;
   const fastingOverrideRef = useRef(p.fastingOverride); fastingOverrideRef.current = p.fastingOverride;
-  const isFridayModeRef = useRef(p.isFridayMode); isFridayModeRef.current = p.isFridayMode;
   const includeBiweeklyPcCleanupRef = useRef(p.includeBiweeklyPcCleanup); includeBiweeklyPcCleanupRef.current = p.includeBiweeklyPcCleanup;
   const travelStateRef = useRef(p.travelState); travelStateRef.current = p.travelState;
   const pomodoroRef = useRef(pomodoro); pomodoroRef.current = pomodoro;
@@ -179,7 +166,7 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
     selectedLogoId, setSelectedLogoId, capsulePrefs, setCapsulePrefs,
     surfaceThemeRef, quietModeRef, adhanOverrideSilentRef, deviceSettingsRef,
     medicationsRef, creativeActivitiesRef, habitsRef, memoriesRef, selectedLogoIdRef,
-    capsulePrefsRef, completedOverridesRef, fastingOverrideRef, isFridayModeRef,
+    capsulePrefsRef, completedOverridesRef, fastingOverrideRef,
     includeBiweeklyPcCleanupRef, travelStateRef, pomodoroRef, periodicRitualsRef,
     lastFirestoreUpdatedAtRef, activeBrandLogo,
   };

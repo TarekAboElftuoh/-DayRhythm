@@ -3,6 +3,7 @@ import {
   ActiveTab,
   AppLanguage,
   DynamicHabit,
+  GeoLocation,
   LifeProfile,
   MedicationItem,
   MemoryItem,
@@ -20,6 +21,7 @@ import {
 import type { CapsulePrefs } from '../FloatingPiPCapsule';
 import { PersistentAlertOverlay } from '../PersistentAlertOverlay';
 import type { SyncedRhythmPayload } from '../../firebase';
+import type { UpdateCheckResult } from '../../services/updateCheckService';
 
 export const FloatingPiPCapsule = lazy(() =>
   import('../FloatingPiPCapsule').then((m) => ({ default: m.FloatingPiPCapsule }))
@@ -43,7 +45,7 @@ export type PersistentAlertProps = ComponentProps<typeof PersistentAlertOverlay>
 
 export interface AppModalsProps {
   activeBrandLogo: { id: string; titleAr: string; src: string };
-  activeLocation: LifeProfileProps['activeLocation'];
+  activeLocation: GeoLocation;
   activeTimeZone: string;
   capsulePrefs: CapsulePrefs;
   capsuleTimerState: {
@@ -78,27 +80,25 @@ export interface AppModalsProps {
   handleResetBrandLogo: () => void;
   handleSelectBrandLogo: (id: string) => void;
   handleSelectTab: (tab: ActiveTab) => void;
-  handleSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
   handleSnoozeAlert: (alertItem: NonNullable<PersistentAlertProps['alert']>, minutes: number, options?: { localOnly?: boolean }) => void;
   handleStopSmartChargeAlert: () => void;
-  handleTestSmartChargeAlert: () => void;
   handleToggleBiweeklyPcCleanup: (v: boolean) => void;
-  handleToggleFridayMode: (v: boolean) => void;
   handleToggleIncludePrayerAnchors: () => void;
+  handleToggleLanguage: () => void;
+  handleToggleLowEnergyToday: () => void;
+  lowEnergyActive: boolean;
+  availableUpdate: UpdateCheckResult | null;
+  isCheckingUpdates: boolean;
   adhanOverrideSilent: boolean;
   handleToggleAdhanOverrideSilent: () => void;
   handleToggleMedication: (id: string, doseTime24?: string, opts?: { ensureTaken?: boolean; dateIso?: string }) => void;
-  handleToggleSmartChargeAlertEnabled: () => void;
-  handleToggleSmartChargeKeepUntilUnplugged: () => void;
   handleUpdateCapsulePrefs: (next: CapsulePrefs) => void;
   handleUpdateLifeProfile: LifeProfileProps['onSaveProfile'];
   handleUpdateMemory: LifeProfileProps['onUpdateMemory'];
-  handleUpdatePhoneChargeLimit: (limit: number) => void;
   handleUpdateSoundRepeat: (cat: TaskSoundCategory, val: SoundRepeatSetting) => void;
   includeBiweeklyPcCleanup: boolean;
   includePrayerAnchors: boolean;
   isDetectingGps: boolean;
-  isFridayMode: boolean;
   isLifeProfileModalOpen: boolean;
   isLogoPickerOpen: boolean;
   isPomodoroModalOpen: boolean;
@@ -114,7 +114,6 @@ export interface AppModalsProps {
   nextMedicationQuick: FloatingPiPProps['nextMedicationQuick'];
   persistentAlert: PersistentAlertProps['alert'];
   phoneBattery: PhoneBatteryTelemetry | null;
-  phoneChargeLimitPct: number | undefined;
   pomodoro: PomodoroState;
   prayers: LifeProfileProps['prayers'];
   pushFullCloudBackupImmediately: () => Promise<boolean>;
@@ -127,9 +126,6 @@ export interface AppModalsProps {
   setIsTravelModalOpen: (open: boolean) => void;
   setPersistentAlert: (alert: PersistentAlertProps['alert']) => void;
   setPomodoro: React.Dispatch<React.SetStateAction<PomodoroState>>;
-  smartChargeAlertEnabled: boolean;
-  smartChargeAudioActive: boolean;
-  smartChargeKeepUntilUnplugged: boolean;
   sunlightSettings: SunlightSettings;
   handleUpdateSunlightSettings: (next: SunlightSettings) => void;
   todayCairoIso: string;

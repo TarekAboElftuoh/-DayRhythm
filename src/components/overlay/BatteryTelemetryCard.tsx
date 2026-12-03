@@ -3,6 +3,7 @@ import { AnimatePresence, m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { BatteryCharging } from 'lucide-react';
 import type { PhoneBatteryTelemetry } from '../../types/dayrhythm';
+import { ChargeLimitControl } from '../ChargeLimitControl';
 
 export const BatteryTelemetryCard: React.FC<{
   phoneBattery?: PhoneBatteryTelemetry | null;
@@ -105,30 +106,11 @@ export const BatteryTelemetryCard: React.FC<{
           {onChangeChargeLimit && (
             <div className="space-y-1.5 pt-2 border-t border-white/[0.05]">
               <div className="text-xs text-zinc-500">تنبيه عند</div>
-              <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-black/40 border border-white/[0.05]">
-                {[80, 85, 90, 95].map((pct) => {
-                  const active = (phoneBattery?.chargeLimitPct ?? 90) === pct;
-                  return (
-                    <button
-                      key={pct}
-                      type="button"
-                      onClick={() => onChangeChargeLimit(pct)}
-                      className={`relative min-h-[40px] rounded-xl font-mono-tabular text-xs font-bold transition-colors cursor-pointer select-none ${
-                        active ? 'text-[var(--dr-aqua)]' : 'text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      {active && (
-                        <m.span
-                          layoutId="overlay-charge-limit"
-                          transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                          className="absolute inset-0 rounded-xl bg-[#7FFFD4]/10 border border-[#7FFFD4]/20"
-                        />
-                      )}
-                      <span className="relative z-10">{pct}%</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <ChargeLimitControl
+                layoutId="overlay-charge-limit"
+                value={phoneBattery?.chargeLimitPct ?? 90}
+                onChange={onChangeChargeLimit}
+              />
             </div>
           )}
         </section>

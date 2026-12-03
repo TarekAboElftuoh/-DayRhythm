@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, SlidersHorizontal, Volume2 } from 'lucide-react';
+import { ChevronDown, ShieldCheck, Volume2 } from 'lucide-react';
 import type {
   LifeProfile,
   SoundRepeatMap,
@@ -10,13 +10,11 @@ import { PillGroup } from '../ui/scrub/PillGroup';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { haptic } from '../../services/hapticBridge';
 import { TASK_SOUND_META } from '../../engines/audioEngine';
+import { SettingsCard } from './SettingsCard';
 
-export const ScheduleAndAudioSection: React.FC<{
+export const AlertsSoundSection: React.FC<{
   draft: LifeProfile;
   updateDraft: (updater: (prev: LifeProfile) => LifeProfile) => void;
-  calendarConnected: boolean;
-  onGoogleSignOut?: () => Promise<void>;
-  onClose: () => void;
   soundRepeats?: SoundRepeatMap;
   onUpdateSoundRepeat?: (category: TaskSoundCategory, setting: SoundRepeatSetting) => void;
   onTriggerTaskAlert?: (
@@ -24,44 +22,14 @@ export const ScheduleAndAudioSection: React.FC<{
     category: TaskSoundCategory,
     options?: { bypassSanctuary?: boolean; privacyEmoji?: string }
   ) => void;
-  activeBrandLogo?: { titleAr: string; src: string; isDefault?: boolean } | null;
-  onOpenLogoPicker?: () => void;
-}> = ({
-  draft,
-  updateDraft,
-  calendarConnected,
-  onGoogleSignOut,
-  onClose,
-  soundRepeats,
-  onUpdateSoundRepeat,
-  onTriggerTaskAlert,
-  activeBrandLogo,
-  onOpenLogoPicker,
-}) => {
+  /** Android only: permissions live on the Phone tab. */
+  onOpenAndroidPermissions?: () => void;
+}> = ({ draft, updateDraft, soundRepeats, onUpdateSoundRepeat, onTriggerTaskAlert, onOpenAndroidPermissions }) => {
   const [isRingAccordionOpen, setIsRingAccordionOpen] = useState(false);
 
   return (
-  <>
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-sm font-bold text-white flex items-center gap-2">
-        <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-        <span>إعدادات الجدول والأصوات والحساب</span>
-      </h3>
-      {calendarConnected && onGoogleSignOut && (
-        <button
-          type="button"
-          onClick={() => {
-            void onGoogleSignOut();
-            onClose();
-          }}
-          className="px-2.5 py-1 rounded-xl border border-rose-500/30 text-xs text-rose-300 hover:bg-rose-500/10 cursor-pointer"
-        >
-          فصل حساب Google
-        </button>
-      )}
-    </div>
-
-    <div className="space-y-2 pt-2 border-t border-white/10">
+    <SettingsCard title="التنبيهات والصوت" Icon={Volume2}>
+    <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-zinc-200">مدة زر التأجيل للتنبيهات (تعمل أيضاً من شات Gemini)</span>
         <span className="font-mono-tabular text-[var(--dr-aqua)]">الافتراضي: {draft.defaultSnoozeMinutes ?? 5} د</span>
@@ -162,31 +130,19 @@ export const ScheduleAndAudioSection: React.FC<{
       </div>
     )}
 
-    {onOpenLogoPicker && (
-      <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-3 min-w-0">
-          {activeBrandLogo?.src && (
-            <img
-              src={activeBrandLogo.src}
-              alt={activeBrandLogo.titleAr}
-              referrerPolicy="no-referrer"
-              className="w-10 h-10 rounded-xl object-cover border border-white/15 shrink-0"
-            />
-          )}
-          <div className="min-w-0">
-            <div className="font-semibold text-white">شعار البرنامج: {activeBrandLogo?.titleAr ?? 'أفق الشروق الزجاجي'}</div>
-            <p className="text-xs text-zinc-400">الشعار الافتراضي «أفق الشروق الزجاجي»، ويمكنك التبديل لبقية التصميمات بأي وقت من هنا.</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={onOpenLogoPicker}
-          className="px-3.5 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[#7FFFD4]/50 hover:text-[var(--dr-aqua)] cursor-pointer whitespace-nowrap"
-        >
-          تغيير اللوجو
-        </button>
-      </div>
+    {onOpenAndroidPermissions && (
+      <button
+        type="button"
+        onClick={onOpenAndroidPermissions}
+        className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2.5 text-zinc-200 hover:border-[#7FFFD4]/40 cursor-pointer"
+      >
+        <span className="flex items-center gap-1.5 font-semibold">
+          <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
+          أذونات أندرويد
+        </span>
+        <span className="text-[var(--dr-aqua)]">تبويب الهاتف ←</span>
+      </button>
     )}
-  </>
+    </SettingsCard>
   );
 };

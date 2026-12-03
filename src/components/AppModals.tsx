@@ -14,7 +14,6 @@ export type { AppModalsProps };
 export function AppModals(props: AppModalsProps) {
   const {
     activeBrandLogo,
-    activeLocation,
     activeTimeZone,
     capsulePrefs,
     capsuleTimerState,
@@ -34,29 +33,27 @@ export function AppModals(props: AppModalsProps) {
     handleResetBrandLogo,
     handleSelectBrandLogo,
     handleSelectTab,
-    handleSetQuietMode,
     handleSnoozeAlert,
     handleStopSmartChargeAlert,
-    handleTestSmartChargeAlert,
     handleToggleComplete,
     handleToggleBiweeklyPcCleanup,
-    handleToggleFridayMode,
     handleToggleIncludePrayerAnchors,
+    handleToggleLanguage,
+    handleToggleLowEnergyToday,
+    lowEnergyActive,
+    availableUpdate,
+    isCheckingUpdates,
     adhanOverrideSilent,
     handleToggleAdhanOverrideSilent,
     handleToggleMedication,
-    handleToggleSmartChargeAlertEnabled,
-    handleToggleSmartChargeKeepUntilUnplugged,
     handleUpdateCapsulePrefs,
     handleUpdateLifeProfile,
     handleUpdateMemory,
-    handleUpdatePhoneChargeLimit,
     handleUpdateSoundRepeat,
     handleUpdateSunlightSettings,
     includeBiweeklyPcCleanup,
     includePrayerAnchors,
     isDetectingGps,
-    isFridayMode,
     isLifeProfileModalOpen,
     isLogoPickerOpen,
     isPomodoroModalOpen,
@@ -71,7 +68,6 @@ export function AppModals(props: AppModalsProps) {
     nextMedicationQuick,
     persistentAlert,
     phoneBattery,
-    phoneChargeLimitPct,
     pomodoro,
     prayers,
     pushFullCloudBackupImmediately,
@@ -84,9 +80,6 @@ export function AppModals(props: AppModalsProps) {
     setIsTravelModalOpen,
     setPersistentAlert,
     setPomodoro,
-    smartChargeAlertEnabled,
-    smartChargeAudioActive,
-    smartChargeKeepUntilUnplugged,
     sunlightSettings,
     todayCairoIso,
     travelState,
@@ -167,7 +160,13 @@ export function AppModals(props: AppModalsProps) {
             onClose={() => setIsLifeProfileModalOpen(false)}
             profile={lifeProfile}
             prayers={prayers}
-            activeLocation={activeLocation}
+            language={language}
+            onToggleLanguage={handleToggleLanguage}
+            lowEnergyActive={lowEnergyActive}
+            onToggleLowEnergyToday={handleToggleLowEnergyToday}
+            travelActive={travelState.active}
+            onOpenTravel={() => setIsTravelModalOpen(true)}
+            onOpenPhoneTab={() => handleSelectTab('mobile')}
             memories={memories}
             onAddMemory={handleAddMemory}
             onUpdateMemory={handleUpdateMemory}
@@ -179,35 +178,22 @@ export function AppModals(props: AppModalsProps) {
             onToggleIncludePrayerAnchors={handleToggleIncludePrayerAnchors}
             adhanOverrideSilent={adhanOverrideSilent}
             onToggleAdhanOverrideSilent={handleToggleAdhanOverrideSilent}
-            isFridayMode={isFridayMode}
-            onToggleFridayMode={handleToggleFridayMode}
             includeBiweeklyPcCleanup={includeBiweeklyPcCleanup}
             onToggleBiweeklyPcCleanup={handleToggleBiweeklyPcCleanup}
             calendarConnected={!needsAuth}
             onGoogleSignOut={handleGoogleSignOut}
-            quietMode={quietMode}
-            onSetQuietMode={handleSetQuietMode}
             soundRepeats={lifeProfile.soundRepeats ?? DEFAULT_SOUND_REPEATS}
             onUpdateSoundRepeat={handleUpdateSoundRepeat}
             onTriggerTaskAlert={triggerTaskAlert}
-            phoneBattery={phoneBattery}
-            phoneChargeLimitPct={phoneChargeLimitPct}
-            onUpdatePhoneChargeLimit={handleUpdatePhoneChargeLimit}
-            smartChargeAlertEnabled={smartChargeAlertEnabled}
-            onToggleSmartChargeAlertEnabled={handleToggleSmartChargeAlertEnabled}
-            smartChargeKeepUntilUnplugged={smartChargeKeepUntilUnplugged}
-            onToggleSmartChargeKeepUntilUnplugged={handleToggleSmartChargeKeepUntilUnplugged}
-            smartChargeAudioActive={smartChargeAudioActive}
-            onTestSmartChargeAlert={handleTestSmartChargeAlert}
             onCheckAppUpdates={handleCheckAppUpdates}
+            isCheckingUpdates={isCheckingUpdates}
+            availableUpdate={availableUpdate}
             activeBrandLogo={{
               titleAr: activeBrandLogo.titleAr,
               src: activeBrandLogo.src,
               isDefault: activeBrandLogo.id === DEFAULT_LOGO_ID,
             }}
             onOpenLogoPicker={() => setIsLogoPickerOpen(true)}
-            capsulePrefs={capsulePrefs}
-            onChangeCapsulePrefs={handleUpdateCapsulePrefs}
             googleDriveSynced={googleDriveSynced}
             onSyncGoogleDriveNow={pushFullCloudBackupImmediately}
             isSyncingGoogleDrive={isSyncingGoogleDrive}

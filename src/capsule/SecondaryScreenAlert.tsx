@@ -60,7 +60,7 @@ const post = (msg: Record<string, unknown>) => {
 export const SecondaryScreenAlert: React.FC = () => {
   const [alert, setAlert] = useState<AlertPayload>(() =>
     new URLSearchParams(window.location.search).get('demo') === '1'
-      ? { ...EMPTY, emoji: '🕌', title: 'صلاة العصر', sourceLabel: 'مواقيت الصلاة · قبل الأذان بـ 3 د', time12h: '02:30 م' }
+      ? { ...EMPTY, emoji: '🕌', title: 'صلاة العصر', sourceLabel: 'مواقيت الصلاة · حان وقت الأذان', time12h: '02:30 م' }
       : EMPTY
   );
   // Hide the card until real data arrives (no flash of the EMPTY placeholder).

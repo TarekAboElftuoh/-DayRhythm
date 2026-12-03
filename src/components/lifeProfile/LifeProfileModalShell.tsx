@@ -2,42 +2,24 @@ import React from 'react';
 import { Drawer } from 'vaul';
 import { AnimatePresence, m } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
-import { APP_VERSION } from '../../types/dayrhythm';
 import { MODAL_TRANSITION } from '../ui/PcModalFrame';
-
-/** Save/Cancel now live in the viewport-pinned dirty bar (LifeProfileModal). */
-export const LifeProfileModalFooter: React.FC<{
-  onCheckAppUpdates?: () => void;
-}> = ({ onCheckAppUpdates }) => (
-  <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
-    <div className="flex items-center gap-2">
-      {onCheckAppUpdates && (
-        <button
-          type="button"
-          onClick={onCheckAppUpdates}
-          className="min-h-[44px] px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-xs text-zinc-400 hover:text-[var(--dr-aqua)] hover:border-[#7FFFD4]/40 cursor-pointer"
-        >
-          فحص التحديثات
-        </button>
-      )}
-      <span className="text-xs font-mono-tabular text-zinc-500/70 select-none px-2 py-1 rounded bg-white/[0.03] border border-white/[0.06]">
-        {APP_VERSION}
-      </span>
-    </div>
-  </div>
-);
 
 export const LifeProfileModalShell: React.FC<{
   isOpen: boolean;
   isMobileViewport: boolean;
+  /** False while the form is dirty: swipe/overlay then ask instead of closing. */
+  dismissible: boolean;
   onClose: () => void;
   renderFormContent: (headerTitle: React.ReactNode, isSheet: boolean) => React.ReactNode;
-}> = ({ isOpen, isMobileViewport, onClose, renderFormContent }) => {
+}> = ({ isOpen, isMobileViewport, dismissible, onClose, renderFormContent }) => {
   if (isMobileViewport) {
     return (
-      <Drawer.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
+      <Drawer.Root open={isOpen} dismissible={dismissible} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md" />
+          <Drawer.Overlay
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md"
+            onClick={dismissible ? undefined : onClose}
+          />
           <Drawer.Content
             dir="rtl"
             aria-describedby={undefined}

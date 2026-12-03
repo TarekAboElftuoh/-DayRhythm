@@ -71,7 +71,6 @@ export interface UseCloudSyncHandlersParams {
   memories: MemoryItem[];
   completedOverrides: Record<string, boolean>;
   fastingOverride: 'auto' | 'fasting' | 'normal';
-  isFridayMode: boolean;
   includeBiweeklyPcCleanup: boolean;
   travelState: TravelState;
   pomodoro: PomodoroState;
@@ -145,7 +144,6 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
               (p.travelState.active && p.travelState.location.timeZone) || currentProfile.currentTimeZone || 'Africa/Cairo'
             ),
           }),
-          isFridayMode: p.isFridayMode,
           includeBiweeklyPcCleanup: p.includeBiweeklyPcCleanup,
           travelState: p.travelState,
           pomodoro: p.pomodoro,

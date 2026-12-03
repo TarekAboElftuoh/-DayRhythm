@@ -21,17 +21,14 @@ export interface UseScheduleAndTravelHandlersParams {
   effectiveDayMode: DayMode;
   travelState: TravelState;
   profileLocation: TravelState['location'];
-  isFridayMode: boolean;
   includeBiweeklyPcCleanup: boolean;
   liveBlocks: ScheduleBlock[];
   tombstones: CalendarTombstone[];
   TRAVEL_STATE_STORAGE_KEY: string;
-  isFridayModeRef: React.MutableRefObject<boolean>;
   includeBiweeklyPcCleanupRef: React.MutableRefObject<boolean>;
   adhanOverrideSilentRef: React.MutableRefObject<boolean>;
   localWriteLockUntilRef: React.MutableRefObject<number>;
   travelStateRef: React.MutableRefObject<TravelState>;
-  setIsFridayMode: React.Dispatch<React.SetStateAction<boolean>>;
   setIncludeBiweeklyPcCleanup: React.Dispatch<React.SetStateAction<boolean>>;
   setAdhanOverrideSilent: React.Dispatch<React.SetStateAction<boolean>>;
   setTravelState: React.Dispatch<React.SetStateAction<TravelState>>;
@@ -49,7 +46,7 @@ export interface UseScheduleAndTravelHandlersParams {
   acknowledgedBlockIdsRef: React.MutableRefObject<Set<string>>;
   persistentAlertRef: React.MutableRefObject<ActiveAlertRef | null>;
   onDeleteLinkedCalendarEvent?: (eventId: string, calendarId?: string, title?: string) => void;
-  rebuildOfflineSchedule: (mode: DayMode, travel: TravelState, friday: boolean, biweeklyPc: boolean) => void;
+  rebuildOfflineSchedule: (mode: DayMode, travel: TravelState, biweeklyPc: boolean) => void;
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
   pushToTasksVaultRef: React.MutableRefObject<(patch?: Partial<TasksVaultPayload>) => Promise<void>>;
   saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
@@ -60,18 +57,10 @@ export interface UseScheduleAndTravelHandlersParams {
 }
 
 export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersParams) {
-  const handleToggleFridayMode = (v: boolean) => {
-    p.isFridayModeRef.current = v;
-    p.setIsFridayMode(v);
-    p.rebuildOfflineSchedule(p.effectiveDayMode, p.travelState, v, p.includeBiweeklyPcCleanup);
-    sendEntity('setting', 'isFridayMode', { value: v });
-    void p.pushToTasksVaultImmediately({ isFridayMode: v });
-  };
-
   const handleToggleBiweeklyPcCleanup = (v: boolean) => {
     p.includeBiweeklyPcCleanupRef.current = v;
     p.setIncludeBiweeklyPcCleanup(v);
-    p.rebuildOfflineSchedule(p.effectiveDayMode, p.travelState, p.isFridayMode, v);
+    p.rebuildOfflineSchedule(p.effectiveDayMode, p.travelState, v);
     sendEntity('setting', 'includeBiweeklyPcCleanup', { value: v });
     void p.pushToTasksVaultImmediately({ includeBiweeklyPcCleanup: v });
   };
@@ -92,7 +81,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     p.travelStateRef.current = stamped;
     p.setTravelState(stamped);
     try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(stamped)); } catch { /* ignore */ }
-    p.rebuildOfflineSchedule(p.effectiveDayMode, stamped, p.isFridayMode, p.includeBiweeklyPcCleanup);
+    p.rebuildOfflineSchedule(p.effectiveDayMode, stamped, p.includeBiweeklyPcCleanup);
     p.appendChangelog('Web/PC', `تفعيل وضع السفر (${stamped.location.nameAr})`, `Activated Travel Mode`);
     p.showToast('تم تفعيل وضع السفر وتحديث التنبيهات.');
     sendEntity('travel', '', stamped);
@@ -104,7 +93,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     p.travelStateRef.current = resetTravel;
     p.setTravelState(resetTravel);
     try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(resetTravel)); } catch { /* ignore */ }
-    p.rebuildOfflineSchedule(p.effectiveDayMode, resetTravel, p.isFridayMode, p.includeBiweeklyPcCleanup);
+    p.rebuildOfflineSchedule(p.effectiveDayMode, resetTravel, p.includeBiweeklyPcCleanup);
     p.showToast('تم إنهاء وضع السفر واستعادة جميع التنبيهات ✓', 'success');
     sendEntity('travel', '', resetTravel);
     void p.saveCloudUserSettingsImmediately({ travelState: resetTravel });
@@ -226,7 +215,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
   };
 
   return {
-    handleToggleFridayMode, handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent,
+    handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent,
     handleApplyTravel, handleDisableTravel, handleImportIcsBlocks, handleCompletePeriodicRitual,
     handleToggleCreativeToday, handleToggleComplete, handleDeleteBlock, handleRestoreBlock,
     handleRestoreAllDeleted, handleSweepOldTombstones,

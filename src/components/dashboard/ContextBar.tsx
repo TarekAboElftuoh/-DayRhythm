@@ -2,13 +2,13 @@ import React from 'react';
 import { MapPin, BatteryCharging, Smartphone } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 
-export const ContextBar: React.FC<{ d: DashboardController; actions?: React.ReactNode }> = ({ d, actions }) => {
+export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, travelState, phoneBattery, lifeProfile, dailyRhythmPlan, silentNotifications, weatherInfo, todayCalendarMeta, setShowSilentInbox,
   } = d;
   return (
     <>
-      {/* 1. QUIET UNBOXED CONTEXT BAR — Date · Location · Weather · Inline Battery · Quick Modes */}
+      {/* 1. QUIET UNBOXED CONTEXT BAR — Date · Location · Weather · Inline Battery */}
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pb-1">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
@@ -128,7 +128,6 @@ export const ContextBar: React.FC<{ d: DashboardController; actions?: React.Reac
             )}
           </div>
         </div>
-        {actions && <div className="shrink-0">{actions}</div>}
       </header>
     </>
   );

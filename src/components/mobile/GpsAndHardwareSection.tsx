@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import {
   BatteryCharging,
@@ -33,9 +32,7 @@ import {
 } from '../../types/dayrhythm';
 import { LiveAlertsLeadMinutes, OnePlusDeviceSettings } from '../../firebase';
 import { QUIET_MODE_LABELS } from '../../engines/i18n';
-import { ScrubTrack } from '../ui/scrub/ScrubTrack';
-import { haptic } from '../../services/hapticBridge';
-import { AndroidPermissionsCard } from '../AndroidPermissionsCard';
+import { ChargeLimitControl } from '../ChargeLimitControl';
 import {
   type AndroidPermissionsStatus,
   getAndroidPermissionsStatus,
@@ -204,50 +201,14 @@ export const GpsAndHardwareSection: React.FC<{
                 </div>
               </div>
 
-              <div className="relative flex items-center py-1">
-                <ScrubTrack
-                  value={Math.max(80, Math.min(100, Math.round(phoneChargeLimitPct / 5) * 5))} min={80} max={100} step={5}
-                  onChange={(nextPct) => { haptic('tick'); onUpdatePhoneChargeLimit(nextPct); onToggleBypassCharging(nextPct); }}
-                  aria-label="حد الشحن التجاوزي"
-                  className="relative h-8 w-full rounded-full"
-                >
-                  <span
-                    className="pointer-events-none absolute inset-y-0 start-0 rounded-full bg-[var(--dr-aqua)]/25"
-                    style={{ width: `${((Math.max(80, Math.min(100, phoneChargeLimitPct)) - 80) / 20) * 100}%` }}
-                  />
-                </ScrubTrack>
-              </div>
-
-              <div className="grid grid-cols-5 gap-2">
-                {[80, 85, 90, 95, 100].map((pct) => {
-                  const active = phoneChargeLimitPct === pct;
-                  return (
-                    <button
-                      key={pct}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        onUpdatePhoneChargeLimit(pct);
-                        onToggleBypassCharging(pct);
-                      }}
-                      className={`relative min-h-[44px] px-1.5 rounded-xl border font-mono-tabular text-xs font-bold transition-colors cursor-pointer select-none ${
-                        active
-                          ? 'border-[#7FFFD4]/45 text-[var(--dr-aqua)]'
-                          : 'border-white/[0.06] bg-[var(--bg-card)] text-zinc-300 hover:border-white/20'
-                      }`}
-                    >
-                      {active && (
-                        <m.span
-                          layoutId="mobile-charge-limit-pill"
-                          transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                          className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12"
-                        />
-                      )}
-                      <span className="relative z-10">{pct}%</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <ChargeLimitControl
+                layoutId="mobile-charge-limit-pill"
+                value={phoneChargeLimitPct}
+                onChange={(pct) => {
+                  onUpdatePhoneChargeLimit(pct);
+                  onToggleBypassCharging(pct);
+                }}
+              />
             </div>
           )}
         </div>

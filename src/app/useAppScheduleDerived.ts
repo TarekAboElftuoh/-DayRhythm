@@ -1,4 +1,5 @@
 import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react';
+import { FRIDAY_WEEKDAY } from '../engines/prayer/prayerWindows';
 import {
   CreativeActivityItem,
   CreativeActivityPlacement,
@@ -34,7 +35,6 @@ export interface UseAppScheduleDerivedParams {
   setOfflineBlocks: Dispatch<SetStateAction<ScheduleBlock[]>>;
   includePrayerAnchors: boolean;
   prayers: PrayerTimeItem[];
-  isFridayMode: boolean;
   todayCairoIso: string;
   needsAuth: boolean;
   calendarEvents: GoogleCalendarEventItem[];
@@ -76,13 +76,14 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
   } = p;
 
   const rebuildOfflineSchedule = useCallback(
-    (nextMode: DayMode, nextTravel: TravelState, friday: boolean, biweeklyPc: boolean) => {
+    (nextMode: DayMode, nextTravel: TravelState, biweeklyPc: boolean) => {
       const loc = nextTravel.active ? nextTravel.location : HOME_LOCATION;
       const nextPrayers = calculateEgyptianPrayerTimes(loc, new Date(), lifeProfile.adhanLeadMinutes);
+      const weekday = getWeekdayInTimeZone(activeTimeZone);
       const base = buildBaseSchedule(nextMode, nextPrayers, {
-        isFriday: friday,
+        isFriday: weekday === FRIDAY_WEEKDAY,
         includeBiweeklyPcCleanup: biweeklyPc,
-        weekday: getWeekdayInTimeZone(activeTimeZone),
+        weekday,
         prayerProfile: lifeProfile,
       });
       setOfflineBlocks(nextTravel.active ? applyTravelMatrix(base, nextTravel) : base);

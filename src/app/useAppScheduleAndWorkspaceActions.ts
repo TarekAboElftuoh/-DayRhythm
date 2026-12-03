@@ -15,7 +15,7 @@ import type { AppSyncCloud } from './useAppSyncCloud';
 
 export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWorkspace, p1: AppSyncCloud) {
   const {
-    isFridayMode, setIsFridayMode, includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup, 
+    includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup, 
     setSurfaceTheme, quietMode, setAdhanOverrideSilent, setAlarmRinging, setPeriodicRituals, 
     setChangelog, travelState, setTravelState, needsAuth, setNeedsAuth, setAuthUser, firebaseUser, 
     setIsLoggingIn, setDeviceSettings, lifeProfile, setLifeProfile, lifeProfileRef, 
@@ -36,7 +36,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     setHabits, sunlightSettings, sunlightSessions, acknowledgedBlockIdsRef, memories, setMemories, 
     setPendingAssistantPrompt, setStreaks, pomodoro, setPomodoro, setSelectedLogoId, 
     setCapsulePrefs, surfaceThemeRef, adhanOverrideSilentRef, deviceSettingsRef, selectedLogoIdRef, 
-    capsulePrefsRef, isFridayModeRef, includeBiweeklyPcCleanupRef, travelStateRef, showToast, 
+    capsulePrefsRef, includeBiweeklyPcCleanupRef, travelStateRef, showToast, 
     appendChangelog,
   } = b;
   const {
@@ -140,7 +140,6 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     setOfflineBlocks,
     includePrayerAnchors,
     prayers,
-    isFridayMode,
     todayCairoIso,
     needsAuth,
     calendarEvents,
@@ -176,7 +175,6 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
   const executeCalendarRef = useRef<((actions: import('../types/dayrhythm').CalendarActionProposal[]) => Promise<unknown>) | null>(null);
 
   const {
-    handleToggleFridayMode,
     handleToggleBiweeklyPcCleanup,
     handleToggleAdhanOverrideSilent,
     handleApplyTravel,
@@ -195,17 +193,14 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     effectiveDayMode,
     travelState,
     profileLocation,
-    isFridayMode,
     includeBiweeklyPcCleanup,
     liveBlocks,
     tombstones,
     TRAVEL_STATE_STORAGE_KEY,
-    isFridayModeRef,
     includeBiweeklyPcCleanupRef,
     adhanOverrideSilentRef,
     localWriteLockUntilRef,
     travelStateRef,
-    setIsFridayMode,
     setIncludeBiweeklyPcCleanup,
     setAdhanOverrideSilent,
     setTravelState,
@@ -269,7 +264,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     handleDeleteMemory, handleUpdateMemory, handleResetChatMode, handleExecuteMemoryActions, 
     handleDetectGpsLocation, gpsFirstAttemptedRef,
     freeSlotsToday, creativePlacements, resolvedHabits, liveBlocks, handleTriggerShakeUndo, 
-    handleToggleFridayMode, handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent, 
+    handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent, 
     handleApplyTravel, handleDisableTravel, handleImportIcsBlocks, handleCompletePeriodicRitual, 
     handleToggleCreativeToday, handleToggleComplete, handleDeleteBlock, handleRestoreBlock, 
     handleRestoreAllDeleted, handleSweepOldTombstones, 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
+import { shouldResumeRefresh } from '../utils/pullGesture';
 import {
   CreativeActivityItem,
   DynamicHabit,
@@ -50,12 +51,16 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
 
   useEffect(() => {
     let lastVisibleAtMs = Date.now();
+    let lastResumeRefreshMs = 0;
     const handleResumeSync = () => {
       if (document.visibilityState === 'visible') {
         const sleptMs = Date.now() - lastVisibleAtMs;
         lastVisibleAtMs = Date.now();
         triggerFirestoreRecovery(sleptMs > 45_000);
-        void callRefreshWorkspace();
+        if (shouldResumeRefresh(Date.now(), lastResumeRefreshMs)) {
+          lastResumeRefreshMs = Date.now();
+          void callRefreshWorkspace();
+        }
       } else {
         lastVisibleAtMs = Date.now();
       }

@@ -14,7 +14,7 @@ import type { AppSyncWorkspace } from './useAppSyncWorkspace';
 
 export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
   const {
-    isFridayMode, setIsFridayMode, includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup, 
+    includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup, 
     surfaceTheme, setSurfaceTheme, quietMode, setQuietMode, quietUntilTs, setQuietUntilTs, 
     setQuietRemainingSec, adhanOverrideSilent, setAdhanOverrideSilent, setAlarmRinging, 
     periodicRituals, setPeriodicRituals, travelState, setTravelState, authUser, firebaseUser, 
@@ -41,7 +41,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     setSelectedLogoId, capsulePrefs, setCapsulePrefs, surfaceThemeRef, quietModeRef, 
     adhanOverrideSilentRef, deviceSettingsRef, medicationsRef, creativeActivitiesRef, habitsRef, 
     memoriesRef, selectedLogoIdRef, capsulePrefsRef, completedOverridesRef, fastingOverrideRef, 
-    isFridayModeRef, includeBiweeklyPcCleanupRef, travelStateRef, pomodoroRef, periodicRitualsRef, 
+    includeBiweeklyPcCleanupRef, travelStateRef, pomodoroRef, periodicRitualsRef, 
     lastFirestoreUpdatedAtRef, showToast,
   } = b;
   const {
@@ -88,7 +88,6 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     memories,
     completedOverrides,
     fastingOverride,
-    isFridayMode,
     includeBiweeklyPcCleanup,
     travelState,
     pomodoro,
@@ -150,9 +149,9 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
       MEMORIES_STORAGE_KEY, CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY,
       SELECTED_LOGO_STORAGE_KEY, CAPSULE_PREFS_STORAGE_KEY,
       lastFirestoreUpdatedAtRef, LAST_FIRESTORE_UPDATED_AT_KEY, TRAVEL_STATE_STORAGE_KEY,
-      completedOverridesRef, fastingOverrideRef, isFridayModeRef, includeBiweeklyPcCleanupRef,
+      completedOverridesRef, fastingOverrideRef, includeBiweeklyPcCleanupRef,
       travelStateRef, pomodoroRef, periodicRitualsRef, lastServerFieldsRef, lastSpircFullStateRef,
-      setCompletedOverrides, setFastingOverride, setIsFridayMode, setIncludeBiweeklyPcCleanup,
+      setCompletedOverrides, setFastingOverride, setIncludeBiweeklyPcCleanup,
       setTravelState, setPomodoro, setPeriodicRituals, setPhoneBattery,
     },
   });

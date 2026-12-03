@@ -1,18 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { m } from 'framer-motion';
-import {
-  Globe,
-  LayoutDashboard,
-  Smartphone,
-  Monitor,
-  MessageSquare,
-  RefreshCw,
-  Sun,
-  Moon,
-} from 'lucide-react';
-import { ActiveTab, AppLanguage } from '../types/dayrhythm';
+import { LayoutDashboard, Smartphone, Monitor, MessageSquare } from 'lucide-react';
+import { ActiveTab, AppLanguage, QuietModeType } from '../types/dayrhythm';
 import { t } from '../engines/i18n';
-import { PWAInstallButton } from './PWAInstallButton';
+import { TopBarActions } from './TopBarActions';
 import type { UpdateCheckResult } from '../services/updateCheckService';
 import { TopBarUpdateBanner } from './TopBarUpdateBanner';
 import { MotionMaxScope } from './ui/MotionMaxScope';
@@ -21,10 +12,10 @@ interface TopBarProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
   language: AppLanguage;
-  onToggleLanguage: () => void;
+  quietMode: QuietModeType;
+  onSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
+  onOpenSettings: () => void;
   brandLogoSrc?: string | null;
-  onCheckAppUpdates?: () => void;
-  isCheckingUpdates?: boolean;
   availableUpdate?: UpdateCheckResult | null;
   onDismissUpdate?: () => void;
   sunMode?: boolean;
@@ -41,10 +32,10 @@ export const TopBar: React.FC<TopBarProps> = ({
   activeTab,
   onSelectTab,
   language,
-  onToggleLanguage,
+  quietMode,
+  onSetQuietMode,
+  onOpenSettings,
   brandLogoSrc,
-  onCheckAppUpdates,
-  isCheckingUpdates = false,
   availableUpdate = null,
   onDismissUpdate,
   sunMode = false,
@@ -165,62 +156,15 @@ export const TopBar: React.FC<TopBarProps> = ({
           </nav>
 
           {/* Zone 3: Primary Action & Compact Utilities */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <PWAInstallButton language={language} />
-
-            {onCheckAppUpdates && (
-              <button
-                type="button"
-                onClick={onCheckAppUpdates}
-                disabled={isCheckingUpdates}
-                className="relative min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] sm:w-10 sm:h-10 rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-white/[0.05] flex items-center justify-center transition-[transform,color,background-color] active:scale-95 cursor-pointer shrink-0 disabled:opacity-60"
-                title={
-                  availableUpdate?.hasUpdate
-                    ? language === 'ar'
-                      ? `يتوفر إصدار جديد ${availableUpdate.latestVersion}`
-                      : `New version ${availableUpdate.latestVersion} available`
-                    : language === 'ar'
-                      ? 'فحص التحديثات الآن'
-                      : 'Check for updates'
-                }
-                aria-label={language === 'ar' ? 'فحص التحديثات' : 'Check for updates'}
-              >
-                <RefreshCw strokeWidth={1.75}
-                  className={`w-4 h-4 ${isCheckingUpdates ? 'animate-spin text-[var(--dr-aqua)]' : ''}`}
-                />
-                {availableUpdate?.hasUpdate && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2 end-2 w-2 h-2 rounded-full bg-[var(--dr-aqua)] ring-2 ring-[var(--bg-surface)]"
-                  />
-                )}
-              </button>
-            )}
-
-            {onToggleSunMode && (
-              <button
-                type="button"
-                onClick={onToggleSunMode}
-                className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] sm:w-10 sm:h-10 rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-white/[0.05] flex items-center justify-center transition-[transform,color,background-color] active:scale-95 cursor-pointer shrink-0"
-                title={sunMode ? 'الرجوع للوضع الليلي' : 'الوضع النهاري (للقراءة في النور)'}
-                aria-label={sunMode ? 'الوضع الليلي' : 'الوضع النهاري'}
-                aria-pressed={sunMode}
-              >
-                {sunMode ? <Moon strokeWidth={1.75} className="w-4 h-4" /> : <Sun strokeWidth={1.75} className="w-4 h-4" />}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onToggleLanguage}
-              className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-xl border border-[var(--border-subtle)] bg-white/[0.03] text-zinc-200 hover:border-white/20 hover:text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-[transform,color,background-color,border-color] active:scale-95"
-              title="عربي ↔ English"
-            >
-              <Globe strokeWidth={1.75} className="w-4 h-4 text-zinc-400 shrink-0" />
-              <span className="sm:hidden">{language === 'ar' ? 'EN' : 'ع'}</span>
-              <span className="hidden sm:inline">{t(language, 'langSwitchLabel')}</span>
-            </button>
-          </div>
+          <TopBarActions
+            language={language}
+            quietMode={quietMode}
+            onSetQuietMode={onSetQuietMode}
+            onOpenSettings={onOpenSettings}
+            hasUpdate={Boolean(availableUpdate?.hasUpdate)}
+            sunMode={sunMode}
+            onToggleSunMode={onToggleSunMode}
+          />
         </div>
       </header>
 

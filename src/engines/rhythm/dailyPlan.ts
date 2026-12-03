@@ -17,8 +17,6 @@ export function computeDailyRhythmPlan(
   const dhuhr = prayers.find((p) => p.id === 'dhuhr')?.adhanMinutes ?? 12 * 60;
   const asr = prayers.find((p) => p.id === 'asr')?.adhanMinutes ?? 15 * 60;
   const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
-  const redSun = prayers.find((p) => p.id === 'maghrib')?.redSunMinutes ?? null;
-  const safeRedSun = redSun ?? (maghrib - 35);
   const isha = prayers.find((p) => p.id === 'isha')?.adhanMinutes ?? 19 * 60;
 
   const { isFastingToday, isFastingTomorrow, isRamadanToday, isRamadanTomorrow, fastingReasonAr } =

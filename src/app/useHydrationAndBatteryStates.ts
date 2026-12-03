@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { FRIDAY_WEEKDAY } from '../engines/prayer/prayerWindows';
 import type React from 'react';
 import { flushSync } from 'react-dom';
 import type {
@@ -48,7 +49,7 @@ export interface UseHydrationAndBatteryStatesParams {
 export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesParams) {
   const [offlineBlocks, setOfflineBlocks] = useState<ScheduleBlock[]>(() =>
     buildBaseSchedule('normal', calculateEgyptianPrayerTimes(HOME_LOCATION), {
-      isFriday: new Date().getDay() === 5,
+      isFriday: getWeekdayInTimeZone(HOME_LOCATION.timeZone) === FRIDAY_WEEKDAY,
       includeBiweeklyPcCleanup: true,
       weekday: getWeekdayInTimeZone(HOME_LOCATION.timeZone),
       prayerProfile: p.lifeProfile,

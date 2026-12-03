@@ -62,9 +62,9 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
           {/* Lead Minutes + Skin Tone + Exposure Mode */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <span className="text-zinc-400 block">تنبيه قبل البدء (د)</span>
+              <span className="text-zinc-400 block">إظهار البطاقة قبل (د)</span>
               <NumberScrub
-                label="تنبيه قبل البدء" value={settings.leadMinutes} min={0} max={15} step={1} unit="د"
+                label="إظهار البطاقة قبل" value={settings.leadMinutes} min={0} max={15} step={1} unit="د"
                 onChange={(val) => { haptic('tick'); onChange({ ...settings, leadMinutes: val }); }}
               />
             </div>

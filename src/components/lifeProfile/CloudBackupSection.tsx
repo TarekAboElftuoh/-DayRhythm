@@ -1,28 +1,21 @@
 import React, { useRef, useState } from 'react';
-import { Cloud, Columns2, Download, ExternalLink, Monitor, RefreshCw, Rows2, ShieldCheck, Upload } from 'lucide-react';
+import { Cloud, Download, ExternalLink, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
 import { getDriveApiStatus } from '../../services/googleDriveStorage';
-import type { CapsulePrefs } from '../FloatingPiPCapsule';
 
-export const CloudBackupCapsuleSection: React.FC<{
-  isMobile: boolean;
+export const CloudBackupSection: React.FC<{
   calendarConnected: boolean;
   googleDriveSynced: boolean;
   onSyncGoogleDriveNow?: () => Promise<boolean>;
   isSyncingGoogleDrive: boolean;
   onExportBackupJson?: () => void;
   onImportBackupJson?: (rawText: string) => Promise<{ ok: boolean; summaryAr: string }>;
-  capsulePrefs?: CapsulePrefs;
-  onChangeCapsulePrefs?: (next: CapsulePrefs) => void;
 }> = ({
-  isMobile,
   calendarConnected,
   googleDriveSynced,
   onSyncGoogleDriveNow,
   isSyncingGoogleDrive,
   onExportBackupJson,
   onImportBackupJson,
-  capsulePrefs,
-  onChangeCapsulePrefs,
 }) => {
   const [backupStatus, setBackupStatus] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [driveSyncNotice, setDriveSyncNotice] = useState<string | null>(null);
@@ -31,9 +24,6 @@ export const CloudBackupCapsuleSection: React.FC<{
   const [pendingRestoreFile, setPendingRestoreFile] = useState<{ fileName: string; rawText: string; previewSummary: string } | null>(null);
   const [isRestoringBackup, setIsRestoringBackup] = useState(false);
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const capsuleOrientation = capsulePrefs?.orientation ?? 'horizontal';
-  const capsuleSize = capsulePrefs?.size ?? 'md';
 
   const handleSelectBackupFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -195,36 +185,6 @@ export const CloudBackupCapsuleSection: React.FC<{
               {backupStatus.text}
             </div>
           )}
-        </div>
-      )}
-
-      {!isMobile && (
-        <div className="space-y-3 pt-3 border-t border-white/10">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-white">
-              <Monitor strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-              <span>إعدادات كبسولة سطح المكتب للكمبيوتر (Desktop PiP Capsule)</span>
-            </div>
-            <span className="text-xs px-2 py-0.5 rounded bg-[#7FFFD4]/10 text-[var(--dr-aqua)] border border-[#7FFFD4]/20 font-mono-tabular">Windows / Desktop</span>
-          </div>
-          <p className="text-xs text-zinc-400 leading-relaxed">
-            الكبسولة العائمة تظل ظاهرة فوق كافة البرامج والنوافذ على شاشة الكمبيوتر لتعرض العد التنازلي للحدث القادم والتنبيهات السريعة.
-          </p>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-zinc-400 text-xs">اتجاه الكبسولة:</span>
-            <button type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: 'horizontal', size: capsuleSize })} className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${capsuleOrientation === 'horizontal' ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/20 text-[var(--dr-aqua)]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'}`}>
-              <Rows2 strokeWidth={1.75} className="w-4 h-4" /><span>أفقي (مستطيل)</span>
-            </button>
-            <button type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: 'vertical', size: capsuleSize })} className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${capsuleOrientation === 'vertical' ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/20 text-[var(--dr-aqua)]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'}`}>
-              <Columns2 strokeWidth={1.75} className="w-4 h-4" /><span>رأسي (عمودي)</span>
-            </button>
-            <span className="text-zinc-400 text-xs me-2">الحجم:</span>
-            {(['sm', 'md', 'lg'] as const).map((s) => (
-              <button key={s} type="button" onClick={() => onChangeCapsulePrefs?.({ orientation: capsuleOrientation, size: s })} className={`px-2.5 py-1 rounded-xl border font-mono-tabular text-xs cursor-pointer transition ${capsuleSize === s ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/20 text-[var(--dr-aqua)] font-bold' : 'border-white/10 text-zinc-400 hover:text-white'}`}>
-                {s === 'sm' ? 'صغير' : s === 'md' ? 'متوسط' : 'عريض'}
-              </button>
-            ))}
-          </div>
         </div>
       )}
     </>

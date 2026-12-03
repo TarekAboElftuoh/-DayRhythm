@@ -6,6 +6,8 @@ import { SpecialFastPrompt } from '../components/SpecialFastPrompt';
 import { AppModals } from '../components/AppModals';
 import { isPermanentLinkAvailable } from '../services/googleOfflineAccess';
 import { AppMainTabs } from './AppMainTabs';
+import { PullIndicator } from '../components/PullIndicator';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import type { AppControllerModel } from './useAppController';
 
 export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
@@ -21,21 +23,23 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     handleDeleteMemory, handleDetectGpsLocation, handleDisableTravel, handleExecuteTaskActions,
     handleExportBackupJson, handleGoogleSignOut, handleImportBackupJson, handleLogWaterCup,
     handleResetBrandLogo, handleSelectBrandLogo, handleSetQuietMode, handleSnoozeAlert,
-    handleStopSmartChargeAlert, handleTestSmartChargeAlert, handleToggleBiweeklyPcCleanup, handleToggleComplete,
-    handleToggleFridayMode, handleToggleIncludePrayerAnchors, adhanOverrideSilent, handleToggleAdhanOverrideSilent, handleToggleMedication,
-    handleToggleSmartChargeAlertEnabled, handleToggleSmartChargeKeepUntilUnplugged,
+    handleStopSmartChargeAlert, handleToggleBiweeklyPcCleanup, handleToggleComplete,
+    handleToggleIncludePrayerAnchors, adhanOverrideSilent, handleToggleAdhanOverrideSilent, handleToggleMedication,
+
     handleUpdateCapsulePrefs, handleUpdateLifeProfile, handleUpdateMemory,
-    handleUpdatePhoneChargeLimit, handleUpdateSoundRepeat, handleUpdateSunlightSettings,
+    handleUpdateSoundRepeat, handleUpdateSunlightSettings,
     includeBiweeklyPcCleanup, includePrayerAnchors, isDetectingGps,
-    isFridayMode, isLifeProfileModalOpen, isLogoPickerOpen, isPomodoroModalOpen,
+    isLifeProfileModalOpen, isLogoPickerOpen, isPomodoroModalOpen,
     isSyncingGoogleDrive, isTravelModalOpen, lifeProfile, liveBlocks, medications, habits,
-    memories, nextMedicationQuick, persistentAlert, phoneBattery, phoneChargeLimitPct,
+    memories, nextMedicationQuick, persistentAlert, phoneBattery,
     pomodoro, prayers, pushFullCloudBackupImmediately, pushToTasksVaultImmediately,
     quietMode, selectedLogoId, setIsLifeProfileModalOpen, setIsLogoPickerOpen,
     setIsPomodoroModalOpen, setIsTravelModalOpen, setPersistentAlert, setPomodoro,
-    smartChargeAlertEnabled, smartChargeAudioActive, smartChargeKeepUntilUnplugged,
-    sunlightSettings, todayCairoIso, travelState, triggerTaskAlert, 
+
+    sunlightSettings, todayCairoIso, travelState, triggerTaskAlert, handleToggleLowEnergyToday, lowEnergyActive,
   } = a;
+  const { pullPx, refreshing } = usePullToRefresh(a.activeTab === 'dashboard', () => a.refreshWorkspace());
+  const handleToggleLanguage = () => setLanguage((l: 'ar' | 'en') => (l === 'ar' ? 'en' : 'ar'));
 
   return (
     <ErrorBoundary>
@@ -56,15 +60,17 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         language={language}
-        onToggleLanguage={() => setLanguage((l: 'ar' | 'en') => (l === 'ar' ? 'en' : 'ar'))}
+        quietMode={quietMode}
+        onSetQuietMode={handleSetQuietMode}
+        onOpenSettings={() => setIsLifeProfileModalOpen(true)}
         brandLogoSrc={activeBrandLogo?.src ?? null}
-        onCheckAppUpdates={handleCheckAppUpdates}
-        isCheckingUpdates={isCheckingUpdates}
         availableUpdate={availableUpdate}
         onDismissUpdate={() => setAvailableUpdate(null)}
         sunMode={sunMode}
         onToggleSunMode={handleToggleSunMode}
       />
+
+      <PullIndicator pullPx={pullPx} refreshing={refreshing} />
 
       {toastMessage && <Toast message={toastMessage} tone={toastTone} />}
       <SpecialFastPrompt todayCairoIso={todayCairoIso} activeTimeZone={activeTimeZone} />
@@ -160,28 +166,26 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleResetBrandLogo={handleResetBrandLogo}
         handleSelectBrandLogo={handleSelectBrandLogo}
         handleSelectTab={handleSelectTab}
-        handleSetQuietMode={handleSetQuietMode}
         handleSnoozeAlert={handleSnoozeAlert}
         handleStopSmartChargeAlert={handleStopSmartChargeAlert}
-        handleTestSmartChargeAlert={handleTestSmartChargeAlert}
         handleToggleComplete={handleToggleComplete}
         handleToggleBiweeklyPcCleanup={handleToggleBiweeklyPcCleanup}
-        handleToggleFridayMode={handleToggleFridayMode}
         handleToggleIncludePrayerAnchors={handleToggleIncludePrayerAnchors}
+        handleToggleLanguage={handleToggleLanguage}
+        handleToggleLowEnergyToday={handleToggleLowEnergyToday}
+        lowEnergyActive={lowEnergyActive}
+        availableUpdate={availableUpdate}
+        isCheckingUpdates={isCheckingUpdates}
         adhanOverrideSilent={adhanOverrideSilent}
         handleToggleAdhanOverrideSilent={handleToggleAdhanOverrideSilent}
         handleToggleMedication={handleToggleMedication}
-        handleToggleSmartChargeAlertEnabled={handleToggleSmartChargeAlertEnabled}
-        handleToggleSmartChargeKeepUntilUnplugged={handleToggleSmartChargeKeepUntilUnplugged}
         handleUpdateCapsulePrefs={handleUpdateCapsulePrefs}
         handleUpdateLifeProfile={handleUpdateLifeProfile}
         handleUpdateMemory={handleUpdateMemory}
-        handleUpdatePhoneChargeLimit={handleUpdatePhoneChargeLimit}
         handleUpdateSoundRepeat={handleUpdateSoundRepeat}
         includeBiweeklyPcCleanup={includeBiweeklyPcCleanup}
         includePrayerAnchors={includePrayerAnchors}
         isDetectingGps={isDetectingGps}
-        isFridayMode={isFridayMode}
         isLifeProfileModalOpen={isLifeProfileModalOpen}
         isLogoPickerOpen={isLogoPickerOpen}
         isPomodoroModalOpen={isPomodoroModalOpen}
@@ -197,7 +201,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         nextMedicationQuick={nextMedicationQuick}
         persistentAlert={persistentAlert}
         phoneBattery={phoneBattery}
-        phoneChargeLimitPct={phoneChargeLimitPct}
         pomodoro={pomodoro}
         prayers={prayers}
         pushFullCloudBackupImmediately={pushFullCloudBackupImmediately}
@@ -210,9 +213,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         setIsTravelModalOpen={setIsTravelModalOpen}
         setPersistentAlert={setPersistentAlert}
         setPomodoro={setPomodoro}
-        smartChargeAlertEnabled={smartChargeAlertEnabled}
-        smartChargeAudioActive={smartChargeAudioActive}
-        smartChargeKeepUntilUnplugged={smartChargeKeepUntilUnplugged}
         sunlightSettings={sunlightSettings}
         handleUpdateSunlightSettings={handleUpdateSunlightSettings}
         todayCairoIso={todayCairoIso}

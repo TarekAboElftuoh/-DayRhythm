@@ -41,7 +41,6 @@ export function useDashboardController(props: DashboardViewProps) {
   const [showAllCreative, setShowAllCreative] = useState(false);
   const [showPlannedHabits, setShowPlannedHabits] = useState(false);
   const [showHydrationSchedule, setShowHydrationSchedule] = useState(false);
-  const [meetingPickerOpen, setMeetingPickerOpen] = useState(false);
   const [showWaterChart, setShowWaterChart] = useState(false);
   const [showMedChart, setShowMedChart] = useState(false);
   const [showSleepCheckinEdit, setShowSleepCheckinEdit] = useState(false);
@@ -231,7 +230,7 @@ export function useDashboardController(props: DashboardViewProps) {
     isSyncingAutoPlace, setIsSyncingAutoPlace, showSilentInbox, setShowSilentInbox, confirmCancelSanctuary, setConfirmCancelSanctuary,
     showGmailDrawer, setShowGmailDrawer, showTaskScheduleRow, setShowTaskScheduleRow, creatingTaskNow, setCreatingTaskNow,
     showAllCreative, setShowAllCreative, showPlannedHabits, setShowPlannedHabits,
-    showHydrationSchedule, setShowHydrationSchedule, meetingPickerOpen, setMeetingPickerOpen, showWaterChart, setShowWaterChart,
+    showHydrationSchedule, setShowHydrationSchedule, showWaterChart, setShowWaterChart,
     showMedChart, setShowMedChart, showSleepCheckinEdit, setShowSleepCheckinEdit, scheduleCardMode, setScheduleCardMode,
     confirmHeroCompleteId, setConfirmHeroCompleteId, timelineFilter, setTimelineFilter, selectedTaskListId, setSelectedTaskListId,
     syncLoading, setSyncLoading, confirmDeleteGoogleEv, setConfirmDeleteGoogleEv, pendingTaskConfirmation, setPendingTaskConfirmation,
