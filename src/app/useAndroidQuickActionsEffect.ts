@@ -79,8 +79,9 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         for (const item of items) {
           const completeLocal = () => {
             if (item.kind === 'snooze_dismiss') return;
-            // Habit alarm "تم" (native): complete that habit on the day it was tapped.
-            if (item.habitId) window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: item.habitId, atMs: item.timestampMs } }));
+            // Habit alarm "تم" (native): complete that habit on the day it was tapped. Relayed alarms carry only the blockId.
+            const habitId = item.habitId || (item.blockId?.startsWith('habit_') ? item.blockId.slice(6) : undefined);
+            if (habitId) window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId, atMs: item.timestampMs } }));
             else if (item.kind === 'water') p.handleLogWaterCup({ waterOpId: item.waterOpId || undefined });
             else if (item.kind === 'medication' && item.medicationId) p.handleToggleMedication(item.medicationId, item.doseTime24 || undefined, { ensureTaken: true, dateIso: medDateFromAlert(item), atMs: item.timestampMs });
             // DayTask, Google task or block: routed by id, since these alarms ring under any sound category.

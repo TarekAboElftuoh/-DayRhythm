@@ -41,5 +41,6 @@ export function completeQueuedItem(
   const dayTaskId = item.dayTaskId || parseDayTaskAlarmId(item.alarmId);
   if (dayTaskId) d.completeDayTask?.(dayTaskId);
   else if (item.taskId && item.taskListId) d.completeGoogleTask?.(item.taskId, item.taskListId, '');
-  else if (item.blockId) d.completeBlock?.(item.blockId);
+  // A habit's pseudo-block is never a real block: the caller completes the habit.
+  else if (item.blockId && !item.blockId.startsWith('habit_')) d.completeBlock?.(item.blockId);
 }

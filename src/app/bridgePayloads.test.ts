@@ -27,6 +27,7 @@ describe('Android queued "تم" completion ids', () => {
     expect(run({ taskId: 't1', taskListId: 'l1' })).toEqual([[], [['t1', 'l1', '']], []]);
     expect(run({ blockId: 'b1' })).toEqual([[], [], [['b1']]]);
     expect(run({ alarmId: 'occ_1' })).toEqual([[], [], []]);
+    expect(run({ blockId: 'habit_h1' })).toEqual([[], [], []]);
   });
 });
 
