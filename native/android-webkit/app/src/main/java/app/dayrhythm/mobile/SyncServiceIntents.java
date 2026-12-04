@@ -1,0 +1,90 @@
+package app.dayrhythm.mobile;
+
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.util.Log;
+
+import static app.dayrhythm.mobile.LiveState.*;
+
+/** Builds and starts the intents behind DayRhythmSyncService's static facade methods. */
+final class SyncServiceIntents {
+    private static final String TAG = DayRhythmSyncService.TAG;
+
+    private SyncServiceIntents() {
+    }
+
+    static void start(Context context, Intent intent) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent);
+            } else {
+                context.startService(intent);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "start service failed: " + intent.getAction(), e);
+        }
+    }
+
+    static void startAction(Context context, String action) {
+        if (context == null) return;
+        try {
+            Intent intent = new Intent(context, DayRhythmSyncService.class);
+            intent.setAction(action);
+            start(context, intent);
+        } catch (Exception e) {
+            Log.w(TAG, "start action failed: " + action, e);
+        }
+    }
+
+    static void pushLiveStatus(
+            Context context,
+            String emoji,
+            String title,
+            String statusLabel,
+            String kind,
+            long targetEpochMs,
+            boolean liveAlertsEnabled,
+            int leadMinutes,
+            boolean liveAlertsAlwaysOn,
+            boolean liveAlertsShowCharging,
+            boolean persistentNotifEnabled,
+            String description,
+            String clockLabel,
+            String nextUpSummary,
+            String hydrationSummary,
+            String scheduleEmoji,
+            String scheduleTitle,
+            String scheduleStatusLabel,
+            String scheduleDescription,
+            String scheduleClockLabel,
+            long scheduleTargetEpochMs,
+            String scheduleNextUpSummary
+    ) {
+        if (context == null) return;
+        Intent intent = new Intent(context, DayRhythmSyncService.class);
+        intent.setAction(DayRhythmSyncService.ACTION_UPDATE_LIVE_STATUS);
+        intent.putExtra(EXTRA_LIVE_EMOJI, emoji != null ? emoji : "📅");
+        intent.putExtra(EXTRA_LIVE_TITLE, title != null ? title : "");
+        intent.putExtra(EXTRA_LIVE_STATUS_LABEL, statusLabel != null ? statusLabel : "المهمة القادمة");
+        intent.putExtra(EXTRA_LIVE_KIND, kind != null && !kind.isEmpty() ? kind : "general");
+        intent.putExtra(EXTRA_LIVE_TARGET_MS, targetEpochMs);
+        intent.putExtra(EXTRA_LIVE_ALERTS_ENABLED, liveAlertsEnabled);
+        intent.putExtra(EXTRA_LIVE_LEAD_MINUTES, leadMinutes);
+        intent.putExtra(EXTRA_LIVE_ALWAYS_ON, liveAlertsAlwaysOn);
+        intent.putExtra(EXTRA_LIVE_SHOW_CHARGING, liveAlertsShowCharging);
+        intent.putExtra(EXTRA_PERSISTENT_NOTIF_ENABLED, persistentNotifEnabled);
+        intent.putExtra(EXTRA_LIVE_DESC, description != null ? description : "");
+        intent.putExtra(EXTRA_LIVE_CLOCK_LABEL, clockLabel != null ? clockLabel : "");
+        intent.putExtra(EXTRA_LIVE_NEXT_UP, nextUpSummary != null ? nextUpSummary : "");
+        intent.putExtra(EXTRA_LIVE_HYDRATION, hydrationSummary != null ? hydrationSummary : "");
+        intent.putExtra(EXTRA_SCHED_EMOJI, scheduleEmoji != null ? scheduleEmoji : "");
+        intent.putExtra(EXTRA_SCHED_TITLE, scheduleTitle != null ? scheduleTitle : "");
+        intent.putExtra(EXTRA_SCHED_STATUS_LABEL, scheduleStatusLabel != null ? scheduleStatusLabel : "");
+        intent.putExtra(EXTRA_SCHED_DESC, scheduleDescription != null ? scheduleDescription : "");
+        intent.putExtra(EXTRA_SCHED_CLOCK_LABEL, scheduleClockLabel != null ? scheduleClockLabel : "");
+        intent.putExtra(EXTRA_SCHED_TARGET_MS, scheduleTargetEpochMs);
+        intent.putExtra(EXTRA_SCHED_NEXT_UP, scheduleNextUpSummary != null ? scheduleNextUpSummary : "");
+        start(context, intent);
+    }
+}
