@@ -1,6 +1,7 @@
 import React from 'react';
 import { Moon } from 'lucide-react';
 import type { DailyRhythmPlan, LifeProfile } from '../../types/dayrhythm';
+import type { WorkDayNapPolicy } from '../../types/rhythm/profile';
 import { ARABIC_WEEKDAYS, formatDurationAr } from '../../engines/lifeRhythmEngine';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { SEASONAL_SLEEP_CONSTANTS, fastingWakeLeadMin } from '../../engines/rhythm/seasonalSleep';
@@ -8,6 +9,12 @@ import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { haptic } from '../../services/hapticBridge';
 import { SettingsCard } from './SettingsCard';
 import { SLEEP_HOURS_MAX, SLEEP_HOURS_MIN, applySleepHours, sleepHoursOf } from './draftState';
+
+const NAP_POLICIES: Array<{ id: WorkDayNapPolicy; label: string }> = [
+  { id: 'nap_25', label: '25 د' },
+  { id: 'skip', label: 'إلغاء' },
+  { id: 'after_work', label: 'بعد العمل' },
+];
 
 export const SleepFastingSection: React.FC<{
   draft: LifeProfile;
@@ -82,6 +89,40 @@ export const SleepFastingSection: React.FC<{
           <span className="rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 px-2 py-0.5 font-semibold text-[var(--dr-aqua)]">{modeLabel}</span>
         </div>
       </div>
+
+      <details className="group rounded-xl border border-white/[0.05] bg-black/30 px-3 py-2">
+        <summary className="cursor-pointer list-none text-zinc-400 font-semibold select-none">متقدم ▾</summary>
+        <div className="mt-2 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-zinc-200 font-semibold">قيلولة أيام العمل</span>
+            <div className="flex gap-1.5">
+              {NAP_POLICIES.map(({ id, label }) => {
+                const active = (draft.workDayNapPolicy ?? 'nap_25') === id;
+                return (
+                  <button
+                    key={id} type="button" aria-pressed={active}
+                    onClick={() => { haptic('tick'); updateDraft((p) => ({ ...p, workDayNapPolicy: id })); }}
+                    className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                      active ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <span className="text-zinc-200 font-semibold">قيلولة السنة (20 د)</span>
+            <input
+              type="checkbox"
+              checked={draft.sunnahNapMin === 20}
+              onChange={(e) => updateDraft((p) => ({ ...p, sunnahNapMin: e.target.checked ? 20 : 0 }))}
+              className="h-4 w-4 accent-[#7FFFD4] cursor-pointer"
+            />
+          </label>
+        </div>
+      </details>
 
       <p className="text-zinc-400 leading-relaxed">
         الاستيقاظ تلقائياً قبل الفجر بـ {SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN} د (وبـ {fastingWakeLeadMin(draft.suhoorLeadMinutes)} د في أيام الصيام للسحور). النوم بعد العشاء بـ 30 د، ومع قصر الليل تُضاف قيلولة تعويضية تلقائياً.

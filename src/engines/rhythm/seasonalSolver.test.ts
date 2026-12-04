@@ -103,7 +103,7 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     expect(mediumFasting.postDhuhrNapStartMin! + 90).toBeLessThanOrEqual(19 * 60 + 30 - 45); // Before pre-Maghrib light
   });
 
-  it('solves summer Ramadan short night with post-Fajr recovery capped at Sunrise + 90m Dhuhr nap', () => {
+  it('solves summer Ramadan short night with post-Fajr recovery between the Fajr window and Sunrise + 90m Dhuhr nap', () => {
     // Summer solstice Ramadan: Isha 21:35 -> Taraweeh bed 23:05; Fajr 04:08 -> Suhoor wake 03:23; available = 258m (< 330m)
     const ramadanSummer = computeSeasonalSleepPlan({
       fajrMin: 4 * 60 + 8,
@@ -120,9 +120,9 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     expect(ramadanSummer.earliestBedtimeMin).toBe(23 * 60 + 5); // Isha + 90m
     expect(ramadanSummer.wakeTimeMin).toBe(3 * 60 + 23); // Fajr - 45m
     expect(ramadanSummer.availableNightMin).toBe(258);
-    expect(ramadanSummer.postFajrStartMin).toBe(4 * 60 + 33); // Fajr + 25m
+    expect(ramadanSummer.postFajrStartMin).toBe(4 * 60 + 53); // Fajr window (40m) + 5m
     expect(ramadanSummer.postFajrEndMin).toBeLessThanOrEqual(5 * 60 + 50); // Capped at/before Sunrise
-    expect(ramadanSummer.postFajrDurationMin).toBe(77);
+    expect(ramadanSummer.postFajrDurationMin).toBe(57);
     expect(ramadanSummer.postDhuhrNapDurationMin).toBe(90);
     expect(ramadanSummer.postDhuhrNapStartMin).toBe(12 * 60 + 55 + 35);
   });
@@ -182,7 +182,7 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     expect(ramadanPlan.isRamadan).toBe(true);
     expect(ramadanPlan.sleepMode).toBe('short_night');
     expect(ramadanPlan.qailulahDurationMin).toBe(90);
-    expect(ramadanPlan.postFajrDurationMin).toBe(77);
+    expect(ramadanPlan.postFajrDurationMin).toBe(57);
 
     // Free slots exclude Post-Fajr recovery & Post-Dhuhr nap
     const freeSlots = findFreeTimeSlotsForToday(summerPrayers, ramadanPlan, DEFAULT_LIFE_PROFILE, []);

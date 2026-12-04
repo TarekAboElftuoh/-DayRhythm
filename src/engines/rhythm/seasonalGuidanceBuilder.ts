@@ -60,14 +60,16 @@ export function buildSeasonalSleepGuidance(params: {
       ? `قيلولة تعويضية ${qailulahDurationMin} د الساعة ${formatMinutes12h(qailulahStartMin)} (بعد الظهر وبعيداً عن الشروق والغروب)`
       : 'صفر نوم نهاري — نوم ليلي كامل مع ضوء الشروق الصباحي';
 
+  const napText = qailulahStartMin !== null ? ` + قيلولة ${qailulahDurationMin} د الساعة ${formatMinutes12h(qailulahStartMin)}` : '';
+  const noNapText = napText || ' بدون قيلولة';
   const protocolSummaryAr =
     solvedMode === 'short_night'
-      ? `نوم ليلي (${formatMinutes12h(bedtimeMin)} – ${formatMinutes12h(wakeMin)})${postFajrDurationMin > 0 ? ` + تعويض بعد الفجر (${postFajrDurationMin} د حتى الشروق)` : ''} + قيلولة ${qailulahDurationMin} د بعد الظهر.`
+      ? `نوم ليلي (${formatMinutes12h(bedtimeMin)} – ${formatMinutes12h(wakeMin)})${postFajrDurationMin > 0 ? ` + تعويض بعد الفجر (${postFajrDurationMin} د)` : ''}${napText}.`
       : solvedMode === 'medium_night'
-        ? `نوم ليلي (${formatMinutes12h(bedtimeMin)} – ${formatMinutes12h(wakeMin)} · ${formatDurationAr(coreNightSleepMin)}) + قيلولة ${qailulahDurationMin} د الساعة ${formatMinutes12h(qailulahStartMin!)}.`
+        ? `نوم ليلي (${formatMinutes12h(bedtimeMin)} – ${formatMinutes12h(wakeMin)} · ${formatDurationAr(coreNightSleepMin)})${napText}.`
         : seasonalPhase === 'abundant_winter'
-          ? `متّسع ليلي مريح (${formatDurationAr(maxNightWindowMin)} متاح) يكفي ${completedCycles} دورات نوم كاملة (${formatDurationAr(coreNightSleepMin)}) بدون قيلولة.`
-          : `إيقاع متوازن (${completedCycles} دورات · ${formatDurationAr(coreNightSleepMin)}) من ${formatMinutes12h(bedtimeMin)} حتى ${formatMinutes12h(wakeMin)} بدون قيلولة.`;
+          ? `متّسع ليلي مريح (${formatDurationAr(maxNightWindowMin)} متاح) يكفي ${completedCycles} دورات نوم كاملة (${formatDurationAr(coreNightSleepMin)})${noNapText}.`
+          : `إيقاع متوازن (${completedCycles} دورات · ${formatDurationAr(coreNightSleepMin)}) من ${formatMinutes12h(bedtimeMin)} حتى ${formatMinutes12h(wakeMin)}${noNapText}.`;
 
   return {
     phase: seasonalPhase,

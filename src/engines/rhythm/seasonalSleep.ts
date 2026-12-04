@@ -1,16 +1,9 @@
-import {
-  CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
-  DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
-  GoogleCalendarEventItem, GoogleTaskItem, HydrationScheduleSlot, LifeProfile,
-  MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
-  ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
-  SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
-} from '../../types/dayrhythm';
-import {
-  calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
-  formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
-} from '../prayerEngine';
-import { clamp, durationForward, wrap1440 } from './constants';
+import type { PrayerTimeItem, SeasonalSleepPlan } from '../../types/dayrhythm';
+import { getSpecialFastDay } from '../prayerEngine';
+import { clamp, DEFAULT_LIFE_PROFILE, wrap1440 } from './constants';
+import { buildDayAnchors } from './sleepSolver/buildDayAnchors';
+import { DEFAULT_SLEEP_RULES, type SleepDayPlan, type SleepRules } from './sleepSolver/solverTypes';
+import { solveSleepDay } from './sleepSolver/solveSleepDay';
 
 export const SEASONAL_SLEEP_CONSTANTS = {
   NORMAL_WAKE_BEFORE_FAJR_MIN: 15,
@@ -42,31 +35,6 @@ export interface SeasonalSleepSolverInput {
   suhoorLeadMinutes?: number;
 }
 
-export function schedulePostDhuhrNapStart(
-  dhuhrMin: number,
-  asrMin: number,
-  maghribMin: number,
-  sunriseMin: number,
-  napDurationMin: number
-): number {
-  const earliestAfterDhuhrAndSun = Math.max(
-    dhuhrMin + SEASONAL_SLEEP_CONSTANTS.POST_DHUHR_DELAY_MIN,
-    sunriseMin + 90
-  );
-  const latestEndBeforeAsrAndMaghrib = Math.min(
-    asrMin - SEASONAL_SLEEP_CONSTANTS.PRE_ASR_BUFFER_MIN,
-    maghribMin - SEASONAL_SLEEP_CONSTANTS.PRE_MAGHRIB_LIGHT_BUFFER_MIN
-  );
-  if (latestEndBeforeAsrAndMaghrib - earliestAfterDhuhrAndSun >= napDurationMin) {
-    return wrap1440(earliestAfterDhuhrAndSun);
-  }
-  const minFallbackStart = dhuhrMin + 20;
-  if (latestEndBeforeAsrAndMaghrib - minFallbackStart >= napDurationMin) {
-    return wrap1440(latestEndBeforeAsrAndMaghrib - napDurationMin);
-  }
-  return wrap1440(Math.max(minFallbackStart, dhuhrMin + 25));
-}
-
 /** Minutes before Fajr to wake on a fasting day: the saved Suhoor lead, never under 15. */
 export const fastingWakeLeadMin = (suhoorLeadMinutes?: number): number =>
   Math.max(
@@ -74,110 +42,63 @@ export const fastingWakeLeadMin = (suhoorLeadMinutes?: number): number =>
     suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN
   );
 
-/**
- * Unified Dynamic Sleep Solver using fixed physiological & circadian constants:
- * - wakeTime: Fajr - 15m (normal) or Fajr - max(15m, suhoorLeadMinutes) (fasting)
- * - earliestBedtime: Isha + 30m (normal) or Isha + 90m (Ramadan Taraweeh)
- * - Selects Long Night (single block), Medium Night (+ 25m/90m Post-Dhuhr nap),
- *   or Short Night (+ Post-Fajr recovery capped at Sunrise + 25m/90m Post-Dhuhr nap).
- */
-export function computeSeasonalSleepPlan(input: SeasonalSleepSolverInput): SeasonalSleepPlan {
-  const targetSleepMin = clamp(
-    Math.round(input.targetSleepMin ?? SEASONAL_SLEEP_CONSTANTS.DEFAULT_TARGET_SLEEP_MIN),
-    180,
-    720
-  );
-  const wakeLead = input.isFasting
-    ? fastingWakeLeadMin(input.suhoorLeadMinutes)
-    : SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN;
-  const wakeTimeMin = wrap1440(input.fajrMin - wakeLead);
-
-  const bedDelay = input.isRamadan
-    ? SEASONAL_SLEEP_CONSTANTS.RAMADAN_BED_AFTER_ISHA_MIN
-    : SEASONAL_SLEEP_CONSTANTS.NORMAL_BED_AFTER_ISHA_MIN;
-  const earliestBedtimeMin = wrap1440(input.ishaMin + bedDelay);
-  // Measured from Isha so a night shorter than the bed delay clamps to 0 instead of wrapping to ~24h.
-  const availableNightMin = Math.max(0, durationForward(input.ishaMin, input.fajrMin) - wakeLead - bedDelay);
-
-  let mode: SeasonalSleepMode;
-  let bedtimeMin: number;
-  let nightSleepMin: number;
-  let deficitMin: number;
-  let postFajrStartMin: number | null = null;
-  let postFajrEndMin: number | null = null;
-  let postFajrDurationMin = 0;
-  let postDhuhrNapStartMin: number | null = null;
-  let postDhuhrNapDurationMin = 0;
-
-  if (availableNightMin >= targetSleepMin) {
-    mode = 'long_night';
-    bedtimeMin = wrap1440(wakeTimeMin - targetSleepMin);
-    nightSleepMin = targetSleepMin;
-    deficitMin = 0;
-  } else if (availableNightMin >= SEASONAL_SLEEP_CONSTANTS.SHORT_NIGHT_THRESHOLD_MIN) {
-    mode = 'medium_night';
-    bedtimeMin = earliestBedtimeMin;
-    nightSleepMin = availableNightMin;
-    deficitMin = targetSleepMin - availableNightMin;
-    postDhuhrNapDurationMin =
-      deficitMin <= SEASONAL_SLEEP_CONSTANTS.MEDIUM_DEFICIT_LIGHT_NAP_THRESHOLD_MIN
-        ? SEASONAL_SLEEP_CONSTANTS.LIGHT_NAP_MIN
-        : SEASONAL_SLEEP_CONSTANTS.FULL_CYCLE_NAP_MIN;
-    postDhuhrNapStartMin = schedulePostDhuhrNapStart(
-      input.dhuhrMin,
-      input.asrMin,
-      input.maghribMin,
-      input.sunriseMin,
-      postDhuhrNapDurationMin
-    );
-  } else {
-    mode = 'short_night';
-    bedtimeMin = availableNightMin > 0 ? earliestBedtimeMin : wakeTimeMin;
-    nightSleepMin = availableNightMin;
-    deficitMin = targetSleepMin - availableNightMin;
-
-    const rawPostFajrStart = wrap1440(input.fajrMin + SEASONAL_SLEEP_CONSTANTS.POST_FAJR_DELAY_MIN);
-    const gapToSunrise = durationForward(rawPostFajrStart, input.sunriseMin);
-    const usableSunriseGap = gapToSunrise > 0 && gapToSunrise <= 180 ? gapToSunrise : 0;
-    const rawPostFajrDur = Math.min(usableSunriseGap, deficitMin);
-    if (rawPostFajrDur >= 15) {
-      postFajrStartMin = rawPostFajrStart;
-      postFajrDurationMin = rawPostFajrDur;
-      postFajrEndMin = wrap1440(rawPostFajrStart + rawPostFajrDur);
-    }
-
-    // Large shortage left after post-Fajr sleep earns a full-cycle midday nap.
-    postDhuhrNapDurationMin =
-      deficitMin - postFajrDurationMin > SEASONAL_SLEEP_CONSTANTS.MEDIUM_DEFICIT_LIGHT_NAP_THRESHOLD_MIN
-        ? SEASONAL_SLEEP_CONSTANTS.FULL_CYCLE_NAP_MIN
-        : SEASONAL_SLEEP_CONSTANTS.LIGHT_NAP_MIN;
-    postDhuhrNapStartMin = schedulePostDhuhrNapStart(
-      input.dhuhrMin,
-      input.asrMin,
-      input.maghribMin,
-      input.sunriseMin,
-      postDhuhrNapDurationMin
-    );
-  }
-
+/** Solver rules for one night: the user's target, Suhoor lead (fasting only) and nap choices. */
+export function sleepRulesFor(input: {
+  targetSleepMin?: number;
+  suhoorLeadMinutes?: number;
+  workDayNapPolicy?: SleepRules['workDayNapPolicy'];
+  sunnahNapMin?: number;
+}): SleepRules {
   return {
-    mode,
+    ...DEFAULT_SLEEP_RULES,
+    targetSleepMin: clamp(Math.round(input.targetSleepMin ?? DEFAULT_SLEEP_RULES.targetSleepMin), 180, 720),
+    fastingWakeLeadMin: fastingWakeLeadMin(input.suhoorLeadMinutes),
+    workDayNapPolicy: input.workDayNapPolicy ?? DEFAULT_SLEEP_RULES.workDayNapPolicy,
+    sunnahNapMin: input.sunnahNapMin ?? DEFAULT_SLEEP_RULES.sunnahNapMin,
+  };
+}
+
+/** Solver output in the plan's stable shape. */
+export function toSeasonalPlan(
+  { night, nap, rest }: SleepDayPlan,
+  isFasting: boolean,
+  isRamadan: boolean,
+  targetSleepMin: number
+): SeasonalSleepPlan {
+  return {
+    mode: night.mode,
+    isFasting,
+    isRamadan,
+    targetSleepMin,
+    wakeTimeMin: night.wakeMin,
+    earliestBedtimeMin: night.earliestBedtimeMin,
+    bedtimeMin: night.bedtimeMin,
+    availableNightMin: night.availableNightMin,
+    nightSleepMin: night.nightSleepMin,
+    deficitMin: night.deficitMin,
+    postFajrStartMin: rest ? wrap1440(rest.startMin) : null,
+    postFajrEndMin: rest ? wrap1440(rest.startMin + rest.durationMin) : null,
+    postFajrDurationMin: rest?.durationMin ?? 0,
+    postDhuhrNapStartMin: nap ? wrap1440(nap.startMin) : null,
+    postDhuhrNapDurationMin: nap?.durationMin ?? 0,
+    totalSleepMin: night.nightSleepMin + (rest?.durationMin ?? 0) + (nap?.durationMin ?? 0),
+  };
+}
+
+/** One set of prayer times standing in for both sides of the night (default prayer durations). */
+export function computeSeasonalSleepPlan(input: SeasonalSleepSolverInput): SeasonalSleepPlan {
+  const times = [
+    ['fajr', input.fajrMin], ['sunrise', input.sunriseMin], ['dhuhr', input.dhuhrMin],
+    ['asr', input.asrMin], ['maghrib', input.maghribMin], ['isha', input.ishaMin],
+  ] as const;
+  const day = buildDayAnchors({
+    prayers: times.map(([id, adhanMinutes]) => ({ id, adhanMinutes, isObligatory: id !== 'sunrise' }) as PrayerTimeItem),
+    profile: DEFAULT_LIFE_PROFILE,
     isFasting: input.isFasting,
     isRamadan: input.isRamadan,
-    targetSleepMin,
-    wakeTimeMin,
-    earliestBedtimeMin,
-    bedtimeMin,
-    availableNightMin,
-    nightSleepMin,
-    deficitMin,
-    postFajrStartMin,
-    postFajrEndMin,
-    postFajrDurationMin,
-    postDhuhrNapStartMin,
-    postDhuhrNapDurationMin,
-    totalSleepMin: nightSleepMin + postFajrDurationMin + postDhuhrNapDurationMin,
-  };
+  });
+  const rules = sleepRulesFor(input);
+  return toSeasonalPlan(solveSleepDay(day, day, rules), input.isFasting, input.isRamadan, rules.targetSleepMin);
 }
 
 export interface FastingDayInput {

@@ -55,8 +55,9 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
-function estimateSeasonalNoonUv(): number {
-  const month = new Date().getMonth(); // 0..11
+/** Month of the planned day (YYYY-MM-DD); the system month only when no date is given. */
+function estimateSeasonalNoonUv(dateIso?: string): number {
+  const month = dateIso ? Number(dateIso.slice(5, 7)) - 1 : new Date().getMonth(); // 0..11
   if (month >= 4 && month <= 8) return 8;
   if (month === 2 || month === 3 || month === 9) return 6;
   return 4;
@@ -114,7 +115,8 @@ export function computeDailySunlightSessions(
   weatherInfo: WeatherHydrationInfo | null,
   settings: SunlightSettings = DEFAULT_SUNLIGHT_SETTINGS,
   nowMinutes: number = 0,
-  hardBlocks?: MinuteBlock[]
+  hardBlocks?: MinuteBlock[],
+  dateIso?: string
 ): ComputedSunlightSession[] {
   const sunrise = prayerTimes.find((p) => p.id === 'sunrise');
   const dhuhr = prayerTimes.find((p) => p.id === 'dhuhr');
@@ -164,7 +166,7 @@ export function computeDailySunlightSessions(
       hourPoint && hourPoint.uvIndex > 0
         ? hourPoint.uvIndex
         : def.id === 'noon'
-          ? estimateSeasonalNoonUv()
+          ? estimateSeasonalNoonUv(dateIso)
           : 1;
 
     let durationMinutes: number;

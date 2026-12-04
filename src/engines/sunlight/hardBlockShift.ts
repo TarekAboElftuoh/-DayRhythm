@@ -1,4 +1,4 @@
-import { PrayerTimeItem } from '../../types/dayrhythm';
+import { DailyRhythmPlan, PrayerTimeItem } from '../../types/dayrhythm';
 import type { PrayerWindowProfile } from '../prayer/prayerWindows';
 import { buildPrayerBlockedWindows } from '../hydration/prayerAwareScheduler';
 
@@ -119,4 +119,14 @@ export function buildSunlightHardBlocks(
   if (sleep) blocks.push(sleep);
   blocks.push(...items);
   return splitWrapping(blocks);
+}
+
+/** The day's post-Fajr rest and nap as inclusive blocks, so sun sessions stay clear of them. */
+export function recoverySleepBlocks(plan: DailyRhythmPlan): MinuteBlock[] {
+  return [
+    [plan.postFajrStartMin, plan.postFajrDurationMin],
+    [plan.qailulahStartMin, plan.qailulahDurationMin],
+  ].flatMap(([start, duration]): MinuteBlock[] =>
+    typeof start === 'number' && duration ? [[start, start + duration - 1]] : []
+  );
 }

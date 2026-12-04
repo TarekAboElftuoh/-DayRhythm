@@ -64,9 +64,11 @@ export function computeSunlightSessionsWithCloud(
   nowTickMin: number,
   sunlightSnooze: { dateKey: string; offsets: Record<SunlightSessionId, number> },
   todayCairoIso: string,
-  hardBlocks?: MinuteBlock[]
+  hardBlocks?: MinuteBlock[],
+  /** Nap and rest: a snoozed session must end 5 min before the next one. */
+  recoveryBlocks: MinuteBlock[] = []
 ): ComputedSunlightSession[] {
-  const base = computeDailySunlightSessions(prayers, weatherInfo, sunlightSettings, nowTickMin, hardBlocks);
+  const base = computeDailySunlightSessions(prayers, weatherInfo, sunlightSettings, nowTickMin, hardBlocks, todayCairoIso);
   const activeOffsets = sunlightSnooze.dateKey === todayCairoIso ? sunlightSnooze.offsets : null;
   const hourlyList = Array.isArray(weatherInfo?.hourly) ? weatherInfo.hourly : [];
   return base.map((s) => {
@@ -74,7 +76,8 @@ export function computeSunlightSessionsWithCloud(
     const startMinutes = s.startMinutes + snoozeMin;
     const endMinutes = s.endMinutes + snoozeMin;
     const alertMinutes = Math.max(0, startMinutes - s.leadMinutes);
-    const canSnooze = Math.max(nowTickMin, startMinutes) + 5 + s.durationMinutes <= s.windowEndMinutes;
+    const nextSleep = Math.min(...recoveryBlocks.map(([start]) => start).filter((start) => start >= startMinutes));
+    const canSnooze = Math.max(nowTickMin, startMinutes) + 5 + s.durationMinutes <= Math.min(s.windowEndMinutes, nextSleep - 5);
 
     const targetHour = Math.max(0, Math.min(23, Math.floor(startMinutes / 60)));
     const matchedHourly =

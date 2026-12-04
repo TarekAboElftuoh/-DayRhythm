@@ -1,0 +1,139 @@
+import type { LifeProfile, SunlightSettings } from '../../../types/rhythm/profile';
+import type { PrayerTimeItem } from '../../../types/dayrhythm';
+import { getTimeZoneUtcOffsetHours } from '../../prayerEngine';
+import { resolvePrayerWindows } from '../../prayer/prayerWindows';
+import { parseTime24Minutes } from '../freeWindows';
+import type { DayAnchors, Span } from './solverTypes';
+
+/** Which sun sessions the day has to leave room for. */
+export interface SunGate {
+  morningMin: number | null;
+  noon: boolean;
+}
+
+/** Worst-case noon session (its safety ceiling). */
+const NOON_SUN_RESERVE_MIN = 30;
+
+export function sunGateFrom(settings: SunlightSettings | undefined): SunGate | undefined {
+  if (!settings?.enabled) return undefined;
+  const { morning, noon } = settings.sessions;
+  // Auto morning light is 12 min, 14 under partial cloud.
+  const minutes = morning.autoDuration ? 14 : Math.min(20, Math.max(5, Math.round(morning.customMinutes)));
+  return { morningMin: morning.enabled ? minutes : null, noon: noon.enabled };
+}
+
+export interface BuildDayAnchorsInput {
+  prayers: PrayerTimeItem[];
+  profile: LifeProfile;
+  /** Needed only for the UTC offset (DST). */
+  dateIso?: string;
+  timeZone?: string;
+  weekday?: number;
+  isFasting: boolean;
+  isRamadan: boolean;
+  sunGate?: SunGate;
+  /** Fixed calendar events of the day as inclusive [start, end] minutes. */
+  extraBusy?: Array<[number, number]>;
+}
+
+function utcOffsetMin(dateIso: string | undefined, timeZone: string): number {
+  if (!dateIso) return 0;
+  const date = new Date(`${dateIso}T12:00:00Z`);
+  return Number.isNaN(date.getTime()) ? 0 : Math.round(getTimeZoneUtcOffsetHours(timeZone, date) * 60);
+}
+
+export function buildDayAnchors(input: BuildDayAnchorsInput): DayAnchors {
+  const { prayers, profile, weekday, sunGate } = input;
+  const at = (id: string, fallback: number) => prayers.find((p) => p.id === id)?.adhanMinutes ?? fallback;
+  const windows = resolvePrayerWindows(prayers, profile, weekday);
+  const endOf = (id: string, adhan: number) => windows.find((w) => w.prayer.id === id)?.endMin ?? adhan + 20;
+
+  const fajrMin = at('fajr', 285);
+  const sunriseMin = at('sunrise', 375);
+  const dhuhrMin = at('dhuhr', 720);
+  const dhuhrEndMin = endOf('dhuhr', dhuhrMin);
+  const isha = at('isha', 1140);
+  const ishaMin = isha < 720 ? isha + 1440 : isha;
+
+  const workStart = parseTime24Minutes(profile.workStart24, -1);
+  const workEnd = parseTime24Minutes(profile.workEnd24, -1);
+  const isWorkDay =
+    profile.workEnabled && weekday !== undefined && profile.workDays.includes(weekday) &&
+    workStart >= 0 && workEnd >= 0 && workStart !== workEnd;
+  const workBusy: Span[] = !isWorkDay
+    ? []
+    : workStart < workEnd
+      ? [[workStart, workEnd]]
+      : [[0, workEnd], [workStart, 1440]];
+
+  const morningSunEndMin = sunGate?.morningMin ? sunriseMin + 15 + sunGate.morningMin : null;
+  const sunBusy: Span[] = [];
+  if (morningSunEndMin !== null) sunBusy.push([sunriseMin + 15, morningSunEndMin]);
+  if (sunGate?.noon) sunBusy.push([dhuhrEndMin, dhuhrEndMin + NOON_SUN_RESERVE_MIN]);
+
+  return {
+    fajrMin,
+    fajrEndMin: endOf('fajr', fajrMin),
+    sunriseMin,
+    dhuhrMin,
+    dhuhrEndMin,
+    asrMin: at('asr', 900),
+    maghribMin: at('maghrib', 1050),
+    ishaMin,
+    ishaEndMin: ishaMin + (endOf('isha', isha) - isha),
+    utcOffsetMin: utcOffsetMin(input.dateIso, input.timeZone || profile.currentTimeZone),
+    isFasting: input.isFasting,
+    isRamadan: input.isRamadan,
+    isWorkDay,
+    workEndMin: isWorkDay ? workEnd : 0,
+    prayerBusy: windows.map((w): Span => [w.startMin, w.endMin]),
+    workBusy,
+    eventBusy: (input.extraBusy ?? []).map(([s, e]): Span => [s, e + 1]),
+    sunBusy,
+    morningSunEndMin,
+  };
+}
+
+export interface PlanAnchorsInput {
+  profile: LifeProfile;
+  prayers: PrayerTimeItem[];
+  /** Neighbor days' prayers; today's stand in when absent. */
+  yesterdayPrayers?: PrayerTimeItem[];
+  tomorrowPrayers?: PrayerTimeItem[];
+  todayWeekday: number;
+  tomorrowWeekday: number;
+  todayIso?: string;
+  tomorrowIso?: string;
+  timeZone?: string;
+  sunGate?: SunGate;
+  /** Today's fixed calendar events. */
+  extraBusy?: Array<[number, number]>;
+  isFastingToday: boolean;
+  isFastingTomorrow: boolean;
+  isRamadanToday: boolean;
+  isRamadanTomorrow: boolean;
+}
+
+/** Yesterday, today and tomorrow. Without a neighbor's prayers its date is today's, so no DST shift. */
+export function buildPlanAnchors(p: PlanAnchorsInput) {
+  const { profile, prayers, todayIso, timeZone, sunGate } = p;
+  const shared = { profile, timeZone, sunGate };
+  const yesterdayIso = p.yesterdayPrayers && todayIso
+    ? new Date(Date.parse(`${todayIso}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+    : todayIso;
+  return {
+    // Yesterday only supplies its Isha and clock offset.
+    yesterday: buildDayAnchors({
+      ...shared, prayers: p.yesterdayPrayers ?? prayers, dateIso: yesterdayIso,
+      weekday: (p.todayWeekday + 6) % 7, isFasting: false, isRamadan: false,
+    }),
+    today: buildDayAnchors({
+      ...shared, prayers, dateIso: todayIso, weekday: p.todayWeekday,
+      isFasting: p.isFastingToday, isRamadan: p.isRamadanToday, extraBusy: p.extraBusy,
+    }),
+    tomorrow: buildDayAnchors({
+      ...shared, prayers: p.tomorrowPrayers ?? prayers, dateIso: p.tomorrowPrayers ? p.tomorrowIso : todayIso,
+      weekday: p.tomorrowWeekday, isFasting: p.isFastingTomorrow, isRamadan: p.isRamadanTomorrow,
+    }),
+  };
+}

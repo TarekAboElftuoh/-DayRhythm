@@ -3,6 +3,9 @@ import type { DayMode, GeoLocation } from './core';
 
 export type SleepStrategy = 'night_only_strict' | 'biphasic_qailulah' | 'anchor_early_bed';
 
+/** What the midday nap does on work days: 25 min break, none, or after work. */
+export type WorkDayNapPolicy = 'nap_25' | 'skip' | 'after_work';
+
 export type SanctuarySilenceMode = 'silent_inbox' | 'silent_notif' | 'vibrate_notif' | 'hide_all';
 
 export type MemoryCategory =
@@ -82,6 +85,8 @@ export interface LifeProfile {
   bedtime24?: string; // Optional preferred bedtime override in HH:MM (24h)
   wakeLeadBeforeFajrMinutes?: number; // Optional wake lead before Fajr in minutes (0..180)
   sleepStrategy: SleepStrategy;
+  workDayNapPolicy?: WorkDayNapPolicy; // default 'nap_25'
+  sunnahNapMin?: number; // 0 (off, default) or 20
   sleepDebtMinutes: number; // 0..480 accumulated sleep deficit for gentle automatic recovery
   sleepDebtLogDateKey: string; // YYYY-MM-DD when user last checked in morning sleep quality
   whiteDaysEnabled?: boolean; // Whether 13/14/15 Hijri White Days auto-fasting is enabled (default false)

@@ -23,7 +23,7 @@ import { DEFAULT_LOGO_ID, getLogoConceptById, SELECTED_LOGO_STORAGE_KEY } from '
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { loadSavedCapsulePrefs, loadSavedMemories } from '../utils/appHelpers';
 import type { PrayerTimeEntry } from './buildExactAlarms';
-import { buildSunlightHardBlocks, type MinuteBlock } from '../engines/sunlight/hardBlockShift';
+import { buildSunlightHardBlocks, recoverySleepBlocks, type MinuteBlock } from '../engines/sunlight/hardBlockShift';
 import type { DailyRhythmPlan } from '../types/rhythm/plan';
 import {
   computeSunlightSessionsWithCloud,
@@ -94,7 +94,8 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
     const { bedtimeMin, wakeMin } = p.dailyRhythmPlan;
     const sleep: MinuteBlock | null = bedtimeMin === wakeMin ? null : [bedtimeMin, wakeMin];
     const eventBlocks = calendarHardBlocks(p.calendarEvents, p.todayCairoIso, p.activeTimeZone);
-    const hardBlocks = buildSunlightHardBlocks(p.prayers, p.lifeProfile, weekday, sleep, eventBlocks);
+    const recovery = recoverySleepBlocks(p.dailyRhythmPlan);
+    const hardBlocks = buildSunlightHardBlocks(p.prayers, p.lifeProfile, weekday, sleep, [...eventBlocks, ...recovery]);
     const computed = computeSunlightSessionsWithCloud(
       p.prayers,
       p.weatherInfo,
@@ -102,7 +103,8 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
       p.nowTickMin,
       NO_SNOOZE,
       p.todayCairoIso,
-      hardBlocks
+      hardBlocks,
+      recovery
     );
     return lockStartedSunlightSessions(computed, {
       dateIso: p.todayCairoIso,

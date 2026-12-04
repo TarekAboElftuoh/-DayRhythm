@@ -122,6 +122,11 @@ export function sanitizeLifeProfile(
         ? raw.enableWakeAlarm
         : DEFAULT_LIFE_PROFILE.enableWakeAlarm ?? true,
     sleepStrategy,
+    // Kept whenever stored, defaults included, so a merge write can switch them back.
+    ...(raw?.workDayNapPolicy === 'nap_25' || raw?.workDayNapPolicy === 'skip' || raw?.workDayNapPolicy === 'after_work'
+      ? { workDayNapPolicy: raw.workDayNapPolicy }
+      : {}),
+    ...(raw?.sunnahNapMin === 0 || raw?.sunnahNapMin === 20 ? { sunnahNapMin: raw.sunnahNapMin } : {}),
     sleepDebtMinutes: clampInt(
       raw?.sleepDebtMinutes,
       0,

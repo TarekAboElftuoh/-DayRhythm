@@ -15,6 +15,10 @@ import type {
   TravelState,
   WeatherHydrationInfo,
 } from '../types/dayrhythm';
+import { DEFAULT_SUNLIGHT_SETTINGS } from '../types/dayrhythm';
+import { sunGateFrom } from '../engines/rhythm/sleepSolver/buildDayAnchors';
+import { calendarHardBlocks } from '../engines/sunlight/calendarHardBlocks';
+import { readStoredSunlight } from './sunlightStore';
 import type { TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudStateService';
 import { computeDailyRhythmPlan } from '../engines/lifeRhythmEngine';
@@ -174,6 +178,22 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   const effectiveFastingOverride =
     specialFastDecisions[todayCairoIso] === 'normal' ? 'normal' : p.fastingOverride;
 
+  // Sleep context: neighbor days' prayers, fixed events and the sun sessions to leave room for.
+  const neighborPrayers = useMemo(() => {
+    const on = (days: number) => calculateEgyptianPrayerTimes(
+      activeLocation, new Date(Date.parse(`${todayCairoIso}T12:00:00Z`) + days * 86_400_000), p.lifeProfile.adhanLeadMinutes
+    );
+    return { yesterday: on(-1), tomorrow: on(1) };
+  }, [activeLocation, p.lifeProfile.adhanLeadMinutes, todayCairoIso]);
+  const todayBusy = useMemo(
+    () => calendarHardBlocks(calendarEvents, todayCairoIso, activeTimeZone),
+    [calendarEvents, todayCairoIso, activeTimeZone]
+  );
+  // Read on every render: a settings change re-renders the app after storage is written.
+  const sunGate = p.travelState.active && p.travelState.deferredCategories?.includes('sunlight')
+    ? undefined
+    : sunGateFrom(readStoredSunlight()?.settings ?? DEFAULT_SUNLIGHT_SETTINGS);
+
   const dailyRhythmPlan = useMemo(
     () =>
       computeDailyRhythmPlan(p.lifeProfile, prayers, {
@@ -186,11 +206,16 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
         heatBonusMl: weatherInfo?.heatBonusMl ?? 0,
         specialFastTodayAr: specialFastToday?.nameAr ?? null,
         specialFastTomorrowAr: specialFastTomorrow?.nameAr ?? null,
+        yesterdayPrayers: neighborPrayers.yesterday,
+        tomorrowPrayers: neighborPrayers.tomorrow,
+        extraBusy: todayBusy,
+        sunGate,
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       tomorrowInfo.todayW, tomorrowInfo.tomorrowW, todayCairoIso, tomorrowInfo.tomorrowIso,
       activeTimeZone, effectiveFastingOverride, p.lifeProfile, prayers, weatherInfo?.heatBonusMl,
-      specialFastToday, specialFastTomorrow,
+      specialFastToday, specialFastTomorrow, neighborPrayers, todayBusy, sunGate?.morningMin, sunGate?.noon,
     ]
   );
 
