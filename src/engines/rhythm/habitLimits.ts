@@ -1,5 +1,5 @@
 // Habit numeric bounds (1-minute precision) and the optional constraint fields. Type-only imports: cycle-free.
-import type { SuhoorPolicy } from '../../types/rhythm/habits';
+import type { HabitMagnet, HabitMagnetPeriod, SuhoorPolicy } from '../../types/rhythm/habits';
 
 export const HABIT_DURATION_MIN = 1;
 export const HABIT_DURATION_MAX = 240;
@@ -16,6 +16,10 @@ const clampWhole = (value: unknown, min: number, max: number, fallback: number):
 /** Whole minutes, 1–240. Never snapped to a coarser grid. */
 export const clampHabitDuration = (value: unknown, fallback = HABIT_DURATION_DEFAULT): number =>
   clampWhole(value, HABIT_DURATION_MIN, HABIT_DURATION_MAX, fallback);
+
+/** Prayers and sun windows take both sides; sleep only "before", wake-up only "after". */
+export const anchorSides = (period: HabitMagnetPeriod): ReadonlyArray<HabitMagnet['edge']> =>
+  period === 'sleep' ? ['before'] : period === 'wake' ? ['after'] : ['before', 'after'];
 
 /** Magnet gap in whole minutes, 0–60. */
 export const clampMagnetGap = (value: unknown): number => clampWhole(value, 0, MAGNET_GAP_MAX, 0);

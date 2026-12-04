@@ -5,11 +5,13 @@
  */
 import type { DynamicHabit, GeoLocation, LifeProfile, SunlightSettings, TravelState } from '../../types/dayrhythm';
 import type { SpecialFastDecisions } from '../../utils/specialFastDecisions';
+import { formatTime24To12h } from '../prayerEngine';
 import { weekdayOfIso } from '../prayer/prayerWindows';
 import { resolveLocationOn } from '../schedule/travelPause';
 import { anchorSides } from './anchorMatrix';
 import { addDaysToIso, buildDayContext } from './dayContext';
 import { MAGNET_GAP_MAX } from './habitLimits';
+import { magnetLabelAr } from './habitMagnet';
 import { DRAFT_HABIT_ID, isSkippedOnFasting, resolvePinnedSlots, type PinnedSlot, type ResolvePinnedInput } from './habitPriority';
 import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
 
@@ -48,6 +50,7 @@ let env: YearCheckEnv | null = null;
 /** The app registers its active location and profile once; every save path reads it. */
 export const registerHabitYearEnv = (next: YearCheckEnv): void => {
   env = next;
+  warmUp(next);
 };
 export const currentHabitYearEnv = (): YearCheckEnv | null => env;
 
@@ -55,9 +58,12 @@ export const currentHabitYearEnv = (): YearCheckEnv | null => env;
 let cacheKey = '';
 const cache = new Map<string, Day>();
 
-function dayFor(iso: string, e: YearCheckEnv): Day {
+const keyOf = (e: YearCheckEnv): string =>
+  JSON.stringify([e.homeLocation, e.travelState, e.profile, e.sunSettings, e.specialFastDecisions, e.timeZone]);
+
+/** `key` is keyOf(e), computed once per pass. */
+function dayFor(iso: string, e: YearCheckEnv, key: string): Day {
   if (iso === e.todayIso && e.live) return e.live;
-  const key = JSON.stringify([e.homeLocation, e.travelState, e.profile, e.sunSettings, e.specialFastDecisions, e.timeZone]);
   if (key !== cacheKey) {
     cache.clear();
     cacheKey = key;
@@ -72,6 +78,24 @@ function dayFor(iso: string, e: YearCheckEnv): Day {
     cache.set(iso, day);
   }
   return day;
+}
+
+let warmKey = '';
+/** A cold year takes hundreds of ms: build it in small slices so the first tap in the form does not freeze. */
+function warmUp(e: YearCheckEnv): void {
+  if (typeof window === 'undefined') return;
+  const key = keyOf(e);
+  const pass = `${e.todayIso}|${key}`;
+  if (pass === warmKey) return;
+  warmKey = pass;
+  let i = 0;
+  const slice = () => {
+    if (pass !== warmKey) return;
+    const stopAt = Date.now() + 12;
+    while (i < 365 && Date.now() < stopAt) dayFor(addDaysToIso(e.todayIso, i++), e, key);
+    if (i < 365) setTimeout(slice, 40);
+  };
+  setTimeout(slice, 1500);
 }
 
 const isHard = (slot: PinnedSlot | undefined): boolean =>
@@ -107,10 +131,11 @@ export function checkHabitYear(draft: DynamicHabit, habits: ReadonlyArray<Dynami
 
   const out = { ...EMPTY };
   const list = listWith(subject);
+  const key = keyOf(e);
   for (let i = 0; i < 365; i++) {
     const iso = addDaysToIso(e.todayIso, i);
     if (!isHabitCadenceDue(subject, iso, weekdayOfIso(iso) ?? null)) continue;
-    const day = dayFor(iso, e);
+    const day = dayFor(iso, e, key);
     if (isSkippedOnFasting(subject, day.plan)) continue;
     const slot = resolvePinnedSlots({
       ...day, profile: e.profile, todayIso: iso, weekday: weekdayOfIso(iso), habits: list,
@@ -145,6 +170,10 @@ const timingOf = (h: DynamicHabit): string => {
 
 export const isHabitTimingChanged = (a: DynamicHabit, b: DynamicHabit): boolean => timingOf(a) !== timingOf(b);
 
+/** "بعد الظهر · 5 د" or a 12h time. */
+export const suggestionLabelAr = (s: NonNullable<HabitYearResult['suggestion']>): string =>
+  s.magnet ? `${magnetLabelAr(s.magnet)} · ${s.magnet.offsetMin ?? 0} د` : formatTime24To12h(s.fixedTime24!, 'ar');
+
 /** Why this save must be refused, or null. Saves that leave the timing alone are never refused. */
 export function habitSaveBlockReason(
   prev: DynamicHabit | undefined,
@@ -154,6 +183,7 @@ export function habitSaveBlockReason(
 ): string | null {
   if (!e || next.status !== 'active' || (!next.magnet && !next.fixedTime24)) return null;
   if (prev && !isHabitTimingChanged(prev, next)) return null;
-  const { blockedReasonAr } = checkHabitYear(prev ? next : { ...next, id: DRAFT_HABIT_ID }, habits, e);
-  return blockedReasonAr ? `⛔ ${blockedReasonAr}` : null;
+  const { blockedReasonAr, suggestion } = checkHabitYear(prev ? next : { ...next, id: DRAFT_HABIT_ID }, habits, e);
+  if (!blockedReasonAr) return null;
+  return `⛔ ${blockedReasonAr}${suggestion ? ` · أقرب وقت يعمل: ${suggestionLabelAr(suggestion)}` : ''}`;
 }

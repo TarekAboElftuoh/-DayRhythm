@@ -11,6 +11,7 @@ import { visibleSunSessions } from '../sunlight/sunlightTimelineBlocks';
 import { computeDailySunlightSessions, type ComputedSunlightSession } from '../sunlightEngine';
 import { dayDawnMin } from './dawnGuard';
 import { resolveWeekdayFromIso } from './habitAnchors';
+import { anchorSides } from './habitLimits';
 import { SUN_ANCHOR_SESSION, type SunAnchor } from './sunAnchors';
 import { buildLockedIntervalsAndBlocks } from './timelineIntervals';
 import type { LockedInterval } from './timelineTypes';
@@ -25,10 +26,7 @@ export interface MagnetDayContext {
 }
 
 export type AnchorSide = HabitMagnet['edge'];
-
-/** Prayers and sun windows take both sides; sleep only "before", wake-up only "after". */
-export const anchorSides = (period: HabitMagnetPeriod): readonly AnchorSide[] =>
-  period === 'sleep' ? ['before'] : period === 'wake' ? ['after'] : ['before', 'after'];
+export { anchorSides };
 
 export const isSunPeriod = (period: HabitMagnetPeriod): period is SunAnchor => period.startsWith('sun-');
 

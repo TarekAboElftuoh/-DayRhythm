@@ -4,7 +4,7 @@
  */
 import type { DailyRhythmPlan, GeoLocation, LifeProfile, PrayerTimeItem, SunlightSettings, TravelState } from '../../types/dayrhythm';
 import type { SpecialFastDecisions } from '../../utils/specialFastDecisions';
-import { calculateEgyptianPrayerTimes, getSpecialFastDay } from '../prayerEngine';
+import { calculateEgyptianPrayerTimes, getSpecialFastDay, getTimeZoneUtcOffsetHours } from '../prayerEngine';
 import { weekdayOfIso } from '../prayer/prayerWindows';
 import { isTravelActiveOn } from '../schedule/travelPause';
 import { computeDailySunlightSessions } from '../sunlightEngine';
@@ -29,6 +29,17 @@ export interface DayContextInput {
 
 export const addDaysToIso = (iso: string, days: number): string =>
   new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/** The user's own city, as the screens use it when not travelling. */
+export const profileLocationOf = (profile: LifeProfile): GeoLocation => ({
+  id: 'profile_loc',
+  nameAr: profile.currentCityName,
+  nameEn: profile.currentCityName,
+  lat: profile.currentLat,
+  lng: profile.currentLng,
+  tzOffsetHours: getTimeZoneUtcOffsetHours(profile.currentTimeZone),
+  timeZone: profile.currentTimeZone,
+});
 
 export function buildDayContext(input: DayContextInput) {
   const { iso, location, timeZone, profile, eventBusy = [] } = input;

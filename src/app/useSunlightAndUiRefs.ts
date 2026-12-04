@@ -20,7 +20,7 @@ import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { calendarHardBlocks } from '../engines/sunlight/calendarHardBlocks';
 import { gateSunSessions } from '../engines/rhythm/anchorMatrix';
 import { registerHabitYearEnv } from '../engines/rhythm/habitYearCheck';
-import { HOME_LOCATION } from '../engines/prayerEngine';
+import { profileLocationOf } from '../engines/rhythm/dayContext';
 import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
 import { isTravelActiveOn } from '../engines/schedule/travelPause';
 import type { OnePlusDeviceSettings } from '../firebase';
@@ -130,7 +130,7 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
   // Every habit save path runs its 365-day check against the location and profile in use.
   useEffect(() => {
     registerHabitYearEnv({
-      todayIso: p.todayCairoIso, timeZone: p.activeTimeZone, profile: p.lifeProfile, homeLocation: HOME_LOCATION,
+      todayIso: p.todayCairoIso, timeZone: p.activeTimeZone, profile: p.lifeProfile, homeLocation: profileLocationOf(p.lifeProfile),
       travelState: p.travelState, sunSettings: sunlightSettings, specialFastDecisions: loadSpecialFastDecisions(),
       live: { prayers: p.prayers, plan: p.dailyRhythmPlan, sunSessions: sunlightSessions },
     });

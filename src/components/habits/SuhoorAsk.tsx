@@ -1,8 +1,6 @@
 import React from 'react';
 import type { SuhoorPolicy } from '../../types/rhythm/habits';
-import type { HabitYearResult } from '../../engines/rhythm/habitYearCheck';
-import { magnetLabelAr } from '../../engines/rhythm/habitMagnet';
-import { formatTime24To12h } from '../../engines/prayerEngine';
+import { suggestionLabelAr, type HabitYearResult } from '../../engines/rhythm/habitYearCheck';
 
 const BTN = 'min-h-[40px] px-3 rounded-xl border text-xs font-bold cursor-pointer';
 
@@ -29,7 +27,6 @@ export const HabitYearNote: React.FC<{
   onApply: (suggestion: NonNullable<HabitYearResult['suggestion']>) => void;
 }> = ({ year, blocked, onApply }) => {
   const suggestion = year?.suggestion;
-  const gap = suggestion?.magnet?.offsetMin ?? 0;
   return (
     <div dir="rtl" className="min-h-[40px] flex items-center justify-center gap-2 text-xs" aria-live="polite">
       {blocked ? (
@@ -37,9 +34,7 @@ export const HabitYearNote: React.FC<{
           <span className="min-w-0 truncate text-rose-400" title={year?.blockedReasonAr ?? undefined}>⛔ {year?.blockedReasonAr}</span>
           {suggestion && (
             <button type="button" onClick={() => onApply(suggestion)} className={`${BTN} shrink-0 border-[var(--dr-aqua)]/50 text-[var(--dr-aqua)]`}>
-              {suggestion.magnet
-                ? `${magnetLabelAr(suggestion.magnet)} · ${gap} د`
-                : formatTime24To12h(suggestion.fixedTime24!, 'ar')}
+              {suggestionLabelAr(suggestion)}
             </button>
           )}
         </>

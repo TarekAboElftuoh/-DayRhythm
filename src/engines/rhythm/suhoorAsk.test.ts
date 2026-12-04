@@ -62,7 +62,7 @@ describe('365-day check', () => {
     expect(result.blockedReasonAr).toContain('صلاة');
     expect(result.suggestion?.fixedTime24).toBeDefined();
     expect(checkHabitYear({ ...noon, ...result.suggestion }, [], env).blockedReasonAr).toBeNull();
-    expect(habitSaveBlockReason(undefined, noon, [], env)).toMatch(/^⛔/);
+    expect(habitSaveBlockReason(undefined, noon, [], env)).toMatch(/^⛔.*أقرب وقت يعمل/);
     // A save that leaves the timing alone is never refused.
     expect(habitSaveBlockReason(noon, { ...noon, title: 'new' }, [], env)).toBeNull();
   });

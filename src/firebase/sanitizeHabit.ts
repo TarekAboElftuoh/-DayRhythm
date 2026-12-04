@@ -1,7 +1,6 @@
 import type { DynamicHabit, DynamicHabitAnchor, DynamicHabitStatus, HabitCadence, HabitMagnet, HabitMagnetPeriod } from '../types/dayrhythm';
 import { clampInt } from './fieldSanitizers';
-import { clampHabitDuration, clampMagnetGap, sanitizeAllowOverlapWith, sanitizeSuhoorPolicy } from '../engines/rhythm/habitLimits';
-import { anchorSides } from '../engines/rhythm/anchorMatrix';
+import { anchorSides, clampHabitDuration, clampMagnetGap, sanitizeAllowOverlapWith, sanitizeSuhoorPolicy } from '../engines/rhythm/habitLimits';
 import { migrateSunHabit } from '../engines/rhythm/migrateSunHabits';
 import { DATE_KEY_RE, sanitizeIdToken } from './sanitizeShared';
 
