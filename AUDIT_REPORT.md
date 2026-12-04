@@ -180,11 +180,11 @@
 
 ### `P1` — حرج (تصحيح أعطال تطابق الـ Bridge ومنع فقدان بيانات التنبيه/التحديث)
 
-1. **إصلاح عدم تطابق حقل `status` vs `state` في حدث `dayrhythm:update-status`**
+1. [x] **إصلاح عدم تطابق حقل `status` vs `state` في حدث `dayrhythm:update-status`**
    - الملفات: `src/app/useUpdatesAndSignOut.ts` (السطر 86-88)، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/MainActivity.java` (1513)، `native/windows-dotnet/MainForm.cs` (277).
-2. **توحيد حمولة الإكمال عبر `triggerNativeAlarmEx` (`dayTaskId`, `taskId`, `taskListId`, `blockId`)**
+2. [x] **توحيد حمولة الإكمال عبر `triggerNativeAlarmEx` (`dayTaskId`, `taskId`, `taskListId`, `blockId`)**
    - الملفات: `src/app/presentAudioAlert.ts` (108-121)، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/MainActivity.java` (696)، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/ReminderAlarmReceiver.java` (67-88)، `src/app/useAndroidQuickActionsEffect.ts` (80-83).
-3. **توحيد حمولة `dayrhythm:alert-dismissed` وإضافة `occurrenceKey`/`snoozeMinutes` لتنبيه الشحن في Windows**
+3. [x] **توحيد حمولة `dayrhythm:alert-dismissed` وإضافة `occurrenceKey`/`snoozeMinutes` لتنبيه الشحن في Windows**
    - الملفات: `native/windows-dotnet/MainForm.cs` (826)، `src/app/useAndroidQuickActionsEffect.ts` (192-208)، `src/app/useSmartChargeAlertEffect.ts` (84-98)، `native/windows-dotnet/SecondaryScreenAlertForm.cs`.
 4. **كسر الاعتماديتين الدائريتين في وقت التشغيل (Runtime Circular Dependencies)**
    - الملفات: `src/engines/prayer/astronomy.ts` ↔ `src/engines/prayer/locations.ts`؛ و`src/engines/rhythm/dawnGuard.ts` ↔ `src/engines/rhythm/freeWindows.ts` ↔ `src/engines/rhythm/sleepSolver/buildDayAnchors.ts` ↔ `src/engines/rhythm/seasonalSleep.ts`.

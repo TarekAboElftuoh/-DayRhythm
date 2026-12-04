@@ -37,11 +37,11 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     pushToTasksVaultImmediately,
   } = p1;
   const {
-    freeSlotsToday, creativePlacements, liveBlocks, resolvedHabits,
+    freeSlotsToday, creativePlacements, liveBlocks, resolvedHabits, handleToggleComplete,
   } = p2;
   const {
     handleExecuteCalendarActions, handleLogWaterCup, handleToggleMedication, hydrationToday, 
-    settingsAlarmEpoch,
+    settingsAlarmEpoch, handleExecuteTaskActions,
   } = p3;
 
   const {
@@ -192,6 +192,11 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     handleLogWaterCup,
     handleToggleMedication,
     onCompleteDayTask: (id) => b.dayTasks.patch(id, { completed: true }),
+    onCompleteGoogleTask: (taskId, taskListId) => {
+      const title = googleTasks.find((tk) => tk.id === taskId)?.title ?? '';
+      void handleExecuteTaskActions([{ operation: 'complete', title, taskId, taskListId }]).catch(() => {});
+    },
+    onCompleteBlock: (id) => handleToggleComplete(id, true),
     handleSnoozeAlert,
     handleAcknowledgeAudioAlert,
     triggerTaskAlert,

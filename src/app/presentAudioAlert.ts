@@ -121,6 +121,10 @@ export function presentAudioAlert(p: PresentAlertParams): void {
         soundFamily,
         muted: soundKey === 'none',
         habitId: item.habitId || '',
+        dayTaskId: item.dayTaskId || parseDayTaskAlarmId(item.occurrenceKey) || '',
+        taskId: item.taskId || '',
+        taskListId: item.taskListId || '',
+        blockId: item.blockId || '',
       }));
     } else {
       androidNative?.triggerNativeAlarm?.(nativeTitle, nativeBody, item.category, nativeContinuous, defaultSnooze);

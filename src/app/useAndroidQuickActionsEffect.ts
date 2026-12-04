@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { SoundRepeatMap, TaskSoundCategory } from '../types/dayrhythm';
@@ -16,8 +16,8 @@ import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
 import { commitAlertDone } from './commitAlertDone';
 import { buildCloudAlertTrigger, type CloudAlertDetail } from './cloudAlertTrigger';
-import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
-import { DAYTASK_COMPLETE_EVENT } from './completeAlertItem';
+import { dismissDecision, shouldCloseActive, type ActiveAlertRef } from './alertMatch';
+import { completeQueuedItem, DAYTASK_COMPLETE_EVENT } from './completeAlertItem';
 
 export interface UseAndroidQuickActionsEffectParams {
   activeTimeZone: string;
@@ -29,6 +29,8 @@ export interface UseAndroidQuickActionsEffectParams {
   handleLogWaterCup: (opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void;
   handleToggleMedication: (medId: string, doseTime?: string, opts?: { fromRemote?: boolean; ensureTaken?: boolean; dateIso?: string; atMs?: number }) => void;
   onCompleteDayTask?: (dayTaskId: string) => void;
+  onCompleteGoogleTask?: (taskId: string, taskListId: string, title: string) => void;
+  onCompleteBlock?: (blockId: string) => void;
   handleSnoozeAlert: (alertItem: PersistentAlertItem, minutes?: number, opts?: { localOnly?: boolean }) => void;
   handleAcknowledgeAudioAlert: (opts?: { occurrenceKey?: string; completeLocal?: () => void }) => void;
   triggerTaskAlert: (title: string, category: TaskSoundCategory, opts?: Record<string, unknown>) => void;
@@ -45,6 +47,10 @@ export interface UseAndroidQuickActionsEffectParams {
 }
 
 export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectParams): void {
+  // Completion callbacks are read at call time: the listener effect below does not re-subscribe for them.
+  const latest = useRef(p);
+  latest.current = p;
+
   // Keep native alarm paths in sync with the configured ring counts + gap (works while app is closed).
   useEffect(() => {
     const nat = (window as Window & { DayRhythmNative?: { setRingPrefs?: (k: string, r: number, g: number) => void } }).DayRhythmNative;
@@ -59,7 +65,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     const processAndroidQuickActions = (rawJson?: string | null) => {
       if (!rawJson || rawJson === '[]') return;
       try {
-        const items = JSON.parse(rawJson) as Array<{ kind?: string; alarmId?: string; occurrenceKey?: string; habitId?: string; medicationId?: string; doseTime24?: string; waterOpId?: string; hydrationDateKey?: string; timestampMs?: number }>;
+        const items = JSON.parse(rawJson) as Array<{ kind?: string; alarmId?: string; occurrenceKey?: string; habitId?: string; medicationId?: string; doseTime24?: string; waterOpId?: string; hydrationDateKey?: string; timestampMs?: number; dayTaskId?: string; taskId?: string; taskListId?: string; blockId?: string }>;
         if (!Array.isArray(items) || items.length === 0) return;
         const effectiveUid = p.firebaseUser?.uid || p.authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
         let lastKey: string | undefined;
@@ -72,15 +78,17 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         }));
         for (const item of items) {
           const completeLocal = () => {
+            if (item.kind === 'snooze_dismiss') return;
             // Habit alarm "تم" (native): complete that habit on the day it was tapped.
-            if (item.habitId && item.kind !== 'snooze_dismiss') window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: item.habitId, atMs: item.timestampMs } }));
+            if (item.habitId) window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: item.habitId, atMs: item.timestampMs } }));
             else if (item.kind === 'water') p.handleLogWaterCup({ waterOpId: item.waterOpId || undefined });
             else if (item.kind === 'medication' && item.medicationId) p.handleToggleMedication(item.medicationId, item.doseTime24 || undefined, { ensureTaken: true, dateIso: medDateFromAlert(item), atMs: item.timestampMs });
-            // DayTask alarm "تم": complete the DayTask only. These alarms carry no Google taskId, so no Google Tasks API call exists on this path.
-            else if (item.kind === 'task') {
-              const dayTaskId = parseDayTaskAlarmId(item.alarmId);
-              if (dayTaskId) p.onCompleteDayTask?.(dayTaskId);
-            }
+            // DayTask, Google task or block: routed by id, since these alarms ring under any sound category.
+            else completeQueuedItem(item, {
+              completeDayTask: latest.current.onCompleteDayTask,
+              completeGoogleTask: latest.current.onCompleteGoogleTask,
+              completeBlock: latest.current.onCompleteBlock,
+            });
           };
           // A native snooze must NOT mark the occurrence dismissed (it re-fires); every other action commits the exact key.
           const key = item.kind === 'snooze_dismiss' ? undefined : item.occurrenceKey || undefined;
@@ -191,11 +199,10 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     };
     const onAlertDismissed = (ev: Event) => {
       const detail = (ev as CustomEvent<{ remote?: boolean; occurrenceKey?: string; alertId?: string; action?: string }>).detail;
-      if (detail?.remote) {
-        // Native Android names the alert it closed: only that card may go.
-        if (!shouldCloseActive(p.persistentAlertRef.current, {
-          occurrenceKey: detail.occurrenceKey || undefined, alertId: detail.alertId || undefined, action: detail.action,
-        })) return;
+      const decision = dismissDecision(p.persistentAlertRef.current, detail);
+      if (decision === 'ignore') return;
+      if (decision === 'close') {
+        // Native Android names the alert it closed and already synced it.
         stopContinuousAlert();
         stopSmartChargeCompleteAlert();
         p.setSmartChargeAudioActive(false);

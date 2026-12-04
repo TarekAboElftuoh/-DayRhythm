@@ -57,8 +57,19 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     public static final String EXTRA_SNOOZE_MIN = "snooze_min";
     public static final String EXTRA_LOCAL_ONLY = "local_only";
     public static final String EXTRA_WATER_OP_ID = "water_op_id";
-    /** Optional JSON carried with an alarm: soundFamily, occurrenceKey, muted, sourceLabel, meetingUntilMs, habitId. */
+    /** Optional JSON carried with an alarm: soundFamily, occurrenceKey, muted, sourceLabel, meetingUntilMs, habitId and COMPLETION_IDS. */
     public static final String EXTRA_FUSION = "fusion_json";
+
+    /** Web ids that native "تم" hands back through the pending queue. */
+    private static final String[] COMPLETION_IDS = {"dayTaskId", "taskId", "taskListId", "blockId"};
+
+    /** Copies the non-empty completion ids. */
+    private static void copyCompletionIds(JSONObject from, JSONObject to) throws org.json.JSONException {
+        for (String key : COMPLETION_IDS) {
+            String value = from.optString(key, "");
+            if (!value.isEmpty()) to.put(key, value);
+        }
+    }
 
     /**
      * Builds the fusion extra from an alarm JSON item. Carries the resolved soundFamily (one of the 15 dr_<family>
@@ -72,7 +83,9 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         boolean muted = item.optBoolean("muted", false);
         boolean meeting = item.has("meetingUntilMs");
         String source = item.optString("sourceLabel", "");
-        if (habitId.isEmpty() && !muted && !meeting && family.isEmpty() && occKey.isEmpty() && source.isEmpty()) return "";
+        boolean hasIds = false;
+        for (String key : COMPLETION_IDS) hasIds |= !item.optString(key, "").isEmpty();
+        if (habitId.isEmpty() && !muted && !meeting && family.isEmpty() && occKey.isEmpty() && source.isEmpty() && !hasIds) return "";
         try {
             JSONObject o = new JSONObject();
             o.put("soundFamily", family);
@@ -81,6 +94,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             if (!source.isEmpty()) o.put("sourceLabel", source);
             if (meeting) o.put("meetingUntilMs", item.optLong("meetingUntilMs", 0L));
             if (!habitId.isEmpty()) o.put("habitId", habitId);
+            copyCompletionIds(item, o);
             return o.toString();
         } catch (Exception e) {
             return "";
@@ -830,7 +844,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     snoozeMin,
                     fusionJson
             );
-            enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null, "", fusionOccurrenceKey(fusionJson));
+            enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null, "", fusionOccurrenceKey(fusionJson), "");
             broadcastPendingQueueUpdated(context);
             return;
         }
@@ -845,11 +859,11 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     waterOpId = "w_nat_" + Long.toString(System.currentTimeMillis(), 36);
                 }
                 CloudSignalClient.sendAlarmDismiss(context, "water_confirmed", identity, localDateKey(), waterOpId);
-                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson));
+                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson), fusionJson);
             } else {
                 CloudSignalClient.sendAlarmDismiss(context, "native_done", identity, null, null);
                 // Habit alarm: the queued action carries habitId so the web completes that habit.
-                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, null, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson));
+                enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, null, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson), fusionJson);
             }
             broadcastPendingQueueUpdated(context);
             DayRhythmSyncService.advanceScheduleIfExpired(context);
@@ -1565,7 +1579,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String doseTime,
             String waterOpId
     ) {
-        enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, "", "");
+        enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, "", "", "");
     }
 
     private static void broadcastPendingQueueUpdated(Context context) {
@@ -1582,7 +1596,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             String doseTime,
             String waterOpId,
             String habitId,
-            String occurrenceKey
+            String occurrenceKey,
+            String fusionJson
     ) {
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
@@ -1595,6 +1610,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             obj.put("doseTime24", doseTime != null ? doseTime : "");
             if (habitId != null && !habitId.isEmpty()) obj.put("habitId", habitId);
             if (occurrenceKey != null && !occurrenceKey.isEmpty()) obj.put("occurrenceKey", occurrenceKey);
+            if (fusionJson != null && !fusionJson.isEmpty()) copyCompletionIds(new JSONObject(fusionJson), obj);
             obj.put("timestampMs", System.currentTimeMillis());
             if ("water".equals(kind)) {
                 obj.put("waterOpId", waterOpId != null && !waterOpId.isEmpty() ? waterOpId : "w_nat_" + Long.toString(System.currentTimeMillis(), 36));

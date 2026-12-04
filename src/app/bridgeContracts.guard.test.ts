@@ -137,6 +137,10 @@ describe('bridge contracts & P1-affected paths guard', () => {
       habitId: 'h_1',
       soundFamily: 'prayer',
       muted: false,
+      dayTaskId: 'dt_1',
+      taskId: 't_1',
+      taskListId: 'tl_1',
+      blockId: 'blk_1',
     });
   });
 

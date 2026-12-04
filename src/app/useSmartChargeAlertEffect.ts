@@ -6,6 +6,7 @@ import { startSmartChargeCompleteAlert, stopSmartChargeCompleteAlert } from '../
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import type { ActiveAlertRef } from './alertMatch';
 import { enqueueAlert, queuedAlertCount, removeQueuedAlerts } from './alertQueue';
+import { buildChargeNativeAlert } from './bridgePayloads';
 
 export interface UseSmartChargeAlertEffectParams {
   activeTimeZone: string;
@@ -81,21 +82,7 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
           p.setPersistentAlert(next);
           try {
             const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } }).chrome?.webview;
-            wv?.postMessage?.(
-              JSON.stringify({
-                type: 'native-alert',
-                id: next.id,
-                soundFamily: 'charge',
-                emoji: next.emoji,
-                title: next.title,
-                sourceLabel: 'تنبيه الشحن · دقيقة كل 5 دقائق حتى الفصل',
-                time12h: next.time12h,
-                category: 'charge',
-                isHydration: false,
-                isContinuous: true,
-                durationSeconds: 60,
-              })
-            );
+            wv?.postMessage?.(JSON.stringify(buildChargeNativeAlert(next)));
           } catch { /* ignore */ }
         };
 

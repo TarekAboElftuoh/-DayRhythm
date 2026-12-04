@@ -49,6 +49,25 @@ export function shouldCloseActive(active: ActiveAlertRef | null | undefined, sig
 }
 
 /**
+ * `dayrhythm:alert-dismissed`. 'close' = the sender already synced it, just drop the card.
+ * 'ack' = the page must record and sync it (Windows `win_dismiss` does no cloud work itself).
+ */
+export function dismissDecision(
+  active: ActiveAlertRef | null | undefined,
+  detail: { remote?: boolean; occurrenceKey?: string; alertId?: string; action?: string } | null | undefined
+): 'ignore' | 'close' | 'ack' {
+  const signal = {
+    occurrenceKey: detail?.occurrenceKey || undefined,
+    alertId: detail?.alertId || undefined,
+    action: detail?.action,
+  };
+  if (detail?.remote && detail.action !== 'win_dismiss') return shouldCloseActive(active, signal) ? 'close' : 'ignore';
+  // A keyed late dismissal is still recorded; the acknowledge handler leaves other cards alone.
+  if (signal.occurrenceKey) return 'ack';
+  return shouldCloseActive(active, signal) ? 'ack' : 'ignore';
+}
+
+/**
  * Is this card the given timeline block's occurrence for the day? Keyed cards need the exact
  * `<blockId>_<date>_<minute>` key; only key-less (snoozed) cards fall back to blockId.
  */

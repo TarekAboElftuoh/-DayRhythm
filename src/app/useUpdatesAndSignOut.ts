@@ -1,4 +1,5 @@
 import { removeQueuedAlerts } from './alertQueue';
+import { isUpdateBusy } from './bridgePayloads';
 import { useCallback, useEffect } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
@@ -83,9 +84,9 @@ export interface UseUpdatesAndSignOutParams {
 export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
   useEffect(() => {
     const onUpdateStatus = (evt: Event) => {
-      const detail = (evt as CustomEvent<{ state?: string; message?: string }>).detail;
+      const detail = (evt as CustomEvent<{ status?: string; state?: string; message?: string }>).detail;
       if (!detail) return;
-      p.setIsCheckingUpdates(detail.state === 'checking' || detail.state === 'downloading');
+      p.setIsCheckingUpdates(isUpdateBusy(detail));
       if (detail.message) p.showToast(detail.message);
     };
     window.addEventListener('dayrhythm:update-status', onUpdateStatus);

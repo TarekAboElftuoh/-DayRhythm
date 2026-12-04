@@ -32,3 +32,14 @@ export function completeAlertItem(alert: PersistentAlertItem, d: CompleteAlertDe
   else if (alert.taskId && alert.taskListId) d.completeGoogleTask(alert.taskId, alert.taskListId, alert.title);
   else if (alert.blockId) d.completeBlock(alert.blockId);
 }
+
+/** Android queued "تم" for a task / block alarm: same owner order as completeAlertItem. */
+export function completeQueuedItem(
+  item: { alarmId?: string; dayTaskId?: string; taskId?: string; taskListId?: string; blockId?: string },
+  d: Partial<Pick<CompleteAlertDeps, 'completeDayTask' | 'completeGoogleTask' | 'completeBlock'>>
+): void {
+  const dayTaskId = item.dayTaskId || parseDayTaskAlarmId(item.alarmId);
+  if (dayTaskId) d.completeDayTask?.(dayTaskId);
+  else if (item.taskId && item.taskListId) d.completeGoogleTask?.(item.taskId, item.taskListId, '');
+  else if (item.blockId) d.completeBlock?.(item.blockId);
+}

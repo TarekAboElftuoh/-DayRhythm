@@ -822,7 +822,14 @@ namespace DayRhythm
                     },
                     onDismissed: occurrenceKey =>
                     {
-                        string detailJson = JsonSerializer.Serialize(new { occurrenceKey = occurrenceKey ?? "" });
+                        // "win_dismiss": nothing was synced natively, so the page records and relays this one.
+                        string detailJson = JsonSerializer.Serialize(new
+                        {
+                            remote = true,
+                            occurrenceKey = occurrenceKey ?? "",
+                            alertId = payload?.id ?? "",
+                            action = "win_dismiss",
+                        });
                         DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', {{ detail: {detailJson} }}));");
                     },
                     compact: !fullScreen
