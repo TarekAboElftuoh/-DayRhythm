@@ -76,6 +76,14 @@ function tonightAdhanMin(prayer: TimedPrayer, day: ReadonlyArray<TimedPrayer>): 
   return maghrib && adhan < maghrib.adhanMinutes ? adhan + 1440 : adhan;
 }
 
+/**
+ * True when this day's Isha alarm rings after midnight, i.e. on the next calendar date. False when the
+ * adhan lead pulls it back before midnight: the day's own build already queues that minute tonight.
+ */
+export function ishaAlarmAfterMidnight(prayer: TimedPrayer & { alarmMinutes: number }, day: ReadonlyArray<TimedPrayer>): boolean {
+  return tonightAdhanMin(prayer, day) >= 1440 && prayer.alarmMinutes <= prayer.adhanMinutes;
+}
+
 const DAY_ORDER: ReadonlyArray<PrayerTimeItem['id']> = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 /** False on extreme days (e.g. Tromsø) whose times are out of order: no prayer or sun link can be trusted. */

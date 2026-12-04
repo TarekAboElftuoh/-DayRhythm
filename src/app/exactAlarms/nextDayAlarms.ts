@@ -1,5 +1,6 @@
-import type { GeoLocation, LifeProfile, TravelState } from '../../types/dayrhythm';
+import type { GeoLocation, LifeProfile, PrayerTimeItem, TravelState } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
+import { ishaAlarmAfterMidnight } from '../../engines/prayer/prayerWindows';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
 import { isTravelActiveOn } from '../../engines/schedule/travelPause';
@@ -30,8 +31,17 @@ export function buildTomorrowAlarmDay(p: {
   return { iso, prayers, plan };
 }
 
+/** High-latitude summers: tonight's Isha rings after midnight, so it is queued on tomorrow's date. */
+function tonightLateIsha(today: PrayerTimeItem[], tomorrow: PrayerTimeItem[]): PrayerTimeItem[] {
+  const tonight = today.find((p) => p.id === 'isha');
+  if (!tonight || !ishaAlarmAfterMidnight(tonight, today)) return [];
+  // Tomorrow's own minute when it is late too: the one the PC and tomorrow's build use for that date.
+  const next = tomorrow.find((p) => p.id === 'isha');
+  return [next && ishaAlarmAfterMidnight(next, tomorrow) ? next : tonight];
+}
+
 /**
- * Tomorrow's Fajr, doses, water and Suhoor, so they ring after midnight even if the app stays closed.
+ * Tomorrow's Fajr, doses, water, Suhoor and a post-midnight Isha, so they ring even if the app stays closed.
  * Ids carry tomorrow's date, exactly as tomorrow's own build writes them, so that build replaces them.
  */
 export function buildNextDayAlarms(
@@ -52,8 +62,9 @@ export function buildNextDayAlarms(
   };
   const nextCtx: AlarmBuildCtx = { ...ctx, msForMinuteToday: (min) => ctx.msForMinuteToday(min + 1440) };
 
+  const nextPrayers = [...day.prayers.filter((p) => p.id === 'fajr'), ...tonightLateIsha(input.prayers, day.prayers)];
   const alarms = [
-    ...buildPrayerAndSolarAlarms({ ...next, prayers: day.prayers.filter((p) => p.id === 'fajr') }, nextCtx),
+    ...buildPrayerAndSolarAlarms({ ...next, prayers: nextPrayers }, nextCtx),
     ...buildMedAlarms(next, nextCtx),
     ...buildWaterAlarms(next, nextCtx),
   ];

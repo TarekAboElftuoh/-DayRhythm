@@ -55,6 +55,45 @@ describe('DST: alarms queued the evening before ring at the local clock time', (
   });
 });
 
+describe('post-midnight Isha alarm', () => {
+  const BERLIN = 'Europe/Berlin'; // +2 in June
+  const june = (isha: number) => day(150, 283, 790, 1030, 1293, isha);
+  const isha = (now: string, today: PrayerTimeItem[], tomorrow: PrayerTimeItem[]) => {
+    clock.now = Date.parse(now);
+    return buildExactAlarms({
+      activeTimeZone: BERLIN, todayCairoIso: '2027-06-20', lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: false },
+      dailyRhythmPlan: plan(), quietMode: 'normal', quietUntilTs: null, adhanOverrideSilent: false, sanctuaryOverrideUntilMs: 0,
+      lowEnergyActive: false, includePrayerAnchors: true, prayers: today, sunlightSettings: { enabled: false },
+      sunlightSessions: [], waterRemindersEnabled: false, hydrationToday: undefined, targetCups: 8,
+      travelState: { active: false }, medications: [], liveBlocks: [], googleTasks: [], habits: [],
+      tomorrow: { iso: '2027-06-21', prayers: tomorrow, plan: plan() },
+    } as unknown as BuildExactAlarmsInput)
+      .filter((a) => a.id.endsWith('_isha'))
+      .map((a) => [a.id, a.occurrenceKey, new Date(a.triggerAtMs).toISOString()]);
+  };
+  const noon = '2027-06-20T10:00:00Z';
+  const tonight = (minute: number, utc: string) => ['prayer_2027-06-21_isha', `prayer_isha_2027-06-21_${minute}`, utc];
+
+  it("queues tonight's Isha on tomorrow's date, at tomorrow's own minute", () => {
+    expect(isha(noon, june(20), june(19))).toEqual([tonight(19, '2027-06-20T22:19:00.000Z')]);
+  });
+
+  it('keeps the one still pending just after midnight beside it', () => {
+    expect(isha('2027-06-19T22:05:00Z', june(20), june(19)).map(([id]) => id)).toEqual(['prayer_2027-06-20_isha', 'prayer_2027-06-21_isha']);
+  });
+
+  it("uses today's minute when tomorrow's Isha is back before midnight", () => {
+    expect(isha(noon, june(1), june(1438))).toEqual([tonight(1, '2027-06-20T22:01:00.000Z')]);
+  });
+
+  it("adds nothing when tonight's Isha rings before midnight", () => {
+    expect(isha(noon, june(1430), june(1))).toEqual([['prayer_2027-06-20_isha', 'prayer_isha_2027-06-20_1430', '2027-06-20T21:50:00.000Z']]);
+    // The adhan is after midnight but its lead is not: today's build already has it.
+    const led = june(3).map((p) => (p.id === 'isha' ? { ...p, alarmMinutes: 1438 } : p));
+    expect(isha(noon, led, led)).toEqual([['prayer_2027-06-20_isha', 'prayer_isha_2027-06-20_1438', '2027-06-20T21:58:00.000Z']]);
+  });
+});
+
 describe("conflict check uses today's wake", () => {
   it("flags a time before today's wake even when tomorrow's is earlier", () => {
     const check = (time24: string, p: DailyRhythmPlan) =>
