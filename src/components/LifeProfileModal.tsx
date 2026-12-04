@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { haptic } from '../services/hapticBridge';
 import { computeDailyRhythmPlan } from '../engines/lifeRhythmEngine';
-import { getWeekdayInTimeZone } from '../engines/prayerEngine';
+import { getDateIsoInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
+import { sleepContextFor } from '../app/sleepContext';
 import { useIsMobileViewport, type LifeProfileModalProps } from './lifeProfile/types';
 import { useLifeProfileDraft } from './lifeProfile/useLifeProfileDraft';
 import { LifeProfileModalShell } from './lifeProfile/LifeProfileModalShell';
@@ -19,12 +20,23 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = (props) => {
 
   const previewPlan = useMemo(() => {
     const todayW = getWeekdayInTimeZone(draft.currentTimeZone);
+    const todayIso = getDateIsoInTimeZone(draft.currentTimeZone);
+    // Away from home `prayers` belong to the trip, so home neighbor days must not mix in.
+    const context = props.travelActive ? undefined : sleepContextFor({
+      location: {
+        id: 'profile_loc', nameAr: draft.currentCityName, nameEn: draft.currentCityName,
+        lat: draft.currentLat, lng: draft.currentLng, tzOffsetHours: 2, timeZone: draft.currentTimeZone,
+      },
+      todayIso, timeZone: draft.currentTimeZone, adhanLeadMinutes: draft.adhanLeadMinutes,
+    });
     return computeDailyRhythmPlan(draft, prayers, {
+      ...context,
+      todayIso,
       todayWeekday: todayW,
       tomorrowWeekday: (todayW + 1) % 7,
       fastingOverride: 'auto',
     });
-  }, [draft, prayers]);
+  }, [draft, prayers, props.travelActive]);
 
   const leave = (after?: () => void) => {
     setPendingExit(null);

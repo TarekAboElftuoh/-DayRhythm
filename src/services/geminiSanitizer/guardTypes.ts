@@ -42,6 +42,9 @@ export interface GeminiScheduleGuardContext {
   todayIso?: string;
   nowMinutes?: number;
   timeZone?: string;
+  /** Fixed events and travel state for the sleep solver (when `plan` is absent). */
+  calendarEvents?: import('../../engines/sunlight/calendarHardBlocks').TimedEvent[];
+  travelState?: import('../../types/dayrhythm').TravelState;
 }
 
 export interface GeminiScheduleGuardViolation {

@@ -1,6 +1,7 @@
 import { calculateEgyptianPrayerTimes, formatMinutes12h } from '../../engines/prayerEngine';
 import { computeDailyRhythmPlan, formatDurationAr } from '../../engines/lifeRhythmEngine';
 import type { ChatRequestPayload } from './config';
+import { sleepContextFor } from '../../app/sleepContext';
 
 export function buildProtectedAndFreeWindowsBlock(payload: ChatRequestPayload, todayCairo: string): string {
   const resolvedSeasonalMode = payload.seasonalSleepMode ?? payload.settingsSnapshot?.seasonalSleepMode;
@@ -25,22 +26,23 @@ export function buildProtectedAndFreeWindowsBlock(payload: ChatRequestPayload, t
   if (payload.settingsSnapshot?.lifeProfile) {
     const lp = payload.settingsSnapshot.lifeProfile;
     const tz = lp.currentTimeZone || 'Africa/Cairo';
-    const prayersToday = calculateEgyptianPrayerTimes(
-      {
-        id: 'active',
-        nameAr: lp.currentCityName,
-        nameEn: lp.currentCityName,
-        lat: lp.currentLat,
-        lng: lp.currentLng,
-        tzOffsetHours: 2,
-        timeZone: tz,
-      },
-      new Date(),
-      lp.adhanLeadMinutes
-    );
+    const location = {
+      id: 'active',
+      nameAr: lp.currentCityName,
+      nameEn: lp.currentCityName,
+      lat: lp.currentLat,
+      lng: lp.currentLng,
+      tzOffsetHours: 2,
+      timeZone: tz,
+    };
+    const prayersToday = calculateEgyptianPrayerTimes(location, new Date(), lp.adhanLeadMinutes);
     const wdParsed = new Date(`${todayCairo}T12:00:00Z`).getUTCDay();
     const todayWeekday = Number.isNaN(wdParsed) ? new Date().getDay() : wdParsed;
     const planToday = computeDailyRhythmPlan(lp, prayersToday, {
+      ...sleepContextFor({
+        location, todayIso: todayCairo, timeZone: tz, adhanLeadMinutes: lp.adhanLeadMinutes,
+        calendarEvents: payload.calendarEvents, travelState: payload.settingsSnapshot.travelState,
+      }),
       todayWeekday,
       tomorrowWeekday: (todayWeekday + 1) % 7,
       todayIso: todayCairo,

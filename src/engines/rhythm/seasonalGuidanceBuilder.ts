@@ -58,7 +58,9 @@ export function buildSeasonalSleepGuidance(params: {
   const nsdrWindowAr =
     qailulahStartMin !== null
       ? `قيلولة تعويضية ${qailulahDurationMin} د الساعة ${formatMinutes12h(qailulahStartMin)} (بعد الظهر وبعيداً عن الشروق والغروب)`
-      : 'صفر نوم نهاري — نوم ليلي كامل مع ضوء الشروق الصباحي';
+      : solvedMode === 'long_night'
+        ? 'صفر نوم نهاري — نوم ليلي كامل مع ضوء الشروق الصباحي'
+        : 'بدون قيلولة';
 
   const napText = qailulahStartMin !== null ? ` + قيلولة ${qailulahDurationMin} د الساعة ${formatMinutes12h(qailulahStartMin)}` : '';
   const noNapText = napText || ' بدون قيلولة';

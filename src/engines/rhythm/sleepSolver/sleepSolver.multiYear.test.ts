@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { GeoLocation, LifeProfile, PrayerTimeItem } from '../../../types/dayrhythm';
+import { DEFAULT_SUNLIGHT_SETTINGS, type GeoLocation, type LifeProfile, type PrayerTimeItem } from '../../../types/dayrhythm';
+import { buildSunlightHardBlocks } from '../../sunlight/hardBlockShift';
+import { computeDailySunlightSessions } from '../../sunlightEngine';
 import { calculateEgyptianPrayerTimes, getSpecialFastDay } from '../../prayerEngine';
 import { PRAYER_DURATION_RANGES, weekdayOfIso } from '../../prayer/prayerWindows';
 import { DEFAULT_LIFE_PROFILE, wrap1440 } from '../constants';
@@ -98,7 +100,20 @@ describe('sleep solver 2026–2030', () => {
     const day = anchors('2027-06-18', { ramadan: true, sunGate: GATE });
     const { nap } = solveSleepDay(anchors('2027-06-17', { ramadan: true }), day, rules());
     expect(weekdayOfIso('2027-06-18')).toBe(5);
-    expect(nap).toEqual({ startMin: day.dhuhrMin + PRAYER_DURATION_RANGES.jumuah.min + 30 + 5, durationMin: 90 });
+    expect(nap).toEqual({ startMin: day.dhuhrMin + PRAYER_DURATION_RANGES.jumuah.min + 1 + 30 + 5, durationMin: 90 });
+  });
+
+  it('leaves the real 30-minute noon sun session 5 minutes before the nap', () => {
+    const iso = '2027-01-15';
+    const profile = { ...profileWith('min'), sunnahNapMin: 20 };
+    const day = anchors(iso, { profile, sunGate: GATE });
+    const { nap } = solveSleepDay(anchors(nextIso(iso, -1)), day, rules({ sunnahNapMin: 20 }));
+    const prayers = prayersOf(SHERBIN, iso);
+    const blocks = buildSunlightHardBlocks(prayers, profile, 5, null, [[nap!.startMin, nap!.startMin + nap!.durationMin - 1]]);
+    const noon = computeDailySunlightSessions(prayers, null, { ...DEFAULT_SUNLIGHT_SETTINGS, skinTone: 'dark', exposureMode: 'face_hands' }, 0, blocks, iso)
+      .find((x) => x.id === 'noon')!;
+    expect(noon.durationMinutes).toBe(30);
+    expect(nap!.startMin - noon.endMinutes).toBeGreaterThanOrEqual(5);
   });
 
   it('rests only after the Fajr window ends on a Thursday, or after the morning sun', () => {

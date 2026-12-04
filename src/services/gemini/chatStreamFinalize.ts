@@ -29,6 +29,8 @@ export function finalizeChatStreamResult(params: {
     const guardResult = validateGeminiScheduleProposal(rawProposal, {
       lifeProfile: payload.settingsSnapshot.lifeProfile,
       freeWindows: payload.freeWindows ?? payload.settingsSnapshot.freeWindows,
+      calendarEvents: payload.calendarEvents,
+      travelState: payload.settingsSnapshot.travelState,
     });
     pendingProposal = guardResult.filteredProposal;
     if (!guardResult.allowed && guardResult.refusalMessageAr) {

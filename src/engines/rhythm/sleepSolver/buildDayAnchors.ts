@@ -69,7 +69,8 @@ export function buildDayAnchors(input: BuildDayAnchorsInput): DayAnchors {
   const morningSunEndMin = sunGate?.morningMin ? sunriseMin + 15 + sunGate.morningMin : null;
   const sunBusy: Span[] = [];
   if (morningSunEndMin !== null) sunBusy.push([sunriseMin + 15, morningSunEndMin]);
-  if (sunGate?.noon) sunBusy.push([dhuhrEndMin, dhuhrEndMin + NOON_SUN_RESERVE_MIN]);
+  // The sun engine treats the prayer window as inclusive: the session starts a minute after it.
+  if (sunGate?.noon) sunBusy.push([dhuhrEndMin + 1, dhuhrEndMin + 1 + NOON_SUN_RESERVE_MIN]);
 
   return {
     fajrMin,

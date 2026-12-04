@@ -30,6 +30,7 @@ import {
   getCairoNowMinutes,
   getCairoTodayIso,
 } from '../../engines/prayerEngine';
+import { sleepContextFor } from '../../app/sleepContext';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 
 import { formatMinutes24Str, parseExplicitClockMinutes, wrapMinutes1440, type GeminiScheduleGuardContext, type GeminiScheduleGuardResult, type GeminiScheduleGuardViolation } from './guardTypes';
@@ -44,27 +45,26 @@ export function validateGeminiScheduleProposal(
   const todayIso = context.todayIso ?? getCairoTodayIso();
   const nowMinutes = context.nowMinutes ?? getCairoNowMinutes();
 
-  const prayers =
-    context.prayers ??
-    calculateEgyptianPrayerTimes(
-      {
-        id: 'active',
-        nameAr: profile.currentCityName,
-        nameEn: profile.currentCityName,
-        lat: profile.currentLat,
-        lng: profile.currentLng,
-        tzOffsetHours: 2,
-        timeZone: tz,
-      },
-      new Date(),
-      profile.adhanLeadMinutes
-    );
+  const location = {
+    id: 'active',
+    nameAr: profile.currentCityName,
+    nameEn: profile.currentCityName,
+    lat: profile.currentLat,
+    lng: profile.currentLng,
+    tzOffsetHours: 2,
+    timeZone: tz,
+  };
+  const prayers = context.prayers ?? calculateEgyptianPrayerTimes(location, new Date(), profile.adhanLeadMinutes);
 
   const wdParsed = new Date(`${todayIso}T12:00:00Z`).getUTCDay();
   const todayWeekday = Number.isNaN(wdParsed) ? new Date().getDay() : wdParsed;
   const plan =
     context.plan ??
     computeDailyRhythmPlan(profile, prayers, {
+      ...sleepContextFor({
+        location, todayIso, timeZone: tz, adhanLeadMinutes: profile.adhanLeadMinutes,
+        calendarEvents: context.calendarEvents, travelState: context.travelState,
+      }),
       todayWeekday,
       tomorrowWeekday: (todayWeekday + 1) % 7,
       todayIso,
