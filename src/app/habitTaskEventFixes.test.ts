@@ -69,7 +69,7 @@ describe('habit time sync', () => {
   it('keeps a dragged time in the list even on busy time', () => {
     const [res] = resolveHabitsForDay({
       habits: [dragged], prayers: [], plan, todayIso: TODAY, weekday: 0,
-      freeWindows: [{ startMin: 800, endMin: 900, durationMin: 100, label: '' }],
+      occupiedBlocks: [{ id: 'busy', categoryAr: 'موعد', startMin: 600, durationMin: 120 } as never],
     });
     expect(res.slot).toMatchObject({ startMin: 660, endMin: 675 });
   });

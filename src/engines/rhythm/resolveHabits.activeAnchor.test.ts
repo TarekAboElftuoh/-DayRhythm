@@ -7,10 +7,7 @@ const habit: DynamicHabit = {
 };
 const plan = computeDailyRhythmPlan(DEFAULT_LIFE_PROFILE, [], { todayWeekday: 0, tomorrowWeekday: 1, fastingOverride: 'normal' });
 const resolve = (h: DynamicHabit) =>
-  resolveHabitsForDay({
-    habits: [h], prayers: [], plan, todayIso: '2026-11-29', weekday: 0,
-    freeWindows: [{ startMin: 600, endMin: 900, durationMin: 300, label: '' }],
-  })[0];
+  resolveHabitsForDay({ habits: [h], prayers: [], plan, todayIso: '2026-11-29', weekday: 0 })[0];
 
 describe('resolveHabitsForDay activeAnchor', () => {
   it('follows a habit moved before Dhuhr (today override or fixed time)', () => {
@@ -40,7 +37,6 @@ describe('resolveHabitsForDay activeAnchor', () => {
     const [res] = resolveHabitsForDay({
       habits: [{ ...habit, anchor: 'before-sleep', fixedTime24: `${Math.floor(start / 60)}:${String(start % 60).padStart(2, '0')}` }],
       prayers: [], plan, todayIso: '2026-11-29', weekday: 0,
-      freeWindows: [{ startMin: start - 30, endMin: start + 30, durationMin: 60, label: '' }],
     });
     expect(res.slot?.startMin).toBe(start);
     expect(res.activeAnchor).toBeUndefined();

@@ -116,7 +116,7 @@ describe('Phase 3: Dynamic DayRhythm Habits (resolveHabitsForDay)', () => {
     expect(summerResolved.every((r) => !r.isFallbackSlot)).toBe(true);
   });
 
-  it('never overlaps habits with prayers, naps, Suhoor, or Google Calendar events and falls back gracefully', () => {
+  it('never overlaps habits with prayers, naps, Suhoor, or Google Calendar events and leaves a full period unplaced', () => {
     const ramadanPlan = computeDailyRhythmPlan(DEFAULT_LIFE_PROFILE, summerPrayers, {
       todayWeekday: 5,
       tomorrowWeekday: 6,
@@ -141,7 +141,7 @@ describe('Phase 3: Dynamic DayRhythm Habits (resolveHabitsForDay)', () => {
         id: 'h_fajr',
         title: 'ورد بعد الفجر',
         status: 'active',
-        anchor: 'after-fajr', // Blocked by post-Fajr recovery sleep in short_night -> falls back cleanly
+        anchor: 'after-fajr', // Blocked by post-Fajr recovery sleep in short_night -> unplaced
         durationMin: 25,
         completedDates: [],
       },
@@ -157,7 +157,7 @@ describe('Phase 3: Dynamic DayRhythm Habits (resolveHabitsForDay)', () => {
         id: 'h_asr_blocked',
         title: 'رياضة بعد العصر',
         status: 'active',
-        anchor: 'after-asr', // Entire after-asr blocked by Google Calendar -> nearest free window
+        anchor: 'after-asr', // Entire after-asr blocked by Google Calendar -> unplaced
         durationMin: 30,
         completedDates: [],
       },
@@ -183,9 +183,16 @@ describe('Phase 3: Dynamic DayRhythm Habits (resolveHabitsForDay)', () => {
     const calStart = 16 * 60 + 50;
     const calEnd = 19 * 60 + 55;
 
-    for (let i = 0; i < resolved.length; i++) {
-      const slot = resolved[i].slot!;
-      expect(slot).not.toBeNull();
+    // A habit whose period is full stays unplaced with a reason; it is never moved to another period.
+    for (const r of [resolved[0], resolved[2]]) {
+      expect(r).toMatchObject({ slot: null, isFlexibleUnplaced: true, isFallbackSlot: false });
+      expect(r.skippedReasonAr).toBeTruthy();
+    }
+    expect(resolved[1].slot).not.toBeNull();
+
+    const slots = resolved.flatMap((r) => (r.slot ? [r.slot] : []));
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i];
       // Never overlaps Suhoor, post-Fajr sleep, nap, or Google Calendar meeting
       expect(slot.startMin < fajrMin && slot.endMin > suhoorStart).toBe(false);
       expect(slot.startMin < postFajrEnd && slot.endMin > postFajrStart).toBe(false);
@@ -196,14 +203,11 @@ describe('Phase 3: Dynamic DayRhythm Habits (resolveHabitsForDay)', () => {
         expect(slot.startMin < p.adhanMinutes + 20 && slot.endMin > p.adhanMinutes - 5).toBe(false);
       }
       // Never overlaps other habits
-      for (let j = i + 1; j < resolved.length; j++) {
-        const other = resolved[j].slot!;
+      for (let j = i + 1; j < slots.length; j++) {
+        const other = slots[j];
         expect(slot.startMin < other.endMin && slot.endMin > other.startMin).toBe(false);
       }
     }
-
-    expect(resolved[0].isFallbackSlot).toBe(true);
-    expect(resolved[2].isFallbackSlot).toBe(true);
   });
 
   it('excludes planned habits from today schedule until activated', () => {

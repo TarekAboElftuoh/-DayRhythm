@@ -1,6 +1,6 @@
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
-  DynamicHabit, DynamicHabitAnchor, HabitSunSessions, FreeTimeSlot, FreeWindow, GeoLocation,
+  DynamicHabit, DynamicHabitAnchor, HabitSunSessions, FreeTimeSlot, GeoLocation,
   GoogleCalendarEventItem, GoogleTaskItem, HydrationScheduleSlot, LifeProfile,
   MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
   ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
@@ -41,9 +41,10 @@ export interface ResolveHabitsForDayInput {
   pausedHabitIds?: ReadonlySet<string>;
   prayers: PrayerTimeItem[];
   plan: DailyRhythmPlan;
-  freeWindows?: FreeWindow[];
   profile?: LifeProfile;
+  /** The same blocks, tasks and events the grid gets: they decide what time is free. */
   occupiedBlocks?: ScheduleBlock[];
+  googleTasks?: GoogleTaskItem[];
   calendarEvents?: GoogleCalendarEventItem[];
   todayIso: string;
   weekday?: number;
@@ -160,10 +161,3 @@ export function getHabitAnchorWindow(
 /** Start minute of a habit of `durationMin` in its anchor window; end-hugging anchors start `durationMin` before the end. */
 export const anchorWindowStart = (win: { start: number; end: number; ideal: number; preferEnd: boolean }, durationMin: number): number =>
   win.preferEnd ? Math.max(win.start, win.end - durationMin) : win.ideal;
-
-/**
- * Dynamically places `'active'` habits for today into genuine non-overlapping slots
- * inside `computeFreeWindows` according to each habit's prayer/sun anchor, falling back
- * to the nearest available free window (or marking flexible if none fits).
- * `'planned'` habits are strictly excluded until activated.
- */

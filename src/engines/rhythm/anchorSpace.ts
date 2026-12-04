@@ -3,7 +3,6 @@
  * over a prayer or sleep. Only a nap may be jumped, and a habit landing on one moves to right after it.
  */
 import type { FreeWindow } from '../../types/dayrhythm';
-import { clamp } from './constants';
 import { findLockedCollision } from './timelineIntervals';
 import type { LockedInterval } from './timelineTypes';
 import type { AnchorSide } from './anchorMatrix';
@@ -78,19 +77,4 @@ export function pickInAnchorWindow(
     if (to - from >= durationMin) return { winIdx: w, startMin: pref.preferEnd ? to - durationMin : from };
   }
   return null;
-}
-
-/** The free spot closest to the anchor window's ideal time. */
-export function pickNearestWindow(
-  windows: ReadonlyArray<FreeWindow>, pref: AnchorWindow, durationMin: number
-): { winIdx: number; startMin: number } | null {
-  const target = pref.preferEnd ? pref.ideal - durationMin : pref.ideal;
-  let best: { winIdx: number; startMin: number } | null = null;
-  for (let w = 0; w < windows.length; w++) {
-    const { startMin, endMin } = windows[w];
-    if (endMin - startMin < durationMin) continue;
-    const candidate = clamp(target, startMin, endMin - durationMin);
-    if (!best || Math.abs(candidate - target) < Math.abs(best.startMin - target)) best = { winIdx: w, startMin: candidate };
-  }
-  return best;
 }

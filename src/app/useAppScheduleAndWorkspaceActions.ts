@@ -155,6 +155,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     creativeActivities,
     nowTickMin,
     habits,
+    googleTasks,
   });
 
 

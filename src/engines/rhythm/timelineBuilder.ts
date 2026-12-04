@@ -234,7 +234,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     sunSessions: input.sunSessions,
   });
   placeHabits(habits.filter((h) => !addedToday.has(h)));
-  // Flexible habits added today go last, from the time they were added (mirrors resolveHabitsForDay).
+  // Flexible habits added today go last, from the time they were added (the Today list reads these results).
   for (const [habit, floorMin] of addedToday) {
     trimWindowsBefore(remaining, floorMin, prayers, plan);
     placeHabits([habit]);

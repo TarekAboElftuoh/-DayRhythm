@@ -80,7 +80,6 @@ describe('two habits in one period', () => {
     const resolved = resolveHabitsForDay({
       habits, prayers, plan, profile: DEFAULT_LIFE_PROFILE, occupiedBlocks: [], calendarEvents: [],
       todayIso: '2026-01-01', timeZone: 'UTC',
-      freeWindows: [{ startMin: 756, endMin: 900, durationMin: 144, label: 'بعد الظهر' }],
     });
     const listTimes = resolved.map((r) => r.slot!.startMin);
     expect(new Set(listTimes).size).toBe(2);

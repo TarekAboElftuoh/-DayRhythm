@@ -122,6 +122,9 @@ describe.each(CITIES)('a full year in $id', (location) => {
         .map((anchor) => habit(anchor, { anchor })),
       habit('free1', { durationMin: 45 }),
       habit('free2', { durationMin: 1 }),
+      habit('مذاكرة', { durationMin: 60 }),
+      habit('تمرين', { durationMin: 30 }),
+      habit('long', { anchor: 'after-maghrib', durationMin: 120 }),
       ...SIDES.map((s) => habit(`link-${s.period}-${s.edge}`, { magnet: s })),
     ];
     const violations: string[] = [];
@@ -138,6 +141,8 @@ describe.each(CITIES)('a full year in $id', (location) => {
         if (inside(start, end, ranges)) violations.push(`${iso} ${id} ${start}-${end}`);
       }
       expect(list.some(([id]) => id === 'moved')).toBe(false);
+      // The list and the grid give every habit the same slot, all year.
+      expect([...list].sort(), iso).toEqual([...grid].sort());
     }
     expect(violations.slice(0, 10)).toEqual([]);
     expect(placements).toBeGreaterThan(365 * 10);
