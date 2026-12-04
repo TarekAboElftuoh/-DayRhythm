@@ -82,8 +82,9 @@ export function stopNativeAlerts(ref?: string): void {
   try {
     const androidBridge = nativeBridgeWindow().DayRhythmNative;
     androidBridge?.stopNativeAlarmSound?.();
-    androidBridge?.dismissActiveAlerts?.();
-    androidBridge?.dismissAlarm?.();
+    // Both names cancel the same alarms; the second is only for older Android shells.
+    if (androidBridge?.dismissActiveAlerts) androidBridge.dismissActiveAlerts();
+    else androidBridge?.dismissAlarm?.();
   } catch {
     // ignore Android bridge errors
   }

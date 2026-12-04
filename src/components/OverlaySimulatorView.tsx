@@ -25,6 +25,7 @@ import { CapsulePrefs } from './FloatingPiPCapsule';
 
 import { formatEtaAr, type OverlaySimulatorViewProps } from './overlay/types';
 import { CapsuleSettingsCard } from './overlay/CapsuleSettingsCard';
+import { subscribeCapsuleVisibility } from './pip/capsuleVisibility';
 import { BatteryTelemetryCard } from './overlay/BatteryTelemetryCard';
 
 export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
@@ -51,6 +52,9 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
     if (typeof window === 'undefined') return true;
     return (window as Window & { __drWinAutoLaunch?: boolean }).__drWinAutoLaunch ?? true;
   });
+
+  const [capsuleHidden, setCapsuleHidden] = useState(false);
+  useEffect(() => subscribeCapsuleVisibility((visible) => setCapsuleHidden(!visible)), []);
 
   useEffect(() => {
     if (!isNativeWindowsExe) return;
@@ -120,6 +124,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
         webviewBridge={webviewBridge}
         capsulePrefs={capsulePrefs}
         updateCapsule={updateCapsule}
+        capsuleHidden={capsuleHidden}
       />
       <BatteryTelemetryCard
         phoneBattery={phoneBattery}

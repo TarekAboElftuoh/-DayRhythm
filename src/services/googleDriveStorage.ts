@@ -54,9 +54,6 @@ export async function getOrFindAppDataFileId(token: string): Promise<string | nu
         enableUrl: 'https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=527201435015',
       });
       console.warn('[GoogleDriveStorage] Google Drive API 403 on getOrFind:', getDriveApiStatus().status, errJson);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('dayrhythm:gdrive-api-status', { detail: getDriveApiStatus() }));
-      }
       return null;
     }
 
@@ -140,9 +137,6 @@ export async function loadFromGoogleDriveAppData(
           enableUrl: 'https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=527201435015',
         });
         console.warn('[GoogleDriveStorage] Google Drive API 403 on search:', getDriveApiStatus().status, errJson);
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('dayrhythm:gdrive-api-status', { detail: getDriveApiStatus() }));
-        }
         return null;
       }
       if (!searchRes.ok) return null;
@@ -262,9 +256,6 @@ export async function saveToGoogleDriveAppData(
         enableUrl: 'https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=527201435015',
       });
       console.warn('[GoogleDriveStorage] Google Drive API 403 on patch:', getDriveApiStatus().status, errJson);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('dayrhythm:gdrive-api-status', { detail: getDriveApiStatus() }));
-      }
       return false;
     }
 

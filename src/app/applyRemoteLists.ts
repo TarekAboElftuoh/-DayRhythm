@@ -163,7 +163,6 @@ export function applyRemoteListsAndHydration(
       }
       if (cleanUi.cloudApiUrl) {
         syncSavedCloudApiUrlFromRemote(cleanUi.cloudApiUrl);
-        try { window.dispatchEvent(new CustomEvent('dayrhythm:cloud-api-updated', { detail: { url: cleanUi.cloudApiUrl } })); } catch { /* ignore */ }
       }
       try {
         window.localStorage.setItem(ctx.SELECTED_LOGO_STORAGE_KEY, cleanUi.selectedLogoId);

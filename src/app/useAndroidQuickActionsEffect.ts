@@ -12,7 +12,6 @@ import { formatNow12hInTimeZone, getDateIsoInTimeZone } from '../engines/prayerE
 import { medDateFromAlert } from '../engines/rhythm/medDayContext';
 import { isSoundFamily } from '../engines/audio/soundRegistry';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
-import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
 import { commitAlertDone } from './commitAlertDone';
 import { buildCloudAlertTrigger, type CloudAlertDetail } from './cloudAlertTrigger';
@@ -140,21 +139,6 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     flushAndroidPendingActions();
 
     const onWaterConfirmed = () => p.handleLogWaterCup();
-    const onMedicationConfirmed = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ medicationId?: string; doseTime24?: string; occurrenceKey?: string; alarmId?: string }>).detail;
-      if (detail?.medicationId) {
-        p.handleToggleMedication(detail.medicationId, detail.doseTime24 || undefined, { ensureTaken: true, dateIso: medDateFromAlert(detail) });
-        return;
-      }
-      const shown = p.persistentAlertRef.current;
-      if (shown && !shown.medicationId) return; // never close a non-medication card
-      stopContinuousAlert();
-      stopNativeAlerts();
-      p.setActiveAudioAlert(null);
-      p.setPersistentAlert(null);
-      p.setAlarmRinging(false);
-      p.emitCrossDeviceSync('alarm_dismiss', 'med_confirmed', undefined, { alertId: 'medication' });
-    };
     const onQuickMedConfirm = () => {
       // Quick confirm is about today's list.
       if (p.nextMedicationQuick) p.handleToggleMedication(p.nextMedicationQuick.id, p.nextMedicationQuick.doseTime24, { ensureTaken: true, dateIso: getDateIsoInTimeZone(p.activeTimeZone) });
@@ -227,7 +211,6 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     const onVisible = () => { if (document.visibilityState === 'visible') flushAndroidPendingActions(); };
 
     window.addEventListener('dayrhythm:water-confirmed', onWaterConfirmed);
-    window.addEventListener('dayrhythm:medication-confirmed', onMedicationConfirmed);
     window.addEventListener('dayrhythm:quick-med-confirm', onQuickMedConfirm);
     window.addEventListener('dayrhythm:alert-snoozed', onAlertSnoozed);
     window.addEventListener('dayrhythm:native-quick-actions', onNativeQuickActions);
@@ -237,7 +220,6 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     window.addEventListener(DAYTASK_COMPLETE_EVENT, onDayTaskComplete);
     return () => {
       window.removeEventListener('dayrhythm:water-confirmed', onWaterConfirmed);
-      window.removeEventListener('dayrhythm:medication-confirmed', onMedicationConfirmed);
       window.removeEventListener('dayrhythm:quick-med-confirm', onQuickMedConfirm);
       window.removeEventListener('dayrhythm:alert-snoozed', onAlertSnoozed);
       window.removeEventListener('dayrhythm:native-quick-actions', onNativeQuickActions);

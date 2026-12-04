@@ -745,11 +745,6 @@ public class MainActivity extends Activity {
             }
 
             @JavascriptInterface
-            public boolean isNativeCoreLoaded() {
-                return NativeCore.isLoaded();
-            }
-
-            @JavascriptInterface
             public void startVoiceInput(String lang) {
                 runOnUiThread(() -> launchVoiceRecognizer(lang));
             }
@@ -870,11 +865,10 @@ public class MainActivity extends Activity {
                 });
             }
 
+            /** Legacy name, kept so an older web bundle inside an updated APK still works. */
             @JavascriptInterface
             public void dismissAlarm() {
-                executor.execute(() -> {
-                    ReminderAlarmReceiver.cancelAllActiveAlarms(MainActivity.this);
-                });
+                dismissActiveAlerts();
             }
 
             @JavascriptInterface

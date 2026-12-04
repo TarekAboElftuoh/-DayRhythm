@@ -1,5 +1,6 @@
 import { removeQueuedAlerts } from './alertQueue';
 import { isUpdateBusy } from './bridgePayloads';
+import { runAppUpdateCheck } from './runAppUpdateCheck';
 import { useCallback, useEffect } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
@@ -87,11 +88,12 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
       const detail = (evt as CustomEvent<{ status?: string; state?: string; message?: string }>).detail;
       if (!detail) return;
       p.setIsCheckingUpdates(isUpdateBusy(detail));
+      if (detail.status === 'up_to_date') p.setAvailableUpdate(null); // drop a stale banner
       if (detail.message) p.showToast(detail.message);
     };
     window.addEventListener('dayrhythm:update-status', onUpdateStatus);
     return () => window.removeEventListener('dayrhythm:update-status', onUpdateStatus);
-  }, [p.setIsCheckingUpdates, p.showToast]);
+  }, [p.setAvailableUpdate, p.setIsCheckingUpdates, p.showToast]);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,47 +106,7 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
   }, [p.setAvailableUpdate]);
 
   const handleCheckAppUpdates = useCallback(() => {
-    p.setIsCheckingUpdates(true);
-    const stopSpinnerLater = () => window.setTimeout(() => p.setIsCheckingUpdates(false), 8000);
-    const androidBridge = (window as Window & { DayRhythmNative?: { checkForUpdates?: () => void } }).DayRhythmNative;
-    const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } }).chrome?.webview;
-
-    if (androidBridge?.checkForUpdates) {
-      androidBridge.checkForUpdates();
-      p.showToast('جاري فحص التحديثات من GitHub...');
-      stopSpinnerLater();
-      void checkForGitHubReleaseUpdate({ force: true }).then((res) => {
-        if (res?.hasUpdate) p.setAvailableUpdate(res);
-        else if (res && !res.hasUpdate) p.setAvailableUpdate(null);
-      });
-      return;
-    }
-    if (wv?.postMessage) {
-      wv.postMessage('check-updates');
-      p.showToast('جاري فحص التحديثات من GitHub...');
-      stopSpinnerLater();
-      void checkForGitHubReleaseUpdate({ force: true }).then((res) => {
-        if (res?.hasUpdate) p.setAvailableUpdate(res);
-        else if (res && !res.hasUpdate) p.setAvailableUpdate(null);
-      });
-      return;
-    }
-
-    void checkForGitHubReleaseUpdate({ force: true })
-      .then(async (res) => {
-        if (res?.hasUpdate) {
-          p.setAvailableUpdate(res);
-          p.showToast(`يتوفر إصدار جديد ${res.latestVersion} — رابط التحميل جاهز بالأعلى`);
-          return;
-        }
-        p.setAvailableUpdate(null);
-        if ('serviceWorker' in navigator) {
-          const reg = await navigator.serviceWorker.getRegistration().catch(() => undefined);
-          if (reg) await reg.update().catch(() => undefined);
-        }
-        p.showToast(res ? 'تم فحص التحديثات — أنت على أحدث إصدار متاح' : 'تعذر الاتصال بـ GitHub حالياً — تحقق من الإنترنت');
-      })
-      .finally(() => p.setIsCheckingUpdates(false));
+    runAppUpdateCheck(p);
   }, [p.setAvailableUpdate, p.setIsCheckingUpdates, p.showToast]);
 
   const handleGoogleSignIn = useCallback(async () => {

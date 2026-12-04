@@ -168,6 +168,10 @@ describe('bridge contracts & P1-affected paths guard', () => {
     stopNativeAlerts('occ_10');
     expect(stopNativeAlarmSound).toHaveBeenCalledTimes(1);
     expect(dismissActiveAlerts).toHaveBeenCalledTimes(1);
+    expect(dismissAlarm).not.toHaveBeenCalled();
+
+    delete mockWin.DayRhythmNative.dismissActiveAlerts;
+    stopNativeAlerts();
     expect(dismissAlarm).toHaveBeenCalledTimes(1);
   });
 

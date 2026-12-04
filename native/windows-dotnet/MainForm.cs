@@ -197,6 +197,7 @@ namespace DayRhythm
                 AppConfig.SaveSettings(_settings);
                 if (show) _capsuleForm?.ShowFloating();
                 else _capsuleForm?.Hide();
+                PushWindowsPrefsToWeb(); // also reached by the capsule's own "hide" menu item
             };
 
             _updateMenuItem = new ToolStripMenuItem("فحص التحديثات الآن", null, async (_, __) =>
@@ -357,11 +358,6 @@ namespace DayRhythm
                     {
                         string msg = args.TryGetWebMessageAsString();
                         if (string.IsNullOrWhiteSpace(msg)) return;
-                        if (string.Equals(msg, "install-update", StringComparison.OrdinalIgnoreCase))
-                        {
-                            RunOnUi(() => _ = InstallPendingUpdateAsync());
-                            return;
-                        }
                         if (string.Equals(msg, "check-updates", StringComparison.OrdinalIgnoreCase))
                         {
                             RunOnUi(() => _ = RunInteractiveUpdateCheckAsync());
@@ -737,7 +733,8 @@ namespace DayRhythm
         private void PushWindowsPrefsToWeb()
         {
             string val = _settings.AutoLaunch ? "true" : "false";
-            DispatchToWeb($"window.__drWinAutoLaunch={val};window.dispatchEvent(new CustomEvent('dayrhythm:win-prefs',{{detail:{{autoLaunch:{val}}}}}));");
+            string capsule = _settings.ShowDesktopCapsule ? "true" : "false";
+            DispatchToWeb($"window.__drWinAutoLaunch={val};window.dispatchEvent(new CustomEvent('dayrhythm:win-prefs',{{detail:{{autoLaunch:{val},capsuleVisible:{capsule}}}}}));");
         }
 
         private void PushClockOffsetToWeb()

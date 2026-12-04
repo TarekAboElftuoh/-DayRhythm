@@ -193,9 +193,9 @@
 
 5. **تفكيك الملفات الأصلية الضخمة (`> 500` سطر) في Android و Windows والخادم**
    - الملفات: `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/DayRhythmSyncService.java`، `server/geminiRoutes.ts`، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/ReminderAlarmReceiver.java`، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/MainActivity.java`، `native/windows-dotnet/MainForm.cs`، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/CloudSignalClient.java`، `native/windows-dotnet/BackgroundServices.cs`، `server/calendarRoutes.ts`.
-6. **توحيد عقد الـ Bridge وإزالة الرسائل والدوال اليتيمة**
+6. [x] **توحيد عقد الـ Bridge وإزالة الرسائل والدوال اليتيمة**
    - إزالة/استخدام `isNativeCoreLoaded()` في `MainActivity.java:748`، دمج `dismissActiveAlerts`/`dismissAlarm` في `MainActivity.java:867,874`، ربط أو حذف `"install-update"` في `MainForm.cs:360` و`src/components/TopBarUpdateBanner.tsx`، إزالة المستمع اليتيم `dayrhythm:medication-confirmed` في `src/app/useAndroidQuickActionsEffect.ts:222,232`، ومعالجة أو حذف `dayrhythm:cloud-api-updated` (`src/app/applyRemoteLists.ts:166`) و`dayrhythm:gdrive-api-status` (`src/services/googleDriveStorage.ts:58,144,266`).
-7. **إلغاء ازدواجية فحص التحديثات في Web + Native ومزامنة إغلاق كبسولة Windows**
+7. [x] **إلغاء ازدواجية فحص التحديثات في Web + Native ومزامنة إغلاق كبسولة Windows**
    - الملفات: `src/app/useUpdatesAndSignOut.ts` (111-129)، `native/windows-dotnet/MainForm.cs` (666)، `native/windows-dotnet/DesktopCapsuleForm.cs`، `src/components/pip/useNativeWindowsCapsule.ts`، `src/capsule/DesktopCapsule.tsx`.
 8. **فك تشابك عنقود الـ 45 ملفاً عبر استبدال استيرادات الـ Barrel باستيراد مباشر**
    - الملفات: `src/firebase.ts`، `src/services/cloudStateService.ts`، `src/services/geminiClient.ts`، `src/services/geminiSanitizer.ts`، `src/services/apiClient.ts`، `src/utils/appHelpers.ts` ومستهلكوها في `src/app/` و`src/services/`.

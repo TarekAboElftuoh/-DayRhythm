@@ -25,7 +25,8 @@ export const CapsuleSettingsCard: React.FC<{
   webviewBridge?: { postMessage?: (msg: string) => void };
   capsulePrefs: CapsulePrefs;
   updateCapsule: (patch: Partial<CapsulePrefs>) => void;
-}> = ({ isNativeWindowsExe, webviewBridge, capsulePrefs, updateCapsule }) => {
+  capsuleHidden?: boolean;
+}> = ({ isNativeWindowsExe, webviewBridge, capsulePrefs, updateCapsule, capsuleHidden }) => {
   // Local copy so highlights respond on click even if the parent's prop is stale.
   const [localPrefs, setLocalPrefs] = React.useState<CapsulePrefs>(capsulePrefs);
   const [desktopVolume, setDesktopVolumeState] = React.useState<number>(getDesktopVolume);
@@ -54,7 +55,9 @@ export const CapsuleSettingsCard: React.FC<{
             <div>
               <h2 className="text-sm font-bold text-white">كبسولة سطح المكتب</h2>
               <p className="text-xs text-zinc-400 mt-0.5">
-                تعرض الإيموجي والعدّاد التنازلي للمهمة والماء بوضوح بدون إزعاج
+                {capsuleHidden
+                  ? 'الكبسولة مخفية حالياً — اضغط «إظهار الآن» لإرجاعها'
+                  : 'تعرض الإيموجي والعدّاد التنازلي للمهمة والماء بوضوح بدون إزعاج'}
               </p>
             </div>
             {isNativeWindowsExe && (
