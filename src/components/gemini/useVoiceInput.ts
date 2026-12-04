@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { AppLanguage } from '../../types/dayrhythm';
+import { getAndroidBridge } from '../../services/nativeBridgeTypes';
 
 export function useVoiceInput({
   language,
@@ -22,9 +23,7 @@ export function useVoiceInput({
       return;
     }
 
-    const nativeVoice = (window as Window & {
-      DayRhythmNative?: { startVoiceInput?: (lang: string) => void };
-    }).DayRhythmNative;
+    const nativeVoice = getAndroidBridge();
     if (nativeVoice?.startVoiceInput) {
       voiceBaseInputRef.current = input.trim();
       setVoiceNote(language === 'ar' ? 'تكلّم دلوقتي…' : 'Listening…');

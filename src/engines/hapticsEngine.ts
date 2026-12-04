@@ -1,4 +1,5 @@
 import { haptic, vibratePattern } from '../services/hapticBridge';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 
 export type HapticWaveformKind = 'wake_fajr' | 'pomodoro' | 'water_cup' | 'shake_undo';
 
@@ -46,7 +47,7 @@ export const HAPTIC_WAVEFORMS: Record<
 const APK_UI_TAP_KINDS: ReadonlySet<HapticWaveformKind> = new Set<HapticWaveformKind>(['water_cup', 'shake_undo']);
 
 export function triggerHapticWaveform(kind: HapticWaveformKind): boolean {
-  if (typeof window !== 'undefined' && (window as Window & { DayRhythmNative?: unknown }).DayRhythmNative) {
+  if (getAndroidBridge()) {
     if (APK_UI_TAP_KINDS.has(kind)) {
       haptic('click');
       return true;

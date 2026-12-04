@@ -3,6 +3,8 @@
  * Communicates directly with native/android-webkit via window.DayRhythmNative.
  */
 
+import { getAndroidBridge, type AndroidNativeBridge } from './nativeBridgeTypes';
+
 export interface AndroidPermissionsStatus {
   notifications: boolean;
   exactAlarm: boolean;
@@ -14,21 +16,8 @@ export interface AndroidPermissionsStatus {
   sdkInt?: number;
 }
 
-interface DayRhythmNativeBridge {
-  getPermissionsStatusJson?: () => string;
-  requestEssentialPermissions?: () => void;
-  openExactAlarmSettings?: () => void;
-  openBatteryOptimizationSettings?: () => void;
-  openFullScreenIntentSettings?: () => void;
-  openDndSettings?: () => void;
-  openLiveAlertSettings?: () => void;
-  openAppSystemSettings?: () => void;
-}
-
-function getNativeBridge(): DayRhythmNativeBridge | null {
-  if (typeof window === 'undefined') return null;
-  const bridge = (window as Window & { DayRhythmNative?: DayRhythmNativeBridge }).DayRhythmNative;
-  return bridge || null;
+function getNativeBridge(): AndroidNativeBridge | null {
+  return getAndroidBridge() || null;
 }
 
 export function isAndroidNative(): boolean {

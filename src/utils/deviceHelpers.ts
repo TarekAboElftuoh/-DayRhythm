@@ -1,26 +1,9 @@
 import { DEVICE_ID_STORAGE_KEY, type NativeBatteryReading } from '../types/appTypes';
-
-interface NativeBridgeWindow {
-  __dayRhythmNativeBattery?: {
-    levelPct?: number;
-    charging?: boolean;
-    chargeTimeRemainingMin?: number;
-    deviceLabel?: string;
-    chargeLimitPct?: number;
-    updatedAtMs?: number;
-  };
-  DayRhythmNative?: {
-    getBatterySnapshotJson?: () => string;
-    dismissActiveAlerts?: () => void;
-    dismissAlertByKey?: (ref: string) => void;
-    stopNativeAlarmSound?: () => void;
-    dismissAlarm?: () => void;
-  };
-  chrome?: { webview?: { postMessage?: (msg: string) => void } };
-}
-
-const nativeBridgeWindow = (): Window & NativeBridgeWindow =>
-  window as Window & NativeBridgeWindow;
+import {
+  getAndroidBridge,
+  getNativeBatterySnapshotRaw,
+  getWindowsWebView,
+} from '../services/nativeBridgeTypes';
 
 let cachedDeviceId: string | null = null;
 
@@ -33,10 +16,10 @@ export function resolveMyDeviceId(): string {
 
 function detectDeviceId(): string {
   if (typeof window === 'undefined') return 'device_unknown';
-  if (nativeBridgeWindow().DayRhythmNative) {
+  if (getAndroidBridge()) {
     return 'device_mobile_native'; // must equal CloudSignalClient.CLIENT_ID
   }
-  if (nativeBridgeWindow().chrome?.webview?.postMessage) {
+  if (getWindowsWebView()?.postMessage) {
     return 'device_pc';
   }
   try {
@@ -56,12 +39,12 @@ function detectDeviceId(): string {
  */
 export function closeNativeCard(ref: string): boolean {
   try {
-    nativeBridgeWindow().chrome?.webview?.postMessage?.(JSON.stringify({ type: 'stop-alert', ref }));
+    getWindowsWebView()?.postMessage?.(JSON.stringify({ type: 'stop-alert', ref }));
   } catch {
     // ignore WebView2 postMessage errors
   }
   try {
-    const androidBridge = nativeBridgeWindow().DayRhythmNative;
+    const androidBridge = getAndroidBridge();
     if (!androidBridge) return true;
     if (!androidBridge.dismissAlertByKey) return false;
     androidBridge.dismissAlertByKey(ref);
@@ -75,12 +58,12 @@ export function closeNativeCard(ref: string): boolean {
 export function stopNativeAlerts(ref?: string): void {
   if (ref && closeNativeCard(ref)) return;
   try {
-    nativeBridgeWindow().chrome?.webview?.postMessage?.(JSON.stringify({ type: 'stop-alert' }));
+    getWindowsWebView()?.postMessage?.(JSON.stringify({ type: 'stop-alert' }));
   } catch {
     // ignore WebView2 postMessage errors
   }
   try {
-    const androidBridge = nativeBridgeWindow().DayRhythmNative;
+    const androidBridge = getAndroidBridge();
     androidBridge?.stopNativeAlarmSound?.();
     // Both names cancel the same alarms; the second is only for older Android shells.
     if (androidBridge?.dismissActiveAlerts) androidBridge.dismissActiveAlerts();
@@ -90,11 +73,11 @@ export function stopNativeAlerts(ref?: string): void {
   }
 }
 
-function clampBatteryLevel(levelPct: number): number {
+export function clampBatteryLevel(levelPct: number): number {
   return Math.max(0, Math.min(100, Math.round(levelPct)));
 }
 
-function clampChargeEtaMin(chargeTimeRemainingMin: number): number {
+export function clampChargeEtaMin(chargeTimeRemainingMin: number): number {
   if (typeof chargeTimeRemainingMin !== 'number' || !Number.isFinite(chargeTimeRemainingMin)) {
     return -1;
   }
@@ -103,10 +86,10 @@ function clampChargeEtaMin(chargeTimeRemainingMin: number): number {
 
 /** Reads the native battery snapshot exposed by the Windows / Android shell. */
 export function readNativeBatterySnapshot(): NativeBatteryReading | null {
-  const bridge = nativeBridgeWindow();
-  if (bridge.DayRhythmNative?.getBatterySnapshotJson) {
+  const androidBridge = getAndroidBridge();
+  if (androidBridge?.getBatterySnapshotJson) {
     try {
-      const parsed = JSON.parse(bridge.DayRhythmNative.getBatterySnapshotJson()) as {
+      const parsed = JSON.parse(androidBridge.getBatterySnapshotJson()) as {
         levelPct?: number;
         charging?: boolean;
         chargeTimeRemainingMin?: number;
@@ -125,7 +108,7 @@ export function readNativeBatterySnapshot(): NativeBatteryReading | null {
       // ignore malformed native battery JSON
     }
   }
-  const nativeBattery = bridge.__dayRhythmNativeBattery;
+  const nativeBattery = getNativeBatterySnapshotRaw();
   if (nativeBattery && typeof nativeBattery.levelPct === 'number') {
     return {
       levelPct: nativeBattery.levelPct,

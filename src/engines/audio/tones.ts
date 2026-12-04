@@ -3,6 +3,7 @@ import { SoundRepeatSetting, TaskSoundCategory } from '../../types/dayrhythm';
 import { DEFAULT_SOUND_REPEATS, audioState, getCtx, stopContinuousAlert } from './state';
 import { vibrateAlertCue, vibratePattern } from '../../services/hapticBridge';
 import { SoundFamily, resolveSoundFamily } from './soundRegistry';
+import { getAndroidBridge } from '../../services/nativeBridgeTypes';
 
 const DESKTOP_VOLUME_KEY = 'dayrhythm_desktop_volume_v1';
 /** Master gain is volume only; loudness is normalized in the WAV clips (build-sounds). */
@@ -31,7 +32,7 @@ export function setDesktopVolume(value: number): void {
 }
 
 export function isNativeAndroidRuntime(): boolean {
-  return typeof window !== 'undefined' && Boolean((window as Window & { DayRhythmNative?: unknown }).DayRhythmNative);
+  return Boolean(getAndroidBridge());
 }
 
 const SOFT_CEILING = Math.pow(10, -1 / 20); // -1 dBFS

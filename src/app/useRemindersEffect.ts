@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getDateIsoInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { hasFiredInSession, isLiveTransition, isOccurrenceDismissed } from './alarmOccurrenceGuard';
 import {
   checkPrayerReminders,
@@ -35,9 +36,7 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
       return true;
     };
 
-    const nativeOwnsReminders = Boolean(
-      (window as Window & { DayRhythmNative?: { scheduleExactAlarms?: unknown } }).DayRhythmNative?.scheduleExactAlarms
-    );
+    const nativeOwnsReminders = Boolean(getAndroidBridge()?.scheduleExactAlarms);
     if (!nativeOwnsReminders) {
       const ctx: ReminderCheckCtx = { todayIso, todayW, canFireScheduled };
       checkPrayerReminders(p, ctx);

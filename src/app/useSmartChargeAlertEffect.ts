@@ -3,6 +3,7 @@ import type React from 'react';
 import type { ActiveSanctuaryState, PhoneBatteryTelemetry, QuietModeType } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { startSmartChargeCompleteAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
+import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import type { ActiveAlertRef } from './alertMatch';
 import { enqueueAlert, queuedAlertCount, removeQueuedAlerts } from './alertQueue';
@@ -56,7 +57,7 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
       p.phoneChargeNotifiedCycleRef.current = true;
       p.setPhoneChargeAlertDismissed(false);
 
-      const isAndroidNative = Boolean((window as Window & { DayRhythmNative?: unknown }).DayRhythmNative);
+      const isAndroidNative = Boolean(getAndroidBridge());
       const battery = p.phoneBattery;
       const showChargePopupAndNotify = () => {
         const currentTime12 = formatNow12hInTimeZone(p.activeTimeZone, 'ar');
@@ -81,8 +82,7 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
         const present = (next: PersistentAlertItem) => {
           p.setPersistentAlert(next);
           try {
-            const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } }).chrome?.webview;
-            wv?.postMessage?.(JSON.stringify(buildChargeNativeAlert(next)));
+            getWindowsWebView()?.postMessage?.(JSON.stringify(buildChargeNativeAlert(next)));
           } catch { /* ignore */ }
         };
 

@@ -7,17 +7,11 @@
  *   (WebView navigator.vibrate shakes erratically).
  * - In a plain browser everything falls back to navigator.vibrate.
  */
-export type HapticKind = 'tick' | 'click' | 'heavy';
+import { getAndroidBridge, type NativeHapticKind } from './nativeBridgeTypes';
 
-interface NativeHapticBridge {
-  triggerHaptic?: (type: HapticKind) => void;
-  hapticTick?: () => void;
-}
+export type HapticKind = NativeHapticKind;
 
-function getNativeBridge(): NativeHapticBridge | undefined {
-  if (typeof window === 'undefined') return undefined;
-  return (window as Window & { DayRhythmNative?: NativeHapticBridge }).DayRhythmNative;
-}
+const getNativeBridge = getAndroidBridge;
 
 function webVibrate(pattern: number | number[]): boolean {
   if (typeof navigator === 'undefined' || !('vibrate' in navigator)) return false;

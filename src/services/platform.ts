@@ -2,11 +2,12 @@
  * Universal platform detection service for DayRhythm.
  * Distinguishes cleanly between Desktop (Windows PC / Mac) and Mobile (Android APK / Smartphone).
  */
+import { getAndroidBridge, getWindowsWebView } from './nativeBridgeTypes';
 
 export function isMobileDevice(): boolean {
   if (typeof window === 'undefined') return false;
   // 1. Android WebKit Bridge
-  if (Boolean((window as Window & { DayRhythmNative?: unknown }).DayRhythmNative)) {
+  if (Boolean(getAndroidBridge())) {
     return true;
   }
   // 2. Mobile User Agent
@@ -16,14 +17,12 @@ export function isMobileDevice(): boolean {
 
 export function isWindowsNative(): boolean {
   if (typeof window === 'undefined') return false;
-  const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } })
-    .chrome?.webview;
-  return Boolean(wv?.postMessage);
+  return Boolean(getWindowsWebView()?.postMessage);
 }
 
 export function isAndroidNativeApp(): boolean {
   if (typeof window === 'undefined') return false;
-  return Boolean((window as Window & { DayRhythmNative?: unknown }).DayRhythmNative);
+  return Boolean(getAndroidBridge());
 }
 
 /**

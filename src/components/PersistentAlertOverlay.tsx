@@ -3,6 +3,7 @@ import { AnimatePresence, m } from 'framer-motion';
 import { Check, Droplets, Pill } from 'lucide-react';
 import { hasPlayedAlertId, playTaskSignature, unlockAudioContext } from '../engines/audioEngine';
 import { SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import type { SoundFamily } from '../engines/audio/soundRegistry';
 import { FluentEmoji } from './FluentEmoji';
 import { cancelVibration, vibratePattern } from '../services/hapticBridge';
@@ -76,9 +77,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
 
     // Only vibrate ONCE per new alert ID, and ONLY if NOT running in Android native APK
     // (Android native APK already uses hardware Vibrator on STREAM_ALARM channel)
-    const isAndroidNative =
-      typeof window !== 'undefined' &&
-      Boolean((window as Window & { DayRhythmNative?: unknown }).DayRhythmNative);
+    const isAndroidNative = Boolean(getAndroidBridge());
     const isMobileUa =
       typeof navigator !== 'undefined' &&
       /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);

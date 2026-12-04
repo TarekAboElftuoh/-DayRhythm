@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pickActiveCountdownItem } from '../hooks/useCountdown';
+import { getWindowsWebView } from '../services/nativeBridgeTypes';
 
 /**
  * The Windows desktop capsule, drawn with the app's own design system (same card surface,
@@ -68,19 +69,9 @@ const EMPTY_STATE: CapsuleState = {
   radius: 16,
 };
 
-type WebViewBridge = {
-  postMessage: (msg: string) => void;
-  addEventListener: (type: 'message', cb: (e: { data: unknown }) => void) => void;
-  removeEventListener: (type: 'message', cb: (e: { data: unknown }) => void) => void;
-};
-
-function bridge(): WebViewBridge | undefined {
-  return (window as Window & { chrome?: { webview?: WebViewBridge } }).chrome?.webview;
-}
-
 function post(msg: Record<string, unknown>) {
   try {
-    bridge()?.postMessage(JSON.stringify(msg));
+    getWindowsWebView()?.postMessage?.(JSON.stringify(msg));
   } catch {
     // not hosted in WebView2 (e.g. opened in a normal browser for preview)
   }
@@ -138,7 +129,7 @@ export const DesktopCapsule: React.FC = () => {
   const shellRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const b = bridge();
+    const b = getWindowsWebView();
     if (!b) return;
     const onMsg = (e: { data: unknown }) => {
       const data = e.data as { type?: string; state?: Partial<CapsuleState> } | null;
@@ -146,8 +137,8 @@ export const DesktopCapsule: React.FC = () => {
         setState((prev) => ({ ...prev, ...data.state }));
       }
     };
-    b.addEventListener('message', onMsg);
-    return () => b.removeEventListener('message', onMsg);
+    b.addEventListener?.('message', onMsg);
+    return () => b.removeEventListener?.('message', onMsg);
   }, []);
 
   useEffect(() => {

@@ -3,6 +3,7 @@ import type { User } from 'firebase/auth';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { ActiveSanctuaryState, DeletedWorkspaceSnapshot, LifeProfile, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { playTaskSignature } from '../engines/audioEngine';
+import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
 import { broadcastAlertTrigger } from '../services/cloudState/alertSessions';
 import { registerActiveAlarm } from '../services/cloudState/alarms';
 import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
@@ -39,17 +40,9 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   const { item: rawItem, repeatCount, lifeProfile, firebaseUser, clientIdRef } = p;
   const { canonical: mappedEmoji } = resolveFluentEmoji(rawItem.emoji);
   const item = { ...rawItem, emoji: mappedEmoji || rawItem.emoji };
-  const androidNative = (
-    window as Window & {
-      DayRhythmNative?: {
-        triggerNativeAlarm?: (title: string, body: string, kind: string, continuous: boolean, snoozeMinutes: number) => void;
-        triggerNativeAlarmEx?: (payloadJson: string) => void;
-        setRingPrefs?: (kind: string, repeats: number, gapSec: number) => void;
-      };
-    }
-  ).DayRhythmNative;
+  const androidNative = getAndroidBridge();
   const isAndroidNative = Boolean(androidNative);
-  const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } }).chrome?.webview;
+  const wv = getWindowsWebView();
   const isNativeWin = Boolean(wv?.postMessage);
   const isContinuous = repeatCount === 'continuous';
   const ringPauseSeconds = lifeProfile.ringPauseSeconds ?? 2;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { User } from 'firebase/auth';
+import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
 import {
   AppLanguage,
   BatteryGuardState,
@@ -195,12 +196,11 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
     const effectiveUid =
       firebaseUser?.uid || authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
     try {
-      const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } }).chrome?.webview;
-      wv?.postMessage?.(JSON.stringify({ type: 'sync-uid', uid: effectiveUid }));
+      getWindowsWebView()?.postMessage?.(JSON.stringify({ type: 'sync-uid', uid: effectiveUid }));
     } catch {
       // ignore WebView2 postMessage errors
     }
-    const native = (window as Window & { DayRhythmNative?: { setCloudAuth?: (json: string) => void } }).DayRhythmNative;
+    const native = getAndroidBridge();
     if (!native?.setCloudAuth || !effectiveUid) return;
 
     const pushNativeAuthSnapshot = async () => {
@@ -242,8 +242,7 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
 
   useEffect(() => {
     try {
-      (window as Window & { DayRhythmNative?: { setChargeLimit?: (l: number, e: boolean) => void } })
-        .DayRhythmNative?.setChargeLimit?.(phoneChargeLimitPct, smartChargeAlertEnabled);
+      getAndroidBridge()?.setChargeLimit?.(phoneChargeLimitPct, smartChargeAlertEnabled);
     } catch {
       // older APK without this bridge method
     }

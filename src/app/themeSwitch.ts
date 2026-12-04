@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 
 /**
  * Single implementation of the Night ↔ Sun theme switch, shared by the local
@@ -55,8 +56,7 @@ export function scheduleAfterPaint(fn: () => void): () => void {
 /** Keeps the browser/Android chrome (theme-color meta, WebView + status bar) in step with the theme. */
 function syncNativeThemeChrome(nextSun: boolean) {
   try {
-    (window as unknown as { DayRhythmNative?: { setThemeChrome?: (sun: boolean) => void } })
-      .DayRhythmNative?.setThemeChrome?.(nextSun);
+    getAndroidBridge()?.setThemeChrome?.(nextSun);
   } catch {
     // not running inside the Android shell
   }
@@ -73,8 +73,7 @@ export function applyThemeSwitch(
 ): boolean {
   const rootEl = document.documentElement;
   const id = ++sequence;
-  const isAndroidNative = typeof window !== 'undefined' &&
-    Boolean((window as unknown as { DayRhythmNative?: unknown }).DayRhythmNative);
+  const isAndroidNative = Boolean(getAndroidBridge());
 
   if (cancelPendingCommit) {
     cancelPendingCommit();

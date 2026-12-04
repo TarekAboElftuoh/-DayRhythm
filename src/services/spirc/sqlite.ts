@@ -1,3 +1,5 @@
+import { getAndroidBridge } from '../nativeBridgeTypes';
+
 export function persistToNativeSqlite(
   entityId: string,
   entityKind: number,
@@ -8,31 +10,7 @@ export function persistToNativeSqlite(
   payloadObj: unknown
 ): boolean {
   try {
-    const win = window as unknown as {
-      DayRhythmNative?: {
-        sqliteUpsert?: (
-          id: string,
-          kind: number,
-          seq: number,
-          cid: string,
-          ts: number,
-          del: boolean,
-          json: string
-        ) => boolean;
-      };
-      DayRhythmAndroid?: {
-        sqliteUpsert?: (
-          id: string,
-          kind: number,
-          seq: number,
-          cid: string,
-          ts: number,
-          del: boolean,
-          json: string
-        ) => boolean;
-      };
-    };
-    const bridge = win.DayRhythmNative || win.DayRhythmAndroid;
+    const bridge = getAndroidBridge();
     if (bridge?.sqliteUpsert) {
       return bridge.sqliteUpsert(
         entityId,
@@ -60,11 +38,7 @@ export function loadFromNativeSqlite(): Array<{
   payload: Record<string, unknown>;
 }> {
   try {
-    const win = window as unknown as {
-      DayRhythmNative?: { sqliteLoadAll?: () => string };
-      DayRhythmAndroid?: { sqliteLoadAll?: () => string };
-    };
-    const bridge = win.DayRhythmNative || win.DayRhythmAndroid;
+    const bridge = getAndroidBridge();
     if (!bridge?.sqliteLoadAll) return [];
     const raw = bridge.sqliteLoadAll();
     if (!raw) return [];

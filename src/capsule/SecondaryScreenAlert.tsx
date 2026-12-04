@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Droplets, Pill } from 'lucide-react';
 import { AlertCard, type AlertCardAction } from '../components/AlertCard';
 import { FluentEmoji } from '../components/FluentEmoji';
+import { getWindowsWebView } from '../services/nativeBridgeTypes';
 
 /**
  * Full-screen alert shown on the secondary monitor by SecondaryScreenAlertForm.cs.
@@ -36,16 +37,9 @@ const EMPTY: AlertPayload = {
   snoozeMinutes: 5,
 };
 
-type Bridge = {
-  postMessage: (m: string) => void;
-  addEventListener: (t: 'message', cb: (e: { data: unknown }) => void) => void;
-  removeEventListener: (t: 'message', cb: (e: { data: unknown }) => void) => void;
-};
-
-const bridge = () => (window as Window & { chrome?: { webview?: Bridge } }).chrome?.webview;
 const post = (msg: Record<string, unknown>) => {
   try {
-    bridge()?.postMessage(JSON.stringify(msg));
+    getWindowsWebView()?.postMessage?.(JSON.stringify(msg));
   } catch {
     // preview outside WebView2
   }
@@ -59,7 +53,7 @@ export const SecondaryScreenAlert: React.FC = () => {
   );
   // Hide the card until real data arrives (no flash of the EMPTY placeholder).
   const [ready, setReady] = useState(
-    () => !bridge() || new URLSearchParams(window.location.search).get('demo') === '1'
+    () => !getWindowsWebView() || new URLSearchParams(window.location.search).get('demo') === '1'
   );
   const compact = new URLSearchParams(window.location.search).get('compact') === '1';
   const [startedAt] = useState(() => Date.now());
@@ -78,7 +72,7 @@ export const SecondaryScreenAlert: React.FC = () => {
   }, [compact, ready]);
 
   useEffect(() => {
-    const b = bridge();
+    const b = getWindowsWebView();
     if (!b) return;
     const onMsg = (e: { data: unknown }) => {
       const d = e.data as { type?: string; alert?: Partial<AlertPayload> } | null;
@@ -87,10 +81,10 @@ export const SecondaryScreenAlert: React.FC = () => {
         setReady(true);
       }
     };
-    b.addEventListener('message', onMsg);
+    b.addEventListener?.('message', onMsg);
     // The host's own post can land before this listener exists; ask for the data now that it does.
     post({ type: 'alert-ready' });
-    return () => b.removeEventListener('message', onMsg);
+    return () => b.removeEventListener?.('message', onMsg);
   }, []);
 
   useEffect(() => {

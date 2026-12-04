@@ -1,3 +1,4 @@
+import { getAndroidBridge } from '../../services/nativeBridgeTypes';
 import {
   CalendarActionProposal,
   CalendarTombstone,
@@ -76,7 +77,7 @@ export function serializeRhythmFields(p: SyncedRhythmPayload): Record<string, st
 export function detectIsMobileDeviceClient(): boolean {
   if (typeof window === 'undefined') return false;
   // The Android APK always exposes this native bridge.
-  if ((window as Window & { DayRhythmNative?: unknown }).DayRhythmNative) return true;
+  if (getAndroidBridge()) return true;
   const ua = navigator.userAgent || '';
   // NOTE: never decide by window width. A narrow PC window used to be treated as the phone,
   // which published the PC's battery as "phone battery" (false "unplug the charger" alerts)

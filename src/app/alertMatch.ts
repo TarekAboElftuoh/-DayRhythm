@@ -1,3 +1,5 @@
+import { getWindowsWebView } from '../services/nativeBridgeTypes';
+
 /** The alert currently on screen (web card, Android WebView, or the Windows native card). */
 export interface ActiveAlertRef {
   id: string;
@@ -22,8 +24,7 @@ const STALE_TOLERANCE_MS = 120_000;
 
 /** Windows shell: it draws its own card, so the web overlay stays hidden while state is still tracked. */
 export function isWindowsWebView(): boolean {
-  if (typeof window === 'undefined') return false;
-  return Boolean((window as Window & { chrome?: { webview?: { postMessage?: unknown } } }).chrome?.webview?.postMessage);
+  return Boolean(getWindowsWebView()?.postMessage);
 }
 
 /**

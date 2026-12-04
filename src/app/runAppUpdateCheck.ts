@@ -1,4 +1,5 @@
 import { checkForGitHubReleaseUpdate, type UpdateCheckResult } from '../services/updateCheckService';
+import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
 
 export interface AppUpdateCheckActions {
   setIsCheckingUpdates: (busy: boolean) => void;
@@ -6,16 +7,11 @@ export interface AppUpdateCheckActions {
   showToast: (msg: string) => void;
 }
 
-type ShellWindow = Window & {
-  DayRhythmNative?: { checkForUpdates?: () => void };
-  chrome?: { webview?: { postMessage?: (msg: string) => void } };
-};
-
 /** Manual update check. A native shell queries GitHub itself, so JS must not query it a second time. */
 export function runAppUpdateCheck(a: AppUpdateCheckActions): void {
   a.setIsCheckingUpdates(true);
-  const androidBridge = (window as ShellWindow).DayRhythmNative;
-  const wv = (window as ShellWindow).chrome?.webview;
+  const androidBridge = getAndroidBridge();
+  const wv = getWindowsWebView();
 
   if (androidBridge?.checkForUpdates || wv?.postMessage) {
     if (androidBridge?.checkForUpdates) androidBridge.checkForUpdates();

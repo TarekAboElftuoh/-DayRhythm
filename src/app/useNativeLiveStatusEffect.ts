@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type React from 'react';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import type {
   DailyRhythmPlan,
   HydrationDayLog,
@@ -46,14 +47,7 @@ const resolveScheduleEmojiPair = (rawEmoji: string, title: string): string => {
 
 export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): void {
   useEffect(() => {
-    const androidBridge = (
-      window as Window & {
-        DayRhythmNative?: {
-          updateLiveStatus?: (payloadJson: string) => void;
-          updateCapsule?: (emoji: string, title: string, countdown: string, sourceLabel: string) => void;
-        };
-      }
-    ).DayRhythmNative;
+    const androidBridge = getAndroidBridge();
     if (!androidBridge) return;
 
     const firstQueueItem = p.capsuleTimerState.upcomingQueue?.[0];

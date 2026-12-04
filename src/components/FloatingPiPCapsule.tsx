@@ -17,6 +17,7 @@ import {
 } from './pip/types';
 import { useNativeWindowsCapsule } from './pip/useNativeWindowsCapsule';
 import { useDocumentPiP } from './pip/useDocumentPiP';
+import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
 import { CapsulePopover } from './pip/CapsulePopover';
 import { computePhoneBatteryBadge, getCapsuleSizeTokens, useCapsuleDrag } from './capsule/capsuleHelpers';
 import { NativeWindowsCapsuleTrigger } from './capsule/NativeWindowsCapsuleTrigger';
@@ -75,14 +76,9 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
 
   const { offset, handlePointerDown, handlePointerMove, handlePointerUp } = useCapsuleDrag();
 
-  const webviewBridge: WebView2Bridge | undefined =
-    typeof window !== 'undefined'
-      ? (window as Window & { chrome?: { webview?: WebView2Bridge } }).chrome?.webview
-      : undefined;
+  const webviewBridge: WebView2Bridge | undefined = getWindowsWebView();
   const isNativeWindowsExe = Boolean(webviewBridge?.postMessage);
-  const isNativeAndroidApk =
-    typeof window !== 'undefined' &&
-    Boolean((window as Window & { DayRhythmNative?: unknown }).DayRhythmNative);
+  const isNativeAndroidApk = Boolean(getAndroidBridge());
 
   const docPiP: DocumentPictureInPictureApi | undefined =
     typeof window !== 'undefined'

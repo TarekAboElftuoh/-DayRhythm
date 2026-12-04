@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import { getNativeCloudAuthPayload } from '../firebase/core';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { deleteCloudCompleted, fetchCloudUserSettings } from '../services/cloudState/hydrationAndSettings';
 import { deleteTasksVaultListIfPresent } from '../services/cloudState/userDocAndVault';
@@ -73,7 +74,7 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
 
         try {
           const authPayload = getNativeCloudAuthPayload();
-          const nativeBridge = (window as Window & { DayRhythmNative?: { setCloudAuth?: (json: string) => void } }).DayRhythmNative;
+          const nativeBridge = getAndroidBridge();
           if (authPayload && nativeBridge?.setCloudAuth) nativeBridge.setCloudAuth(authPayload);
         } catch { /* ignore */ }
 

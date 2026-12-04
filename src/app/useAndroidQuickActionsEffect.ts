@@ -3,6 +3,7 @@ import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { SoundRepeatMap, TaskSoundCategory } from '../types/dayrhythm';
 import { nativeRingPrefs } from './alertAudioPolicy';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { EmitCrossDeviceSync } from '../types/appTypes';
 import { auth } from '../firebase/core';
@@ -53,7 +54,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
 
   // Keep native alarm paths in sync with the configured ring counts + gap (works while app is closed).
   useEffect(() => {
-    const nat = (window as Window & { DayRhythmNative?: { setRingPrefs?: (k: string, r: number, g: number) => void } }).DayRhythmNative;
+    const nat = getAndroidBridge();
     if (!nat?.setRingPrefs) return;
     const gap = Math.min(6, Math.max(1, p.ringPauseSeconds ?? 2));
     for (const [kind, rep] of nativeRingPrefs(p.soundRepeats)) {
@@ -130,7 +131,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     };
 
     const flushAndroidPendingActions = () => {
-      const androidBridge = (window as Window & { DayRhythmNative?: { consumePendingNativeActions?: () => string } }).DayRhythmNative;
+      const androidBridge = getAndroidBridge();
       // Do not consume the native queue until hydration history exists, else the cup is lost.
       if (p.hydrationLoaded === false) return;
       if (androidBridge?.consumePendingNativeActions) {

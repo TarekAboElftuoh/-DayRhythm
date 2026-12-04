@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
 import type { ActiveSanctuaryState, PomodoroState, QuietModeType, ScheduleBlock, TaskSoundCategory } from '../types/dayrhythm';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { getPomodoroTickRemaining, setPomodoroTickRemaining } from './pomodoroTickStore';
 
 export interface UsePomodoroAndUndoEffectsParams {
@@ -117,12 +118,7 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
   // Android: schedule a native alarm for the running phase end so it rings with the WebView backgrounded.
   useEffect(() => {
     if (!p.pomodoro.isRunning) return;
-    const native = (window as Window & {
-      DayRhythmNative?: {
-        scheduleFocusAlarm?: (triggerAtMs: string, title: string, body: string, snoozeMinutes: number) => void;
-        cancelFocusAlarm?: () => void;
-      };
-    }).DayRhythmNative;
+    const native = getAndroidBridge();
     if (!native?.scheduleFocusAlarm) return;
     const isFocus = p.pomodoro.phase === 'focus';
     const title = isFocus ? '🍅 انتهت جلسة التركيز! حان وقت الاستراحة (5 د)' : '🍅 انتهت الاستراحة! جاهز لجلسة تركيز جديدة';

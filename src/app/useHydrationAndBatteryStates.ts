@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FRIDAY_WEEKDAY } from '../engines/prayer/prayerWindows';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import type React from 'react';
 import { flushSync } from 'react-dom';
 import type {
@@ -209,8 +210,7 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
     }
     if (typeof patch.phoneChargeLimitPct === 'number' || typeof patch.smartChargeAlertEnabled === 'boolean') {
       try {
-        (window as Window & { DayRhythmNative?: { setChargeLimit?: (l: number, e: boolean) => void } })
-          .DayRhythmNative?.setChargeLimit?.(next.phoneChargeLimitPct, next.smartChargeAlertEnabled);
+        getAndroidBridge()?.setChargeLimit?.(next.phoneChargeLimitPct, next.smartChargeAlertEnabled);
       } catch { /* ignore */ }
       void p.saveCloudUserSettingsRef.current({ appSettings: next });
     }

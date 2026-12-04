@@ -4,8 +4,9 @@ import type { User } from 'firebase/auth';
 import type { BatteryGuardState, PhoneBatteryTelemetry } from '../types/dayrhythm';
 import { publishPhoneBatteryTelemetry } from '../firebase/rhythmSubscriptions';
 import { SPIRC_ACTION, SPIRC_ENTITY, type SpircClusterHandle } from '../services/spircClient';
+import { getAndroidBridge, getNativeBatterySnapshotRaw } from '../services/nativeBridgeTypes';
 import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
-import { readNativeBatterySnapshot } from '../utils/deviceHelpers';
+import { clampBatteryLevel, clampChargeEtaMin, readNativeBatterySnapshot } from '../utils/deviceHelpers';
 
 export interface UseBatteryTelemetryEffectParams {
   firebaseUser: User | null;
@@ -20,17 +21,7 @@ export interface UseBatteryTelemetryEffectParams {
 export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): void {
   useEffect(() => {
     const isMobileClient = detectIsMobileDeviceClient();
-    const nativeWindow = window as Window & {
-      __dayRhythmNativeBattery?: {
-        levelPct?: number;
-        charging?: boolean;
-        chargeTimeRemainingMin?: number;
-        deviceLabel?: string;
-        chargeLimitPct?: number;
-        updatedAtMs?: number;
-      };
-      DayRhythmNative?: { getBatterySnapshotJson?: () => string };
-    };
+    const androidBridge = getAndroidBridge();
 
     if (!isMobileClient) {
       const onNativeBattery = (ev: Event) => {
@@ -45,11 +36,8 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
           }>
         ).detail;
         if (detail && typeof detail.levelPct === 'number') {
-          const clampedLevel = Math.max(0, Math.min(100, Math.round(detail.levelPct)));
-          const clampedEta =
-            typeof detail.chargeTimeRemainingMin === 'number' && Number.isFinite(detail.chargeTimeRemainingMin)
-              ? Math.max(-1, Math.min(1440, Math.round(detail.chargeTimeRemainingMin)))
-              : -1;
+          const clampedLevel = clampBatteryLevel(detail.levelPct);
+          const clampedEta = clampChargeEtaMin(detail.chargeTimeRemainingMin ?? -1);
           const limit =
             typeof detail.chargeLimitPct === 'number' && detail.chargeLimitPct > 0
               ? detail.chargeLimitPct
@@ -77,10 +65,11 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
       };
 
       window.addEventListener('dayrhythm:native-battery', onNativeBattery);
-      if (nativeWindow.__dayRhythmNativeBattery && typeof nativeWindow.__dayRhythmNativeBattery.levelPct === 'number') {
-        const b = nativeWindow.__dayRhythmNativeBattery;
+      const initialNativeBattery = getNativeBatterySnapshotRaw();
+      if (initialNativeBattery && typeof initialNativeBattery.levelPct === 'number') {
+        const b = initialNativeBattery;
         p.setPhoneBattery({
-          levelPct: Math.max(0, Math.min(100, Math.round(b.levelPct ?? 0))),
+          levelPct: clampBatteryLevel(b.levelPct ?? 0),
           charging: Boolean(b.charging),
           chargeLimitPct: b.chargeLimitPct || p.phoneChargeLimitRef.current,
           chargeTimeRemainingMin: b.charging ? (b.chargeTimeRemainingMin ?? -1) : -1,
@@ -101,11 +90,8 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
       deviceLabel: string,
       chargeTimeRemainingMin = -1
     ) => {
-      const clampedLevel = Math.max(0, Math.min(100, Math.round(levelPct)));
-      const clampedEta =
-        typeof chargeTimeRemainingMin === 'number' && Number.isFinite(chargeTimeRemainingMin)
-          ? Math.max(-1, Math.min(1440, Math.round(chargeTimeRemainingMin)))
-          : -1;
+      const clampedLevel = clampBatteryLevel(levelPct);
+      const clampedEta = clampChargeEtaMin(chargeTimeRemainingMin);
       const limit = p.phoneChargeLimitRef.current;
       const nowMs = Date.now();
       const snapshot: PhoneBatteryTelemetry = {
@@ -121,7 +107,7 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
       if (changed) {
         lastSentKey = dedupeKey;
         p.setPhoneBattery(snapshot);
-        if (!nativeWindow.DayRhythmNative) {
+        if (!androidBridge) {
           p.spircClusterRef.current?.sendJsonState(
             'phone_battery',
             SPIRC_ENTITY.STATE_V3,
@@ -132,7 +118,7 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
       }
 
       if (
-        !nativeWindow.DayRhythmNative &&
+        !androidBridge &&
         p.firebaseUser?.uid &&
         p.firebaseUser.emailVerified &&
         p.firestoreSynced &&
@@ -167,7 +153,7 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
     };
 
     pullNativeBatterySnapshot();
-    const nativePollTimer = nativeWindow.DayRhythmNative?.getBatterySnapshotJson
+    const nativePollTimer = androidBridge?.getBatterySnapshotJson
       ? window.setInterval(pullNativeBatterySnapshot, 30_000)
       : null;
 
@@ -184,7 +170,7 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
     let pollTimer: number | null = null;
 
     const navWithBattery = navigator as Navigator & { getBattery?: () => Promise<BatteryManagerLike> };
-    if (!nativeWindow.DayRhythmNative && typeof navWithBattery.getBattery === 'function') {
+    if (!androidBridge && typeof navWithBattery.getBattery === 'function') {
       navWithBattery
         .getBattery()
         .then((bm) => {

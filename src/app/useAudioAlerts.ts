@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import type {
   ActiveSanctuaryState,
   DeletedWorkspaceSnapshot,
@@ -190,8 +191,7 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
       // Test buttons bypass the sanctuary with no scheduled identity.
       const isTest = Boolean(options?.bypassSanctuary && !options.occurrenceKey && !options.blockId);
 
-      const androidNative = (window as Window & { DayRhythmNative?: unknown }).DayRhythmNative;
-      const isAndroidNative = Boolean(androidNative);
+      const isAndroidNative = Boolean(getAndroidBridge());
 
       if (
         !isTest &&

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getWindowsWebView } from '../services/nativeBridgeTypes';
 import { AnimatePresence, m } from 'framer-motion';
 import {
   BellRing,
@@ -42,11 +43,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
   activeLocation,
   firestoreSynced = false,
 }) => {
-  const webviewBridge =
-    typeof window !== 'undefined'
-      ? (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } })
-          .chrome?.webview
-      : undefined;
+  const webviewBridge = getWindowsWebView();
   const isNativeWindowsExe = Boolean(webviewBridge?.postMessage);
   const [winAutoLaunch, setWinAutoLaunch] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;

@@ -208,7 +208,7 @@
 
 11. **تقسيم بقية الملفات المتجاوزة أو المقاربة للحد (`300–487` سطر)**
     - الملفات: `native/windows-dotnet/DesktopCapsuleForm.cs`، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/AlarmActivity.java`، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/GitHubUpdater.java`، `broker/cloudflare-worker/src/cluster_do.ts`، `src/app/useCalendarTaskExecutors.ts`، `src/components/FloatingPiPCapsule.tsx`، `src/components/dashboard/CreateEventTimePicker.tsx`.
-12. **توحيد واجهة `Window` للجسر في ملف واحد وتقليص `eslint-disable` و`empty catch`**
+12. [~] **توحيد واجهة `Window` للجسر في ملف واحد وتقليص `eslint-disable` و`empty catch`** (جزئياً: TS unified in `src/services/nativeBridgeTypes.ts` + battery clamping deduplicated; native empty catches deferred to Item 5)
     - الملفات: `src/services/platform.ts`، `src/utils/deviceHelpers.ts`، `src/app/useBatteryTelemetryEffect.ts` (استخدام `clampBatteryLevel` / `clampChargeEtaMin`)، `native/windows-dotnet/BackgroundServices.cs`، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/CloudSignalClient.java`.
 13. [x] **تنظيف الملفات الاختبارية من شجرة الإنتاج وتقليص الـ Exports غير المستخدمة**
     - الملفات: نقل أو وسم `src/engines/rhythm/magnetFixtures.ts`، `src/hooks/medications/isDoseTaken.ts`، `src/utils/emojiAccentColor.ts`؛ وإزالة `export` من الثوابت والدوال الداخلية غير المستوردة خارج ملفاتها (مثل `isDesktopDevice` في `src/services/platform.ts`، `hasActiveSignedInSession` في `src/utils/appHelpers/storage.ts`، `flushAllCloudSettingsSaves` في `src/services/cloudState/hydrationAndSettings.ts`).

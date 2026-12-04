@@ -14,11 +14,11 @@ import type {
 } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { sunlightOccurrenceKey } from './sunlightKeys';
 
 /** Native Android schedules its own sunlight alarms: a web card too would ring twice. */
-const nativeOwnsSunlightAlarms = () =>
-  Boolean((window as Window & { DayRhythmNative?: { scheduleExactAlarms?: unknown } }).DayRhythmNative?.scheduleExactAlarms);
+const nativeOwnsSunlightAlarms = () => Boolean(getAndroidBridge()?.scheduleExactAlarms);
 
 export interface UseSunlightEffectsParams {
   activeTimeZone: string;

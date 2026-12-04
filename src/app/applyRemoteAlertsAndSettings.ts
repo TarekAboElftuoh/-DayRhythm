@@ -3,6 +3,7 @@ import { sanitizeAppSyncSettings, type AppSyncSettings, type SyncedRhythmPayload
 import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
 import { stopContinuousAlert } from '../engines/audioEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
+import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
@@ -124,8 +125,7 @@ function applyRemoteDismiss(remote: SyncedRhythmPayload, ctx: ApplyRemoteCtx): v
   ctx.setPersistentAlert(null);
   ctx.setAlarmRinging(false);
   try {
-    const webview = (window as Window & { chrome?: { webview?: { postMessage?: (m: string) => void } } }).chrome?.webview;
-    webview?.postMessage?.(JSON.stringify({ type: 'alarm_dismiss' }));
+    getWindowsWebView()?.postMessage?.(JSON.stringify({ type: 'alarm_dismiss' }));
   } catch { /* ignore */ }
 }
 
@@ -156,8 +156,7 @@ function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: Synced
         if (typeof a.includePrayerAnchors === 'boolean') localStorage.setItem('dayrhythm_include_prayer_anchors', String(a.includePrayerAnchors));
       } catch { /* ignore */ }
       try {
-        (window as Window & { DayRhythmNative?: { setChargeLimit?: (l: number, e: boolean) => void } })
-          .DayRhythmNative?.setChargeLimit?.(merged.phoneChargeLimitPct, merged.smartChargeAlertEnabled);
+        getAndroidBridge()?.setChargeLimit?.(merged.phoneChargeLimitPct, merged.smartChargeAlertEnabled);
       } catch { /* ignore */ }
     }
   }
