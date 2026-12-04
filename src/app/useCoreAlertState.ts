@@ -3,7 +3,8 @@ import type { SilentNotificationItem, TaskSoundCategory } from '../types/dayrhyt
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { stopContinuousAlert, unlockAudioContext } from '../engines/audioEngine';
 import { cancelVibration } from '../services/hapticBridge';
-import { detectIsMobileDeviceClient, loadSavedSilentNotifications } from '../utils/appHelpers';
+import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
+import { loadSavedSilentNotifications } from '../utils/appHelpers/storage';
 import type { ActiveAlertRef } from './alertMatch';
 
 type ActiveAudioAlert = { id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null;

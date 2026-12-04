@@ -11,14 +11,13 @@ import type {
   TaskSoundCategory,
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
-import { auth, type SyncedRhythmPayload } from '../firebase';
-import {
-  subscribeToCloudLiveSignals,
-  subscribeToUserDocument,
-  type UserSettingsPayload,
-} from '../services/cloudStateService';
+import { auth } from '../firebase/core';
+import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
+import { subscribeToCloudLiveSignals } from '../services/cloudState/liveSignals';
+import { subscribeToUserDocument } from '../services/cloudState/userDocAndVault';
+import type { UserSettingsPayload } from '../services/cloudState/types';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
-import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
+import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { alertRef } from './nativeCard';
 import { addDismissedKeys } from './alarmOccurrenceGuard';

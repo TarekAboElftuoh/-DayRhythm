@@ -9,10 +9,10 @@ import type {
   ScheduleBlock,
 } from '../types/dayrhythm';
 import type { buildCapsuleTimerState } from './buildCapsuleTimerState';
-import type { OnePlusDeviceSettings } from '../firebase';
+import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { formatMinutes12h, getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/apiClient';
+import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/api/blockDisplay';
 import { cleanCompactNote, formatCompactTimeRange, sanitizeEmojis } from './capsuleTextHelpers';
 import { resolveFluentEmojiString } from '../utils/fluentEmojiResolver';
 import { findNextScheduleBlock, isCalmDaySuppressedBlock } from './capsuleCandidates';

@@ -15,15 +15,9 @@ import {
   TaskActionProposal,
 } from '../../types/dayrhythm';
 import type { CapsulePrefs } from '../../components/FloatingPiPCapsule';
-import {
-  DEFAULT_CREATIVE_ACTIVITIES,
-  DEFAULT_HABITS,
-  DEFAULT_MEMORIES,
-  sanitizeCreativeActivityItem,
-  sanitizeDynamicHabit,
-  sanitizeMemoryItem,
-  type SyncedRhythmPayload,
-} from '../../firebase';
+import { DEFAULT_CREATIVE_ACTIVITIES, DEFAULT_HABITS, DEFAULT_MEMORIES, type SyncedRhythmPayload } from '../../firebase/typesAndDefaults';
+import { sanitizeCreativeActivityItem, sanitizeDynamicHabit } from '../../firebase/habitSanitizers';
+import { sanitizeMemoryItem } from '../../firebase/memoriesRepo';
 import { MEDS_STORAGE_KEY } from '../../hooks/useMedications';
 import {
   getDateIsoInTimeZone,
@@ -31,7 +25,8 @@ import {
   getTimeZoneOffsetString,
   parseIsoToTimeZoneInfo,
 } from '../../engines/prayerEngine';
-import { clearGeminiClientCache, sanitizePersistedChats } from '../../services/apiClient';
+import { clearGeminiClientCache } from '../../services/api/cache';
+import { sanitizePersistedChats } from '../../services/api/chatMessages';
 import {
   addDaysIso,
   emptyHydrationDay,

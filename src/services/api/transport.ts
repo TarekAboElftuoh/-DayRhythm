@@ -1,19 +1,9 @@
 import { GroundingPlace, PersistedChatMessage, ScheduleBlock } from '../../types/dayrhythm';
-import {
-  ChatRequestPayload,
-  ChatStreamHandlers,
-  GeminiConnectionStatus,
-  GeminiStreamDonePayload,
-  apiStreamGeminiChatClient,
-  apiStreamGeminiMapsClient,
-  apiStreamGeminiSearchClient,
-  checkGeminiStatus,
-  getGeminiApiKey,
-  isCustomGeminiApiKeySet,
-  resetGeminiApiKey,
-  setGeminiApiKey,
-  DEFAULT_GEMINI_API_KEY,
-} from '../geminiClient';
+import { type ChatRequestPayload, type ChatStreamHandlers, type GeminiConnectionStatus, type GeminiStreamDonePayload, getGeminiApiKey, isCustomGeminiApiKeySet, resetGeminiApiKey, setGeminiApiKey, DEFAULT_GEMINI_API_KEY } from '../gemini/config';
+import { apiStreamGeminiChatClient } from '../gemini/chatStream';
+import { apiStreamGeminiMapsClient } from '../gemini/mapsClient';
+import { apiStreamGeminiSearchClient } from '../gemini/chatNonStreamAndSearch';
+import { checkGeminiStatus } from '../gemini/errorsAndStatus';
 
 // Re-export client-side Gemini capabilities for universal usage
 export {

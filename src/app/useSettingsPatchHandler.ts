@@ -17,11 +17,11 @@ import type {
   UnifiedSettingsPatch,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
-import type { AppSyncSettings, OnePlusDeviceSettings } from '../firebase';
-import type { UserSettingsPayload } from '../services/cloudStateService';
+import type { AppSyncSettings, OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
+import type { UserSettingsPayload } from '../services/cloudState/types';
 import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 import { stopSmartChargeCompleteAlert } from '../engines/audioEngine';
-import { STORAGE_KEY } from '../utils/appHelpers';
+import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { validateAndNormalizeSettingsPatch } from '../utils/settingsPatchValidator';
 import { sanitizeLifeProfile } from './sanitizers';
 import { applyAppSettingsPatch } from './applyAppSettingsHelper';

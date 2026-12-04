@@ -12,8 +12,8 @@ import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { formatMinutes12h } from '../engines/prayerEngine';
 import { collectUpNextItems, isCalmDaySuppressedBlock, missingPrayerBlocks } from '../engines/rhythm/upNextCandidates';
 import { blockKind, compareUpNext, rankUpNext, type UpNextKind } from '../engines/rhythm/upNextRank';
-import { resolveBlockDisplayInfo } from '../services/apiClient';
-import { extractTaskTimeMinutesForToday } from '../utils/appHelpers';
+import { resolveBlockDisplayInfo } from '../services/api/blockDisplay';
+import { extractTaskTimeMinutesForToday } from '../utils/appHelpers/misc';
 import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 
 export interface UnifiedCapsuleCandidate {

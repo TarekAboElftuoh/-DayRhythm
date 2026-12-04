@@ -1,9 +1,7 @@
-import {
-  sanitizeLifeProfile as firebaseSanitizeLifeProfile,
-  sanitizeRhythmPayload as firebaseSanitizeRhythmPayload,
-  type SyncedRhythmPayload,
-} from '../firebase';
-import type { SanctuarySilenceMode } from '../services/cloudStateService';
+import { sanitizeLifeProfile as firebaseSanitizeLifeProfile } from '../firebase/profileSanitizers';
+import { sanitizeRhythmPayload as firebaseSanitizeRhythmPayload } from '../firebase/habitSanitizers';
+import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
+import type { SanctuarySilenceMode } from '../services/cloudState/types';
 import type { LifeProfile, TravelState } from '../types/dayrhythm';
 import { HOME_LOCATION } from '../engines/prayerEngine';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';

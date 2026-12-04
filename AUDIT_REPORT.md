@@ -197,7 +197,7 @@
    - إزالة/استخدام `isNativeCoreLoaded()` في `MainActivity.java:748`، دمج `dismissActiveAlerts`/`dismissAlarm` في `MainActivity.java:867,874`، ربط أو حذف `"install-update"` في `MainForm.cs:360` و`src/components/TopBarUpdateBanner.tsx`، إزالة المستمع اليتيم `dayrhythm:medication-confirmed` في `src/app/useAndroidQuickActionsEffect.ts:222,232`، ومعالجة أو حذف `dayrhythm:cloud-api-updated` (`src/app/applyRemoteLists.ts:166`) و`dayrhythm:gdrive-api-status` (`src/services/googleDriveStorage.ts:58,144,266`).
 7. [x] **إلغاء ازدواجية فحص التحديثات في Web + Native ومزامنة إغلاق كبسولة Windows**
    - الملفات: `src/app/useUpdatesAndSignOut.ts` (111-129)، `native/windows-dotnet/MainForm.cs` (666)، `native/windows-dotnet/DesktopCapsuleForm.cs`، `src/components/pip/useNativeWindowsCapsule.ts`، `src/capsule/DesktopCapsule.tsx`.
-8. **فك تشابك عنقود الـ 45 ملفاً عبر استبدال استيرادات الـ Barrel باستيراد مباشر**
+8. [x] **فك تشابك عنقود الـ 45 ملفاً عبر استبدال استيرادات الـ Barrel باستيراد مباشر**
    - الملفات: `src/firebase.ts`، `src/services/cloudStateService.ts`، `src/services/geminiClient.ts`، `src/services/geminiSanitizer.ts`، `src/services/apiClient.ts`، `src/utils/appHelpers.ts` ومستهلكوها في `src/app/` و`src/services/`.
 9. **نقل الكتابة التفاعلية في `localStorage` من `useEffect` إلى معالجات الإجراء الصريح**
    - الملفات: `src/app/useAutoBackupEffects.ts` (82-101)، `src/app/useClockAndNativeAuthEffects.ts` (167, 188)، `src/app/useCoreUiState.ts` (35, 61)، `src/components/dashboard/useDayTasks.ts` (144, 147)، `src/app/useThemeAndReactiveSync.ts` (71).

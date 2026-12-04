@@ -1,5 +1,5 @@
 import type { CalendarActionProposal, ScheduleBlock } from '../types/dayrhythm';
-import { extractEmojiPair } from '../utils/appHelpers';
+import { extractEmojiPair } from '../utils/appHelpers/misc';
 
 export function applyOfflineActionsToBlocks(
   prev: ScheduleBlock[],

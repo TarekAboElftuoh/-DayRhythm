@@ -1,10 +1,7 @@
 import type { ChatRequestPayload, ChatStreamHandlers } from './config';
-import {
-  extractPendingProposalFromFunctionCalls,
-  sanitizeGeminiOutputText,
-  type GeminiFunctionCall,
-} from '../geminiSanitizer';
-import { validateGeminiScheduleProposal } from '../geminiSanitizer';
+import { extractPendingProposalFromFunctionCalls } from '../geminiSanitizer/proposalExtractor';
+import { sanitizeGeminiOutputText, type GeminiFunctionCall } from '../geminiSanitizer/callParser';
+import { validateGeminiScheduleProposal } from '../geminiSanitizer/validateScheduleProposal';
 
 export function finalizeChatStreamResult(params: {
   fullText: string;

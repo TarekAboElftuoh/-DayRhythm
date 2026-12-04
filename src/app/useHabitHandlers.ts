@@ -10,9 +10,9 @@ import type {
   HabitScheduleFields,
 } from '../types/dayrhythm';
 import type { TasksVaultPayload } from '../types/appTypes';
-import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase';
+import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase/habitSanitizers';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { HABITS_STORAGE_KEY } from '../utils/appHelpers';
+import { HABITS_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { refineSavedEmoji } from '../services/gemini/eventEmoji';
 import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { applyHabitActions } from './applyHabitActions';

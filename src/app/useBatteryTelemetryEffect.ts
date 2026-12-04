@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { BatteryGuardState, PhoneBatteryTelemetry } from '../types/dayrhythm';
-import { publishPhoneBatteryTelemetry } from '../firebase';
+import { publishPhoneBatteryTelemetry } from '../firebase/rhythmSubscriptions';
 import { SPIRC_ACTION, SPIRC_ENTITY, type SpircClusterHandle } from '../services/spircClient';
-import { detectIsMobileDeviceClient } from '../utils/appHelpers';
+import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
 import { readNativeBatterySnapshot } from '../utils/deviceHelpers';
 
 export interface UseBatteryTelemetryEffectParams {

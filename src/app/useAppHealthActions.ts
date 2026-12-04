@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { auth } from '../firebase';
+import { auth } from '../firebase/core';
 import { useAppMiscHandlers } from './useAppMiscHandlers';
 import { useMedicationActions } from '../hooks/useMedications';
 import { stopContinuousAlert } from '../engines/audioEngine';
@@ -13,7 +13,7 @@ import { useBatteryTelemetryEffect } from './useBatteryTelemetryEffect';
 import { useSmartChargeAlertEffect } from './useSmartChargeAlertEffect';
 import { useSunlightEffects } from './useSunlightEffects';
 import { useBatteryGuardHandlers } from './useBatteryGuardHandlers';
-import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
+import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { isActiveMedicationAlert } from './alertMatch';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { medDayContextOn } from '../engines/rhythm/medDayContext';

@@ -3,8 +3,8 @@ import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { GmailDigestItem } from '../types/dayrhythm';
 import { getCalendarAccessToken, refreshGoogleCalendarToken } from '../services/googleCalendarAuth';
-import { apiFetchJson, BackendUnavailableError, hasSameOriginBackend } from '../services/apiClient';
-import { ACTIVE_UID_STORAGE_KEY, OFFLINE_GMAIL_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers';
+import { apiFetchJson, BackendUnavailableError, hasSameOriginBackend } from '../services/api/transport';
+import { ACTIVE_UID_STORAGE_KEY, OFFLINE_GMAIL_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers/storage';
 import { fetchGmailDigestDirectClient } from './gmailDirectClient';
 import { getFirebaseIdToken } from '../services/firebaseIdToken';
 

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import type { ActiveSanctuaryState, LifeProfile, PrayerTimeItem, QuietModeType } from '../types/dayrhythm';
 import type { TasksVaultPayload } from '../types/appTypes';
-import type { UserSettingsPayload } from '../services/cloudStateService';
+import type { UserSettingsPayload } from '../services/cloudState/types';
 import { evaluateAudioSanctuary } from '../engines/audioEngine';
 import { readMigratedStorageBundle } from './coreStorage';
 

@@ -1,12 +1,8 @@
 import type React from 'react';
-import {
-  sanitizeCreativeActivityItem,
-  sanitizeDynamicHabit,
-  sanitizeMedicationItem,
-  sanitizeMemoryItem,
-  sanitizeUiPrefs,
-  type SyncedRhythmPayload,
-} from '../firebase';
+import { sanitizeCreativeActivityItem, sanitizeDynamicHabit, sanitizeUiPrefs } from '../firebase/habitSanitizers';
+import { sanitizeMedicationItem } from '../firebase/medSanitizers';
+import { sanitizeMemoryItem } from '../firebase/memoriesRepo';
+import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import {
   loadDeletedMedicationIds,
   loadMedicationsUpdatedAt,
@@ -17,8 +13,8 @@ import {
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { filterDeletedHabits, isStaleHabitList, mergeDeletedHabitIds, storeHabitsUpdatedAt } from '../utils/deletedHabits';
 import { applyRemoteHydration } from '../engines/hydration/hydrationRemoteDays';
-import { syncSavedCloudApiUrlFromRemote } from '../services/apiClient';
-import { getLast7DayLabels } from '../utils/appHelpers';
+import { syncSavedCloudApiUrlFromRemote } from '../services/api/transport';
+import { getLast7DayLabels } from '../utils/appHelpers/hydration';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { normalizeCapsuleSoundKey } from '../components/pip/types';
 import type {

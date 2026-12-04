@@ -10,7 +10,7 @@ import {
   onAuthStateChanged,
   User,
 } from 'firebase/auth';
-import { auth } from '../firebase';
+import { auth } from '../firebase/core';
 import { clearPermanentLink, hasPermanentLink, refreshAccessTokenSilently } from './googleOfflineAccess';
 import {
   CALENDAR_SCOPES,

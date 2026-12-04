@@ -10,9 +10,9 @@ import type {
   CreativeExecutionResult,
 } from '../types/dayrhythm';
 import type { TasksVaultPayload } from '../types/appTypes';
-import { sanitizeCreativeActivityId, sanitizeCreativeActivityItem } from '../firebase';
+import { sanitizeCreativeActivityId, sanitizeCreativeActivityItem } from '../firebase/habitSanitizers';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { CREATIVE_STORAGE_KEY } from '../utils/appHelpers';
+import { CREATIVE_STORAGE_KEY } from '../utils/appHelpers/storage';
 
 export interface UseCreativeHandlersParams {
   activeTimeZone: string;

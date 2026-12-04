@@ -3,8 +3,8 @@ import type { User } from 'firebase/auth';
 import type { DeletedWorkspaceSnapshot } from '../types/dayrhythm';
 import type { TasksVaultPayload } from '../types/appTypes';
 import type { SpircClusterHandle } from '../services/spircClient';
-import type { UserSettingsPayload } from '../services/cloudStateService';
-import type { SyncedRhythmPayload } from '../firebase';
+import type { UserSettingsPayload } from '../services/cloudState/types';
+import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { resolveMyDeviceId } from '../utils/deviceHelpers';
 
 /** Auth, Firebase/Drive sync status, cloud-write bookkeeping and cross-device refs. */

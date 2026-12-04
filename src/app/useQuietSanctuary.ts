@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import type React from 'react';
 import type { QuietModeType, SharedChangelogEntry } from '../types/dayrhythm';
-import type { UserSettingsPayload } from '../services/cloudStateService';
+import type { UserSettingsPayload } from '../services/cloudState/types';
 import { resolveQuiet, writeStoredQuiet } from './quietModeState';
 
 export interface UseQuietSanctuaryParams {

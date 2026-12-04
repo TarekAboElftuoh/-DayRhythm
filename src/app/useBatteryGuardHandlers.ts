@@ -10,7 +10,8 @@ import type {
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { EmitCrossDeviceSync } from '../types/appTypes';
-import { publishPhoneBatteryTelemetry, type AppSyncSettings } from '../firebase';
+import { publishPhoneBatteryTelemetry } from '../firebase/rhythmSubscriptions';
+import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 import { playBatteryFullSignature, playSoftChime, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';

@@ -5,7 +5,7 @@ import {
   QuietModeType,
   TaskSoundCategory,
 } from '../types/dayrhythm';
-import type { AppSyncSettings } from '../firebase';
+import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 import { hasPermanentLink, startPermanentLink } from '../services/googleOfflineAccess';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';

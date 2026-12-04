@@ -12,11 +12,12 @@ import type {
   TaskSoundCategory,
 } from '../types/dayrhythm';
 import type { TasksVaultPayload } from '../types/appTypes';
-import { sanitizeMemoryId, sanitizeMemoryItem, sanitizeSoundRepeats } from '../firebase';
+import { sanitizeMemoryId, sanitizeMemoryItem } from '../firebase/memoriesRepo';
+import { sanitizeSoundRepeats } from '../firebase/fieldSanitizers';
 import { DEFAULT_SOUND_REPEATS, TASK_SOUND_META } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { MEMORIES_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers';
+import { MEMORIES_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile } from './sanitizers';
 import { sendEntityDiff } from '../services/spircClient';
 

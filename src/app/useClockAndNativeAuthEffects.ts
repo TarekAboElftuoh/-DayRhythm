@@ -8,27 +8,18 @@ import {
   SharedChangelogEntry,
   SilentNotificationItem,
 } from '../types/dayrhythm';
-import { sanitizePersistedChats } from '../services/apiClient';
-import {
-  auth,
-  firebaseConfig,
-  getNativeCloudAuthPayload,
-  publishPhoneBatteryTelemetry,
-  type AppSyncSettings,
-} from '../firebase';
+import { sanitizePersistedChats } from '../services/api/chatMessages';
+import { auth, firebaseConfig, getNativeCloudAuthPayload } from '../firebase/core';
+import { publishPhoneBatteryTelemetry } from '../firebase/rhythmSubscriptions';
+import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 import {
   formatNow12hInTimeZone,
   getDateIsoInTimeZone,
   getNowMinutesInTimeZone,
 } from '../engines/prayerEngine';
 import { trueNowMs } from '../engines/trueClock';
-import {
-  ACTIVE_UID_STORAGE_KEY,
-  CHAT_STORAGE_KEY,
-  SILENT_NOTIFS_STORAGE_KEY,
-  WELCOME_MESSAGE,
-  detectIsMobileDeviceClient,
-} from '../utils/appHelpers';
+import { ACTIVE_UID_STORAGE_KEY, CHAT_STORAGE_KEY, SILENT_NOTIFS_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
+import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
 
 export interface UseClockAndNativeAuthEffectsParams {
   activeBrandLogo: { src: string };

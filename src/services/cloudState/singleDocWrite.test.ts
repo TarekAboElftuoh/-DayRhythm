@@ -6,7 +6,7 @@ vi.mock('firebase/firestore', () => ({
   collection: vi.fn(), deleteDoc: vi.fn(), doc, getDoc: vi.fn(), getDocs: vi.fn(), onSnapshot: vi.fn(),
   query: vi.fn(), serverTimestamp: () => 'TS', setDoc, updateDoc: vi.fn(), where: vi.fn(),
 }));
-vi.mock('../../firebase', () => ({ db: {} }));
+vi.mock('../../firebase/core', () => ({ db: {} }));
 
 describe('cloud settings persistence', () => {
   beforeEach(() => { vi.useFakeTimers(); setDoc.mockClear(); doc.mockClear(); });

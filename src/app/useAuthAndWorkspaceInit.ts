@@ -14,14 +14,7 @@ import type {
   MemoryItem,
   PersistedChatMessage,
 } from '../types/dayrhythm';
-import {
-  DEFAULT_CREATIVE_ACTIVITIES,
-  DEFAULT_DEVICE_SETTINGS,
-  DEFAULT_HABITS,
-  DEFAULT_MEDICATIONS,
-  DEFAULT_MEMORIES,
-  type OnePlusDeviceSettings,
-} from '../firebase';
+import { DEFAULT_CREATIVE_ACTIVITIES, DEFAULT_DEVICE_SETTINGS, DEFAULT_HABITS, DEFAULT_MEDICATIONS, DEFAULT_MEMORIES, type OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
 import {
   getCalendarAccessToken,
@@ -32,15 +25,7 @@ import {
   refreshGoogleCalendarTokenSilently,
 } from '../services/googleCalendarAuth';
 import { hasPermanentLink } from '../services/googleOfflineAccess';
-import {
-  ACTIVE_UID_STORAGE_KEY,
-  clearAllPersonalLocalStorage,
-  loadOfflineWorkspaceCache,
-  OFFLINE_CAL_PREFIX,
-  OFFLINE_GMAIL_PREFIX,
-  OFFLINE_TASKS_PREFIX,
-  WELCOME_MESSAGE,
-} from '../utils/appHelpers';
+import { ACTIVE_UID_STORAGE_KEY, clearAllPersonalLocalStorage, loadOfflineWorkspaceCache, OFFLINE_CAL_PREFIX, OFFLINE_GMAIL_PREFIX, OFFLINE_TASKS_PREFIX, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 
 export interface UseAuthAndWorkspaceInitParams {
   authUser: User | null;

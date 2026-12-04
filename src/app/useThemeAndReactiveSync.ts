@@ -7,7 +7,7 @@ import {
   MemoryItem,
   QuietModeType,
 } from '../types/dayrhythm';
-import type { AppSyncSettings } from '../firebase';
+import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 
 export interface UseThemeAndReactiveSyncParams {
   sunMode: boolean;

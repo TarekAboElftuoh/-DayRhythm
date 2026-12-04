@@ -24,18 +24,12 @@ import type {
   SilentNotificationItem,
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
-import {
-  DEFAULT_CREATIVE_ACTIVITIES,
-  DEFAULT_DEVICE_SETTINGS,
-  DEFAULT_HABITS,
-  DEFAULT_MEDICATIONS,
-  DEFAULT_MEMORIES,
-  type OnePlusDeviceSettings,
-} from '../firebase';
+import { DEFAULT_CREATIVE_ACTIVITIES, DEFAULT_DEVICE_SETTINGS, DEFAULT_HABITS, DEFAULT_MEDICATIONS, DEFAULT_MEMORIES, type OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
 import { signInWithGoogleCalendar, signOutGoogleCalendar } from '../services/googleCalendarAuth';
 import { checkForGitHubReleaseUpdate, type UpdateCheckResult } from '../services/updateCheckService';
-import { buildInitialHydrationHistory, clearAllPersonalLocalStorage, WELCOME_MESSAGE } from '../utils/appHelpers';
+import { buildInitialHydrationHistory } from '../utils/appHelpers/hydration';
+import { clearAllPersonalLocalStorage, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 
 export interface UseUpdatesAndSignOutParams {
   activeTimeZone: string;

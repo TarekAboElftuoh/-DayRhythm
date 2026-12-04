@@ -8,11 +8,12 @@ import type {
 import type { EmitCrossDeviceSync } from '../types/appTypes';
 import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import { calendarWriteToken } from './googleWriteToken';
-import { apiFetchJson } from '../services/apiClient';
+import { apiFetchJson } from '../services/api/transport';
 import { getFirebaseIdToken } from '../services/firebaseIdToken';
 import { computeEventRangeInTimeZone, getDateIsoInTimeZone, parseIsoToTimeZoneInfo } from '../engines/prayerEngine';
 import { completedKey } from '../utils/completedStore';
-import { extractEmojiPair, resolveCalendarActionTargets, resolveTaskActionTargets } from '../utils/appHelpers';
+import { extractEmojiPair } from '../utils/appHelpers/misc';
+import { resolveCalendarActionTargets, resolveTaskActionTargets } from '../utils/appHelpers/googleActions';
 import { executeCalendarDirect, executeTasksDirect } from './googleWorkspaceDirect';
 import { applyOfflineActionsToBlocks } from './applyOfflineActionsHelper';
 import { cancelTargetAlarms } from './useAlertSnoozeHandler';

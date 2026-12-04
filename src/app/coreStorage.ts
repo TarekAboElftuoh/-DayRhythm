@@ -1,4 +1,4 @@
-import { STORAGE_KEY } from '../utils/appHelpers';
+import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { migrateAppState } from '../utils/schemaMigration';
 
 export const SURFACE_THEME_STORAGE_KEY = 'dayrhythm_surface_theme_v1';

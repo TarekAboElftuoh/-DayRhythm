@@ -2,9 +2,9 @@ import { useCallback } from 'react';
 import type React from 'react';
 import type { GoogleCalendarEventItem, GoogleCalendarInfo } from '../types/dayrhythm';
 import { getCalendarAccessToken, getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
-import { hasSameOriginBackend } from '../services/apiClient';
+import { hasSameOriginBackend } from '../services/api/transport';
 import { getFirebaseIdToken } from '../services/firebaseIdToken';
-import { ACTIVE_UID_STORAGE_KEY, OFFLINE_CAL_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers';
+import { ACTIVE_UID_STORAGE_KEY, OFFLINE_CAL_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers/storage';
 
 export interface UseCalendarFetcherParams {
   recentlyCreatedEventIdsRef: React.MutableRefObject<Set<string>>;

@@ -21,16 +21,10 @@ import {
   formatDurationAr,
 } from '../../engines/lifeRhythmEngine';
 import { formatSettingsSchemaForGemini } from '../../utils/settingsPatchValidator';
-import {
-  type GeminiFunctionCall,
-  type GeminiScheduleGuardContext,
-  type GeminiScheduleGuardResult,
-  type GeminiScheduleGuardViolation,
-  extractPendingProposalFromFunctionCalls,
-  validateGeminiScheduleProposal,
-  sanitizeGeminiOutputText,
-  cleanDisplayMessageText,
-} from '../geminiSanitizer';
+import { type GeminiFunctionCall, sanitizeGeminiOutputText, cleanDisplayMessageText } from '../geminiSanitizer/callParser';
+import type { GeminiScheduleGuardContext, GeminiScheduleGuardResult, GeminiScheduleGuardViolation } from '../geminiSanitizer/guardTypes';
+import { extractPendingProposalFromFunctionCalls } from '../geminiSanitizer/proposalExtractor';
+import { validateGeminiScheduleProposal } from '../geminiSanitizer/validateScheduleProposal';
 
 import { GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS, GEMINI_CHAT_TOTAL_BUDGET_MS, getGeminiApiKey, markModelUnavailable, rememberWorkingModel, resolveGeminiModelOrder, withModelConfig, type ChatRequestPayload, type ChatStreamHandlers } from './config';
 import { finalizeChatStreamResult } from './chatStreamFinalize';

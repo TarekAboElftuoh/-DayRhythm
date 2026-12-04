@@ -9,7 +9,7 @@ import type {
   QuietModeType,
   UiPrefs,
 } from '../types/dayrhythm';
-import type { OnePlusDeviceSettings } from '../firebase';
+import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 
 export const GDRIVE_BACKUP_FILENAME = 'dayrhythm_account_sync.json';
 const GDRIVE_FILE_ID_CACHE_KEY = 'dayrhythm_gdrive_appdata_file_id_v1';

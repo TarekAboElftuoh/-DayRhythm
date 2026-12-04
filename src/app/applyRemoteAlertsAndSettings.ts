@@ -1,10 +1,6 @@
 import type React from 'react';
-import {
-  sanitizeAppSyncSettings,
-  sanitizeDeviceSettings,
-  type AppSyncSettings,
-  type SyncedRhythmPayload,
-} from '../firebase';
+import { sanitizeAppSyncSettings, type AppSyncSettings, type SyncedRhythmPayload } from '../firebase/typesAndDefaults';
+import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
 import { stopContinuousAlert } from '../engines/audioEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
@@ -22,7 +18,7 @@ import type {
   SurfaceTheme,
   TaskSoundCategory,
 } from '../types/dayrhythm';
-import type { OnePlusDeviceSettings } from '../firebase';
+import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 
 export interface ApplyRemoteCtx {
   clientIdRef: React.MutableRefObject<string>;

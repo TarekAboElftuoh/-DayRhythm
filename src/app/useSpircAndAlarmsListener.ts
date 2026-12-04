@@ -3,10 +3,12 @@ import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { PhoneBatteryTelemetry, TaskSoundCategory } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
-import { auth, sanitizePhoneBattery, type SyncedRhythmPayload } from '../firebase';
-import { cleanupExpiredActiveAlarms, subscribeToActiveAlarms } from '../services/cloudStateService';
+import { auth } from '../firebase/core';
+import { sanitizePhoneBattery } from '../firebase/fieldSanitizers';
+import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
+import { cleanupExpiredActiveAlarms, subscribeToActiveAlarms } from '../services/cloudState/alarms';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
-import { getSavedCloudApiUrl } from '../services/apiClient';
+import { getSavedCloudApiUrl } from '../services/api/transport';
 import {
   connectSpircCluster,
   loadFromNativeSqlite,
@@ -16,7 +18,7 @@ import {
   SPIRC_ENTITY,
   type SpircClusterHandle,
 } from '../services/spircClient';
-import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
+import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { alertRef } from './nativeCard';
 import { addDismissedKeys, isOccurrenceDismissed } from './alarmOccurrenceGuard';

@@ -1,5 +1,6 @@
 import { addDismissedKeys } from './alarmOccurrenceGuard';
-import { saveDismissedKeyToCloud, setCloudAlertSession } from '../services/cloudStateService';
+import { saveDismissedKeyToCloud } from '../services/cloudState/alarms';
+import { setCloudAlertSession } from '../services/cloudState/alertSessions';
 
 export interface CommitAlertDoneParams {
   /** Exact occurrence key of the alert being completed (never guessed from a ref when the source provides it). */

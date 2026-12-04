@@ -8,9 +8,9 @@ import type {
 import { playTaskSignature, TASK_SOUND_META } from '../engines/audioEngine';
 import { vibratePattern } from '../services/hapticBridge';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
-import { cleanCalendarText } from '../services/apiClient';
+import { cleanCalendarText } from '../services/api/blockDisplay';
 import { classifyAlertRole, policySilences, silenceStateOf } from './silencePolicy';
-import type { SanctuarySilenceMode } from '../services/cloudStateService';
+import type { SanctuarySilenceMode } from '../services/cloudState/types';
 
 export function handleSanctuaryAlert(params: {
   activeSanctuary: ActiveSanctuaryState;

@@ -15,24 +15,16 @@ import type {
   PhoneBatteryTelemetry,
   ScheduleBlock,
 } from '../types/dayrhythm';
-import type { AppSyncSettings } from '../firebase';
+import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 import { scheduleAfterPaint } from './themeSwitch';
 import type { TasksVaultPayload } from '../types/appTypes';
-import type { UserSettingsPayload } from '../services/cloudStateService';
+import type { UserSettingsPayload } from '../services/cloudState/types';
 import { calculateEgyptianPrayerTimes, getWeekdayInTimeZone, HOME_LOCATION } from '../engines/prayerEngine';
 import { buildBaseSchedule } from '../engines/scheduleEngine';
 import { loadSavedMedications } from '../hooks/medications/storage';
-import {
-  buildInitialHydrationHistory,
-  INITIAL_TOMBSTONES,
-  loadSavedCreativeActivities,
-  loadSavedHabits,
-  rollOverHydrationHistoryIfNeeded,
-  SMART_CHARGE_KEEP_KEY,
-  STORAGE_KEY,
-  syncTodayHydration,
-  WATER_REMINDER_STORAGE_KEY,
-} from '../utils/appHelpers';
+import { buildInitialHydrationHistory, rollOverHydrationHistoryIfNeeded, syncTodayHydration } from '../utils/appHelpers/hydration';
+import { INITIAL_TOMBSTONES } from '../utils/appHelpers/misc';
+import { loadSavedCreativeActivities, loadSavedHabits, SMART_CHARGE_KEEP_KEY, STORAGE_KEY, WATER_REMINDER_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { readMigratedStorageBundle } from './useCoreStates';
 
 export interface UseHydrationAndBatteryStatesParams {

@@ -18,17 +18,15 @@ import type {
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
-import type { AppSyncSettings, SyncedRhythmPayload } from '../firebase';
-import { sanitizeUiPrefs } from '../firebase';
-import {
-  enqueueCloudSettingsSave,
-  type UserSettingsPayload,
-} from '../services/cloudStateService';
+import type { AppSyncSettings, SyncedRhythmPayload } from '../firebase/typesAndDefaults';
+import { sanitizeUiPrefs } from '../firebase/habitSanitizers';
+import { enqueueCloudSettingsSave } from '../services/cloudState/hydrationAndSettings';
+import type { UserSettingsPayload } from '../services/cloudState/types';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { getSavedCloudApiUrl } from '../services/apiClient';
+import { getSavedCloudApiUrl } from '../services/api/transport';
 import { persistToNativeSqlite, SPIRC_ACTION, SPIRC_ENTITY, type SpircClusterHandle } from '../services/spircClient';
-import { RHYTHM_FIELD_GROUPS } from '../utils/appHelpers';
+import { RHYTHM_FIELD_GROUPS } from '../utils/appHelpers/misc';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';

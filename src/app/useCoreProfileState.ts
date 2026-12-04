@@ -1,13 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
 import type { LifeProfile, TravelState } from '../types/dayrhythm';
-import {
-  DEFAULT_DEVICE_SETTINGS,
-  sanitizeDeviceSettings,
-  type OnePlusDeviceSettings,
-} from '../firebase';
+import { DEFAULT_DEVICE_SETTINGS, type OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
+import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
 import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
-import { STORAGE_KEY } from '../utils/appHelpers';
+import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
 import { readMigratedStorageBundle, TRAVEL_STATE_STORAGE_KEY } from './coreStorage';
 

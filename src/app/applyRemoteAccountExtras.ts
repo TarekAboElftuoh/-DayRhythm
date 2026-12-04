@@ -1,5 +1,5 @@
 /** Account-synced values that also keep a local copy. */
-import type { SyncedRhythmPayload } from '../firebase';
+import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { saveCompleted, storedCompleted } from '../utils/completedStore';
 import { mergeRemoteSpecialFastDecisions } from '../utils/specialFastDecisions';
 import { adoptRemoteSunlight } from './sunlightStore';

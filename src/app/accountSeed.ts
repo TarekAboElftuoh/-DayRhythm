@@ -1,5 +1,5 @@
 /** After the first cloud load: what this device holds that the account does not yet. */
-import type { UserSettingsPayload } from '../services/cloudStateService';
+import type { UserSettingsPayload } from '../services/cloudState/types';
 import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
 import { completedCloudCleanup, todayStamp } from '../utils/completedStore';
 import { readStoredSunlight } from './sunlightStore';

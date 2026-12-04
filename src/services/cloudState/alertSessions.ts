@@ -13,7 +13,8 @@ import {
   where,
   Unsubscribe,
 } from 'firebase/firestore';
-import { db, AppSyncSettings, OnePlusDeviceSettings } from '../../firebase';
+import { db } from '../../firebase/core';
+import type { AppSyncSettings, OnePlusDeviceSettings } from '../../firebase/typesAndDefaults';
 import {
   CreativeActivityItem,
   DualStreaks,

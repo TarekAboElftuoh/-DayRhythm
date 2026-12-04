@@ -7,7 +7,7 @@ import {
   resolveOfflineCityName,
   reverseGeocodeCityName,
 } from '../engines/prayerEngine';
-import { detectIsMobileDeviceClient } from '../utils/appHelpers';
+import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
 import { sanitizeLifeProfile } from './sanitizers';
 import { routeGpsFix, travelWithGpsFix, type GpsFix, type GpsRoute } from './travelGps';
 

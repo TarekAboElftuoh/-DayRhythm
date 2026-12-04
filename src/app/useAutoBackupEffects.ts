@@ -14,29 +14,18 @@ import type {
   TravelState,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
-import {
-  sanitizeUiPrefs,
-  type AppSyncSettings,
-  type OnePlusDeviceSettings,
-  type SyncedRhythmPayload,
-} from '../firebase';
-import type { UserSettingsPayload } from '../services/cloudStateService';
+import { sanitizeUiPrefs } from '../firebase/habitSanitizers';
+import type { AppSyncSettings, OnePlusDeviceSettings, SyncedRhythmPayload } from '../firebase/typesAndDefaults';
+import type { UserSettingsPayload } from '../services/cloudState/types';
 import type { TasksVaultPayload } from '../types/appTypes';
 import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import { saveToGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
-import { getSavedCloudApiUrl } from '../services/apiClient';
+import { getSavedCloudApiUrl } from '../services/api/transport';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { loadDeletedMedicationIds, MEDS_STORAGE_KEY } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
-import {
-  CREATIVE_STORAGE_KEY,
-  HABITS_STORAGE_KEY,
-  MEMORIES_STORAGE_KEY,
-  RHYTHM_FIELD_GROUPS,
-  saveCoreStateSnapshot,
-  serializeRhythmFields,
-  WATER_REMINDER_STORAGE_KEY,
-} from '../utils/appHelpers';
+import { CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY, MEMORIES_STORAGE_KEY, saveCoreStateSnapshot, WATER_REMINDER_STORAGE_KEY } from '../utils/appHelpers/storage';
+import { RHYTHM_FIELD_GROUPS, serializeRhythmFields } from '../utils/appHelpers/misc';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { sanitizeRhythmPayload } from './sanitizers';
 

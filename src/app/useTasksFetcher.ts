@@ -2,10 +2,10 @@ import { useCallback } from 'react';
 import type React from 'react';
 import type { GoogleTaskItem, GoogleTaskList } from '../types/dayrhythm';
 import { getCalendarAccessToken, getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
-import { hasSameOriginBackend } from '../services/apiClient';
+import { hasSameOriginBackend } from '../services/api/transport';
 import { getFirebaseIdToken } from '../services/firebaseIdToken';
 import { SYNC_TASK_TITLE, VAULT_LIST_TITLE } from '../types/appTypes';
-import { ACTIVE_UID_STORAGE_KEY, OFFLINE_TASKS_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers';
+import { ACTIVE_UID_STORAGE_KEY, OFFLINE_TASKS_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers/storage';
 
 export interface UseTasksFetcherParams {
   recentlyCreatedTaskIdsRef: React.MutableRefObject<Set<string>>;

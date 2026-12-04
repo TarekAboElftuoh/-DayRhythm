@@ -1,7 +1,7 @@
 import type { GeminiRoute } from './config';
 import { GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, withModelConfig } from './config';
-import { sanitizeGeminiOutputText } from '../geminiSanitizer';
-import type { GeminiFunctionCall } from '../geminiSanitizer';
+import { sanitizeGeminiOutputText } from '../geminiSanitizer/callParser';
+import type { GeminiFunctionCall } from '../geminiSanitizer/callParser';
 
 export async function fetchGeminiChatNonStream(
   requestBody: Record<string, unknown>,

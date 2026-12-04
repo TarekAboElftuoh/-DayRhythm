@@ -1,5 +1,5 @@
 import type { TaskSoundCategory } from '../types/dayrhythm';
-import { extractEmojiPair } from '../utils/appHelpers';
+import { extractEmojiPair } from '../utils/appHelpers/misc';
 import { resolveDefaultAlertSourceLabel, type SoundRule } from './alertAudioPolicy';
 import { isSoundFamily, type SoundFamily } from '../engines/audio/soundRegistry';
 

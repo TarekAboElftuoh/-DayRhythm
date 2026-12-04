@@ -20,7 +20,12 @@ vi.mock('../utils/appHelpers', async () => ({
   ...(await vi.importActual<object>('../utils/appHelpers/hydration')),
   STORAGE_KEY: 'state',
 }));
-vi.mock('../engines/audioEngine', () => ({ playSoftChime: vi.fn(), stopContinuousAlert: vi.fn(), stopSmartChargeCompleteAlert: vi.fn() }));
+vi.mock('../engines/audioEngine', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  playSoftChime: vi.fn(),
+  stopContinuousAlert: vi.fn(),
+  stopSmartChargeCompleteAlert: vi.fn(),
+}));
 vi.mock('../engines/hapticsEngine', () => ({ triggerHapticWaveform: vi.fn() }));
 vi.mock('../utils/deviceHelpers', () => ({ stopNativeAlerts: vi.fn() }));
 vi.mock('../services/spircClient', () => ({ sendEntity: vi.fn() }));

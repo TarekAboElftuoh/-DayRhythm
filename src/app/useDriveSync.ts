@@ -12,7 +12,7 @@ import type {
   TravelState,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
-import type { OnePlusDeviceSettings } from '../firebase';
+import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import { saveToGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';

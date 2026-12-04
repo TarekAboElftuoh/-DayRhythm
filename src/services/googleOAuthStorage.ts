@@ -1,5 +1,5 @@
 import { GoogleAuthProvider } from 'firebase/auth';
-import { auth } from '../firebase';
+import { auth } from '../firebase/core';
 
 export const CALENDAR_SCOPES = [
   'https://www.googleapis.com/auth/calendar.events',

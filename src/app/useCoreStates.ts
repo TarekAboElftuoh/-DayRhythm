@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { STORAGE_KEY } from '../utils/appHelpers';
+import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { sanitizeLifeProfile } from './sanitizers';
 import { useCoreUiState } from './useCoreUiState';

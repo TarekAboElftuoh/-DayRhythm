@@ -1,15 +1,13 @@
 import { useEffect } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
-import { getNativeCloudAuthPayload, type SyncedRhythmPayload } from '../firebase';
-import {
-  deleteCloudCompleted,
-  deleteTasksVaultListIfPresent,
-  fetchCloudUserSettings,
-  type UserSettingsPayload,
-} from '../services/cloudStateService';
+import { getNativeCloudAuthPayload } from '../firebase/core';
+import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
+import { deleteCloudCompleted, fetchCloudUserSettings } from '../services/cloudState/hydrationAndSettings';
+import { deleteTasksVaultListIfPresent } from '../services/cloudState/userDocAndVault';
+import type { UserSettingsPayload } from '../services/cloudState/types';
 import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
-import { serializeRhythmFields } from '../utils/appHelpers';
+import { serializeRhythmFields } from '../utils/appHelpers/misc';
 import { sanitizeRhythmPayload } from './sanitizers';
 import { accountSeedPatch } from './accountSeed';
 

@@ -6,11 +6,11 @@ import type {
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { EmitCrossDeviceSync, TasksVaultPayload } from '../types/appTypes';
-import type { UserSettingsPayload } from '../services/cloudStateService';
+import type { UserSettingsPayload } from '../services/cloudState/types';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { completedKey } from '../utils/completedStore';
-import { CREATIVE_STORAGE_KEY } from '../utils/appHelpers';
+import { CREATIVE_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { dismissBlockAlert } from './dismissBlockAlert';
 import { buildTravelReset } from '../engines/schedule/travelPause';
 import type { ActiveAlertRef } from './alertMatch';

@@ -5,7 +5,7 @@ import type {
   TaskExecutionResult,
 } from '../types/dayrhythm';
 import { computeEventRangeInTimeZone } from '../engines/prayerEngine';
-import { GOOGLE_SESSION_EXPIRED_AR } from '../utils/appHelpers';
+import { GOOGLE_SESSION_EXPIRED_AR } from '../utils/appHelpers/googleActions';
 
 export async function executeCalendarDirect(
   actions: CalendarActionProposal[],

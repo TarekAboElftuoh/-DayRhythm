@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { GeoLocation } from '../types/dayrhythm';
-import { syncScheduledAlarmsToCloud } from '../services/cloudStateService';
+import { syncScheduledAlarmsToCloud } from '../services/cloudState/liveSignals';
 import { buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { buildTomorrowAlarmDay } from './exactAlarms/nextDayAlarms';
 import { buildPrayerSilenceWindows, buildSleepSilenceWindows } from './exactAlarms/prayerSilenceWindows';

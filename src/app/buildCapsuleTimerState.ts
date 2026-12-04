@@ -11,7 +11,7 @@ import type {
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import type { CapsuleTrackInfo } from '../components/FloatingPiPCapsule';
 import { formatCountdown } from '../hooks/useCountdown';
-import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/apiClient';
+import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/api/blockDisplay';
 import { collectCapsuleCandidates, isCalmDaySuppressedBlock, type UnifiedCapsuleCandidate } from './capsuleCandidates';
 import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
 import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';

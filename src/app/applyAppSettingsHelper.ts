@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { AppLanguage, AppSettingsPatch, QuietModeType, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
-import type { AppSyncSettings, OnePlusDeviceSettings } from '../firebase';
+import type { AppSyncSettings, OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 

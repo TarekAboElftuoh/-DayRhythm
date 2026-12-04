@@ -11,26 +11,16 @@ import type {
   TravelState,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
-import {
-  sanitizeCreativeActivityItem,
-  sanitizeDeviceSettings,
-  sanitizeDynamicHabit,
-  sanitizeMedicationItem,
-  sanitizeMemoryItem,
-  type OnePlusDeviceSettings,
-} from '../firebase';
+import { sanitizeCreativeActivityItem, sanitizeDynamicHabit } from '../firebase/habitSanitizers';
+import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
+import { sanitizeMedicationItem } from '../firebase/medSanitizers';
+import { sanitizeMemoryItem } from '../firebase/memoriesRepo';
+import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { loadFromGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 import { migrateAppState } from '../utils/schemaMigration';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { SELECTED_LOGO_STORAGE_KEY } from '../components/logoRegistry';
-import {
-  CAPSULE_PREFS_STORAGE_KEY,
-  CHAT_STORAGE_KEY,
-  CREATIVE_STORAGE_KEY,
-  HABITS_STORAGE_KEY,
-  MEMORIES_STORAGE_KEY,
-  STORAGE_KEY,
-} from '../utils/appHelpers';
+import { CAPSULE_PREFS_STORAGE_KEY, CHAT_STORAGE_KEY, CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY, MEMORIES_STORAGE_KEY, STORAGE_KEY } from '../utils/appHelpers/storage';
 import {
   loadDeletedMedicationIds,
   loadMedicationsUpdatedAt,

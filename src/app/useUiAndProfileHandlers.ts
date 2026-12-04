@@ -4,16 +4,14 @@ import type { LifeProfile, SurfaceTheme, UiPrefs } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { normalizeCapsuleSoundKey } from '../components/pip/types';
 import type { TasksVaultPayload } from '../types/appTypes';
-import type { UserSettingsPayload } from '../services/cloudStateService';
-import {
-  sanitizeDeviceSettings,
-  sanitizeUiPrefs,
-  type OnePlusDeviceSettings,
-} from '../firebase';
+import type { UserSettingsPayload } from '../services/cloudState/types';
+import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
+import { sanitizeUiPrefs } from '../firebase/habitSanitizers';
+import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { DEFAULT_LOGO_ID, getLogoConceptById, SELECTED_LOGO_STORAGE_KEY } from '../components/logoRegistry';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { getSavedCloudApiUrl } from '../services/apiClient';
-import { CAPSULE_PREFS_STORAGE_KEY, STORAGE_KEY } from '../utils/appHelpers';
+import { getSavedCloudApiUrl } from '../services/api/transport';
+import { CAPSULE_PREFS_STORAGE_KEY, STORAGE_KEY } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile } from './sanitizers';
 import { sendEntity } from '../services/spircClient';
 

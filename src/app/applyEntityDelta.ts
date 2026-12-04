@@ -1,10 +1,8 @@
 import type React from 'react';
 import { keyDate } from '../utils/completedStore';
-import {
-  sanitizeDynamicHabit,
-  sanitizeMedicationItem,
-  sanitizeMemoryItem,
-} from '../firebase';
+import { sanitizeDynamicHabit } from '../firebase/habitSanitizers';
+import { sanitizeMedicationItem } from '../firebase/medSanitizers';
+import { sanitizeMemoryItem } from '../firebase/memoriesRepo';
 import { mergeRemoteDay } from '../engines/hydration/hydrationRemoteDays';
 import { parseEntityId } from '../services/spirc/codec';
 import { addDeletedHabitIds, loadDeletedHabitIds } from '../utils/deletedHabits';

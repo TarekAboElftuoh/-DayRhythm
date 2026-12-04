@@ -1,9 +1,7 @@
 import type React from 'react';
-import {
-  sanitizePhoneBattery,
-  type SyncedRhythmPayload,
-} from '../firebase';
-import { RHYTHM_FIELD_GROUPS } from '../utils/appHelpers';
+import { sanitizePhoneBattery } from '../firebase/fieldSanitizers';
+import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
+import { RHYTHM_FIELD_GROUPS } from '../utils/appHelpers/misc';
 import { isMobileDevice } from '../services/platform';
 import { migrateAppState } from '../utils/schemaMigration';
 import { sanitizeRhythmPayload, sanitizeTravelState } from './sanitizers';

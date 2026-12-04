@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const order: string[] = [];
-vi.mock('../services/cloudStateService', () => ({
+vi.mock('../services/cloudState/alarms', () => ({
   saveDismissedKeyToCloud: vi.fn(async (_uid: string, key: string) => { order.push(`cloud-key:${key}`); return true; }),
+}));
+vi.mock('../services/cloudState/alertSessions', () => ({
   setCloudAlertSession: vi.fn(async (_uid: string, s: { status: string; occurrenceKey?: string }) => {
     order.push(`cloud-session:${s.status}:${s.occurrenceKey ?? ''}`);
     return true;

@@ -9,9 +9,14 @@ const m = vi.hoisted(() => ({
 // The executor is driven without React: useCallback just returns the function.
 vi.mock('react', () => ({ useCallback: (fn: unknown) => fn }));
 vi.mock('../services/googleCalendarAuth', () => ({ getOrRefreshCalendarAccessToken: m.token }));
-vi.mock('../services/apiClient', () => ({ apiFetchJson: m.api }));
+vi.mock('../services/api/transport', () => ({ apiFetchJson: m.api }));
 vi.mock('../services/firebaseIdToken', () => ({ getFirebaseIdToken: async () => 'id-token' }));
-vi.mock('../utils/appHelpers', () => ({ extractEmojiPair: vi.fn(), resolveCalendarActionTargets: (a: unknown) => a, resolveTaskActionTargets: (a: unknown) => a }));
+vi.mock('../utils/appHelpers/misc', () => ({ extractEmojiPair: vi.fn() }));
+vi.mock('../utils/appHelpers/googleActions', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  resolveCalendarActionTargets: (a: unknown) => a,
+  resolveTaskActionTargets: (a: unknown) => a,
+}));
 vi.mock('./googleWorkspaceDirect', () => ({ executeCalendarDirect: vi.fn(), executeTasksDirect: vi.fn() }));
 vi.mock('./applyOfflineActionsHelper', () => ({ applyOfflineActionsToBlocks: m.offline }));
 vi.mock('./useAlertSnoozeHandler', () => ({ cancelTargetAlarms: vi.fn() }));

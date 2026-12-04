@@ -6,10 +6,11 @@ import {
   MedicationItem,
   MemoryItem,
 } from '../types/dayrhythm';
-import { triggerFirestoreRecovery, type SyncedRhythmPayload } from '../firebase';
+import { triggerFirestoreRecovery } from '../firebase/errorAndRecovery';
+import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { applyRemotePayload, type ApplyRemoteFullCtx } from './applyRemote';
 import { applyEntityDelta } from './applyEntityDelta';
-import type { LiveSyncSignal } from '../services/cloudStateService';
+import type { LiveSyncSignal } from '../services/cloudState/alertSessions';
 
 export interface UseApplyRemoteAndLanSyncParams {
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;

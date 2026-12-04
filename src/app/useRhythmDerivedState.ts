@@ -17,7 +17,7 @@ import type {
 } from '../types/dayrhythm';
 import { sleepContextFor, storedSunGate } from './sleepContext';
 import type { TasksVaultPayload } from '../types/appTypes';
-import type { UserSettingsPayload } from '../services/cloudStateService';
+import type { UserSettingsPayload } from '../services/cloudState/types';
 import { computeDailyRhythmPlan } from '../engines/lifeRhythmEngine';
 import {
   calculateEgyptianPrayerTimes,
@@ -28,7 +28,7 @@ import {
   getWeekdayInTimeZone,
 } from '../engines/prayerEngine';
 import { fetchOpenMeteoWeather, loadCachedWeather } from '../engines/weatherEngine';
-import { loadSavedChats } from '../utils/appHelpers';
+import { loadSavedChats } from '../utils/appHelpers/storage';
 import { computeTomorrowAlert } from './computeTomorrowAlert';
 import {
   loadSpecialFastDecisions,

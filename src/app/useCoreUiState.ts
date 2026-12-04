@@ -10,7 +10,7 @@ import type {
   SyncTierMode,
 } from '../types/dayrhythm';
 import type { UpdateCheckResult } from '../services/updateCheckService';
-import { INITIAL_CHANGELOG, INITIAL_PERIODIC_RITUALS } from '../utils/appHelpers';
+import { INITIAL_CHANGELOG, INITIAL_PERIODIC_RITUALS } from '../utils/appHelpers/misc';
 import { SURFACE_THEME_STORAGE_KEY } from './coreStorage';
 import { loadQuietState } from './quietModeState';
 import { resolveNavPlatform } from '../services/platform';
