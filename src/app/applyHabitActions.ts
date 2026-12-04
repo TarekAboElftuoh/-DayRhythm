@@ -9,8 +9,10 @@ const dropPinnedTimeOnAnchorChange = (habit: DynamicHabit, anchor: DynamicHabit[
 export function applyHabitActions(
   prev: DynamicHabit[],
   habitActions: HabitActionProposal[],
-  todayIso: string
-): { next: DynamicHabit[]; results: HabitExecutionResult[] } {
+  todayIso: string,
+  /** Reason a changed habit may not be saved (the 365-day guard), or null. */
+  guard?: (before: DynamicHabit | undefined, after: DynamicHabit, habits: DynamicHabit[]) => string | null
+): { next: DynamicHabit[]; results: HabitExecutionResult[]; refused: string[] } {
   let next = [...prev];
   const results: HabitExecutionResult[] = [];
   for (const act of habitActions) {
@@ -99,5 +101,15 @@ export function applyHabitActions(
       }
     }
   }
-  return { next, results };
+  const refused: string[] = [];
+  const allowed = results.filter((r) => {
+    const before = prev.find((h) => h.id === r.id);
+    const after = next.find((h) => h.id === r.id);
+    const reason = after && guard?.(before, after, next);
+    if (!reason) return true;
+    next = before ? next.map((h) => (h.id === r.id ? before : h)) : next.filter((h) => h.id !== r.id);
+    refused.push(`«${r.title}»: ${reason}`);
+    return false;
+  });
+  return { next, results: allowed, refused };
 }

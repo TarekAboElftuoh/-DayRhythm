@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import type { DashboardController } from '../useDashboardController';
+import { litDays, toggleDay } from '../../../engines/rhythm/dayToggle';
 import { haptic } from '../../../services/hapticBridge';
 
 /** Sat → Fri, matching the requested row; ids follow JS getDay() (0 = Sunday). */
@@ -8,7 +9,9 @@ const DAY_CHIPS: Array<{ id: number; label: string }> = [
   { id: 3, label: 'ر' }, { id: 4, label: 'خ' }, { id: 5, label: 'ج' },
 ];
 
-export const HabitDayChips: React.FC<Pick<DashboardController, 'habitDaysOfWeek' | 'setHabitDaysOfWeek'>> = ({ habitDaysOfWeek, setHabitDaysOfWeek }) => {
+export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 'setHabitCadence' | 'habitDaysOfWeek' | 'setHabitDaysOfWeek'>> = ({
+  habitCadence, setHabitCadence, habitDaysOfWeek, setHabitDaysOfWeek,
+}) => {
   const dayPaint = useRef<{ mode: boolean; lastId: number | null } | null>(null);
 
   // ---- Swipe-to-paint days ---------------------------------------------------
@@ -17,9 +20,19 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitDaysOfWeek'
     const chip = el?.closest<HTMLElement>('[data-day]');
     return chip ? Number(chip.dataset.day) : null;
   };
+  const biweekly = habitCadence === 'biweekly';
+  const lit = litDays(habitCadence, habitDaysOfWeek);
   const paintDay = (id: number, mode: boolean) => {
-    if (habitDaysOfWeek.includes(id) === mode) return;
-    setHabitDaysOfWeek((prev) => (mode ? [...prev, id] : prev.filter((x) => x !== id)));
+    if (lit.includes(id) === mode) return;
+    if (biweekly) {
+      setHabitDaysOfWeek((prev) => (mode ? [...prev, id] : prev.filter((x) => x !== id)));
+    } else {
+      // All seven on = daily; the last lit day stays lit.
+      const next = toggleDay(habitCadence, habitDaysOfWeek, id);
+      if (next.cadence === habitCadence && next.daysOfWeek.length === habitDaysOfWeek.length) return;
+      setHabitCadence(next.cadence);
+      setHabitDaysOfWeek(next.daysOfWeek);
+    }
     haptic('tick');
   };
   return (
@@ -34,7 +47,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitDaysOfWeek'
                 dayPaint.current = null;
                 return;
               }
-              const mode = !habitDaysOfWeek.includes(id);
+              const mode = !lit.includes(id);
               dayPaint.current = { mode, lastId: id };
               paintDay(id, mode);
             }}
@@ -54,7 +67,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitDaysOfWeek'
             }}
           >
             {DAY_CHIPS.map((chip) => {
-              const on = habitDaysOfWeek.includes(chip.id);
+              const on = lit.includes(chip.id);
               return (
                 <div
                   key={chip.id}
@@ -70,7 +83,11 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitDaysOfWeek'
               );
             })}
           </div>
-          <p className="mt-1.5 text-center text-xs text-zinc-500">بدون اختيار = يومياً · اسحب لتحديد عدة أيام</p>
+          <p className="mt-1.5 text-center text-xs text-zinc-500">
+            {biweekly
+              ? 'بدون اختيار = كل 14 يوماً من البداية'
+              : 'المس يوماً لإيقافه أو تشغيله · السبعة = يومي'}
+          </p>
         </div>
   );
 };

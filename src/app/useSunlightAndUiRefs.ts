@@ -18,6 +18,11 @@ import {
 } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { calendarHardBlocks } from '../engines/sunlight/calendarHardBlocks';
+import { gateSunSessions } from '../engines/rhythm/anchorMatrix';
+import { registerHabitYearEnv } from '../engines/rhythm/habitYearCheck';
+import { HOME_LOCATION } from '../engines/prayerEngine';
+import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
+import { isTravelActiveOn } from '../engines/schedule/travelPause';
 import type { OnePlusDeviceSettings } from '../firebase';
 import { DEFAULT_LOGO_ID, getLogoConceptById, SELECTED_LOGO_STORAGE_KEY } from '../components/logoRegistry';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
@@ -106,7 +111,7 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
       hardBlocks,
       recovery
     );
-    return lockStartedSunlightSessions(computed, {
+    const locked = lockStartedSunlightSessions(computed, {
       dateIso: p.todayCairoIso,
       nowMin: p.nowTickMin,
       offsets: {},
@@ -114,7 +119,22 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
       anchors: p.prayers.filter((x) => x.id === 'sunrise' || x.id === 'dhuhr' || x.id === 'maghrib').map((x) => x.adhanMinutes),
       canLock: Boolean(p.weatherInfo),
     });
-  }, [p.prayers, p.lifeProfile, p.dailyRhythmPlan, p.calendarEvents, p.activeTimeZone, p.weatherInfo, sunlightSettings, p.nowTickMin, p.todayCairoIso]);
+    // Sun-linked habits skip whatever the timeline hides.
+    return gateSunSessions(locked, {
+      enabled: sunlightSettings.enabled,
+      deferredByTravel: isTravelActiveOn(p.travelState, p.todayCairoIso) && Boolean(p.travelState.deferredCategories?.includes('sunlight')),
+      quietDay: p.lifeProfile.lowEnergyDateKey === p.todayCairoIso,
+    });
+  }, [p.travelState, p.prayers, p.lifeProfile, p.dailyRhythmPlan, p.calendarEvents, p.activeTimeZone, p.weatherInfo, sunlightSettings, p.nowTickMin, p.todayCairoIso]);
+
+  // Every habit save path runs its 365-day check against the location and profile in use.
+  useEffect(() => {
+    registerHabitYearEnv({
+      todayIso: p.todayCairoIso, timeZone: p.activeTimeZone, profile: p.lifeProfile, homeLocation: HOME_LOCATION,
+      travelState: p.travelState, sunSettings: sunlightSettings, specialFastDecisions: loadSpecialFastDecisions(),
+      live: { prayers: p.prayers, plan: p.dailyRhythmPlan, sunSessions: sunlightSessions },
+    });
+  }, [p.todayCairoIso, p.activeTimeZone, p.lifeProfile, p.travelState, sunlightSettings, p.prayers, p.dailyRhythmPlan, sunlightSessions]);
 
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'

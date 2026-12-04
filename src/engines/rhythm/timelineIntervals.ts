@@ -49,7 +49,8 @@ export function buildLockedIntervalsAndBlocks(
       endMin: 1440,
       reasonAr: `يتعارض مع النوم الليلي ${sleepLabel}`,
     });
-  } else if (wake > bed && dawn > bed) {
+  } else if (dawn > bed) {
+    // Includes a zero-length night tonight (bed == wake): this morning's sleep still ends at dawn.
     collisionIntervals.push({
       kind: 'sleep',
       startMin: bed,

@@ -1,0 +1,159 @@
+/**
+ * 365-day check of a timed habit (linked or fixed) for the active location. The next due day colliding with
+ * prayer or sleep blocks Save; later collisions are only counted. The same guard covers the form, the grid's
+ * permanent edit and assistant actions.
+ */
+import type { DynamicHabit, GeoLocation, LifeProfile, SunlightSettings, TravelState } from '../../types/dayrhythm';
+import type { SpecialFastDecisions } from '../../utils/specialFastDecisions';
+import { weekdayOfIso } from '../prayer/prayerWindows';
+import { resolveLocationOn } from '../schedule/travelPause';
+import { anchorSides } from './anchorMatrix';
+import { addDaysToIso, buildDayContext } from './dayContext';
+import { MAGNET_GAP_MAX } from './habitLimits';
+import { DRAFT_HABIT_ID, isSkippedOnFasting, resolvePinnedSlots, type PinnedSlot, type ResolvePinnedInput } from './habitPriority';
+import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
+
+type Day = Pick<ResolvePinnedInput, 'prayers' | 'plan' | 'sunSessions'>;
+
+export interface YearCheckEnv {
+  todayIso: string;
+  timeZone: string;
+  profile: LifeProfile;
+  homeLocation: GeoLocation;
+  travelState?: TravelState;
+  sunSettings?: SunlightSettings;
+  specialFastDecisions?: SpecialFastDecisions;
+  /** Today as the screens see it, so today's verdict matches the dial. */
+  live?: Day;
+}
+
+export interface HabitYearResult {
+  nextDueIso: string | null;
+  /** Set when the next due day hits prayer or sleep: Save is blocked. */
+  blockedReasonAr: string | null;
+  /** The next due day overlaps a higher-priority habit: saved, but unplaced that day. */
+  habitClashAr: string | null;
+  /** Days in the year (next due day included) that hit prayer or sleep. */
+  failDays: number;
+  suhoorDays: number;
+  /** Nearest setting that works on the next due day. */
+  suggestion: Pick<DynamicHabit, 'magnet' | 'fixedTime24'> | null;
+}
+
+const EMPTY: HabitYearResult = {
+  nextDueIso: null, blockedReasonAr: null, habitClashAr: null, failDays: 0, suhoorDays: 0, suggestion: null,
+};
+
+let env: YearCheckEnv | null = null;
+/** The app registers its active location and profile once; every save path reads it. */
+export const registerHabitYearEnv = (next: YearCheckEnv): void => {
+  env = next;
+};
+export const currentHabitYearEnv = (): YearCheckEnv | null => env;
+
+// Building a year of days is the costly part: keep it while location, profile and sun settings hold.
+let cacheKey = '';
+const cache = new Map<string, Day>();
+
+function dayFor(iso: string, e: YearCheckEnv): Day {
+  if (iso === e.todayIso && e.live) return e.live;
+  const key = JSON.stringify([e.homeLocation, e.travelState, e.profile, e.sunSettings, e.specialFastDecisions, e.timeZone]);
+  if (key !== cacheKey) {
+    cache.clear();
+    cacheKey = key;
+  }
+  let day = cache.get(iso);
+  if (!day) {
+    const location = resolveLocationOn(e.travelState, e.homeLocation, iso);
+    day = buildDayContext({
+      iso, location, timeZone: location.timeZone || e.timeZone, profile: e.profile,
+      specialFastDecisions: e.specialFastDecisions, sunSettings: e.sunSettings, travelState: e.travelState,
+    });
+    cache.set(iso, day);
+  }
+  return day;
+}
+
+const isHard = (slot: PinnedSlot | undefined): boolean =>
+  slot?.blocked?.kind === 'prayer' || slot?.blocked?.kind === 'sleep' || slot?.blocked?.kind === 'nap';
+
+const to24 = (min: number): string => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+function candidates(habit: DynamicHabit): Array<Pick<DynamicHabit, 'magnet' | 'fixedTime24'>> {
+  const fixed = parseHabitFixedMin(habit);
+  if (fixed !== null) {
+    const near = Array.from({ length: 144 }, (_, i) => (i + 1) * 5).flatMap((d) => [fixed + d, fixed - d]);
+    return near.filter((m) => m >= 0 && m < 1440).map((m) => ({ fixedTime24: to24(m) }));
+  }
+  const magnet = habit.magnet!;
+  const current = magnet.offsetMin ?? 0;
+  const gaps = Array.from({ length: MAGNET_GAP_MAX + 1 }, (_, g) => g).sort((a, b) => Math.abs(a - current) - Math.abs(b - current));
+  const sides = [...anchorSides(magnet.period)].sort((a) => (a === magnet.edge ? -1 : 1));
+  return sides.flatMap((edge) =>
+    gaps.map((g) => ({ magnet: { period: magnet.period, edge, ...(g > 0 ? { offsetMin: g } : {}) } }))
+  );
+}
+
+export function checkHabitYear(draft: DynamicHabit, habits: ReadonlyArray<DynamicHabit>, e: YearCheckEnv): HabitYearResult {
+  if (!draft.magnet && parseHabitFixedMin(draft) === null) return EMPTY;
+  // The schedule itself is judged, not today's drag or completion.
+  const subject: DynamicHabit = { ...draft, status: 'active', completedDates: [], dailyOverrides: undefined };
+  const listWith = (h: DynamicHabit) =>
+    habits.some((x) => x.id === h.id) ? habits.map((x) => (x.id === h.id ? h : x)) : [...habits, h];
+  const slotOn = (iso: string, h: DynamicHabit, day: Day) =>
+    resolvePinnedSlots({
+      ...day, profile: e.profile, todayIso: iso, weekday: weekdayOfIso(iso), habits: listWith(h),
+    }).get(h.id);
+
+  const out = { ...EMPTY };
+  const list = listWith(subject);
+  for (let i = 0; i < 365; i++) {
+    const iso = addDaysToIso(e.todayIso, i);
+    if (!isHabitCadenceDue(subject, iso, weekdayOfIso(iso) ?? null)) continue;
+    const day = dayFor(iso, e);
+    if (isSkippedOnFasting(subject, day.plan)) continue;
+    const slot = resolvePinnedSlots({
+      ...day, profile: e.profile, todayIso: iso, weekday: weekdayOfIso(iso), habits: list,
+    }).get(subject.id);
+    // No anchor that day (cloud, sun off): neither a pass nor a collision.
+    if (!slot || slot.blocked?.kind === 'anchor_unavailable') continue;
+    if (slot.blocked?.kind === 'suhoor') out.suhoorDays++;
+    if (isHard(slot)) out.failDays++;
+    if (out.nextDueIso) continue;
+    out.nextDueIso = iso;
+    if (slot.blocked?.kind === 'habit') out.habitClashAr = slot.blocked.reasonAr;
+    if (isHard(slot)) {
+      out.blockedReasonAr = slot.blocked!.reasonAr;
+      out.suggestion = candidates(subject).find((c) => {
+        const next = slotOn(iso, { ...subject, ...c }, day);
+        return next && !next.blocked;
+      }) ?? null;
+    }
+  }
+  return out;
+}
+
+// Normalized, so an absent field and its default never read as a change.
+const timingOf = (h: DynamicHabit): string => {
+  const cadence = h.cadence ?? (h.daysOfWeek?.length ? 'weekly' : 'daily');
+  return JSON.stringify([
+    h.status, h.magnet?.period, h.magnet?.edge, h.magnet?.offsetMin ?? 0, h.fixedTime24 ?? '', h.durationMin, cadence,
+    cadence === 'weekly' || cadence === 'biweekly' ? h.daysOfWeek ?? [] : [],
+    cadence === 'monthly' ? h.dayOfMonth : 0, cadence === 'biweekly' ? h.biweeklyStartIso : '',
+  ]);
+};
+
+export const isHabitTimingChanged = (a: DynamicHabit, b: DynamicHabit): boolean => timingOf(a) !== timingOf(b);
+
+/** Why this save must be refused, or null. Saves that leave the timing alone are never refused. */
+export function habitSaveBlockReason(
+  prev: DynamicHabit | undefined,
+  next: DynamicHabit,
+  habits: ReadonlyArray<DynamicHabit>,
+  e: YearCheckEnv | null = env
+): string | null {
+  if (!e || next.status !== 'active' || (!next.magnet && !next.fixedTime24)) return null;
+  if (prev && !isHabitTimingChanged(prev, next)) return null;
+  const { blockedReasonAr } = checkHabitYear(prev ? next : { ...next, id: DRAFT_HABIT_ID }, habits, e);
+  return blockedReasonAr ? `⛔ ${blockedReasonAr}` : null;
+}

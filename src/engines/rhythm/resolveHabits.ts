@@ -1,24 +1,16 @@
-import { clamp } from './constants';
 import { clampHabitDuration } from './habitLimits';
 import { computeFreeWindows, getFreeWindowPeriodLabelAr } from './freeWindows';
 import type { ResolveHabitsForDayInput } from './habitAnchors';
-import {
-  CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
-  DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
-  GoogleCalendarEventItem, GoogleTaskItem, HydrationScheduleSlot, LifeProfile,
-  MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
-  ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
-  SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
-} from '../../types/dayrhythm';
-import {
-  calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
-  formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
-} from '../prayerEngine';
+import type { DynamicHabit, FreeWindow, ResolvedHabitPlacement } from '../../types/dayrhythm';
+import { formatMinutes24h } from '../prayerEngine';
 import { getHabitAnchorWindow, resolveWeekdayFromIso } from './habitAnchors';
-import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
+import { habitHardIntervals } from './anchorMatrix';
+import { pickInAnchorWindow, pickNearestWindow } from './anchorSpace';
+import { byFlexiblePriority, isSkippedOnFasting, resolvePinnedSlots } from './habitPriority';
+import { isHabitCadenceDue } from './habitSchedule';
+import { DEFAULT_LIFE_PROFILE } from './constants';
 import { mapMinutesToHabitAnchor, pickScientificFreeSlot } from './timelineHelpers';
 import { flexibleAddedToday, trimWindowsBefore } from './habitAddedToday';
-import { resolveMagnetSlots } from './habitMagnet';
 import { reserveRange } from './timelineMagnets';
 
 export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHabitPlacement[] {
@@ -76,7 +68,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
       };
       continue;
     }
-    if (habit.skipOnFasting && plan.isFastingToday) {
+    if (isSkippedOnFasting(habit, plan)) {
       results[i] = {
         habit,
         dueToday: false,
@@ -91,14 +83,24 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
     dueIndices.push(i);
   }
 
-  const magnetSlots = resolveMagnetSlots({ ...input, weekday, sunSessions });
+  const pinned = resolvePinnedSlots({ ...input, weekday, sunSessions });
   const habitZone = timeZone ?? profile?.currentTimeZone ?? 'Africa/Cairo';
   const addedToday = flexibleAddedToday(activeHabits, todayIso, habitZone);
-  // Magnets claim their time first, then anchor-specific habits, then `'any-free-slot'`, then those added today.
-  const rank = (h: DynamicHabit) =>
-    magnetSlots.has(h.id) ? 0 : addedToday.has(h) ? 3 : h.anchor === 'any-free-slot' ? 2 : 1;
+  // Moved, fixed and linked habits claim first, then general period, then any free time, then those added today.
+  const rank = (h: DynamicHabit) => (pinned.has(h.id) ? 0 : addedToday.has(h) ? 2 : 1);
   const addedAt = (i: number) => addedToday.get(activeHabits[i]) ?? 0;
-  dueIndices.sort((a, b) => rank(activeHabits[a]) - rank(activeHabits[b]) || addedAt(a) - addedAt(b) || a - b);
+  dueIndices.sort((a, b) => {
+    const [x, y] = [activeHabits[a], activeHabits[b]];
+    return rank(x) - rank(y) || addedAt(a) - addedAt(b) || byFlexiblePriority(x, y) || a - b;
+  });
+
+  // Flexible tiers only ever claim time outside prayer, sleep, naps, Suhoor and the pinned habits.
+  for (const iv of habitHardIntervals(prayers, plan, profile ?? DEFAULT_LIFE_PROFILE, weekday ?? undefined)) {
+    reserveRange(remaining, iv.startMin, iv.endMin, prayers, plan);
+  }
+  for (const slot of pinned.values()) {
+    if (!slot.blocked) reserveRange(remaining, slot.startMin, slot.endMin, prayers, plan);
+  }
 
   const claimFromInterval = (winIdx: number, startMin: number, durationMin: number) => {
     const win = remaining[winIdx];
@@ -171,98 +173,39 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
       continue;
     }
 
-    const magnet = magnetSlots.get(habit.id);
-    if (magnet) {
-      const { startMin, endMin, blocked } = magnet;
-      if (!blocked) reserveRange(remaining, startMin, endMin, prayers, plan);
-      const slot = blocked
-        ? null
-        : { startMin, endMin, time24: formatMinutes24h(startMin), windowLabel: getFreeWindowPeriodLabelAr(startMin, prayers, plan) };
-      results[idx] = { habit, dueToday: true, completedToday, slot, isFallbackSlot: false, isFlexibleUnplaced: !slot };
+    const exact = pinned.get(habit.id);
+    if (exact) {
+      const { startMin, endMin, blocked } = exact;
+      results[idx] = {
+        habit,
+        dueToday: true,
+        completedToday,
+        slot: blocked ? null : { startMin, endMin, time24: formatMinutes24h(startMin), windowLabel: getFreeWindowPeriodLabelAr(startMin, prayers, plan) },
+        isFallbackSlot: false,
+        isFlexibleUnplaced: Boolean(blocked),
+        skippedReasonAr: blocked?.reasonAr,
+        labelAr: exact.afterNapAr,
+        activeAnchor: blocked || exact.tier === 'linked' ? undefined : todayOv?.anchor ?? movedAnchor(habit, startMin),
+      };
       continue;
-    }
-
-    // Same precedence as the timeline: today override, then permanent fixed time.
-    const ovStart = todayOv?.startMin ?? parseHabitFixedMin(habit);
-    if (ovStart !== null) {
-      const ovWinIdx = remaining.findIndex(
-        (w) => ovStart >= w.startMin && ovStart + dur <= w.endMin
-      );
-      // A dragged time is always honored, even on busy time; a fixed time needs a free window.
-      if (ovWinIdx !== -1 || typeof todayOv?.startMin === 'number') {
-        if (ovWinIdx === -1) reserveRange(remaining, ovStart, ovStart + dur, prayers, plan);
-        results[idx] = {
-          habit,
-          dueToday: true,
-          completedToday,
-          slot: ovWinIdx !== -1 ? claimFromInterval(ovWinIdx, ovStart, dur) : {
-            startMin: ovStart, endMin: ovStart + dur,
-            time24: formatMinutes24h(ovStart), windowLabel: getFreeWindowPeriodLabelAr(ovStart, prayers, plan),
-          },
-          isFallbackSlot: false,
-          isFlexibleUnplaced: false,
-          activeAnchor: todayOv?.anchor ?? movedAnchor(habit, ovStart),
-        };
-        continue;
-      }
     }
 
     const pref = getHabitAnchorWindow(habit.anchor, prayers, plan, profile, sunSessions);
 
-    let chosenWinIdx = -1;
-    let chosenStart = 0;
+    const inside = pref ? pickInAnchorWindow(remaining, pref, dur) : null;
+    let chosenWinIdx = inside?.winIdx ?? -1;
+    let chosenStart = inside?.startMin ?? 0;
     let isFallbackSlot = false;
 
-    if (pref && pref.end > pref.start) {
-      if (pref.preferEnd) {
-        for (let w = remaining.length - 1; w >= 0; w--) {
-          const win = remaining[w];
-          const ovS = Math.max(win.startMin, pref.start);
-          const ovE = Math.min(win.endMin, pref.end);
-          if (ovE - ovS >= dur) {
-            chosenWinIdx = w;
-            chosenStart = ovE - dur;
-            break;
-          }
-        }
-      } else {
-        for (let w = 0; w < remaining.length; w++) {
-          const win = remaining[w];
-          const ovS = Math.max(win.startMin, pref.start);
-          const ovE = Math.min(win.endMin, pref.end);
-          if (ovE - ovS >= dur) {
-            chosenWinIdx = w;
-            chosenStart = ovS;
-            break;
-          }
-        }
-      }
-    }
-
-    if (chosenWinIdx === -1) {
+    if (!inside) {
       if (!pref) {
-        for (let w = 0; w < remaining.length; w++) {
-          if (remaining[w].durationMin >= dur) {
-            chosenWinIdx = w;
-            chosenStart = remaining[w].startMin;
-            break;
-          }
-        }
+        chosenWinIdx = remaining.findIndex((w) => w.durationMin >= dur);
+        chosenStart = remaining[chosenWinIdx]?.startMin ?? 0;
       } else {
-        let bestDist = Infinity;
-        for (let w = 0; w < remaining.length; w++) {
-          const win = remaining[w];
-          if (win.endMin - win.startMin < dur) continue;
-          const targetAnchor = pref.preferEnd ? pref.ideal - dur : pref.ideal;
-          const candStart = clamp(targetAnchor, win.startMin, win.endMin - dur);
-          const dist = Math.abs(candStart - targetAnchor);
-          if (dist < bestDist) {
-            bestDist = dist;
-            chosenWinIdx = w;
-            chosenStart = candStart;
-          }
-        }
-        if (chosenWinIdx !== -1) {
+        const near = pickNearestWindow(remaining, pref, dur);
+        if (near) {
+          chosenWinIdx = near.winIdx;
+          chosenStart = near.startMin;
           isFallbackSlot = true;
         }
       }

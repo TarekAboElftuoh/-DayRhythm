@@ -17,6 +17,7 @@ import { refineSavedEmoji } from '../services/gemini/eventEmoji';
 import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { applyHabitActions } from './applyHabitActions';
 import { overridesAfterSave } from '../engines/rhythm/habitMovePatch';
+import { habitSaveBlockReason } from '../engines/rhythm/habitYearCheck';
 import { sendEntityDiff } from '../services/spircClient';
 import { addDeletedHabitIds, bumpHabitsUpdatedAt, clearDeletedHabitIds } from '../utils/deletedHabits';
 
@@ -84,6 +85,11 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         skipOnFasting: input.skipOnFasting,
         completedDates: [],
       });
+      const reason = habitSaveBlockReason(undefined, created, p.habitsRef.current);
+      if (reason) {
+        p.showToast(reason, 'error');
+        return;
+      }
       persistHabitsNext((prev) => [...prev, created]);
       // Saved with the offline guess: swap in Gemini's emoji if the habit is still as saved.
       const { emoji, cleanTitle } = splitLeadingEmoji(created.title, '');
@@ -98,7 +104,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
           : `✓ تمت إضافة العادة المستقبلية «${created.title}»`
       );
     },
-    [persistHabitsNext, p.showToast]
+    [persistHabitsNext, p.habitsRef, p.showToast]
   );
 
   const handleUpdateHabit = useCallback(
@@ -114,29 +120,35 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
       } & HabitScheduleFields
     ) => {
+      let refused: string | null = null;
       persistHabitsNext((prev) =>
-        prev.map((h) =>
-          h.id === id
-            ? sanitizeDynamicHabit({
-                ...h,
-                // Schedule fields only change when the form sends them (drag moves omit them).
-                ...('cadence' in patch ? { cadence: patch.cadence, dayOfMonth: patch.dayOfMonth, biweeklyStartIso: patch.biweeklyStartIso } : {}),
-                ...('fixedTime24' in patch ? { fixedTime24: patch.fixedTime24 } : {}),
-                ...('magnet' in patch ? { magnet: patch.magnet } : {}),
-                ...('reminderOnly' in patch ? { reminderOnly: patch.reminderOnly } : {}),
-                ...('allowOverlapWith' in patch ? { allowOverlapWith: patch.allowOverlapWith } : {}),
-                ...('suhoorPolicy' in patch ? { suhoorPolicy: patch.suhoorPolicy } : {}),
-                title: patch.title,
-                status: patch.status,
-                anchor: patch.anchor,
-                durationMin: patch.durationMin,
-                daysOfWeek: patch.daysOfWeek,
-                skipOnFasting: patch.skipOnFasting,
-                dailyOverrides: overridesAfterSave(h, patch, getDateIsoInTimeZone(p.activeTimeZone)),
-              })
-            : h
-        )
+        prev.map((h) => {
+          if (h.id !== id) return h;
+          const next = sanitizeDynamicHabit({
+            ...h,
+            // Schedule fields only change when the form sends them (drag moves omit them).
+            ...('cadence' in patch ? { cadence: patch.cadence, dayOfMonth: patch.dayOfMonth, biweeklyStartIso: patch.biweeklyStartIso } : {}),
+            ...('fixedTime24' in patch ? { fixedTime24: patch.fixedTime24 } : {}),
+            ...('magnet' in patch ? { magnet: patch.magnet } : {}),
+            ...('reminderOnly' in patch ? { reminderOnly: patch.reminderOnly } : {}),
+            ...('allowOverlapWith' in patch ? { allowOverlapWith: patch.allowOverlapWith } : {}),
+            ...('suhoorPolicy' in patch ? { suhoorPolicy: patch.suhoorPolicy } : {}),
+            title: patch.title,
+            status: patch.status,
+            anchor: patch.anchor,
+            durationMin: patch.durationMin,
+            daysOfWeek: patch.daysOfWeek,
+            skipOnFasting: patch.skipOnFasting,
+            dailyOverrides: overridesAfterSave(h, patch, getDateIsoInTimeZone(p.activeTimeZone)),
+          });
+          refused = habitSaveBlockReason(h, next, prev);
+          return refused ? h : next;
+        })
       );
+      if (refused) {
+        p.showToast(refused, 'error');
+        return;
+      }
       p.showToast('✓ تم تحديث العادة', 'success');
     },
     [persistHabitsNext, p.showToast, p.activeTimeZone]
@@ -219,16 +231,19 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     async (habitActions: HabitActionProposal[]): Promise<HabitExecutionResult[]> => {
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
       const results: HabitExecutionResult[] = [];
+      const refused: string[] = [];
 
       persistHabitsNext((prev) => {
-        const applied = applyHabitActions(prev, habitActions, todayIso);
+        const applied = applyHabitActions(prev, habitActions, todayIso, habitSaveBlockReason);
         results.push(...applied.results);
+        refused.push(...applied.refused);
         return applied.next;
       });
+      if (refused.length > 0) p.showToast(refused.join(' · '), 'error');
 
       return results;
     },
-    [p.activeTimeZone, persistHabitsNext]
+    [p.activeTimeZone, p.showToast, persistHabitsNext]
   );
 
   return {

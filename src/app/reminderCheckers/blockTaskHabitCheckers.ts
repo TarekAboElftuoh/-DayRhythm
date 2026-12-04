@@ -1,6 +1,6 @@
 import { classifyTaskSound } from '../../engines/audioEngine';
 import { formatMinutes12h } from '../../engines/prayerEngine';
-import { resolveMagnetSlots } from '../../engines/rhythm/habitMagnet';
+import { isSkippedOnFasting, resolvePinnedSlots } from '../../engines/rhythm/habitPriority';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { cleanCalendarText } from '../../services/apiClient';
@@ -88,22 +88,25 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
   if (!p.habits || !p.lifeProfile || p.lowEnergyActive) return;
 
   const habits = filterTravelPausedHabits(p.habits, p.travelState, ctx.todayIso);
-  const magnetSlots = resolveMagnetSlots({
+  const pinned = resolvePinnedSlots({
     habits, todayIso: ctx.todayIso, weekday: ctx.todayW, prayers: p.prayers,
     plan: p.dailyRhythmPlan, profile: p.lifeProfile, sunSessions: p.sunlightSessions,
   });
 
   for (const habit of habits) {
-    if (magnetSlots.get(habit.id)?.blocked) continue;
+    // A blocked or unplaced habit stays silent.
+    if (pinned.get(habit.id)?.blocked) continue;
+    const listed = p.resolvedHabits?.find((r) => r.habit.id === habit.id);
+    if (listed?.dueToday && !listed.slot) continue;
     if (habit.status !== 'active' || habit.completedDates.includes(ctx.todayIso)) continue;
-    if (habit.skipOnFasting && p.dailyRhythmPlan.isFastingToday) continue;
+    if (isSkippedOnFasting(habit, p.dailyRhythmPlan)) continue;
     if (!isHabitCadenceDue(habit, ctx.todayIso, ctx.todayW)) continue;
     // Same order as the native alarm builder, so phone and PC share one minute and occurrenceKey.
     const startMin =
       resolveHabitFallbackStartMin(p.resolvedHabits, habit.id) ??
-      resolveHabitAlarmMin(habit, ctx.todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile, p.sunlightSessions, magnetSlots);
+      resolveHabitAlarmMin(habit, ctx.todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile, p.sunlightSessions, pinned);
     if (startMin === null) continue;
-    const isMagnet = magnetSlots.has(habit.id);
+    const isMagnet = pinned.get(habit.id)?.tier === 'linked';
     if (isMagnet && hasMagnetRung(habit.id, ctx.todayIso, startMin, p.nowTickMin)) continue;
     const occurrenceKeyHabit = isMagnet
       ? magnetOccurrenceKey(habit.id, ctx.todayIso)

@@ -4,6 +4,8 @@ import { mapMinutesToHabitAnchor } from '../../../engines/lifeRhythmEngine';
 import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { prayerPreBuffer } from '../../../engines/prayer/prayerGuard';
 import { FRIDAY_WEEKDAY, isPrayerDayUsableForLinks, resolvePrayerWindows, weekdayOfIso } from '../../../engines/prayer/prayerWindows';
+import { anchorSides, type AnchorSide } from '../../../engines/rhythm/anchorMatrix';
+import { dayDawnMin } from '../../../engines/rhythm/dawnGuard';
 import { detachTime24, magnetBackupAnchor, magnetPeriodLabelAr, resolveMagnetEdge } from '../../../engines/rhythm/habitMagnet';
 import { computeDailySunlightSessions } from '../../../engines/sunlightEngine';
 import { haptic } from '../../../services/hapticBridge';
@@ -39,20 +41,26 @@ export function useHabitMagnets({
       labelAr: magnetPeriodLabelAr(period, weekday === FRIDAY_WEEKDAY),
       rangeAr: `${formatMinutes12h(from, 'ar')} – ${formatMinutes12h(to, 'ar')}`,
     });
-    // Out-of-order prayer day: offer no links at all.
-    if (!isPrayerDayUsableForLinks(prayers)) return [];
+    const bed = dailyRhythmPlan.bedtimeMin;
+    const own: MagnetPeriodOption[] = [
+      { period: 'wake', labelAr: magnetPeriodLabelAr('wake'), rangeAr: formatMinutes12h(dayDawnMin(dailyRhythmPlan), 'ar') },
+      { period: 'sleep', labelAr: magnetPeriodLabelAr('sleep'), rangeAr: formatMinutes12h(bed, 'ar') },
+    ];
+    // Out-of-order prayer day: only wake-up and sleep can still be linked.
+    if (!isPrayerDayUsableForLinks(prayers)) return own;
     return [
+      ...own,
       ...windows.map((w) => option(w.prayer.id as HabitMagnetPeriod, w.startMin, w.endMin)),
       ...sessions.map((s) => option(`sun-${s.id}`, s.startMinutes, s.endMinutes)),
     ];
-  }, [windows, sessions, weekday, prayers]);
+  }, [windows, sessions, weekday, prayers, dailyRhythmPlan]);
 
   const slot = habitMagnet ? previewHabitMagnet(habitMagnet) : undefined;
 
   const baseEdges = useMemo<DialEdge[]>(() => {
     const ctx = { todayIso: todayCairoIso, weekday, prayers, plan: dailyRhythmPlan, profile: lifeProfile, sunSessions: sessions };
     return periods.flatMap(({ period }) =>
-      (['before', 'after'] as const).flatMap((edge) => {
+      anchorSides(period).flatMap((edge) => {
         const min = resolveMagnetEdge({ period, edge }, ctx);
         return min === null ? [] : [{ period, edge, min }];
       })
@@ -65,6 +73,12 @@ export function useHabitMagnets({
         edgeKey(e) === edgeKey(habitMagnet) ? { ...e, min: e.edge === 'before' ? slot.endMin : slot.startMin } : e
       )
     : baseEdges;
+
+  /** Why a side has no room today (Suhoor is asked about instead, never disabled). */
+  const sideReason = (period: HabitMagnetPeriod, edge: AnchorSide): string | null => {
+    const blocked = previewHabitMagnet({ period, edge })?.blocked;
+    return blocked && blocked.kind !== 'suhoor' && blocked.kind !== 'habit' ? blocked.reasonAr : null;
+  };
 
   const link = (magnet: HabitMagnet) => {
     setHabitMagnet(magnet);
@@ -83,5 +97,5 @@ export function useHabitMagnets({
     haptic('click');
   };
 
-  return { arcs, sessions, periods, edges, slot, link, detach };
+  return { arcs, sessions, periods, edges, slot, sideReason, link, detach };
 }

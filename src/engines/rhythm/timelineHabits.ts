@@ -4,10 +4,12 @@ import { DYNAMIC_HABIT_ANCHOR_LABELS } from './habitAnchors';
 import { pickScientificFreeSlot } from './timelineHelpers';
 import type { DailyRhythmPlan, DynamicHabit, FreeWindow, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { getHabitAnchorWindow } from './habitAnchors';
-import { pushPastDawnBlocks } from './dawnGuard';
-import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
+import { habitHardIntervals } from './anchorMatrix';
+import { pickInAnchorWindow } from './anchorSpace';
+import { byFlexiblePriority, isSkippedOnFasting } from './habitPriority';
+import { isHabitCadenceDue } from './habitSchedule';
 import { findLockedCollision } from './timelineIntervals';
-import { habitFace, placeTimelineMagnets } from './timelineMagnets';
+import { habitFace, placeTimelinePinned, reserveRange } from './timelineMagnets';
 import { claimFreeInterval, mapMinutesToHabitAnchor } from './timelineHelpers';
 import { classifyScientificTaskEnergy, type DayTimelineLockedBlock, type DayTimelinePlacedItem, type DayTimelineUnplacedItem, type LockedInterval } from './timelineTypes';
 
@@ -31,33 +33,22 @@ export function placeTimelineHabits(params: {
   } = params;
   // 4. Evaluate active Dynamic Habits (strictly honoring anchor without forcing onto locked/fallback time)
   const activeHabits = habits.filter((h) => h.status === 'active');
+  // Flexible tiers only ever claim time outside prayer, sleep, naps and Suhoor.
+  for (const iv of habitHardIntervals(prayers, plan, profile, weekday ?? undefined)) {
+    reserveRange(remaining, iv.startMin, iv.endMin, prayers, plan);
+  }
+  const pinnedIds = placeTimelinePinned({ ...params, habits: activeHabits });
   const dueHabits = activeHabits
-    .filter((habit) => {
-      if (!isHabitCadenceDue(habit, todayIso, weekday)) return false;
-      if (habit.skipOnFasting && plan.isFastingToday) return false;
-      return true;
-    })
-    .sort((a, b) => (a.anchor === 'any-free-slot' ? 1 : 0) - (b.anchor === 'any-free-slot' ? 1 : 0));
-
-  const magnetIds = placeTimelineMagnets({ ...params, habits: activeHabits });
+    .filter((h) => !pinnedIds.has(h.id) && isHabitCadenceDue(h, todayIso, weekday) && !isSkippedOnFasting(h, plan))
+    .sort(byFlexiblePriority);
 
   for (const habit of dueHabits) {
-    if (magnetIds.has(habit.id)) continue;
     const todayOv = todayIso ? habit.dailyOverrides?.[todayIso] : undefined;
     const dur = clampHabitDuration(todayOv?.durationMin ?? habit.durationMin);
     const completedToday = Boolean(todayIso && habit.completedDates.includes(todayIso));
     // Today's dragged slot may carry its own anchor so the period label follows the new slot.
-    const effAnchor = todayOv?.anchor ?? habit.anchor;
-    const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[effAnchor];
+    const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[todayOv?.anchor ?? habit.anchor];
     const face = habitFace(habit, anchorMeta.emoji);
-    const fixedMin = parseHabitFixedMin(habit);
-    // A wake-anchored fixed time keeps its slot unless it hits Suhoor, Fajr or post-Fajr sleep.
-    const guardedFixedMin =
-      fixedMin !== null && effAnchor === 'after-wake'
-        ? pushPastDawnBlocks(fixedMin, dur, prayers, plan, profile)
-        : fixedMin;
-    const placeStartMin = typeof todayOv?.startMin === 'number' ? todayOv.startMin : guardedFixedMin;
-    const isRealOverride = typeof todayOv?.startMin === 'number';
     const energy = classifyScientificTaskEnergy(habit.title);
 
     // Completed habits never fall back into تحتاج توظيف; they stay placed as done (المنتهي).
@@ -92,62 +83,6 @@ export function placeTimelineHabits(params: {
         anchor,
         habit,
       });
-
-    if (placeStartMin !== null) {
-      const ovStart = placeStartMin;
-      const ovCollision = findLockedCollision(ovStart, ovStart + dur, collisionIntervals);
-      if (!ovCollision) {
-        const winIdx = remaining.findIndex((w) => ovStart >= w.startMin && ovStart + dur <= w.endMin);
-        if (winIdx !== -1) {
-          claimFreeInterval(
-            remaining,
-            winIdx,
-            ovStart,
-            dur,
-            prayers,
-            plan,
-            energy === 'deep_focus' ? 15 : 0
-          );
-        }
-        if (energy === 'deep_focus') {
-          deepWorkRanges.push([ovStart, ovStart + dur]);
-        }
-        placedBlocks.push({
-          id: `placed_habit_${habit.id}`,
-          kind: 'habit',
-          sourceId: habit.id,
-          ...face,
-          startMin: ovStart,
-          endMin: ovStart + dur,
-          durationMin: dur,
-          completed: completedToday,
-          energyCategory: energy,
-          subtitleAr: isRealOverride ? `${anchorMeta.labelAr} · تعديل اليوم` : `${anchorMeta.labelAr} · وقت ثابت`,
-          habitId: habit.id,
-          anchor: effAnchor,
-          isTodayOverride: isRealOverride,
-          habit,
-        });
-        continue;
-      }
-      if (completedToday) {
-        pushCompleted(ovStart);
-        continue;
-      }
-      unplacedBlocks.push({
-        id: `unplaced_habit_${habit.id}`,
-        kind: 'habit',
-        sourceId: habit.id,
-        ...face,
-        durationMin: dur,
-        requestedStartMin: ovStart,
-        conflictKind: ovCollision.kind,
-        conflictReasonAr: ovCollision.reasonAr,
-        suggestedSlot: null,
-        habit,
-      });
-      continue;
-    }
 
     if (habit.anchor === 'any-free-slot') {
       const picked = pickScientificFreeSlot({
@@ -195,32 +130,9 @@ export function placeTimelineHabits(params: {
     }
 
     const pref = getHabitAnchorWindow(habit.anchor, prayers, plan, profile, sunSessions, dur);
-    let placedStart: number | null = null;
-    let placedWinIdx = -1;
-
-    if (pref && pref.end > pref.start) {
-      if (pref.preferEnd) {
-        for (let w = remaining.length - 1; w >= 0; w--) {
-          const ovS = Math.max(remaining[w].startMin, pref.start);
-          const ovE = Math.min(remaining[w].endMin, pref.end);
-          if (ovE - ovS >= dur) {
-            placedWinIdx = w;
-            placedStart = ovE - dur;
-            break;
-          }
-        }
-      } else {
-        for (let w = 0; w < remaining.length; w++) {
-          const ovS = Math.max(remaining[w].startMin, pref.start);
-          const ovE = Math.min(remaining[w].endMin, pref.end);
-          if (ovE - ovS >= dur) {
-            placedWinIdx = w;
-            placedStart = ovS;
-            break;
-          }
-        }
-      }
-    }
+    const picked = pref ? pickInAnchorWindow(remaining, pref, dur) : null;
+    const placedStart = picked?.startMin ?? null;
+    const placedWinIdx = picked?.winIdx ?? -1;
 
     if (placedStart !== null && placedWinIdx !== -1) {
       const collision = findLockedCollision(placedStart, placedStart + dur, collisionIntervals);
@@ -280,5 +192,4 @@ export function placeTimelineHabits(params: {
       habit,
     });
   }
-
 }

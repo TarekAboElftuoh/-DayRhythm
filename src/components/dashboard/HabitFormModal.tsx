@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m, animate, useMotionValue } from 'framer-motion';
 import { CheckCircle2, X } from 'lucide-react';
 import { useHabitEmoji } from './habitForm/useHabitEmoji';
@@ -8,6 +8,11 @@ import { haptic } from '../../services/hapticBridge';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
 import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
+import type { DynamicHabit } from '../../types/dayrhythm';
+import type { SuhoorPolicy } from '../../types/rhythm/habits';
+import { magnetBackupAnchor } from '../../engines/rhythm/habitMagnet';
+import { HabitYearNote, SuhoorAsk } from '../habits/SuhoorAsk';
+import { draftHabitId, judgeHabitDraft, useHabitYearForm } from '../habits/useHabitYearForm';
 
 const HOLD_MS = 450;
 
@@ -19,6 +24,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     habitCadence, setHabitCadence, habitDayOfMonth, setHabitDayOfMonth, habitBiweeklyStartIso, habitFixedTime24, setHabitFixedTime24, habitConflict,
     prayers, dailyRhythmPlan, lifeProfile, sunlightSessions,
     habitMagnet, setHabitMagnet, previewHabitMagnet, todayCairoIso,
+    habitSuhoorPolicy, setHabitSuhoorPolicy, habitList,
   } = d;
   const isEditing = Boolean(editingHabitId);
   const emoji = useHabitEmoji(habitTitle, habitModalOpen, isEditing);
@@ -30,18 +36,38 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
   }, []);
 
+  const scheduleFields = buildHabitPayload({
+    anchor: habitAnchor, magnet: habitMagnet, durationMin: habitDurationMin, daysOfWeek: habitDaysOfWeek,
+    skipOnFasting: habitSkipOnFasting, cadence: habitCadence, dayOfMonth: habitDayOfMonth,
+    biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24,
+  });
+  const draft: DynamicHabit = {
+    ...scheduleFields, id: draftHabitId(editingHabitId), title: habitTitle, status: 'active', completedDates: [],
+    suhoorPolicy: habitSuhoorPolicy,
+  };
+  const saved = habitList.find((h) => h.id === editingHabitId);
+  const { year, blocked } = useHabitYearForm(JSON.stringify({ ...draft, title: '' }), editingHabitId, habitList, habitModalOpen);
+  /** The status waiting for the Suhoor answer. */
+  const [suhoorFor, setSuhoorFor] = useState<SaveStatus | null>(null);
+  useEffect(() => setSuhoorFor(null), [habitModalOpen, habitMagnet, habitFixedTime24, habitDurationMin]);
+  const skipsFasting = habitSkipOnFasting || habitSuhoorPolicy === 'skip-fasting';
+
   // ---- Save: tap = active, hold = planned ------------------------------------
-  const save = (status: SaveStatus) => {
+  const save = (status: SaveStatus, suhoorPolicy: SuhoorPolicy | undefined = habitSuhoorPolicy) => {
     const clean = habitTitle.trim();
     if (!clean) return;
+    // Judged again on the exact values being saved (the note above runs one render behind).
+    const verdict = judgeHabitDraft({ ...draft, suhoorPolicy }, saved, habitList);
+    if (status === 'active' && verdict.blocked) return;
+    if (!suhoorPolicy && !skipsFasting && verdict.year?.suhoorDays) {
+      setSuhoorFor(status);
+      return;
+    }
     const payload = {
       title: isEditing || !emoji ? clean : `${emoji} ${clean}`,
       status,
-      ...buildHabitPayload({
-        anchor: habitAnchor, magnet: habitMagnet, durationMin: habitDurationMin, daysOfWeek: habitDaysOfWeek,
-        skipOnFasting: habitSkipOnFasting, cadence: habitCadence, dayOfMonth: habitDayOfMonth,
-        biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24,
-      }),
+      ...scheduleFields,
+      suhoorPolicy,
     };
     if (editingHabitId && onUpdateHabit) {
       onUpdateHabit(editingHabitId, payload);
@@ -126,12 +152,15 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           />
           <button
             type="button"
-            aria-pressed={habitSkipOnFasting}
+            aria-pressed={skipsFasting}
             aria-label="تخطي أيام الصيام"
             title="تخطي أيام الصيام"
-            onClick={() => setHabitSkipOnFasting(!habitSkipOnFasting)}
+            onClick={() => {
+              setHabitSkipOnFasting(!skipsFasting);
+              if (habitSuhoorPolicy === 'skip-fasting') setHabitSuhoorPolicy(undefined);
+            }}
             className={`absolute end-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-xl flex items-center justify-center text-sm cursor-pointer transition-colors ${
-              habitSkipOnFasting
+              skipsFasting
                 ? 'bg-[var(--dr-aqua)]/20 ring-1 ring-[var(--dr-aqua)]/50'
                 : 'opacity-50 hover:opacity-100'
             }`}
@@ -142,6 +171,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
         {/* b) Unified 24h smart clock: time + period + duration */}
         <HabitRadialDial
+          habitName={habitTitle.trim() || 'العادة'} habitEmoji={emoji || saved?.title.split(' ')[0] || '📌'}
           habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor}
           habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
           habitFixedTime24={habitFixedTime24} setHabitFixedTime24={setHabitFixedTime24}
@@ -158,11 +188,28 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         />
         </div>
 
+        {suhoorFor && year?.suhoorDays ? (
+          <SuhoorAsk
+            days={year.suhoorDays}
+            onChoose={(policy) => { setHabitSuhoorPolicy(policy); save(suhoorFor, policy); }}
+            onCancel={() => setSuhoorFor(null)}
+          />
+        ) : (
+          <HabitYearNote
+            year={year}
+            blocked={blocked}
+            onApply={(s) => {
+              if (s.magnet) { setHabitMagnet(s.magnet); setHabitAnchor(magnetBackupAnchor(s.magnet)); }
+              if (s.fixedTime24) setHabitFixedTime24(s.fixedTime24);
+            }}
+          />
+        )}
+
         {/* d) Save: tap = active, hold 450ms = مؤجلة */}
         <div className="flex items-center gap-2 pt-1">
           <button
             type="button"
-            disabled={!habitTitle.trim()}
+            disabled={!habitTitle.trim() || blocked}
             onPointerDown={startHold}
             onPointerUp={clearHold}
             onPointerLeave={clearHold}

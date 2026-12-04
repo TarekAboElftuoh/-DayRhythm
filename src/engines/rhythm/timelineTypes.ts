@@ -93,7 +93,8 @@ export type DayTimelineConflictKind =
   | 'suhoor'
   | 'nap'
   | 'anchor_unavailable'
-  | 'calendar';
+  | 'calendar'
+  | 'habit';
 
 export interface DayTimelineSuggestedSlot {
   startMin: number;

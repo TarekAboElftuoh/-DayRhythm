@@ -1,0 +1,78 @@
+/**
+ * Any future date's real day for any location: prayers, fasting, sleep plan and sun sessions.
+ * One builder for the Tomorrow card, the 365-day habit check and the annual tests.
+ */
+import type { DailyRhythmPlan, GeoLocation, LifeProfile, PrayerTimeItem, SunlightSettings, TravelState } from '../../types/dayrhythm';
+import type { SpecialFastDecisions } from '../../utils/specialFastDecisions';
+import { calculateEgyptianPrayerTimes, getSpecialFastDay } from '../prayerEngine';
+import { weekdayOfIso } from '../prayer/prayerWindows';
+import { isTravelActiveOn } from '../schedule/travelPause';
+import { computeDailySunlightSessions } from '../sunlightEngine';
+import { buildSunlightHardBlocks, recoverySleepBlocks } from '../sunlight/hardBlockShift';
+import { gateSunSessions } from './anchorMatrix';
+import { computeDailyRhythmPlan } from './dailyPlan';
+import { sunGateFrom } from './sleepSolver/buildDayAnchors';
+
+export interface DayContextInput {
+  iso: string;
+  location: GeoLocation;
+  timeZone: string;
+  profile: LifeProfile;
+  specialFastDecisions?: SpecialFastDecisions;
+  /** The day's sessions are computed here; today's weather and snooze never carry over. */
+  sunSettings?: SunlightSettings;
+  /** Paused categories apply only while the trip still covers the date. */
+  travelState?: TravelState;
+  /** Fixed calendar events of the date as [start, end] minutes. */
+  eventBusy?: Array<[number, number]>;
+}
+
+export const addDaysToIso = (iso: string, days: number): string =>
+  new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+export function buildDayContext(input: DayContextInput) {
+  const { iso, location, timeZone, profile, eventBusy = [] } = input;
+  const decisions = input.specialFastDecisions ?? {};
+  const dayAfterIso = addDaysToIso(iso, 1);
+  const weekday = weekdayOfIso(iso) ?? 0;
+
+  // Ramadan is automatic; other special fasts count only after the user said "yes" for that date.
+  const specialFastAr = (d: string): string | null => {
+    const found = getSpecialFastDay(d, timeZone);
+    return found && (found.id === 'ramadan' || decisions[d] === 'fasting') ? found.nameAr : null;
+  };
+
+  const prayersOn = (days: number): PrayerTimeItem[] => calculateEgyptianPrayerTimes(
+    location, new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000), profile.adhanLeadMinutes
+  );
+  const prayers = prayersOn(0);
+  const paused = new Set(isTravelActiveOn(input.travelState, iso) ? input.travelState?.deferredCategories ?? [] : []);
+  const plan: DailyRhythmPlan = computeDailyRhythmPlan(profile, prayers, {
+    todayWeekday: weekday,
+    tomorrowWeekday: weekdayOfIso(dayAfterIso) ?? (weekday + 1) % 7,
+    todayIso: iso,
+    tomorrowIso: dayAfterIso,
+    timeZone,
+    // Today's manual fasting toggle never carries over to another day.
+    fastingOverride: decisions[iso] === 'normal' ? 'normal' : 'auto',
+    specialFastTodayAr: specialFastAr(iso),
+    specialFastTomorrowAr: specialFastAr(dayAfterIso),
+    yesterdayPrayers: prayersOn(-1),
+    tomorrowPrayers: prayersOn(1),
+    extraBusy: eventBusy,
+    sunGate: paused.has('sunlight') ? undefined : sunGateFrom(input.sunSettings),
+  });
+
+  const sleep: [number, number] | null = plan.bedtimeMin === plan.wakeMin ? null : [plan.bedtimeMin, plan.wakeMin];
+  const rawSun = input.sunSettings && computeDailySunlightSessions(prayers, null, input.sunSettings, 0,
+    buildSunlightHardBlocks(prayers, profile, weekday, sleep, [...eventBusy, ...recoverySleepBlocks(plan)]), iso);
+  const sunSessions = rawSun && gateSunSessions(rawSun, {
+    enabled: Boolean(input.sunSettings?.enabled),
+    deferredByTravel: paused.has('sunlight'),
+    quietDay: profile.lowEnergyDateKey === iso,
+  });
+
+  return { iso, weekday, prayers, plan, paused, sunSessions };
+}
+
+export type DayContext = ReturnType<typeof buildDayContext>;

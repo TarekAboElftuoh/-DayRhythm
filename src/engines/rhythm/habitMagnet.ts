@@ -1,107 +1,21 @@
-import type {
-  DailyRhythmPlan, DynamicHabit, DynamicHabitAnchor, HabitMagnet, HabitMagnetPeriod,
-  HabitSunSessions, LifeProfile, PrayerTimeItem,
-} from '../../types/dayrhythm';
-import { prayerPreBuffer } from '../prayer/prayerGuard';
-import { isPrayerDayUsableForLinks, resolvePrayerWindows } from '../prayer/prayerWindows';
-import { computeDailySunlightSessions } from '../sunlightEngine';
-import { clamp, DEFAULT_LIFE_PROFILE } from './constants';
-import { clampHabitDuration } from './habitLimits';
-import { resolveWeekdayFromIso } from './habitAnchors';
-import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
-import { SUN_ANCHOR_SESSION, SUN_WINDOW_NAME_AR, type SunAnchor } from './sunAnchors';
-import { buildLockedIntervalsAndBlocks, findLockedCollision } from './timelineIntervals';
-import type { LockedInterval } from './timelineTypes';
+import type { DynamicHabit, DynamicHabitAnchor, HabitMagnet, HabitMagnetPeriod } from '../../types/dayrhythm';
+import type { MagnetDayContext } from './anchorMatrix';
+import { clamp } from './constants';
+import { DRAFT_HABIT_ID, resolvePinnedSlots, type PinnedSlot, type ResolvePinnedInput } from './habitPriority';
+import { SUN_WINDOW_NAME_AR } from './sunAnchors';
 
-export interface HabitMagnetSlot {
-  startMin: number;
-  endMin: number;
-  /** Set when the linked time hits prayer, sleep, suhoor or a nap: the habit stays unplaced and silent. */
-  blocked: LockedInterval | null;
-}
+export { resolveMagnetEdge, type MagnetDayContext } from './anchorMatrix';
+
+export type HabitMagnetSlot = Pick<PinnedSlot, 'startMin' | 'endMin' | 'blocked' | 'afterNapAr'>;
 export type HabitMagnetSlots = ReadonlyMap<string, HabitMagnetSlot>;
-
-export interface MagnetDayContext {
-  todayIso: string;
-  weekday?: number | null;
-  prayers: PrayerTimeItem[];
-  plan: DailyRhythmPlan;
-  profile?: LifeProfile;
-  sunSessions?: HabitSunSessions;
-}
-
-export interface ResolveMagnetSlotsInput extends MagnetDayContext {
-  habits: ReadonlyArray<DynamicHabit>;
-  pausedHabitIds?: ReadonlySet<string>;
-}
-
-const OUT_OF_DAY: LockedInterval = { kind: 'sleep', startMin: 0, endMin: 0, reasonAr: 'يمتد خارج حدود اليوم' };
-
-const isSunPeriod = (period: HabitMagnetPeriod): period is SunAnchor => period.startsWith('sun-');
-
-/** The minute the habit sticks to (before the offset); null when the period has no data today. */
-export function resolveMagnetEdge(magnet: HabitMagnet, ctx: MagnetDayContext): number | null {
-  const { period, edge } = magnet;
-  if (!isPrayerDayUsableForLinks(ctx.prayers)) return null;
-  if (isSunPeriod(period)) {
-    const id = SUN_ANCHOR_SESSION[period];
-    let s = ctx.sunSessions?.find((x) => x.id === id);
-    if (!s || (edge === 'after' && s.endMinutes === undefined)) {
-      s = computeDailySunlightSessions(ctx.prayers, null).find((x) => x.id === id);
-    }
-    if (!s) return null;
-    // A snooze pushes the session later: "after" follows it, "before" has usually already rung.
-    return edge === 'before' ? s.startMinutes - (s.snoozeMin ?? 0) : s.endMinutes ?? null;
-  }
-  const weekday = ctx.weekday ?? resolveWeekdayFromIso(ctx.todayIso) ?? ctx.plan.weekday;
-  const w = resolvePrayerWindows(ctx.prayers, ctx.profile, weekday).find((x) => x.prayer.id === period);
-  if (!w) return null;
-  return edge === 'before' ? w.startMin - prayerPreBuffer(ctx.profile) : w.endMin;
-}
+export type ResolveMagnetSlotsInput = ResolvePinnedInput;
 
 /**
- * The single source of magnet times: alarms, timeline, Today list and Tomorrow all call this.
- * Habits on the same period and edge stack in saved order, away from the period. Completed habits
- * keep their place so the rest of the stack never jumps. A blocked habit is never moved elsewhere.
+ * The linked habits' share of resolvePinnedSlots. Habits on the same period and edge stack away from it.
+ * Completed habits keep their place so the rest of the stack never jumps. A blocked habit is never moved.
  */
 export function resolveMagnetSlots(input: ResolveMagnetSlotsInput): HabitMagnetSlots {
-  const out = new Map<string, HabitMagnetSlot>();
-  const linked = input.habits.filter((h) => h.status === 'active' && h.magnet);
-  if (linked.length === 0) return out;
-
-  const { todayIso, prayers, plan } = input;
-  const weekday = input.weekday ?? resolveWeekdayFromIso(todayIso);
-  const profile = input.profile ?? DEFAULT_LIFE_PROFILE;
-  const { collisionIntervals } = buildLockedIntervalsAndBlocks(prayers, plan, profile, weekday ?? undefined);
-  const naps = collisionIntervals.filter((i) => i.kind === 'nap');
-  const stackAt = new Map<string, number>();
-
-  for (const habit of linked) {
-    const magnet = habit.magnet!;
-    const ov = habit.dailyOverrides?.[todayIso];
-    if (input.pausedHabitIds?.has(habit.id) || !isHabitCadenceDue(habit, todayIso, weekday)) continue;
-    if (habit.skipOnFasting && plan.isFastingToday) continue;
-    if (ov?.unplaced || typeof ov?.startMin === 'number' || parseHabitFixedMin(habit) !== null) continue;
-    const edge = resolveMagnetEdge(magnet, { ...input, weekday, profile });
-    if (edge === null) continue;
-
-    const dur = clampHabitDuration(habit.durationMin || 30);
-    const offset = magnet.offsetMin ?? 0;
-    const key = `${magnet.period}:${magnet.edge}`;
-    let startMin: number;
-    if (magnet.edge === 'after') {
-      startMin = Math.max(edge + offset, stackAt.get(key) ?? -Infinity);
-      let nap: LockedInterval | null;
-      while ((nap = findLockedCollision(startMin, startMin + dur, naps))) startMin = nap.endMin;
-    } else {
-      startMin = Math.min(edge - offset, stackAt.get(key) ?? Infinity) - dur;
-    }
-    const endMin = startMin + dur;
-    const blocked = startMin < 0 || endMin > 1440 ? OUT_OF_DAY : findLockedCollision(startMin, endMin, collisionIntervals);
-    if (!blocked) stackAt.set(key, magnet.edge === 'after' ? endMin : startMin);
-    out.set(habit.id, { startMin, endMin, blocked });
-  }
-  return out;
+  return new Map([...resolvePinnedSlots(input)].filter(([, slot]) => slot.tier === 'linked'));
 }
 
 /** Form preview: where a draft magnet habit would land today, stacked among the saved habits. */
@@ -110,11 +24,12 @@ export function previewMagnetSlot(
   magnet: HabitMagnet,
   durationMin: number,
   habits: ReadonlyArray<DynamicHabit>,
-  ctx: MagnetDayContext
+  ctx: MagnetDayContext,
+  suhoorPolicy?: DynamicHabit['suhoorPolicy']
 ): HabitMagnetSlot | undefined {
-  const id = editingId ?? '__draft__';
+  const id = editingId ?? DRAFT_HABIT_ID;
   // Always due, so a weekly or planned habit still shows its time.
-  const draft: DynamicHabit = { id, title: '', status: 'active', anchor: 'any-free-slot', durationMin, completedDates: [], magnet };
+  const draft: DynamicHabit = { id, title: '', status: 'active', anchor: 'any-free-slot', durationMin, completedDates: [], magnet, suhoorPolicy };
   const list = habits.some((h) => h.id === id) ? habits.map((h) => (h.id === id ? draft : h)) : [...habits, draft];
   return resolveMagnetSlots({ ...ctx, habits: list }).get(id);
 }
@@ -122,6 +37,7 @@ export function previewMagnetSlot(
 const PERIOD_LABELS_AR: Record<HabitMagnetPeriod, string> = {
   fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء',
   ...SUN_WINDOW_NAME_AR,
+  wake: 'الاستيقاظ', sleep: 'النوم',
 };
 
 export const magnetPeriodLabelAr = (period: HabitMagnetPeriod, isFriday = false): string =>
@@ -139,6 +55,8 @@ const BACKUP_ANCHORS: Record<HabitMagnetPeriod, Record<HabitMagnet['edge'], Dyna
   'sun-morning': { before: 'after-fajr', after: 'sun-morning-end' },
   'sun-noon': { before: 'duha', after: 'sun-noon-end' },
   'sun-evening': { before: 'after-asr', after: 'sun-evening-end' },
+  wake: { before: 'after-wake', after: 'after-wake' },
+  sleep: { before: 'before-sleep', after: 'before-sleep' },
 };
 
 /** Anchor saved beside a magnet, so app versions without magnets still place the habit sensibly. */

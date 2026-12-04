@@ -3,16 +3,12 @@ import type {
   LifeProfile, MedicationItem, PrayerTimeItem, SunlightSettings, TravelState,
 } from '../../types/dayrhythm';
 import type { SpecialFastDecisions } from '../../utils/specialFastDecisions';
-import { calculateEgyptianPrayerTimes, getSpecialFastDay } from '../prayerEngine';
-import { computeDailySunlightSessions } from '../sunlightEngine';
 import { calendarHardBlocks } from '../sunlight/calendarHardBlocks';
-import { buildSunlightHardBlocks, recoverySleepBlocks } from '../sunlight/hardBlockShift';
 import { buildSunlightTimelineBlocks } from '../sunlight/sunlightTimelineBlocks';
 import { FRIDAY_WEEKDAY, weekdayOfIso } from '../prayer/prayerWindows';
 import { filterTravelPausedHabits, isTravelActiveOn } from '../schedule/travelPause';
 import { calendarEventsToBlocks } from './calendarEventBlocks';
-import { computeDailyRhythmPlan } from './dailyPlan';
-import { sunGateFrom } from './sleepSolver/buildDayAnchors';
+import { buildDayContext } from './dayContext';
 import { isMedActiveOn } from './medDayContext';
 import { selectTimedDayTasksToday, type DayTaskLike } from './dayTaskTimeline';
 import { applyLocalMoves, type LocalMoves } from './localMoves';
@@ -45,53 +41,24 @@ export interface TomorrowTimeline {
   model: DayTimelineModel;
 }
 
-const addDayIso = (iso: string): string =>
-  new Date(new Date(`${iso}T12:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10);
-
 /** Tomorrow's full day model: its own date, weekday, prayers and plan. Nothing of today's leaks in. */
 export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): TomorrowTimeline {
   const { tomorrowIso, location, timeZone, profile } = input;
-  const decisions = input.specialFastDecisions ?? {};
-  const dayAfterIso = addDayIso(tomorrowIso);
-  const weekday = weekdayOfIso(tomorrowIso) ?? 0;
-
-  // Ramadan is automatic; other special fasts count only after the user said "yes" for that date.
-  const specialFastAr = (iso: string): string | null => {
-    const d = getSpecialFastDay(iso, timeZone);
-    return d && (d.id === 'ramadan' || decisions[iso] === 'fasting') ? d.nameAr : null;
-  };
-
-  const prayersOn = (days: number) => calculateEgyptianPrayerTimes(
-    location, new Date(Date.parse(`${tomorrowIso}T12:00:00Z`) + days * 86_400_000), profile.adhanLeadMinutes
-  );
-  const prayers = prayersOn(0);
-  const away = isTravelActiveOn(input.travelState, tomorrowIso) ? input.travelState : undefined;
-  const paused = new Set(away?.deferredCategories ?? []);
-  const calendarEvents = paused.has('calendar') ? [] : input.calendarEvents ?? [];
-  const eventBusy = calendarHardBlocks(calendarEvents, tomorrowIso, timeZone);
-  const plan = computeDailyRhythmPlan(profile, prayers, {
-    todayWeekday: weekday,
-    tomorrowWeekday: weekdayOfIso(dayAfterIso) ?? (weekday + 1) % 7,
-    todayIso: tomorrowIso,
-    tomorrowIso: dayAfterIso,
-    timeZone,
-    // Today's manual fasting toggle never carries over to tomorrow.
-    fastingOverride: decisions[tomorrowIso] === 'normal' ? 'normal' : 'auto',
-    specialFastTodayAr: specialFastAr(tomorrowIso),
-    specialFastTomorrowAr: specialFastAr(dayAfterIso),
-    yesterdayPrayers: prayersOn(-1),
-    tomorrowPrayers: prayersOn(1),
-    extraBusy: eventBusy,
-    sunGate: paused.has('sunlight') ? undefined : sunGateFrom(input.sunSettings),
+  const eventsPaused = isTravelActiveOn(input.travelState, tomorrowIso) && Boolean(input.travelState?.deferredCategories?.includes('calendar'));
+  const calendarEvents = eventsPaused ? [] : input.calendarEvents ?? [];
+  const { weekday, prayers, plan, paused, sunSessions } = buildDayContext({
+    iso: tomorrowIso, location, timeZone, profile,
+    specialFastDecisions: input.specialFastDecisions,
+    sunSettings: input.sunSettings,
+    travelState: input.travelState,
+    eventBusy: calendarHardBlocks(calendarEvents, tomorrowIso, timeZone),
   });
+  const away = isTravelActiveOn(input.travelState, tomorrowIso) ? input.travelState : undefined;
 
   const dayPlan = paused.has('water') ? { ...plan, hydrationSlots: [] } : plan;
   // Prayer events survive a paused calendar, same as today's view.
   const blocks = calendarEventsToBlocks(input.calendarEvents ?? [], tomorrowIso, timeZone)
     .filter((b) => !paused.has('calendar') || b.emojiPair.includes('🕌'));
-  const sleep: [number, number] | null = plan.bedtimeMin === plan.wakeMin ? null : [plan.bedtimeMin, plan.wakeMin];
-  const sunSessions = input.sunSettings && computeDailySunlightSessions(prayers, null, input.sunSettings, 0,
-    buildSunlightHardBlocks(prayers, profile, weekday, sleep, [...eventBusy, ...recoverySleepBlocks(plan)]), tomorrowIso);
   // No cloud forecast for tomorrow: the planned times are shown.
   const sunBlocks = buildSunlightTimelineBlocks(sunSessions ?? [], {
     enabled: Boolean(input.sunSettings?.enabled),

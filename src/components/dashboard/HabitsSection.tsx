@@ -130,7 +130,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                             {habit.title}
                           </div>
                           <div className="text-xs text-zinc-500 flex flex-wrap items-center gap-1.5 mt-0.5">
-                            <span><FluentEmoji emoji={anchorMeta.emoji} size={13} className="inline-block align-[-2px] me-1" />{!item.activeAnchor && habit.magnet ? `🧲 ${magnetLabelAr(habit.magnet)}` : anchorMeta.labelAr}</span>
+                            <span><FluentEmoji emoji={anchorMeta.emoji} size={13} className="inline-block align-[-2px] me-1" />{item.labelAr ?? (!item.activeAnchor && habit.magnet ? `🧲 ${magnetLabelAr(habit.magnet)}` : anchorMeta.labelAr)}</span>
                             <span>·</span>
                             <span className="font-mono-tabular">{slot ? slot.endMin - slot.startMin : habit.durationMin} د</span>
                             {!dueToday && skippedReasonAr ? (
@@ -141,7 +141,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                                 {isFallbackSlot ? ' (بديل متاح)' : ''}
                               </span>
                             ) : isFlexibleUnplaced ? (
-                              <span className="text-amber-300/90">· مرنة (حسب التفرغ)</span>
+                              <span className="text-amber-300/90">· {skippedReasonAr ?? 'مرنة (حسب التفرغ)'}</span>
                             ) : null}
                           </div>
                         </div>

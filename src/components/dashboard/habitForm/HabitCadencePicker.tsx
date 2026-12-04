@@ -38,11 +38,14 @@ export const HabitCadencePicker: React.FC<Props> = ({
       ))}
     </div>
     <div className="h-[100px] space-y-2">
-      {(habitCadence === 'weekly' || habitCadence === 'biweekly') && (
-        <HabitDayChips habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek} />
+      {habitCadence !== 'monthly' && (
+        <HabitDayChips
+          habitCadence={habitCadence} setHabitCadence={setHabitCadence}
+          habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek}
+        />
       )}
       {habitCadence === 'biweekly' && (
-        <p className="text-[11px] text-zinc-500">يبدأ العدّ من {habitBiweeklyStartIso || 'اليوم'} ويتكرر كل أسبوعين.</p>
+        <p className="text-[11px] text-zinc-500">يبدأ العدّ من {habitBiweeklyStartIso || 'اليوم'}: الأيام المختارة أسبوعاً بعد أسبوع.</p>
       )}
       {habitCadence === 'monthly' && <HabitMonthDayGrid value={habitDayOfMonth} onChange={setHabitDayOfMonth} />}
     </div>

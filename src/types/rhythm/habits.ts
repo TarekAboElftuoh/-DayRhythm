@@ -31,6 +31,11 @@ export interface HabitSunSession {
   endMinutes?: number;
   /** Today's snooze already included in startMinutes / endMinutes. */
   snoozeMin?: number;
+  /** false = the session is switched off. */
+  enabled?: boolean;
+  isCloudBlocked?: boolean;
+  /** Why sun-linked habits skip this session today (travel pause, quiet day, off, cloud). */
+  offReasonAr?: string;
 }
 export type HabitSunSessions = ReadonlyArray<HabitSunSession>;
 
@@ -40,7 +45,9 @@ export type SuhoorPolicy = 'allow' | 'skip-fasting';
 
 export type HabitMagnetPeriod =
   | 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'
-  | 'sun-morning' | 'sun-noon' | 'sun-evening';
+  | 'sun-morning' | 'sun-noon' | 'sun-evening'
+  /** wake: "after" only; sleep: "before" only. */
+  | 'wake' | 'sleep';
 
 /** Link from a habit to a prayer or sun session: when the period moves, the habit moves with it. */
 export interface HabitMagnet {
@@ -94,7 +101,10 @@ export interface ResolvedHabitPlacement {
   habit: DynamicHabit;
   dueToday: boolean;
   completedToday: boolean;
+  /** Why the habit is not due, or due but unplaced. */
   skippedReasonAr?: string;
+  /** Replaces the period label, e.g. "بعد القيلولة". */
+  labelAr?: string;
   slot: {
     startMin: number;
     endMin: number;

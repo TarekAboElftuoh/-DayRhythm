@@ -2,7 +2,8 @@ import type { DailyRhythmPlan, DynamicHabit, FreeWindow, HabitSunSessions, LifeP
 import { FRIDAY_WEEKDAY } from '../prayer/prayerWindows';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from './habitAnchors';
-import { magnetLabelAr, resolveMagnetSlots } from './habitMagnet';
+import { magnetLabelAr } from './habitMagnet';
+import { resolvePinnedSlots, type PinnedSlot } from './habitPriority';
 import { claimFreeInterval } from './timelineHelpers';
 import { classifyScientificTaskEnergy, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
 
@@ -23,8 +24,8 @@ export function reserveRange(
   }
 }
 
-/** Places magnet habits before flexible ones and reserves their time. Returns the ids it handled. */
-export function placeTimelineMagnets(params: {
+/** Places moved, fixed and linked habits before flexible ones and reserves their time. Returns the ids it handled. */
+export function placeTimelinePinned(params: {
   habits: DynamicHabit[];
   todayIso: string;
   weekday: number | null;
@@ -38,27 +39,29 @@ export function placeTimelineMagnets(params: {
   sunSessions?: HabitSunSessions;
 }): ReadonlySet<string> {
   const { habits, todayIso, weekday, prayers, plan, remaining, deepWorkRanges, placedBlocks, unplacedBlocks } = params;
-  const slots = resolveMagnetSlots(params);
+  const slots = resolvePinnedSlots(params);
+
+  const subtitle = (habit: DynamicHabit, slot: PinnedSlot, anchorAr: string): string => {
+    if (slot.tier === 'moved') return `${anchorAr} · تعديل اليوم`;
+    if (slot.tier === 'fixed') return `${anchorAr} · وقت ثابت`;
+    return `🧲 ${slot.afterNapAr ?? magnetLabelAr(habit.magnet!, weekday === FRIDAY_WEEKDAY)}`;
+  };
 
   for (const habit of habits) {
     const slot = slots.get(habit.id);
-    if (!slot || !habit.magnet) continue;
+    if (!slot) continue;
+    const anchor = slot.tier === 'linked' ? habit.anchor : habit.dailyOverrides?.[todayIso]?.anchor ?? habit.anchor;
+    const meta = DYNAMIC_HABIT_ANCHOR_LABELS[anchor];
     const durationMin = slot.endMin - slot.startMin;
     const startMin = Math.max(0, slot.startMin);
     const completed = habit.completedDates.includes(todayIso);
-    const shared = {
-      sourceId: habit.id,
-      kind: 'habit' as const,
-      ...habitFace(habit, DYNAMIC_HABIT_ANCHOR_LABELS[habit.anchor].emoji),
-      durationMin,
-      habit,
-    };
+    const shared = { sourceId: habit.id, kind: 'habit' as const, ...habitFace(habit, meta.emoji), durationMin, habit };
     // A completed habit never goes back to تحتاج توظيف, even when its slot is blocked.
     if (slot.blocked && !completed) {
       unplacedBlocks.push({
         ...shared,
         id: `unplaced_habit_${habit.id}`,
-        requestedStartMin: startMin,
+        requestedStartMin: slot.blocked.kind === 'anchor_unavailable' ? null : startMin,
         conflictKind: slot.blocked.kind,
         conflictReasonAr: slot.blocked.reasonAr,
         suggestedSlot: null,
@@ -77,9 +80,10 @@ export function placeTimelineMagnets(params: {
       endMin: startMin + durationMin,
       completed,
       energyCategory: energy,
-      subtitleAr: `🧲 ${magnetLabelAr(habit.magnet, weekday === FRIDAY_WEEKDAY)}`,
+      subtitleAr: subtitle(habit, slot, meta.labelAr),
       habitId: habit.id,
-      anchor: habit.anchor,
+      anchor,
+      isTodayOverride: slot.tier === 'moved',
     });
   }
   return new Set(slots.keys());

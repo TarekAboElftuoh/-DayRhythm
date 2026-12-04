@@ -1,5 +1,5 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
-import { resolveMagnetSlots } from '../../engines/rhythm/habitMagnet';
+import { isSkippedOnFasting, resolvePinnedSlots } from '../../engines/rhythm/habitPriority';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { cleanCalendarText } from '../../services/apiClient';
@@ -94,25 +94,27 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
   const alarms: ExactAlarmEntry[] = [];
   const { nowMs, todayW, snoozeMinutes, msForMinuteToday, isSilencedAt } = ctx;
 
-  const magnetSlots = resolveMagnetSlots({
+  const pinned = resolvePinnedSlots({
     habits: input.habits ?? [], todayIso: input.todayCairoIso, weekday: todayW, prayers: input.prayers,
     plan: input.dailyRhythmPlan, profile: input.lifeProfile, sunSessions: input.sunlightSessions,
   });
 
   for (const habit of input.habits ?? []) {
-    // A blocked magnet habit has no slot anywhere, so it must not ring from any fallback.
-    if (magnetSlots.get(habit.id)?.blocked) continue;
+    // A blocked or unplaced habit has no slot anywhere, so it must not ring from any fallback.
+    if (pinned.get(habit.id)?.blocked) continue;
+    const listed = input.resolvedHabits?.find((r) => r.habit.id === habit.id);
+    if (listed?.dueToday && !listed.slot) continue;
     if (habit.status !== 'active' || habit.completedDates.includes(input.todayCairoIso)) continue;
-    if (habit.skipOnFasting && input.dailyRhythmPlan.isFastingToday) continue;
+    if (isSkippedOnFasting(habit, input.dailyRhythmPlan)) continue;
     if (!isHabitCadenceDue(habit, input.todayCairoIso, todayW)) continue;
     // The list slot first: two habits of one period must not ring on the same minute.
     const startMin =
       resolveHabitFallbackStartMin(input.resolvedHabits, habit.id) ??
-      resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile, input.sunlightSessions, magnetSlots);
+      resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile, input.sunlightSessions, pinned);
     if (startMin === null) continue;
     const triggerAtMs = msForMinuteToday(startMin);
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(startMin, triggerAtMs)) {
-      const isMagnet = magnetSlots.has(habit.id);
+      const isMagnet = pinned.get(habit.id)?.tier === 'linked';
       const occurrenceKey = isMagnet
         ? magnetOccurrenceKey(habit.id, input.todayCairoIso)
         : buildOccurrenceKey(`habit_${habit.id}`, input.todayCairoIso, startMin);

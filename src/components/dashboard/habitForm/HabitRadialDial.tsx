@@ -37,7 +37,7 @@ import { useHabitDialDrag, type RadialDialProps } from './useHabitDialDrag';
  * Unified 24h smart clock: drag the handle (5-min snap) → anchor derives from time; tap a period → snaps to its time.
  * Renders dial, warning slot and strip as siblings so the modal can place them in its phone / PC layout.
  */
-export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
+export const HabitRadialDial: React.FC<RadialDialProps & { habitName: string; habitEmoji: string }> = (props) => {
   const { habitDurationMin, habitMagnet, habitAnchor, habitFixedTime24 } = props;
   const {
     magnetState,
@@ -238,6 +238,10 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
         <HabitMagnetStrip
           periods={magnetState.periods}
           magnet={habitMagnet}
+          slot={magnetState.slot}
+          sideReason={magnetState.sideReason}
+          habitName={props.habitName}
+          habitEmoji={props.habitEmoji}
           anyFree={anyFree}
           onLink={magnetState.link}
           onDetach={magnetState.detach}

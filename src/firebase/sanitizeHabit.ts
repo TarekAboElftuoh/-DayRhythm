@@ -1,6 +1,7 @@
 import type { DynamicHabit, DynamicHabitAnchor, DynamicHabitStatus, HabitCadence, HabitMagnet, HabitMagnetPeriod } from '../types/dayrhythm';
 import { clampInt } from './fieldSanitizers';
 import { clampHabitDuration, clampMagnetGap, sanitizeAllowOverlapWith, sanitizeSuhoorPolicy } from '../engines/rhythm/habitLimits';
+import { anchorSides } from '../engines/rhythm/anchorMatrix';
 import { migrateSunHabit } from '../engines/rhythm/migrateSunHabits';
 import { DATE_KEY_RE, sanitizeIdToken } from './sanitizeShared';
 
@@ -25,13 +26,14 @@ const VALID_HABIT_ANCHORS: ReadonlyArray<DynamicHabitAnchor> = [
 ];
 
 const VALID_MAGNET_PERIODS: ReadonlyArray<HabitMagnetPeriod> = [
-  'fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'sun-morning', 'sun-noon', 'sun-evening',
+  'fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'sun-morning', 'sun-noon', 'sun-evening', 'wake', 'sleep',
 ];
 
 function sanitizeHabitMagnet(raw: unknown): HabitMagnet | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const { period, edge, offsetMin } = raw as Partial<HabitMagnet>;
   if (!period || !VALID_MAGNET_PERIODS.includes(period) || (edge !== 'before' && edge !== 'after')) return undefined;
+  if (!anchorSides(period).includes(edge)) return undefined;
   const offset = typeof offsetMin === 'number' ? clampMagnetGap(offsetMin) : 0;
   return { period, edge, ...(offset > 0 ? { offsetMin: offset } : {}) };
 }
