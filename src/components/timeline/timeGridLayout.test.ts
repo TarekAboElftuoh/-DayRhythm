@@ -14,8 +14,8 @@ import {
   clampRangeToLockedMinutes,
   clampVisualSliceToLocked,
   resolveMoveClamped,
-  resolveResizeClamped,
 } from './timelineCollision';
+import { resolveResizeClamped } from '../../engines/rhythm/resizeClamp';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 
 const locked = (startMin: number, endMin: number): DayTimelineLockedBlock =>
@@ -136,10 +136,10 @@ describe('assignColumns and splitSystemSlices', () => {
   });
 });
 
-describe('timelineCollision 5-min floor & locked clamping', () => {
-  it('floors maxDur to 5-min steps in resolveResizeClamped', () => {
+describe('timelineCollision exact-minute locked clamping', () => {
+  it('stops a resize on the exact minute of the next wall', () => {
     const res = resolveResizeClamped(600, 60, 30, [{ start: 648, end: 675 }], 5);
-    expect(res).toEqual({ durationMin: 45, skippedLocked: true });
+    expect(res).toEqual({ durationMin: 48, skippedLocked: true, wall: { start: 648, end: 675 } });
   });
 
   it('pushes minTopPx when a locked block partially overlaps sliceStartMin', () => {

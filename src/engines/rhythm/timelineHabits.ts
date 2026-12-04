@@ -44,7 +44,10 @@ export function placeTimelineHabits(params: {
 
   for (const habit of dueHabits) {
     const todayOv = todayIso ? habit.dailyOverrides?.[todayIso] : undefined;
-    const dur = clampHabitDuration(todayOv?.durationMin ?? habit.durationMin);
+    // A reminder looks for one free minute and takes none of it.
+    const reminder = habit.reminderOnly === true;
+    const dur = reminder ? 0 : clampHabitDuration(todayOv?.durationMin ?? habit.durationMin);
+    const need = reminder ? 1 : dur;
     const completedToday = Boolean(todayIso && habit.completedDates.includes(todayIso));
     // Today's dragged slot may carry its own anchor so the period label follows the new slot.
     const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[todayOv?.anchor ?? habit.anchor];
@@ -87,12 +90,12 @@ export function placeTimelineHabits(params: {
     if (habit.anchor === 'any-free-slot') {
       const picked = pickScientificFreeSlot({
         title: habit.title,
-        durationMin: dur,
+        durationMin: need,
         remainingWindows: remaining,
         prayers,
         plan,
         deepWorkRanges,
-        claim: true,
+        claim: !reminder,
       });
       if (picked) {
         placedBlocks.push({
@@ -101,7 +104,7 @@ export function placeTimelineHabits(params: {
           sourceId: habit.id,
           ...face,
           startMin: picked.startMin,
-          endMin: picked.endMin,
+          endMin: picked.startMin + dur,
           durationMin: dur,
           completed: completedToday,
           energyCategory: energy,
@@ -129,25 +132,17 @@ export function placeTimelineHabits(params: {
       continue;
     }
 
-    const pref = getHabitAnchorWindow(habit.anchor, prayers, plan, profile, sunSessions, dur);
-    const picked = pref ? pickInAnchorWindow(remaining, pref, dur) : null;
+    const pref = getHabitAnchorWindow(habit.anchor, prayers, plan, profile, sunSessions, need);
+    const picked = pref ? pickInAnchorWindow(remaining, pref, need) : null;
     const placedStart = picked?.startMin ?? null;
     const placedWinIdx = picked?.winIdx ?? -1;
 
     if (placedStart !== null && placedWinIdx !== -1) {
-      const collision = findLockedCollision(placedStart, placedStart + dur, collisionIntervals);
+      const collision = findLockedCollision(placedStart, placedStart + need, collisionIntervals);
       if (!collision) {
-        claimFreeInterval(
-          remaining,
-          placedWinIdx,
-          placedStart,
-          dur,
-          prayers,
-          plan,
-          energy === 'deep_focus' ? 15 : 0
-        );
-        if (energy === 'deep_focus') {
-          deepWorkRanges.push([placedStart, placedStart + dur]);
+        if (!reminder) {
+          claimFreeInterval(remaining, placedWinIdx, placedStart, dur, prayers, plan, energy === 'deep_focus' ? 15 : 0);
+          if (energy === 'deep_focus') deepWorkRanges.push([placedStart, placedStart + dur]);
         }
         placedBlocks.push({
           id: `placed_habit_${habit.id}`,

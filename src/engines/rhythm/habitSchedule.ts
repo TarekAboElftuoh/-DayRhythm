@@ -58,7 +58,7 @@ export function resolveHabitAlarmMin(
   if (typeof ov?.startMin === 'number') return ov.startMin;
   const fixed = parseHabitFixedMin(habit);
   const anchor = ov?.anchor ?? habit.anchor;
-  const dur = habit.durationMin || 30;
+  const dur = habit.reminderOnly ? 0 : habit.durationMin || 30;
   if (fixed !== null) return anchor === 'after-wake' ? pushPastDawnBlocks(fixed, dur, prayers, plan, profile) : fixed;
   const magnet = magnetSlots?.get(habit.id);
   if (magnet) return magnet.blocked ? null : magnet.startMin;

@@ -17,6 +17,7 @@ import type {
   DayTimelineUnplacedItem,
 } from '../../engines/lifeRhythmEngine';
 import { classifyScientificTaskEnergy, isSystemBlockId, type TimelineMedSlot } from '../../engines/rhythm/timelineTypes';
+import type { DragMode } from '../../engines/rhythm/resizeClamp';
 
 export interface DayTimelineViewProps {
   model: DayTimelineModel;
@@ -40,7 +41,7 @@ export interface DayTimelineViewProps {
   onCommitHabitMove?: (
     habit: DynamicHabit,
     scope: 'today' | 'permanent',
-    slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor }
+    slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor; mode?: DragMode }
   ) => Promise<void> | void;
   onCommitItemMove?: (
     item: {
@@ -70,6 +71,7 @@ export interface HabitDragToastState {
   nextStartMin: number;
   nextDurationMin: number;
   suggestedAnchor: DynamicHabitAnchor;
+  mode?: DragMode;
 }
 
 export type PlacementTarget = {
@@ -182,7 +184,7 @@ export function toOccupiedScheduleBlocks(
   excludeId: string
 ): ScheduleBlock[] {
   return placed
-    .filter((p) => p.id !== excludeId && !isBackgroundTimelineItem(p))
+    .filter((p) => p.id !== excludeId && !isBackgroundTimelineItem(p) && !p.habit?.reminderOnly)
     .map((p) => ({
       id: p.id,
       title: p.title,

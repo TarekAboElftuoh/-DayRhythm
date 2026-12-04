@@ -17,6 +17,7 @@ import { refineSavedEmoji } from '../services/gemini/eventEmoji';
 import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { applyHabitActions } from './applyHabitActions';
 import { overridesAfterSave } from '../engines/rhythm/habitMovePatch';
+import { dropFromOverlapPairs, HABIT_OVERLAP_EVENT, setOverlapPair, type HabitOverlapDetail } from '../engines/rhythm/habitOverlap';
 import { habitSaveBlockReason } from '../engines/rhythm/habitYearCheck';
 import { sendEntityDiff } from '../services/spircClient';
 import { addDeletedHabitIds, bumpHabitsUpdatedAt, clearDeletedHabitIds } from '../utils/deletedHabits';
@@ -118,6 +119,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         daysOfWeek?: number[];
         skipOnFasting?: boolean;
         dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
+        completedDates?: string[];
       } & HabitScheduleFields
     ) => {
       let refused: string | null = null;
@@ -133,6 +135,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
             ...('reminderOnly' in patch ? { reminderOnly: patch.reminderOnly } : {}),
             ...('allowOverlapWith' in patch ? { allowOverlapWith: patch.allowOverlapWith } : {}),
             ...('suhoorPolicy' in patch ? { suhoorPolicy: patch.suhoorPolicy } : {}),
+            ...(patch.completedDates ? { completedDates: patch.completedDates } : {}),
             title: patch.title,
             status: patch.status,
             anchor: patch.anchor,
@@ -196,9 +199,19 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     return () => window.removeEventListener('dayrhythm:habit-complete-today', onComplete);
   }, [p.activeTimeZone, persistHabitsNext]);
 
+  // "السماح بالتداخل" and its removal: both habits of the pair change in one write.
+  useEffect(() => {
+    const onPair = (ev: Event) => {
+      const d = (ev as CustomEvent<HabitOverlapDetail>).detail;
+      if (d?.habitId && d.otherId) persistHabitsNext((prev) => setOverlapPair(prev, d.habitId, d.otherId, d.allow));
+    };
+    window.addEventListener(HABIT_OVERLAP_EVENT, onPair);
+    return () => window.removeEventListener(HABIT_OVERLAP_EVENT, onPair);
+  }, [persistHabitsNext]);
+
   const handleDeleteHabit = useCallback(
     (habitId: string) => {
-      persistHabitsNext((prev) => prev.filter((h) => h.id !== habitId));
+      persistHabitsNext((prev) => dropFromOverlapPairs(prev.filter((h) => h.id !== habitId), habitId));
       p.showToast('تم حذف العادة', 'success');
     },
     [persistHabitsNext, p.showToast]

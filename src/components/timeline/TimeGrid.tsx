@@ -4,12 +4,15 @@ import type { DayTimelineModel, DayTimelinePlacedItem, DayTimelineUnplacedItem }
 import { FreeGapSlot, STACKED_CONTENT_PX } from './FreeGapSlot';
 import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
-import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler } from './TimeGridLayers';
+import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler, useBoundaryFlash, useNowVisibility } from './TimeGridLayers';
 import { JumpToNowChip } from './JumpToNowChip';
 import { CollapseGridChip } from './CollapseGridChip';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
 import type { ActiveTimelineDrag } from './useTimelineDrag';
-import { normalizeLockedIntervals, resolveMoveClamped } from './timelineCollision';
+import { resolveMoveClamped } from './timelineCollision';
+import type { DragMode } from '../../engines/rhythm/resizeClamp';
+import { OverlapSeams } from './OverlapSeam';
+import { ReminderPins } from './ReminderPin';
 import { toPlacedFromUnplaced } from './types';
 import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
 import {
@@ -45,7 +48,7 @@ interface TimeGridProps {
   onSelectActiveItem?: (item: DayTimelinePlacedItem) => void;
   onCommitDragOrResize?: (
     item: DayTimelinePlacedItem,
-    next: { startMin: number; durationMin: number }
+    next: { startMin: number; durationMin: number; mode: DragMode }
   ) => Promise<void> | void;
   externalDrag?: { item: DayTimelineUnplacedItem; clientX: number; clientY: number } | null;
   gridHandleRef?: React.MutableRefObject<TimeGridHandle | null>;
@@ -78,7 +81,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
   // Latest commit per item id. An older commit that resolves late must not clear a newer override.
   const commitSeqRef = useRef<Record<string, number>>({});
-  const handleCommitDrag = useCallback(async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number }) => {
+  const handleCommitDrag = useCallback(async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; mode: DragMode }) => {
     const seq = (commitSeqRef.current[item.id] ?? 0) + 1;
     commitSeqRef.current[item.id] = seq;
     // A move invalidates any pending snooze re-alert scheduled for the previous time.
@@ -99,7 +102,6 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   }, [onCommitDragOrResize]);
 
   const hardLockedBlocks = useMemo(() => model.lockedBlocks.filter((blk) => !isBackgroundLockedBlock(blk)), [model.lockedBlocks]);
-  const normalizedLocked = useMemo(() => normalizeLockedIntervals(hardLockedBlocks), [hardLockedBlocks]);
   const { focusRange, ticksVisible, toggleGap, selectExpandedGap, collapseRef } = useTimeGridFocus(
     rootRef,
     anchorCallbacksRef,
@@ -128,8 +130,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
   anchorCallbacksRef.current = useGridScrollAnchor(gridColumnRef, yMap, focusRange, vh);
 
-  const { dragState, shiftById, stableStartMove, stableStartResize, stablePointerMove, stablePointerEnd, handleSelectActive } =
-    useTimeGridDragBridge({ placedBlocks: model.placedBlocks, hardLockedBlocks, yMap, liveStructureRef, frozenStructureRef, handleCommitDrag, onSelectActiveItem });
+  const { dragState, wallsOf, shiftById, stableStartMove, stableStartResize, stablePointerMove, stablePointerEnd, handleSelectActive } =
+    useTimeGridDragBridge({ model, hardLockedBlocks, yMap, liveStructureRef, frozenStructureRef, handleCommitDrag, onSelectActiveItem });
   isDraggingRef.current = Boolean(dragState);
 
   const resolveExternalSlot = useCallback(
@@ -138,10 +140,10 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       if (!rect || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
       const rawStart = yMap.yToMin(clientY - rect.top);
       const durationMin = Math.max(1, Math.round(item.durationMin));
-      const res = resolveMoveClamped(rawStart, durationMin, rawStart, normalizedLocked, 5, rawStart, 0);
+      const res = resolveMoveClamped(rawStart, durationMin, rawStart, wallsOf(toPlacedFromUnplaced(item, rawStart)), 5, rawStart, 0);
       return res.noSlot ? null : { startMin: res.startMin, durationMin, res };
     },
-    [yMap, normalizedLocked]
+    [yMap, wallsOf]
   );
 
   const externalDragState = useMemo<ActiveTimelineDrag | null>(() => {
@@ -160,46 +162,16 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   }, [externalDrag, resolveExternalSlot]);
 
   const activePreviewDrag = dragState?.hasMoved ? dragState : externalDragState;
-  const blockedKey = activePreviewDrag?.blockedInterval
-    ? `${activePreviewDrag.blockedInterval.start}-${activePreviewDrag.blockedInterval.end}`
-    : null;
-  const [flashInterval, setFlashInterval] = useState<{ start: number; end: number } | null>(null);
-  useEffect(() => {
-    if (!activePreviewDrag?.blockedInterval) return;
-    setFlashInterval(activePreviewDrag.blockedInterval);
-    const timer = window.setTimeout(() => setFlashInterval(null), 400);
-    return () => window.clearTimeout(timer);
-    // Re-trigger the border flash only when clamping onto a distinct locked boundary.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blockedKey]);
+  const flashInterval = useBoundaryFlash(activePreviewDrag?.blockedInterval);
 
   const {
     gridHeightPx, clampedNow, nowTopPx, backgroundCount, lockedSlices, activeSlices,
-    pooledBackgroundSlices, columnSlots, dockedSystemsByKey, activeTicks, gapSlices, gapSystemCounts,
+    pooledBackgroundSlices, columnSlots, dockedSystemsByKey, activeTicks, gapSlices, gapSystemCounts, reminderGroups,
   } = useTimeGridSlices({
     model, hardLockedBlocks, structure, yMap, nowMinutes: futureDay ? null : nowMinutes, showBackgroundEvents, optimisticOverrides, focusRange, ticksVisible,
   });
 
-  const [nowOutOfView, setNowOutOfView] = useState(false);
-  const [nowDirection, setNowDirection] = useState<'up' | 'down' | null>(null);
-  useEffect(() => {
-    const el = nowSentinelRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return;
-        setNowOutOfView(!entry.isIntersecting);
-        setNowDirection(entry.isIntersecting ? null : entry.boundingClientRect.top < 0 ? 'up' : 'down');
-      },
-      { threshold: 0, rootMargin: '-56px 0px -48px 0px' }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [nowTopPx]);
-
-  const scrollToNow = useCallback(() => {
-    nowSentinelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, []);
+  const { nowOutOfView, nowDirection, scrollToNow } = useNowVisibility(nowSentinelRef, nowTopPx);
 
   if (gridHandleRef) {
     gridHandleRef.current = {
@@ -277,8 +249,14 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             </div>
           ))}
 
+          <OverlapSeams slices={activeSlices} slots={columnSlots} yMap={yMap} draggingId={dragState?.hasMoved ? dragState.item.id : undefined} />
+          <ReminderPins
+            groups={reminderGroups} slices={activeSlices} yMap={yMap} language={language} draggingId={dragState?.hasMoved ? dragState.item.id : undefined}
+            onSelect={futureDay && !onSelectActiveItem ? undefined : handleSelectActive} onMovePointerDown={futureDay && !onCommitDragOrResize ? undefined : stableStartMove}
+            onPointerMove={stablePointerMove} onPointerEnd={stablePointerEnd}
+          />
           {activePreviewDrag && (
-            <TimeGridDragPreview dragState={activePreviewDrag} yMap={yMap} hardLockedBlocks={hardLockedBlocks} language={language} />
+            <TimeGridDragPreview dragState={activePreviewDrag} yMap={yMap} walls={wallsOf(activePreviewDrag.item)} language={language} />
           )}
 
           {!futureDay && (

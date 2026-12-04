@@ -1,16 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
-import {
-  MIN_DURATION_MIN,
-  MINUTES_PER_DAY,
-  normalizeLockedIntervals,
-  resolveMoveClamped,
-  resolveResizeClamped,
-  type LockedInterval,
-} from './timelineCollision';
+import { normalizeLockedIntervals, resolveMoveClamped, type LockedInterval } from './timelineCollision';
+import { resolveResizeClamped, type DragMode } from '../../engines/rhythm/resizeClamp';
 import { useEdgeAutoScroll } from './useEdgeAutoScroll';
-import type { ActiveTimelineDrag, DragSession, PendingTouchHold } from './timelineDragTypes';
+import { createDragSession, type ActiveTimelineDrag, type DragSession, type PendingTouchHold } from './timelineDragTypes';
 
 export type { ActiveTimelineDrag } from './timelineDragTypes';
 
@@ -21,10 +15,12 @@ const LONG_PRESS_SLOP_PX = 8;
 
 export function useTimelineDrag(params: {
   lockedBlocks: DayTimelineLockedBlock[];
+  /** Walls of the dragged item; omitted = the locked blocks. */
+  wallsFor?: (item: DayTimelinePlacedItem) => LockedInterval[];
   pxPerMin?: number;
   yScale?: { minToY: (min: number) => number; yToMin: (y: number) => number };
   tickStepMin?: number;
-  onCommitDrag?: (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number }) => Promise<void> | void;
+  onCommitDrag?: (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; mode: DragMode }) => Promise<void> | void;
   onDragStart?: () => void;
   onDragEnd?: () => void;
 }) {
@@ -73,9 +69,7 @@ export function useTimelineDrag(params: {
       s.rawStartMin = toMin(toY(s.rawStartMin) + frameDy);
       const localScale = Math.abs(toY(s.lastStartMin + 1) - toY(s.lastStartMin)) || scale;
       const overshootMin = Math.max(2, Math.min(15, Math.round(16 / Math.max(0.1, localScale))));
-      // Clamp with the length that gets committed (5-min rounded), never less than the real one.
-      const footMin = Math.max(s.initialDurationMin, Math.round(s.initialDurationMin / 5) * 5);
-      const res = resolveMoveClamped(s.rawStartMin, footMin, s.initialStartMin, s.locked, tickStep, s.lastStartMin, overshootMin);
+      const res = resolveMoveClamped(s.rawStartMin, s.initialDurationMin, s.initialStartMin, s.locked, tickStep, s.lastStartMin, overshootMin);
       s.lastStartMin = res.startMin;
       s.lastDurationMin = s.initialDurationMin;
       maybeTick(res.startMin);
@@ -91,11 +85,10 @@ export function useTimelineDrag(params: {
     } else {
       const rawEndMin = s.initialStartMin + s.rawDurationMin;
       s.rawDurationMin = toMin(toY(rawEndMin) + frameDy) - s.initialStartMin;
-      const res = resolveResizeClamped(s.initialStartMin, s.rawDurationMin, s.initialDurationMin, s.locked, tickStep);
+      const res = resolveResizeClamped(s.initialStartMin, s.rawDurationMin, s.initialDurationMin, s.locked, tickStep, s.minDurationMin);
       s.lastStartMin = s.initialStartMin;
       s.lastDurationMin = res.durationMin;
       maybeTick(res.durationMin);
-      const blockingLocked = res.skippedLocked ? (s.locked.find((l) => l.start > s.initialStartMin) ?? null) : null;
       setDragState({
         mode: 'resize',
         item: s.item,
@@ -103,7 +96,7 @@ export function useTimelineDrag(params: {
         durationMin: res.durationMin,
         hasMoved: true,
         skippedLocked: res.skippedLocked,
-        blockedInterval: blockingLocked,
+        blockedInterval: res.wall,
       });
     }
   }, []);
@@ -163,23 +156,12 @@ export function useTimelineDrag(params: {
   }, [cancelSession, clearPendingTouch, stopEdgeScroll]);
 
   const createSession = (
-    pointerId: number,
-    targetEl: HTMLElement | null,
-    clientY: number,
-    item: DayTimelinePlacedItem,
-    mode: 'move' | 'resize',
-    hasMoved: boolean
+    pointerId: number, targetEl: HTMLElement | null, clientY: number,
+    item: DayTimelinePlacedItem, mode: 'move' | 'resize', hasMoved: boolean
   ): DragSession => {
     lastTickRef.current = { value: NaN, at: 0 };
-    const startMin = ((item.startMin % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-    const durationMin = Math.max(MIN_DURATION_MIN, item.durationMin);
-    return {
-      mode, item, pointerId, targetEl, startClientY: clientY,
-      initialStartMin: startMin, initialDurationMin: durationMin,
-      lastStartMin: startMin, lastDurationMin: durationMin,
-      lastClientY: clientY, rawStartMin: startMin, rawDurationMin: durationMin,
-      hasMoved, locked: normalizeLockedIntervals(paramsRef.current.lockedBlocks),
-    };
+    const p = paramsRef.current;
+    return createDragSession(pointerId, targetEl, clientY, item, mode, hasMoved, p.wallsFor?.(item) ?? normalizeLockedIntervals(p.lockedBlocks));
   };
 
   const startGesture = (e: React.PointerEvent<HTMLElement>, item: DayTimelinePlacedItem, mode: 'move' | 'resize', fromHandle = false) => {
@@ -260,7 +242,7 @@ export function useTimelineDrag(params: {
     onDragEnd?.();
     armSuppressClick();
     if (s.lastStartMin !== s.initialStartMin || s.lastDurationMin !== s.initialDurationMin) {
-      void onCommitDrag?.(s.item, { startMin: s.lastStartMin, durationMin: s.lastDurationMin });
+      void onCommitDrag?.(s.item, { startMin: s.lastStartMin, durationMin: s.lastDurationMin, mode: s.mode });
     }
   };
 

@@ -64,12 +64,13 @@ export function placeTimelinePinned(params: {
         requestedStartMin: slot.blocked.kind === 'anchor_unavailable' ? null : startMin,
         conflictKind: slot.blocked.kind,
         conflictReasonAr: slot.blocked.reasonAr,
+        overlapWithId: slot.blocked.habitId,
         suggestedSlot: null,
       });
       continue;
     }
     const energy = classifyScientificTaskEnergy(habit.title);
-    if (!slot.blocked) {
+    if (!slot.blocked && !habit.reminderOnly) {
       reserveRange(remaining, startMin, slot.endMin, prayers, plan, energy === 'deep_focus' ? 15 : 0);
       if (energy === 'deep_focus') deepWorkRanges.push([startMin, slot.endMin]);
     }

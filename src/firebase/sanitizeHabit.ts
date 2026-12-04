@@ -96,6 +96,7 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
           ...(startMin !== undefined ? { startMin } : {}),
           ...(ovDur !== undefined ? { durationMin: ovDur } : {}),
           ...(unplaced ? { unplaced: true } : {}),
+          ...(ov.keepLink === true && startMin !== undefined ? { keepLink: true } : {}),
           ...(updatedAtMs !== undefined ? { updatedAtMs } : {}),
         };
       }

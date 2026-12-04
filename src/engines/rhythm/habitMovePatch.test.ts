@@ -15,7 +15,7 @@ describe('buildHabitMovePatch', () => {
     expect(snapTo5(1439)).toBe(0);
   });
 
-  it('today: writes snapped override, keeps anchor and other dates', () => {
+  it('today: writes the exact minute, keeps anchor and other dates', () => {
     const habit: DynamicHabit = {
       ...base,
       dailyOverrides: { '2026-12-01': { startMin: 480, durationMin: 30, updatedAtMs: 1 } },
@@ -23,7 +23,7 @@ describe('buildHabitMovePatch', () => {
     const p = buildHabitMovePatch(habit, 'today', slot(603), TODAY, 42);
     expect(p.anchor).toBe('duha');
     expect(p.fixedTime24).toBeUndefined();
-    expect(p.dailyOverrides?.[TODAY]?.startMin).toBe(605);
+    expect(p.dailyOverrides?.[TODAY]?.startMin).toBe(603);
     expect(p.dailyOverrides?.['2026-12-01']?.startMin).toBe(480);
   });
 
@@ -34,7 +34,7 @@ describe('buildHabitMovePatch', () => {
       dailyOverrides: { [TODAY]: { startMin: 480, durationMin: 30, updatedAtMs: 1 } },
     };
     const p = buildHabitMovePatch(habit, 'permanent', slot(14 * 60 + 17), TODAY);
-    expect(p.fixedTime24).toBe('14:15');
+    expect(p.fixedTime24).toBe('14:17');
     expect(p.dailyOverrides?.[TODAY]).toBeUndefined();
   });
 
@@ -51,7 +51,8 @@ describe('buildHabitMovePatch', () => {
     expect('magnet' in buildHabitMovePatch(linked, 'today', slot(600), TODAY)).toBe(false);
   });
 
-  it('wraps rounding past midnight', () => {
-    expect(buildHabitMovePatch(base, 'permanent', slot(1438), TODAY).fixedTime24).toBe('00:00');
+  it('keeps late minutes and wraps past midnight', () => {
+    expect(buildHabitMovePatch(base, 'permanent', slot(1438), TODAY).fixedTime24).toBe('23:58');
+    expect(buildHabitMovePatch(base, 'permanent', slot(1442), TODAY).fixedTime24).toBe('00:02');
   });
 });

@@ -4,6 +4,7 @@ import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engine
 import { isBackgroundTimelineItem } from './types';
 import { normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
 import type { PxSpan } from './dayYMapper';
+import { isReminderItem } from '../../engines/rhythm/reminderPins';
 
 export const MINUTES_PER_DAY = 24 * 60;
 /** Scale of free time and tasks (5 min = 10px): gaps are proportional, so they dominate the grid. */
@@ -88,7 +89,7 @@ export function buildGridStructure(
 ): GridStructure {
   const blockers = normalizeLockedIntervals(hardLocked);
   const active = placed
-    .filter((p) => !isBackgroundTimelineItem(p))
+    .filter((p) => !isBackgroundTimelineItem(p) && !isReminderItem(p))
     .flatMap((item): Array<LockedInterval & { item?: DayTimelinePlacedItem }> => {
       const ov = overrides[item.id];
       const startMin = ov ? ov.startMin : item.startMin;
@@ -242,24 +243,27 @@ export function computeDragDisplacement(
   startMin: number,
   durationMin: number,
   placed: DayTimelinePlacedItem[],
-  hardLocked: DayTimelineLockedBlock[]
+  hardLocked: DayTimelineLockedBlock[],
+  /** Walls of the dragged card; pushed cards land outside them. */
+  walls: LockedInterval[] = [],
+  /** Overlap partners of the dragged card: never pushed. */
+  keep: ReadonlySet<string> = new Set()
 ): Displacement[] {
-  const locked = normalizeLockedIntervals(hardLocked);
+  const locked = [...normalizeLockedIntervals(hardLocked), ...walls];
   const taken: LockedInterval[] = [{ start: startMin, end: startMin + durationMin }];
   const out: Displacement[] = [];
   const movable = placed
-    .filter((p) => p.id !== dragId && !p.completed && p.durationMin > 0 && !isBackgroundTimelineItem(p))
+    .filter((p) => p.id !== dragId && !keep.has(p.id) && !p.completed && p.durationMin > 0 && !isBackgroundTimelineItem(p))
     .sort((a, b) => a.startMin - b.startMin);
   const hit = (s: number, e: number) => (iv: LockedInterval) => iv.start < e && iv.end > s;
 
   for (const item of movable) {
     if (!taken.some(hit(item.startMin, item.startMin + item.durationMin))) continue;
-    // Clear the length that gets committed (5-min rounded), never less than the real one.
-    const footMin = Math.max(item.durationMin, Math.round(item.durationMin / 5) * 5);
+    const footMin = item.durationMin;
     let cand = item.startMin;
     let blocker: LockedInterval | undefined;
     while ((blocker = [...taken, ...locked].find(hit(cand, cand + footMin)))) {
-      cand = Math.ceil(blocker.end / 5) * 5;
+      cand = blocker.end;
     }
     if (cand + footMin > MINUTES_PER_DAY) continue;
     taken.push({ start: cand, end: cand + footMin });

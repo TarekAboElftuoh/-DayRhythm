@@ -52,8 +52,9 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
 
     const placed = model.placedBlocks.find((p) => p.kind === 'habit' && p.sourceId === habit.id);
     if (!placed) {
-      const skippedReasonAr = model.unplacedBlocks.find((u) => u.kind === 'habit' && u.sourceId === habit.id)?.conflictReasonAr;
-      return { ...base, dueToday: true, skippedReasonAr, slot: null, isFlexibleUnplaced: true };
+      const unplaced = model.unplacedBlocks.find((u) => u.kind === 'habit' && u.sourceId === habit.id);
+      const skippedReasonAr = unplaced?.conflictReasonAr;
+      return { ...base, dueToday: true, skippedReasonAr, overlapWithId: unplaced?.overlapWithId, slot: null, isFlexibleUnplaced: true };
     }
     const { startMin, endMin } = placed;
     const exact = pinned.get(habit.id);

@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
-import { formatDurationAr, type DayTimelineLockedBlock } from '../../engines/lifeRhythmEngine';
+import { formatDurationAr } from '../../engines/lifeRhythmEngine';
+import { isReminderItem } from '../../engines/rhythm/reminderPins';
 import type { DayYMapper } from './dayYMapper';
-import { clampRangeToLockedMinutes, normalizeLockedIntervals } from './timelineCollision';
+import { clampRangeToLockedMinutes, type LockedInterval } from './timelineCollision';
 import type { ActiveTimelineDrag } from './useTimelineDrag';
 import { formatHourRulerLabel } from './types';
 
@@ -164,19 +165,27 @@ export const TimeGridNowLine = React.memo(function TimeGridNowLine({
 export function TimeGridDragPreview({
   dragState,
   yMap,
-  hardLockedBlocks,
+  walls,
   language,
 }: {
   dragState: ActiveTimelineDrag;
   yMap: DayYMapper;
-  hardLockedBlocks: DayTimelineLockedBlock[];
+  walls: LockedInterval[];
   language: AppLanguage;
 }) {
-  const locked = normalizeLockedIntervals(hardLockedBlocks);
-  const clamped = clampRangeToLockedMinutes(dragState.startMin, dragState.startMin + dragState.durationMin, locked);
+  const point = isReminderItem(dragState.item);
+  const end = dragState.startMin + dragState.durationMin;
+  const clamped = clampRangeToLockedMinutes(dragState.startMin, end, walls);
   const topPx = yMap.minToY(clamped.startMin);
-  const previewH = Math.max(0, yMap.minToY(clamped.endMin) - topPx);
+  const previewH = point ? 2 : Math.max(0, yMap.minToY(clamped.endMin) - topPx);
+  const wall = dragState.blockedInterval;
+  // The edge the card is stopped on: the wall below it starts there, the wall above it ends there.
+  const wallMin = wall ? (wall.start >= end ? wall.start : wall.end) : null;
   return (
+    <>
+    {wallMin !== null && (
+      <div aria-hidden="true" style={{ top: `${yMap.minToY(wallMin) - 1}px` }} className="pointer-events-none absolute inset-x-1 z-50 h-0.5 animate-pulse bg-[#7FFFD4]" />
+    )}
     <div
       style={{ top: `${topPx}px`, height: `${previewH}px`, maxHeight: `${previewH}px` }}
       className="pointer-events-none absolute inset-x-1 z-50 rounded-xl border-2 border-[var(--dr-aqua)] bg-[#7FFFD4]/15"
@@ -187,15 +196,52 @@ export function TimeGridDragPreview({
         } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
         <span className="font-digits">
-          {formatMinutes12h(dragState.startMin, language)} –{' '}
-          {formatMinutes12h(dragState.startMin + dragState.durationMin, language)}
+          {formatMinutes12h(dragState.startMin, language)}
+          {!point && <> – {formatMinutes12h(end, language)}</>}
         </span>
-        <span className="text-zinc-400">·</span>
-        <span className="font-digits text-white">{formatDurationAr(dragState.durationMin)}</span>
+        {!point && <span className="text-zinc-400">·</span>}
+        {!point && <span className="font-digits text-white">{formatDurationAr(dragState.durationMin)}</span>}
         {dragState.skippedLocked && (
           <span className="text-xs text-amber-300">⚡ تخطي مقفل</span>
         )}
       </div>
     </div>
+    </>
   );
+}
+
+/** Flashes a wall for a moment when a drag first stops on it. */
+export function useBoundaryFlash(blocked: LockedInterval | null | undefined): LockedInterval | null {
+  const key = blocked ? `${blocked.start}-${blocked.end}` : null;
+  const [flash, setFlash] = useState<LockedInterval | null>(null);
+  useEffect(() => {
+    if (!blocked) return;
+    setFlash(blocked);
+    const timer = window.setTimeout(() => setFlash(null), 400);
+    return () => window.clearTimeout(timer);
+    // Re-trigger the border flash only when clamping onto a distinct boundary.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return flash;
+}
+
+/** Whether the now line left the viewport, and which way it went. */
+export function useNowVisibility(sentinel: React.RefObject<HTMLDivElement | null>, nowTopPx: number) {
+  const [direction, setDirection] = useState<'up' | 'down' | null>(null);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry) setDirection(entry.isIntersecting ? null : entry.boundingClientRect.top < 0 ? 'up' : 'down');
+      },
+      { threshold: 0, rootMargin: '-56px 0px -48px 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [sentinel, nowTopPx]);
+  const scrollToNow = useCallback(() => {
+    sentinel.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [sentinel]);
+  return { nowOutOfView: direction !== null, nowDirection: direction, scrollToNow };
 }

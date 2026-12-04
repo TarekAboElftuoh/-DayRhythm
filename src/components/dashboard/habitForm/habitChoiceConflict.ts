@@ -14,6 +14,8 @@ export interface HabitChoice {
   anchor: DynamicHabitAnchor;
   fixedTime24: string;
   durationMin: number;
+  /** A point in time: only a blocked link is reported. */
+  reminderOnly?: boolean;
   todayIso: string;
   prayers: PrayerTimeItem[];
   plan: DailyRhythmPlan;
@@ -29,6 +31,7 @@ export function checkHabitChoiceConflict(c: HabitChoice): SmartScheduleConflictR
   const linked = c.magnet ? c.magnetSlot : undefined;
   // A blocked link means "not placed": no suggestion, since moving it would silently unlink it.
   if (linked?.blocked) return { ...NONE, hasConflict: true, warnings: [linked.blocked.reasonAr] };
+  if (c.reminderOnly) return NONE;
   // The shared check pads short items to 10 min, which would flag a 5-min habit flush against a prayer.
   if (linked && c.durationMin < 10) return NONE;
 

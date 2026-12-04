@@ -1,5 +1,6 @@
 import type { DynamicHabit, DynamicHabitStatus, HabitActionProposal, HabitExecutionResult } from '../types/dayrhythm';
 import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase/sanitizeHabit';
+import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
 
 /** A new anchor from the assistant replaces the magnet and fixed time, which would otherwise override it. */
 const dropPinnedTimeOnAnchorChange = (habit: DynamicHabit, anchor: DynamicHabit['anchor'] | undefined) =>
@@ -25,7 +26,7 @@ export function applyHabitActions(
     if (op === 'remove') {
       const target = findTarget();
       if (target) {
-        next = next.filter((h) => h.id !== target.id);
+        next = dropFromOverlapPairs(next.filter((h) => h.id !== target.id), target.id);
         results.push({ id: target.id, title: target.title, operation: 'remove', status: 'removed' });
       }
     } else if (op === 'toggle_today') {

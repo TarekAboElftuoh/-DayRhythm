@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { resolveMoveClamped, resolveResizeClamped } from './timelineCollision';
+import { resolveMoveClamped } from './timelineCollision';
+import { resolveResizeClamped } from '../../engines/rhythm/resizeClamp';
 import {
   buildGridStructure,
   buildSpans,
@@ -23,20 +24,22 @@ const block = (id: string, kind: string, startMin: number, endMin: number) =>
 describe('move clamping against off-grid anchors', () => {
   const prayer = [{ start: 718, end: 747 }];
 
-  it('stays on the 5-min grid and outside the anchor for every pointer position', () => {
+  it('stays on the 5-min grid or touches the exact edge, always outside the anchor', () => {
     for (const dur of [5, 15, 30]) {
       for (let raw = 600; raw <= 860; raw += 1) {
         for (const overshoot of [0, 15]) {
           const { startMin } = resolveMoveClamped(raw, dur, 600, prayer, 5, 600, overshoot);
-          expect(startMin % 5).toBe(0);
+          expect(startMin % 5 === 0 || startMin + dur === 718 || startMin === 747).toBe(true);
           expect(startMin + dur <= 718 || startMin >= 747).toBe(true);
         }
       }
     }
   });
 
-  it('reports noSlot when a gap is long enough but holds no on-grid start', () => {
-    const tight = [{ start: 0, end: 718 }, { start: 748, end: 1440 }];
+  it('fills a gap that holds no on-grid start, and reports noSlot only when nothing fits', () => {
+    const exact = [{ start: 0, end: 718 }, { start: 748, end: 1440 }];
+    expect(resolveMoveClamped(720, 30, 720, exact).startMin).toBe(718);
+    const tight = [{ start: 0, end: 718 }, { start: 747, end: 1440 }];
     expect(resolveMoveClamped(720, 30, 720, tight).noSlot).toBe(true);
   });
 });
@@ -69,18 +72,18 @@ describe('proportional layout and past-gap folding', () => {
 });
 
 describe('drag boundaries around protected prayers', () => {
-  it('resize stops on the 5-min grid before an off-grid prayer', () => {
+  it('resize stops on the exact minute of an off-grid prayer', () => {
     for (let raw = 5; raw <= 240; raw += 1) {
       const { durationMin } = resolveResizeClamped(660, raw, 30, [{ start: 718, end: 747 }]);
-      expect(durationMin % 5).toBe(0);
+      expect(durationMin % 5 === 0 || 660 + durationMin === 718).toBe(true);
       expect(660 + durationMin).toBeLessThanOrEqual(718);
     }
   });
 
-  it('displaced siblings land on the grid, clear of the prayer', () => {
+  it('displaced siblings land on the exact minute the prayer ends', () => {
     const sibling = { id: 'a', sourceId: 'task-a', title: 'مهمة', startMin: 690, durationMin: 20, endMin: 710 } as unknown as DayTimelinePlacedItem;
     const [moved] = computeDragDisplacement('drag', 660, 45, [sibling], [block('p', 'prayer', 718, 747)]);
-    expect(moved?.startMin).toBe(750);
+    expect(moved?.startMin).toBe(747);
   });
 });
 

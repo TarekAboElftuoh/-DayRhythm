@@ -16,6 +16,7 @@ import {
 import { computeFreeWindows } from './freeWindows';
 import { buildLockedIntervalsAndBlocks, findLockedCollision } from './timelineIntervals';
 import { isFastingWakeDuplicate } from './dawnGuard';
+import { habitHardIntervals } from './anchorMatrix';
 import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
 import { claimFreeInterval, findNearestFreeSlot, mapMinutesToHabitAnchor } from './timelineHelpers';
 import { parseTaskDurationMin, parseTaskMinutesForTimeline } from './taskTimeParse';
@@ -114,7 +115,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     todayIso,
     timeZone,
     // A shorter habit must still see the short gaps it fits in.
-    minGapMinutes: habits.reduce((min, h) => (h.status === 'active' ? Math.min(min, clampHabitDuration(h.durationMin || 30)) : min), 15),
+    minGapMinutes: habits.reduce((min, h) => (h.status === 'active' && !h.reminderOnly ? Math.min(min, clampHabitDuration(h.durationMin || 30)) : min), 15),
   });
   const remaining: FreeWindow[] = freeWindows.map((w) => ({ ...w }));
 
@@ -248,7 +249,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   for (const item of unplacedBlocks) {
     const itemEnergy = classifyScientificTaskEnergy(item.title);
     item.suggestedSlot = findNearestFreeSlot({
-      durationMin: item.durationMin,
+      durationMin: item.habit?.reminderOnly ? 1 : item.durationMin,
       targetStartMin: item.requestedStartMin ?? earliestMin,
       earliestMin,
       latestEndMin:
@@ -258,7 +259,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
       remainingWindows: suggestionPool,
       prayers,
       plan,
-      claim: true,
+      claim: !item.habit?.reminderOnly,
     });
   }
 
@@ -272,6 +273,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     placedBlocks,
     unplacedBlocks,
     freeWindows,
+    hardIntervals: habitHardIntervals(prayers, plan, profile, weekday ?? undefined),
   };
 }
 

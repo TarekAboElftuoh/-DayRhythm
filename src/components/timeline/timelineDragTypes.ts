@@ -1,4 +1,5 @@
 import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import { dragLength, minResizeLength } from '../../engines/rhythm/resizeClamp';
 import type { LockedInterval } from './timelineCollision';
 
 export interface ActiveTimelineDrag {
@@ -21,11 +22,33 @@ export interface DragSession {
   initialDurationMin: number;
   lastStartMin: number;
   lastDurationMin: number;
+  /** The shortest a resize may go: a 1-min habit stays 1 min. */
+  minDurationMin: number;
   lastClientY: number;
   rawStartMin: number;
   rawDurationMin: number;
   hasMoved: boolean;
   locked: LockedInterval[];
+}
+
+export function createDragSession(
+  pointerId: number,
+  targetEl: HTMLElement | null,
+  clientY: number,
+  item: DayTimelinePlacedItem,
+  mode: 'move' | 'resize',
+  hasMoved: boolean,
+  locked: LockedInterval[]
+): DragSession {
+  const startMin = ((item.startMin % 1440) + 1440) % 1440;
+  const durationMin = dragLength(item);
+  return {
+    mode, item, pointerId, targetEl, startClientY: clientY,
+    initialStartMin: startMin, initialDurationMin: durationMin, minDurationMin: minResizeLength(item),
+    lastStartMin: startMin, lastDurationMin: durationMin,
+    lastClientY: clientY, rawStartMin: startMin, rawDurationMin: durationMin,
+    hasMoved, locked,
+  };
 }
 
 export interface PendingTouchHold {

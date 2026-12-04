@@ -20,7 +20,7 @@ function snapTo(min: number, step: number): number {
   return Math.round(min / step) * step;
 }
 
-export function normalizeLockedIntervals(blocks: DayTimelineLockedBlock[]): LockedInterval[] {
+export function normalizeLockedIntervals(blocks: ReadonlyArray<Pick<DayTimelineLockedBlock, 'startMin' | 'endMin'>>): LockedInterval[] {
   const raw: LockedInterval[] = [];
   for (const b of blocks) {
     const s = ((b.startMin % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
@@ -69,7 +69,7 @@ export interface MoveClampResult {
   skippedLocked: boolean;
   clampedAtBoundary: boolean;
   blockingLocked?: LockedInterval;
-  /** No free gap holds this duration on the step grid: startMin is just the initial start. */
+  /** No free gap holds this duration: startMin is just the initial start. */
   noSlot?: boolean;
 }
 
@@ -82,9 +82,9 @@ export function resolveMoveClamped(
   holdStartMin = initialStartMin,
   overshootMin = 15
 ): MoveClampResult {
-  // First / last on-grid start inside a gap. Anchor bounds are often off-grid, so every result stays in [lo, hi].
-  const lo = (g: LockedInterval) => Math.ceil(g.start / stepMin) * stepMin;
-  const hi = (g: LockedInterval) => Math.floor((g.end - durationMin) / stepMin) * stepMin;
+  // First / last start inside a gap: the exact edge minute, so a card can touch a wall. Inside, it steps.
+  const lo = (g: LockedInterval) => g.start;
+  const hi = (g: LockedInterval) => g.end - durationMin;
   const fitting = getFreeGaps(locked).filter((g) => lo(g) <= hi(g));
   if (fitting.length === 0) {
     return { startMin: initialStartMin, skippedLocked: false, clampedAtBoundary: false, noSlot: true };
@@ -117,7 +117,7 @@ export function resolveMoveClamped(
     }
   }
 
-  const maxStart = Math.max(0, Math.floor((MINUTES_PER_DAY - durationMin) / stepMin) * stepMin);
+  const maxStart = Math.max(0, MINUTES_PER_DAY - durationMin);
   const snapped = Math.max(0, Math.min(maxStart, snapTo(rawStart, stepMin)));
   const fitsSnapped = fitting.some((g) => snapped >= g.start && snapped + durationMin <= g.end);
 
@@ -154,37 +154,6 @@ export function resolveMoveClamped(
     skippedLocked: best !== snapped || hasLockedBetween(initialStartMin, best, locked),
     clampedAtBoundary: Boolean(blockingLocked),
     blockingLocked,
-  };
-}
-
-export function resolveResizeClamped(
-  startMin: number,
-  rawDuration: number,
-  initialDurationMin: number,
-  locked: LockedInterval[],
-  stepMin = 5
-): { durationMin: number; skippedLocked: boolean } {
-  if (locked.some((l) => startMin >= l.start && startMin < l.end)) {
-    return { durationMin: initialDurationMin, skippedLocked: false };
-  }
-
-  const nextLocked = locked.find((l) => l.start > startMin);
-  const maxByLocked = nextLocked ? nextLocked.start - startMin : MINUTES_PER_DAY - startMin;
-  const maxDur = Math.min(MAX_DURATION_MIN, maxByLocked);
-
-  if (maxDur < MIN_DURATION_MIN) {
-    return { durationMin: Math.max(1, Math.min(initialDurationMin, maxDur)), skippedLocked: true };
-  }
-
-  const steppedMaxDur = Math.max(MIN_DURATION_MIN, Math.floor(maxDur / 5) * 5);
-  const snapped = snapTo(rawDuration, stepMin);
-  if (rawDuration > steppedMaxDur || snapped > steppedMaxDur) {
-    return { durationMin: steppedMaxDur, skippedLocked: true };
-  }
-
-  return {
-    durationMin: Math.max(MIN_DURATION_MIN, Math.min(steppedMaxDur, snapped)),
-    skippedLocked: false,
   };
 }
 

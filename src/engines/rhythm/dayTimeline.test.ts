@@ -227,7 +227,7 @@ describe('Phase 3: Day Timeline & Magnetic Snap', () => {
     expect(resolvedTomorrow[0].slot?.startMin).toBeLessThan(12 * 60);
   });
 
-  it('places a permanent fixed-time habit move at the new 5-min minute', () => {
+  it('places a permanent fixed-time habit move at the exact new minute', () => {
     const todayIso = '2026-11-29';
     const plan = computeDailyRhythmPlan(DEFAULT_LIFE_PROFILE, winterPrayers, {
       todayWeekday: 0, tomorrowWeekday: 1, todayIso, tomorrowIso: '2026-11-30', fastingOverride: 'normal',
@@ -236,13 +236,13 @@ describe('Phase 3: Day Timeline & Magnetic Snap', () => {
       id: 'h_fixed_move', title: 'ورد', status: 'active', anchor: 'duha', durationMin: 20, completedDates: [], fixedTime24: '08:00',
     };
     const patch = buildHabitMovePatch(habit, 'permanent', { startMin: 10 * 60 + 3, durationMin: 20, suggestedAnchor: 'duha' }, todayIso);
-    expect(patch.fixedTime24).toBe('10:05');
+    expect(patch.fixedTime24).toBe('10:03');
     const moved: DynamicHabit = { ...habit, ...patch };
     const timeline = buildDayTimelineModel({
       prayers: winterPrayers, plan, profile: DEFAULT_LIFE_PROFILE, habits: [moved], todayIso, weekday: 0,
     });
     const placed = timeline.placedBlocks.find((b) => b.habitId === 'h_fixed_move');
-    expect(placed?.startMin).toBe(10 * 60 + 5);
+    expect(placed?.startMin).toBe(10 * 60 + 3);
   });
 
   it('magnetic snap strictly rejects locked prayer and sleep intervals and snaps to nearest valid freeWindow', () => {

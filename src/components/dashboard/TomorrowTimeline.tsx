@@ -1,9 +1,8 @@
-import { committedDurationMin } from '../../engines/rhythm/habitLimits';
+import { exactSlot, type DragMode } from '../../engines/rhythm/resizeClamp';
 import React, { useEffect, useMemo, useState } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import { formatMinutes24h, getTimeZoneUtcOffsetHours } from '../../engines/prayerEngine';
 import { mapMinutesToHabitAnchor, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
-import { snapTo5 } from '../../engines/rhythm/habitMovePatch';
 import { BlockEditorSheet } from '../timeline/BlockEditorSheet';
 import { formatDurationAr } from '../../engines/rhythm/constants';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
@@ -53,12 +52,11 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     return { ...built, model: { ...built.model, placedBlocks: built.model.placedBlocks.filter((p) => !p.completed) } };
   }, [tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, googleTasks, calendarEvents, dayTasks.tasks, decisions, sunlightSettings, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds]);
 
-  // Same rounding and routing as today's DayTimelineView, against tomorrow's prayers and plan.
-  const commit = async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; scope: 'today' | 'permanent' }) => {
-    const startMin = snapTo5(next.startMin);
-    const durationMin = item.dayTaskId && next.durationMin === 0 ? 0 : committedDurationMin(next.durationMin, item.durationMin);
+  // Same exact minutes and routing as today's DayTimelineView, against tomorrow's prayers and plan.
+  const commit = async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; mode?: DragMode; scope: 'today' | 'permanent' }) => {
+    const { startMin, durationMin, mode } = exactSlot(item, next);
     if (item.kind === 'habit' && item.habit) {
-      await tomorrowMoves.handleCommitHabitMove(item.habit, next.scope, { startMin, durationMin, suggestedAnchor: mapMinutesToHabitAnchor(startMin, prayers, plan) });
+      await tomorrowMoves.handleCommitHabitMove(item.habit, next.scope, { startMin, durationMin, mode, suggestedAnchor: mapMinutesToHabitAnchor(startMin, prayers, plan) });
     } else if (item.kind === 'task' || item.kind === 'event') {
       await tomorrowMoves.handleCommitTimelineItemMove(
         { kind: item.kind, title: item.title, durationMin, googleTask: item.googleTask, scheduleBlock: item.scheduleBlock, dayTaskId: item.dayTaskId },
@@ -123,7 +121,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
           <div className="font-semibold text-amber-300">تحتاج توظيف · {model.unplacedBlocks.length}</div>
           {model.unplacedBlocks.map((item) => (
             <div key={item.id} className="mt-1 text-zinc-300">
-              {item.emoji} {item.title} <span className="text-zinc-500">· {formatDurationAr(item.durationMin)}</span>
+              {item.emoji} {item.title} <span className="text-zinc-500">· {item.habit?.reminderOnly ? '🔔 تذكير' : formatDurationAr(item.durationMin)}</span>
             </div>
           ))}
         </div>

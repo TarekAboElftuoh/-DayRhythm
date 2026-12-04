@@ -13,6 +13,7 @@ import type {
   TaskExecutionResult,
 } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
+import type { DragMode } from '../../engines/rhythm/resizeClamp';
 import { buildHabitMovePatch } from '../../engines/rhythm/habitMovePatch';
 import { dayTaskMovePatch } from '../../engines/rhythm/dayTaskTimeline';
 import { localMoveKey } from '../../engines/rhythm/localMoves';
@@ -98,6 +99,7 @@ export function useTimelineMoves({
             startMin: item.suggestedSlot.startMin,
             durationMin: item.durationMin,
             suggestedAnchor: item.suggestedSlot.suggestedAnchor ?? item.habit.anchor,
+            mode: 'move',
           });
         } else if (item.kind === 'task' && item.googleTask) {
           const cleanedNotes = (item.googleTask.notes ?? '').replace(/(?:⏰|@)\s*\d{1,2}:\d{2}/g, '').trim();
@@ -150,7 +152,7 @@ export function useTimelineMoves({
   const handleCommitHabitMove = async (
     habit: DynamicHabit,
     scope: 'today' | 'permanent',
-    slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor }
+    slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor; mode?: DragMode }
   ) => {
     if (!onUpdateHabit) return;
     onUpdateHabit(habit.id, buildHabitMovePatch(habit, scope, slot, targetDate));

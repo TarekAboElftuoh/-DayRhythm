@@ -1,4 +1,4 @@
-import { committedDurationMin } from '../engines/rhythm/habitLimits';
+import { exactSlot, type DragMode } from '../engines/rhythm/resizeClamp';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { MotionMaxScope } from './ui/MotionMaxScope';
@@ -88,12 +88,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
 
   const handleCommitBlockChange = useCallback(async (
     item: DayTimelinePlacedItem,
-    next: { startMin: number; durationMin: number; scope: 'today' | 'permanent'; anchorOverride?: DayTimelinePlacedItem['anchor'] }
+    next: { startMin: number; durationMin: number; mode?: DragMode; scope: 'today' | 'permanent'; anchorOverride?: DayTimelinePlacedItem['anchor'] }
   ) => {
-    const startMin = snapTo5(next.startMin);
-    const durationMin = item.dayTaskId && next.durationMin === 0 ? 0 : committedDurationMin(next.durationMin, item.durationMin);
+    const { startMin, durationMin, mode } = exactSlot(item, next);
     if (item.kind === 'habit' && item.habit && onCommitHabitMove) {
-      await onCommitHabitMove(item.habit, next.scope, { startMin, durationMin, suggestedAnchor: next.anchorOverride ?? mapMinutesToHabitAnchor(startMin, prayers, plan) });
+      await onCommitHabitMove(item.habit, next.scope, { startMin, durationMin, mode, suggestedAnchor: next.anchorOverride ?? mapMinutesToHabitAnchor(startMin, prayers, plan) });
     } else if ((item.kind === 'task' || item.kind === 'event') && onCommitItemMove) {
       await onCommitItemMove(
         { kind: item.kind, title: item.title, durationMin, googleTask: item.googleTask, scheduleBlock: item.scheduleBlock, dayTaskId: item.dayTaskId },
@@ -178,7 +177,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     try {
       const { target, startMin, time24, suggestedAnchor } = pendingMove;
       if (target.kind === 'habit' && target.habit && onCommitHabitMove) {
-        await onCommitHabitMove(target.habit, scope, { startMin, durationMin: target.durationMin, suggestedAnchor });
+        await onCommitHabitMove(target.habit, scope, { startMin, durationMin: target.durationMin, suggestedAnchor, mode: 'move' });
       } else if ((target.kind === 'task' || target.kind === 'event') && onCommitItemMove) {
         await onCommitItemMove({ kind: target.kind, title: target.title, durationMin: target.durationMin, googleTask: target.googleTask, scheduleBlock: target.scheduleBlock, dayTaskId: target.dayTaskId }, { startMin, time24 });
       }
@@ -235,14 +234,13 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
             externalDrag={unplacedDrag?.active ? { item: unplacedDrag.item, clientX: unplacedDrag.clientX, clientY: unplacedDrag.clientY } : null}
             gridHandleRef={gridHandleRef} onFocusItem={setFocusedItemId}
             onCommitDragOrResize={(item, next) => {
-              const startMin = snapTo5(next.startMin);
-              const durationMin = committedDurationMin(next.durationMin, item.durationMin);
+              const { startMin, durationMin, mode } = exactSlot(item, next);
               const prevAnchor = getPrevAnchor(item);
               pushUndo({ type: 'move', changes: [{ item, prevStartMin: item.startMin, prevDurationMin: item.durationMin, prevAnchor }] });
               if (item.kind === 'habit' && item.habit && onCommitHabitMove && prevAnchor) {
-                showHabitToast({ id: Date.now(), habit: item.habit, emoji: item.emoji, prevStartMin: item.startMin, prevDurationMin: item.durationMin, prevAnchor, nextStartMin: startMin, nextDurationMin: durationMin, suggestedAnchor: mapMinutesToHabitAnchor(startMin, prayers, plan) });
+                showHabitToast({ id: Date.now(), habit: item.habit, emoji: item.emoji, prevStartMin: item.startMin, prevDurationMin: item.durationMin, prevAnchor, nextStartMin: startMin, nextDurationMin: durationMin, mode, suggestedAnchor: mapMinutesToHabitAnchor(startMin, prayers, plan) });
               }
-              return handleCommitBlockChange(item, { startMin, durationMin, scope: 'today' });
+              return handleCommitBlockChange(item, { startMin, durationMin, mode, scope: 'today' });
             }}
           />
         ) : (
@@ -256,8 +254,8 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           onCloseAutoPlace={() => setConfirmSheetOpen(false)}
           onApplyAutoPlace={async () => { if (placeableItems.length > 0 && !isSyncingAutoPlace) { await onConfirmAutoPlace(placeableItems); setConfirmSheetOpen(false); } }}
           habitToast={habitToast}
-          onUndoHabitDrag={() => { if (habitToast && onCommitHabitMove) { void onCommitHabitMove(habitToast.habit, 'today', { startMin: habitToast.prevStartMin, durationMin: habitToast.prevDurationMin, suggestedAnchor: habitToast.prevAnchor }); clearHabitToast(); } }}
-          onPinHabitDrag={() => { if (habitToast && onCommitHabitMove) { void onCommitHabitMove(habitToast.habit, 'permanent', { startMin: habitToast.nextStartMin, durationMin: habitToast.nextDurationMin, suggestedAnchor: habitToast.suggestedAnchor }); clearHabitToast(); } }}
+          onUndoHabitDrag={() => { if (habitToast && onCommitHabitMove) { void onCommitHabitMove(habitToast.habit, 'today', { startMin: habitToast.prevStartMin, durationMin: habitToast.prevDurationMin, suggestedAnchor: habitToast.prevAnchor, mode: 'resize' }); clearHabitToast(); } }}
+          onPinHabitDrag={() => { if (habitToast && onCommitHabitMove) { void onCommitHabitMove(habitToast.habit, 'permanent', { startMin: habitToast.nextStartMin, durationMin: habitToast.nextDurationMin, suggestedAnchor: habitToast.suggestedAnchor, mode: habitToast.mode }); clearHabitToast(); } }}
         />
         <BlockEditorSheet
           item={editingItem} model={model} prayers={prayers} plan={plan} profile={profile} todayIso={todayIso} language={language} isSaving={isApplyingMove}
@@ -269,7 +267,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           <div style={{ left: `${unplacedDrag.clientX}px`, top: `${unplacedDrag.clientY - 28}px` }} className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/60 bg-[#040B09]/95 px-3 py-1.5 text-xs font-bold text-[var(--dr-aqua)] shadow-xl backdrop-blur-md">
             <span>{unplacedDrag.item.emoji}</span>
             <span className="max-w-[160px] truncate text-white">{unplacedDrag.item.title}</span>
-            <span className="font-mono-tabular text-[var(--dr-aqua)]">{formatDurationAr(unplacedDrag.item.durationMin)}</span>
+            <span className="font-mono-tabular text-[var(--dr-aqua)]">{unplacedDrag.item.habit?.reminderOnly ? '🔔' : formatDurationAr(unplacedDrag.item.durationMin)}</span>
           </div>
         )}
 

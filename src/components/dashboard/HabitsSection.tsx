@@ -8,6 +8,8 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { AppLanguage, DynamicHabit, ResolvedHabitPlacement } from '../../types/dayrhythm';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
 import { magnetLabelAr } from '../../engines/rhythm/habitMagnet';
+import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
+import { OverlapAsk } from '../habits/OverlapAsk';
 import { FluentEmoji } from '../FluentEmoji';
 import { haptic } from '../../services/hapticBridge';
 import { EmptyState } from '../ui/EmptyState';
@@ -131,13 +133,14 @@ export const HabitsSection = React.memo(function HabitsSection({
                           </div>
                           <div className="text-xs text-zinc-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                             <span><FluentEmoji emoji={anchorMeta.emoji} size={13} className="inline-block align-[-2px] me-1" />{item.labelAr ?? (!item.activeAnchor && habit.magnet ? `🧲 ${magnetLabelAr(habit.magnet)}` : anchorMeta.labelAr)}</span>
-                            <span>·</span>
-                            <span className="font-mono-tabular">{slot ? slot.endMin - slot.startMin : habit.durationMin} د</span>
+                            {!habit.reminderOnly && <span>·</span>}
+                            {!habit.reminderOnly && <span className="font-mono-tabular">{slot ? slot.endMin - slot.startMin : habit.durationMin} د</span>}
+                            {habit.reminderOnly && !slot && <span>· {reminderLabelAr()}</span>}
                             {!dueToday && skippedReasonAr ? (
                               <span className="text-zinc-500">· {skippedReasonAr}</span>
                             ) : slot ? (
                               <span className="font-mono-tabular text-[var(--dr-aqua)]">
-                                · {formatMinutes12h(slot.startMin, language)} – {formatMinutes12h(slot.endMin, language)}
+                                · {habit.reminderOnly ? reminderLabelAr(slot.startMin) : `${formatMinutes12h(slot.startMin, language)} – ${formatMinutes12h(slot.endMin, language)}`}
                                 {isFallbackSlot ? ' (بديل متاح)' : ''}
                               </span>
                             ) : isFlexibleUnplaced ? (
@@ -146,6 +149,8 @@ export const HabitsSection = React.memo(function HabitsSection({
                           </div>
                         </div>
                       </div>
+
+                      {canUpdateHabit && item.overlapWithId && <OverlapAsk habitId={habit.id} otherId={item.overlapWithId} />}
 
                       {canUpdateHabit && (
                         <button
@@ -177,7 +182,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                         <div className="min-w-0">
                           <div className="text-zinc-300 font-medium truncate">{ph.title}</div>
                           <div className="text-xs text-zinc-500">
-                            <FluentEmoji emoji={anchorMeta.emoji} size={13} className="inline-block align-[-2px] me-1" />{ph.magnet ? `🧲 ${magnetLabelAr(ph.magnet)}` : anchorMeta.labelAr} · {ph.durationMin} د
+                            <FluentEmoji emoji={anchorMeta.emoji} size={13} className="inline-block align-[-2px] me-1" />{ph.magnet ? `🧲 ${magnetLabelAr(ph.magnet)}` : anchorMeta.labelAr} · {ph.reminderOnly ? reminderLabelAr() : `${ph.durationMin} د`}
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">

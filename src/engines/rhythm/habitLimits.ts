@@ -24,10 +24,6 @@ export const anchorSides = (period: HabitMagnetPeriod): ReadonlyArray<HabitMagne
 /** Magnet gap in whole minutes, 0–60. */
 export const clampMagnetGap = (value: unknown): number => clampWhole(value, 0, MAGNET_GAP_MAX, 0);
 
-/** Timeline commits: a move keeps the real length; only a resize (a new value) snaps to the 5-min grid. */
-export const committedDurationMin = (next: number, current: number): number =>
-  next === current ? current : Math.max(5, Math.round(next / 5) * 5);
-
 export function sanitizeAllowOverlapWith(raw: unknown): string[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const ids = raw

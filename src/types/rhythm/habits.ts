@@ -81,6 +81,8 @@ export interface DynamicHabitDailyOverride {
   startMin?: number;
   durationMin?: number;
   unplaced?: boolean;
+  /** Today's resize of a linked habit: this start and length, with the magnet link kept. */
+  keepLink?: boolean;
   updatedAtMs?: number;
 }
 
@@ -103,6 +105,8 @@ export interface ResolvedHabitPlacement {
   completedToday: boolean;
   /** Why the habit is not due, or due but unplaced. */
   skippedReasonAr?: string;
+  /** The habit it clashes with, when allowing their overlap would help. */
+  overlapWithId?: string;
   /** Replaces the period label, e.g. "بعد القيلولة". */
   labelAr?: string;
   slot: {

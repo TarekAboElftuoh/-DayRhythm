@@ -131,7 +131,7 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
         soundFamily: resolveHabitSoundFamily(habitEmoji, habit.title),
         kind: 'habit',
         title: `${habitEmoji} ${habitTitle || habit.title}`,
-        body: `حان وقت عادتك · ${formatMinutes12h(startMin, 'ar')} (${habit.durationMin} د)`,
+        body: `حان وقت عادتك · ${formatMinutes12h(startMin, 'ar')}${habit.reminderOnly ? '' : ` (${habit.durationMin} د)`}`,
         triggerAtMs,
         snoozeMinutes,
       });

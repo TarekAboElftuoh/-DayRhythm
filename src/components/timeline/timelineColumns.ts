@@ -64,6 +64,12 @@ export function columnStyle(slot: ColumnSlot | undefined): CSSProperties {
   };
 }
 
+/** The 2px line on the boundary two side-by-side pieces share; null when they are not side by side. */
+export function seamStyle(a?: ColumnSlot, b?: ColumnSlot): CSSProperties | null {
+  if (!a || !b || a.cols !== b.cols || a.col === b.col) return null;
+  return { right: `calc(${(Math.max(a.col, b.col) * 100) / a.cols}% - 1px)`, width: '2px' };
+}
+
 export interface TimeSpanSlice {
   key: string;
   startMin: number;

@@ -6,6 +6,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { SPRING_SNAPPY } from './types';
+import { OverlapAsk } from '../habits/OverlapAsk';
 
 const POSTPONE_DAYS = 14;
 
@@ -161,6 +162,7 @@ const UnplacedRow: React.FC<{
           <div className="min-w-0">
             <div className="font-semibold text-zinc-100 text-xs truncate">{item.title}</div>
             <div className="text-xs text-amber-300/90 mt-0.5">{item.conflictReasonAr}</div>
+            {item.habit && item.overlapWithId && <div className="mt-1.5"><OverlapAsk habitId={item.habit.id} otherId={item.overlapWithId} /></div>}
           </div>
         </div>
         <div className="font-mono-tabular text-xs shrink-0">

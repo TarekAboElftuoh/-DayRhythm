@@ -1,17 +1,17 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
-import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import type { DayTimelineLockedBlock, DayTimelineModel, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import type { DayYMapper } from './dayYMapper';
 import { PX_PER_MIN, useTimelineDrag } from './useTimelineDrag';
-import { computeDragDisplacement, snapTo5, type GridStructure } from './timeGridLayout';
-import {
-  MIN_DURATION_MIN,
-  normalizeLockedIntervals,
-  resolveMoveClamped,
-  resolveResizeClamped,
-} from './timelineCollision';
+import { computeDragDisplacement, type GridStructure } from './timeGridLayout';
+import { resolveMoveClamped } from './timelineCollision';
+import { overlapPartnerIds, wallsFor } from '../../engines/rhythm/gridWalls';
+import { isReminderItem } from '../../engines/rhythm/reminderPins';
+import { minResizeLength, resolveResizeClamped, type DragMode } from '../../engines/rhythm/resizeClamp';
+
+type Drop = { startMin: number; durationMin: number; mode: DragMode };
 
 export function useTimeGridDragBridge({
-  placedBlocks,
+  model,
   hardLockedBlocks,
   yMap,
   liveStructureRef,
@@ -19,14 +19,15 @@ export function useTimeGridDragBridge({
   handleCommitDrag,
   onSelectActiveItem,
 }: {
-  placedBlocks: DayTimelinePlacedItem[];
+  model: DayTimelineModel;
   hardLockedBlocks: DayTimelineLockedBlock[];
   yMap: DayYMapper;
   liveStructureRef: React.MutableRefObject<GridStructure>;
   frozenStructureRef: React.MutableRefObject<GridStructure | null>;
-  handleCommitDrag: (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number }) => Promise<void>;
+  handleCommitDrag: (item: DayTimelinePlacedItem, next: Drop) => Promise<void>;
   onSelectActiveItem?: (item: DayTimelinePlacedItem) => void;
 }) {
+  const { placedBlocks } = model;
   // Remember the dragged start minute so post-drop structure unfreeze preserves scroll position.
   const anchorMinRef = useRef<number | null>(null);
   const yScale = useMemo(
@@ -34,37 +35,43 @@ export function useTimeGridDragBridge({
     [yMap]
   );
 
-  // One snap for both the live preview and the commit, so the drop lands exactly where it was shown.
-  const snapDrop = useCallback(
-    (next: { startMin: number; durationMin: number }) => {
-      const locked = normalizeLockedIntervals(hardLockedBlocks);
-      const snappedDur = Math.max(MIN_DURATION_MIN, snapTo5(next.durationMin));
-      const moved = resolveMoveClamped(next.startMin, snappedDur, next.startMin, locked, 5, next.startMin, 0);
-      const resized = resolveResizeClamped(moved.startMin, snappedDur, snappedDur, locked, 5);
-      return { startMin: moved.startMin, durationMin: resized.durationMin };
-    },
-    [hardLockedBlocks]
+  // One wall list per dragged item, shared by the drag, the commit, the preview and the pushes.
+  const wallsOf = useCallback(
+    (item: DayTimelinePlacedItem) => wallsFor(item, model, hardLockedBlocks),
+    [model, hardLockedBlocks]
   );
 
-  // Siblings pushed by a move. A resize, or a drop back on the original start, pushes nothing.
+  // One clamp for both the live preview and the commit, exact to the minute. A resize never moves the start.
+  const snapDrop = useCallback(
+    (item: DayTimelinePlacedItem, next: Drop): Drop => {
+      const walls = wallsOf(item);
+      if (next.mode === 'resize') {
+        const resized = resolveResizeClamped(next.startMin, next.durationMin, next.durationMin, walls, 1, minResizeLength(item));
+        return { ...next, durationMin: resized.durationMin };
+      }
+      const moved = resolveMoveClamped(next.startMin, next.durationMin, next.startMin, walls, 1, next.startMin, 0);
+      return { startMin: moved.startMin, durationMin: next.durationMin, mode: 'move' };
+    },
+    [wallsOf]
+  );
+
+  // Siblings pushed by a move. A resize, a reminder, or a drop back on the original start pushes nothing.
   const displacedBy = useCallback(
-    (item: DayTimelinePlacedItem, drop: { startMin: number; durationMin: number }) =>
-      drop.startMin === item.startMin
+    (item: DayTimelinePlacedItem, drop: Drop) =>
+      drop.mode === 'resize' || drop.startMin === item.startMin || isReminderItem(item)
         ? []
-        : computeDragDisplacement(item.id, drop.startMin, drop.durationMin, placedBlocks, hardLockedBlocks),
-    [placedBlocks, hardLockedBlocks]
+        : computeDragDisplacement(item.id, drop.startMin, drop.durationMin, placedBlocks, hardLockedBlocks, wallsOf(item), overlapPartnerIds(item, placedBlocks)),
+    [placedBlocks, hardLockedBlocks, wallsOf]
   );
 
   const commitSnapped = useCallback(
-    async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number }) => {
-      const drop = snapDrop(next);
-      // A resize changes the duration; it never pushes, even when snapping nudges an off-grid start.
-      const isMove = next.durationMin === Math.max(MIN_DURATION_MIN, item.durationMin);
-      const pushed = isMove ? displacedBy(item, drop) : [];
+    async (item: DayTimelinePlacedItem, next: Drop) => {
+      const drop = snapDrop(item, next);
       // Siblings first: the dragged item's own undo entry and habit toast end up on top.
       await Promise.all([
-        ...pushed.map((d) => handleCommitDrag(d.item, { startMin: d.startMin, durationMin: d.item.durationMin })),
-        handleCommitDrag(item, isMove ? { ...drop, durationMin: item.durationMin } : drop),
+        ...displacedBy(item, drop).map((d) => handleCommitDrag(d.item, { startMin: d.startMin, durationMin: d.item.durationMin, mode: 'move' })),
+        // A move keeps the item's own length (a point stays a point).
+        handleCommitDrag(item, drop.mode === 'move' ? { ...drop, durationMin: item.durationMin } : drop),
       ]);
     },
     [snapDrop, displacedBy, handleCommitDrag]
@@ -73,11 +80,12 @@ export function useTimeGridDragBridge({
   const { dragState, startMove, startResize, handlePointerMove, handlePointerEnd, consumeClickAllowed } =
     useTimelineDrag({
       lockedBlocks: hardLockedBlocks,
+      wallsFor: wallsOf,
       onCommitDrag: commitSnapped,
       pxPerMin: PX_PER_MIN,
       // Drag uses the grid's own mapper, so pointer Y stays in step across compressed gaps and sleep.
       yScale,
-      // Drags snap magnetically to 5 min, matching what gets committed.
+      // Drags snap magnetically to 5 min, and stop on the exact minute of a wall.
       tickStepMin: 5,
       onDragStart: () => {
         frozenStructureRef.current = liveStructureRef.current;
@@ -92,7 +100,7 @@ export function useTimeGridDragBridge({
   // Derived from dragState, so Escape / pointercancel revert the preview with no extra bookkeeping.
   const shiftById = useMemo(() => {
     if (!dragState?.hasMoved || dragState.mode !== 'move') return null;
-    const pushed = displacedBy(dragState.item, snapDrop(dragState));
+    const pushed = displacedBy(dragState.item, snapDrop(dragState.item, dragState));
     return new Map(pushed.map((d) => [d.item.id, yMap.minToY(d.startMin) - yMap.minToY(d.item.startMin)]));
   }, [dragState, snapDrop, displacedBy, yMap]);
 
@@ -130,6 +138,7 @@ export function useTimeGridDragBridge({
 
   return {
     dragState,
+    wallsOf,
     shiftById,
     stableStartMove,
     stableStartResize,

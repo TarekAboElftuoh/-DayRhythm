@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DynamicHabit, FreeWindow } from '../../types/dayrhythm';
 import { sanitizeDynamicHabit } from '../../firebase/sanitizeHabit';
-import { committedDurationMin } from './habitLimits';
+import { exactSlot } from './resizeClamp';
 import { resolveMagnetSlots } from './habitMagnet';
 import { ISO, linked, plan, prayers, profile, sunSessions } from './magnetFixtures';
 import { resolveHabitsForDay } from './resolveHabits';
@@ -34,9 +34,10 @@ describe('1-minute precision', () => {
     for (const key of ['reminderOnly', 'allowOverlapWith', 'suhoorPolicy']) expect(bad).not.toHaveProperty(key);
   });
 
-  it('keeps the real length on a timeline move and snaps only a resize', () => {
-    expect(committedDurationMin(3, 3)).toBe(3);
-    expect(committedDurationMin(12, 3)).toBe(10);
+  it('saves exact minutes on a timeline move and on a resize', () => {
+    const item = { id: 'placed_habit_h', kind: 'habit' as const, startMin: 600, durationMin: 3 };
+    expect(exactSlot(item, { startMin: 603, durationMin: 3 })).toEqual({ startMin: 603, durationMin: 3, mode: 'move' });
+    expect(exactSlot(item, { startMin: 600, durationMin: 12 })).toEqual({ startMin: 600, durationMin: 12, mode: 'resize' });
   });
 });
 

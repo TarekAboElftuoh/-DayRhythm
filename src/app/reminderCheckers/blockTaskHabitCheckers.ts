@@ -119,7 +119,7 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
       privacyEmoji: habitEmoji,
       displayTitle: habitTitle || habit.title,
       sourceLabel: 'عادات اليوم',
-      description: `حان وقت عادتك (${formatMinutes12h(startMin, 'ar')}) · ${habit.durationMin} د`,
+      description: `حان وقت عادتك (${formatMinutes12h(startMin, 'ar')})${habit.reminderOnly ? '' : ` · ${habit.durationMin} د`}`,
       blockId: `habit_${habit.id}`,
       habitId: habit.id,
       occurrenceKey: occurrenceKeyHabit,

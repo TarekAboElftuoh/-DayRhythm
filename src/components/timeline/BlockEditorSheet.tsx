@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
-import { AlertTriangle, CalendarClock, CheckCircle2, Clock, FastForward, Repeat, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CheckCircle2, Clock, FastForward, Pencil, Repeat, Sparkles, X } from 'lucide-react';
+import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
+import { canOverlap, HABIT_EDIT_EVENT } from '../../engines/rhythm/habitOverlap';
 import type { AppLanguage, DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { formatMinutes12h, formatMinutes24h, formatTime24To12h } from '../../engines/prayerEngine';
 import {
@@ -53,9 +55,11 @@ export const BlockEditorSheet: React.FC<{
   }, [item]);
 
   const time24 = formatMinutes24h(startMin);
+  // A reminder is a point: no duration, no conflict check, nothing to ripple.
+  const reminder = item?.habit?.reminderOnly === true;
 
   const occupiedBlocks = useMemo(
-    () => (item ? toOccupiedScheduleBlocks(model.placedBlocks, item.id) : []),
+    () => (item ? toOccupiedScheduleBlocks(model.placedBlocks.filter((p) => !(item.habit && p.habit && canOverlap(item.habit, p.habit))), item.id) : []),
     [item, model.placedBlocks]
   );
 
@@ -70,12 +74,12 @@ export const BlockEditorSheet: React.FC<{
   );
 
   const conflict = useMemo(() => {
-    if (!item) return { hasConflict: false, warnings: [] as string[], suggestedTime24: null, suggestedTime12Ar: null };
+    if (!item || reminder) return { hasConflict: false, warnings: [] as string[], suggestedTime24: null, suggestedTime12Ar: null };
     return checkSmartScheduleConflict({
       time24, durationMinutes: durationMin, dateIso: todayIso,
       prayers, plan, profile, occupiedBlocks,
     });
-  }, [item, time24, durationMin, todayIso, prayers, plan, profile, occupiedBlocks]);
+  }, [item, reminder, time24, durationMin, todayIso, prayers, plan, profile, occupiedBlocks]);
 
   const rippleChanges = useMemo(
     () => (item ? rippleShiftFollowingBlocks({ anchorItem: item, placedBlocks: model.placedBlocks, lockedBlocks: model.lockedBlocks }) : []),
@@ -116,7 +120,7 @@ export const BlockEditorSheet: React.FC<{
                 <div className="min-w-0">
                   <h3 id="block-editor-sheet-title" className="text-sm font-bold text-white truncate">{item.title}</h3>
                   <div className="font-mono-tabular text-xs text-[var(--dr-aqua)]">
-                    {formatMinutes12h(startMin, language)} – {formatMinutes12h(startMin + durationMin, language)} · {formatDurationAr(durationMin)}
+                    {reminder ? reminderLabelAr(startMin) : `${formatMinutes12h(startMin, language)} – ${formatMinutes12h(startMin + durationMin, language)} · ${formatDurationAr(durationMin)}`}
                   </div>
                 </div>
               </div>
@@ -130,6 +134,15 @@ export const BlockEditorSheet: React.FC<{
                   >
                     <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
                     <span>{item.completed ? 'مكتمل' : 'إتمام'}</span>
+                  </button>
+                )}
+                {item.habit && (
+                  <button
+                    type="button" disabled={isSaving} aria-label="تعديل الاسم والتفاصيل"
+                    onClick={() => { window.dispatchEvent(new CustomEvent(HABIT_EDIT_EVENT, { detail: { habitId: item.habit!.id } })); onClose(); }}
+                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white cursor-pointer"
+                  >
+                    <Pencil strokeWidth={1.75} className="w-4 h-4" />
                   </button>
                 )}
                 <button type="button" onClick={onClose} disabled={isSaving} aria-label="إغلاق" className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white cursor-pointer">
@@ -153,10 +166,12 @@ export const BlockEditorSheet: React.FC<{
               />
             </div>
 
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-zinc-300">المدة</div>
-              <DurationBar value={durationMin} startMin={startMin} language={language} onChange={setDurationMin} />
-            </div>
+            {!reminder && (
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-zinc-300">المدة</div>
+                <DurationBar value={durationMin} startMin={startMin} language={language} onChange={setDurationMin} />
+              </div>
+            )}
 
             {/* Fixed-height slot above the save action: conflict note + magnetic pill, or a free-slot hint. Never resizes the sheet. */}
             <div className="flex h-11 items-center gap-2" aria-live="polite">
@@ -214,7 +229,7 @@ export const BlockEditorSheet: React.FC<{
               </button>
             )}
 
-            {onRippleShiftFollowing && (
+            {onRippleShiftFollowing && !reminder && (
               <button
                 type="button"
                 disabled={isSaving || rippleChanges.length === 0}

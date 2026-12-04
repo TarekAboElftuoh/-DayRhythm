@@ -53,5 +53,7 @@ export function buildHabitPayload(f: HabitFormFields) {
     biweeklyStartIso: f.cadence === 'biweekly' ? f.biweeklyStartIso || undefined : undefined,
     fixedTime24: f.magnet ? undefined : f.fixedTime24 || undefined,
     ...constraintsOf(f),
+    // Always sent when the form knows it, so turning "تذكير فقط" off is saved.
+    ...(f.reminderOnly === undefined ? {} : { reminderOnly: f.reminderOnly }),
   };
 }

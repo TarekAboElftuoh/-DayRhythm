@@ -37,8 +37,10 @@ import { useHabitDialDrag, type RadialDialProps } from './useHabitDialDrag';
  * Unified 24h smart clock: drag the handle (5-min snap) → anchor derives from time; tap a period → snaps to its time.
  * Renders dial, warning slot and strip as siblings so the modal can place them in its phone / PC layout.
  */
-export const HabitRadialDial: React.FC<RadialDialProps & { habitName: string; habitEmoji: string }> = (props) => {
-  const { habitDurationMin, habitMagnet, habitAnchor, habitFixedTime24 } = props;
+export const HabitRadialDial: React.FC<RadialDialProps & {
+  habitName: string; habitEmoji: string; reminderOnly: boolean; onToggleReminder: () => void;
+}> = (props) => {
+  const { habitDurationMin, habitMagnet, habitAnchor, habitFixedTime24, reminderOnly, onToggleReminder } = props;
   const {
     magnetState,
     dialRef,
@@ -144,7 +146,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & { habitName: string; ha
               <text key={h} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="700" fill="#a1a1aa">{t}</text>
             );
           })}
-          {!anyFree && (
+          {!anyFree && !reminderOnly && (
             <g fill="none" stroke={handleColor} strokeLinecap="round">
               <path d={durationArc(curMin, habitDurationMin)} strokeWidth="9" strokeOpacity="0.22" />
               <path d={durationArc(curMin, habitDurationMin)} strokeWidth="3" />
@@ -196,7 +198,8 @@ export const HabitRadialDial: React.FC<RadialDialProps & { habitName: string; ha
             <FluentEmoji emoji={activeMeta.emoji} size={12} />
             {linkedLabel ?? activeMeta.labelAr}
           </span>
-          <div
+          <div className="flex items-center gap-1">
+          {!reminderOnly && <div
             role="slider"
             tabIndex={0}
             aria-label="المدة"
@@ -209,12 +212,23 @@ export const HabitRadialDial: React.FC<RadialDialProps & { habitName: string; ha
             onPointerUp={onDurUp}
             onPointerCancel={onDurUp}
             onKeyDown={onDurKey}
-            className="flex items-center gap-1 md:gap-2 px-2.5 md:px-4 py-0.5 md:py-1 rounded-full border border-white/10 cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
+            className="flex items-center gap-1 md:gap-2 px-2 md:px-4 py-0.5 md:py-1 rounded-full border border-white/10 cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
             style={{ touchAction: 'none' }}
           >
             <span className="text-[10px] md:text-sm text-zinc-600" aria-hidden>‹</span>
             <span className="font-mono-tabular text-xs md:text-sm lg:text-base font-bold text-white min-w-[34px] md:min-w-[42px] lg:min-w-[52px] text-center">{habitDurationMin}د</span>
             <span className="text-[10px] md:text-sm text-zinc-600" aria-hidden>›</span>
+          </div>}
+          <button
+            type="button"
+            aria-pressed={reminderOnly}
+            onClick={onToggleReminder}
+            className={`relative whitespace-nowrap rounded-full border px-1.5 md:px-2 py-0.5 md:py-1 text-[10px] md:text-sm font-bold cursor-pointer after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] ${
+              reminderOnly ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400'
+            }`}
+          >
+            🔔 تذكير فقط
+          </button>
           </div>
           <div className="h-[18px] flex items-center justify-center" aria-live="polite">
             {linkedLabel ? (

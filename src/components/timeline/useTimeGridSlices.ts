@@ -9,6 +9,7 @@ import type { DayYMapper } from './dayYMapper';
 import { isBackgroundTimelineItem, type BackgroundGridItem } from './types';
 import { clampVisualSliceToLocked, type VisualLockedBound } from './timelineCollision';
 import { isDawnAnchorTitle, MINUTES_PER_DAY, overlapsRange, type GridStructure } from './timeGridLayout';
+import { groupReminderPins, isReminderItem } from '../../engines/rhythm/reminderPins';
 
 const EMPTY_TICKS: FocusTick[] = [];
 const SYSTEM_ROW_PX = 22;
@@ -75,7 +76,7 @@ export function useTimeGridSlices({
 
   const activeSlices = useMemo(
     () =>
-      model.placedBlocks.filter((item) => !isBackgroundTimelineItem(item)).flatMap((item) => {
+      model.placedBlocks.filter((item) => !isBackgroundTimelineItem(item) && !isReminderItem(item)).flatMap((item) => {
         const ov = optimisticOverrides[item.id];
         const startMin = ov ? ov.startMin : item.startMin;
         const durationMin = ov ? ov.durationMin : item.durationMin;
@@ -87,6 +88,15 @@ export function useTimeGridSlices({
           .map((sl) => ({ ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, sl.heightPx, lockedBounds, gridHeightPx) }));
       }),
     [model.placedBlocks, optimisticOverrides, structure, lockedBounds, gridHeightPx, yMap]
+  );
+
+  // Reminders are pins, not cards: no column, no time taken.
+  const reminderGroups = useMemo(
+    () => groupReminderPins(model.placedBlocks.map((item) => {
+      const ov = optimisticOverrides[item.id];
+      return ov ? { ...item, startMin: ov.startMin, endMin: ov.startMin } : item;
+    })),
+    [model.placedBlocks, optimisticOverrides]
   );
 
   // Gaps inside the expanded range are replaced by the range's own slot, so they are not drawn twice.
@@ -203,5 +213,6 @@ export function useTimeGridSlices({
     activeTicks,
     gapSlices,
     gapSystemCounts,
+    reminderGroups,
   };
 }

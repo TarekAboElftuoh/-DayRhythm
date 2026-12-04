@@ -1,4 +1,5 @@
-import { useDeferredValue, useMemo } from 'react';
+import { useDeferredValue, useEffect, useMemo } from 'react';
+import { HABIT_EDIT_EVENT } from '../../engines/rhythm/habitOverlap';
 import type { DynamicHabit } from '../../types/dayrhythm';
 import {
   checkHabitYear, currentHabitYearEnv, isHabitTimingChanged, type HabitYearResult,
@@ -26,6 +27,18 @@ export function useHabitYearForm(draftKey: string, editingId: string | null, hab
     const draft = JSON.parse(deferredKey) as DynamicHabit;
     return judgeHabitDraft(draft, habits.find((h) => h.id === editingId), habits);
   }, [deferredKey, editingId, habits, open]);
+}
+
+/** The pencil of the timeline sheet opens the full form. */
+export function useHabitEditRequest(habits: DynamicHabit[], open: (habit: DynamicHabit) => void): void {
+  useEffect(() => {
+    const onEdit = (ev: Event) => {
+      const habit = habits.find((h) => h.id === (ev as CustomEvent<{ habitId?: string }>).detail?.habitId);
+      if (habit) open(habit);
+    };
+    window.addEventListener(HABIT_EDIT_EVENT, onEdit);
+    return () => window.removeEventListener(HABIT_EDIT_EVENT, onEdit);
+  }, [habits, open]);
 }
 
 export const draftHabitId = (editingId: string | null): string => editingId ?? DRAFT_HABIT_ID;

@@ -35,6 +35,8 @@ export interface HabitYearResult {
   blockedReasonAr: string | null;
   /** The next due day overlaps a higher-priority habit: saved, but unplaced that day. */
   habitClashAr: string | null;
+  /** The habit that clash is with, when allowing the overlap would help. */
+  habitClashWithId?: string;
   /** Days in the year (next due day included) that hit prayer or sleep. */
   failDays: number;
   suhoorDays: number;
@@ -146,7 +148,10 @@ export function checkHabitYear(draft: DynamicHabit, habits: ReadonlyArray<Dynami
     if (isHard(slot)) out.failDays++;
     if (out.nextDueIso) continue;
     out.nextDueIso = iso;
-    if (slot.blocked?.kind === 'habit') out.habitClashAr = slot.blocked.reasonAr;
+    if (slot.blocked?.kind === 'habit') {
+      out.habitClashAr = slot.blocked.reasonAr;
+      out.habitClashWithId = slot.blocked.habitId;
+    }
     if (isHard(slot)) {
       out.blockedReasonAr = slot.blocked!.reasonAr;
       out.suggestion = candidates(subject).find((c) => {
@@ -163,6 +168,7 @@ const timingOf = (h: DynamicHabit): string => {
   const cadence = h.cadence ?? (h.daysOfWeek?.length ? 'weekly' : 'daily');
   return JSON.stringify([
     h.status, h.magnet?.period, h.magnet?.edge, h.magnet?.offsetMin ?? 0, h.fixedTime24 ?? '', h.durationMin, cadence,
+    Boolean(h.reminderOnly),
     cadence === 'weekly' || cadence === 'biweekly' ? h.daysOfWeek ?? [] : [],
     cadence === 'monthly' ? h.dayOfMonth : 0, cadence === 'biweekly' ? h.biweeklyStartIso : '',
   ]);

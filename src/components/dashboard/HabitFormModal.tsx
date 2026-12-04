@@ -12,7 +12,9 @@ import type { DynamicHabit } from '../../types/dayrhythm';
 import type { SuhoorPolicy } from '../../types/rhythm/habits';
 import { magnetBackupAnchor } from '../../engines/rhythm/habitMagnet';
 import { HabitYearNote, SuhoorAsk } from '../habits/SuhoorAsk';
-import { draftHabitId, judgeHabitDraft, useHabitYearForm } from '../habits/useHabitYearForm';
+import { draftHabitId, judgeHabitDraft, useHabitEditRequest, useHabitYearForm } from '../habits/useHabitYearForm';
+import { OverlapAsk, OverlapPairs } from '../habits/OverlapAsk';
+import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 
 const HOLD_MS = 450;
 
@@ -24,8 +26,9 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     habitCadence, setHabitCadence, habitDayOfMonth, setHabitDayOfMonth, habitBiweeklyStartIso, habitFixedTime24, setHabitFixedTime24, habitConflict,
     prayers, dailyRhythmPlan, lifeProfile, sunlightSessions,
     habitMagnet, setHabitMagnet, previewHabitMagnet, todayCairoIso,
-    habitSuhoorPolicy, setHabitSuhoorPolicy, habitList,
+    habitSuhoorPolicy, setHabitSuhoorPolicy, habitList, habitReminderOnly, setHabitReminderOnly, openEditHabitModal,
   } = d;
+  useHabitEditRequest(habitList, openEditHabitModal);
   const isEditing = Boolean(editingHabitId);
   const emoji = useHabitEmoji(habitTitle, habitModalOpen, isEditing);
   const holdTimer = useRef<number | null>(null);
@@ -39,17 +42,17 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const scheduleFields = buildHabitPayload({
     anchor: habitAnchor, magnet: habitMagnet, durationMin: habitDurationMin, daysOfWeek: habitDaysOfWeek,
     skipOnFasting: habitSkipOnFasting, cadence: habitCadence, dayOfMonth: habitDayOfMonth,
-    biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24,
+    biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24, reminderOnly: habitReminderOnly,
   });
+  const saved = habitList.find((h) => h.id === editingHabitId);
   const draft: DynamicHabit = {
     ...scheduleFields, id: draftHabitId(editingHabitId), title: habitTitle, status: 'active', completedDates: [],
-    suhoorPolicy: habitSuhoorPolicy,
+    suhoorPolicy: habitSuhoorPolicy, allowOverlapWith: saved?.allowOverlapWith,
   };
-  const saved = habitList.find((h) => h.id === editingHabitId);
   const { year, blocked } = useHabitYearForm(JSON.stringify({ ...draft, title: '' }), editingHabitId, habitList, habitModalOpen);
   /** The status waiting for the Suhoor answer. */
   const [suhoorFor, setSuhoorFor] = useState<SaveStatus | null>(null);
-  useEffect(() => setSuhoorFor(null), [habitModalOpen, habitMagnet, habitFixedTime24, habitDurationMin]);
+  useEffect(() => setSuhoorFor(null), [habitModalOpen, habitMagnet, habitFixedTime24, habitDurationMin, habitReminderOnly]);
   const skipsFasting = habitSkipOnFasting || habitSuhoorPolicy === 'skip-fasting';
 
   // ---- Save: tap = active, hold = planned ------------------------------------
@@ -141,7 +144,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         {/* a) Top input: emoji (start) · name · crescent fasting toggle (end) */}
         <div className="relative lg:col-start-2 lg:row-start-1">
           <span aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2 text-base">
-            {isEditing ? '✏️' : emoji || '📌'}
+            {isEditing ? splitLeadingEmoji(habitTitle).emoji : emoji || '📌'}
           </span>
           <input
             type="text"
@@ -172,6 +175,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         {/* b) Unified 24h smart clock: time + period + duration */}
         <HabitRadialDial
           habitName={habitTitle.trim() || 'العادة'} habitEmoji={emoji || saved?.title.split(' ')[0] || '📌'}
+          reminderOnly={habitReminderOnly} onToggleReminder={() => setHabitReminderOnly(!habitReminderOnly)}
           habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor}
           habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
           habitFixedTime24={habitFixedTime24} setHabitFixedTime24={setHabitFixedTime24}
@@ -204,6 +208,12 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             }}
           />
         )}
+
+        {/* Overlap: offered for a saved habit in the way; allowed pairs can be removed here. */}
+        {editingHabitId && year?.habitClashWithId && (
+          <div className="flex justify-center"><OverlapAsk habitId={editingHabitId} otherId={year.habitClashWithId} /></div>
+        )}
+        {saved && <OverlapPairs habit={saved} habits={habitList} />}
 
         {/* d) Save: tap = active, hold 450ms = مؤجلة */}
         <div className="flex items-center gap-2 pt-1">

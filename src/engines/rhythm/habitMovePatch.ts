@@ -5,6 +5,8 @@ import type {
   DynamicHabitStatus,
   HabitMagnet,
 } from '../../types/dayrhythm';
+import { clampMagnetGap } from './habitLimits';
+import type { DragMode } from './resizeClamp';
 
 export interface HabitMovePatch {
   title: string;
@@ -16,6 +18,7 @@ export interface HabitMovePatch {
   dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
   fixedTime24?: string;
   magnet?: HabitMagnet;
+  completedDates?: string[];
 }
 
 export const snapTo5 = (min: number): number => {
@@ -47,20 +50,32 @@ export function overridesAfterSave(
   return rest;
 }
 
-/** Pure patch for a habit drop. Start is snapped to 5 min; permanent pins `fixedTime24` to that exact minute. */
+/**
+ * Pure patch for a habit drop or resize; minutes are saved exactly. A resize of a linked habit keeps its link,
+ * a move unlinks it (today, or for good when permanent). A moved habit loses today's "done" so it rings again.
+ */
 export function buildHabitMovePatch(
   habit: DynamicHabit,
   scope: 'today' | 'permanent',
-  slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor },
+  slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor; mode?: DragMode },
   todayIso: string,
   nowMs: number = Date.now()
 ): HabitMovePatch {
-  const startMin = snapTo5(slot.startMin);
+  const startMin = ((Math.round(slot.startMin) % 1440) + 1440) % 1440;
+  // A reminder is a point: its stored duration waits for the switch back to a timed habit.
+  const reminder = habit.reminderOnly === true;
+  const durationMin = reminder ? habit.durationMin : slot.durationMin;
+  const ov = habit.dailyOverrides?.[todayIso];
+  const linkedNow = Boolean(habit.magnet) && (ov?.startMin === undefined || ov.keepLink === true);
+  const keepLink = slot.mode === 'resize' && linkedNow;
   const base = {
     title: habit.title,
     status: habit.status,
     daysOfWeek: habit.daysOfWeek,
     skipOnFasting: habit.skipOnFasting,
+    ...(slot.mode === 'move' && habit.completedDates.includes(todayIso)
+      ? { completedDates: habit.completedDates.filter((d) => d !== todayIso) }
+      : {}),
   };
   if (scope === 'today') {
     return {
@@ -69,16 +84,33 @@ export function buildHabitMovePatch(
       durationMin: habit.durationMin,
       dailyOverrides: {
         ...(habit.dailyOverrides ?? {}),
-        [todayIso]: { startMin, durationMin: slot.durationMin, anchor: slot.suggestedAnchor, unplaced: false, updatedAtMs: nowMs },
+        [todayIso]: {
+          startMin, ...(reminder ? {} : { durationMin: slot.durationMin }), anchor: slot.suggestedAnchor,
+          unplaced: false, ...(keepLink ? { keepLink: true } : {}), updatedAtMs: nowMs,
+        },
       },
     };
   }
   const dailyOverrides = { ...(habit.dailyOverrides ?? {}) };
   delete dailyOverrides[todayIso];
+  if (keepLink) {
+    // "قبل" ends at its anchor, so the gap absorbs the new length and the start stays put.
+    const magnet = habit.magnet!;
+    const gap = magnet.edge === 'before' && !reminder
+      ? clampMagnetGap((magnet.offsetMin ?? 0) - (durationMin - habit.durationMin))
+      : magnet.offsetMin ?? 0;
+    return {
+      ...base,
+      anchor: habit.anchor,
+      durationMin,
+      dailyOverrides,
+      magnet: { period: magnet.period, edge: magnet.edge, ...(gap > 0 ? { offsetMin: gap } : {}) },
+    };
+  }
   return {
     ...base,
     anchor: slot.suggestedAnchor,
-    durationMin: slot.durationMin,
+    durationMin,
     dailyOverrides,
     fixedTime24: toTime24(startMin),
     magnet: undefined,

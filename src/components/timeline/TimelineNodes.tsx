@@ -4,6 +4,7 @@ import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { CheckCircle2, Circle, ExternalLink, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
+import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
 import { haptic } from '../../services/hapticBridge';
 import {
   formatDurationAr,
@@ -84,10 +85,9 @@ const PlacedRow = React.memo<{
             <div className="font-mono-tabular text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
               <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className="h-3 w-3 shrink-0 text-zinc-500" />
               <span className="text-[#7FFFD4]/90">
-                {formatMinutes12h(item.startMin, language)} –{' '}
-                {formatMinutes12h(item.endMin, language)}
+                {item.habit?.reminderOnly ? reminderLabelAr(item.startMin) : `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`}
               </span>
-              <span className="text-zinc-500">· {formatDurationAr(item.durationMin)}</span>
+              {!item.habit?.reminderOnly && <span className="text-zinc-500">· {formatDurationAr(item.durationMin)}</span>}
             </div>
           </div>
         </div>

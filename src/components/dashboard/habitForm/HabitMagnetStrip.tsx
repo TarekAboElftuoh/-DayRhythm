@@ -73,7 +73,8 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
     ? '—'
     : slot.blocked
       ? slot.blocked.reasonAr
-      : `${slot.afterNapAr ? `${slot.afterNapAr} · ` : ''}${formatMinutes12h(slot.startMin, 'ar')} – ${formatMinutes12h(slot.endMin, 'ar')}`;
+      // A reminder has no length: one time, not a range.
+      : `${slot.afterNapAr ? `${slot.afterNapAr} · ` : ''}${formatMinutes12h(slot.startMin, 'ar')}${slot.endMin > slot.startMin ? ` – ${formatMinutes12h(slot.endMin, 'ar')}` : ''}`;
 
   return (
     <div className="w-full space-y-2" dir="rtl">
