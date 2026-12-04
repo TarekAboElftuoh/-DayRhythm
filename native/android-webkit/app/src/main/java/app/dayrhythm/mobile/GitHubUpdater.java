@@ -12,17 +12,12 @@ import androidx.core.content.FileProvider;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 public class GitHubUpdater {
     public static final String KEY_OTA_VERSION = "ota_web_version";
@@ -71,7 +66,7 @@ public class GitHubUpdater {
             if (children == null) return;
             for (File child : children) {
                 if (!child.getCanonicalPath().equals(activePath)) {
-                    deleteRecursively(child);
+                    WebOtaExtractor.deleteRecursively(child);
                 }
             }
         } catch (Exception ignored) {
@@ -181,98 +176,7 @@ public class GitHubUpdater {
      * under filesDir/ota_releases/<tag>_<ts>/ and flips SharedPreferences pointer cleanly.
      */
     public static boolean downloadAndApplyWebOta(Context context, String zipUrl, String tagName) {
-        if (context == null || zipUrl == null || zipUrl.trim().isEmpty()) return false;
-
-        String safeTag = (tagName == null ? "rel" : tagName).replaceAll("[^a-zA-Z0-9._-]", "");
-        if (safeTag.isEmpty()) safeTag = "rel";
-        String folderName = safeTag + "_" + (System.currentTimeMillis() / 1000L);
-
-        File releasesRoot = new File(context.getFilesDir(), OTA_RELEASES_ROOT);
-        File targetDir = new File(releasesRoot, folderName);
-        deleteRecursively(targetDir);
-        //noinspection ResultOfMethodCallIgnored
-        targetDir.mkdirs();
-
-        HttpURLConnection conn = null;
-        try {
-            URL url = new URL(zipUrl);
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setInstanceFollowRedirects(true);
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(45000);
-            conn.setRequestProperty("User-Agent", "DayRhythm-Android/" + getEffectiveLocalVersion(context));
-
-            if (conn.getResponseCode() != 200) {
-                deleteRecursively(targetDir);
-                return false;
-            }
-
-            String canonicalTarget = targetDir.getCanonicalPath() + File.separator;
-            try (InputStream rawIn = new BufferedInputStream(conn.getInputStream());
-                 ZipInputStream zis = new ZipInputStream(rawIn)) {
-                byte[] buffer = new byte[8192];
-                ZipEntry entry;
-                while ((entry = zis.getNextEntry()) != null) {
-                    String name = entry.getName();
-                    if (name == null || name.isEmpty()) continue;
-                    File outFile = new File(targetDir, name);
-                    String canonicalOut = outFile.getCanonicalPath();
-                    if (!canonicalOut.startsWith(canonicalTarget)) {
-                        continue;
-                    }
-                    if (entry.isDirectory()) {
-                        //noinspection ResultOfMethodCallIgnored
-                        outFile.mkdirs();
-                    } else {
-                        File parent = outFile.getParentFile();
-                        if (parent != null && !parent.exists()) {
-                            //noinspection ResultOfMethodCallIgnored
-                            parent.mkdirs();
-                        }
-                        try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                            int len;
-                            while ((len = zis.read(buffer)) > 0) {
-                                fos.write(buffer, 0, len);
-                            }
-                        }
-                    }
-                    zis.closeEntry();
-                }
-            }
-
-            File indexCheck = new File(targetDir, "index.html");
-            if (!indexCheck.exists() || indexCheck.length() < 64) {
-                deleteRecursively(targetDir);
-                return false;
-            }
-
-            String cleanVer = tagName == null ? "" : tagName.replaceFirst("^[vV]", "").trim();
-            SharedPreferences prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
-            prefs.edit()
-                    .putString(KEY_OTA_ACTIVE_DIR, folderName)
-                    .putString(KEY_OTA_VERSION, cleanVer)
-                    .apply();
-            return true;
-        } catch (Exception ignored) {
-            deleteRecursively(targetDir);
-            return false;
-        } finally {
-            if (conn != null) conn.disconnect();
-        }
-    }
-
-    private static void deleteRecursively(File f) {
-        if (f == null || !f.exists()) return;
-        if (f.isDirectory()) {
-            File[] children = f.listFiles();
-            if (children != null) {
-                for (File c : children) {
-                    deleteRecursively(c);
-                }
-            }
-        }
-        //noinspection ResultOfMethodCallIgnored
-        f.delete();
+        return WebOtaExtractor.downloadAndApply(context, zipUrl, tagName);
     }
 
     public static boolean isVersionNewer(String remoteTag, String localTag) {

@@ -1,7 +1,5 @@
 using System;
 using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -17,7 +15,7 @@ namespace DayRhythm
     /// hand-drawn GDI+ pill that never matched the app. The form keeps the native parts: right-click
     /// menu, drag, saved position, monitor snapping. The page reports its exact size and corner radius.
     /// </summary>
-    internal sealed class DesktopCapsuleForm : Form
+    internal sealed partial class DesktopCapsuleForm : Form
     {
         private const string CapsuleHost = "gen-lang-client-0625331922.web.app";
         private const string CapsuleUrl = "https://gen-lang-client-0625331922.web.app/capsule.html";
@@ -37,21 +35,11 @@ namespace DayRhythm
         private readonly Action _onQuickMedication;
         private readonly Action<string, string> _onPrefsChangedByUser;
 
-        private readonly ContextMenuStrip _contextMenu;
-        private readonly ToolStripMenuItem _orientHorizItem;
-        private readonly ToolStripMenuItem _orientVertItem;
-        private readonly ToolStripMenuItem _sizeSmItem;
-        private readonly ToolStripMenuItem _sizeMdItem;
-        private readonly ToolStripMenuItem _sizeLgItem;
-        private readonly Timer _savePositionTimer;
-
         private WebView2 _web;
         private bool _webReady;
         private CapsuleStatePayload _lastPayload = new CapsuleStatePayload();
         private bool _isVertical;
         private string _sizeMode = "md";
-        private bool _hasValidSize;
-        private double _lastCssW, _lastCssH, _lastCssRadius;
 
         public DesktopCapsuleForm(
             UserSettings settings,
@@ -79,106 +67,12 @@ namespace DayRhythm
             BackColor = Color.FromArgb(11, 14, 20);
             Size = new Size(150, 44);
 
-            Font menuFont = new Font("Segoe UI", 9.2f, FontStyle.Regular, GraphicsUnit.Point);
-            _contextMenu = new ContextMenuStrip
-            {
-                RightToLeft = RightToLeft.Yes,
-                Renderer = new DayRhythmMenuRenderer(),
-                BackColor = Color.Black,
-                ForeColor = Color.FromArgb(228, 228, 231),
-                Font = menuFont,
-                ShowImageMargin = true,
-                Padding = new Padding(2, 4, 2, 4),
-            };
-
-            ToolStripMenuItem openMainItem = CreateMenuItem("فتح لوحة إيقاع اليوم", (_, __) => _onOpenMainWindow?.Invoke());
-            _orientHorizItem = CreateMenuItem("عرضي (أفقي)", (_, __) => SetOrientation(vertical: false));
-            _orientVertItem = CreateMenuItem("طولي (رأسي)", (_, __) => SetOrientation(vertical: true));
-            _sizeSmItem = CreateMenuItem("حجم صغير", (_, __) => SetSizeMode("sm"));
-            _sizeMdItem = CreateMenuItem("حجم متوسط", (_, __) => SetSizeMode("md"));
-            _sizeLgItem = CreateMenuItem("حجم كبير", (_, __) => SetSizeMode("lg"));
-            ToolStripMenuItem moveSecondaryItem = CreateMenuItem("نقل للشاشة الثانية", (_, __) => SnapToMonitor(preferSecondary: true));
-            ToolStripMenuItem movePrimaryItem = CreateMenuItem("نقل للشاشة الرئيسية", (_, __) => SnapToMonitor(preferSecondary: false));
-            ToolStripMenuItem hideItem = CreateMenuItem("إخفاء الكبسولة", (_, __) => HideCapsuleByUser());
-
-            _contextMenu.Items.Add(openMainItem);
-            _contextMenu.Items.Add(new ToolStripSeparator());
-            _contextMenu.Items.Add(_orientHorizItem);
-            _contextMenu.Items.Add(_orientVertItem);
-            _contextMenu.Items.Add(new ToolStripSeparator());
-            _contextMenu.Items.Add(_sizeSmItem);
-            _contextMenu.Items.Add(_sizeMdItem);
-            _contextMenu.Items.Add(_sizeLgItem);
-            _contextMenu.Items.Add(new ToolStripSeparator());
-            if (Screen.AllScreens.Length > 1)
-            {
-                _contextMenu.Items.Add(moveSecondaryItem);
-                _contextMenu.Items.Add(movePrimaryItem);
-                _contextMenu.Items.Add(new ToolStripSeparator());
-            }
-            _contextMenu.Items.Add(hideItem);
-            SyncMenuCheckmarks();
-
-            // Persist the position shortly after a drag ends (a native caption drag sends no MouseUp).
-            _savePositionTimer = new Timer { Interval = 400 };
-            _savePositionTimer.Tick += (_, __) =>
-            {
-                _savePositionTimer.Stop();
-                _settings.CapsuleX = Location.X;
-                _settings.CapsuleY = Location.Y;
-                AppConfig.SaveSettings(_settings);
-            };
-            LocationChanged += (_, __) =>
-            {
-                if (!Visible) return;
-                _savePositionTimer.Stop();
-                _savePositionTimer.Start();
-            };
-
-            // The window is WS_EX_NOACTIVATE, so WinForms never sees "click elsewhere" and the menu
-            // stayed open. Poll the mouse while it is open: any press outside the menu closes it
-            // (covers desktop, other apps and other WebView2 surfaces).
-            _menuDismissTimer = new Timer { Interval = 30 };
-            _menuDismissTimer.Tick += (_, __) =>
-            {
-                if (!_contextMenu.Visible) { _menuDismissTimer.Stop(); return; }
-                bool pressed = (GetAsyncKeyState(0x01) & 0x8000) != 0
-                            || (GetAsyncKeyState(0x02) & 0x8000) != 0
-                            || (GetAsyncKeyState(0x04) & 0x8000) != 0;
-                if (pressed && !_contextMenu.Bounds.Contains(Cursor.Position)) _contextMenu.Close();
-            };
-            _contextMenu.Closed += (_, __) => _menuDismissTimer.Stop();
-
-            // Re-assert topmost: other apps (browsers, Discord) can steal the top of the z-order.
-            _topmostTimer = new Timer { Interval = 2500 };
-            _topmostTimer.Tick += (_, __) => { if (Visible) AssertTopMost(); };
-            _topmostTimer.Start();
+            BuildContextMenu();
+            InitSavePositionTimer();
+            InitMenuDismissTimer();
+            InitTopMostTimer();
 
             RestoreSavedPosition();
-        }
-
-        private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
-        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
-
-        [DllImport("user32.dll")]
-        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
-
-        [DllImport("user32.dll")]
-        private static extern short GetAsyncKeyState(int vKey);
-
-        private readonly Timer _menuDismissTimer;
-        private readonly Timer _topmostTimer;
-
-        private void AssertTopMost()
-        {
-            if (!IsHandleCreated || IsDisposed) return;
-            SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-        }
-
-        protected override void OnVisibleChanged(EventArgs e)
-        {
-            base.OnVisibleChanged(e);
-            if (Visible) AssertTopMost();
         }
 
         protected override bool ShowWithoutActivation => true;
@@ -279,46 +173,6 @@ namespace DayRhythm
             }
         }
 
-        /// <summary>Fits the window to the page's content (CSS px → device px) and rounds the corners.</summary>
-        private void ApplyContentSize(double cssW, double cssH, double cssRadius)
-        {
-            // Reject only degenerate sizes (0, negative, NaN). A real capsule can be narrower than 100px
-            // (vertical, or small horizontal with one short timer); dropping those left the window at the
-            // old bounds and cut the capsule in half.
-            if (!(cssW > 0 && cssH > 0)) return;
-            _lastCssW = cssW;
-            _lastCssH = cssH;
-            _lastCssRadius = cssRadius;
-            _hasValidSize = true;
-            ApplyStoredSize();
-        }
-
-        /// <summary>Re-applies the last valid content size at the current DPI (bounds + rounded region).</summary>
-        private void ApplyStoredSize()
-        {
-            if (!_hasValidSize) return;
-            float dpi = DeviceDpi / 96f;
-            Rectangle wa = Screen.FromPoint(Location).WorkingArea;
-            int w = Math.Min((int)Math.Ceiling(_lastCssW * dpi), wa.Width);
-            int h = Math.Min((int)Math.Ceiling(_lastCssH * dpi), wa.Height);
-            // Keep the bottom-left corner in place when the capsule grows or shrinks, but always keep the
-            // whole window inside the working area so growth never pushes part of it off-screen.
-            int newX = Math.Min(Math.Max(Location.X, wa.Left), wa.Right - w);
-            int newY = Math.Min(Math.Max(Location.Y + Height - h, wa.Top), wa.Bottom - h);
-            Bounds = new Rectangle(newX, newY, w, h);
-            float radius = (float)Math.Min(_lastCssRadius * dpi, Math.Min(w, h) / 2.0);
-            using (GraphicsPath path = LayeredWindowHelper.CreateRoundedPath(new RectangleF(0, 0, w, h), radius))
-            {
-                Region = new Region(path);
-            }
-        }
-
-        protected override void OnDpiChanged(DpiChangedEventArgs e)
-        {
-            base.OnDpiChanged(e);
-            ApplyStoredSize();
-        }
-
         private void PushStateToWeb()
         {
             if (!_webReady || _web?.CoreWebView2 == null) return;
@@ -333,53 +187,6 @@ namespace DayRhythm
             {
                 // WebView2 not ready yet
             }
-        }
-
-        private static ToolStripMenuItem CreateMenuItem(string text, EventHandler onClick)
-        {
-            return new ToolStripMenuItem(text, null, onClick)
-            {
-                Padding = new Padding(4, 4, 4, 4),
-            };
-        }
-
-        private void SyncMenuCheckmarks()
-        {
-            _orientHorizItem.Checked = !_isVertical;
-            _orientVertItem.Checked = _isVertical;
-            _sizeSmItem.Checked = _sizeMode == "sm";
-            _sizeMdItem.Checked = _sizeMode == "md";
-            _sizeLgItem.Checked = _sizeMode == "lg";
-        }
-
-        private static string NormalizeSize(string s)
-        {
-            if (string.Equals(s, "sm", StringComparison.OrdinalIgnoreCase)) return "sm";
-            if (string.Equals(s, "lg", StringComparison.OrdinalIgnoreCase)) return "lg";
-            return "md";
-        }
-
-        // A right-click change used to stay inside this window only: the main app kept pushing its
-        // own (old) orientation/size back a few seconds later, so the change never "took". The app
-        // is now told, so it adopts the choice and syncs it to the phone as well.
-        private void SetOrientation(bool vertical)
-        {
-            _isVertical = vertical;
-            _settings.CapsuleOrientation = vertical ? "vertical" : "horizontal";
-            AppConfig.SaveSettings(_settings);
-            SyncMenuCheckmarks();
-            PushStateToWeb();
-            _onPrefsChangedByUser?.Invoke(_settings.CapsuleOrientation, _sizeMode);
-        }
-
-        private void SetSizeMode(string mode)
-        {
-            _sizeMode = NormalizeSize(mode);
-            _settings.CapsuleSize = _sizeMode;
-            AppConfig.SaveSettings(_settings);
-            SyncMenuCheckmarks();
-            PushStateToWeb();
-            _onPrefsChangedByUser?.Invoke(_isVertical ? "vertical" : "horizontal", _sizeMode);
         }
 
         public CapsuleStatePayload GetLastPayload() => _lastPayload;
@@ -419,54 +226,10 @@ namespace DayRhythm
             AssertTopMost();
         }
 
-        private void HideCapsuleByUser()
-        {
-            Hide();
-            _settings.ShowDesktopCapsule = false;
-            AppConfig.SaveSettings(_settings);
-            _onVisibilityChanged?.Invoke(false);
-        }
-
         /// <summary>Hides until the next alert/show; keeps the saved "show capsule" setting intact.</summary>
         public void DismissTemporarily()
         {
             Hide();
-        }
-
-        private Screen ResolveTargetScreen(bool preferSecondary)
-        {
-            if (preferSecondary)
-            {
-                Screen secondary = Screen.AllScreens.FirstOrDefault(s => !s.Primary);
-                if (secondary != null) return secondary;
-            }
-            return Screen.PrimaryScreen ?? Screen.AllScreens.First();
-        }
-
-        private void RestoreSavedPosition()
-        {
-            if (_settings.CapsuleX.HasValue && _settings.CapsuleY.HasValue)
-            {
-                Point saved = new Point(_settings.CapsuleX.Value, _settings.CapsuleY.Value);
-                foreach (Screen scr in Screen.AllScreens)
-                {
-                    if (scr.WorkingArea.IntersectsWith(new Rectangle(saved, Size)))
-                    {
-                        Location = saved;
-                        return;
-                    }
-                }
-            }
-            SnapToMonitor(_settings.AlertsOnSecondaryScreen);
-        }
-
-        public void SnapToMonitor(bool preferSecondary)
-        {
-            Rectangle wa = ResolveTargetScreen(preferSecondary).WorkingArea;
-            Location = new Point(wa.Left + 16, wa.Bottom - Height - 12);
-            _settings.CapsuleX = Location.X;
-            _settings.CapsuleY = Location.Y;
-            AppConfig.SaveSettings(_settings);
         }
 
         protected override void Dispose(bool disposing)
