@@ -224,7 +224,7 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
           p.setGmailLastSyncedIso('');
         }
         localStorage.setItem(ACTIVE_UID_STORAGE_KEY, user.uid);
-        p.setChatMessages((prev) => [...prev]); // sign-in: cache what is already on screen
+        if (prevUid !== user.uid) p.setChatMessages((prev) => [...prev]); // new sign-in: cache what is on screen
       } catch { /* ignore */ }
     });
     return () => { unsubCalendar(); unsubFirebase(); };
