@@ -6,7 +6,7 @@ import type { BuildExactAlarmsInput } from '../../app/exactAlarms/types';
 import { computeDailySunlightSessions, type ComputedSunlightSession } from '../sunlightEngine';
 import { gateSunSessions } from './anchorMatrix';
 import { resolvePinnedSlots } from './habitPriority';
-import { ISO, linked, plan, prayers, profile } from './magnetFixtures';
+import { ISO, linked, plan, prayers, profile } from './magnetFixtures.test-helpers';
 import { resolveHabitsForDay } from './resolveHabits';
 import { buildDayTimelineModel } from './timelineBuilder';
 

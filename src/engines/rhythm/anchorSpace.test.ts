@@ -4,7 +4,7 @@ import { sanitizeDynamicHabit } from '../../firebase/sanitizeHabit';
 import { dragGap, GAP_PX_PER_MIN } from '../../components/habits/HabitGapStrip';
 import { fitAtAnchor } from './anchorSpace';
 import { resolvePinnedSlots, type ResolvePinnedInput } from './habitPriority';
-import { ISO, linked, plan, prayers, profile } from './magnetFixtures';
+import { ISO, linked, plan, prayers, profile } from './magnetFixtures.test-helpers';
 import type { LockedInterval } from './timelineTypes';
 
 const iv = (kind: LockedInterval['kind'], startMin: number, endMin: number): LockedInterval => ({ kind, startMin, endMin, reasonAr: kind });

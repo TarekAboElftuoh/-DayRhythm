@@ -96,7 +96,7 @@ export interface FloatingPiPCapsuleProps {
   onOpenDashboard: () => void;
 }
 
-export function formatDigitalCountdown(remainingMs: number): string {
+function formatDigitalCountdown(remainingMs: number): string {
   if (!Number.isFinite(remainingMs) || remainingMs <= 0) return '00:00';
   const totalSec = Math.ceil(remainingMs / 1000);
   if (totalSec <= 0) return '00:00';

@@ -14,10 +14,6 @@ export function isMobileDevice(): boolean {
   return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
 }
 
-export function isDesktopDevice(): boolean {
-  return !isMobileDevice();
-}
-
 export function isWindowsNative(): boolean {
   if (typeof window === 'undefined') return false;
   const wv = (window as Window & { chrome?: { webview?: { postMessage?: (msg: string) => void } } })

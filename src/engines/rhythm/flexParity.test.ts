@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { DynamicHabit, GoogleTaskItem, ScheduleBlock } from '../../types/dayrhythm';
 import { buildHabitAlarms } from '../../app/exactAlarms/calendarHabitAlarms';
 import type { BuildExactAlarmsInput } from '../../app/exactAlarms/types';
-import { ISO, plan, prayers, profile, sunSessions } from './magnetFixtures';
+import { ISO, plan, prayers, profile, sunSessions } from './magnetFixtures.test-helpers';
 import { resolveHabitsForDay } from './resolveHabits';
 import { buildDayTimelineModel } from './timelineBuilder';
 

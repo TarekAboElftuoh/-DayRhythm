@@ -86,7 +86,7 @@ export const insertTask = (prev: DayTask[], t: DayTask): DayTask[] =>
 /** Open (not completed) DayTasks — the single source for the tab badge and header count. */
 export const countOpenTasks = (list: DayTask[]): number => list.filter((t) => !t.completed).length;
 
-export const normalizeListName = (name: string): string => name.trim().slice(0, 24);
+const normalizeListName = (name: string): string => name.trim().slice(0, 24);
 
 /** Rename a custom list. Default/duplicate/empty targets are rejected (returns null). */
 export function applyRenameList(

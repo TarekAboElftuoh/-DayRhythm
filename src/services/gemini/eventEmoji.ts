@@ -34,7 +34,7 @@ function cacheSet(title: string, emoji: string): void {
   try { localStorage.setItem(LS_EMOJI_CACHE, JSON.stringify(Object.fromEntries(c))); } catch { /* quota */ }
 }
 
-export async function requestGeminiText(
+async function requestGeminiText(
   prompt: string,
   signal: AbortSignal,
   opts: { maxOutputTokens?: number; timeoutMs?: number } = {}

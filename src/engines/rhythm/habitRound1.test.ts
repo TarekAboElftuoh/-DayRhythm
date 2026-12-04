@@ -4,7 +4,7 @@ import type { DynamicHabit, FreeWindow } from '../../types/dayrhythm';
 import { sanitizeDynamicHabit } from '../../firebase/sanitizeHabit';
 import { exactSlot } from './resizeClamp';
 import { resolveMagnetSlots } from './habitMagnet';
-import { ISO, linked, plan, prayers, profile, sunSessions } from './magnetFixtures';
+import { ISO, linked, plan, prayers, profile, sunSessions } from './magnetFixtures.test-helpers';
 import { resolveHabitsForDay } from './resolveHabits';
 import { pickScientificFreeSlot } from './timelineHelpers';
 import { buildDayTimelineModel } from './timelineBuilder';

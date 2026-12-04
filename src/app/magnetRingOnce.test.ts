@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ISO, linked, plan, prayers, profile } from '../engines/rhythm/magnetFixtures';
+import { ISO, linked, plan, prayers, profile } from '../engines/rhythm/magnetFixtures.test-helpers';
 import { buildHabitAlarms } from './exactAlarms/calendarHabitAlarms';
 import type { BuildExactAlarmsInput } from './exactAlarms/types';
 

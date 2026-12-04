@@ -7,7 +7,7 @@ import type { BuildExactAlarmsInput } from '../../app/exactAlarms/types';
 import { DEFAULT_LIFE_PROFILE } from './constants';
 import { buildDayContext } from './dayContext';
 import { resolvePinnedSlots } from './habitPriority';
-import { ISO, linked, plan, prayers, profile, sunSessions } from './magnetFixtures';
+import { ISO, linked, plan, prayers, profile, sunSessions } from './magnetFixtures.test-helpers';
 import { resolveHabitsForDay } from './resolveHabits';
 import { buildDayTimelineModel } from './timelineBuilder';
 import { buildTomorrowTimeline } from './tomorrowTimeline';

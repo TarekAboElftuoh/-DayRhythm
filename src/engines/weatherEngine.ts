@@ -26,7 +26,7 @@ function weatherCodeToMeta(code: number): { labelAr: string; icon: string } {
   return { labelAr: 'طقس معتدل', icon: '🌡️' };
 }
 
-export function computeHeatHydrationBonusMl(maxTempC: number): {
+function computeHeatHydrationBonusMl(maxTempC: number): {
   heatBonusMl: number;
   heatNoteAr: string;
 } {

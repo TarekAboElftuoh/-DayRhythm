@@ -8,7 +8,7 @@ import { applyHabitActions } from '../../app/applyHabitActions';
 import { DEFAULT_LIFE_PROFILE } from './constants';
 import { resolvePinnedSlots } from './habitPriority';
 import { checkHabitYear, habitSaveBlockReason, type YearCheckEnv } from './habitYearCheck';
-import { ISO, plan, prayers, profile } from './magnetFixtures';
+import { ISO, plan, prayers, profile } from './magnetFixtures.test-helpers';
 
 const fasting = { ...plan, isFastingToday: true, dayStartMin: 180, todaySuhoorStartMin: 180 } as DailyRhythmPlan;
 const habit = (extra: Partial<DynamicHabit>): DynamicHabit => ({

@@ -165,7 +165,7 @@ export async function fetchCloudUserSettings(uid: string): Promise<UserSettingsP
  * ONE document only (users/{uid}/settings/profile): it wins over the legacy users/{uid} copy on read,
  * so the old dual profile+user write is gone.
  */
-export async function saveCloudUserSettings(
+async function saveCloudUserSettings(
   uid: string,
   patch: Partial<UserSettingsPayload>
 ): Promise<boolean> {
@@ -225,7 +225,7 @@ export function enqueueCloudSettingsSave(
 }
 
 /** Flush every pending settings batch (tab hidden / pagehide / uid change). */
-export function flushAllCloudSettingsSaves(): Promise<unknown> {
+function flushAllCloudSettingsSaves(): Promise<unknown> {
   return Promise.all([...settingsQueues.values()].map((q) => q.flush()));
 }
 

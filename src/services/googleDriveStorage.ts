@@ -19,7 +19,7 @@ export {
 /**
  * Searches for the appDataFolder backup file or creates a clean one if not found.
  */
-export async function getOrFindAppDataFileId(token: string): Promise<string | null> {
+async function getOrFindAppDataFileId(token: string): Promise<string | null> {
   if (!token) return null;
   const knownId = getStoredFileId();
   if (knownId) {

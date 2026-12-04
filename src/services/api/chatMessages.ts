@@ -91,7 +91,7 @@ export function sanitizePersistedChats(
  * Inspects `createdAtIso`, embedded timestamp in message IDs (`u-174000...`, `m-174000...`),
  * and ensures deterministic chronological ordering.
  */
-export function getChatMessageTimestampMs(msg: PersistedChatMessage): number {
+function getChatMessageTimestampMs(msg: PersistedChatMessage): number {
   if (msg.id === 'welcome-1') return 0;
   if (typeof msg.createdAtIso === 'string' && msg.createdAtIso) {
     const parsed = Date.parse(msg.createdAtIso);

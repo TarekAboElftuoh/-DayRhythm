@@ -4,7 +4,7 @@ import { DEFAULT_SUNLIGHT_SETTINGS } from '../../types/dayrhythm';
 import { buildHabitAlarms } from '../../app/exactAlarms/calendarHabitAlarms';
 import type { BuildExactAlarmsInput } from '../../app/exactAlarms/types';
 import { resolveMagnetSlots } from './habitMagnet';
-import { ISO, linked, plan, prayers, profile, sunSessions } from './magnetFixtures';
+import { ISO, linked, plan, prayers, profile, sunSessions } from './magnetFixtures.test-helpers';
 import { resolveHabitsForDay } from './resolveHabits';
 import { buildDayTimelineModel } from './timelineBuilder';
 import { buildTomorrowTimeline } from './tomorrowTimeline';

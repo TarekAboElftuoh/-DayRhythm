@@ -4,7 +4,7 @@ import { GOOGLE_SESSION_EXPIRED_AR } from '../utils/appHelpers/googleActions';
 type ShowToast = (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 
 /** Ids minted locally (demo list, offline queue, optimistic create) never exist on Google. */
-export const isRealGoogleEventId = (id: string | undefined): boolean => Boolean(id) && !/^(chat-|queued-|created_)/.test(id!);
+const isRealGoogleEventId = (id: string | undefined): boolean => Boolean(id) && !/^(chat-|queued-|created_)/.test(id!);
 
 /**
  * Token for a calendar write, renewed if expired. null = apply to the local preview list.

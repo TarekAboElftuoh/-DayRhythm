@@ -210,7 +210,7 @@
     - الملفات: `native/windows-dotnet/DesktopCapsuleForm.cs`، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/AlarmActivity.java`، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/GitHubUpdater.java`، `broker/cloudflare-worker/src/cluster_do.ts`، `src/app/useCalendarTaskExecutors.ts`، `src/components/FloatingPiPCapsule.tsx`، `src/components/dashboard/CreateEventTimePicker.tsx`.
 12. **توحيد واجهة `Window` للجسر في ملف واحد وتقليص `eslint-disable` و`empty catch`**
     - الملفات: `src/services/platform.ts`، `src/utils/deviceHelpers.ts`، `src/app/useBatteryTelemetryEffect.ts` (استخدام `clampBatteryLevel` / `clampChargeEtaMin`)، `native/windows-dotnet/BackgroundServices.cs`، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/CloudSignalClient.java`.
-13. **تنظيف الملفات الاختبارية من شجرة الإنتاج وتقليص الـ Exports غير المستخدمة**
+13. [x] **تنظيف الملفات الاختبارية من شجرة الإنتاج وتقليص الـ Exports غير المستخدمة**
     - الملفات: نقل أو وسم `src/engines/rhythm/magnetFixtures.ts`، `src/hooks/medications/isDoseTaken.ts`، `src/utils/emojiAccentColor.ts`؛ وإزالة `export` من الثوابت والدوال الداخلية غير المستوردة خارج ملفاتها (مثل `isDesktopDevice` في `src/services/platform.ts`، `hasActiveSignedInSession` في `src/utils/appHelpers/storage.ts`، `flushAllCloudSettingsSaves` في `src/services/cloudState/hydrationAndSettings.ts`).
 14. **تقييم ربط `dr_spirc_decode` من نواة C++ أو إزالته لتقليص التكرار**
     - الملفات: `core/include/dayrhythm/core.h`، `core/src/spirc_codec.cpp`، `core/src/jni_bridge.cpp`، `native/windows-dotnet/NativeCore.cs`، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/SpircWireCodec.java`، `src/services/spirc/codec.ts`.

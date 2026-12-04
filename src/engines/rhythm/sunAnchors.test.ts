@@ -4,7 +4,7 @@ import { resolveHabitAlarmMin } from './habitSchedule';
 import { buildDayTimelineModel } from './timelineBuilder';
 import { checkSmartScheduleConflict } from './smartConflicts';
 import { DEFAULT_LIFE_PROFILE } from './constants';
-import { resolveEmojiAccentColor } from '../../utils/emojiAccentColor';
+import { resolveEmojiAccentColor } from '../../utils/emojiAccentColor.test-helpers';
 import { sanitizeDynamicHabit } from '../../firebase/habitSanitizers';
 import type { DailyRhythmPlan, DynamicHabit, HabitSunSessions, PrayerTimeItem } from '../../types/dayrhythm';
 

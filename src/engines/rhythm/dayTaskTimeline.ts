@@ -27,7 +27,7 @@ export interface AnchorLike {
   labelAr?: string;
 }
 
-export function parseDueTimeMin(t: string | undefined): number | null {
+function parseDueTimeMin(t: string | undefined): number | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(t ?? '');
   if (!m) return null;
   const h = Number(m[1]);

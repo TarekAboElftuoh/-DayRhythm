@@ -3,7 +3,7 @@ import type { DynamicHabit, DynamicHabitAnchor } from '../../../types/dayrhythm'
 import { sanitizeDynamicHabit } from '../../../firebase/sanitizeHabit';
 import { previewMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { resolveHabitAlarmMin } from '../../../engines/rhythm/habitSchedule';
-import { ISO, linked, plan, prayers, profile, sunSessions } from '../../../engines/rhythm/magnetFixtures';
+import { ISO, linked, plan, prayers, profile, sunSessions } from '../../../engines/rhythm/magnetFixtures.test-helpers';
 import { buildHabitPayload, formFieldsFromHabit } from './habitPayload';
 
 const ANCHORS: DynamicHabitAnchor[] = [

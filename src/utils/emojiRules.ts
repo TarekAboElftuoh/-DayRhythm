@@ -3,7 +3,7 @@
 export const FALLBACK_EMOJI = '📌';
 
 /** Lowercase, no tashkeel / tatweel, أإآ→ا, ة→ه, ى→ي. */
-export function normalizeAr(text: string): string {
+function normalizeAr(text: string): string {
   return text
     .toLowerCase()
     .replace(/[ً-ٰٟـ]/g, '')

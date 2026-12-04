@@ -10,7 +10,7 @@ const MAX_REST_MIN = 90;
 const LADDER = [90, 60, 45, 25, 20, 15];
 
 /** First start at or after `fromMin` that keeps `gapMin` from every busy span and ends in time. */
-export function placeEarliest(
+function placeEarliest(
   fromMin: number,
   latestEndMin: number,
   durationMin: number,
@@ -25,7 +25,7 @@ export function placeEarliest(
 }
 
 /** The desired length, else the next shorter rung that fits. */
-export function fitLadder(
+function fitLadder(
   fromMin: number,
   latestEndMin: number,
   desiredMin: number,

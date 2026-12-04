@@ -24,7 +24,7 @@ export function isContextDependentChatQuery(raw: string): boolean {
   );
 }
 
-export function isStandaloneVirtualHost(): boolean {
+function isStandaloneVirtualHost(): boolean {
   if (typeof window === 'undefined') return false;
   const host = window.location.hostname.toLowerCase();
   return host.endsWith('.web.app') || host.endsWith('.firebaseapp.com');

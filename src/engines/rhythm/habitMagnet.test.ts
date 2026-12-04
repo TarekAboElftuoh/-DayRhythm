@@ -4,7 +4,7 @@ import { computeSunlightSessionsWithCloud } from '../../app/sunlightHelpers';
 import { DEFAULT_SUNLIGHT_SETTINGS } from '../../types/dayrhythm';
 import { detachTime24, magnetBackupAnchor, magnetLabelAr, resolveMagnetSlots, type ResolveMagnetSlotsInput } from './habitMagnet';
 import { resolveHabitAlarmMin } from './habitSchedule';
-import { ISO, linked, plan, prayers, profile } from './magnetFixtures';
+import { ISO, linked, plan, prayers, profile } from './magnetFixtures.test-helpers';
 
 const resolve = (habits: DynamicHabit[], patch: Partial<ResolveMagnetSlotsInput> = {}) =>
   resolveMagnetSlots({ habits, todayIso: ISO, weekday: 2, prayers, plan, profile, ...patch });

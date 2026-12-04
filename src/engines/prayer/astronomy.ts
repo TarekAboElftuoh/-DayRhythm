@@ -59,7 +59,7 @@ export function getTimeZoneUtcOffsetHours(
   return 2;
 }
 
-export function getCairoUtcOffsetHours(date: Date = new Date()): number {
+function getCairoUtcOffsetHours(date: Date = new Date()): number {
   return getTimeZoneUtcOffsetHours('Africa/Cairo', date);
 }
 

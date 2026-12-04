@@ -8,7 +8,7 @@ import { buildHabitMovePatch } from './habitMovePatch';
 import { resolvePinnedSlots } from './habitPriority';
 import { reminderLabelAr } from './habitReminder';
 import { isHabitTimingChanged } from './habitYearCheck';
-import { ISO, linked, plan, prayers, profile } from './magnetFixtures';
+import { ISO, linked, plan, prayers, profile } from './magnetFixtures.test-helpers';
 import { groupReminderPins, pinExtraLabel } from './reminderPins';
 import { buildDayTimelineModel } from './timelineBuilder';
 import { rankUpNext } from './upNextRank';

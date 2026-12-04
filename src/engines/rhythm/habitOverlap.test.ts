@@ -4,7 +4,7 @@ import { applyHabitActions } from '../../app/applyHabitActions';
 import { wallsFor } from './gridWalls';
 import { canOverlap, dropFromOverlapPairs, setOverlapPair } from './habitOverlap';
 import { resolvePinnedSlots } from './habitPriority';
-import { ISO, plan, prayers, profile } from './magnetFixtures';
+import { ISO, plan, prayers, profile } from './magnetFixtures.test-helpers';
 import type { DayTimelinePlacedItem } from './timelineTypes';
 
 const fixed = (id: string, fixedTime24: string, extra: Partial<DynamicHabit> = {}): DynamicHabit => ({

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { MedicationItem } from '../types/dayrhythm';
-import { isDoseTaken } from '../hooks/medications/isDoseTaken';
+import { isDoseTakenOn as isDoseTaken } from '../engines/rhythm/medDayContext';
 import { shouldCloseActive } from './alertMatch';
 import { enqueueAlert, queuedAlertCount, removeQueuedAlerts, takeNextAlert } from './alertQueue';
 import { completeAlertItem, type CompleteAlertDeps } from './completeAlertItem';

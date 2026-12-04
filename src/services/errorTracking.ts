@@ -13,7 +13,7 @@ const SENSITIVE_PATTERNS: RegExp[] = [
   /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, // e-mail addresses
 ];
 
-export function scrubSensitiveText(text: string): string {
+function scrubSensitiveText(text: string): string {
   return SENSITIVE_PATTERNS.reduce((acc, re) => acc.replace(re, '[redacted]'), text);
 }
 

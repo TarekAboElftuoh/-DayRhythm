@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { DynamicHabit } from '../../types/dayrhythm';
 import { isBackgroundTimelineItem } from '../../components/timeline/types';
 import { resolveHabitFallbackStartMin } from '../../app/habitUpcoming';
-import { ISO, linked, plan, prayers, profile, sunSessions } from './magnetFixtures';
+import { ISO, linked, plan, prayers, profile, sunSessions } from './magnetFixtures.test-helpers';
 import { resolveHabitsForDay } from './resolveHabits';
 import { buildDayTimelineModel } from './timelineBuilder';
 import type { DayTimelinePlacedItem } from './timelineTypes';

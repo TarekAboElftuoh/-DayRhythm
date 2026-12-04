@@ -30,12 +30,12 @@ const formatDuration = (min: number) => {
 };
 
 /** Light haptic per snapped step, routed through the unified haptic bridge. */
-export function scrubTick() {
+function scrubTick() {
   haptic('tick');
 }
 
 /** `− [ بدون ] +` pill: tap steps by 5 min, horizontal drag scrubs by 5 min. */
-export const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void; min?: number }> = ({ value, onChange, min = 0 }) => {
+const DurationStepper: React.FC<{ value: number; onChange: (v: number) => void; min?: number }> = ({ value, onChange, min = 0 }) => {
   const dragRef = useRef<{ startX: number; startVal: number } | null>(null);
 
   const setDuration = (next: number) => {

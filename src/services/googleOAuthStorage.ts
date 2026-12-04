@@ -82,7 +82,7 @@ interface StoredOAuthToken {
   expiresAtMs: number;
 }
 
-export function readStoredOAuthRecord(expectedUid?: string | null): StoredOAuthToken | null {
+function readStoredOAuthRecord(expectedUid?: string | null): StoredOAuthToken | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(OAUTH_TOKEN_STORAGE_KEY);

@@ -6,7 +6,7 @@ import type { GoogleCalendarEventItem } from '../../types/dayrhythm';
  * marker). They are ignored when merging Calendar events into the Schedule Grid so legacy copies
  * never duplicate native medication blocks.
  */
-export function isLegacyMedicationCalendarEvent(
+function isLegacyMedicationCalendarEvent(
   ev: Pick<GoogleCalendarEventItem, 'summary' | 'description'>
 ): boolean {
   if ((ev.summary || '').trimStart().startsWith('💊')) return true;

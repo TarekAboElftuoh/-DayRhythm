@@ -90,11 +90,11 @@ export function stopNativeAlerts(ref?: string): void {
   }
 }
 
-export function clampBatteryLevel(levelPct: number): number {
+function clampBatteryLevel(levelPct: number): number {
   return Math.max(0, Math.min(100, Math.round(levelPct)));
 }
 
-export function clampChargeEtaMin(chargeTimeRemainingMin: number): number {
+function clampChargeEtaMin(chargeTimeRemainingMin: number): number {
   if (typeof chargeTimeRemainingMin !== 'number' || !Number.isFinite(chargeTimeRemainingMin)) {
     return -1;
   }

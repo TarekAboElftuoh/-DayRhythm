@@ -8,7 +8,7 @@ import { wallsFor } from './gridWalls';
 import { buildHabitMovePatch } from './habitMovePatch';
 import { resolvePinnedSlots } from './habitPriority';
 import { exactSlot, resolveResizeClamped } from './resizeClamp';
-import { ISO, linked, plan, prayers, profile } from './magnetFixtures';
+import { ISO, linked, plan, prayers, profile } from './magnetFixtures.test-helpers';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from './timelineTypes';
 
 const TOMORROW = '2026-12-02';

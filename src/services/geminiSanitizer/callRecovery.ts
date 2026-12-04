@@ -10,7 +10,7 @@ const ARRAY_TOOL_KEY: Record<string, string> = {
   propose_memory_actions: 'memoryActions',
 };
 
-export function tryRecoverTool(
+function tryRecoverTool(
   recoveredFnCalls: GeminiFunctionCall[],
   toolName: string,
   argsObj: Record<string, unknown> | unknown[],
