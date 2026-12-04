@@ -2,7 +2,7 @@ import type { LifeProfile, SunlightSettings } from '../../../types/rhythm/profil
 import type { PrayerTimeItem } from '../../../types/dayrhythm';
 import { getTimeZoneUtcOffsetHours } from '../../prayerEngine';
 import { resolvePrayerWindows } from '../../prayer/prayerWindows';
-import { parseTime24Minutes } from '../freeWindows';
+import { parseTime24Minutes } from '../parseTime24';
 import type { DayAnchors, Span } from './solverTypes';
 
 /** Which sun sessions the day has to leave room for. */

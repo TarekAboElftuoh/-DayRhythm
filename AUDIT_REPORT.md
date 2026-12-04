@@ -186,7 +186,7 @@
    - الملفات: `src/app/presentAudioAlert.ts` (108-121)، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/MainActivity.java` (696)، `native/android-webkit/app/src/main/java/app/dayrhythm/mobile/ReminderAlarmReceiver.java` (67-88)، `src/app/useAndroidQuickActionsEffect.ts` (80-83).
 3. [x] **توحيد حمولة `dayrhythm:alert-dismissed` وإضافة `occurrenceKey`/`snoozeMinutes` لتنبيه الشحن في Windows**
    - الملفات: `native/windows-dotnet/MainForm.cs` (826)، `src/app/useAndroidQuickActionsEffect.ts` (192-208)، `src/app/useSmartChargeAlertEffect.ts` (84-98)، `native/windows-dotnet/SecondaryScreenAlertForm.cs`.
-4. **كسر الاعتماديتين الدائريتين في وقت التشغيل (Runtime Circular Dependencies)**
+4. [x] **كسر الاعتماديتين الدائريتين في وقت التشغيل (Runtime Circular Dependencies)**
    - الملفات: `src/engines/prayer/astronomy.ts` ↔ `src/engines/prayer/locations.ts`؛ و`src/engines/rhythm/dawnGuard.ts` ↔ `src/engines/rhythm/freeWindows.ts` ↔ `src/engines/rhythm/sleepSolver/buildDayAnchors.ts` ↔ `src/engines/rhythm/seasonalSleep.ts`.
 
 ### `P2` — متوسط (فك تضخم الملفات الحرجة، إزالة الكود اليتيم، وإصلاح قواعد `AGENTS.md`)

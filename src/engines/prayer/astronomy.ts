@@ -2,7 +2,6 @@ import { getDateIsoInTimeZone } from './formatting';
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
 import { GeoLocation, PrayerTimeItem } from '../../types/dayrhythm';
-import { HOME_LOCATION } from './locations';
 
 function julianDay(date: Date, timeZone?: string): number {
   let y = date.getFullYear();

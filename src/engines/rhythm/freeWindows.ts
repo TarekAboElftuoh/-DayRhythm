@@ -16,6 +16,9 @@ import { durationForward, wrap1440 } from './constants';
 import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { isSystemBlockId } from './timelineTypes';
+import { parseTime24Minutes } from './parseTime24';
+
+export { parseTime24Minutes };
 
 export interface ComputeFreeWindowsInput {
   prayers: PrayerTimeItem[];
@@ -47,12 +50,6 @@ export function getFreeWindowPeriodLabelAr(
   if (startMin < maghrib) return 'بعد العصر';
   if (startMin < isha) return 'بعد المغرب';
   return 'بعد العشاء';
-}
-
-export function parseTime24Minutes(hhmm: string, fallback: number): number {
-  const m = hhmm.match(/^(\d{1,2}):(\d{2})$/);
-  if (!m) return fallback;
-  return clamp(Number(m[1]) * 60 + Number(m[2]), 0, 1439);
 }
 
 /**
