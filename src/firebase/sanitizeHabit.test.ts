@@ -19,9 +19,10 @@ describe('sanitizeDynamicHabit magnet', () => {
     }
   });
 
-  it('keeps the offset within 0–60 in steps of 5, omitting zero', () => {
+  it('keeps the offset within 0–60 to the minute, omitting zero', () => {
     const offset = (offsetMin: unknown) => withMagnet({ period: 'asr', edge: 'after', offsetMin }).magnet?.offsetMin;
-    expect(offset(12)).toBe(10);
+    expect(offset(12)).toBe(12);
+    expect(offset(2)).toBe(2);
     expect(offset(500)).toBe(60);
     expect(offset(-5)).toBeUndefined();
     expect(offset('15')).toBeUndefined();

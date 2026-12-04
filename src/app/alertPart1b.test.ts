@@ -262,10 +262,9 @@ describe('sunlight dedupe', () => {
     expect(sunlightOccurrenceKey('end', snoozed, '2026-01-01')).toBe('sunlight_end_morning_2026-01-01_5');
   });
 
-  it('rings sunlight alerts and fused habits once', () => {
+  it('rings sunlight alerts once', () => {
     const profile = { ...DEFAULT_LIFE_PROFILE, soundRepeats: { ...DEFAULT_LIFE_PROFILE.soundRepeats!, general: 3 as const, walk_health: 3 as const } };
     expect(resolveAlertRepeatCount(profile, 'general', { occurrenceKey: 'sunlight_end_noon_2026-01-01_0' })).toBe(1);
-    expect(resolveAlertRepeatCount(profile, 'general', { fusion: {} })).toBe(1);
     expect(resolveAlertRepeatCount(profile, 'general', { soundFamily: 'sunrise' })).toBe(1);
     expect(resolveAlertRepeatCount(profile, 'walk_health', { occurrenceKey: 'habit_h_2026-01-01_1', soundFamily: 'noon_sun' })).toBe(3);
     expect(resolveAlertRepeatCount(profile, 'general', { occurrenceKey: 'daytask_d_2026-01-01_1' })).toBe(3);
@@ -276,7 +275,7 @@ describe('sunlight dedupe', () => {
       const triggerTaskAlert = vi.fn(() => true);
       checkSolarReminders(
         {
-          includePrayerAnchors: true, lowEnergyActive: false, sunlightEnabled: true, fusionSunSessions: [{ id: 'evening', enabled }],
+          includePrayerAnchors: true, lowEnergyActive: false, sunlightEnabled: true, sunWindowSessions: [{ id: 'evening', enabled }],
           prayers: [{ id: 'maghrib', adhanMinutes: 1080, redSunMinutes: 1074 }], firedReminderKeysRef: { current: new Set() }, triggerTaskAlert,
         } as unknown as UseRemindersEffectParams,
         { todayIso: '2026-01-01', todayW: 4, canFireScheduled: () => true }

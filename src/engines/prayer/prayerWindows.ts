@@ -66,8 +66,29 @@ export function weekdayOfIso(iso: string | undefined): number | undefined {
   return Number.isNaN(d.getTime()) ? undefined : d.getUTCDay();
 }
 
+type TimedPrayer = Pick<PrayerTimeItem, 'id' | 'adhanMinutes'>;
+
+/** High-latitude summers: an Isha after midnight is tonight's, so it counts as 1440+ (after Maghrib). */
+function tonightAdhanMin(prayer: TimedPrayer, day: ReadonlyArray<TimedPrayer>): number {
+  const adhan = prayer.adhanMinutes;
+  if (prayer.id !== 'isha' || adhan >= 720) return adhan;
+  const maghrib = day.find((p) => p.id === 'maghrib');
+  return maghrib && adhan < maghrib.adhanMinutes ? adhan + 1440 : adhan;
+}
+
+const DAY_ORDER: ReadonlyArray<PrayerTimeItem['id']> = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+/** False on extreme days (e.g. Tromsø) whose times are out of order: no prayer or sun link can be trusted. */
+export function isPrayerDayUsableForLinks(prayers: ReadonlyArray<TimedPrayer>): boolean {
+  const times = DAY_ORDER.flatMap((id) => {
+    const p = prayers.find((x) => x.id === id);
+    return p ? [tonightAdhanMin(p, prayers)] : [];
+  });
+  return times.every((t, i) => i === 0 || t > times[i - 1]);
+}
+
 export interface PrayerWindow {
-  startMin: number; // the Adhan
+  startMin: number; // the Adhan; 1440+ for a post-midnight Isha (tonight)
   endMin: number;
   durationMin: number;
 }
@@ -96,8 +117,10 @@ export function resolvePrayerWindows<T extends Pick<PrayerTimeItem, 'id' | 'adha
 ): Array<PrayerWindow & { prayer: T }> {
   const obligatory = prayers.filter((p) => p.isObligatory);
   return obligatory.map((prayer) => {
-    const later = obligatory.map((p) => p.adhanMinutes).filter((m) => m > prayer.adhanMinutes);
+    const adhan = tonightAdhanMin(prayer, obligatory);
+    const later = obligatory.map((p) => tonightAdhanMin(p, obligatory)).filter((m) => m > adhan);
     const next = later.length > 0 ? Math.min(...later) : undefined;
-    return { prayer, ...resolvePrayerWindow(prayer, profile, weekday === FRIDAY_WEEKDAY, next) };
+    const timed = { id: prayer.id, adhanMinutes: adhan };
+    return { prayer, ...resolvePrayerWindow(timed, profile, weekday === FRIDAY_WEEKDAY, next) };
   });
 }

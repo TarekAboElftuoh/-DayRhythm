@@ -10,7 +10,7 @@ import { parseTime24Minutes } from './freeWindows';
 import { dayDawnMin, pushPastDawnBlocks } from './dawnGuard';
 import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { FRIDAY_WEEKDAY, resolvePrayerWindow } from '../prayer/prayerWindows';
-import { getSunAnchorWindow, isSunAnchor, isSunEndAnchor } from './sunAnchors';
+import { getSunAnchorWindow, isSunAnchor, SUN_WINDOW_NAME_AR, isSunEndAnchor } from './sunAnchors';
 
 export const DYNAMIC_HABIT_ANCHOR_LABELS: Record<
   DynamicHabitAnchor,
@@ -26,12 +26,12 @@ export const DYNAMIC_HABIT_ANCHOR_LABELS: Record<
   'pre-maghrib': { labelAr: 'قبل المغرب', labelEn: 'Pre-Maghrib', emoji: '🌇' },
   'after-maghrib': { labelAr: 'بعد المغرب', labelEn: 'After Maghrib', emoji: '🌆' },
   'after-isha': { labelAr: 'بعد العشاء', labelEn: 'After Isha', emoji: '🌙' },
-  'sun-morning': { labelAr: 'شمس الصباح', labelEn: 'Morning Sun', emoji: '🌞' },
-  'sun-noon': { labelAr: 'شمس الظهيرة', labelEn: 'Noon Sun', emoji: '☀️' },
-  'sun-evening': { labelAr: 'شمس الغروب', labelEn: 'Evening Sun', emoji: '🌇' },
-  'sun-morning-end': { labelAr: 'نهاية أشعة الصباح', labelEn: 'Morning Sun End', emoji: '🌞' },
-  'sun-noon-end': { labelAr: 'نهاية شمس الظهيرة', labelEn: 'Noon Sun End', emoji: '☀️' },
-  'sun-evening-end': { labelAr: 'نهاية أشعة الغروب', labelEn: 'Evening Sun End', emoji: '🌇' },
+  'sun-morning': { labelAr: SUN_WINDOW_NAME_AR['sun-morning'], labelEn: 'Morning Sun', emoji: '🌞' },
+  'sun-noon': { labelAr: SUN_WINDOW_NAME_AR['sun-noon'], labelEn: 'Noon Sun', emoji: '☀️' },
+  'sun-evening': { labelAr: SUN_WINDOW_NAME_AR['sun-evening'], labelEn: 'Evening Sun', emoji: '🌇' },
+  'sun-morning-end': { labelAr: `نهاية ${SUN_WINDOW_NAME_AR['sun-morning']}`, labelEn: 'Morning Sun End', emoji: '🌞' },
+  'sun-noon-end': { labelAr: `نهاية ${SUN_WINDOW_NAME_AR['sun-noon']}`, labelEn: 'Noon Sun End', emoji: '☀️' },
+  'sun-evening-end': { labelAr: `نهاية ${SUN_WINDOW_NAME_AR['sun-evening']}`, labelEn: 'Evening Sun End', emoji: '🌇' },
   'any-free-slot': { labelAr: 'أي وقت فاضي', labelEn: 'Any Free Slot', emoji: '✨' },
 };
 

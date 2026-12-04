@@ -21,7 +21,6 @@ vi.mock('../utils/appHelpers', () => ({
 vi.mock('../hooks/useMedications', () => ({ MEDS_STORAGE_KEY: 'meds' }));
 vi.mock('../services/apiClient', () => ({}));
 vi.mock('../services/spircClient', () => ({ sendEntityDiff: vi.fn() }));
-vi.mock('../services/gemini/habitFusedDescription', () => ({ generateHabitFusedDescription: async () => undefined }));
 vi.mock('../services/googleDriveStorage', () => ({ loadFromGoogleDriveAppData: async () => drive.backup }));
 vi.mock('../components/logoRegistry', () => ({ SELECTED_LOGO_STORAGE_KEY: 'logo' }));
 vi.mock('./sanitizers', () => ({}));

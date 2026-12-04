@@ -14,7 +14,7 @@ import { haptic } from '../../services/hapticBridge';
 import { toOccupiedScheduleBlocks } from './types';
 import { SCRUB_SPRING as SHEET_SPRING } from '../ui/scrub/tokens';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
-import { DAY_MIN, DUR_MAX, DUR_MIN, TimeScrubber, toSpans } from './TimeScrubber';
+import { DAY_MIN, DUR_MAX, TimeScrubber, toSpans } from './TimeScrubber';
 import { DurationBar } from './DurationBar';
 import { EventDeleteRow } from './EventDeleteRow';
 import { rippleShiftFollowingBlocks, type RippleShiftChange } from './timelineRipple';
@@ -49,7 +49,7 @@ export const BlockEditorSheet: React.FC<{
   useEffect(() => {
     if (!item) return;
     setStartMin(((Math.round(item.startMin) % DAY_MIN) + DAY_MIN) % DAY_MIN);
-    setDurationMin(Math.max(DUR_MIN, Math.min(DUR_MAX, Math.round(item.durationMin))));
+    setDurationMin(Math.max(1, Math.min(DUR_MAX, Math.round(item.durationMin))));
   }, [item]);
 
   const time24 = formatMinutes24h(startMin);

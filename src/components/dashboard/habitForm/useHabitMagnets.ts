@@ -3,9 +3,8 @@ import type { HabitMagnet, HabitMagnetPeriod } from '../../../types/dayrhythm';
 import { mapMinutesToHabitAnchor } from '../../../engines/lifeRhythmEngine';
 import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { prayerPreBuffer } from '../../../engines/prayer/prayerGuard';
-import { FRIDAY_WEEKDAY, resolvePrayerWindows, weekdayOfIso } from '../../../engines/prayer/prayerWindows';
+import { FRIDAY_WEEKDAY, isPrayerDayUsableForLinks, resolvePrayerWindows, weekdayOfIso } from '../../../engines/prayer/prayerWindows';
 import { detachTime24, magnetBackupAnchor, magnetPeriodLabelAr, resolveMagnetEdge } from '../../../engines/rhythm/habitMagnet';
-import type { SunAnchor } from '../../../engines/rhythm/sunAnchors';
 import { computeDailySunlightSessions } from '../../../engines/sunlightEngine';
 import { haptic } from '../../../services/hapticBridge';
 import type { DashboardController } from '../useDashboardController';
@@ -40,11 +39,13 @@ export function useHabitMagnets({
       labelAr: magnetPeriodLabelAr(period, weekday === FRIDAY_WEEKDAY),
       rangeAr: `${formatMinutes12h(from, 'ar')} – ${formatMinutes12h(to, 'ar')}`,
     });
+    // Out-of-order prayer day: offer no links at all.
+    if (!isPrayerDayUsableForLinks(prayers)) return [];
     return [
       ...windows.map((w) => option(w.prayer.id as HabitMagnetPeriod, w.startMin, w.endMin)),
       ...sessions.map((s) => option(`sun-${s.id}`, s.startMinutes, s.endMinutes)),
     ];
-  }, [windows, sessions, weekday]);
+  }, [windows, sessions, weekday, prayers]);
 
   const slot = habitMagnet ? previewHabitMagnet(habitMagnet) : undefined;
 
@@ -82,13 +83,5 @@ export function useHabitMagnets({
     haptic('click');
   };
 
-  /** "معها": the plain sun anchor with its merged alert, not a magnet. */
-  const withSun = (anchor: SunAnchor) => {
-    setHabitMagnet(null);
-    setHabitFixedTime24('');
-    setHabitAnchor(anchor);
-    haptic('tick');
-  };
-
-  return { arcs, sessions, periods, edges, slot, link, detach, withSun };
+  return { arcs, sessions, periods, edges, slot, link, detach };
 }

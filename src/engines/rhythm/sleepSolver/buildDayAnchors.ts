@@ -46,7 +46,7 @@ export function buildDayAnchors(input: BuildDayAnchorsInput): DayAnchors {
   const { prayers, profile, weekday, sunGate } = input;
   const at = (id: string, fallback: number) => prayers.find((p) => p.id === id)?.adhanMinutes ?? fallback;
   const windows = resolvePrayerWindows(prayers, profile, weekday);
-  const endOf = (id: string, adhan: number) => windows.find((w) => w.prayer.id === id)?.endMin ?? adhan + 20;
+  const endOf = (id: string, adhan: number) => adhan + (windows.find((w) => w.prayer.id === id)?.durationMin ?? 20);
 
   const fajrMin = at('fajr', 285);
   const sunriseMin = at('sunrise', 375);
@@ -87,7 +87,7 @@ export function buildDayAnchors(input: BuildDayAnchorsInput): DayAnchors {
     isRamadan: input.isRamadan,
     isWorkDay,
     workEndMin: isWorkDay ? workEnd : 0,
-    prayerBusy: windows.map((w): Span => [w.startMin, w.endMin]),
+    prayerBusy: windows.map((w): Span => [w.prayer.adhanMinutes, w.prayer.adhanMinutes + w.durationMin]),
     workBusy,
     eventBusy: (input.extraBusy ?? []).map(([s, e]): Span => [s, e + 1]),
     sunBusy,

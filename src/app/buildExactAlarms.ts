@@ -1,5 +1,5 @@
-import { getNowMinutesInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
-import { resolveSunHabitFusions } from '../engines/rhythm/sunHabitFusion';
+import { getWeekdayInTimeZone } from '../engines/prayerEngine';
+import { zonedMinuteToEpochMs } from '../engines/rhythm/zonedAlarmTime';
 import { trueNowMs } from '../engines/trueClock';
 import { sanitizeEmojis } from './capsuleTextHelpers';
 import { isSoundFamily, type SoundFamily } from '../engines/audio/soundRegistry';
@@ -36,9 +36,8 @@ function resolveAlarmFamily(a: ExactAlarmEntry): SoundFamily {
 
 export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[] {
   const nowMs = trueNowMs();
-  const nowMinInTz = getNowMinutesInTimeZone(input.activeTimeZone, new Date(nowMs));
-  const minuteStartMs = nowMs - (nowMs % 60_000);
-  const msForMinuteToday = (targetMin: number) => minuteStartMs + (targetMin - nowMinInTz) * 60_000;
+  // Real date + wall clock, so a DST change between now and the alarm never shifts it.
+  const msForMinuteToday = (targetMin: number) => zonedMinuteToEpochMs(input.todayCairoIso, targetMin, input.activeTimeZone);
   const todayW = getWeekdayInTimeZone(input.activeTimeZone);
   const snoozeMinutes =
     input.lifeProfile.defaultSnoozeMinutes === 10 || input.lifeProfile.defaultSnoozeMinutes === 15
@@ -73,30 +72,14 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
 
   const sunlightDeferred = input.travelState.active && (input.travelState.deferredCategories?.includes('sunlight') ?? false);
   const habits = filterTravelPausedHabits(input.habits ?? [], input.travelState, input.todayCairoIso);
-  const fusions = resolveSunHabitFusions({
-    habits,
-    todayIso: input.todayCairoIso,
-    todayWeekday: todayW,
-    isFastingToday: Boolean(input.dailyRhythmPlan.isFastingToday),
-    prayers: input.prayers,
-    plan: input.dailyRhythmPlan,
-    profile: input.lifeProfile,
-    sunEnabled: input.sunlightSettings.enabled,
-    sunSessions: input.sunlightSessions,
-    lowEnergyActive: input.lowEnergyActive,
-    sunlightDeferredByTravel: sunlightDeferred,
-  });
-  const fusionByHabit = new Map(fusions.map((f) => [f.habitId, f] as const));
-  const fusedSessionIds = new Set(fusions.map((f) => f.sessionId));
-
   const wakeAlarms = buildWakeAndSuhoorAlarms(input, ctx);
   const alarms: ExactAlarmEntry[] = [
     ...buildPrayerAndSolarAlarms(input, ctx),
     ...buildWaterAlarms(input, ctx),
     ...buildMedAlarms(input, ctx),
     ...buildCalendarAndTaskAlarms(input, ctx),
-    ...buildHabitAlarms({ ...input, habits }, ctx, fusionByHabit),
-    ...buildSunlightAlarms(input, ctx, fusedSessionIds, sunlightDeferred),
+    ...buildHabitAlarms({ ...input, habits }, ctx),
+    ...buildSunlightAlarms(input, ctx, sunlightDeferred),
     ...wakeAlarms,
     ...buildNextDayAlarms(input, ctx, wakeAlarms),
     ...buildNapAlarms(input, ctx),

@@ -1,4 +1,3 @@
-import type { SunlightSessionId } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { buildSleepAlarmEntries } from '../../engines/rhythm/nativeAlarms';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
@@ -82,11 +81,10 @@ export function buildNapAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx)
     .map((a) => ({ ...a, kind: 'event' as const, soundFamily: 'wake' }));
 }
 
-/** Builds sunlight session start/end alarms, omitting start alerts replaced by fused habits. */
+/** Builds sunlight session start/end alarms. */
 export function buildSunlightAlarms(
   input: BuildExactAlarmsInput,
   ctx: AlarmBuildCtx,
-  fusedSessionIds: Set<SunlightSessionId>,
   sunlightDeferred: boolean
 ): ExactAlarmEntry[] {
   const alarms: ExactAlarmEntry[] = [];
@@ -99,8 +97,7 @@ export function buildSunlightAlarms(
   });
   for (const session of sessions) {
     const startTriggerAtMs = msForMinuteToday(session.startMinutes);
-    // Fused session: its "start" alert is replaced by the fused habit alarm (the end stays untouched).
-    if (!fusedSessionIds.has(session.id) && startTriggerAtMs > nowMs + 1_000 && !isSilencedAt(session.startMinutes, startTriggerAtMs)) {
+    if (startTriggerAtMs > nowMs + 1_000 && !isSilencedAt(session.startMinutes, startTriggerAtMs)) {
       alarms.push({
         id: `sunlight_start_${input.todayCairoIso}_${session.id}`,
         occurrenceKey: sunlightOccurrenceKey('start', session, input.todayCairoIso),

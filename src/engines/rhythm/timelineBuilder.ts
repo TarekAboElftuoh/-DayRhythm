@@ -1,3 +1,4 @@
+import { clampHabitDuration } from './habitLimits';
 import { resolveWeekdayFromIso } from './habitAnchors';
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
@@ -112,7 +113,8 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     calendarEvents: filterOutLegacyMedicationEvents(calendarEvents),
     todayIso,
     timeZone,
-    minGapMinutes: 15,
+    // A shorter habit must still see the short gaps it fits in.
+    minGapMinutes: habits.reduce((min, h) => (h.status === 'active' ? Math.min(min, clampHabitDuration(h.durationMin || 30)) : min), 15),
   });
   const remaining: FreeWindow[] = freeWindows.map((w) => ({ ...w }));
 

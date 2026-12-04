@@ -14,6 +14,19 @@ export function isSunAnchor(anchor: DynamicHabitAnchor | undefined | null): anch
 
 export type SunEndAnchor = Extract<DynamicHabitAnchor, 'sun-morning-end' | 'sun-noon-end' | 'sun-evening-end'>;
 
+/** The one Arabic name of each sun window (link chips, anchors, dial). Same as the sunlight session labels. */
+export const SUN_WINDOW_NAME_AR: Record<SunAnchor, string> = {
+  'sun-morning': 'ضوء الشروق',
+  'sun-noon': 'شمس الظهيرة',
+  'sun-evening': 'الشمس الحمراء',
+};
+
+export const SUN_START_TO_END: Record<SunAnchor, SunEndAnchor> = {
+  'sun-morning': 'sun-morning-end',
+  'sun-noon': 'sun-noon-end',
+  'sun-evening': 'sun-evening-end',
+};
+
 /** End anchor → its start anchor (same sun session). */
 export const SUN_END_TO_START: Record<SunEndAnchor, SunAnchor> = {
   'sun-morning-end': 'sun-morning',
@@ -72,15 +85,4 @@ export function getSunAnchorWindow(
   }
   start = Math.min(start, end - 5);
   return { start, end, ideal: start, preferEnd: false };
-}
-
-/** Offline fused description: habit title merged with the sun session's benefit. */
-export function buildFallbackFusedDescription(title: string, anchor: SunAnchor): string {
-  const when: Record<SunAnchor, string> = {
-    'sun-morning': 'مع شمس الصباح الهادئة تنظّم ساعتك البيولوجية',
-    'sun-noon': 'مع شمس الظهيرة تدعم فيتامين د (بحذر وبعد انتهاء صلاة الظهر)',
-    'sun-evening': 'مع شمس الغروب اللطيفة تهدّئ جسمك قبل الليل',
-  };
-  const t = title.trim() || 'عادتك';
-  return `${t} ${when[anchor]}.`;
 }

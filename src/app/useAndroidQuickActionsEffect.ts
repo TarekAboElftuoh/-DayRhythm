@@ -10,7 +10,7 @@ import { dismissActiveAlarmInCloud, setCloudAlertSession } from '../services/clo
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { formatNow12hInTimeZone, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { medDateFromAlert } from '../engines/rhythm/medDayContext';
-import { isSoundFamily, resolveSoundFamily } from '../engines/audio/soundRegistry';
+import { isSoundFamily } from '../engines/audio/soundRegistry';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
@@ -72,8 +72,8 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         }));
         for (const item of items) {
           const completeLocal = () => {
-            // Fused sun-habit card "تم" (native): complete that habit for today.
-            if (item.habitId && item.kind !== 'snooze_dismiss') window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: item.habitId } }));
+            // Habit alarm "تم" (native): complete that habit on the day it was tapped.
+            if (item.habitId && item.kind !== 'snooze_dismiss') window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: item.habitId, atMs: item.timestampMs } }));
             else if (item.kind === 'water') p.handleLogWaterCup({ waterOpId: item.waterOpId || undefined });
             else if (item.kind === 'medication' && item.medicationId) p.handleToggleMedication(item.medicationId, item.doseTime24 || undefined, { ensureTaken: true, dateIso: medDateFromAlert(item), atMs: item.timestampMs });
             // DayTask alarm "تم": complete the DayTask only. These alarms carry no Google taskId, so no Google Tasks API call exists on this path.
@@ -155,7 +155,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       const detail = (ev as CustomEvent<{
         id?: string; emoji?: string; title?: string; sourceLabel?: string; category?: TaskSoundCategory;
         isHydration?: boolean; medicationId?: string; medicationDoseTime24?: string; minutes?: number; localOnly?: boolean;
-        secondaryEmoji?: string; primaryColorHex?: string; secondaryColorHex?: string; fusedDescriptionAr?: string; habitId?: string;
+        habitId?: string;
         occurrenceKey?: string; dayTaskId?: string; taskId?: string; taskListId?: string; blockId?: string; soundFamily?: string;
         description?: string;
       }>).detail;
@@ -180,18 +180,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         taskListId: detail?.taskListId || undefined,
         blockId: detail?.blockId || undefined,
         soundFamily: isSoundFamily(family) ? family : undefined,
-        // Fused sun-habit alert keeps its card after a native snooze.
-        fusion: detail?.habitId && detail.secondaryEmoji
-          ? {
-              habitId: detail.habitId,
-              secondaryEmoji: detail.secondaryEmoji,
-              primaryColorHex: detail.primaryColorHex || '#38BDF8',
-              secondaryColorHex: detail.secondaryColorHex || '#F59E0B',
-              fusedDescriptionAr: detail.fusedDescriptionAr || '',
-              soundFamily: resolveSoundFamily({ emoji: detail.secondaryEmoji }),
-            }
-          : undefined,
-        description: detail?.description || detail?.fusedDescriptionAr || undefined,
+        description: detail?.description || undefined,
       };
       p.handleSnoozeAlert(alertItem, detail?.minutes || 5, { localOnly: Boolean(detail?.localOnly) });
     };

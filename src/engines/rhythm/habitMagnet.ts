@@ -3,12 +3,13 @@ import type {
   HabitSunSessions, LifeProfile, PrayerTimeItem,
 } from '../../types/dayrhythm';
 import { prayerPreBuffer } from '../prayer/prayerGuard';
-import { resolvePrayerWindows } from '../prayer/prayerWindows';
+import { isPrayerDayUsableForLinks, resolvePrayerWindows } from '../prayer/prayerWindows';
 import { computeDailySunlightSessions } from '../sunlightEngine';
 import { clamp, DEFAULT_LIFE_PROFILE } from './constants';
+import { clampHabitDuration } from './habitLimits';
 import { resolveWeekdayFromIso } from './habitAnchors';
 import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
-import { SUN_ANCHOR_SESSION, type SunAnchor } from './sunAnchors';
+import { SUN_ANCHOR_SESSION, SUN_WINDOW_NAME_AR, type SunAnchor } from './sunAnchors';
 import { buildLockedIntervalsAndBlocks, findLockedCollision } from './timelineIntervals';
 import type { LockedInterval } from './timelineTypes';
 
@@ -41,6 +42,7 @@ const isSunPeriod = (period: HabitMagnetPeriod): period is SunAnchor => period.s
 /** The minute the habit sticks to (before the offset); null when the period has no data today. */
 export function resolveMagnetEdge(magnet: HabitMagnet, ctx: MagnetDayContext): number | null {
   const { period, edge } = magnet;
+  if (!isPrayerDayUsableForLinks(ctx.prayers)) return null;
   if (isSunPeriod(period)) {
     const id = SUN_ANCHOR_SESSION[period];
     let s = ctx.sunSessions?.find((x) => x.id === id);
@@ -83,7 +85,7 @@ export function resolveMagnetSlots(input: ResolveMagnetSlotsInput): HabitMagnetS
     const edge = resolveMagnetEdge(magnet, { ...input, weekday, profile });
     if (edge === null) continue;
 
-    const dur = clamp(Math.round(habit.durationMin || 30), 5, 240);
+    const dur = clampHabitDuration(habit.durationMin || 30);
     const offset = magnet.offsetMin ?? 0;
     const key = `${magnet.period}:${magnet.edge}`;
     let startMin: number;
@@ -119,7 +121,7 @@ export function previewMagnetSlot(
 
 const PERIOD_LABELS_AR: Record<HabitMagnetPeriod, string> = {
   fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء',
-  'sun-morning': 'شمس الصباح', 'sun-noon': 'شمس الظهيرة', 'sun-evening': 'شمس الغروب',
+  ...SUN_WINDOW_NAME_AR,
 };
 
 export const magnetPeriodLabelAr = (period: HabitMagnetPeriod, isFriday = false): string =>

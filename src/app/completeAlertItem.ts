@@ -19,7 +19,7 @@ export interface CompleteAlertDeps {
 export function completeAlertItem(alert: PersistentAlertItem, d: CompleteAlertDeps): void {
   // Synced / snoozed cards may only carry the blockId or occurrenceKey, so ids are derived from those too.
   const habitId =
-    alert.habitId || alert.fusion?.habitId || (alert.blockId?.startsWith('habit_') ? alert.blockId.slice(6) : undefined);
+    alert.habitId || (alert.blockId?.startsWith('habit_') ? alert.blockId.slice(6) : undefined);
   const dayTaskId = alert.dayTaskId || parseDayTaskAlarmId(alert.occurrenceKey);
   if (habitId) d.completeHabit(habitId);
   else if (alert.category === 'water' || alert.isHydration) d.logWater();

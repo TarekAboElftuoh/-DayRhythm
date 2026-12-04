@@ -1,14 +1,13 @@
 import React, { useEffect, useRef } from 'react';
-import type { DynamicHabitAnchor, HabitMagnet, HabitMagnetPeriod } from '../../../types/dayrhythm';
+import type { HabitMagnet, HabitMagnetPeriod } from '../../../types/dayrhythm';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../../engines/lifeRhythmEngine';
-import { isSunAnchor, type SunAnchor } from '../../../engines/rhythm/sunAnchors';
+import { MAGNET_GAP_MAX } from '../../../engines/rhythm/habitLimits';
 import { haptic } from '../../../services/hapticBridge';
 import { FluentEmoji } from '../../FluentEmoji';
 import { edgeChoice } from './habitChoiceConflict';
 import type { MagnetPeriodOption } from './useHabitMagnets';
 
-const OFFSET_STEP = 5;
-const OFFSET_MAX = 60;
+const OFFSET_STEP = 1;
 const CHIP = 'shrink-0 min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border cursor-pointer disabled:cursor-default text-xs font-bold transition-[transform,opacity] duration-[190ms] active:scale-95';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
 const OFF = 'border-white/10 bg-black text-zinc-400';
@@ -28,21 +27,17 @@ const walkChips = (e: React.KeyboardEvent<HTMLDivElement>) => {
 export interface HabitMagnetStripProps {
   periods: MagnetPeriodOption[];
   magnet: HabitMagnet | null;
-  anchor: DynamicHabitAnchor;
-  fixed: boolean;
   anyFree: boolean;
   onLink: (magnet: HabitMagnet) => void;
-  onWithSun: (anchor: SunAnchor) => void;
   onDetach: () => void;
   onAnyFree: () => void;
 }
 
-/** Period chips, then قبل / بعد (/ معها), then the gap and detach controls. All rows are always present. */
+/** Period chips, then قبل / بعد, then the gap and detach controls. All rows are always present. */
 export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
-  periods, magnet, anchor, fixed, anyFree, onLink, onWithSun, onDetach, onAnyFree,
+  periods, magnet, anyFree, onLink, onDetach, onAnyFree,
 }) => {
-  const withSunPeriod = !magnet && !fixed && isSunAnchor(anchor) ? anchor : null;
-  const picked: HabitMagnetPeriod | null = magnet?.period ?? withSunPeriod;
+  const picked: HabitMagnetPeriod | null = magnet?.period ?? null;
   const offset = magnet?.offsetMin ?? 0;
   const rowRef = useRef<HTMLDivElement>(null);
   // Keep the picked chip visible in the phone's sideways row, without scrolling the modal itself.
@@ -55,7 +50,6 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
     if (a.left < b.left) row.scrollLeft += a.left - b.left;
     else if (a.right > b.right) row.scrollLeft += a.right - b.right;
   }, [picked, anyFree]);
-  const sunPicked = picked?.startsWith('sun-') ? (picked as SunAnchor) : null;
 
   const link = (next: HabitMagnet) => {
     onLink(next);
@@ -101,22 +95,13 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
             {edge === 'before' ? 'قبل' : 'بعد'}
           </button>
         ))}
-        <button
-          type="button"
-          disabled={!sunPicked}
-          aria-pressed={withSunPeriod !== null}
-          onClick={() => sunPicked && onWithSun(sunPicked)}
-          className={`${CHIP} min-w-[72px] ${withSunPeriod ? ON : OFF} ${sunPicked ? '' : 'invisible'}`}
-        >
-          معها
-        </button>
       </div>
 
       <div className="flex items-center justify-center gap-2 text-xs text-zinc-400">
         <span>المسافة</span>
         <button type="button" aria-label="مسافة أقل" disabled={!magnet || offset <= 0} onClick={() => setOffset(offset - OFFSET_STEP)} className={`${CHIP} ${OFF} w-11 sm:w-9 text-base disabled:opacity-40`}>−</button>
         <span className="font-mono-tabular font-bold text-white min-w-[36px] text-center" aria-live="polite">{offset} د</span>
-        <button type="button" aria-label="مسافة أكبر" disabled={!magnet || offset >= OFFSET_MAX} onClick={() => setOffset(offset + OFFSET_STEP)} className={`${CHIP} ${OFF} w-11 sm:w-9 text-base disabled:opacity-40`}>+</button>
+        <button type="button" aria-label="مسافة أكبر" disabled={!magnet || offset >= MAGNET_GAP_MAX} onClick={() => setOffset(offset + OFFSET_STEP)} className={`${CHIP} ${OFF} w-11 sm:w-9 text-base disabled:opacity-40`}>+</button>
         <button type="button" disabled={!magnet} onClick={onDetach} className={`${CHIP} ${OFF} ms-2 disabled:opacity-40`}>فك الربط</button>
       </div>
     </div>

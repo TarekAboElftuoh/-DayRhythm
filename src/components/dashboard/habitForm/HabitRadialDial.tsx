@@ -238,11 +238,8 @@ export const HabitRadialDial: React.FC<RadialDialProps> = (props) => {
         <HabitMagnetStrip
           periods={magnetState.periods}
           magnet={habitMagnet}
-          anchor={habitAnchor}
-          fixed={Boolean(habitFixedTime24)}
           anyFree={anyFree}
           onLink={magnetState.link}
-          onWithSun={magnetState.withSun}
           onDetach={magnetState.detach}
           onAnyFree={selectAnyFree}
         />

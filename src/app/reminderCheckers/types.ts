@@ -35,8 +35,8 @@ export interface UseRemindersEffectParams {
   resolvedHabits?: ResolvedHabitPlacement[];
   lifeProfile?: LifeProfile;
   sunlightSessions?: HabitSunSessions;
-  /** Sun-habit fusion inputs (full computed sessions + master switch). */
-  fusionSunSessions?: ComputedSunlightSession[];
+  /** Full computed sessions + master switch: an active Red Sun window replaces the standalone solar alerts. */
+  sunWindowSessions?: ComputedSunlightSession[];
   sunlightEnabled?: boolean;
   includePrayerAnchors: boolean;
   adhanOverrideSilent?: boolean;

@@ -69,7 +69,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
     const rawMin = gap.startMin + ratio * (gap.endMin - gap.startMin);
     const maxStart = Math.max(gap.startMin, gap.endMin - 5);
     const snappedStart = Math.max(gap.startMin, Math.min(maxStart, Math.round(rawMin / 5) * 5));
-    const availableDur = Math.max(5, gap.endMin - snappedStart);
+    const availableDur = Math.max(1, gap.endMin - snappedStart);
     onSelectGap(
       {
         ...gap,

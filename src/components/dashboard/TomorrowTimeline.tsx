@@ -1,3 +1,4 @@
+import { committedDurationMin } from '../../engines/rhythm/habitLimits';
 import React, { useEffect, useMemo, useState } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import { formatMinutes24h, getTimeZoneUtcOffsetHours } from '../../engines/prayerEngine';
@@ -55,7 +56,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   // Same rounding and routing as today's DayTimelineView, against tomorrow's prayers and plan.
   const commit = async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; scope: 'today' | 'permanent' }) => {
     const startMin = snapTo5(next.startMin);
-    const durationMin = item.dayTaskId && next.durationMin === 0 ? 0 : Math.max(5, Math.round(next.durationMin / 5) * 5);
+    const durationMin = item.dayTaskId && next.durationMin === 0 ? 0 : committedDurationMin(next.durationMin, item.durationMin);
     if (item.kind === 'habit' && item.habit) {
       await tomorrowMoves.handleCommitHabitMove(item.habit, next.scope, { startMin, durationMin, suggestedAnchor: mapMinutesToHabitAnchor(startMin, prayers, plan) });
     } else if (item.kind === 'task' || item.kind === 'event') {

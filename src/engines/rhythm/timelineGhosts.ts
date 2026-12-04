@@ -1,3 +1,4 @@
+import { clampHabitDuration } from './habitLimits';
 import { clamp } from './constants';
 import { getFreeWindowPeriodLabelAr } from './freeWindows';
 import { mapMinutesToHabitAnchor } from './timelineHelpers';
@@ -99,7 +100,7 @@ export function buildGhostSlotsForItem(params: {
   profile: LifeProfile;
   excludeRange?: [number, number] | null;
 }): DayTimelineGhostSlot[] {
-  const dur = clamp(Math.round(params.durationMin || 30), 5, 240);
+  const dur = clampHabitDuration(params.durationMin || 30);
   const { collisionIntervals } = buildLockedIntervalsAndBlocks(
     params.prayers,
     params.plan,
@@ -148,7 +149,7 @@ export interface SnapToFreeWindowResult {
  * that accommodates `durationMin`, jumping cleanly over locked prayers, sleep, Suhoor, and naps.
  */
 export function snapToValidFreeWindow(params: SnapToFreeWindowParams): SnapToFreeWindowResult {
-  const dur = clamp(Math.round(params.durationMin || 30), 5, 240);
+  const dur = clampHabitDuration(params.durationMin || 30);
   const { collisionIntervals } = buildLockedIntervalsAndBlocks(
     params.prayers,
     params.plan,

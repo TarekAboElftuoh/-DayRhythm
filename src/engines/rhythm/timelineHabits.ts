@@ -1,5 +1,5 @@
 import type { HabitSunSessions } from '../../types/dayrhythm';
-import { clamp } from './constants';
+import { clampHabitDuration } from './habitLimits';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from './habitAnchors';
 import { pickScientificFreeSlot } from './timelineHelpers';
 import type { DailyRhythmPlan, DynamicHabit, FreeWindow, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
@@ -44,7 +44,7 @@ export function placeTimelineHabits(params: {
   for (const habit of dueHabits) {
     if (magnetIds.has(habit.id)) continue;
     const todayOv = todayIso ? habit.dailyOverrides?.[todayIso] : undefined;
-    const dur = clamp(Math.round(todayOv?.durationMin ?? habit.durationMin ?? 30), 5, 240);
+    const dur = clampHabitDuration(todayOv?.durationMin ?? habit.durationMin);
     const completedToday = Boolean(todayIso && habit.completedDates.includes(todayIso));
     // Today's dragged slot may carry its own anchor so the period label follows the new slot.
     const effAnchor = todayOv?.anchor ?? habit.anchor;

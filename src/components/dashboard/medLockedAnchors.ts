@@ -26,7 +26,8 @@ export function buildMedLockedIntervals(
   blocks: ScheduleBlock[] = []
 ): MedLockedInterval[] {
   const out: MedLockedInterval[] = [];
-  for (const { prayer: p, endMin } of resolvePrayerWindows(prayers, profile, plan.weekday)) {
+  for (const { prayer: p, durationMin } of resolvePrayerWindows(prayers, profile, plan.weekday)) {
+    const endMin = p.adhanMinutes + durationMin;
     const start = Math.max(0, p.adhanMinutes - prayerPreBuffer(profile));
     const end = Math.min(DAY_MIN, endMin);
     if (end > start) {

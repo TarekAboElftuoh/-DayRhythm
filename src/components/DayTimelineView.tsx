@@ -1,3 +1,4 @@
+import { committedDurationMin } from '../engines/rhythm/habitLimits';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { MotionMaxScope } from './ui/MotionMaxScope';
@@ -90,7 +91,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     next: { startMin: number; durationMin: number; scope: 'today' | 'permanent'; anchorOverride?: DayTimelinePlacedItem['anchor'] }
   ) => {
     const startMin = snapTo5(next.startMin);
-    const durationMin = item.dayTaskId && next.durationMin === 0 ? 0 : Math.max(5, Math.round(next.durationMin / 5) * 5);
+    const durationMin = item.dayTaskId && next.durationMin === 0 ? 0 : committedDurationMin(next.durationMin, item.durationMin);
     if (item.kind === 'habit' && item.habit && onCommitHabitMove) {
       await onCommitHabitMove(item.habit, next.scope, { startMin, durationMin, suggestedAnchor: next.anchorOverride ?? mapMinutesToHabitAnchor(startMin, prayers, plan) });
     } else if ((item.kind === 'task' || item.kind === 'event') && onCommitItemMove) {
@@ -235,7 +236,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
             gridHandleRef={gridHandleRef} onFocusItem={setFocusedItemId}
             onCommitDragOrResize={(item, next) => {
               const startMin = snapTo5(next.startMin);
-              const durationMin = Math.max(5, Math.round(next.durationMin / 5) * 5);
+              const durationMin = committedDurationMin(next.durationMin, item.durationMin);
               const prevAnchor = getPrevAnchor(item);
               pushUndo({ type: 'move', changes: [{ item, prevStartMin: item.startMin, prevDurationMin: item.durationMin, prevAnchor }] });
               if (item.kind === 'habit' && item.habit && onCommitHabitMove && prevAnchor) {

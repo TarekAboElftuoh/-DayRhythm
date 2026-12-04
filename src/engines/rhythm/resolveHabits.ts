@@ -1,4 +1,5 @@
 import { clamp } from './constants';
+import { clampHabitDuration } from './habitLimits';
 import { computeFreeWindows, getFreeWindowPeriodLabelAr } from './freeWindows';
 import type { ResolveHabitsForDayInput } from './habitAnchors';
 import {
@@ -28,7 +29,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
 
   const weekday = input.weekday ?? resolveWeekdayFromIso(todayIso);
   const minHabitDur = activeHabits.reduce(
-    (min, h) => Math.min(min, Math.max(5, Math.round(h.durationMin || 30))),
+    (min, h) => Math.min(min, clampHabitDuration(h.durationMin || 30)),
     20
   );
   const baseWindows = input.freeWindows
@@ -103,7 +104,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
     const win = remaining[winIdx];
     const endMin = startMin + durationMin;
     const replacements: FreeWindow[] = [];
-    if (startMin - win.startMin >= 5) {
+    if (startMin - win.startMin >= 1) {
       replacements.push({
         startMin: win.startMin,
         endMin: startMin,
@@ -111,7 +112,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
         label: win.label,
       });
     }
-    if (win.endMin - endMin >= 5) {
+    if (win.endMin - endMin >= 1) {
       replacements.push({
         startMin: endMin,
         endMin: win.endMin,
@@ -140,7 +141,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
     const habit = activeHabits[idx];
     const completedToday = Boolean(todayIso && habit.completedDates.includes(todayIso));
     const todayOv = todayIso ? habit.dailyOverrides?.[todayIso] : undefined;
-    const dur = clamp(Math.round(todayOv?.durationMin ?? habit.durationMin ?? 30), 5, 240);
+    const dur = clampHabitDuration(todayOv?.durationMin ?? habit.durationMin);
 
     // Same picker and same trimmed windows as the timeline, so both give one time.
     const floorMin = addedToday.get(habit);

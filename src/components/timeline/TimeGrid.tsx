@@ -9,7 +9,7 @@ import { JumpToNowChip } from './JumpToNowChip';
 import { CollapseGridChip } from './CollapseGridChip';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
 import type { ActiveTimelineDrag } from './useTimelineDrag';
-import { MIN_DURATION_MIN, normalizeLockedIntervals, resolveMoveClamped } from './timelineCollision';
+import { normalizeLockedIntervals, resolveMoveClamped } from './timelineCollision';
 import { toPlacedFromUnplaced } from './types';
 import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
 import {
@@ -137,7 +137,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       const rect = gridColumnRef.current?.getBoundingClientRect();
       if (!rect || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
       const rawStart = yMap.yToMin(clientY - rect.top);
-      const durationMin = Math.max(MIN_DURATION_MIN, Math.round(item.durationMin / 5) * 5);
+      const durationMin = Math.max(1, Math.round(item.durationMin));
       const res = resolveMoveClamped(rawStart, durationMin, rawStart, normalizedLocked, 5, rawStart, 0);
       return res.noSlot ? null : { startMin: res.startMin, durationMin, res };
     },

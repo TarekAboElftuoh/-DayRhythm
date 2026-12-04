@@ -22,8 +22,7 @@ const alarmsAt = (nowMin: number, dhuhr: number) =>
     {
       nowMs: nowMin * 60_000, todayW: 2, snoozeMinutes: 5,
       msForMinuteToday: (m) => m * 60_000, isSilencedAt: () => false,
-    },
-    new Map()
+    }
   );
 
 describe('a moved magnet rings once a day', () => {

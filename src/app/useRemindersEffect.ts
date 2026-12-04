@@ -64,6 +64,6 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
     p.includePrayerAnchors, p.adhanOverrideSilent, p.adhanLeadMinutes, p.lowEnergyActive, p.prayers,
     p.habits, p.resolvedHabits, p.lifeProfile, p.dailyRhythmPlan.dayStartMin,
     p.dailyRhythmPlan.bedtimeMin, p.dailyRhythmPlan.suhoorStartMin,
-    p.fusionSunSessions, p.sunlightEnabled,
+    p.sunWindowSessions, p.sunlightEnabled,
   ]);
 }

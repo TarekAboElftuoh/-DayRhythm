@@ -18,11 +18,21 @@ const resave = (h: DynamicHabit) => sanitizeDynamicHabit({ ...h, ...buildHabitPa
 const alarm = (h: DynamicHabit) => resolveHabitAlarmMin(h, ISO, prayers, plan, profile, sunSessions);
 
 describe('habit form save', () => {
-  it.each(ANCHORS)('opening and saving an old "%s" habit keeps its time and adds no magnet', (anchor) => {
+  const SUN_STARTS: DynamicHabitAnchor[] = ['sun-morning', 'sun-noon', 'sun-evening'];
+  it.each(ANCHORS.filter((a) => !SUN_STARTS.includes(a)))('opening and saving an old "%s" habit keeps its time and adds no magnet', (anchor) => {
     const saved = resave(base(anchor));
     expect('magnet' in saved).toBe(false);
     expect(saved.anchor).toBe(anchor);
     expect(alarm(saved)).toBe(alarm(base(anchor)));
+  });
+
+  it.each(SUN_STARTS)('saving an old "%s" habit links it after that window with a 1-min gap', (anchor) => {
+    expect(resave(base(anchor)).magnet).toEqual({ period: anchor, edge: 'after', offsetMin: 1 });
+  });
+
+  it('keeps the constraint fields through open and save', () => {
+    const extra = { reminderOnly: true, allowOverlapWith: ['hab_a'], suhoorPolicy: 'skip-fasting' } as const;
+    expect(resave({ ...base('duha'), ...extra, allowOverlapWith: ['hab_a'] })).toMatchObject(extra);
   });
 
   it('keeps an existing magnet and writes its backup anchor', () => {

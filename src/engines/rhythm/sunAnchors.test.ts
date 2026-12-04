@@ -90,11 +90,17 @@ describe('sun anchors', () => {
     expect(conflictAt(3 * 60).hasConflict).toBe(true);
   });
 
-  it('sanitizer keeps sun anchors and fused description only for sun anchors', () => {
-    const ok = sanitizeDynamicHabit({ ...habit('sun-noon'), fusedDescriptionAr: ' وصف ' });
-    expect(ok.anchor).toBe('sun-noon');
-    expect(ok.fusedDescriptionAr).toBe('وصف');
-    expect(sanitizeDynamicHabit({ ...habit('duha'), fusedDescriptionAr: 'x' }).fusedDescriptionAr).toBeUndefined();
+  it('sanitizer turns a plain sun anchor into an "after" link with a 1-min gap, once', () => {
+    const migrated = sanitizeDynamicHabit(habit('sun-noon'));
+    expect(migrated).toMatchObject({ anchor: 'sun-noon-end', magnet: { period: 'sun-noon', edge: 'after', offsetMin: 1 } });
+    expect(sanitizeDynamicHabit(migrated)).toEqual(migrated);
+    expect(sanitizeDynamicHabit(habit('duha')).magnet).toBeUndefined();
+  });
+
+  it('leaves fixed-time and already linked sun habits alone', () => {
+    expect(sanitizeDynamicHabit({ ...habit('sun-noon'), fixedTime24: '13:00' })).toMatchObject({ anchor: 'sun-noon', fixedTime24: '13:00' });
+    const before = sanitizeDynamicHabit({ ...habit('sun-noon'), magnet: { period: 'sun-noon', edge: 'before' } });
+    expect(before.magnet).toEqual({ period: 'sun-noon', edge: 'before' });
   });
 });
 

@@ -1,6 +1,5 @@
 import React from 'react';
 import { BellOff, Clock, X } from 'lucide-react';
-import { FusedCardBackdrop, FusedEmojiPair } from './FusedCardBackdrop';
 import { AlertCardLarge } from './AlertCardLarge';
 import { alertAccent, AlertMetaRow, defaultAlertEmoji, type AlertCardProps } from './alertCardParts';
 
@@ -25,9 +24,8 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
     renderEmoji = defaultAlertEmoji,
     className = '',
   } = props;
-  const { fusion } = data;
   const { accent } = alertAccent(data);
-  const bodyText = fusion?.fusedDescriptionAr || data.description;
+  const bodyText = data.description;
 
   return (
     <div
@@ -37,8 +35,6 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
       className={`relative isolate overflow-hidden rounded-2xl border bg-black text-right font-[Cairo,system-ui,sans-serif] ${className}`}
       style={{ backgroundColor: '#000000', borderColor: `${accent}bf` }}
     >
-      {fusion && <FusedCardBackdrop primaryHex={fusion.primaryColorHex} secondaryHex={fusion.secondaryColorHex} />}
-
       {typeof progressPct === 'number' && (
         <div className="relative h-1 w-full bg-white/10 overflow-hidden">
           <div
@@ -51,28 +47,15 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
       <div className="relative space-y-3 p-4">
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-start gap-3">
-            {fusion ? (
-              <FusedEmojiPair
-                habitEmoji={renderEmoji(data.emoji, 24)}
-                sunEmoji={renderEmoji(fusion.secondaryEmoji, 24)}
-                primaryHex={fusion.primaryColorHex}
-                secondaryHex={fusion.secondaryColorHex}
-              />
-            ) : (
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-black" style={{ borderColor: `${accent}55` }}>
-                {renderEmoji(data.emoji, 28)}
-              </div>
-            )}
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-black" style={{ borderColor: `${accent}55` }}>
+              {renderEmoji(data.emoji, 28)}
+            </div>
 
             <div className="min-w-0 flex-1">
               <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="text-xs" />
               <p className="mt-1 break-words text-sm font-bold leading-snug text-white">{data.title || 'تنبيه إيقاع اليوم'}</p>
               {bodyText && (
-                <p
-                  className={`mt-1.5 whitespace-pre-line break-words rounded-xl border border-white/[0.07] px-2.5 py-2 text-xs leading-relaxed ${
-                    fusion ? 'bg-black/60 text-zinc-100' : 'bg-white/[0.04] text-zinc-300'
-                  }`}
-                >
+                <p className="mt-1.5 whitespace-pre-line break-words rounded-xl border border-white/[0.07] bg-white/[0.04] px-2.5 py-2 text-xs leading-relaxed text-zinc-300">
                   {bodyText}
                 </p>
               )}

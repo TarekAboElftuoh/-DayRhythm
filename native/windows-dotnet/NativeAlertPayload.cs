@@ -21,11 +21,6 @@ namespace DayRhythm
         public int durationSeconds { get; set; } = 300;
         public int snoozeMinutes { get; set; } = 5;
         public int cupSizeMl { get; set; } = 177;
-        // Sun-habit fusion (optional): preserved end-to-end so the secondary screen can render the fused card.
-        public string secondaryEmoji { get; set; } = "";
-        public string primaryColorHex { get; set; } = "";
-        public string secondaryColorHex { get; set; } = "";
-        public string fusedDescriptionAr { get; set; } = "";
         public string habitId { get; set; } = "";
         // Completion ids: "done" hands the whole payload back so the web completes the right item.
         public string dayTaskId { get; set; } = "";

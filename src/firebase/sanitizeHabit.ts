@@ -1,5 +1,7 @@
 import type { DynamicHabit, DynamicHabitAnchor, DynamicHabitStatus, HabitCadence, HabitMagnet, HabitMagnetPeriod } from '../types/dayrhythm';
 import { clampInt } from './fieldSanitizers';
+import { clampHabitDuration, clampMagnetGap, sanitizeAllowOverlapWith, sanitizeSuhoorPolicy } from '../engines/rhythm/habitLimits';
+import { migrateSunHabit } from '../engines/rhythm/migrateSunHabits';
 import { DATE_KEY_RE, sanitizeIdToken } from './sanitizeShared';
 
 const VALID_HABIT_ANCHORS: ReadonlyArray<DynamicHabitAnchor> = [
@@ -30,7 +32,7 @@ function sanitizeHabitMagnet(raw: unknown): HabitMagnet | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const { period, edge, offsetMin } = raw as Partial<HabitMagnet>;
   if (!period || !VALID_MAGNET_PERIODS.includes(period) || (edge !== 'before' && edge !== 'after')) return undefined;
-  const offset = typeof offsetMin === 'number' ? Math.round(clampInt(offsetMin, 0, 60, 0) / 5) * 5 : 0;
+  const offset = typeof offsetMin === 'number' ? clampMagnetGap(offsetMin) : 0;
   return { period, edge, ...(offset > 0 ? { offsetMin: offset } : {}) };
 }
 
@@ -42,9 +44,9 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
   const id = sanitizeHabitId(String(raw.id ?? '').trim() || `hab_${Date.now().toString(36)}`);
   const title = String(raw.title ?? '').trim().slice(0, 100) || 'عادة يومية';
   const status: DynamicHabitStatus = raw.status === 'planned' ? 'planned' : 'active';
-  const anchor: DynamicHabitAnchor =
+  const rawAnchor: DynamicHabitAnchor =
     raw.anchor && VALID_HABIT_ANCHORS.includes(raw.anchor) ? raw.anchor : 'any-free-slot';
-  const durationMin = clampInt(raw.durationMin, 5, 240, 30);
+  const durationMin = clampHabitDuration(raw.durationMin);
   const daysOfWeek = Array.isArray(raw.daysOfWeek)
     ? Array.from(
         new Set(
@@ -78,7 +80,7 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
           : undefined;
       const ovDur =
         typeof ov.durationMin === 'number' && Number.isFinite(ov.durationMin)
-          ? clampInt(ov.durationMin, 5, 240, durationMin)
+          ? clampHabitDuration(ov.durationMin, durationMin)
           : undefined;
       const unplaced = ov.unplaced === true ? true : undefined;
       const updatedAtMs =
@@ -118,18 +120,19 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
       ? raw.fixedTime24.padStart(5, '0')
       : undefined;
   // A fixed time always wins, so a leftover magnet must not come back when that time is later cleared.
-  const magnet = fixedTime24 ? undefined : sanitizeHabitMagnet(raw.magnet);
-  const fusedDescriptionAr =
-    anchor.startsWith('sun-') && typeof raw.fusedDescriptionAr === 'string' && raw.fusedDescriptionAr.trim()
-      ? raw.fusedDescriptionAr.trim().slice(0, 280)
-      : undefined;
+  const { anchor, magnet } = migrateSunHabit({
+    anchor: rawAnchor,
+    magnet: fixedTime24 ? undefined : sanitizeHabitMagnet(raw.magnet),
+    fixedTime24,
+  });
+  const allowOverlapWith = sanitizeAllowOverlapWith(raw.allowOverlapWith);
+  const suhoorPolicy = sanitizeSuhoorPolicy(raw.suhoorPolicy);
   return {
     id,
     title,
     status,
     anchor,
     durationMin,
-    ...(fusedDescriptionAr ? { fusedDescriptionAr } : {}),
     ...(cadence ? { cadence } : {}),
     ...(dayOfMonth !== undefined ? { dayOfMonth } : {}),
     ...(biweeklyStartIso ? { biweeklyStartIso } : {}),
@@ -137,6 +140,9 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
     ...(magnet ? { magnet } : {}),
     ...(daysOfWeek && daysOfWeek.length > 0 && cadence !== 'daily' && cadence !== 'monthly' ? { daysOfWeek } : {}),
     ...(raw.skipOnFasting ? { skipOnFasting: true } : {}),
+    ...(raw.reminderOnly === true ? { reminderOnly: true } : {}),
+    ...(allowOverlapWith ? { allowOverlapWith } : {}),
+    ...(suhoorPolicy ? { suhoorPolicy } : {}),
     completedDates: completedDates.slice(-60),
     ...(cleanDailyOverrides ? { dailyOverrides: cleanDailyOverrides } : {}),
   };

@@ -11,13 +11,6 @@ export interface AlertCardData {
   isWater?: boolean;
   isMedication?: boolean;
   isContinuous?: boolean;
-  /** Present → diagonal two-triangle fused sun-habit card. */
-  fusion?: {
-    secondaryEmoji: string;
-    primaryColorHex: string;
-    secondaryColorHex: string;
-    fusedDescriptionAr?: string;
-  };
 }
 
 export interface AlertCardAction {

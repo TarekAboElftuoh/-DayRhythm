@@ -21,12 +21,6 @@ interface AlertPayload {
   medicationId: string;
   isContinuous: boolean;
   snoozeMinutes: number;
-  /** Sun-habit fusion (optional): when habitId is set the diagonal two-triangle card is shown. */
-  secondaryEmoji?: string;
-  primaryColorHex?: string;
-  secondaryColorHex?: string;
-  fusedDescriptionAr?: string;
-  habitId?: string;
 }
 
 const EMPTY: AlertPayload = {
@@ -107,7 +101,6 @@ export const SecondaryScreenAlert: React.FC = () => {
   const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000));
   const elapsedText = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
   const isMed = alert.isMedication && Boolean(alert.medicationId);
-  const fused = Boolean(alert.habitId && alert.secondaryEmoji);
   // Single "تم" for every kind: the host completes water / med / habit with the exact occurrenceKey, then dismisses.
   const doneLabel = alert.isHydration ? 'شربت كوب ماء' : isMed ? 'أخذت الجرعة' : 'تم';
   const stopOnly: AlertCardAction[] =
@@ -143,14 +136,6 @@ export const SecondaryScreenAlert: React.FC = () => {
             isWater: alert.isHydration,
             isMedication: isMed,
             isContinuous: alert.isContinuous,
-            fusion: fused
-              ? {
-                  secondaryEmoji: alert.secondaryEmoji as string,
-                  primaryColorHex: alert.primaryColorHex || '#38BDF8',
-                  secondaryColorHex: alert.secondaryColorHex || '#F59E0B',
-                  fusedDescriptionAr: alert.fusedDescriptionAr,
-                }
-              : undefined,
           }}
           renderEmoji={(emoji, size) => <FluentEmoji emoji={emoji} size={size} />}
           doneLabel={doneLabel}

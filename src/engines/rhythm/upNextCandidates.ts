@@ -39,7 +39,8 @@ export function buildPrayerBlocks(args: {
             (gb.emojiPair.includes('🕌') && Math.abs(gb.startMin - pr.alarmMinutes) <= 25)
         )
     )
-    .map(({ prayer: pr, endMin }) => ({
+    .map(({ prayer: pr, durationMin }) => ({ pr, endMin: pr.adhanMinutes + durationMin }))
+    .map(({ pr, endMin }) => ({
       id: `prayer_${pr.id}`,
       emojiPair: pr.emojiPair,
       categoryAr: lead > 0 ? `أذان -${lead} د · ${pr.nameAr}` : `أذان ${pr.nameAr}`,

@@ -11,13 +11,11 @@ export interface SunlightAlertTraits {
   category?: TaskSoundCategory;
   occurrenceKey?: string;
   soundFamily?: string;
-  /** Only sun-habit fused alerts carry this. */
-  fusion?: unknown;
 }
 
-/** Sunlight cards and their fused habits ring once and never auto-repeat. ReminderAlarmReceiver mirrors this. */
+/** Sunlight cards ring once and never auto-repeat. ReminderAlarmReceiver mirrors this. */
 export function isSunlightAlert(a: SunlightAlertTraits): boolean {
-  if (a.occurrenceKey?.startsWith('sunlight_') || a.fusion) return true;
+  if (a.occurrenceKey?.startsWith('sunlight_')) return true;
   // Relayed / snoozed sun cards only carry the family; a plain habit with a sun emoji keeps its own settings.
   return a.category !== 'walk_health' && SUN_FAMILIES.has(a.soundFamily ?? '');
 }

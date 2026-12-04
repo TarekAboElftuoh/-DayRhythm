@@ -1,8 +1,17 @@
-import type { DynamicHabit, DynamicHabitAnchor, HabitCadence, HabitMagnet } from '../../../types/dayrhythm';
+import type { DynamicHabit, DynamicHabitAnchor, HabitCadence, HabitMagnet, HabitScheduleFields } from '../../../types/dayrhythm';
 import { magnetBackupAnchor } from '../../../engines/rhythm/habitMagnet';
 
+type ConstraintFields = Pick<HabitScheduleFields, 'reminderOnly' | 'allowOverlapWith' | 'suhoorPolicy'>;
+
+/** Only the constraint fields that are set, so a save never clears what the form does not edit. */
+const constraintsOf = ({ reminderOnly, allowOverlapWith, suhoorPolicy }: ConstraintFields): ConstraintFields => ({
+  ...(reminderOnly ? { reminderOnly } : {}),
+  ...(allowOverlapWith?.length ? { allowOverlapWith } : {}),
+  ...(suhoorPolicy ? { suhoorPolicy } : {}),
+});
+
 /** The schedule fields the habit form edits. */
-export interface HabitFormFields {
+export interface HabitFormFields extends ConstraintFields {
   anchor: DynamicHabitAnchor;
   magnet: HabitMagnet | null;
   durationMin: number;
@@ -26,6 +35,7 @@ export function formFieldsFromHabit(h: DynamicHabit, todayIso: string): HabitFor
     dayOfMonth: h.dayOfMonth ?? (Number(todayIso.slice(8, 10)) || 1),
     biweeklyStartIso: h.biweeklyStartIso ?? todayIso,
     fixedTime24: h.fixedTime24 ?? '',
+    ...constraintsOf(h),
   };
 }
 
@@ -42,5 +52,6 @@ export function buildHabitPayload(f: HabitFormFields) {
     dayOfMonth: f.cadence === 'monthly' ? f.dayOfMonth : undefined,
     biweeklyStartIso: f.cadence === 'biweekly' ? f.biweeklyStartIso || undefined : undefined,
     fixedTime24: f.magnet ? undefined : f.fixedTime24 || undefined,
+    ...constraintsOf(f),
   };
 }

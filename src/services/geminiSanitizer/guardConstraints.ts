@@ -72,7 +72,8 @@ export function checkProposedSlotConstraints(params: {
 
   // 1. Hard Guard: Obligatory Prayers (+ lead & silence buffer)
   const preBuffer = prayerPreBuffer(profile);
-  for (const { prayer: p, endMin: pEnd } of resolvePrayerWindows(prayers, profile, plan.weekday)) {
+  for (const { prayer: p, durationMin } of resolvePrayerWindows(prayers, profile, plan.weekday)) {
+    const pEnd = p.adhanMinutes + durationMin;
     const pStart = Math.max(0, p.adhanMinutes - preBuffer);
     if (startMin < pEnd && endMin > pStart) {
       const alt = suggestAlt();

@@ -2,7 +2,6 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { resolveMagnetSlots } from '../../engines/rhythm/habitMagnet';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
-import { toFusionPayload, type SunHabitFusion } from '../../engines/rhythm/sunHabitFusion';
 import { cleanCalendarText } from '../../services/apiClient';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers';
@@ -20,7 +19,7 @@ export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: Al
   const deferCalendarAlarm = input.travelState.active && (input.travelState.deferredCategories?.includes('calendar') ?? false);
   for (const block of input.liveBlocks) {
     if (
-      // buildSunlightAlarms (or the fused habit alarm) owns sun session alerts.
+      // buildSunlightAlarms owns sun session alerts.
       block.id.startsWith('sunlight_') ||
       block.deleted || block.completed || block.isAllDay || block.source === 'prayer' ||
       block.reflowStatus === 'postponed_travel' ||
@@ -89,12 +88,8 @@ export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: Al
   return alarms;
 }
 
-/** Builds due habit alarms, fusing with sunlight start alarms where configured. */
-export function buildHabitAlarms(
-  input: BuildExactAlarmsInput,
-  ctx: AlarmBuildCtx,
-  fusionByHabit: Map<string, SunHabitFusion>
-): ExactAlarmEntry[] {
+/** Builds due habit alarms. */
+export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx): ExactAlarmEntry[] {
   if (input.lowEnergyActive) return [];
   const alarms: ExactAlarmEntry[] = [];
   const { nowMs, todayW, snoozeMinutes, msForMinuteToday, isSilencedAt } = ctx;
@@ -110,10 +105,8 @@ export function buildHabitAlarms(
     if (habit.status !== 'active' || habit.completedDates.includes(input.todayCairoIso)) continue;
     if (habit.skipOnFasting && input.dailyRhythmPlan.isFastingToday) continue;
     if (!isHabitCadenceDue(habit, input.todayCairoIso, todayW)) continue;
-    const fusion = fusionByHabit.get(habit.id);
     // The list slot first: two habits of one period must not ring on the same minute.
     const startMin =
-      fusion?.triggerMin ??
       resolveHabitFallbackStartMin(input.resolvedHabits, habit.id) ??
       resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile, input.sunlightSessions, magnetSlots);
     if (startMin === null) continue;
@@ -129,23 +122,10 @@ export function buildHabitAlarms(
         noteMagnetAlarm(habit.id, input.todayCairoIso, startMin);
       }
       const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
-      if (fusion) {
-        // ONE fused alarm replaces the habit alarm + the sun "start" alarm. 'event' kind = the sun sessions' native sound.
-        alarms.push({
-          id: `habit_${input.todayCairoIso}_${habit.id}_${startMin}`,
-          occurrenceKey,
-          kind: 'event',
-          title: `${habitEmoji} ${habitTitle || habit.title} · ${fusion.sessionLabelAr}`,
-          body: fusion.fusedDescriptionAr,
-          triggerAtMs,
-          snoozeMinutes,
-          ...toFusionPayload(fusion),
-        });
-        continue;
-      }
       alarms.push({
         id: `habit_${input.todayCairoIso}_${habit.id}_${startMin}`,
         occurrenceKey,
+        habitId: habit.id,
         soundFamily: resolveHabitSoundFamily(habitEmoji, habit.title),
         kind: 'habit',
         title: `${habitEmoji} ${habitTitle || habit.title}`,

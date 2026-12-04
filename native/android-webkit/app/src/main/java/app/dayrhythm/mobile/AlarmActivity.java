@@ -25,8 +25,6 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import org.json.JSONObject;
-
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -136,26 +134,7 @@ public class AlarmActivity extends Activity {
         boolean isCharge = "charge".equals(kind);
         int accentColor = isMed ? 0xFFFB7185 : isCharge ? 0xFF4ADE80 : 0xFF7FFFD4; // Rose for meds, Emerald for battery, Aqua for others
 
-        // Fused sun-habit alarm (optional): diagonal two-triangle card, both emojis, fused description.
         String fusionRaw = src != null ? src.getStringExtra(ReminderAlarmReceiver.EXTRA_FUSION) : null;
-        String fusedSecondaryEmoji = "";
-        String fusedDescription = "";
-        int fusedPrimary = accentColor;
-        int fusedSecondary = 0xFFF59E0B;
-        boolean isFused = false;
-        if (fusionRaw != null && !fusionRaw.isEmpty()) {
-            try {
-                JSONObject fj = new JSONObject(fusionRaw);
-                fusedSecondaryEmoji = fj.optString("secondaryEmoji", "");
-                isFused = !fj.optString("habitId", "").isEmpty() && !fusedSecondaryEmoji.isEmpty();
-                fusedPrimary = AlarmCardStyle.parseHex(fj.optString("primaryColorHex", ""), 0xFF38BDF8);
-                fusedSecondary = AlarmCardStyle.parseHex(fj.optString("secondaryColorHex", ""), 0xFFF59E0B);
-                fusedDescription = fj.optString("fusedDescriptionAr", "").trim();
-            } catch (Exception ignored) {
-                isFused = false;
-            }
-        }
-        if (isFused) accentColor = fusedPrimary;
 
         // Extract emoji and clean title
         String emoji = isWater ? "💧" : isMed ? "💊" : isCharge ? "🔋" : "prayer".equals(kind) ? "🕌" : "general".equals(kind) ? "🔔" : "📅";
@@ -174,9 +153,7 @@ public class AlarmActivity extends Activity {
             cleanTitle = isWater ? "موعد شرب كوب ماء" : isMed ? "موعد تناول العلاج" : isCharge ? "وصل شحن البطارية للحد المحدد" : "تنبيه إيقاع اليوم";
         }
 
-        String sourceLabel = isFused
-                ? "عادات اليوم · الأشعة المفيدة"
-                : AlarmCardStyle.categoryLabel(kind, src != null ? src.getStringExtra(ReminderAlarmReceiver.EXTRA_ALARM_ID) : "", fusionRaw);
+        String sourceLabel = AlarmCardStyle.categoryLabel(kind, src != null ? src.getStringExtra(ReminderAlarmReceiver.EXTRA_ALARM_ID) : "", fusionRaw);
 
         String timeNow12h = new SimpleDateFormat("hh:mm a", new Locale("ar")).format(new Date());
 
@@ -196,11 +173,7 @@ public class AlarmActivity extends Activity {
         cardBg.setColor(Color.BLACK); // true AMOLED
         cardBg.setCornerRadius(dp(30));
         cardBg.setStroke(dp(2), accentColor);
-        if (isFused) {
-            card.setBackground(new AlarmCardStyle.FusionTrianglesDrawable(fusedPrimary, fusedSecondary, accentColor, dp(30), dp(2)));
-        } else {
-            card.setBackground(cardBg);
-        }
+        card.setBackground(cardBg);
 
         FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -253,8 +226,8 @@ public class AlarmActivity extends Activity {
 
         // Inner solid circle
         TextView emojiView = new TextView(this);
-        emojiView.setText(isFused ? emoji + fusedSecondaryEmoji : emoji);
-        emojiView.setTextSize(TypedValue.COMPLEX_UNIT_SP, isFused ? 30 : 44);
+        emojiView.setText(emoji);
+        emojiView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44);
         emojiView.setGravity(Gravity.CENTER);
         GradientDrawable innerRing = new GradientDrawable();
         innerRing.setShape(GradientDrawable.OVAL);
@@ -294,17 +267,16 @@ public class AlarmActivity extends Activity {
         card.addView(titleView, titleLp);
 
         // 4. Structured Description Box (body)
-        String shownBody = isFused && !fusedDescription.isEmpty() ? fusedDescription : body;
-        if (shownBody != null && !shownBody.trim().isEmpty()) {
+        if (body != null && !body.trim().isEmpty()) {
             TextView bodyView = new TextView(this);
-            bodyView.setText(shownBody.trim());
+            bodyView.setText(body.trim());
             bodyView.setTextColor(0xFFE4E4E7);
             bodyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             bodyView.setGravity(Gravity.CENTER);
             bodyView.setLineSpacing(dp(4), 1.05f);
             bodyView.setPadding(dp(14), dp(10), dp(14), dp(10));
             GradientDrawable bodyBg = new GradientDrawable();
-            bodyBg.setColor(isFused ? 0x99000000 : Color.BLACK);
+            bodyBg.setColor(Color.BLACK);
             bodyBg.setCornerRadius(dp(16));
             bodyBg.setStroke(dp(1), 0x1FFFFFFF);
             bodyView.setBackground(bodyBg);

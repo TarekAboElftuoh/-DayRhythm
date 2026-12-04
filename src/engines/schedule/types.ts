@@ -36,7 +36,7 @@ export function extractAlarmTimes(
   const blockMin = Object.fromEntries(
     resolvePrayerWindows(prayers, options.prayerProfile, weekday).map((w) => [
       w.prayer.id,
-      w.endMin - w.prayer.alarmMinutes,
+      w.prayer.adhanMinutes + w.durationMin - w.prayer.alarmMinutes,
     ])
   ) as AlarmTimes['blockMin'];
   return {

@@ -56,9 +56,8 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   const ruleMuted = isAlertSoundMuted(item, p.sanctuary);
   // ruleMuted travels to other devices; the capsule's own silent setting stays on this one.
   const soundKey = loadCapsulePrefs().soundKey === 'none' || ruleMuted ? 'none' : undefined;
-  // Fused sun-habit alert uses the sun session's family, then the caller's / key's family, then kind and emoji.
-  const soundFamily =
-    item.fusion?.soundFamily ?? item.soundFamily ?? resolveSoundFamily({ kind: item.category, emoji: item.emoji });
+  // The caller's / key's family first, then kind and emoji.
+  const soundFamily = item.soundFamily ?? resolveSoundFamily({ kind: item.category, emoji: item.emoji });
   const playRes = !isAndroidNative
     ? playTaskSignature(item.category, {
         bypassSanctuary: p.bypassSanctuary, repeatCount, alertId: item.id, ringPauseSeconds,
@@ -121,16 +120,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
         occurrenceKey: item.occurrenceKey || '',
         soundFamily,
         muted: soundKey === 'none',
-        ...(item.fusion
-          ? {
-              habitId: item.fusion.habitId,
-              secondaryEmoji: item.fusion.secondaryEmoji,
-              primaryColorHex: item.fusion.primaryColorHex,
-              secondaryColorHex: item.fusion.secondaryColorHex,
-              fusedDescriptionAr: item.fusion.fusedDescriptionAr,
-              soundFamily: item.fusion.soundFamily,
-            }
-          : {}),
+        habitId: item.habitId || '',
       }));
     } else {
       androidNative?.triggerNativeAlarm?.(nativeTitle, nativeBody, item.category, nativeContinuous, defaultSnooze);
@@ -156,21 +146,13 @@ export function presentAudioAlert(p: PresentAlertParams): void {
       cupSizeMl: lifeProfile.cupSizeMl,
       durationSeconds: Math.round(item.durationMs / 1000),
       snoozeMinutes: defaultSnooze,
-      habitId: item.habitId || item.fusion?.habitId || '',
+      habitId: item.habitId || '',
       dayTaskId: item.dayTaskId || parseDayTaskAlarmId(item.occurrenceKey) || '',
       taskId: item.taskId || '',
       taskListId: item.taskListId || '',
       blockId: item.blockId || '',
       soundFamily,
       muted: soundKey === 'none',
-      ...(item.fusion
-        ? {
-            secondaryEmoji: item.fusion.secondaryEmoji,
-            primaryColorHex: item.fusion.primaryColorHex,
-            secondaryColorHex: item.fusion.secondaryColorHex,
-            fusedDescriptionAr: item.fusion.fusedDescriptionAr,
-          }
-        : {}),
     }));
   } catch { /* ignore */ }
 

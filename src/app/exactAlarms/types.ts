@@ -26,12 +26,8 @@ export interface ExactAlarmEntry {
   snoozeMinutes: number;
   medicationId?: string;
   doseTime24?: string;
-  /** Fused sun-habit alert only: drives the native diagonal two-triangle card + "تم" habit completion. */
+  /** Every habit alarm carries it, so native "تم" marks that habit done. */
   habitId?: string;
-  secondaryEmoji?: string;
-  primaryColorHex?: string;
-  secondaryColorHex?: string;
-  fusedDescriptionAr?: string;
   soundFamily?: string;
   /** Vibrate-only quiet mode: the native receiver shows the alert without sound. */
   muted?: boolean;

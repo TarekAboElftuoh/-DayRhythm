@@ -60,42 +60,39 @@ const input = (over: Partial<BuildExactAlarmsInput> = {}): BuildExactAlarmsInput
   ...over,
 });
 
-describe('buildExactAlarms — sun-habit fusion', () => {
+describe('buildExactAlarms — sun habits and habit ids', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('emits ONE fused alarm with fusion payload, no plain habit alarm, no duplicate sun block event', () => {
-    const alarms = buildExactAlarms(input());
-    const fused = alarms.filter((a) => a.habitId === 'h1');
-    expect(fused).toHaveLength(1);
-    expect(fused[0]).toMatchObject({
-      kind: 'event', secondaryEmoji: '🌅', soundFamily: 'sunrise',
-      primaryColorHex: expect.stringMatching(/^#/), secondaryColorHex: expect.stringMatching(/^#/),
-    });
-    expect(fused[0].fusedDescriptionAr).toContain('تأمل');
-    expect(alarms.filter((a) => a.id.startsWith('habit_'))).toHaveLength(1);
+  it.each([0, 5])('keeps the sun start and end alarms and their sounds (lead %i) beside the habit alarm', (lead) => {
+    const alarms = buildExactAlarms(input({ sunlightSessions: [session(lead)] }));
+    expect(alarms.find((a) => a.id === 'sunlight_start_2026-01-01_morning')).toMatchObject({ soundFamily: 'sunrise' });
+    expect(alarms.find((a) => a.id === 'sunlight_end_2026-01-01_morning')).toMatchObject({ soundFamily: 'sunlight_end' });
+    expect(alarms.filter((a) => a.id.startsWith('habit_'))).toMatchObject([{ kind: 'habit', habitId: 'h1' }]);
     expect(alarms.some((a) => a.id.startsWith('event_') && a.id.includes('sunlight_morning'))).toBe(false);
   });
 
-  it.each([0, 5])('replaces the sun start alarm (lead %i) with the fused one and keeps the end', (lead) => {
-    const ids = buildExactAlarms(input({ sunlightSessions: [session(lead)] })).map((a) => a.id);
-    expect(ids).not.toContain('sunlight_start_2026-01-01_morning');
-    expect(ids).toContain('sunlight_end_2026-01-01_morning');
+  it('adds no standalone red-sun or sunset alarm while the Red Sun session is on', () => {
+    const ids = (enabled: boolean) => buildExactAlarms(input({
+      includePrayerAnchors: true,
+      prayers: prayers.map((p) => ({ ...p, isObligatory: p.id === 'maghrib' })),
+      sunlightSessions: [{ ...session(0), id: 'evening', enabled, startMinutes: 1050, endMinutes: 1070 }],
+    })).map((a) => a.id).filter((id) => id.startsWith('solar_'));
+    expect(ids(true)).toEqual([]);
+    expect(ids(false)).toHaveLength(2);
   });
 
-  it('merges a sunrise-light habit into the sunrise card at the session start', () => {
-    const alarms = buildExactAlarms(input({ habits: [{ ...habit, anchor: 'sunrise-light' }] }));
-    expect(alarms.filter((a) => a.habitId === 'h1')).toMatchObject([
-      { occurrenceKey: 'habit_h1_2026-01-01_375', soundFamily: 'sunrise', triggerAtMs: Date.UTC(2026, 0, 1, 6, 15) },
-    ]);
-    expect(alarms.some((a) => a.id.startsWith('sunlight_start_'))).toBe(false);
-  });
-
-  it('does not fuse when sunlight is disabled: plain habit alarm without fusion fields', () => {
-    const alarms = buildExactAlarms(input({ sunlightSettings: { enabled: false } as BuildExactAlarmsInput['sunlightSettings'] }));
-    const habitAlarm = alarms.find((a) => a.id.startsWith('habit_'));
-    expect(habitAlarm?.kind).toBe('habit');
-    expect(habitAlarm?.habitId).toBeUndefined();
-    expect(habitAlarm?.secondaryEmoji).toBeUndefined();
+  it('sends habitId with every habit alarm and none of the old fused-card fields', () => {
+    const habits = [
+      habit,
+      { ...habit, id: 'h2', anchor: 'sunrise-light' },
+      { ...habit, id: 'h3', anchor: 'duha', fixedTime24: '09:00' },
+    ] as DynamicHabit[];
+    const alarms = buildExactAlarms(input({ habits })).filter((a) => a.id.startsWith('habit_'));
+    expect(alarms.map((a) => a.habitId).sort()).toEqual(['h1', 'h2', 'h3']);
+    for (const a of alarms) {
+      expect(a).not.toHaveProperty('secondaryEmoji');
+      expect(a).not.toHaveProperty('fusedDescriptionAr');
+    }
   });
 });
 

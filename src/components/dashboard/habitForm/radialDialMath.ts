@@ -1,5 +1,7 @@
 import type { DynamicHabitAnchor, HabitMagnet, HabitMagnetPeriod } from '../../../types/dayrhythm';
 
+import { SUN_WINDOW_NAME_AR } from '../../../engines/rhythm/sunAnchors';
+
 export const V = 320;
 export const C = V / 2;
 export const R_IN = 94;
@@ -8,7 +10,7 @@ export const R_ICON = 107;
 export const R_HUB = 84;
 export const R_HANDLE = 127;
 export const SNAP = 5;
-export const DUR_MIN = 5;
+export const DUR_MIN = 1;
 export const DUR_MAX = 180;
 export const MAGNET = 5;
 export const CONFLICT = '#f59e0b';
@@ -25,9 +27,9 @@ export const R_RIM = 89;
 /** A held magnet edge lets go only beyond this many minutes. */
 export const EDGE_RELEASE = 8;
 export const SUN_START_LABEL: Partial<Record<DynamicHabitAnchor, string>> = {
-  'sun-morning': 'بداية أشعة الصباح',
-  'sun-noon': 'بداية شمس الظهيرة',
-  'sun-evening': 'بداية أشعة الغروب',
+  'sun-morning': `بداية ${SUN_WINDOW_NAME_AR['sun-morning']}`,
+  'sun-noon': `بداية ${SUN_WINDOW_NAME_AR['sun-noon']}`,
+  'sun-evening': `بداية ${SUN_WINDOW_NAME_AR['sun-evening']}`,
 };
 export const TINTS: Record<string, string> = {
   'after-wake': '#fbbf24',

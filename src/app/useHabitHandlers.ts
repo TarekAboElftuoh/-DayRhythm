@@ -13,8 +13,6 @@ import type { TasksVaultPayload } from '../types/appTypes';
 import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { HABITS_STORAGE_KEY } from '../utils/appHelpers';
-import { isSunAnchor } from '../engines/rhythm/sunAnchors';
-import { generateHabitFusedDescription } from '../services/gemini/habitFusedDescription';
 import { refineSavedEmoji } from '../services/gemini/eventEmoji';
 import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { applyHabitActions } from './applyHabitActions';
@@ -59,22 +57,6 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     [p.habitsRef, p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setHabits, p.lastServerFieldsRef]
   );
 
-  /** Sun-anchored habits get a Gemini-fused description cached on the habit (synced to all devices). */
-  const attachFusedDescription = useCallback(
-    (id: string, title: string, anchor: DynamicHabitAnchor) => {
-      if (!isSunAnchor(anchor)) return;
-      // Drag-moves re-save the same title/anchor: keep the cached line, skip the network call.
-      const known = p.habitsRef.current.find((h) => h.id === id);
-      if (known && known.title === title && known.anchor === anchor && known.fusedDescriptionAr) return;
-      void generateHabitFusedDescription(title, anchor).then((fusedDescriptionAr) => {
-        persistHabitsNext((prev) =>
-          prev.map((h) => (h.id === id && h.anchor === anchor && h.title === title ? sanitizeDynamicHabit({ ...h, fusedDescriptionAr }) : h))
-        );
-      });
-    },
-    [persistHabitsNext]
-  );
-
   const handleAddHabit = useCallback(
     (input: {
       title: string;
@@ -91,6 +73,9 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         biweeklyStartIso: input.biweeklyStartIso,
         fixedTime24: input.fixedTime24,
         magnet: input.magnet,
+        reminderOnly: input.reminderOnly,
+        allowOverlapWith: input.allowOverlapWith,
+        suhoorPolicy: input.suhoorPolicy,
         title: input.title,
         status: input.status,
         anchor: input.anchor,
@@ -100,7 +85,6 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         completedDates: [],
       });
       persistHabitsNext((prev) => [...prev, created]);
-      attachFusedDescription(created.id, created.title, created.anchor);
       // Saved with the offline guess: swap in Gemini's emoji if the habit is still as saved.
       const { emoji, cleanTitle } = splitLeadingEmoji(created.title, '');
       void refineSavedEmoji(cleanTitle, emoji, (next) =>
@@ -114,7 +98,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
           : `✓ تمت إضافة العادة المستقبلية «${created.title}»`
       );
     },
-    [persistHabitsNext, attachFusedDescription, p.showToast]
+    [persistHabitsNext, p.showToast]
   );
 
   const handleUpdateHabit = useCallback(
@@ -139,22 +123,23 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
                 ...('cadence' in patch ? { cadence: patch.cadence, dayOfMonth: patch.dayOfMonth, biweeklyStartIso: patch.biweeklyStartIso } : {}),
                 ...('fixedTime24' in patch ? { fixedTime24: patch.fixedTime24 } : {}),
                 ...('magnet' in patch ? { magnet: patch.magnet } : {}),
+                ...('reminderOnly' in patch ? { reminderOnly: patch.reminderOnly } : {}),
+                ...('allowOverlapWith' in patch ? { allowOverlapWith: patch.allowOverlapWith } : {}),
+                ...('suhoorPolicy' in patch ? { suhoorPolicy: patch.suhoorPolicy } : {}),
                 title: patch.title,
                 status: patch.status,
                 anchor: patch.anchor,
                 durationMin: patch.durationMin,
                 daysOfWeek: patch.daysOfWeek,
                 skipOnFasting: patch.skipOnFasting,
-                fusedDescriptionAr: h.anchor === patch.anchor && h.title === patch.title ? h.fusedDescriptionAr : undefined,
                 dailyOverrides: overridesAfterSave(h, patch, getDateIsoInTimeZone(p.activeTimeZone)),
               })
             : h
         )
       );
-      attachFusedDescription(id, patch.title, patch.anchor);
       p.showToast('✓ تم تحديث العادة', 'success');
     },
-    [persistHabitsNext, attachFusedDescription, p.showToast, p.activeTimeZone]
+    [persistHabitsNext, p.showToast, p.activeTimeZone]
   );
 
   const handleToggleHabitToday = useCallback(
@@ -179,16 +164,18 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     [p.activeTimeZone, persistHabitsNext, p.showToast]
   );
 
-  // Fused sun-habit alert "تم" (web card or Windows native): complete the habit for today, idempotently.
+  // Habit alert "تم" (web card or native): complete the habit for the day it was tapped, idempotently.
   useEffect(() => {
     const onComplete = (ev: Event) => {
-      const habitId = (ev as CustomEvent<{ habitId?: string }>).detail?.habitId;
+      const detail = (ev as CustomEvent<{ habitId?: string; atMs?: number }>).detail;
+      const habitId = detail?.habitId;
       if (!habitId) return;
-      const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
+      // A queued phone "تم" may only be consumed the next day: count it where it was tapped.
+      const doneIso = getDateIsoInTimeZone(p.activeTimeZone, new Date(detail.atMs || Date.now()));
       persistHabitsNext((prev) =>
         prev.map((h) =>
-          h.id === habitId && !h.completedDates.includes(todayIso)
-            ? { ...h, completedDates: [...h.completedDates, todayIso].slice(-60) }
+          h.id === habitId && !h.completedDates.includes(doneIso)
+            ? { ...h, completedDates: [...h.completedDates, doneIso].sort().slice(-60) }
             : h
         )
       );

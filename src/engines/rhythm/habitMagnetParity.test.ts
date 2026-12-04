@@ -22,8 +22,7 @@ function everywhere(habits: DynamicHabit[]) {
       habits, resolvedHabits: resolved, todayCairoIso: ISO, prayers, dailyRhythmPlan: plan, lifeProfile: profile,
       sunlightSessions: sunSessions, lowEnergyActive: false,
     } as unknown as BuildExactAlarmsInput,
-    { nowMs: 0, todayW: 2, snoozeMinutes: 5, msForMinuteToday: (m) => (m + 1) * 60_000, isSilencedAt: () => false },
-    new Map()
+    { nowMs: 0, todayW: 2, snoozeMinutes: 5, msForMinuteToday: (m) => (m + 1) * 60_000, isSilencedAt: () => false }
   );
   return habits.map((h) => {
     const alarm = alarms.find((a) => a.id.startsWith(`habit_${ISO}_${h.id}_`));

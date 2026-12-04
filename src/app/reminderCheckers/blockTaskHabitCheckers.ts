@@ -3,14 +3,12 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { resolveMagnetSlots } from '../../engines/rhythm/habitMagnet';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
-import { resolveSunHabitFusions, toFusionPayload } from '../../engines/rhythm/sunHabitFusion';
 import { cleanCalendarText } from '../../services/apiClient';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers';
-import { buildOccurrenceKey, markFiredInSession } from '../alarmOccurrenceGuard';
+import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
 import { hasMagnetRung, magnetOccurrenceKey, noteMagnetAlarm } from '../magnetRingLedger';
-import { sunlightOccurrenceKey } from '../sunlightKeys';
 import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
@@ -85,27 +83,11 @@ export function checkTaskReminders(p: UseRemindersEffectParams, ctx: ReminderChe
   });
 }
 
-/** Checks due habit alerts (including sun-habit fused alerts on web/desktop). */
+/** Checks due habit alerts. */
 export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
   if (!p.habits || !p.lifeProfile || p.lowEnergyActive) return;
 
   const habits = filterTravelPausedHabits(p.habits, p.travelState, ctx.todayIso);
-  const fusionByHabit = new Map(
-    resolveSunHabitFusions({
-      habits,
-      todayIso: ctx.todayIso,
-      todayWeekday: ctx.todayW,
-      isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
-      prayers: p.prayers,
-      plan: p.dailyRhythmPlan,
-      profile: p.lifeProfile,
-      sunEnabled: Boolean(p.sunlightEnabled),
-      sunSessions: p.fusionSunSessions ?? [],
-      lowEnergyActive: p.lowEnergyActive,
-      sunlightDeferredByTravel: p.travelState.active && (p.travelState.deferredCategories?.includes('sunlight') ?? false),
-    }).map((f) => [f.habitId, f] as const)
-  );
-
   const magnetSlots = resolveMagnetSlots({
     habits, todayIso: ctx.todayIso, weekday: ctx.todayW, prayers: p.prayers,
     plan: p.dailyRhythmPlan, profile: p.lifeProfile, sunSessions: p.sunlightSessions,
@@ -116,10 +98,8 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     if (habit.status !== 'active' || habit.completedDates.includes(ctx.todayIso)) continue;
     if (habit.skipOnFasting && p.dailyRhythmPlan.isFastingToday) continue;
     if (!isHabitCadenceDue(habit, ctx.todayIso, ctx.todayW)) continue;
-    const fusion = fusionByHabit.get(habit.id);
     // Same order as the native alarm builder, so phone and PC share one minute and occurrenceKey.
     const startMin =
-      fusion?.triggerMin ??
       resolveHabitFallbackStartMin(p.resolvedHabits, habit.id) ??
       resolveHabitAlarmMin(habit, ctx.todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile, p.sunlightSessions, magnetSlots);
     if (startMin === null) continue;
@@ -131,26 +111,6 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     const keyHabit = `${ctx.todayIso}:habit:${habit.id}:${startMin}`;
     if (p.firedReminderKeysRef.current.has(keyHabit)) continue;
     if (!ctx.canFireScheduled(occurrenceKeyHabit, startMin, 2)) continue;
-    if (fusion) {
-      const firedFused = p.triggerTaskAlert(fusion.habitEmoji, 'general', {
-        privacyEmoji: fusion.habitEmoji,
-        displayTitle: `${fusion.habitTitle} · ${fusion.sessionLabelAr}`,
-        sourceLabel: 'عادات اليوم · الأشعة المفيدة',
-        description: fusion.fusedDescriptionAr,
-        blockId: `habit_${habit.id}`,
-        occurrenceKey: occurrenceKeyHabit,
-        fusion: toFusionPayload(fusion),
-      });
-      if (firedFused !== false) {
-        p.firedReminderKeysRef.current.add(keyHabit);
-        // The fused alert replaces the sun "start" alert: mark it fired so it never rings again.
-        const session = p.fusionSunSessions?.find((s) => s.id === fusion.sessionId);
-        const sunKey = sunlightOccurrenceKey('start', session ?? { id: fusion.sessionId }, ctx.todayIso);
-        p.firedReminderKeysRef.current.add(sunKey);
-        markFiredInSession(sunKey);
-      }
-      continue;
-    }
     const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
     const firedHabit = p.triggerTaskAlert(habitEmoji, 'walk_health', {
       privacyEmoji: habitEmoji,

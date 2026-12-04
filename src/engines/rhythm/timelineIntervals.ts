@@ -103,7 +103,8 @@ export function buildLockedIntervalsAndBlocks(
   }
 
   const preBuffer = prayerPreBuffer(profile);
-  for (const { prayer: p, endMin, durationMin: afterAdhanMin } of resolvePrayerWindows(prayers, profile, weekday)) {
+  for (const { prayer: p, durationMin: afterAdhanMin } of resolvePrayerWindows(prayers, profile, weekday)) {
+    const endMin = p.adhanMinutes + afterAdhanMin;
     const pStart = Math.max(0, p.adhanMinutes - preBuffer);
     const pEnd = Math.min(1440, endMin);
     collisionIntervals.push({

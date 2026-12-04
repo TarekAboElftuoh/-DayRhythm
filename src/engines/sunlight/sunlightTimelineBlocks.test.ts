@@ -58,7 +58,7 @@ describe('sunlight timeline cards', () => {
     const ctx = {
       nowMs: 0, snoozeMinutes: 5, msForMinuteToday: (m: number) => m * 60_000, isSilencedAt: () => false,
     } as unknown as AlarmBuildCtx;
-    const alarmIds = buildSunlightAlarms(input, ctx, new Set(), deferredByTravel)
+    const alarmIds = buildSunlightAlarms(input, ctx, deferredByTravel)
       .filter((a) => a.id.startsWith('sunlight_end_'))
       .map((a) => `sunlight_${a.id.split('_').pop()}`);
     expect(alarmIds).toEqual(cardIds(sessions, { enabled: true, deferredByTravel, quietDay }));

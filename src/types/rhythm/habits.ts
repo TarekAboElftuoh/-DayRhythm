@@ -36,6 +36,8 @@ export type HabitSunSessions = ReadonlyArray<HabitSunSession>;
 
 export type HabitCadence = 'daily' | 'weekly' | 'biweekly' | 'monthly';
 
+export type SuhoorPolicy = 'allow' | 'skip-fasting';
+
 export type HabitMagnetPeriod =
   | 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'
   | 'sun-morning' | 'sun-noon' | 'sun-evening';
@@ -44,7 +46,7 @@ export type HabitMagnetPeriod =
 export interface HabitMagnet {
   period: HabitMagnetPeriod;
   edge: 'before' | 'after';
-  /** 0–60 in steps of 5, always away from the period. Omitted when 0. */
+  /** 0–60 whole minutes, always away from the period. Omitted when 0. */
   offsetMin?: number;
 }
 
@@ -60,6 +62,10 @@ export interface HabitScheduleFields {
   fixedTime24?: string;
   /** Ignored (and dropped on save) while fixedTime24 is set. */
   magnet?: HabitMagnet;
+  /** Constraint fields: stored and synced now, read by later planner rounds. */
+  reminderOnly?: boolean;
+  allowOverlapWith?: string[];
+  suhoorPolicy?: SuhoorPolicy;
 }
 
 export interface DynamicHabitDailyOverride {
@@ -79,8 +85,6 @@ export interface DynamicHabit extends HabitScheduleFields {
   durationMin: number;
   daysOfWeek?: number[];
   skipOnFasting?: boolean;
-  /** Gemini-fused (habit + sun session) description, cached on the habit and synced to Firestore. */
-  fusedDescriptionAr?: string;
   completedDates: string[];
   /** Date-keyed (YYYY-MM-DD) today-only overrides; preserves permanent dynamic anchor */
   dailyOverrides?: Record<string, DynamicHabitDailyOverride>;

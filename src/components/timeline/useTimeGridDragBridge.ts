@@ -64,7 +64,7 @@ export function useTimeGridDragBridge({
       // Siblings first: the dragged item's own undo entry and habit toast end up on top.
       await Promise.all([
         ...pushed.map((d) => handleCommitDrag(d.item, { startMin: d.startMin, durationMin: d.item.durationMin })),
-        handleCommitDrag(item, drop),
+        handleCommitDrag(item, isMove ? { ...drop, durationMin: item.durationMin } : drop),
       ]);
     },
     [snapDrop, displacedBy, handleCommitDrag]

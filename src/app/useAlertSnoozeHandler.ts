@@ -36,7 +36,6 @@ export function useAlertSnoozeHandler(p: {
       dayTaskId?: string;
       habitId?: string;
       bypassSanctuary?: boolean;
-      fusion?: PersistentAlertItem['fusion'];
       soundFamily?: PersistentAlertItem['soundFamily'];
     }
   ) => void;
@@ -90,7 +89,6 @@ export function useAlertSnoozeHandler(p: {
           blockId: alertItem.blockId,
           dayTaskId: alertItem.dayTaskId,
           habitId: alertItem.habitId,
-          fusion: alertItem.fusion,
           soundFamily: alertItem.soundFamily,
           // A snoozed bedtime/suhoor/wake alert must ring again, not drop into the sleep inbox.
           // An unanswered (localOnly) bedtime card does not: it would re-ring all night.

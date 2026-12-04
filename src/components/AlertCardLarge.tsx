@@ -1,5 +1,4 @@
 import React from 'react';
-import { FusedCardBackdrop, FusedEmojiPair } from './FusedCardBackdrop';
 import { alertAccent, AlertMetaRow, defaultAlertEmoji, type AlertCardProps } from './alertCardParts';
 
 /** The big secondary-screen card: one centred column, sized by its content. */
@@ -17,9 +16,8 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
   renderEmoji = defaultAlertEmoji,
   className = '',
 }) => {
-  const { fusion } = data;
   const { accent } = alertAccent(data);
-  const bodyText = fusion?.fusedDescriptionAr || data.description;
+  const bodyText = data.description;
 
   return (
     <div
@@ -29,30 +27,14 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
       className={`relative isolate overflow-hidden rounded-[36px] border bg-black px-10 py-7 text-center font-[Cairo,system-ui,sans-serif] ${className}`}
       style={{ backgroundColor: '#000000', borderColor: `${accent}bf` }}
     >
-      {fusion && <FusedCardBackdrop primaryHex={fusion.primaryColorHex} secondaryHex={fusion.secondaryColorHex} />}
-
       <div className="relative flex flex-col items-center gap-3">
-        {fusion ? (
-          <FusedEmojiPair
-            habitEmoji={renderEmoji(data.emoji, 48)}
-            sunEmoji={renderEmoji(fusion.secondaryEmoji, 48)}
-            primaryHex={fusion.primaryColorHex}
-            secondaryHex={fusion.secondaryColorHex}
-            size="lg"
-          />
-        ) : (
-          <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-full border bg-black" style={{ borderColor: `${accent}55` }}>
-            {renderEmoji(data.emoji, 64)}
-          </div>
-        )}
+        <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-full border bg-black" style={{ borderColor: `${accent}55` }}>
+          {renderEmoji(data.emoji, 64)}
+        </div>
         <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="justify-center text-base" />
         <p className="break-words text-4xl font-bold leading-snug text-white">{data.title || 'تنبيه إيقاع اليوم'}</p>
         {bodyText && (
-          <p
-            className={`max-w-2xl whitespace-pre-line break-words rounded-xl border border-white/[0.07] px-6 py-3 text-lg leading-relaxed ${
-              fusion ? 'bg-black/60 text-zinc-100' : 'bg-white/[0.04] text-zinc-300'
-            }`}
-          >
+          <p className="max-w-2xl whitespace-pre-line break-words rounded-xl border border-white/[0.07] bg-white/[0.04] px-6 py-3 text-lg leading-relaxed text-zinc-300">
             {bodyText}
           </p>
         )}

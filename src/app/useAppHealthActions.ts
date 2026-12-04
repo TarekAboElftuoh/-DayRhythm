@@ -133,7 +133,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     resolvedHabits,
     lifeProfile,
     sunlightSessions,
-    fusionSunSessions: sunlightSessions,
+    sunWindowSessions: sunlightSessions,
     sunlightEnabled: sunlightSettings.enabled,
     includePrayerAnchors,
     adhanOverrideSilent,
@@ -158,10 +158,6 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     quietMode,
     firedReminderKeysRef,
     triggerTaskAlert,
-    habits: b.habits,
-    prayers,
-    dailyRhythmPlan,
-    lifeProfile,
   });
 
   // Real-time Phone Battery Sync (Mobile publishes local battery; PC receives & displays)

@@ -66,7 +66,7 @@ export function checkWakeReminder(p: UseRemindersEffectParams, ctx: ReminderChec
 /** Checks red-sun golden hour and sunset solar alerts anchored to Maghrib. */
 export function checkSolarReminders(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
   if (!p.includePrayerAnchors || p.lowEnergyActive) return;
-  if (hasActiveRedSunWindow(p.sunlightEnabled, p.fusionSunSessions)) return;
+  if (hasActiveRedSunWindow(p.sunlightEnabled, p.sunWindowSessions)) return;
   const maghribItem = p.prayers.find((x) => x.id === 'maghrib');
   if (!maghribItem) return;
 

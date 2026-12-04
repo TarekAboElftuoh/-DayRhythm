@@ -6,7 +6,6 @@ import { SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import type { SoundFamily } from '../engines/audio/soundRegistry';
 import { FluentEmoji } from './FluentEmoji';
 import { cancelVibration, vibratePattern } from '../services/hapticBridge';
-import type { SunHabitFusionPayload } from '../engines/rhythm/sunHabitFusion';
 import { AlertCard } from './AlertCard';
 import { shouldAutoSnooze, type SoundRule } from '../app/alertAudioPolicy';
 
@@ -39,8 +38,6 @@ export interface PersistentAlertItem {
   dayTaskId?: string;
   habitId?: string;
   occurrenceKey?: string;
-  /** Present when a sun-anchored habit and its sun session are fused into this single alert. */
-  fusion?: SunHabitFusionPayload;
 }
 
 interface PersistentAlertOverlayProps {
@@ -96,7 +93,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
           ringPauseSeconds: alert.ringPauseSeconds,
           soundKey: alert.soundKey,
           alertId: alert.id,
-          family: alert.soundFamily ?? alert.fusion?.soundFamily,
+          family: alert.soundFamily,
         });
       }
     }
@@ -135,7 +132,6 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   const remFormatted = `${String(Math.floor(remainingSec / 60)).padStart(2, '0')}:${String(remainingSec % 60).padStart(2, '0')}`;
 
   const isWater = Boolean(alert && (alert.category === 'water' || alert.isHydration));
-  const fusion = alert?.fusion;
   // "تم" completes the underlying item; X only closes. Both carry the exact occurrenceKey.
   const handleDone = () => {
     if (alert) onDismiss({ occurrenceKey: alert.occurrenceKey, done: true });
@@ -175,7 +171,6 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
               isWater,
               isMedication: alert.category === 'medication',
               isContinuous: alert.isContinuous,
-              fusion,
             }}
             progressPct={progressPct}
             countdownText={remFormatted}

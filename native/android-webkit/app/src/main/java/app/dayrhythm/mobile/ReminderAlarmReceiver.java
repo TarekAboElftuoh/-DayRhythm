@@ -57,24 +57,22 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     public static final String EXTRA_SNOOZE_MIN = "snooze_min";
     public static final String EXTRA_LOCAL_ONLY = "local_only";
     public static final String EXTRA_WATER_OP_ID = "water_op_id";
-    /** Optional JSON of the fused sun-habit card: habitId, secondaryEmoji, primaryColorHex, secondaryColorHex, fusedDescriptionAr. "" when not fused. */
+    /** Optional JSON carried with an alarm: soundFamily, occurrenceKey, muted, sourceLabel, meetingUntilMs, habitId. */
     public static final String EXTRA_FUSION = "fusion_json";
 
     /**
-     * Builds the fusion extra from an alarm JSON item. Also carries the resolved soundFamily (one of the 15 dr_<family>
-     * raw sounds) so it survives snooze / auto-snooze. "" unless it has a soundFamily or both habitId and secondaryEmoji.
+     * Builds the fusion extra from an alarm JSON item. Carries the resolved soundFamily (one of the 15 dr_<family>
+     * raw sounds) and the habitId so they survive snooze / auto-snooze. "" when the item has nothing to carry.
      */
     static String fusionJsonFrom(JSONObject item) {
         if (item == null) return "";
         String habitId = item.optString("habitId", "");
-        String secondary = item.optString("secondaryEmoji", "");
         String family = item.optString("soundFamily", "");
         String occKey = item.optString("occurrenceKey", "");
         boolean muted = item.optBoolean("muted", false);
         boolean meeting = item.has("meetingUntilMs");
-        boolean fused = !habitId.isEmpty() && !secondary.isEmpty();
         String source = item.optString("sourceLabel", "");
-        if (!fused && !muted && !meeting && family.isEmpty() && occKey.isEmpty() && source.isEmpty()) return "";
+        if (habitId.isEmpty() && !muted && !meeting && family.isEmpty() && occKey.isEmpty() && source.isEmpty()) return "";
         try {
             JSONObject o = new JSONObject();
             o.put("soundFamily", family);
@@ -82,12 +80,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             if (muted) o.put("muted", true);
             if (!source.isEmpty()) o.put("sourceLabel", source);
             if (meeting) o.put("meetingUntilMs", item.optLong("meetingUntilMs", 0L));
-            if (!fused) return o.toString();
-            o.put("habitId", habitId);
-            o.put("secondaryEmoji", secondary);
-            o.put("primaryColorHex", item.optString("primaryColorHex", ""));
-            o.put("secondaryColorHex", item.optString("secondaryColorHex", ""));
-            o.put("fusedDescriptionAr", item.optString("fusedDescriptionAr", ""));
+            if (!habitId.isEmpty()) o.put("habitId", habitId);
             return o.toString();
         } catch (Exception e) {
             return "";
@@ -855,7 +848,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson));
             } else {
                 CloudSignalClient.sendAlarmDismiss(context, "native_done", identity, null, null);
-                // Fused sun-habit card: the queued action carries habitId so the web completes that habit.
+                // Habit alarm: the queued action carries habitId so the web completes that habit.
                 enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, null, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson));
             }
             broadcastPendingQueueUpdated(context);

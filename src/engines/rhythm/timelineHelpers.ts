@@ -1,3 +1,4 @@
+import { clampHabitDuration } from './habitLimits';
 import { clamp } from './constants';
 import { getFreeWindowPeriodLabelAr } from './freeWindows';
 import {
@@ -53,7 +54,7 @@ export function claimFreeInterval(
   const beforeEnd = Math.max(win.startMin, startMin - focusBufferMin);
   const afterStart = Math.min(win.endMin, endMin + focusBufferMin);
   const replacements: FreeWindow[] = [];
-  if (beforeEnd - win.startMin >= 10) {
+  if (beforeEnd - win.startMin >= 1) {
     replacements.push({
       startMin: win.startMin,
       endMin: beforeEnd,
@@ -61,7 +62,7 @@ export function claimFreeInterval(
       label: win.label,
     });
   }
-  if (win.endMin - afterStart >= 10) {
+  if (win.endMin - afterStart >= 1) {
     replacements.push({
       startMin: afterStart,
       endMin: win.endMin,
@@ -89,7 +90,7 @@ export function pickScientificFreeSlot(params: {
   claim?: boolean;
 }): DayTimelineSuggestedSlot | null {
   const { title, remainingWindows, prayers, plan, deepWorkRanges = [], claim = false } = params;
-  const dur = clamp(Math.round(params.durationMin || 30), 10, 240);
+  const dur = clampHabitDuration(params.durationMin || 30);
   const energy = classifyScientificTaskEnergy(title);
   const sunrise = prayers.find((p) => p.id === 'sunrise')?.adhanMinutes ?? plan.sunriseMin;
   const dhuhr = prayers.find((p) => p.id === 'dhuhr')?.adhanMinutes ?? 12 * 60;
@@ -216,7 +217,7 @@ export function findNearestFreeSlot(params: {
   claim?: boolean;
 }): DayTimelineSuggestedSlot | null {
   const { targetStartMin, earliestMin, latestEndMin, remainingWindows, prayers, plan } = params;
-  const dur = Math.max(5, Math.round(params.durationMin || 30));
+  const dur = Math.max(1, Math.round(params.durationMin || 30));
   let bestDist = Infinity;
   let bestIdx = -1;
   let bestStart = 0;

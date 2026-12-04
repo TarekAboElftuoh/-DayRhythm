@@ -17,6 +17,7 @@ import { computeFreeWindows, parseTime24Minutes } from './freeWindows';
 import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { resolveWeekdayFromIso } from './habitAnchors';
+import { dayDawnMin } from './dawnGuard';
 
 export interface SmartScheduleConflictResult {
   hasConflict: boolean;
@@ -59,7 +60,8 @@ export function checkSmartScheduleConflict(params: {
   // 1. Obligatory Prayer conflict
   const weekday = weekdayOfIso(params.dateIso) ?? plan.weekday;
   const preBuffer = prayerPreBuffer(profile);
-  for (const { prayer: p, endMin: pEnd } of resolvePrayerWindows(prayers, profile, weekday)) {
+  for (const { prayer: p, durationMin: afterAdhanMin } of resolvePrayerWindows(prayers, profile, weekday)) {
+    const pEnd = p.adhanMinutes + afterAdhanMin; // clock time of this day, post-midnight Isha included
     const pStart = Math.max(0, p.adhanMinutes - preBuffer);
     const hasOverlap = isZeroDuration
       ? startMin >= pStart && startMin < pEnd
@@ -74,7 +76,7 @@ export function checkSmartScheduleConflict(params: {
 
   // 2. Night Sleep conflict (handles bedtime before midnight -> wake after midnight)
   const bed = plan.bedtimeMin;
-  const wake = plan.wakeMin;
+  const wake = dayDawnMin(plan); // today's wake; plan.wakeMin is tomorrow's
   const inSleep = (min: number): boolean => {
     const w = wrap1440(min);
     if (bed > wake) {
