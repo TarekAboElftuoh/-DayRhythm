@@ -65,14 +65,6 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   useEffect(() => {
     document.documentElement.classList.toggle('theme-sun', sunMode);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', sunMode ? '#eef1f4' : '#000000');
-    const nextVal = sunMode ? '1' : '0';
-    try {
-      if (localStorage.getItem('dayrhythm_sun_mode_v1') !== nextVal) {
-        localStorage.setItem('dayrhythm_sun_mode_v1', nextVal);
-      }
-    } catch {
-      // ignore
-    }
   }, [sunMode]);
 
   const handleToggleSunMode = useCallback(() => {

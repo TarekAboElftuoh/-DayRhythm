@@ -18,7 +18,7 @@ import {
   getNowMinutesInTimeZone,
 } from '../engines/prayerEngine';
 import { trueNowMs } from '../engines/trueClock';
-import { ACTIVE_UID_STORAGE_KEY, CHAT_STORAGE_KEY, SILENT_NOTIFS_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
+import { ACTIVE_UID_STORAGE_KEY, CHAT_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
 
 export interface UseClockAndNativeAuthEffectsParams {
@@ -35,9 +35,7 @@ export interface UseClockAndNativeAuthEffectsParams {
   activeTimeZone: string;
   setChangelog: Dispatch<SetStateAction<SharedChangelogEntry[]>>;
   language: AppLanguage;
-  chatMessages: PersistedChatMessage[];
   setChatMessages: Dispatch<SetStateAction<PersistedChatMessage[]>>;
-  silentNotifications: SilentNotificationItem[];
   setSilentNotifications: Dispatch<SetStateAction<SilentNotificationItem[]>>;
   setNowTickMin: Dispatch<SetStateAction<number>>;
   phoneChargeLimitPct: number;
@@ -59,9 +57,7 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
     activeTimeZone,
     setChangelog,
     language,
-    chatMessages,
     setChatMessages,
-    silentNotifications,
     setSilentNotifications,
     setNowTickMin,
     phoneChargeLimitPct,
@@ -152,16 +148,6 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
   }, [language]);
 
   useEffect(() => {
-    if (!firebaseUser?.uid && !authUser) return;
-    try {
-      const safeChats = sanitizePersistedChats(chatMessages, WELCOME_MESSAGE);
-      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(safeChats.slice(-100)));
-    } catch {
-      // ignore quota errors
-    }
-  }, [chatMessages, firebaseUser?.uid, authUser]);
-
-  useEffect(() => {
     const onStorage = (ev: StorageEvent) => {
       if (ev.key !== CHAT_STORAGE_KEY || !ev.newValue) return;
       try {
@@ -173,14 +159,6 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, [setChatMessages]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(SILENT_NOTIFS_STORAGE_KEY, JSON.stringify(silentNotifications.slice(0, 25)));
-    } catch {
-      // ignore quota errors
-    }
-  }, [silentNotifications]);
 
   useEffect(() => {
     const syncClockNow = () => {

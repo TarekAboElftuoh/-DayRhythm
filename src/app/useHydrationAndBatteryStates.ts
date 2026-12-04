@@ -24,8 +24,10 @@ import { buildBaseSchedule } from '../engines/scheduleEngine';
 import { loadSavedMedications } from '../hooks/medications/storage';
 import { buildInitialHydrationHistory, rollOverHydrationHistoryIfNeeded, syncTodayHydration } from '../utils/appHelpers/hydration';
 import { INITIAL_TOMBSTONES } from '../utils/appHelpers/misc';
-import { loadSavedCreativeActivities, loadSavedHabits, SMART_CHARGE_KEEP_KEY, STORAGE_KEY, WATER_REMINDER_STORAGE_KEY } from '../utils/appHelpers/storage';
+import { CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY, loadSavedCreativeActivities, loadSavedHabits, SMART_CHARGE_KEEP_KEY, STORAGE_KEY, WATER_REMINDER_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { readMigratedStorageBundle } from './useCoreStates';
+import { MEDS_STORAGE_KEY } from '../hooks/medications/storage';
+import { persistedSetter, saveFlag, saveJson, writeStorage } from '../utils/persistedSetter';
 
 export interface UseHydrationAndBatteryStatesParams {
   lifeProfile: LifeProfile;
@@ -139,20 +141,28 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
     return () => window.clearInterval(timerId);
   }, [p.lifeProfile.currentTimeZone, targetCups]);
 
-  const [medications, setMedications] = useState<MedicationItem[]>(loadSavedMedications);
+  const [medications, rawSetMedications] = useState<MedicationItem[]>(loadSavedMedications);
+  const [setMedications] = useState(() => persistedSetter(rawSetMedications, saveJson(MEDS_STORAGE_KEY)));
   const seededDefaultMedRef = useRef(false);
-  const [creativeActivities, setCreativeActivities] = useState<CreativeActivityItem[]>(loadSavedCreativeActivities);
+  const [creativeActivities, rawSetCreativeActivities] = useState<CreativeActivityItem[]>(loadSavedCreativeActivities);
+  const [setCreativeActivities] = useState(() => persistedSetter(rawSetCreativeActivities, saveJson(CREATIVE_STORAGE_KEY)));
   const seededDefaultCreativeRef = useRef(false);
-  const [habits, setHabits] = useState<DynamicHabit[]>(loadSavedHabits);
+  const [habits, rawSetHabits] = useState<DynamicHabit[]>(loadSavedHabits);
+  const [setHabits] = useState(() => persistedSetter(rawSetHabits, saveJson(HABITS_STORAGE_KEY)));
 
-  const [waterRemindersEnabled, setWaterRemindersEnabled] = useState<boolean>(() => {
+  const [waterRemindersEnabled, rawSetWaterRemindersEnabled] = useState<boolean>(() => {
     try { if (localStorage.getItem(WATER_REMINDER_STORAGE_KEY) === 'false') return false; } catch { /* ignore */ }
     return true;
   });
 
-  const [sunMode, setSunMode] = useState<boolean>(() => {
+  const [setWaterRemindersEnabled] = useState(() =>
+    persistedSetter<boolean>(rawSetWaterRemindersEnabled, (v) => writeStorage(WATER_REMINDER_STORAGE_KEY, String(v))));
+
+  const [sunMode, rawSetSunMode] = useState<boolean>(() => {
     try { return localStorage.getItem('dayrhythm_sun_mode_v1') === '1'; } catch { return false; }
   });
+  // Covers both the local toggle and a remote theme change.
+  const [setSunMode] = useState(() => persistedSetter(rawSetSunMode, saveFlag('dayrhythm_sun_mode_v1')));
   const [themeWaveDirection, setThemeWaveDirection] = useState<'sun' | 'night' | null>(null);
   const themeWaveTimerRef = useRef<number | null>(null);
 

@@ -3,6 +3,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { auth, db } from '../../firebase/core';
 import { markGuestDayData, mergeDayTasksById, takeGuestDayData } from './dayTaskSync';
+import { persistedSetter, saveJson } from '../../utils/persistedSetter';
 
 export type TaskPriority = 'high' | 'medium' | 'low';
 export interface Subtask { id: string; title: string; done: boolean }
@@ -111,8 +112,10 @@ export function applyRemoveList(
 }
 
 export function useDayTasks(todayIso: string) {
-  const [tasks, setTasks] = useState<DayTask[]>(() => readLs<DayTask[]>(LS_TASKS, []));
-  const [customLists, setCustomLists] = useState<string[]>(() => readLs<string[]>(LS_LISTS, []));
+  const [tasks, rawSetTasks] = useState<DayTask[]>(() => readLs<DayTask[]>(LS_TASKS, []));
+  const [setTasks] = useState(() => persistedSetter(rawSetTasks, saveJson(LS_TASKS)));
+  const [customLists, rawSetCustomLists] = useState<string[]>(() => readLs<string[]>(LS_LISTS, []));
+  const [setCustomLists] = useState(() => persistedSetter(rawSetCustomLists, saveJson(LS_LISTS)));
   const [uid, setUid] = useState<string | null>(auth.currentUser?.uid ?? null);
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
@@ -139,13 +142,6 @@ export function useDayTasks(todayIso: string) {
     if (next === null) markGuestDayData();
     setUid(next);
   }), []);
-
-  useEffect(() => {
-    try { localStorage.setItem(LS_TASKS, JSON.stringify(tasks)); } catch { /* quota */ }
-  }, [tasks]);
-  useEffect(() => {
-    try { localStorage.setItem(LS_LISTS, JSON.stringify(customLists)); } catch { /* quota */ }
-  }, [customLists]);
 
   // Real-time sync: Firestore is the source of truth once signed in.
   useEffect(() => {

@@ -7,6 +7,7 @@ import { useProposalActions } from './useProposalActions';
 import { useGeminiConnection } from './useGeminiConnection';
 import { useGeminiScrollAndAutoSend } from './useGeminiScrollAndAutoSend';
 import { useGeminiChatController } from './useGeminiChatController';
+import { persistedSetter, saveFlag } from '../../utils/persistedSetter';
 
 /**
  * Non-UI state and message-handling for the Gemini assistant view:
@@ -30,14 +31,14 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const [streamingMsgIdByMode, setStreamingMsgIdByMode] = useState<Record<AssistantMode, string | null>>({ chat: null, maps: null, search: null });
   const [streamStatusByMode, setStreamStatusByMode] = useState<Record<AssistantMode, string>>({ chat: '', maps: '', search: '' });
 
-  const [autoExecute, setAutoExecute] = useState<boolean>(() => {
+  const [autoExecute, rawSetAutoExecute] = useState<boolean>(() => {
     try { const s = localStorage.getItem('dayrhythm_chat_auto_execute'); return s === null ? true : s === '1'; } catch { return true; }
   });
   const autoExecuteRef = useRef(autoExecute);
-  useEffect(() => {
-    autoExecuteRef.current = autoExecute;
-    try { localStorage.setItem('dayrhythm_chat_auto_execute', autoExecute ? '1' : '0'); } catch { /* ignore */ }
-  }, [autoExecute]);
+  const [setAutoExecute] = useState(() => persistedSetter<boolean>(rawSetAutoExecute, (v) => {
+    autoExecuteRef.current = v;
+    saveFlag('dayrhythm_chat_auto_execute')(v);
+  }));
 
   const input = draftsByMode[mode];
   const loading = loadingByMode[mode];

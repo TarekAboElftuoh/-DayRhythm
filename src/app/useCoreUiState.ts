@@ -15,6 +15,7 @@ import { SURFACE_THEME_STORAGE_KEY } from './coreStorage';
 import { loadQuietState } from './quietModeState';
 import { resolveNavPlatform } from '../services/platform';
 import { LANGUAGE_STORAGE_KEY } from '../utils/localOnlyPrefs';
+import { persistedSetter, saveFlag, writeStorage } from '../utils/persistedSetter';
 
 /** Tab, language, theme, quiet-mode and other presentation-level state. */
 export function useCoreUiState() {
@@ -28,12 +29,10 @@ export function useCoreUiState() {
     }
   }, [activeTab]);
 
-  const [language, setLanguage] = useState<AppLanguage>(() => {
+  const [language, rawSetLanguage] = useState<AppLanguage>(() => {
     try { return localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'en' ? 'en' : 'ar'; } catch { return 'ar'; }
   });
-  useEffect(() => {
-    try { localStorage.setItem(LANGUAGE_STORAGE_KEY, language); } catch { /* ignore */ }
-  }, [language]);
+  const [setLanguage] = useState(() => persistedSetter<AppLanguage>(rawSetLanguage, (v) => writeStorage(LANGUAGE_STORAGE_KEY, v)));
   const [dayMode] = useState<DayMode>('normal');
   const [includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup] = useState<boolean>(true);
   const [surfaceTheme, setSurfaceTheme] = useState<SurfaceTheme>(() => {
@@ -51,15 +50,14 @@ export function useCoreUiState() {
   const [stealthAudioOnly, setStealthAudioOnly] = useState<boolean>(() => {
     try { return localStorage.getItem('dayrhythm_stealth_audio_only_v1') === '1'; } catch { return false; }
   });
-  const [adhanOverrideSilent, setAdhanOverrideSilent] = useState<boolean>(() => {
+  const [adhanOverrideSilent, rawSetAdhanOverrideSilent] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('dayrhythm_adhan_override_silent_v1');
       return saved === null ? true : saved === '1';
     } catch { return true; }
   });
-  useEffect(() => {
-    try { localStorage.setItem('dayrhythm_adhan_override_silent_v1', adhanOverrideSilent ? '1' : '0'); } catch { /* ignore */ }
-  }, [adhanOverrideSilent]);
+  const [setAdhanOverrideSilent] = useState(() =>
+    persistedSetter(rawSetAdhanOverrideSilent, saveFlag('dayrhythm_adhan_override_silent_v1')));
   const [syncTier, setSyncTier] = useState<SyncTierMode>('google_calendar_api');
   const [periodicRituals, setPeriodicRituals] = useState<PeriodicRitualStatus[]>(() => INITIAL_PERIODIC_RITUALS);
   const [changelog, setChangelog] = useState<SharedChangelogEntry[]>(INITIAL_CHANGELOG);

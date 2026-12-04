@@ -40,6 +40,8 @@ import { useActiveSanctuary } from './useActiveSanctuary';
 import { useDayTasks } from '../components/dashboard/useDayTasks';
 import { selectTimedDayTasksToday } from '../engines/rhythm/dayTaskTimeline';
 import { weekdayOfIso } from '../engines/prayer/prayerWindows';
+import { persistedSetter } from '../utils/persistedSetter';
+import { saveChats } from './saveChats';
 
 export interface UseRhythmDerivedStateParams {
   lifeProfile: LifeProfile;
@@ -75,7 +77,8 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   const [loadingGmail, setLoadingGmail] = useState(false);
   const [gmailNeedsReauth, setGmailNeedsReauth] = useState(false);
   const [gmailError, setGmailError] = useState('');
-  const [chatMessages, setChatMessages] = useState<PersistedChatMessage[]>(loadSavedChats);
+  const [chatMessages, rawSetChatMessages] = useState<PersistedChatMessage[]>(loadSavedChats);
+  const [setChatMessages] = useState(() => persistedSetter(rawSetChatMessages, saveChats));
 
   const [includePrayerAnchors, setIncludePrayerAnchors] = useState<boolean>(() => {
     try {

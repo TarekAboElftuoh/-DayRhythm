@@ -38,6 +38,8 @@ import {
 import { lockStartedSunlightSessions } from './sunlightKeys';
 import { readStoredSunlight, SUNLIGHT_REMOTE_EVENT, writeStoredSunlight } from './sunlightStore';
 import { emitAccountChange } from '../utils/accountChange';
+import { persistedSetter, saveJson } from '../utils/persistedSetter';
+import { MEMORIES_STORAGE_KEY } from '../utils/appHelpers/storage';
 
 // Sunlight snooze is gone; the helper still takes offsets, so it gets none.
 const NO_SNOOZE = { dateKey: '', offsets: { morning: 0, noon: 0, evening: 0 } };
@@ -142,7 +144,8 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
   const firedReminderKeysRef = useRef<Set<string>>(new Set());
   const acknowledgedBlockIdsRef = useRef<Set<string>>(new Set());
 
-  const [memories, setMemories] = useState<MemoryItem[]>(loadSavedMemories);
+  const [memories, rawSetMemories] = useState<MemoryItem[]>(loadSavedMemories);
+  const [setMemories] = useState(() => persistedSetter(rawSetMemories, saveJson(MEMORIES_STORAGE_KEY)));
   const seededDefaultMemoriesRef = useRef(false);
   const [pendingAssistantPrompt, setPendingAssistantPrompt] = useState<string | null>(null);
   const [autoStartVoice, setAutoStartVoice] = useState(false);

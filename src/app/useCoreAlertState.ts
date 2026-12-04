@@ -4,15 +4,18 @@ import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { stopContinuousAlert, unlockAudioContext } from '../engines/audioEngine';
 import { cancelVibration } from '../services/hapticBridge';
 import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
-import { loadSavedSilentNotifications } from '../utils/appHelpers/storage';
+import { loadSavedSilentNotifications, SILENT_NOTIFS_STORAGE_KEY } from '../utils/appHelpers/storage';
 import type { ActiveAlertRef } from './alertMatch';
+import { persistedSetter, writeStorage } from '../utils/persistedSetter';
 
 type ActiveAudioAlert = { id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null;
 
 /** Alarm/alert state, snooze timer refs and audio-unlock lifecycle. */
 export function useCoreAlertState() {
   const [alarmRinging, setAlarmRinging] = useState<boolean>(false);
-  const [silentNotifications, setSilentNotifications] = useState<SilentNotificationItem[]>(loadSavedSilentNotifications);
+  const [silentNotifications, rawSetSilentNotifications] = useState<SilentNotificationItem[]>(loadSavedSilentNotifications);
+  const [setSilentNotifications] = useState(() => persistedSetter(rawSetSilentNotifications, (next) =>
+    writeStorage(SILENT_NOTIFS_STORAGE_KEY, JSON.stringify(next.slice(0, 25)))));
   const [activeAudioAlert, setActiveAudioAlert] = useState<ActiveAudioAlert>(null);
   const [persistentAlert, setPersistentAlert] = useState<PersistentAlertItem | null>(null);
   const activeAudioAlertRef = useRef<{ id: string; firedAtMs: number } | null>(null);

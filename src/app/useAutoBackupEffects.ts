@@ -22,9 +22,9 @@ import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth'
 import { saveToGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 import { getSavedCloudApiUrl } from '../services/api/transport';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { loadDeletedMedicationIds, MEDS_STORAGE_KEY } from '../hooks/medications/storage';
+import { loadDeletedMedicationIds } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
-import { CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY, MEMORIES_STORAGE_KEY, saveCoreStateSnapshot, WATER_REMINDER_STORAGE_KEY } from '../utils/appHelpers/storage';
+import { saveCoreStateSnapshot } from '../utils/appHelpers/storage';
 import { RHYTHM_FIELD_GROUPS, serializeRhythmFields } from '../utils/appHelpers/misc';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { sanitizeRhythmPayload } from './sanitizers';
@@ -69,26 +69,6 @@ export interface UseAutoBackupEffectsParams {
 }
 
 export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
-  useEffect(() => {
-    try { localStorage.setItem(MEDS_STORAGE_KEY, JSON.stringify(p.medications)); } catch { /* ignore */ }
-  }, [p.medications]);
-
-  useEffect(() => {
-    try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(p.creativeActivities)); } catch { /* ignore */ }
-  }, [p.creativeActivities]);
-
-  useEffect(() => {
-    try { localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(p.habits)); } catch { /* ignore */ }
-  }, [p.habits]);
-
-  useEffect(() => {
-    try { localStorage.setItem(WATER_REMINDER_STORAGE_KEY, String(p.waterRemindersEnabled)); } catch { /* ignore */ }
-  }, [p.waterRemindersEnabled]);
-
-  useEffect(() => {
-    try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(p.memories)); } catch { /* ignore */ }
-  }, [p.memories]);
-
   useEffect(() => {
     if (!p.hasHydratedGoogleDriveRef.current) return;
     const timer = window.setTimeout(async () => {
