@@ -1,0 +1,235 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace DayRhythm
+{
+    internal sealed partial class MainForm
+    {
+        private void InitializeTray(Icon appIcon)
+        {
+            ContextMenuStrip menu = new ContextMenuStrip
+            {
+                RightToLeft = RightToLeft.Yes,
+                Renderer = new DayRhythmMenuRenderer(),
+                BackColor = Color.FromArgb(11, 14, 20),
+                ForeColor = Color.FromArgb(228, 228, 231),
+                Font = new Font("Segoe UI", 9.2f, FontStyle.Regular, GraphicsUnit.Point),
+                Padding = new Padding(2, 4, 2, 4),
+            };
+
+            ToolStripMenuItem titleItem = new ToolStripMenuItem($"إيقاع اليوم | DayRhythm (v{BackgroundServices.GetEffectiveLocalVersion()})")
+            {
+                Enabled = false,
+            };
+            _wsStatusItem = new ToolStripMenuItem($"المزامنة: {_wsStatusText}")
+            {
+                Enabled = false,
+            };
+
+            ToolStripMenuItem openItem = new ToolStripMenuItem("فتح اليوم", null, (_, __) => ShowAndFocusWindow());
+            ToolStripMenuItem reloadItem = new ToolStripMenuItem("تحديث الواجهة", null, (_, __) => _webView?.Reload());
+
+            _capsuleMenuItem = new ToolStripMenuItem("كبسولة سطح المكتب العائمة")
+            {
+                CheckOnClick = true,
+                Checked = _settings.ShowDesktopCapsule,
+            };
+            _capsuleMenuItem.CheckedChanged += (_, __) =>
+            {
+                bool show = _capsuleMenuItem.Checked;
+                _settings.ShowDesktopCapsule = show;
+                AppConfig.SaveSettings(_settings);
+                if (show) _capsuleForm?.ShowFloating();
+                else _capsuleForm?.Hide();
+                PushWindowsPrefsToWeb(); // also reached by the capsule's own "hide" menu item
+            };
+
+            _updateMenuItem = new ToolStripMenuItem("فحص التحديثات الآن", null, async (_, __) =>
+            {
+                await RunInteractiveUpdateCheckAsync();
+            });
+
+            _autoLaunchMenuItem = new ToolStripMenuItem("التشغيل تلقائياً مع ويندوز")
+            {
+                CheckOnClick = true,
+                Checked = _settings.AutoLaunch,
+            };
+            _autoLaunchMenuItem.CheckedChanged += (_, __) =>
+            {
+                if (_settings.AutoLaunch == _autoLaunchMenuItem.Checked) return;
+                _settings.AutoLaunch = _autoLaunchMenuItem.Checked;
+                AppConfig.SaveSettings(_settings);
+                AppConfig.ApplyAutoLaunch(_settings.AutoLaunch);
+                PushWindowsPrefsToWeb();
+            };
+
+            ToolStripMenuItem exitItem = new ToolStripMenuItem("إغلاق نهائي", null, (_, __) =>
+            {
+                _isQuitting = true;
+                Close();
+            });
+
+            _secondaryScreenMenuItem = new ToolStripMenuItem("إظهار الإشعارات على الشاشة الثانية تلقائياً")
+            {
+                CheckOnClick = true,
+                Checked = _settings.AlertsOnSecondaryScreen,
+            };
+            _secondaryScreenMenuItem.CheckedChanged += (_, __) =>
+            {
+                _settings.AlertsOnSecondaryScreen = _secondaryScreenMenuItem.Checked;
+                AppConfig.SaveSettings(_settings);
+                _capsuleForm?.SnapToMonitor(_settings.AlertsOnSecondaryScreen);
+            };
+
+            menu.Items.Add(titleItem);
+            menu.Items.Add(_wsStatusItem);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(openItem);
+            menu.Items.Add(_capsuleMenuItem);
+            menu.Items.Add(_secondaryScreenMenuItem);
+            menu.Items.Add(reloadItem);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(_updateMenuItem);
+            menu.Items.Add(_autoLaunchMenuItem);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(exitItem);
+
+            _trayIcon = new NotifyIcon
+            {
+                Icon = appIcon ?? SystemIcons.Application,
+                Text = "إيقاع اليوم | DayRhythm",
+                ContextMenuStrip = menu,
+                Visible = true,
+            };
+
+            _trayIcon.Click += (_, e) =>
+            {
+                if (e is MouseEventArgs me && me.Button == MouseButtons.Left)
+                {
+                    ShowAndFocusWindow();
+                }
+            };
+            _trayIcon.BalloonTipClicked += async (_, __) =>
+            {
+                if (_pendingUpdate != null) await InstallPendingUpdateAsync();
+                else ShowAndFocusWindow();
+            };
+        }
+
+        private void ShowAndFocusWindow()
+        {
+            ShowInTaskbar = true;
+            Show();
+            if (WindowState == FormWindowState.Minimized)
+            {
+                WindowState = FormWindowState.Normal;
+            }
+            Activate();
+        }
+
+        private void UpdateWsStatus(string status)
+        {
+            _wsStatusText = status;
+            if (_wsStatusItem != null)
+            {
+                _wsStatusItem.Text = $"المزامنة: {status}";
+            }
+            if (_trayIcon != null)
+            {
+                string tip = $"إيقاع اليوم | {status}";
+                _trayIcon.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
+            }
+        }
+
+        private void ShowTrayBalloon(string title, string body)
+        {
+        }
+
+        private void InitializeDesktopCapsule()
+        {
+            _capsuleForm = new DesktopCapsuleForm(
+                _settings,
+                onOpenMainWindow: () => RunOnUi(ShowAndFocusWindow),
+                onVisibilityChanged: isVisible => RunOnUi(() =>
+                {
+                    if (_capsuleMenuItem != null && _capsuleMenuItem.Checked != isVisible)
+                    {
+                        _capsuleMenuItem.Checked = isVisible;
+                    }
+                }),
+                onQuickWater: () => RunOnUi(() =>
+                {
+                    if (_webView?.CoreWebView2 != null)
+                    {
+                        _ = _webView.CoreWebView2.ExecuteScriptAsync(
+                            "window.dispatchEvent(new CustomEvent('dayrhythm:water-confirmed'));"
+                        );
+                    }
+                }),
+                onQuickMedication: () => RunOnUi(() =>
+                {
+                    if (_webView?.CoreWebView2 != null)
+                    {
+                        _ = _webView.CoreWebView2.ExecuteScriptAsync(
+                            "window.dispatchEvent(new CustomEvent('dayrhythm:quick-med-confirm'));"
+                        );
+                    }
+                }),
+                onPrefsChangedByUser: (orientation, size) =>
+                {
+                    string detailJson = JsonSerializer.Serialize(new { orientation, size });
+                    DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:capsule-prefs', {{ detail: {detailJson} }}));");
+                }
+            );
+            if (_settings.ShowDesktopCapsule)
+            {
+                _capsuleForm.ShowFloating();
+            }
+        }
+
+        private void OnMainFormResize(object sender, EventArgs e)
+        {
+            if (!_isQuitting && WindowState == FormWindowState.Minimized)
+            {
+                Hide();
+                ShowInTaskbar = false;
+            }
+        }
+
+        private void OnMainFormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (!_isQuitting && e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                Hide();
+                ShowInTaskbar = false;
+                return;
+            }
+
+            CloseActiveScreenAlert();
+
+            if (_capsuleForm != null)
+            {
+                _capsuleForm.Close();
+                _capsuleForm.Dispose();
+                _capsuleForm = null;
+            }
+
+            if (_trayIcon != null)
+            {
+                _trayIcon.Visible = false;
+                _trayIcon.Dispose();
+                _trayIcon = null;
+            }
+            _bgServices.Dispose();
+        }
+    }
+}
