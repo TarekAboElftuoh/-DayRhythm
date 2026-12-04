@@ -201,7 +201,7 @@
    - الملفات: `src/firebase.ts`، `src/services/cloudStateService.ts`، `src/services/geminiClient.ts`، `src/services/geminiSanitizer.ts`، `src/services/apiClient.ts`، `src/utils/appHelpers.ts` ومستهلكوها في `src/app/` و`src/services/`.
 9. [x] **نقل الكتابة التفاعلية في `localStorage` من `useEffect` إلى معالجات الإجراء الصريح**
    - الملفات: `src/app/useAutoBackupEffects.ts` (82-101)، `src/app/useClockAndNativeAuthEffects.ts` (167, 188)، `src/app/useCoreUiState.ts` (35, 61)، `src/components/dashboard/useDayTasks.ts` (144, 147)، `src/app/useThemeAndReactiveSync.ts` (71).
-10. **إزالة `any` وتقليص تحويلات `as unknown as` إلى حراس أنواع (Type Guards) عند حدود الشبكة/Firebase**
+10. [x] **إزالة `any` وتقليص تحويلات `as unknown as` إلى حراس أنواع (Type Guards) عند حدود الشبكة/Firebase**
     - الملفات: `src/components/gemini/useGeminiChatController.ts` (53)، `src/app/useFirestoreListeners.ts`، `src/services/api/transport.ts`، `src/app/useApplyRemoteAndLanSync.ts`، `src/app/useCloudSettingsWriter.ts`، `src/app/applyRemote.ts`، `src/firebase/core.ts`.
 
 ### `P3` — تحسين (نظافة التصدير، تقسيم ملفات `250–490` سطر، وتوحيد نواة C++)

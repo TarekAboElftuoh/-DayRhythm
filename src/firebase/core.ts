@@ -67,6 +67,25 @@ export const configuredDbId =
 
 export { firebaseConfig };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function readTokenString(obj: unknown, key: string): string {
+  if (!isRecord(obj)) return '';
+  const val = obj[key];
+  return typeof val === 'string' ? val : '';
+}
+
+function extractInternalTokens(user: unknown): { refreshToken: string; idToken: string } {
+  if (!isRecord(user)) return { refreshToken: '', idToken: '' };
+  const sts = user.stsTokenManager;
+  return {
+    refreshToken: readTokenString(sts, 'refreshToken'),
+    idToken: readTokenString(user, 'accessToken') || readTokenString(sts, 'accessToken'),
+  };
+}
+
 /**
  * What the Android background service needs to send/receive the "alarm dismissed" signal on its
  * own (when the app's WebView isn't running): project ids + the signed-in user's Firebase
@@ -75,14 +94,9 @@ export { firebaseConfig };
 export function getNativeCloudAuthPayload(): string | null {
   const user = auth.currentUser;
   if (!user || user.isAnonymous) return null;
-  const refreshToken =
-    user.refreshToken ||
-    (user as unknown as { stsTokenManager?: { refreshToken?: string } }).stsTokenManager?.refreshToken ||
-    '';
-  const idToken =
-    (user as unknown as { accessToken?: string }).accessToken ||
-    (user as unknown as { stsTokenManager?: { accessToken?: string } }).stsTokenManager?.accessToken ||
-    '';
+  const internal = extractInternalTokens(user);
+  const refreshToken = user.refreshToken || internal.refreshToken;
+  const idToken = internal.idToken;
   if (!refreshToken && !idToken) return null;
   return JSON.stringify({
     apiKey: firebaseConfig.apiKey,

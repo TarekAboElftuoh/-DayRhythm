@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
 import { shouldResumeRefresh } from '../utils/pullGesture';
-import {
-  CreativeActivityItem,
-  DynamicHabit,
-  MedicationItem,
-  MemoryItem,
-} from '../types/dayrhythm';
 import { triggerFirestoreRecovery } from '../firebase/errorAndRecovery';
 import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { applyRemotePayload, type ApplyRemoteFullCtx } from './applyRemote';
 import { applyEntityDelta } from './applyEntityDelta';
-import type { LiveSyncSignal } from '../services/cloudState/alertSessions';
+import {
+  isExtendedRemotePayload,
+  isPlainRecord,
+  isRemoteSyncPayload,
+  type ExtendedRemotePayload,
+  type RemoteSyncPayload,
+} from './syncBoundaryGuards';
 
 export interface UseApplyRemoteAndLanSyncParams {
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;
-  handleIncomingRemoteSyncRef: MutableRefObject<(signal: LiveSyncSignal) => void>;
+  handleIncomingRemoteSyncRef: MutableRefObject<(signal: RemoteSyncPayload) => void>;
   clientIdRef: MutableRefObject<string>;
   localWriteLockUntilRef: MutableRefObject<number>;
   pendingRemoteRef: MutableRefObject<SyncedRhythmPayload | null>;
@@ -36,16 +36,9 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
   const refreshWorkspaceRef = useRef(refreshWorkspace);
   refreshWorkspaceRef.current = refreshWorkspace;
 
-  type ExtendedRemotePayload = SyncedRhythmPayload & {
-    medications?: MedicationItem[];
-    creativeActivities?: CreativeActivityItem[];
-    habits?: DynamicHabit[];
-    memories?: MemoryItem[];
-  };
-
   const applyRemoteRef = useRef<(remote: ExtendedRemotePayload) => void>(() => {});
   const callRemoteSync = useCallback(
-    (payload: LiveSyncSignal) => handleIncomingRemoteSyncRef.current(payload),
+    (payload: RemoteSyncPayload) => handleIncomingRemoteSyncRef.current(payload),
     [handleIncomingRemoteSyncRef]
   );
   const callRefreshWorkspace = useCallback(() => refreshWorkspaceRef.current(), []);
@@ -101,13 +94,13 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
 
   useEffect(() => {
     const processIncomingObj = (data: Record<string, unknown>) => {
-      const settingsObj = data.settings as Record<string, unknown> | undefined;
+      const settingsObj = isPlainRecord(data.settings) ? data.settings : undefined;
       const senderId = data.clientId || settingsObj?.originClientId;
       if (senderId === clientIdRef.current) return;
       if (settingsObj) {
-        applyRemoteRef.current(settingsObj as unknown as ExtendedRemotePayload);
-      } else {
-        callRemoteSync(data as unknown as LiveSyncSignal);
+        if (isExtendedRemotePayload(settingsObj)) applyRemoteRef.current(settingsObj);
+      } else if (isRemoteSyncPayload(data)) {
+        callRemoteSync(data);
       }
     };
 
@@ -163,8 +156,12 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
     if (nowMs > wm.current) wm.current = nowMs;
     return applyEntityDelta(entityId, payload, deleted, {
       ...applyCtxRef.current,
-      applySetting: (patch) => applyRemoteRef.current(patch as unknown as ExtendedRemotePayload),
-      onWorkspaceSignal: (signal) => callRemoteSync(signal as unknown as LiveSyncSignal),
+      applySetting: (patch) => {
+        if (isExtendedRemotePayload(patch)) applyRemoteRef.current(patch);
+      },
+      onWorkspaceSignal: (signal) => {
+        if (isRemoteSyncPayload(signal)) callRemoteSync(signal);
+      },
     });
   };
 

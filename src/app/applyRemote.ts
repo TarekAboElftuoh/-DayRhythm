@@ -9,6 +9,7 @@ import { applyRemoteAlertsAndSettings, type ApplyRemoteCtx } from './applyRemote
 import { applyRemoteListsAndHydration, type ApplyRemoteListsCtx } from './applyRemoteLists';
 import { applyRemoteAccountExtras } from './applyRemoteAccountExtras';
 import { takeLocalOnlyOnce } from '../utils/localOnlyPrefs';
+import { toPlainRecord } from './syncBoundaryGuards';
 import type {
   CreativeActivityItem,
   DynamicHabit,
@@ -71,7 +72,7 @@ export function applyRemotePayload(
   ctx: ApplyRemoteFullCtx
 ): void {
   const remote = takeLocalOnlyOnce(incoming);
-  const migratedRemote = migrateAppState(remote) as unknown as SyncedRhythmPayload;
+  const migratedRemote: SyncedRhythmPayload = { ...remote, ...migrateAppState(remote) };
   const remoteTs = (remote as { updatedAtMs?: number }).updatedAtMs;
   if (typeof remoteTs === 'number' && remoteTs > ctx.lastFirestoreUpdatedAtRef.current) {
     ctx.lastFirestoreUpdatedAtRef.current = remoteTs;
@@ -131,13 +132,14 @@ export function applyRemotePayload(
   }
 
   try {
-    const incomingObj = remote as unknown as Record<string, unknown>;
+    const incomingObj = toPlainRecord(remote);
     const sanitizedRemote = sanitizeRhythmPayload(remote);
+    const sanitizedObj = toPlainRecord(sanitizedRemote);
     const nextFields = { ...ctx.lastServerFieldsRef.current };
     for (const group of RHYTHM_FIELD_GROUPS) {
       for (const key of group) {
         if (incomingObj[key] !== undefined) {
-          nextFields[key] = JSON.stringify((sanitizedRemote as unknown as Record<string, unknown>)[key] ?? null);
+          nextFields[key] = JSON.stringify(sanitizedObj[key] ?? null);
         }
       }
     }

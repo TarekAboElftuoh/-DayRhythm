@@ -24,6 +24,7 @@ import { addDismissedKeys } from './alarmOccurrenceGuard';
 import { medDateOfSignal } from '../engines/rhythm/medDayContext';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 import { shouldApplyFirestoreSnapshot } from './applyRemote';
+import { readOptBoolean, readOptNumber, readOptString } from './syncBoundaryGuards';
 import { useInitialCloudSettingsLoader } from './useInitialCloudSettingsLoader';
 import { completedKey } from '../utils/completedStore';
 import { getCairoTodayIso } from '../engines/prayer/formatting';
@@ -129,7 +130,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           }
         }
 
-        const remoteOrigin = remote.originClientId || (remote as unknown as { clientId?: string }).clientId;
+        const remoteOrigin = remote.originClientId || readOptString(remote, 'clientId');
         if (remoteOrigin && remoteOrigin === p.clientIdRef.current) return;
         // Cold start / offline catch-up only: never apply a snapshot that is not newer than live state.
         if (!shouldApplyFirestoreSnapshot(remote.updatedAtMs, p.lastFirestoreUpdatedAtRef.current, p.hasHydratedRemoteRef.current)) return;
@@ -149,9 +150,9 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
       (signal) => {
         if (!signal) return;
         const rawSender =
-          (signal as unknown as { originDeviceId?: string }).originDeviceId ||
+          readOptString(signal, 'originDeviceId') ||
           signal.originClientId ||
-          (signal as unknown as { dismissedByDeviceId?: string }).dismissedByDeviceId ||
+          readOptString(signal, 'dismissedByDeviceId') ||
           signal.dismissedBy ||
           signal.clientId;
         if (rawSender && rawSender === p.clientIdRef.current) return;
@@ -167,12 +168,12 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
 
         if (signal.status === 'dismissed' || signal.type === 'alarm_dismiss') {
           const dismissedBy =
-            (signal as unknown as { dismissedByDeviceId?: string }).dismissedByDeviceId ||
+            readOptString(signal, 'dismissedByDeviceId') ||
             signal.dismissedBy ||
             signal.clientId;
           if (dismissedBy === p.clientIdRef.current) return;
           const dismissTs =
-            (signal as unknown as { dismissedAtMs?: number }).dismissedAtMs || signal.timestampMs || 0;
+            readOptNumber(signal, 'dismissedAtMs') || signal.timestampMs || 0;
           const extraDismiss = signal.extra as { blockId?: string; action?: string; occurrenceKey?: string; extra?: { blockId?: string; occurrenceKey?: string } } | undefined;
           const dismissedOccKey = signal.occurrenceKey || extraDismiss?.occurrenceKey || extraDismiss?.extra?.occurrenceKey;
           // Keyed dismissals are idempotent (compared by occurrenceKey); only unkeyed ones need the time window.
@@ -220,12 +221,12 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
 
         if (signal.status === 'ringing' || signal.type === 'alarm_trigger') {
           const origin =
-            (signal as unknown as { originDeviceId?: string }).originDeviceId ||
+            readOptString(signal, 'originDeviceId') ||
             signal.originClientId ||
             signal.clientId;
           if (origin === p.clientIdRef.current || signal.clientId === p.clientIdRef.current) return;
           const startTs =
-            (signal as unknown as { originTimestampMs?: number }).originTimestampMs ||
+            readOptNumber(signal, 'originTimestampMs') ||
             signal.startedAtMs ||
             signal.timestampMs ||
             0;
@@ -252,8 +253,8 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
               blockId: signal.blockId || (extra.blockId as string | undefined),
               ...extra,
               occurrenceKey: signal.occurrenceKey || (extra.occurrenceKey as string | undefined),
-              soundFamily: (signal as unknown as { soundFamily?: string }).soundFamily || extra.soundFamily,
-              muted: (signal as unknown as { muted?: boolean }).muted ?? extra.muted,
+              soundFamily: readOptString(signal, 'soundFamily') || extra.soundFamily,
+              muted: readOptBoolean(signal, 'muted') ?? extra.muted,
             },
             timestampMs: startTs,
             clientId: signal.clientId,

@@ -81,12 +81,36 @@ export interface ApiJsonResult<T = Record<string, unknown>> {
   fromFallback?: boolean;
 }
 
+interface GroundedQueryPayload {
+  query: string;
+  lat?: number;
+  lng?: number;
+  memories?: Array<{ ruleText: string; category?: string }>;
+  constitutionBrief?: string;
+}
+
+function isChatRequestPayload(body: Record<string, unknown>): body is Record<string, unknown> & ChatRequestPayload {
+  return typeof body.message === 'string';
+}
+
+function isGroundedQueryPayload(body: Record<string, unknown>): body is Record<string, unknown> & GroundedQueryPayload {
+  return typeof body.query === 'string';
+}
+
+function resolveEndpointData<T>(payload: unknown, guard?: (raw: unknown) => raw is T): T {
+  if (guard && !guard(payload)) {
+    throw new Error('Unexpected API response shape');
+  }
+  return payload as T;
+}
+
 /**
  * Executes JSON requests. If calling Gemini endpoints, routes directly to client-side Gemini API.
  */
 export async function apiFetchJson<T = Record<string, unknown>>(
   path: string,
-  init?: RequestInit
+  init?: RequestInit,
+  guard?: (raw: unknown) => raw is T
 ): Promise<ApiJsonResult<T>> {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
 
@@ -95,7 +119,7 @@ export async function apiFetchJson<T = Record<string, unknown>>(
     return {
       ok: status.ok,
       status: status.ok ? 200 : 503,
-      data: status as unknown as T,
+      data: resolveEndpointData<T>(status, guard),
     };
   }
 
@@ -114,15 +138,18 @@ export async function apiFetchJson<T = Record<string, unknown>>(
           resolve({
             ok: true,
             status: 200,
-            data: {
-              text: payload.text || resultText,
-              pendingProposal: payload.pendingProposal,
-              sources: payload.sources,
-              latencyMs: payload.latencyMs,
-              memoriesAppliedCount: payload.memoriesAppliedCount,
-              model: payload.model,
-              cached: payload.cached,
-            } as unknown as T,
+            data: resolveEndpointData<T>(
+              {
+                text: payload.text || resultText,
+                pendingProposal: payload.pendingProposal,
+                sources: payload.sources,
+                latencyMs: payload.latencyMs,
+                memoriesAppliedCount: payload.memoriesAppliedCount,
+                model: payload.model,
+                cached: payload.cached,
+              },
+              guard
+            ),
           });
         },
       }).catch((err) => {
@@ -150,15 +177,18 @@ export async function apiFetchJson<T = Record<string, unknown>>(
           resolve({
             ok: true,
             status: 200,
-            data: {
-              text: payload.text || resultText,
-              places: payload.places,
-              sources: payload.sources,
-              latencyMs: payload.latencyMs,
-              memoriesAppliedCount: payload.memoriesAppliedCount,
-              model: payload.model,
-              cached: payload.cached,
-            } as unknown as T,
+            data: resolveEndpointData<T>(
+              {
+                text: payload.text || resultText,
+                places: payload.places,
+                sources: payload.sources,
+                latencyMs: payload.latencyMs,
+                memoriesAppliedCount: payload.memoriesAppliedCount,
+                model: payload.model,
+                cached: payload.cached,
+              },
+              guard
+            ),
           });
         },
       }).catch(reject);
@@ -175,7 +205,8 @@ export async function apiFetchJson<T = Record<string, unknown>>(
   if (!contentType.includes('application/json')) {
     throw new BackendUnavailableError(normalizedPath);
   }
-  const data = (await res.json().catch(() => ({}))) as T;
+  const rawData: unknown = await res.json().catch(() => ({}));
+  const data = resolveEndpointData<T>(rawData, guard);
   return {
     ok: res.ok,
     status: res.status,
@@ -191,7 +222,8 @@ export async function apiStreamGeminiOverWs(
   body: Record<string, unknown>,
   handlers: ChatStreamHandlers
 ): Promise<boolean> {
-  return apiStreamGeminiChatClient(body as unknown as ChatRequestPayload, handlers);
+  const payload: ChatRequestPayload = isChatRequestPayload(body) ? body : { message: '' };
+  return apiStreamGeminiChatClient(payload, handlers);
 }
 
 /**
@@ -205,19 +237,16 @@ export async function apiFetchStream(
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
 
   if (normalizedPath.includes('/maps')) {
-    return apiStreamGeminiMapsClient(
-      body as unknown as { query: string; lat?: number; lng?: number; memories?: Array<{ ruleText: string; category?: string }>; constitutionBrief?: string },
-      handlers
-    );
+    const payload: GroundedQueryPayload = isGroundedQueryPayload(body) ? body : { query: '' };
+    return apiStreamGeminiMapsClient(payload, handlers);
   }
 
   if (normalizedPath.includes('/search')) {
-    return apiStreamGeminiSearchClient(
-      body as unknown as { query: string; lat?: number; lng?: number; memories?: Array<{ ruleText: string; category?: string }>; constitutionBrief?: string },
-      handlers
-    );
+    const payload: GroundedQueryPayload = isGroundedQueryPayload(body) ? body : { query: '' };
+    return apiStreamGeminiSearchClient(payload, handlers);
   }
 
   // Default to Gemini Chat
-  return apiStreamGeminiChatClient(body as unknown as ChatRequestPayload, handlers);
+  const payload: ChatRequestPayload = isChatRequestPayload(body) ? body : { message: '' };
+  return apiStreamGeminiChatClient(payload, handlers);
 }

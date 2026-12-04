@@ -1,17 +1,10 @@
 import { useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type {
-  AppLanguage,
-  CreativeActivityPlacement,
-  DynamicHabit,
-  GeoLocation,
-  GoogleCalendarEventItem,
-  GoogleTaskItem,
-  LifeProfile,
-  MedicationItem,
-  MemoryItem,
-  PersistedChatMessage,
-  ResolvedHabitPlacement,
-  SettingsSnapshotContext,
+  AppLanguage, AppSettingsPatch, CalendarActionProposal, CreativeActivityActionProposal,
+  CreativeActivityPlacement, DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem,
+  HabitActionProposal, LifeProfile, MedicationActionProposal, MedicationItem,
+  MemoryActionProposal, MemoryItem, PersistedChatMessage, ResolvedHabitPlacement,
+  SettingsPatchProposal, SettingsSnapshotContext, TaskActionProposal,
 } from '../../types/dayrhythm';
 import type { AssistantMode } from './types';
 import { readChatOfflineQueue, writeChatOfflineQueue } from './chatHelpers';
@@ -50,7 +43,13 @@ export interface UseGeminiChatControllerParams {
   creativePlacements: CreativeActivityPlacement[];
   currentSettingsSnapshot?: SettingsSnapshotContext;
   setGeminiStatus: ReturnType<typeof useGeminiConnection>['setGeminiStatus'];
-  handleConfirmProposal: (...args: any[]) => Promise<void>;
+  handleConfirmProposal: (
+    msgId: string, actions: CalendarActionProposal[], taskActions?: TaskActionProposal[],
+    medicationActions?: MedicationActionProposal[], creativeActions?: CreativeActivityActionProposal[],
+    profileUpdates?: Partial<LifeProfile>, memoryActions?: MemoryActionProposal[],
+    appSettings?: AppSettingsPatch, settingsPatchProposal?: SettingsPatchProposal,
+    habitActions?: HabitActionProposal[]
+  ) => Promise<void>;
 }
 
 export function useGeminiChatController(p: UseGeminiChatControllerParams) {

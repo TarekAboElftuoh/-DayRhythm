@@ -36,6 +36,7 @@ import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { sanitizeRhythmPayload } from './sanitizers';
 import { useIncomingRemoteSync } from './useIncomingRemoteSync';
 import type { ActiveAlertRef } from './alertMatch';
+import { isPlainRecord, toPlainRecord } from './syncBoundaryGuards';
 
 export interface UseCloudSyncHandlersParams {
   firebaseUser: User | null;
@@ -177,7 +178,8 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
 
       // Spirc (WebSocket) frame goes first: burst limiter only throttles Firestore writes.
       const nowBurstMs = Date.now();
-      const mergedFullState = toCloudPayload({ ...p.lastSpircFullStateRef.current, ...(payload as unknown as Record<string, unknown>) });
+      const payloadRecord = isPlainRecord(payload) ? payload : {};
+      const mergedFullState = toCloudPayload({ ...p.lastSpircFullStateRef.current, ...payloadRecord });
       const merged = mergedFullState as { habits?: DynamicHabit[] };
       if (merged.habits) merged.habits = filterDeletedHabits(merged.habits);
       p.lastSpircFullStateRef.current = mergedFullState;
@@ -215,8 +217,9 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
         if (ok) {
           p.setFirestoreSynced(true);
           try {
-            const present = payload as unknown as Record<string, unknown>;
-            const sanitizedFull = sanitizeRhythmPayload(payload as SyncedRhythmPayload) as unknown as Record<string, unknown>;
+            const present = toPlainRecord(payload);
+            const sanitized = sanitizeRhythmPayload(payload as SyncedRhythmPayload);
+            const sanitizedFull = toPlainRecord(sanitized);
             const updatedFields: Record<string, string> = {};
             for (const group of RHYTHM_FIELD_GROUPS) {
               for (const key of group) {
