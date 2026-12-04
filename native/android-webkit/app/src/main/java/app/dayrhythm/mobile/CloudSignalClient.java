@@ -1,24 +1,19 @@
 package app.dayrhythm.mobile;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
-import okhttp3.FormBody;
-import okhttp3.MediaType;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
 import okhttp3.Response;
+
+import static app.dayrhythm.mobile.FirestoreSignalTransport.*;
 
 /**
  * Phone ↔ PC "alarm dismissed" signal that works even when the app's WebView isn't running.
@@ -28,30 +23,20 @@ import okhttp3.Response;
  * - While an alert rings on the phone, poll that field every 3 s (max 5 min) and stop the phone's
  *   alert as soon as the PC (or another device) dismisses it.
  *
- * Auth: the web app hands over the Firebase refresh token (DayRhythmNative.setCloudAuth); an ID token
- * is minted from it via securetoken.googleapis.com. Firestore rules already allow a syncSignal-only update.
+ * Auth lives in {@link FirebaseRestAuth} (Firestore rules already allow a syncSignal-only update),
+ * REST transport in {@link FirestoreSignalTransport}, inbound side in
+ * {@link RemoteDismissWatcher} and {@link RemoteSignalPoller}.
  */
 public final class CloudSignalClient {
-    private static final String PREFS = "dayrhythm_cloud_auth_prefs";
-    private static final String KEY_AUTH = "auth_json";
+    private static final String TAG = "CloudSignalClient";
     public static final String CLIENT_ID = "device_mobile_native";
-    private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
 
-    private static final OkHttpClient HTTP = new OkHttpClient.Builder()
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(8, TimeUnit.SECONDS)
-            .build();
-    private static final ScheduledExecutorService EXEC = Executors.newSingleThreadScheduledExecutor();
-    private static final ScheduledExecutorService WATCH_EXEC = Executors.newSingleThreadScheduledExecutor();
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    static final ScheduledExecutorService EXEC = Executors.newSingleThreadScheduledExecutor();
+    static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    private static volatile String idToken;
-    private static volatile long idTokenExpiresAtMs;
-    private static ScheduledFuture<?> watchFuture;
-    private static volatile long lastScheduledAlarmsUpdateMs = 0L;
-    private static volatile String lastScheduledAlarmsJson = "";
     private static final java.util.Map<String, Long> DISMISSED_AT = new java.util.concurrent.ConcurrentHashMap<>();
-    private static volatile String lastHandledDismissOpId = "";
+    private static volatile String lastSentBatteryKey = null;
+    private static volatile long lastBatteryCommitMs = 0L;
 
     private CloudSignalClient() {
     }
@@ -69,19 +54,6 @@ public final class CloudSignalClient {
         return at != null && at >= sinceMs;
     }
 
-    /** A string signal field, top-level (sync/live) or inside its "extra" map (syncSignal). */
-    private static String signalString(JSONObject fields, String key) {
-        String top = getFirestoreString(fields, key, "");
-        if (!top.isEmpty()) return top;
-        return getFirestoreString(extraOf(fields), key, "");
-    }
-
-    private static JSONObject extraOf(JSONObject fields) {
-        JSONObject extra = fields == null ? null : fields.optJSONObject("extra");
-        JSONObject map = extra == null ? null : extra.optJSONObject("mapValue");
-        return map == null ? null : map.optJSONObject("fields");
-    }
-
     /** Another device answered an alert: close only the matching one here and in the page. */
     static void applyRemoteDismiss(Context context, String occurrenceKey, String alertId, String action, long tsMs) {
         final Context app = context.getApplicationContext();
@@ -96,78 +68,17 @@ public final class CloudSignalClient {
     /** {apiKey, projectId, databaseId, uid, refreshToken, idToken} from the web app. */
     public static void saveAuth(Context context, String json) {
         try {
-            JSONObject o = new JSONObject(json); // validate
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_AUTH, json).apply();
-            String directId = o.optString("idToken", "");
-            if (!directId.isEmpty()) {
-                idToken = directId;
-                idTokenExpiresAtMs = System.currentTimeMillis() + 3500_000L;
-            }
+            FirebaseRestAuth.saveAuth(context, json);
             DayRhythmSyncService.reconnectWebSocketIfNeeded(context);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "saveAuth failed: " + describe(e));
         }
     }
 
     public static String getSavedUid(Context context) {
         if (context == null) return "";
-        JSONObject auth = readAuth(context.getApplicationContext());
+        JSONObject auth = FirebaseRestAuth.readAuth(context.getApplicationContext());
         return auth != null ? auth.optString("uid", "") : "";
-    }
-
-    private static JSONObject readAuth(Context context) {
-        try {
-            String raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_AUTH, null);
-            if (raw == null) return null;
-            JSONObject o = new JSONObject(raw);
-            if (o.optString("uid").isEmpty()) return null;
-            return o;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private static String getIdToken(Context context, JSONObject auth) throws Exception {
-        if (idToken != null && System.currentTimeMillis() < idTokenExpiresAtMs - 60_000L) return idToken;
-        String directId = auth.optString("idToken", "");
-        if (!directId.isEmpty() && idToken == null) {
-            idToken = directId;
-            idTokenExpiresAtMs = System.currentTimeMillis() + 1800_000L;
-            return idToken;
-        }
-        String refresh = auth.optString("refreshToken", "");
-        if (refresh.isEmpty()) {
-            if (idToken != null) return idToken;
-            throw new IllegalStateException("no token available");
-        }
-        RequestBody form = new FormBody.Builder()
-                .add("grant_type", "refresh_token")
-                .add("refresh_token", refresh)
-                .build();
-        Request req = new Request.Builder()
-                .url("https://securetoken.googleapis.com/v1/token?key=" + auth.getString("apiKey"))
-                .post(form)
-                .build();
-        try (Response res = HTTP.newCall(req).execute()) {
-            if (!res.isSuccessful() || res.body() == null) {
-                if (idToken != null) return idToken;
-                throw new IllegalStateException("token " + res.code());
-            }
-            JSONObject j = new JSONObject(res.body().string());
-            idToken = j.getString("id_token");
-            idTokenExpiresAtMs = System.currentTimeMillis() + j.optLong("expires_in", 3600) * 1000L;
-            String newRefresh = j.optString("refresh_token", "");
-            if (!newRefresh.isEmpty() && !newRefresh.equals(auth.optString("refreshToken"))) {
-                auth.put("refreshToken", newRefresh);
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_AUTH, auth.toString()).apply();
-            }
-            return idToken;
-        }
-    }
-
-    private static String docName(JSONObject auth) throws Exception {
-        return "projects/" + auth.getString("projectId")
-                + "/databases/" + auth.getString("databaseId")
-                + "/documents/users/" + auth.getString("uid");
     }
 
     /**
@@ -183,9 +94,9 @@ public final class CloudSignalClient {
         DayRhythmSyncService.sendSpircDismiss(app, act, alertId, occurrenceKey, hydrationDateKey, waterOpId);
         EXEC.execute(() -> {
             try {
-                JSONObject auth = readAuth(app);
+                JSONObject auth = FirebaseRestAuth.readAuth(app);
                 if (auth == null) return;
-                String token = getIdToken(app, auth);
+                String token = FirebaseRestAuth.getIdToken(app, auth);
                 long now = System.currentTimeMillis();
                 String opId = "nat_dism_" + Long.toString(now, 36);
                 JSONObject extraFields = new JSONObject()
@@ -238,34 +149,9 @@ public final class CloudSignalClient {
                                 .put("name", docName(auth) + "/sync/live")
                                 .put("fields", liveFields)), "live");
             } catch (Exception e) {
-                android.util.Log.e("CloudSignalClient", "sendAlarmDismiss error", e);
+                Log.e(TAG, "sendAlarmDismiss error", e);
             }
         });
-    }
-
-    private static JSONObject stringValue(String v) throws org.json.JSONException {
-        return new JSONObject().put("stringValue", v != null ? v : "");
-    }
-
-    private static JSONObject intValue(long v) throws org.json.JSONException {
-        return new JSONObject().put("integerValue", String.valueOf(v));
-    }
-
-    private static void commit(JSONObject auth, String token, JSONObject write, String label) {
-        try {
-            JSONObject body = new JSONObject().put("writes", new JSONArray().put(write));
-            Request req = new Request.Builder()
-                    .url("https://firestore.googleapis.com/v1/projects/" + auth.getString("projectId")
-                            + "/databases/" + auth.getString("databaseId") + "/documents:commit")
-                    .header("Authorization", "Bearer " + token)
-                    .post(RequestBody.create(body.toString(), JSON))
-                    .build();
-            try (Response res = HTTP.newCall(req).execute()) {
-                android.util.Log.d("CloudSignalClient", label + " commit status=" + res.code());
-            }
-        } catch (Exception ex) {
-            android.util.Log.w("CloudSignalClient", label + " commit error: " + ex.getMessage());
-        }
     }
 
     /** Phone fired an exact native alarm → tell the PC to show its card in the exact same millisecond (<100ms). */
@@ -279,9 +165,9 @@ public final class CloudSignalClient {
         EXEC.execute(() -> {
             try {
                 if (dismissedSince(occurrenceKey, triggeredAtMs)) return;
-                JSONObject auth = readAuth(app);
+                JSONObject auth = FirebaseRestAuth.readAuth(app);
                 if (auth == null) return;
-                String token = getIdToken(app, auth);
+                String token = FirebaseRestAuth.getIdToken(app, auth);
                 if (dismissedSince(occurrenceKey, triggeredAtMs)) return;
                 long now = System.currentTimeMillis();
                 String opId = "nat_trig_" + Long.toString(now, 36);
@@ -331,13 +217,11 @@ public final class CloudSignalClient {
                         .put("update", new JSONObject()
                                 .put("name", docName(auth) + "/sync/live")
                                 .put("fields", liveFields)), "live");
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Log.w(TAG, "sendAlarmTrigger failed: " + describe(e));
             }
         });
     }
-
-    private static volatile String lastSentBatteryKey = null;
-    private static volatile long lastBatteryCommitMs = 0L;
 
     /**
      * Publishes mobile battery telemetry to Firestore users/{uid}.phoneBattery via REST commit.
@@ -355,9 +239,9 @@ public final class CloudSignalClient {
 
         EXEC.execute(() -> {
             try {
-                JSONObject auth = readAuth(app);
+                JSONObject auth = FirebaseRestAuth.readAuth(app);
                 if (auth == null) return;
-                String token = getIdToken(app, auth);
+                String token = FirebaseRestAuth.getIdToken(app, auth);
 
                 JSONObject batFields = new JSONObject()
                         .put("levelPct", new JSONObject().put("integerValue", String.valueOf(Math.max(0, Math.min(100, level)))))
@@ -378,228 +262,25 @@ public final class CloudSignalClient {
                         .put("updateTransforms", new JSONArray().put(new JSONObject()
                                 .put("fieldPath", "updatedAt")
                                 .put("setToServerValue", "REQUEST_TIME")));
-                JSONObject body = new JSONObject().put("writes", new JSONArray().put(write));
-
-                Request req = new Request.Builder()
-                        .url("https://firestore.googleapis.com/v1/projects/" + auth.getString("projectId")
-                                + "/databases/" + auth.getString("databaseId") + "/documents:commit")
-                        .header("Authorization", "Bearer " + token)
-                        .post(RequestBody.create(body.toString(), JSON))
-                        .build();
-                try (Response res = HTTP.newCall(req).execute()) {
+                try (Response res = postCommit(auth, token, write)) {
                     if (res.isSuccessful()) {
                         lastSentBatteryKey = dedupeKey;
                         lastBatteryCommitMs = now;
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Log.w(TAG, "publishBatteryTelemetry failed: " + describe(e));
             }
         });
     }
 
     /** Alert started on the phone → stop it here as soon as another device dismisses it (<500ms). */
-    static synchronized void watchForRemoteDismiss(Context context, long firedAtMs, AlertIdentity ringing) {
-        final Context app = context.getApplicationContext();
-        stopWatching();
-        final long deadline = firedAtMs + 30 * 60_000L;
-        watchFuture = WATCH_EXEC.scheduleWithFixedDelay(() -> {
-            try {
-                if (System.currentTimeMillis() > deadline) {
-                    stopWatching();
-                    return;
-                }
-                JSONObject auth = readAuth(app);
-                if (auth == null) {
-                    return;
-                }
-                String token = getIdToken(app, auth);
-                long now = System.currentTimeMillis();
-
-                // 1. Fast-path check users/{uid}/sync/live (<100ms dismissal) — Spotify Connect Session
-                Request reqLive = new Request.Builder()
-                        .url("https://firestore.googleapis.com/v1/" + docName(auth) + "/sync/live")
-                        .header("Authorization", "Bearer " + token)
-                        .get()
-                        .build();
-                try (Response res = HTTP.newCall(reqLive).execute()) {
-                    if (res.isSuccessful() && res.body() != null) {
-                        JSONObject doc = new JSONObject(res.body().string());
-                        JSONObject docFields = doc.optJSONObject("fields");
-                        if (docFields != null) {
-                            String status = getFirestoreString(docFields, "status", "");
-                            String type = getFirestoreString(docFields, "type", "");
-                            String opId = getFirestoreString(docFields, "opId", getFirestoreString(docFields, "sessionId", ""));
-                            String client = getFirestoreString(docFields, "clientId", "");
-                            String dismissedBy = getFirestoreString(docFields, "dismissedByDeviceId", getFirestoreString(docFields, "dismissedBy", client));
-                            long ts = getFirestoreLong(docFields, "dismissedAtMs", getFirestoreLong(docFields, "timestampMs", 0L));
-
-                            boolean isDismissed = "dismissed".equals(status) || "alarm_dismiss".equals(type);
-                            boolean isFromRemote = !CLIENT_ID.equals(dismissedBy);
-                            String effectiveOp = !opId.isEmpty() ? opId : ("live_" + ts + "_" + dismissedBy);
-
-                            if (isDismissed && isFromRemote && !effectiveOp.equals(lastHandledDismissOpId)) {
-                                String key = signalString(docFields, "occurrenceKey");
-                                String alertId = signalString(docFields, "alertId");
-                                String action = getFirestoreString(docFields, "action", "");
-                                if ((ts == 0L || Math.abs(now - ts) <= 300_000L)
-                                        && ringing.matches(key, alertId, action, ts, firedAtMs)) {
-                                    lastHandledDismissOpId = effectiveOp;
-                                    android.util.Log.d("CloudSignalClient", "Remote dismiss (live) matches the ringing alert");
-                                    stopWatching();
-                                    applyRemoteDismiss(app, key, alertId, action, ts);
-                                    return;
-                                }
-                            }
-                        }
-                    }
-                } catch (Throwable t) {
-                    android.util.Log.w("CloudSignalClient", "watchForRemoteDismiss live poll failed: " + t.getMessage());
-                }
-
-                // 2. Secondary check users/{uid}?mask.fieldPaths=syncSignal
-                Request req = new Request.Builder()
-                        .url("https://firestore.googleapis.com/v1/" + docName(auth) + "?mask.fieldPaths=syncSignal")
-                        .header("Authorization", "Bearer " + token)
-                        .get()
-                        .build();
-                try (Response res = HTTP.newCall(req).execute()) {
-                    if (res.isSuccessful() && res.body() != null) {
-                        JSONObject doc = new JSONObject(res.body().string());
-                        JSONObject fields = doc.optJSONObject("fields");
-                        JSONObject sig = fields == null ? null : fields.optJSONObject("syncSignal");
-                        JSONObject sf = sig == null ? null
-                                : (sig.optJSONObject("mapValue") == null ? null : sig.optJSONObject("mapValue").optJSONObject("fields"));
-                        if (sf != null) {
-                            String scope = getFirestoreString(sf, "scope", "");
-                            String opId = getFirestoreString(sf, "opId", "");
-                            String client = getFirestoreString(sf, "clientId", "");
-                            long ts = getFirestoreLong(sf, "timestampMs", 0L);
-                            String effectiveOp = !opId.isEmpty() ? opId : ("sig_" + ts + "_" + client);
-                            if ("alarm_dismiss".equals(scope) && !CLIENT_ID.equals(client) && !effectiveOp.equals(lastHandledDismissOpId)) {
-                                String key = signalString(sf, "occurrenceKey");
-                                String alertId = signalString(sf, "alertId");
-                                String action = getFirestoreString(sf, "action", "");
-                                if ((ts == 0L || Math.abs(now - ts) <= 300_000L)
-                                        && ringing.matches(key, alertId, action, ts, firedAtMs)) {
-                                    lastHandledDismissOpId = effectiveOp;
-                                    android.util.Log.d("CloudSignalClient", "Remote dismiss (syncSignal) matches the ringing alert");
-                                    stopWatching();
-                                    applyRemoteDismiss(app, key, alertId, action, ts);
-                                }
-                            }
-                        }
-                    }
-                } catch (Throwable t) {
-                    android.util.Log.w("CloudSignalClient", "watchForRemoteDismiss syncSignal poll failed: " + t.getMessage());
-                }
-            } catch (Throwable t) {
-                android.util.Log.e("CloudSignalClient", "watchForRemoteDismiss error", t);
-            }
-        }, 50, 250, TimeUnit.MILLISECONDS);
+    static void watchForRemoteDismiss(Context context, long firedAtMs, AlertIdentity ringing) {
+        RemoteDismissWatcher.watchForRemoteDismiss(context, firedAtMs, ringing);
     }
 
-    public static synchronized void stopWatching() {
-        if (watchFuture != null) {
-            watchFuture.cancel(false);
-            watchFuture = null;
-        }
-    }
-
-    private static volatile String lastHandledOpId = null;
-    private static volatile long lastHandledTriggerMs = 0L;
-
-    private static String getFirestoreString(JSONObject fields, String key, String fallback) {
-        if (fields == null) return fallback;
-        JSONObject v = fields.optJSONObject(key);
-        if (v == null) return fallback;
-        return v.optString("stringValue", fallback);
-    }
-
-    private static int getFirestoreInt(JSONObject fields, String key, int fallback) {
-        if (fields == null) return fallback;
-        JSONObject v = fields.optJSONObject(key);
-        if (v == null) return fallback;
-        String s = v.optString("integerValue", null);
-        if (s != null && !s.isEmpty()) {
-            try {
-                return Integer.parseInt(s);
-            } catch (Exception ignored) {}
-        }
-        if (v.has("doubleValue")) {
-            return (int) v.optDouble("doubleValue", fallback);
-        }
-        if (v.has("stringValue")) {
-            try {
-                return Integer.parseInt(v.optString("stringValue"));
-            } catch (Exception ignored) {}
-        }
-        return fallback;
-    }
-
-    private static long getFirestoreLong(JSONObject fields, String key, long fallback) {
-        if (fields == null) return fallback;
-        JSONObject v = fields.optJSONObject(key);
-        if (v == null) return fallback;
-        String s = v.optString("integerValue", null);
-        if (s != null && !s.isEmpty()) {
-            try {
-                return Long.parseLong(s);
-            } catch (Exception ignored) {}
-        }
-        if (v.has("doubleValue")) {
-            return (long) v.optDouble("doubleValue", fallback);
-        }
-        if (v.has("stringValue")) {
-            try {
-                return Long.parseLong(v.optString("stringValue"));
-            } catch (Exception ignored) {}
-        }
-        return fallback;
-    }
-
-    /** Hands a remote trigger to the page (foreground) or rings natively, keeping key, kind and silence rule. */
-    private static void relayTrigger(Context app, JSONObject payload) {
-        String emoji = getFirestoreString(payload, "privacyEmoji", "");
-        String rawTitle = getFirestoreString(payload, "title", "تنبيه إيقاع اليوم");
-        String title = !emoji.isEmpty() && !rawTitle.contains(emoji) ? emoji + " " + rawTitle : rawTitle;
-        String body = getFirestoreString(payload, "body", "");
-        String kind = getFirestoreString(payload, "kind", "general");
-        int snoozeMin = getFirestoreInt(payload, "snoozeMinutes", 5);
-        String sourceLabel = getFirestoreString(payload, "sourceLabel", "");
-        String occurrenceKey = getFirestoreString(payload, "occurrenceKey", "");
-        String alertId = getFirestoreString(payload, "alertId", "");
-        String soundFamily = getFirestoreString(payload, "soundFamily", "");
-        boolean muted = getFirestoreBool(payload, "muted");
-        // Keyless relayed alerts cannot be deduped: only explicit test rings pass.
-        if (occurrenceKey.isEmpty() && !getFirestoreBool(payload, "bypassSanctuary")
-                && !"test_ring".equals(getFirestoreString(payload, "action", ""))) return;
-        MAIN.post(() -> {
-            if (MainActivity.isInForeground && MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) {
-                try {
-                    JSONObject detail = new JSONObject()
-                            .put("title", title)
-                            .put("body", body)
-                            .put("kind", kind)
-                            .put("privacyEmoji", emoji)
-                            .put("sourceLabel", sourceLabel)
-                            .put("occurrenceKey", occurrenceKey)
-                            .put("soundFamily", soundFamily)
-                            .put("muted", muted);
-                    MainActivity.activeInstance.evaluateJavascriptInWebView(
-                            "window.dispatchEvent(new CustomEvent('dayrhythm:cloud-alert-trigger', { detail: " + detail + " }));"
-                    );
-                } catch (Exception ignored) {
-                }
-            } else {
-                ReminderAlarmReceiver.triggerRemoteAlarm(
-                        app, title, body, kind, snoozeMin, occurrenceKey, alertId, soundFamily, muted);
-            }
-        });
-    }
-
-    private static boolean getFirestoreBool(JSONObject fields, String key) {
-        JSONObject v = fields == null ? null : fields.optJSONObject(key);
-        return v != null && v.optBoolean("booleanValue", false);
+    public static void stopWatching() {
+        RemoteDismissWatcher.stopWatching();
     }
 
     /**
@@ -607,149 +288,6 @@ public final class CloudSignalClient {
      * Invoked periodically by DayRhythmSyncService so alerts ring immediately even when WebView is frozen.
      */
     public static void pollRemoteSignals(Context context) {
-        final Context app = context.getApplicationContext();
-        EXEC.execute(() -> {
-            try {
-                JSONObject auth = readAuth(app);
-                if (auth == null) return;
-                String token = getIdToken(app, auth);
-                long now = System.currentTimeMillis();
-
-                // Priority 1: Check users/{uid}/sync/live (fast-path bus carrying rich metadata)
-                Request reqLive = new Request.Builder()
-                        .url("https://firestore.googleapis.com/v1/" + docName(auth) + "/sync/live")
-                        .header("Authorization", "Bearer " + token)
-                        .get()
-                        .build();
-                boolean handledFromLive = false;
-                try (Response res = HTTP.newCall(reqLive).execute()) {
-                    if (res.isSuccessful() && res.body() != null) {
-                        JSONObject doc = new JSONObject(res.body().string());
-                        JSONObject docFields = doc.optJSONObject("fields");
-                        if (docFields != null) {
-                            String status = getFirestoreString(docFields, "status", "");
-                            String type = getFirestoreString(docFields, "type", "");
-                            String client = getFirestoreString(docFields, "clientId", "");
-                            String originDeviceId = getFirestoreString(docFields, "originDeviceId", getFirestoreString(docFields, "originClientId", client));
-                            String dismissedBy = getFirestoreString(docFields, "dismissedByDeviceId", getFirestoreString(docFields, "dismissedBy", client));
-                            String opId = getFirestoreString(docFields, "opId", "");
-                            String sessionId = getFirestoreString(docFields, "sessionId", opId);
-                            long startTs = getFirestoreLong(docFields, "originTimestampMs", getFirestoreLong(docFields, "startedAtMs", getFirestoreLong(docFields, "timestampMs", 0L)));
-
-                            boolean isDismissed = "dismissed".equals(status) || "alarm_dismiss".equals(type);
-                            boolean isRinging = "ringing".equals(status) || "alarm_trigger".equals(type);
-
-                            if (isDismissed) {
-                                handledFromLive = true;
-                                long dTs = getFirestoreLong(docFields, "dismissedAtMs", getFirestoreLong(docFields, "timestampMs", 0L));
-                                String dKey = !opId.isEmpty() ? opId : ("live_" + dTs + "_" + dismissedBy);
-                                if (!CLIENT_ID.equals(dismissedBy) && !dKey.equals(lastHandledDismissOpId)) {
-                                    if (dTs == 0L || Math.abs(now - dTs) <= 300_000L) {
-                                        lastHandledDismissOpId = dKey;
-                                        android.util.Log.d("CloudSignalClient", "Poll found remote dismiss from " + dismissedBy);
-                                        applyRemoteDismiss(app, signalString(docFields, "occurrenceKey"),
-                                                signalString(docFields, "alertId"), getFirestoreString(docFields, "action", ""), dTs);
-                                    }
-                                }
-                            } else if (isRinging) {
-                                handledFromLive = true;
-                                boolean isFromRemote = !CLIENT_ID.equals(originDeviceId);
-                                boolean isFresh = (startTs > 0L && Math.abs(now - startTs) <= 60_000L);
-                                if (isFromRemote && isFresh && !sessionId.equals(lastHandledOpId)) {
-                                    lastHandledOpId = sessionId;
-                                    lastHandledTriggerMs = startTs > 0L ? startTs : now;
-
-                                    JSONObject payload = docFields;
-                                    if (getFirestoreString(docFields, "title", "").isEmpty()) {
-                                        JSONObject nested = extraOf(docFields);
-                                        JSONObject inner = extraOf(nested);
-                                        if (inner != null) payload = inner;
-                                        else if (nested != null) payload = nested;
-                                    }
-                                    relayTrigger(app, payload);
-                                }
-                            }
-                        }
-                    }
-                } catch (Throwable ignored) {
-                }
-
-                // Priority 2: Fallback check users/{uid}?mask.fieldPaths=syncSignal
-                if (!handledFromLive) {
-                    Request reqSig = new Request.Builder()
-                            .url("https://firestore.googleapis.com/v1/" + docName(auth) + "?mask.fieldPaths=syncSignal")
-                            .header("Authorization", "Bearer " + token)
-                            .get()
-                            .build();
-                    try (Response res = HTTP.newCall(reqSig).execute()) {
-                        if (res.isSuccessful() && res.body() != null) {
-                            JSONObject doc = new JSONObject(res.body().string());
-                            JSONObject fields = doc.optJSONObject("fields");
-                            JSONObject sig = fields == null ? null : fields.optJSONObject("syncSignal");
-                            JSONObject sf = sig == null ? null
-                                    : (sig.optJSONObject("mapValue") == null ? null : sig.optJSONObject("mapValue").optJSONObject("fields"));
-                            if (sf != null) {
-                                String scope = getFirestoreString(sf, "scope", "");
-                                String client = getFirestoreString(sf, "clientId", "");
-                                String opId = getFirestoreString(sf, "opId", "");
-                                long ts = getFirestoreLong(sf, "timestampMs", 0L);
-
-                                if (!CLIENT_ID.equals(client)) {
-                                    if ("alarm_trigger".equals(scope)) {
-                                        boolean isRecent = (ts > 0L && Math.abs(now - ts) <= 60_000L);
-                                        if (isRecent && !opId.equals(lastHandledOpId)) {
-                                            lastHandledOpId = opId;
-                                            lastHandledTriggerMs = ts > 0L ? ts : now;
-                                            JSONObject payload = extraOf(sf);
-                                            relayTrigger(app, payload != null ? payload : sf);
-                                        }
-                                    } else if ("alarm_dismiss".equals(scope)) {
-                                        boolean isRecent = (ts > 0L && Math.abs(now - ts) <= 300_000L);
-                                        String dKey = !opId.isEmpty() ? opId : ("sig_" + ts + "_" + client);
-                                        if (isRecent && !dKey.equals(lastHandledDismissOpId)) {
-                                            lastHandledDismissOpId = dKey;
-                                            applyRemoteDismiss(app, signalString(sf, "occurrenceKey"),
-                                                    signalString(sf, "alertId"), getFirestoreString(sf, "action", ""), ts);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-
-                // Priority 3: Check users/{uid}/sync/scheduled_alarms (Syncs exact alarms scheduled from PC)
-                Request reqAlarms = new Request.Builder()
-                        .url("https://firestore.googleapis.com/v1/" + docName(auth) + "/sync/scheduled_alarms")
-                        .header("Authorization", "Bearer " + token)
-                        .get()
-                        .build();
-                try (Response res = HTTP.newCall(reqAlarms).execute()) {
-                    if (res.isSuccessful() && res.body() != null) {
-                        JSONObject doc = new JSONObject(res.body().string());
-                        JSONObject fields = doc.optJSONObject("fields");
-                        if (fields != null) {
-                            String alarmsJson = getFirestoreString(fields, "alarmsJson", "");
-                            String originClientId = getFirestoreString(fields, "originClientId", "");
-                            long updatedAt = getFirestoreLong(fields, "updatedAtMs", 0L);
-                            if (!alarmsJson.isEmpty()
-                                    && !CLIENT_ID.equals(originClientId)
-                                    && updatedAt > lastScheduledAlarmsUpdateMs) {
-                                lastScheduledAlarmsUpdateMs = updatedAt;
-                                if (!alarmsJson.equals(lastScheduledAlarmsJson)) {
-                                    lastScheduledAlarmsJson = alarmsJson;
-                                    android.util.Log.d("CloudSignalClient", "Applying scheduled alarms synced from PC");
-                                    ReminderAlarmReceiver.scheduleBatchFromJson(app, alarmsJson);
-                                }
-                            }
-                        }
-                    }
-                } catch (Throwable ignored) {
-                }
-            } catch (Throwable ignored) {
-            }
-        });
+        RemoteSignalPoller.pollRemoteSignals(context);
     }
-
 }
