@@ -153,7 +153,8 @@ export function buildChatSystemInstruction(
                 .map((h) => {
                   const anchorLabel = DYNAMIC_HABIT_ANCHOR_LABELS[h.anchor]?.labelAr ?? h.anchor;
                   const slotInfo = h.skippedReasonAr
-                    ? `الحالة اليوم: ${h.skippedReasonAr}`
+                    // Due but unplaced is not the same as not scheduled today.
+                    ? `${h.isFlexibleUnplaced ? 'مجدولة اليوم لكن غير موظفة' : 'الحالة اليوم'}: ${h.skippedReasonAr}`
                     : h.resolvedTimeLabel
                       ? `الموعد اليوم: ${h.resolvedTimeLabel}${h.isFallbackSlot ? ' (بديل متاح)' : ''}`
                       : h.isFlexibleUnplaced

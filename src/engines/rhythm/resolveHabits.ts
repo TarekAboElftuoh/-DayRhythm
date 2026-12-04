@@ -1,6 +1,7 @@
 /**
- * The Today list's view of today's habits. The grid (buildDayTimelineModel) is the single placement engine:
- * the list only reads it, so the two can never give a habit different times or placed/unplaced states.
+ * The Today list's view of today's habits. The grid (buildDayTimelineModel) is the single placement engine
+ * and the list only reads it, so equal inputs give equal times. Not equal today: moves of non-Google events
+ * live in dashboard state, which the app-level list does not see.
  * A habit whose period is full stays unplaced (and silent) with the grid's reason; it is never moved elsewhere.
  */
 import type { DynamicHabit, ResolvedHabitPlacement } from '../../types/dayrhythm';
