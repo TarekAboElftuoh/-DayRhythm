@@ -1,0 +1,109 @@
+package app.dayrhythm.mobile;
+
+import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_ALARM_ID;
+import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_NOTIF_ID;
+import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_KIND;
+import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_TITLE;
+import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_BODY;
+import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_MED_ID;
+import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_DOSE_TIME;
+import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_SNOOZE_MIN;
+import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_FUSION;
+
+import android.app.KeyguardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.PowerManager;
+
+/** Screen state, wake lock and the lock-screen AlarmActivity card. */
+final class AlarmScreen {
+    private AlarmScreen() {
+    }
+
+    public static boolean shouldShowFullScreenAlert(Context context) {
+        if (context == null) return true;
+        try {
+            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+            boolean isInteractive = pm != null && pm.isInteractive();
+            KeyguardManager km = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
+            boolean isLocked = km != null && km.isKeyguardLocked();
+            return !isInteractive || isLocked;
+        } catch (Exception ignored) {
+            return true;
+        }
+    }
+
+    /** Brief bright wake lock so the card / alert is immediately visible. */
+    static void wakeScreen(Context context, String tag) {
+        try {
+            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+            if (pm != null) {
+                PowerManager.WakeLock wakeLock = pm.newWakeLock(
+                        PowerManager.SCREEN_BRIGHT_WAKE_LOCK
+                                | PowerManager.ACQUIRE_CAUSES_WAKEUP
+                                | PowerManager.ON_AFTER_RELEASE,
+                        tag
+                );
+                wakeLock.acquire(15_000L);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static void launchAlarmCard(
+            Context context,
+            int notifId,
+            String alarmId,
+            String kind,
+            String title,
+            String body,
+            String medId,
+            String doseTime,
+            int snoozeMin
+    ) {
+        launchAlarmCard(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, "");
+    }
+
+    public static void launchAlarmCard(
+            Context context,
+            int notifId,
+            String alarmId,
+            String kind,
+            String title,
+            String body,
+            String medId,
+            String doseTime,
+            int snoozeMin,
+            String fusionJson
+    ) {
+        if (context == null) return;
+        try {
+            Intent fsIntent = new Intent(context, AlarmActivity.class);
+            fsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            fsIntent.putExtra(EXTRA_NOTIF_ID, notifId);
+            fsIntent.putExtra(EXTRA_ALARM_ID, alarmId != null ? alarmId : ("live_" + notifId));
+            fsIntent.putExtra(EXTRA_KIND, kind != null ? kind : "general");
+            fsIntent.putExtra(EXTRA_TITLE, title != null ? title : "تنبيه إيقاع اليوم");
+            fsIntent.putExtra(EXTRA_BODY, body != null ? body : "");
+            fsIntent.putExtra(EXTRA_MED_ID, medId != null ? medId : "");
+            fsIntent.putExtra(EXTRA_DOSE_TIME, doseTime != null ? doseTime : "");
+            fsIntent.putExtra(EXTRA_SNOOZE_MIN, ExactAlarmScheduler.sanitizeSnoozeMinutes(snoozeMin));
+            fsIntent.putExtra(EXTRA_FUSION, fusionJson != null ? fusionJson : "");
+
+            if (Build.VERSION.SDK_INT >= 34) {
+                android.app.ActivityOptions options = android.app.ActivityOptions.makeBasic();
+                options.setPendingIntentBackgroundActivityStartMode(
+                        android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                );
+                context.startActivity(fsIntent, options.toBundle());
+            } else {
+                context.startActivity(fsIntent);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+}
