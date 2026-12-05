@@ -20,7 +20,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   const {
     language, activeTimeZone, travelState, lifeProfile, habits, medications, googleTasks, calendarEvents,
     calendarConnected, dayTasks, sunlightSettings, tomorrowCairoIso, formatCairoDayHeading, onOpenAssistantWithPrompt,
-    autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, tomorrowMoves,
+    autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, tomorrowMoves, onToggleHabitLockMerge,
   } = d;
   const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -146,7 +146,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
 
       <BlockEditorSheet
         item={editingItem} model={model} prayers={prayers} plan={plan} profile={lifeProfile} todayIso={tomorrowCairoIso} language={language}
-        futureDay isSaving={isSaving} onClose={() => setEditingItem(null)}
+        futureDay isSaving={isSaving} onClose={() => setEditingItem(null)} onToggleHabitLockMerge={onToggleHabitLockMerge}
         onDeleteEvent={calendarConnected ? (item) => {
           const ev = calendarEvents.find((e) => e.id === item.googleEventId);
           if (ev) d.setConfirmDeleteGoogleEv(ev);

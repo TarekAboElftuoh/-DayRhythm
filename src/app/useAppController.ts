@@ -145,7 +145,7 @@ export function useAppController() {
   const {
     handleAddCreativeActivity, handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, 
     handleExecuteCreativeActions, handleAddHabit, handleUpdateHabit, handleToggleHabitToday, 
-    handleDeleteHabit, handleToggleHabitStatus, handleExecuteHabitActions, isStartingPermanentLink, 
+    handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleExecuteHabitActions, isStartingPermanentLink, 
     permanentLinkHintDismissed, setPermanentLinkHintDismissed, handleStartPermanentLink, 
     handleToggleWaterReminders, handleRequestNotificationPermission, 
     handleDismissTwoWay, handleToggleDailyCommitmentStreak, nextMedicationQuick, hasDailyWirdHabit, 
@@ -201,7 +201,7 @@ export function useAppController() {
     lastDeletedWorkspaceItem, handleUndoWorkspaceDelete, setLastDeletedWorkspaceItem, wsConnected,
     activeOneTimeSilenceMinutes, sunlightSessions, 
     habits, resolvedHabits, handleAddHabit, handleUpdateHabit, handleToggleHabitToday,
-    handleDeleteHabit, handleToggleHabitStatus, handleToggleBypassCharging, handleDismissTwoWay,
+    handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleToggleBypassCharging, handleDismissTwoWay,
     handleTriggerRing, handleSimulateCharge90, handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery,
     deviceSettings, handleUpdateDeviceSettings, stealthAudioOnly, setStealthAudioOnly,
     handleSimulateWindowsWake, hasOpenedAssistantRef, assistantContextSummary,

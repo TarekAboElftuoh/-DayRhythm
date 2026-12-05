@@ -64,6 +64,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     handleToggleHabitToday,
     handleDeleteHabit,
     handleToggleHabitStatus,
+    handleToggleHabitLockMerge,
     handleExecuteHabitActions,
   } = useHabitHandlers({
     activeTimeZone,
@@ -270,7 +271,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
   return {
     handleAddCreativeActivity, handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, 
     handleExecuteCreativeActions, handleAddHabit, handleUpdateHabit, handleToggleHabitToday, 
-    handleDeleteHabit, handleToggleHabitStatus, handleExecuteHabitActions, isStartingPermanentLink, 
+    handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleExecuteHabitActions, isStartingPermanentLink, 
     permanentLinkHintDismissed, setPermanentLinkHintDismissed, handleStartPermanentLink, 
     handleToggleWaterReminders, handleRequestNotificationPermission, 
     handleDismissTwoWay, handleToggleDailyCommitmentStreak, nextMedicationQuick, hasDailyWirdHabit, 

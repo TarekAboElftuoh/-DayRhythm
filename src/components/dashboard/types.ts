@@ -166,4 +166,5 @@ export interface DashboardViewProps {
   onToggleHabitToday?: (habitId: string) => void;
   onDeleteHabit?: (habitId: string) => void;
   onToggleHabitStatus?: (habitId: string) => void;
+  onToggleHabitLockMerge?: (habitId: string) => void;
 }

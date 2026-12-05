@@ -232,6 +232,25 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     [persistHabitsNext, p.showToast]
   );
 
+  const handleToggleHabitLockMerge = useCallback(
+    (habitId: string) => {
+      let nextLocked = false;
+      let targetTitle = '';
+      persistHabitsNext((prev) =>
+        prev.map((h) => {
+          if (h.id !== habitId) return h;
+          targetTitle = h.title;
+          nextLocked = !h.lockMerge;
+          return { ...h, lockMerge: nextLocked ? true : undefined };
+        })
+      );
+      if (targetTitle) {
+        p.showToast(nextLocked ? `تم تفعيل قفل الدمج لـ «${targetTitle}»` : `تم إلغاء قفل الدمج لـ «${targetTitle}»`);
+      }
+    },
+    [persistHabitsNext, p.showToast]
+  );
+
   const handleExecuteHabitActions = useCallback(
     async (habitActions: HabitActionProposal[]): Promise<HabitExecutionResult[]> => {
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
@@ -257,6 +276,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     handleToggleHabitToday,
     handleDeleteHabit,
     handleToggleHabitStatus,
+    handleToggleHabitLockMerge,
     handleExecuteHabitActions,
   };
 }

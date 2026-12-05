@@ -9,7 +9,7 @@ import type { DashboardController } from './useDashboardController';
 
 export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, setPendingTaskConfirmation, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced,
+    language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, onToggleHabitLockMerge, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, setPendingTaskConfirmation, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced,
     timelineFilter, restoreTimelineItem, dayTasks,
   } = d;
   // Always flip the LIVE store value: the timeline item may be a stale/filtered projection.
@@ -60,6 +60,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       isSyncingAutoPlace={isSyncingAutoPlace}
       onToggleBlockComplete={onToggleComplete}
       onToggleHabitToday={onToggleHabitToday}
+      onToggleHabitLockMerge={onToggleHabitLockMerge}
       onCommitHabitMove={handleCommitHabitMove}
       onCommitItemMove={handleCommitTimelineItemMove}
       onMoveToUnplaced={handleMoveTimelineItemToUnplaced}

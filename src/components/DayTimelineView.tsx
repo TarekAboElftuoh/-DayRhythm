@@ -42,7 +42,7 @@ const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boole
 export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boolean }> = (props) => {
   const {
     model, prayers, plan, profile, todayIso, language, nowMinutes, isSyncingAutoPlace = false,
-    onToggleBlockComplete, onToggleHabitToday, onCompleteTask, onToggleDayTask, onConfirmAutoPlace,
+    onToggleBlockComplete, onToggleHabitToday, onToggleHabitLockMerge, onCompleteTask, onToggleDayTask, onConfirmAutoPlace,
     onCommitHabitMove, onCommitItemMove, onMoveToUnplaced, onRestoreItem, onDeleteEventBlock,
     onPostponeUnplaced, onSelectFreeGap, listOnly = false,
   } = props;
@@ -261,7 +261,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
         />
         <BlockEditorSheet
           item={editingItem} model={model} prayers={prayers} plan={plan} profile={profile} todayIso={todayIso} language={language} isSaving={isApplyingMove}
-          onClose={() => setEditingItem(null)} onToggleComplete={handleToggleMovable} onRippleShiftFollowing={handleRippleShift} onDeleteEvent={onDeleteEventBlock}
+          onClose={() => setEditingItem(null)} onToggleComplete={handleToggleMovable} onToggleHabitLockMerge={onToggleHabitLockMerge} onRippleShiftFollowing={handleRippleShift} onDeleteEvent={onDeleteEventBlock}
           onSave={async (item, next) => { setIsApplyingMove(true); try { await handleCommitBlockChange(item, next); setEditingItem(null); } finally { setIsApplyingMove(false); } }}
         />
 

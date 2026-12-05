@@ -143,6 +143,7 @@ export function useDashboardController(props: DashboardViewProps) {
   );
   const onToggleHabitToday = useCallback((id: string) => propsRef.current.onToggleHabitToday?.(id), []);
   const onToggleHabitStatus = useCallback((id: string) => propsRef.current.onToggleHabitStatus?.(id), []);
+  const onToggleHabitLockMerge = useCallback((id: string) => propsRef.current.onToggleHabitLockMerge?.(id), []);
   const onToggleMedication = useCallback((id: string, doseTime24?: string) => propsRef.current.onToggleMedication(id, doseTime24), []);
   const onToggleMedicationDate = useCallback((id: string, dateIso: string) => propsRef.current.onToggleMedicationDate(id, dateIso), []);
   const onRefillMedication = useCallback(
@@ -235,7 +236,7 @@ export function useDashboardController(props: DashboardViewProps) {
   return {
     ...props,
     onToggleWaterSlot, onToggleWaterReminders, onRequestNotificationPermission, onTriggerTaskAlert,
-    onToggleHabitToday, onToggleHabitStatus,
+    onToggleHabitToday, onToggleHabitStatus, onToggleHabitLockMerge,
     onToggleMedication, onToggleMedicationDate, onRefillMedication, onUpdateMedication, onOpenAssistantWithPrompt,
     onOpenPomodoro, onOpenAssistant,
     

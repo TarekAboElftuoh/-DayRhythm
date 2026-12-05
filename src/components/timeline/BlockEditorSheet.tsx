@@ -19,6 +19,7 @@ import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { DAY_MIN, DUR_MAX, TimeScrubber, toSpans } from './TimeScrubber';
 import { DurationBar } from './DurationBar';
 import { EventDeleteRow } from './EventDeleteRow';
+import { LockMergeToggle } from '../dashboard/habitForm/LockMergeToggle';
 import { rippleShiftFollowingBlocks, type RippleShiftChange } from './timelineRipple';
 
 export const BlockEditorSheet: React.FC<{
@@ -38,10 +39,11 @@ export const BlockEditorSheet: React.FC<{
     next: { startMin: number; durationMin: number; scope: 'today' | 'permanent' }
   ) => Promise<void>;
   onToggleComplete?: (item: DayTimelinePlacedItem) => void;
+  onToggleHabitLockMerge?: (habitId: string) => void;
   onRippleShiftFollowing?: (item: DayTimelinePlacedItem, changes: RippleShiftChange[]) => Promise<void> | void;
   onDeleteEvent?: (item: DayTimelinePlacedItem) => void;
 }> = ({
-  item, model, prayers, plan, profile, todayIso, language, isSaving, futureDay, onClose, onSave, onToggleComplete, onRippleShiftFollowing, onDeleteEvent,
+  item, model, prayers, plan, profile, todayIso, language, isSaving, futureDay, onClose, onSave, onToggleComplete, onToggleHabitLockMerge, onRippleShiftFollowing, onDeleteEvent,
 }) => {
   const [startMin, setStartMin] = useState(0);
   const [durationMin, setDurationMin] = useState(30);
@@ -55,12 +57,17 @@ export const BlockEditorSheet: React.FC<{
   }, [item]);
 
   const time24 = formatMinutes24h(startMin);
+  // Read live habit state from model so in-place toggles (like lockMerge) reflect immediately while the sheet stays open.
+  const liveHabit = useMemo(
+    () => (item?.habit ? (model.placedBlocks.find((p) => p.habit?.id === item.habit!.id)?.habit ?? model.unplacedBlocks.find((u) => u.habit?.id === item.habit!.id)?.habit ?? item.habit) : undefined),
+    [item, model.placedBlocks, model.unplacedBlocks]
+  );
   // A reminder is a point: no duration, no conflict check, nothing to ripple.
-  const reminder = item?.habit?.reminderOnly === true;
+  const reminder = liveHabit?.reminderOnly === true;
 
   const occupiedBlocks = useMemo(
-    () => (item ? toOccupiedScheduleBlocks(model.placedBlocks.filter((p) => !(item.habit && p.habit && canOverlap(item.habit, p.habit))), item.id) : []),
-    [item, model.placedBlocks]
+    () => (item ? toOccupiedScheduleBlocks(model.placedBlocks.filter((p) => !(liveHabit && p.habit && canOverlap(liveHabit, p.habit))), item.id) : []),
+    [item, liveHabit, model.placedBlocks]
   );
 
   const busySpans = useMemo(
@@ -171,6 +178,15 @@ export const BlockEditorSheet: React.FC<{
                 <div className="text-xs font-semibold text-zinc-300">المدة</div>
                 <DurationBar value={durationMin} startMin={startMin} language={language} onChange={setDurationMin} />
               </div>
+            )}
+
+            {item.habit && onToggleHabitLockMerge && (
+              <LockMergeToggle
+                compact
+                locked={Boolean(liveHabit?.lockMerge)}
+                disabled={isSaving}
+                onChange={() => onToggleHabitLockMerge(item.habit!.id)}
+              />
             )}
 
             {/* Fixed-height slot above the save action: conflict note + magnetic pill, or a free-slot hint. Never resizes the sheet. */}

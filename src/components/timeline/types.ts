@@ -30,6 +30,7 @@ export interface DayTimelineViewProps {
   isSyncingAutoPlace?: boolean;
   onToggleBlockComplete: (blockId: string) => void;
   onToggleHabitToday?: (habitId: string) => void;
+  onToggleHabitLockMerge?: (habitId: string) => void;
   onCompleteTask?: (item: DayTimelinePlacedItem) => void;
   /** Timed DayTask toggle: the handler reads the live `completed` from the store, never from the item. */
   onToggleDayTask?: (item: DayTimelinePlacedItem) => void;
