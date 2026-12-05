@@ -1,0 +1,102 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { DailyRhythmPlan, DynamicHabit, MedicationItem, PrayerTimeItem } from '../../types/dayrhythm';
+import { DEFAULT_LIFE_PROFILE } from '../../engines/rhythm/constants';
+
+const clock = vi.hoisted(() => ({ now: Date.UTC(2026, 0, 1) }));
+vi.mock('../../engines/trueClock', () => ({ trueNowMs: () => clock.now }));
+vi.mock('../../services/apiClient', () => ({ cleanCalendarText: (t: string) => t }));
+vi.mock('../../utils/appHelpers', () => ({ extractTaskTimeMinutesForToday: () => null }));
+
+import { buildExactAlarms, type BuildExactAlarmsInput } from '../buildExactAlarms';
+
+const at = (day: number, min: number) => Date.UTC(2026, 0, day, 0, min);
+const prayer = (id: string, adhanMinutes: number, isObligatory = true) =>
+  ({ id, adhanMinutes, alarmMinutes: adhanMinutes, isObligatory, nameAr: id, emojiPair: '🕌' }) as unknown as PrayerTimeItem;
+const day = (isha = 1170) => [
+  prayer('fajr', 270), prayer('sunrise', 360, false), prayer('dhuhr', 720),
+  prayer('asr', 915), prayer('maghrib', 1080), prayer('isha', isha),
+];
+const plan = {
+  wakeMin: 300, bedtimeMin: 1380, dayStartMin: 300, sunriseMin: 360, maghribMin: 1080, suhoorStartMin: null,
+  qailulahStartMin: null, qailulahDurationMin: 0, isFastingToday: false, hydrationSlots: [], cupSizeMl: 250,
+} as unknown as DailyRhythmPlan;
+
+const input = (over: Partial<BuildExactAlarmsInput> = {}): BuildExactAlarmsInput => ({
+  activeTimeZone: 'UTC',
+  todayCairoIso: '2026-01-01',
+  lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: false },
+  dailyRhythmPlan: plan,
+  quietMode: 'normal',
+  quietUntilTs: null,
+  adhanOverrideSilent: false,
+  sanctuaryOverrideUntilMs: 0,
+  lowEnergyActive: false,
+  includePrayerAnchors: true,
+  prayers: day(),
+  sunlightSettings: { enabled: false } as BuildExactAlarmsInput['sunlightSettings'],
+  sunlightSessions: [],
+  waterRemindersEnabled: false,
+  hydrationToday: undefined,
+  targetCups: 8,
+  travelState: { active: false } as BuildExactAlarmsInput['travelState'],
+  medications: [],
+  liveBlocks: [],
+  googleTasks: [],
+  habits: [],
+  resolvedHabits: [],
+  tomorrow: { iso: '2026-01-02', prayers: day(), plan },
+  ...over,
+});
+
+const tasks = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ id: `t${i}`, title: 'مهمة', emoji: '☑️', startMin: 600 + i, completed: false }));
+const habit = { id: 'h1', title: '🧘 تأمل', status: 'active', anchor: 'duha', fixedTime24: '09:00', completedDates: [], durationMin: 15 } as unknown as DynamicHabit;
+const med = { id: 'm', name: 'دواء', time24: '09:00', times24: ['09:00'], doseNote: '', takenDateKey: '', calendarEventId: '' } as MedicationItem;
+const idsOf = (over: Partial<BuildExactAlarmsInput> = {}) => buildExactAlarms(input(over)).map((a) => a.id);
+const on = (ids: string[], iso: string) => ids.filter((id) => id.includes(iso));
+const obligatory = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+describe('next-day batch', () => {
+  it("queues every obligatory prayer of tomorrow at tomorrow's own time, and no solar alert", () => {
+    const next = buildExactAlarms(input()).filter((a) => a.id.includes('2026-01-02'));
+    expect(next.map((a) => a.id)).toEqual(obligatory.map((p) => `prayer_2026-01-02_${p}`));
+    expect(next.map((a) => a.triggerAtMs)).toEqual([270, 720, 915, 1080, 1170].map((m) => at(2, m)));
+  });
+
+  it("queues tonight's post-midnight Isha once, in place of tomorrow's id", () => {
+    const alarms = buildExactAlarms(input({ prayers: day(30), tomorrow: { iso: '2026-01-02', prayers: day(31), plan } }));
+    expect(alarms.filter((a) => a.id === 'prayer_2026-01-02_isha').map((a) => a.triggerAtMs)).toEqual([at(2, 31)]);
+  });
+
+  it("does not ring tomorrow's post-midnight Isha a day early", () => {
+    const ids = idsOf({ prayers: day(1430), tomorrow: { iso: '2026-01-02', prayers: day(5), plan } });
+    expect(ids).not.toContain('prayer_2026-01-02_isha');
+    expect(ids).toContain('prayer_2026-01-02_maghrib');
+  });
+});
+
+describe('the 60-alarm cap with a next-day batch', () => {
+  it("keeps every one of today's prayers, habits and tasks and trims only tomorrow's", () => {
+    const over = { dayTasks: tasks(45), habits: [habit], medications: [med] };
+    const today = idsOf({ ...over, tomorrow: undefined });
+    const full = idsOf(over);
+    expect(today.length).toBeLessThan(60);
+    expect(full).toHaveLength(60);
+    expect(full).toEqual(expect.arrayContaining(today));
+    expect(today.some((id) => id.startsWith('habit_'))).toBe(true);
+    expect(on(full, '2026-01-02').length).toBeLessThan(on(idsOf({ ...over, dayTasks: [] }), '2026-01-02').length);
+  });
+
+  it('drops the whole next-day batch, doses and prayers included, when today fills the cap', () => {
+    const ids = idsOf({ dayTasks: tasks(70), habits: [habit], medications: [med] });
+    expect(ids).toHaveLength(60);
+    expect(on(ids, '2026-01-02')).toEqual([]);
+    expect(ids.filter((id) => id.startsWith('prayer_2026-01-01_'))).toHaveLength(5);
+    expect(ids.some((id) => id.startsWith('habit_'))).toBe(true);
+  });
+
+  it("keeps tonight's post-midnight Isha at prayer rank", () => {
+    const ids = idsOf({ prayers: day(30), tomorrow: { iso: '2026-01-02', prayers: day(31), plan }, dayTasks: tasks(70) });
+    expect(on(ids, '2026-01-02')).toEqual(['prayer_2026-01-02_isha']);
+  });
+});

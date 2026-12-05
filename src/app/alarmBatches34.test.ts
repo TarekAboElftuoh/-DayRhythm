@@ -120,7 +120,7 @@ describe('alarms across midnight', () => {
     expect(alarms.find((a) => a.id.startsWith('med_2026-01-02_m_'))?.triggerAtMs).toBeGreaterThanOrEqual(at(2, 0));
     expect(byId.get('water_2026-01-02_1')?.triggerAtMs).toBe(at(2, 1100));
     expect(byId.get('suhoor_2026-01-02')).toMatchObject({ triggerAtMs: at(2, 225), soundFamily: 'wake' });
-    expect(alarms.some((a) => a.id.startsWith('prayer_2026-01-02') && !a.id.endsWith('fajr'))).toBe(false);
+    expect(byId.get('prayer_2026-01-02_isha')?.triggerAtMs).toBe(at(2, 1170));
   });
 
   it('does not add a second Suhoor beside the combined wake alarm', () => {

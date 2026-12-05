@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { GeoLocation } from '../types/dayrhythm';
@@ -20,6 +20,22 @@ export interface UseAlarmSchedulerEffectParams extends BuildExactAlarmsInput {
 }
 
 export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void {
+  const [resumeEpoch, setResumeEpoch] = useState(0);
+  const { lastScheduledAlarmsJsonRef } = p;
+
+  // A synced PC batch may have replaced the phone's alarms while hidden: re-send on return.
+  useEffect(() => {
+    // Phone only: a PC refocus would otherwise write a newer cloud doc that overrides the phone.
+    if (!getAndroidBridge()?.scheduleExactAlarms) return;
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') return;
+      lastScheduledAlarmsJsonRef.current = '';
+      setResumeEpoch((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [lastScheduledAlarmsJsonRef]);
+
   useEffect(() => {
     const androidBridge = getAndroidBridge();
 
@@ -61,7 +77,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
     p.lifeProfile.enableWakeAlarm, p.dailyRhythmPlan.suhoorStartMin,
     p.dailyRhythmPlan.dayStartMin, p.lifeProfile.suhoorLeadMinutes,
     p.liveBlocks, p.habits, p.resolvedHabits,p.medications, p.needsAuth, p.prayers, p.sunlightSessions, p.sunlightSettings.enabled,
-    p.todayCairoIso, p.travelState, p.waterRemindersEnabled, p.settingsAlarmEpoch,
+    p.todayCairoIso, p.travelState, p.waterRemindersEnabled, p.settingsAlarmEpoch, resumeEpoch,
     p.lifeProfile.prayerDurations, p.lifeProfile.prayerSilenceMinutes, p.lifeProfile.fajrSilenceMinutes,
     p.lifeProfile.oneTimeSilenceMinutes, p.lifeProfile.oneTimeSilenceDateKey,
   ]);

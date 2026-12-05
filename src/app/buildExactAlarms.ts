@@ -8,7 +8,7 @@ import { buildNapAlarms, buildPrayerAndSolarAlarms, buildSunlightAlarms, buildWa
 import { buildMedAlarms, buildWaterAlarms } from './exactAlarms/medWaterAlarms';
 import { buildCalendarAndTaskAlarms, buildHabitAlarms } from './exactAlarms/calendarHabitAlarms';
 import { sourceLabelForAlarmId } from './exactAlarms/alarmLabels';
-import { buildNextDayAlarms } from './exactAlarms/nextDayAlarms';
+import { buildNextDayAlarms, tonightLateIshaId } from './exactAlarms/nextDayAlarms';
 
 import { filterTravelPausedHabits } from '../engines/schedule/travelPause';
 
@@ -21,9 +21,12 @@ const KIND_FAMILY: Record<ExactAlarmEntry['kind'], SoundFamily> = {
 /** Android's batch limit. */
 const ALARM_CAP = 60;
 
-/** Over the cap: wake / Suhoor stay first, then prayers and doses, then the rest by time. */
-const capRank = (a: ExactAlarmEntry) =>
-  a.id.startsWith('wake_') || a.id.startsWith('suhoor_') ? 0 : a.kind === 'prayer' || a.kind === 'medication' ? 1 : 2;
+/** Over the cap: wake / Suhoor stay first, then today's prayers and doses, today's rest, then tomorrow's batch. */
+const capRank = (a: ExactAlarmEntry, nextDayIds: ReadonlySet<string>) => {
+  if (a.id.startsWith('wake_') || a.id.startsWith('suhoor_')) return 0;
+  if (nextDayIds.has(a.id)) return 3;
+  return a.kind === 'prayer' || a.kind === 'medication' ? 1 : 2;
+};
 
 /** Resolved sound family (one of the 15 res/raw families) the native receiver plays for this alarm. */
 function resolveAlarmFamily(a: ExactAlarmEntry): SoundFamily {
@@ -73,6 +76,10 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
   const sunlightDeferred = input.travelState.active && (input.travelState.deferredCategories?.includes('sunlight') ?? false);
   const habits = filterTravelPausedHabits(input.habits ?? [], input.travelState, input.todayCairoIso);
   const wakeAlarms = buildWakeAndSuhoorAlarms(input, ctx);
+  const nextDayAlarms = buildNextDayAlarms(input, ctx, wakeAlarms);
+  const nextDayIds = new Set(nextDayAlarms.map((a) => a.id));
+  const lateIshaId = tonightLateIshaId(input);
+  if (lateIshaId) nextDayIds.delete(lateIshaId);
   const alarms: ExactAlarmEntry[] = [
     ...buildPrayerAndSolarAlarms(input, ctx),
     ...buildWaterAlarms(input, ctx),
@@ -81,7 +88,7 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     ...buildHabitAlarms({ ...input, habits }, ctx),
     ...buildSunlightAlarms(input, ctx, sunlightDeferred),
     ...wakeAlarms,
-    ...buildNextDayAlarms(input, ctx, wakeAlarms),
+    ...nextDayAlarms,
     ...buildNapAlarms(input, ctx),
   ];
 
@@ -92,7 +99,7 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     !(a.kind === 'prayer' && input.adhanOverrideSilent);
 
   const kept = alarms
-    .sort((a, b) => capRank(a) - capRank(b) || a.triggerAtMs - b.triggerAtMs)
+    .sort((a, b) => capRank(a, nextDayIds) - capRank(b, nextDayIds) || a.triggerAtMs - b.triggerAtMs)
     .slice(0, ALARM_CAP)
     .sort((a, b) => a.triggerAtMs - b.triggerAtMs);
   return kept.map((alarm) => ({

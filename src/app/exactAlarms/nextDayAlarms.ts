@@ -40,8 +40,14 @@ function tonightLateIsha(today: PrayerTimeItem[], tomorrow: PrayerTimeItem[]): P
   return [next && ishaAlarmAfterMidnight(next, tomorrow) ? next : tonight];
 }
 
+/** Id of tonight's post-midnight Isha: it sits in the next-day batch but is still tonight's prayer. */
+export function tonightLateIshaId(input: BuildExactAlarmsInput): string | null {
+  const day = input.tomorrow;
+  return day && tonightLateIsha(input.prayers, day.prayers).length ? `prayer_${day.iso}_isha` : null;
+}
+
 /**
- * Tomorrow's Fajr, doses, water, Suhoor and a post-midnight Isha, so they ring even if the app stays closed.
+ * Tomorrow's prayers, doses, water, Suhoor and a post-midnight Isha, so they ring even if the app stays closed.
  * Ids carry tomorrow's date, exactly as tomorrow's own build writes them, so that build replaces them.
  */
 export function buildNextDayAlarms(
@@ -62,9 +68,16 @@ export function buildNextDayAlarms(
   };
   const nextCtx: AlarmBuildCtx = { ...ctx, msForMinuteToday: (min) => ctx.msForMinuteToday(min + 1440) };
 
-  const nextPrayers = [...day.prayers.filter((p) => p.id === 'fajr'), ...tonightLateIsha(input.prayers, day.prayers)];
+  // Tonight's late Isha takes the `prayer_<tomorrow>_isha` id. A tomorrow Isha that is itself past midnight
+  // belongs to the day after: queued on tomorrow's date it would ring a day early.
+  const lateIsha = tonightLateIsha(input.prayers, day.prayers);
+  const nextPrayers = [
+    ...day.prayers.filter((p) => p.id !== 'isha' || (!lateIsha.length && !ishaAlarmAfterMidnight(p, day.prayers))),
+    ...lateIsha,
+  ];
   const alarms = [
-    ...buildPrayerAndSolarAlarms({ ...next, prayers: nextPrayers }, nextCtx),
+    // Prayers only: tomorrow's solar (red sun / sunset) alerts stay with tomorrow's own build.
+    ...buildPrayerAndSolarAlarms({ ...next, prayers: nextPrayers }, nextCtx).filter((a) => a.id.startsWith('prayer_')),
     ...buildMedAlarms(next, nextCtx),
     ...buildWaterAlarms(next, nextCtx),
   ];

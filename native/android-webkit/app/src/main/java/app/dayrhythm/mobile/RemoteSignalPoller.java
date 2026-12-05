@@ -15,7 +15,6 @@ import static app.dayrhythm.mobile.FirestoreSignalTransport.*;
 final class RemoteSignalPoller {
     private static final String TAG = "CloudSignalClient";
 
-    private static volatile long lastScheduledAlarmsUpdateMs = 0L;
     private static volatile String lastScheduledAlarmsJson = "";
     /** Shared with {@link RemoteDismissWatcher} so one dismissal is applied once. */
     static volatile String lastHandledDismissOpId = "";
@@ -182,8 +181,7 @@ final class RemoteSignalPoller {
                             long updatedAt = getFirestoreLong(fields, "updatedAtMs", 0L);
                             if (!alarmsJson.isEmpty()
                                     && !CLIENT_ID.equals(originClientId)
-                                    && updatedAt > lastScheduledAlarmsUpdateMs) {
-                                lastScheduledAlarmsUpdateMs = updatedAt;
+                                    && PcScheduleGate.accept(app, updatedAt)) {
                                 if (!alarmsJson.equals(lastScheduledAlarmsJson)) {
                                     lastScheduledAlarmsJson = alarmsJson;
                                     Log.d(TAG, "Applying scheduled alarms synced from PC");

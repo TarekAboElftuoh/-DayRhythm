@@ -90,7 +90,11 @@ describe('post-midnight Isha alarm', () => {
     expect(isha(noon, june(1430), june(1))).toEqual([['prayer_2027-06-20_isha', 'prayer_isha_2027-06-20_1430', '2027-06-20T21:50:00.000Z']]);
     // The adhan is after midnight but its lead is not: today's build already has it.
     const led = june(3).map((p) => (p.id === 'isha' ? { ...p, alarmMinutes: 1438 } : p));
-    expect(isha(noon, led, led)).toEqual([['prayer_2027-06-20_isha', 'prayer_isha_2027-06-20_1438', '2027-06-20T21:58:00.000Z']]);
+    // Tomorrow's own 23:58 rides along as a normal next-day prayer.
+    expect(isha(noon, led, led)).toEqual([
+      ['prayer_2027-06-20_isha', 'prayer_isha_2027-06-20_1438', '2027-06-20T21:58:00.000Z'],
+      tonight(1438, '2027-06-21T21:58:00.000Z'),
+    ]);
   });
 });
 
