@@ -222,20 +222,20 @@ public class MainActivity extends Activity {
         ReminderAlarmReceiver.stopRinging();
         if (webView != null) {
             webView.onResume();
+            BatteryTelemetry.forcePushStickySnapshot(this);
             webView.evaluateJavascript(
                     "window.dispatchEvent(new CustomEvent('dayrhythm:permissions-changed'));"
                             + "window.dispatchEvent(new CustomEvent('dayrhythm:native-quick-actions'));"
-                            + "document.dispatchEvent(new Event('visibilitychange'));",
-                    null
-            );
+                            + "document.dispatchEvent(new Event('visibilitychange'));", null);
         }
         try {
-            // Wake/resume: make sure the live socket is up so remote changes apply instantly.
-            Intent ws = new Intent(this, DayRhythmSyncService.class);
-            ws.setAction("app.dayrhythm.mobile.RECONNECT_WS");
-            startService(ws);
+            startService(new Intent(this, DayRhythmSyncService.class).setAction(DayRhythmSyncService.ACTION_RECONNECT_WS));
         } catch (Exception ignored) {
         }
+    }
+
+    BatteryTelemetry batteryTelemetry() {
+        return battery;
     }
 
     @Override

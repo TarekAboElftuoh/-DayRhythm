@@ -8,7 +8,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 import static app.dayrhythm.mobile.LiveStatusText.resolveScheduleEmojiPair;
@@ -77,6 +80,22 @@ final class ScheduleAdvancer {
     }
 
     synchronized boolean advanceToNextScheduledEvent() {
+        return updateFromCache(false);
+    }
+
+    synchronized void reconcileStatusPush() {
+        updateFromCache(true);
+    }
+
+    private static long triggerAt(JSONObject item) {
+        return item.optLong("triggerAtMs", 0L);
+    }
+
+    private static boolean shouldUseCached(JSONObject item, long currentTarget, long nowMs) {
+        return item != null && (currentTarget <= nowMs + 1_000L || triggerAt(item) < currentTarget);
+    }
+
+    private boolean updateFromCache(boolean statusPush) {
         LiveState state = service.state;
         try {
             SharedPreferences prefs = service.getSharedPreferences(ReminderAlarmReceiver.PREFS_ALARMS, Context.MODE_PRIVATE);
@@ -85,33 +104,28 @@ final class ScheduleAdvancer {
 
             JSONArray arr = new JSONArray(scheduleJson);
             long nowMs = System.currentTimeMillis();
-            JSONObject nextItem = null;
-            JSONObject afterItem = null;
+            List<JSONObject> upcoming = new ArrayList<>();
             JSONObject nextSchedItem = null;
             JSONObject afterSchedItem = null;
 
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject item = arr.optJSONObject(i);
-                if (item == null) continue;
-                long triggerAtMs = item.optLong("triggerAtMs", 0L);
-                if (triggerAtMs > nowMs + 1000L) {
-                    if (nextItem == null) {
-                        nextItem = item;
-                    } else if (afterItem == null) {
-                        afterItem = item;
-                    }
-                    String k = item.optString("kind", "general");
-                    if (isScheduleKind(k)) {
-                        if (nextSchedItem == null) {
-                            nextSchedItem = item;
-                        } else if (afterSchedItem == null) {
-                            afterSchedItem = item;
-                        }
-                    }
+                if (item != null && triggerAt(item) > nowMs + 1_000L) upcoming.add(item);
+            }
+            upcoming.sort(Comparator.comparingLong(ScheduleAdvancer::triggerAt));
+            JSONObject nextItem = upcoming.isEmpty() ? null : upcoming.get(0);
+            JSONObject afterItem = upcoming.size() < 2 ? null : upcoming.get(1);
+            for (JSONObject item : upcoming) {
+                if (!isScheduleKind(item.optString("kind"))) continue;
+                if (nextSchedItem == null) {
+                    nextSchedItem = item;
+                } else {
+                    afterSchedItem = item;
+                    break;
                 }
             }
 
-            if (nextSchedItem != null) {
+            if (nextSchedItem != null && (!statusPush || shouldUseCached(nextSchedItem, state.schedTargetEpochMs, nowMs))) {
                 state.schedTargetEpochMs = nextSchedItem.optLong("triggerAtMs", 0L);
                 String sRawTitle = nextSchedItem.optString("title", "موعد قادم");
                 String sKind = nextSchedItem.optString("kind", "event");
@@ -130,7 +144,7 @@ final class ScheduleAdvancer {
                 } else {
                     state.schedNextUpSummary = "";
                 }
-            } else {
+            } else if (!statusPush) {
                 state.schedTargetEpochMs = 0L;
                 state.schedEmoji = "📅";
                 state.schedTitle = "";
@@ -140,7 +154,7 @@ final class ScheduleAdvancer {
                 state.schedNextUpSummary = "";
             }
 
-            if (nextItem != null) {
+            if (nextItem != null && (!statusPush || shouldUseCached(nextItem, state.liveTargetEpochMs, nowMs))) {
                 state.liveTargetEpochMs = nextItem.optLong("triggerAtMs", 0L);
                 String rawTitle = nextItem.optString("title", "المهمة القادمة");
                 String kind = nextItem.optString("kind", "general");
@@ -161,12 +175,7 @@ final class ScheduleAdvancer {
                 } else {
                     state.liveNextUpSummary = "";
                 }
-                state.persist();
-                service.notifications.refresh();
-
-                service.ticker.restart();
-                return true;
-            } else {
+            } else if (!statusPush) {
                 state.liveTargetEpochMs = 0L;
                 state.liveTitle = "أنجزت جدول اليوم";
                 state.liveEmoji = "✅";
@@ -175,9 +184,13 @@ final class ScheduleAdvancer {
                 state.liveDescription = "";
                 state.liveClockLabel = "";
                 state.liveNextUpSummary = "";
+            }
+            if (!statusPush) {
                 state.persist();
                 service.notifications.refresh();
+                if (nextItem != null) service.ticker.restart();
             }
+            return nextItem != null;
         } catch (Exception e) {
             Log.w(TAG, "advance schedule failed", e);
         }

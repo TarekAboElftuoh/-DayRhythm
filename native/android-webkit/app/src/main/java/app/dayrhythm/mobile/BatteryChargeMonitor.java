@@ -53,13 +53,12 @@ final class BatteryChargeMonitor {
             try {
                 Intent sticky = service.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
                 if (sticky == null) return;
-                int level = sticky.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-                int scale = sticky.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
                 int status = sticky.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
                 int plugged = sticky.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
                 boolean charging = plugged != 0 && (status == BatteryManager.BATTERY_STATUS_CHARGING
                         || status == BatteryManager.BATTERY_STATUS_FULL);
-                int pct = (level >= 0 && scale > 0) ? Math.round(level * 100f / scale) : lastBroadcastBatteryLevel;
+                int pct = BatteryTelemetry.readCapacityPercent(service, sticky);
+                if (pct < 0) pct = lastBroadcastBatteryLevel;
                 SharedPreferences sp = chargePrefs();
                 int limit = sp.getInt(KEY_CHARGE_LIMIT, 90);
                 boolean enabled = sp.getBoolean(KEY_CHARGE_ALERT_ENABLED, true);
@@ -95,18 +94,21 @@ final class BatteryChargeMonitor {
                 .apply();
     }
 
-    /** Feeds the current battery state through the watcher again (after a settings change). */
+    /** Checks the current battery state without waiting for the next broadcast. */
     void reevaluate() {
-        if (chargeLimitReceiver == null) return;
+        if (service.isDestroyed) return;
         try {
-            Intent sticky = service.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-            if (sticky != null) chargeLimitReceiver.onReceive(service, sticky);
+            onBatteryIntent(service.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
         } catch (Exception e) {
             Log.w(TAG, "charge settings re-evaluation failed", e);
         }
     }
 
     void runChargeLoopTick() {
+        if (!chargeAlertFiredThisSession) {
+            reevaluate();
+            return;
+        }
         service.handler.removeCallbacks(chargeLoopRunnable);
         chargeLoopRunnable.run();
     }
@@ -157,12 +159,10 @@ final class BatteryChargeMonitor {
 
     private void onBatteryIntent(Intent intent) {
         if (intent == null) return;
-        int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-        int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+        int pct = BatteryTelemetry.readCapacityPercent(service, intent);
+        if (pct < 0) return;
         int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
         int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
-        if (level < 0 || scale <= 0) return;
-        int pct = Math.round(level * 100f / scale);
 
         String action = intent.getAction();
         boolean charging = plugged != 0 && (status == BatteryManager.BATTERY_STATUS_CHARGING
@@ -203,6 +203,10 @@ final class BatteryChargeMonitor {
             return;
         }
 
+        // Pre-limit watchdog: re-check even if OxygenOS stops sending battery broadcasts.
+        if (enabled && !chargeAlertFiredThisSession && pct < limit) scheduleChargeLoopAlarm(limit - pct <= 3 ? 60_000L : 180_000L);
+        else if (!enabled) cancelChargeLoopAlarm();
+
         // 2. When charging: only recompute & notify when %, charging state, or limit actually changed
         boolean crossing = enabled && pct >= limit && !chargeAlertFiredThisSession;
         if (!crossing && pct == lastBroadcastBatteryLevel && lastBroadcastCharging && limit == lastBroadcastLimit) {
@@ -238,7 +242,7 @@ final class BatteryChargeMonitor {
         service.notifications.refresh();
 
         // 4. Trigger alert when reaching limit (default 90%) — 1m ring / 5m wait loop until unplugged
-        if (enabled && pct >= limit && !chargeAlertFiredThisSession) {
+        if (crossing) {
             chargeAlertFiredThisSession = true;
             service.handler.removeCallbacks(chargeLoopRunnable);
             ringChargeLimitAlarm(pct);
@@ -261,10 +265,7 @@ final class BatteryChargeMonitor {
             filter.addAction(Intent.ACTION_BATTERY_CHANGED);
             filter.addAction(Intent.ACTION_POWER_CONNECTED);
             filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
-            Intent sticky = service.registerReceiver(chargeLimitReceiver, filter);
-            if (sticky != null && chargeLimitReceiver != null) {
-                chargeLimitReceiver.onReceive(service, sticky);
-            }
+            service.registerReceiver(chargeLimitReceiver, filter);
         } catch (Exception e) {
             Log.w(TAG, "register charge watcher failed", e);
         }

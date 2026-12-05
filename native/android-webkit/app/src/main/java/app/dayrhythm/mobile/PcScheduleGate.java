@@ -3,9 +3,18 @@ package app.dayrhythm.mobile;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import java.util.Calendar;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
-/** Decides whether a synced PC schedule may replace this phone's alarms; survives process death. */
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Gates PC schedule updates and keeps prayer alarms under the phone's control once it sends a batch. */
 final class PcScheduleGate {
     private static final String PREFS = "dayrhythm_pc_schedule_gate";
     private static final String KEY_APPLIED = "lastScheduledAlarmsUpdateMs";
@@ -36,6 +45,31 @@ final class PcScheduleGate {
         }
         p.edit().putLong(KEY_APPLIED, updatedAtMs).apply();
         return true;
+    }
+
+    static JSONArray mergePhonePrayers(Context context, JSONArray incoming, String cachedJson,
+            long nowMs, int maxItems) throws JSONException {
+        if (prefs(context).getLong(KEY_LOCAL, 0L) == 0L) return incoming;
+
+        // A local batch without prayers is authoritative too, including when anchors are disabled.
+        Map<String, JSONObject> selected = new LinkedHashMap<>();
+        JSONArray cached = new JSONArray(cachedJson);
+        appendUpcoming(selected, cached, true, nowMs, maxItems);
+        appendUpcoming(selected, incoming, false, nowMs, maxItems);
+        List<JSONObject> merged = new ArrayList<>(selected.values());
+        merged.sort(Comparator.comparingLong(item -> item.optLong("triggerAtMs")));
+        return new JSONArray(merged);
+    }
+
+    private static void appendUpcoming(Map<String, JSONObject> output, JSONArray alarms, boolean prayers,
+            long nowMs, int maxItems) {
+        for (int i = 0; i < alarms.length() && output.size() < maxItems; i++) {
+            JSONObject item = alarms.optJSONObject(i);
+            if (item != null && item.optLong("triggerAtMs") > nowMs
+                    && prayers == "prayer".equals(item.optString("kind"))) {
+                output.putIfAbsent(item.optString("id", "alarm_" + i), item);
+            }
+        }
     }
 
     private static long startOfTodayMs() {

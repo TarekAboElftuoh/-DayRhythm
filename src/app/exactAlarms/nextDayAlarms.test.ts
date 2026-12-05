@@ -57,6 +57,25 @@ const on = (ids: string[], iso: string) => ids.filter((id) => id.includes(iso));
 const obligatory = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 describe('next-day batch', () => {
+  it('keeps Maghrib and Isha ahead of Sleep in the 17:30 EET refresh', () => {
+    const originalNow = clock.now;
+    clock.now = Date.parse('2026-01-01T17:30:00+02:00');
+    try {
+      const ids = ['prayer_2026-01-01_maghrib', 'prayer_2026-01-01_isha', 'sleep_2026-01-01'];
+      const upcoming = buildExactAlarms(input({
+        activeTimeZone: 'Africa/Cairo',
+        prayers: day(18 * 60 + 14).map((p) => p.id === 'maghrib' ? prayer('maghrib', 17 * 60 + 31) : p),
+      })).filter(({ id }) => ids.includes(id));
+      expect(upcoming.map(({ id, kind, triggerAtMs }) => [id, kind, triggerAtMs])).toEqual([
+        [ids[0], 'prayer', Date.parse('2026-01-01T17:31:00+02:00')],
+        [ids[1], 'prayer', Date.parse('2026-01-01T18:14:00+02:00')],
+        [ids[2], 'event', Date.parse('2026-01-01T23:00:00+02:00')],
+      ]);
+    } finally {
+      clock.now = originalNow;
+    }
+  });
+
   it("queues every obligatory prayer of tomorrow at tomorrow's own time, and no solar alert", () => {
     const next = buildExactAlarms(input()).filter((a) => a.id.includes('2026-01-02'));
     expect(next.map((a) => a.id)).toEqual(obligatory.map((p) => `prayer_2026-01-02_${p}`));

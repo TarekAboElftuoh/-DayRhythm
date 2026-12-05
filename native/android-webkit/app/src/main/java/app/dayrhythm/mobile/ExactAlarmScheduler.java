@@ -20,12 +20,19 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.text.TextUtils;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /** setAlarmClock scheduling: web batch, focus phase and reboot reschedule. */
 final class ExactAlarmScheduler {
+    private static final int MAX_BATCH_ITEMS = 60;
+
     private ExactAlarmScheduler() {
     }
 
@@ -34,7 +41,7 @@ final class ExactAlarmScheduler {
         return 5;
     }
 
-    public static void rescheduleFromPrefs(Context context) {
+    public static synchronized void rescheduleFromPrefs(Context context) {
         if (context == null) return;
         SnoozeStore.restore(context);
         SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
@@ -45,76 +52,62 @@ final class ExactAlarmScheduler {
         if (cached == null || cached.trim().isEmpty()) {
             return;
         }
-        scheduleBatchInternal(context, cached, true);
+        scheduleBatchInternal(context, cached, true, null);
     }
 
     public static void scheduleBatchFromJson(Context context, String jsonArrayStr) {
-        scheduleBatchInternal(context, jsonArrayStr, false);
+        scheduleBatchInternal(context, jsonArrayStr, false, null);
     }
 
-    private static void scheduleBatchInternal(Context context, String jsonArrayStr, boolean forceReschedule) {
+    static void schedulePcBatchFromJson(Context context, String jsonArrayStr, long updatedAtMs) {
+        scheduleBatchInternal(context, jsonArrayStr, false, updatedAtMs);
+    }
+
+    private static synchronized void scheduleBatchInternal(Context context, String jsonArrayStr,
+            boolean forceReschedule, Long pcUpdatedAtMs) {
         if (context == null || jsonArrayStr == null) return;
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
 
         SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
         String prevBatch = prefs.getString("last_batch_raw", "");
-        if (!forceReschedule && jsonArrayStr.equals(prevBatch)) {
-            return;
-        }
+        if (pcUpdatedAtMs == null && !forceReschedule && jsonArrayStr.equals(prevBatch)) return;
 
-        // Parse old signature map: reqCode -> signature (or seed legacy KEY_SCHEDULED_IDS once after upgrade)
-        java.util.Map<Integer, String> prevMap = new java.util.HashMap<>();
-        try {
-            String prevMapJson = prefs.getString("scheduled_sigs_map", "{}");
-            JSONObject prevObj = new JSONObject(prevMapJson != null ? prevMapJson : "{}");
-            java.util.Iterator<String> keys = prevObj.keys();
-            while (keys.hasNext()) {
-                String k = keys.next();
-                try {
-                    prevMap.put(Integer.parseInt(k), prevObj.optString(k, ""));
-                } catch (Exception ignored) {
-                }
-            }
-            if (prevMap.isEmpty()) {
-                String legacyCsv = prefs.getString(KEY_SCHEDULED_IDS, "");
-                if (legacyCsv != null && !legacyCsv.isEmpty()) {
-                    for (String token : legacyCsv.split(",")) {
-                        try {
-                            prevMap.put(Integer.parseInt(token.trim()), "");
-                        } catch (Exception ignored) {
-                        }
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-        }
-
-        java.util.Map<Integer, String> nextMap = new java.util.HashMap<>();
-        StringBuilder newIds = new StringBuilder();
-        JSONObject nextMapObj = new JSONObject();
+        String prevCached = prefs.getString(KEY_CACHED_SCHEDULE, "[]");
+        Map<Integer, String> prevMap = StaleAlarmCleaner.readSignatures(prefs, prevCached);
+        Map<Integer, String> nextMap = new HashMap<>();
         long nowMs = System.currentTimeMillis();
         boolean anyAlarmChanged = false;
 
-        String alarmsArrayStr = jsonArrayStr;
+        String alarmsArrayStr;
         String zoneId = "";
         try {
             String trimmed = jsonArrayStr.trim();
             JSONArray arr;
-            if (trimmed.startsWith("{")) {
+            if (pcUpdatedAtMs != null) {
+                JSONArray incoming = new JSONArray(trimmed);
+                if (!PcScheduleGate.accept(context, pcUpdatedAtMs)) return;
+                arr = PcScheduleGate.mergePhonePrayers(context, incoming, prevCached, nowMs, MAX_BATCH_ITEMS);
+                jsonArrayStr = arr.toString();
+                if (jsonArrayStr.equals(prevBatch)) return;
+                SilencePolicy.reconcile(context, incoming);
+            } else if (trimmed.startsWith("{")) {
                 JSONObject wrapper = new JSONObject(trimmed);
                 SilencePolicy.save(context, wrapper);
                 zoneId = wrapper.optString("timeZone", "");
                 arr = wrapper.optJSONArray("alarms");
-                if (arr == null) arr = new JSONArray();
-                alarmsArrayStr = arr.toString();
+                if (arr == null) return;
             } else {
                 arr = new JSONArray(trimmed);
                 // A boot reschedule replays an old cache, which says nothing about the meeting now.
                 if (!forceReschedule) SilencePolicy.reconcile(context, arr);
             }
-            int maxItems = Math.min(arr.length(), 60);
-            java.util.Map<String, Integer> codes = AlarmIds.allocate(context, arr, maxItems);
+            alarmsArrayStr = arr.toString();
+            int maxItems = Math.min(arr.length(), MAX_BATCH_ITEMS);
+            JSONArray allocation = forceReschedule ? arr
+                    : StaleAlarmCleaner.reserveDueAlarms(arr, maxItems, prevMap, nextMap, nowMs);
+            Map<String, Integer> codes = AlarmIds.allocate(context, allocation,
+                    allocation == arr ? maxItems : allocation.length());
             for (int i = 0; i < maxItems; i++) {
                 JSONObject item = arr.optJSONObject(i);
                 if (item == null) continue;
@@ -132,9 +125,6 @@ final class ExactAlarmScheduler {
                 int reqCode = codes.get(alarmId);
                 String sig = alarmId + "|" + triggerAtMs + "|" + kind + "|" + title + "|" + body + "|" + medId + "|" + doseTime + "|" + snoozeMin + "|" + fusionJson;
                 nextMap.put(reqCode, sig);
-                nextMapObj.put(String.valueOf(reqCode), sig);
-                if (newIds.length() > 0) newIds.append(",");
-                newIds.append(reqCode);
 
                 String oldSig = prevMap.get(reqCode);
                 if (forceReschedule || !sig.equals(oldSig)) {
@@ -154,20 +144,23 @@ final class ExactAlarmScheduler {
                     );
                 }
             }
-        } catch (Exception ignored) {
+        } catch (JSONException ignored) {
+            return;
         }
 
         anyAlarmChanged |= StaleAlarmCleaner.cancelStale(context, am, prevMap.keySet(), nextMap.keySet(), nowMs, zoneId);
 
+        Map<String, String> savedSignatures = new HashMap<>();
+        nextMap.forEach((code, signature) -> savedSignatures.put(code.toString(), signature));
         SharedPreferences.Editor editor = prefs.edit()
-                .putString("scheduled_sigs_map", nextMapObj.toString())
-                .putString(KEY_SCHEDULED_IDS, newIds.toString())
+                .putString("scheduled_sigs_map", new JSONObject(savedSignatures).toString())
+                .putString(KEY_SCHEDULED_IDS, TextUtils.join(",", nextMap.keySet()))
                 .putString(KEY_CACHED_SCHEDULE, alarmsArrayStr);
         if (!forceReschedule) {
             editor.putString("last_batch_raw", jsonArrayStr);
         }
         editor.apply();
-        if (anyAlarmChanged || prevMap.isEmpty() || forceReschedule) {
+        if (anyAlarmChanged || !alarmsArrayStr.equals(prevCached) || forceReschedule) {
             DayRhythmSyncService.onScheduleUpdated(context);
         }
     }

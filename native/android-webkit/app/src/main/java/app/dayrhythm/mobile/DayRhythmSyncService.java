@@ -164,7 +164,7 @@ public class DayRhythmSyncService extends Service {
     public static void saveChargeLimitSettings(Context context, int limitPct, boolean enabled) {
         BatteryChargeMonitor.saveSettings(context, limitPct, enabled);
         DayRhythmSyncService svc = instance;
-        if (svc != null) svc.battery.reevaluate();
+        if (svc != null) svc.handler.post(svc.battery::reevaluate);
     }
 
     private void startForegroundCompat(Notification notif) {
@@ -183,6 +183,8 @@ public class DayRhythmSyncService extends Service {
         state.restore();
         if (state.liveTargetEpochMs <= System.currentTimeMillis() + 1000L) {
             schedule.advanceToNextScheduledEvent();
+        } else {
+            schedule.reconcileStatusPush();
         }
         notifications.createNotificationChannels();
         capsule.cancel();
@@ -196,13 +198,14 @@ public class DayRhythmSyncService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && ACTION_REFRESH_NOTIF.equals(intent.getAction())) {
-            startForegroundCompat(notifications.build());
+        if (intent != null && BatteryChargeMonitor.ACTION_CHARGE_LOOP_TICK.equals(intent.getAction())) {
+            battery.runChargeLoopTick();
             return START_STICKY;
         }
 
-        if (intent != null && BatteryChargeMonitor.ACTION_CHARGE_LOOP_TICK.equals(intent.getAction())) {
-            battery.runChargeLoopTick();
+        battery.reevaluate();
+        if (intent != null && ACTION_REFRESH_NOTIF.equals(intent.getAction())) {
+            startForegroundCompat(notifications.build());
             return START_STICKY;
         }
 
@@ -218,6 +221,7 @@ public class DayRhythmSyncService extends Service {
 
         if (intent != null && ACTION_UPDATE_LIVE_STATUS.equals(intent.getAction())) {
             state.applyStatusExtras(intent);
+            schedule.reconcileStatusPush();
             if (state.liveTargetEpochMs <= System.currentTimeMillis() + 1000L
                     && !"none".equals(state.liveKind) && !"done".equals(state.liveKind)) {
                 schedule.advanceToNextScheduledEvent();

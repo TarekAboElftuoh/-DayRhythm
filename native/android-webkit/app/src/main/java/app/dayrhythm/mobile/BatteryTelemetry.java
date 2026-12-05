@@ -53,12 +53,25 @@ final class BatteryTelemetry {
                 + ",\"deviceLabel\":\"" + model + "\"}";
     }
 
-    private Reading readBattery(Intent intent) {
-        if (intent == null) return null;
+    static int readCapacityPercent(Context context, Intent intent) {
+        try {
+            BatteryManager manager = context.getSystemService(BatteryManager.class);
+            if (manager != null) {
+                int capacity = manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                if (capacity >= 1 && capacity <= 100) return capacity;
+            }
+        } catch (RuntimeException ignored) {
+        }
         int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
         int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-        if (level < 0 || scale <= 0) return null;
-        int pct = Math.max(0, Math.min(100, Math.round((level * 100f) / scale)));
+        if (level < 0 || scale <= 0) return -1;
+        return Math.max(0, Math.min(100, Math.round(level * 100f / scale)));
+    }
+
+    private Reading readBattery(Intent intent) {
+        if (intent == null) return null;
+        int pct = readCapacityPercent(activity, intent);
+        if (pct < 0) return null;
         int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
         boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
                 || status == BatteryManager.BATTERY_STATUS_FULL;
@@ -85,6 +98,12 @@ final class BatteryTelemetry {
             return reading != null ? buildBatterySnapshotJson(reading) : "";
         } catch (Exception ignored) {
             return "";
+        }
+    }
+
+    static void forcePushStickySnapshot(Context context) {
+        if (context instanceof MainActivity) {
+            ((MainActivity) context).batteryTelemetry().dispatchBatteryIntentToWebView(null);
         }
     }
 
