@@ -143,6 +143,7 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
     ...(daysOfWeek && daysOfWeek.length > 0 && cadence !== 'daily' && cadence !== 'monthly' ? { daysOfWeek } : {}),
     ...(raw.skipOnFasting ? { skipOnFasting: true } : {}),
     ...(raw.reminderOnly === true ? { reminderOnly: true } : {}),
+    ...(raw.lockMerge === true ? { lockMerge: true } : {}),
     ...(allowOverlapWith ? { allowOverlapWith } : {}),
     ...(suhoorPolicy ? { suhoorPolicy } : {}),
     completedDates: completedDates.slice(-60),

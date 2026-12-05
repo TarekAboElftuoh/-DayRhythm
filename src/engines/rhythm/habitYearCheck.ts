@@ -35,8 +35,6 @@ export interface HabitYearResult {
   blockedReasonAr: string | null;
   /** The next due day overlaps a higher-priority habit: saved, but unplaced that day. */
   habitClashAr: string | null;
-  /** The habit that clash is with, when allowing the overlap would help. */
-  habitClashWithId?: string;
   /** Days in the year (next due day included) that hit prayer or sleep. */
   failDays: number;
   suhoorDays: number;
@@ -150,7 +148,6 @@ export function checkHabitYear(draft: DynamicHabit, habits: ReadonlyArray<Dynami
     out.nextDueIso = iso;
     if (slot.blocked?.kind === 'habit') {
       out.habitClashAr = slot.blocked.reasonAr;
-      out.habitClashWithId = slot.blocked.habitId;
     }
     if (isHard(slot)) {
       out.blockedReasonAr = slot.blocked!.reasonAr;

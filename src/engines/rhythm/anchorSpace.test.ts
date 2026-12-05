@@ -51,17 +51,18 @@ describe('priority', () => {
 
   it('moved beats fixed, fixed beats linked; the loser is unplaced with the winner named', () => {
     const moved = { ...fixed('m', '09:00'), dailyOverrides: { [ISO]: { startMin: 740 } } };
-    const a = resolve([linked('l', 'dhuhr', 'after'), fixed('f', '12:20'), moved]);
+    const exclusive = { ...fixed('f', '12:20'), lockMerge: true };
+    const a = resolve([linked('l', 'dhuhr', 'after'), exclusive, moved]);
     expect(a.get('m')?.blocked).toBeNull();
     expect(a.get('f')?.blocked).toMatchObject({ kind: 'habit', reasonAr: expect.stringContaining('m') });
-    const b = resolve([linked('l', 'dhuhr', 'after'), fixed('f', '12:20')]);
+    const b = resolve([linked('l', 'dhuhr', 'after'), exclusive]);
     expect(b.get('f')?.blocked).toBeNull();
     expect(b.get('l')?.blocked?.kind).toBe('habit');
   });
 
   it('a tie goes to the older habit, whatever the saved order', () => {
     const id = (ms: number) => `hab_${ms.toString(36)}_aaaa`;
-    const young = fixed(id(1_790_000_000_000), '10:00');
+    const young = { ...fixed(id(1_790_000_000_000), '10:00'), lockMerge: true };
     const old = fixed(id(1_700_000_000_000), '10:00');
     const slots = resolve([young, old]);
     expect(slots.get(old.id)?.blocked).toBeNull();

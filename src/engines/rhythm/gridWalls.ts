@@ -1,10 +1,10 @@
 /**
- * What a dragged timeline card cannot cross. For a habit: prayer, sleep, naps, Suhoor (unless allowed) and
- * every pinned habit it may not overlap. Flexible habits, events and tasks are not walls.
+ * What a dragged timeline card cannot cross. For a habit: prayer, sleep, naps, Suhoor (unless allowed), every
+ * pinned habit it may not merge with, and minutes already full. Flexible habits, events and tasks are not walls.
  * Event and task drags keep the grid's locked blocks only.
  */
 import { normalizeLockedIntervals, type LockedInterval } from '../../components/timeline/timelineCollision';
-import { canOverlap } from './habitOverlap';
+import { canOverlap, crowdedSpans, MAX_MERGED_HABITS } from './habitOverlap';
 import {
   isBlockingAnchor, type DayTimelineLockedBlock, type DayTimelineModel, type DayTimelinePlacedItem,
 } from './timelineTypes';
@@ -41,21 +41,32 @@ export function wallsFor(
     for (const p of others) {
       if (isPinned(p) && !canOverlap(habit, p.habit!)) spans.push({ startMin: p.startMin, endMin: p.endMin });
     }
-    // Where two habits already share minutes, a third never enters.
-    for (let i = 0; i < others.length; i++) {
-      for (let j = i + 1; j < others.length; j++) {
-        const startMin = Math.max(others[i].startMin, others[j].startMin);
-        const endMin = Math.min(others[i].endMin, others[j].endMin);
-        if (endMin > startMin) spans.push({ startMin, endMin });
-      }
-    }
+    // Where the cap is already reached, no further habit enters.
+    spans.push(...crowdedSpans(others, MAX_MERGED_HABITS));
   }
   return normalizeLockedIntervals(spans);
 }
 
-/** Cards a move of `item` must never push: the habits it is allowed to share time with. */
+/** Cards a move of `item` must never push: the habits it may merge with. */
 export function overlapPartnerIds(item: DayTimelinePlacedItem, placed: DayTimelinePlacedItem[]): Set<string> {
   const habit = item.habit;
   if (!habit) return new Set();
   return new Set(placed.filter((p) => p.habit && p.id !== item.id && canOverlap(habit, p.habit)).map((p) => p.id));
+}
+
+/**
+ * Flexible habits a drop merges onto. The engine would re-place them around the dropped (now pinned) card,
+ * so the drop also pins each one where it is.
+ */
+export function mergedFlexiblePartners(
+  item: DayTimelinePlacedItem,
+  drop: { startMin: number; durationMin: number },
+  placed: DayTimelinePlacedItem[]
+): DayTimelinePlacedItem[] {
+  if (!item.habit || item.habit.reminderOnly) return [];
+  const partners = overlapPartnerIds(item, placed);
+  return placed.filter(
+    (p) => partners.has(p.id) && !isPinned(p) && !p.completed && !p.habit!.reminderOnly &&
+      p.startMin < drop.startMin + drop.durationMin && drop.startMin < p.endMin
+  );
 }

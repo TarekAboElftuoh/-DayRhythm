@@ -115,8 +115,6 @@ export interface DayTimelineUnplacedItem {
   requestedStartMin: number | null;
   conflictKind: DayTimelineConflictKind;
   conflictReasonAr: string;
-  /** The habit to allow an overlap with. */
-  overlapWithId?: string;
   suggestedSlot: DayTimelineSuggestedSlot | null;
   googleEventId?: string;
   googleCalendarId?: string;
@@ -166,8 +164,6 @@ export interface LockedInterval {
   reasonAr: string;
   /** Short name for UI whispers (prayer name). */
   labelAr?: string;
-  /** The habit in the way, when allowing the overlap would help. */
-  habitId?: string;
 }
 
 /** Only these locked kinds are fixed anchors: they reserve timeline space and split free slots. */

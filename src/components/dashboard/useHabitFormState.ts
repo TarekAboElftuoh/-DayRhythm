@@ -54,11 +54,14 @@ export function useHabitFormState({
   /** "تذكير فقط": the stored duration stays as it was. */
   const [habitReminderOnly, setHabitReminderOnly] = useState(false);
 
+  /** "قفل الدمج": an exclusive habit. */
+  const [habitLockMerge, setHabitLockMerge] = useState(false);
+
   const openNewHabitModal = useCallback(() => {
     setEditingHabitId(null); setHabitTitle(''); setHabitStatus('active'); setHabitAnchor('any-free-slot');
     setHabitDurationMin(10); setHabitDaysOfWeek([]); setHabitSkipOnFasting(false); setHabitCadence('daily');
     setHabitDayOfMonth(Number(todayCairoIso.slice(8, 10)) || 1); setHabitBiweeklyStartIso(todayCairoIso);
-    setHabitFixedTime24(''); setHabitMagnet(null); setHabitSuhoorPolicy(undefined); setHabitReminderOnly(false); setHabitModalOpen(true);
+    setHabitFixedTime24(''); setHabitMagnet(null); setHabitSuhoorPolicy(undefined); setHabitReminderOnly(false); setHabitLockMerge(false); setHabitModalOpen(true);
   }, [todayCairoIso]);
 
   const openEditHabitModal = useCallback((h: DynamicHabit) => {
@@ -66,7 +69,7 @@ export function useHabitFormState({
     setEditingHabitId(h.id); setHabitTitle(h.title); setHabitStatus(h.status); setHabitAnchor(f.anchor);
     setHabitDurationMin(f.durationMin); setHabitDaysOfWeek(f.daysOfWeek); setHabitSkipOnFasting(f.skipOnFasting);
     setHabitCadence(f.cadence); setHabitDayOfMonth(f.dayOfMonth); setHabitBiweeklyStartIso(f.biweeklyStartIso);
-    setHabitFixedTime24(f.fixedTime24); setHabitMagnet(f.magnet); setHabitSuhoorPolicy(f.suhoorPolicy); setHabitReminderOnly(Boolean(f.reminderOnly)); setHabitModalOpen(true);
+    setHabitFixedTime24(f.fixedTime24); setHabitMagnet(f.magnet); setHabitSuhoorPolicy(f.suhoorPolicy); setHabitReminderOnly(Boolean(f.reminderOnly)); setHabitLockMerge(Boolean(f.lockMerge)); setHabitModalOpen(true);
   }, [todayCairoIso]);
 
   const previewHabitMagnet = useCallback(
@@ -74,8 +77,8 @@ export function useHabitFormState({
       previewMagnetSlot(editingHabitId, magnet, habitDurationMin, habits, {
         todayIso: todayCairoIso, weekday: weekdayOfIso(todayCairoIso), prayers, plan: dailyRhythmPlan,
         profile: lifeProfile, sunSessions: sunlightSessions,
-      }, habitSuhoorPolicy, habitReminderOnly),
-    [editingHabitId, habitDurationMin, habits, todayCairoIso, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitSuhoorPolicy, habitReminderOnly]
+      }, habitSuhoorPolicy, habitReminderOnly, habitLockMerge),
+    [editingHabitId, habitDurationMin, habits, todayCairoIso, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitSuhoorPolicy, habitReminderOnly, habitLockMerge]
   );
 
   // Same formula as Add Event, applied only to the choice on screen while the habit modal is open.
@@ -108,6 +111,7 @@ export function useHabitFormState({
     habitMagnet, setHabitMagnet, previewHabitMagnet,
     habitSuhoorPolicy, setHabitSuhoorPolicy, habitList: habits,
     habitReminderOnly, setHabitReminderOnly,
+    habitLockMerge, setHabitLockMerge,
     openNewHabitModal, openEditHabitModal, habitConflict,
   };
 }

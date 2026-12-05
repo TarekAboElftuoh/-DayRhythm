@@ -64,9 +64,9 @@ export function columnStyle(slot: ColumnSlot | undefined): CSSProperties {
   };
 }
 
-/** The 2px line on the boundary two side-by-side pieces share; null when they are not side by side. */
+/** The 2px line on the boundary two neighbouring pieces share; null when they are not neighbours. */
 export function seamStyle(a?: ColumnSlot, b?: ColumnSlot): CSSProperties | null {
-  if (!a || !b || a.cols !== b.cols || a.col === b.col) return null;
+  if (!a || !b || a.cols !== b.cols || Math.abs(a.col - b.col) !== 1) return null;
   return { right: `calc(${(Math.max(a.col, b.col) * 100) / a.cols}% - 1px)`, width: '2px' };
 }
 

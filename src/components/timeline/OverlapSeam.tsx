@@ -12,7 +12,7 @@ interface SeamSlice {
 }
 
 /**
- * A 2px seam along only the minutes two paired habits share, with one 🔗 badge. The cards stay as they are:
+ * A 2px seam along only the minutes two merged habits share, with one 🔗 badge. The cards stay as they are:
  * the overlay takes no pointer events, so tap, hold and resize reach both halves.
  */
 export const OverlapSeams: React.FC<{

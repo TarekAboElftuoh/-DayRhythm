@@ -26,12 +26,13 @@ export function previewMagnetSlot(
   habits: ReadonlyArray<DynamicHabit>,
   ctx: MagnetDayContext,
   suhoorPolicy?: DynamicHabit['suhoorPolicy'],
-  reminderOnly?: boolean
+  reminderOnly?: boolean,
+  lockMerge?: boolean
 ): HabitMagnetSlot | undefined {
   const id = editingId ?? DRAFT_HABIT_ID;
   // Always due, so a weekly or planned habit still shows its time.
   const draft: DynamicHabit = { id, title: '', status: 'active', anchor: 'any-free-slot', durationMin, completedDates: [], magnet, suhoorPolicy,
-    reminderOnly, allowOverlapWith: habits.find((h) => h.id === id)?.allowOverlapWith };
+    reminderOnly, lockMerge };
   const list = habits.some((h) => h.id === id) ? habits.map((h) => (h.id === id ? draft : h)) : [...habits, draft];
   return resolveMagnetSlots({ ...ctx, habits: list }).get(id);
 }

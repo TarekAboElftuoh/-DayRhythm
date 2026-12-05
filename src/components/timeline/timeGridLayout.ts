@@ -246,7 +246,7 @@ export function computeDragDisplacement(
   hardLocked: DayTimelineLockedBlock[],
   /** Walls of the dragged card; pushed cards land outside them. */
   walls: LockedInterval[] = [],
-  /** Overlap partners of the dragged card: never pushed. */
+  /** Merge partners of the dragged card: never pushed. */
   keep: ReadonlySet<string> = new Set()
 ): Displacement[] {
   const locked = [...normalizeLockedIntervals(hardLocked), ...walls];
@@ -256,13 +256,16 @@ export function computeDragDisplacement(
     .filter((p) => p.id !== dragId && !keep.has(p.id) && !p.completed && p.durationMin > 0 && !isBackgroundTimelineItem(p))
     .sort((a, b) => a.startMin - b.startMin);
   const hit = (s: number, e: number) => (iv: LockedInterval) => iv.start < e && iv.end > s;
+  // A pushed exclusive habit must not land on the partners that stay.
+  const kept = placed.filter((p) => keep.has(p.id)).map((p) => ({ start: p.startMin, end: p.endMin }));
 
   for (const item of movable) {
     if (!taken.some(hit(item.startMin, item.startMin + item.durationMin))) continue;
     const footMin = item.durationMin;
     let cand = item.startMin;
     let blocker: LockedInterval | undefined;
-    while ((blocker = [...taken, ...locked].find(hit(cand, cand + footMin)))) {
+    const solid = item.habit?.lockMerge ? [...taken, ...locked, ...kept] : [...taken, ...locked];
+    while ((blocker = solid.find(hit(cand, cand + footMin)))) {
       cand = blocker.end;
     }
     if (cand + footMin > MINUTES_PER_DAY) continue;

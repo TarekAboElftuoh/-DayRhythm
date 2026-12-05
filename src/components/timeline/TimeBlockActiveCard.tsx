@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Lock } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
@@ -69,6 +69,10 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const isPill = heightPx < 20;
   const showText = heightPx >= 12;
   const movable = Boolean(onMovePointerDown);
+  // Three side by side: on phones only the title stays (two lines when the card is tall enough).
+  const narrow = (slot?.cols ?? 1) >= 3;
+  const dense = narrow ? 'max-sm:hidden' : '';
+  const denseTitle = narrow ? `max-sm:text-[10px] ${isTiny ? '' : 'max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight'}` : '';
   const mark = KIND_MARKS[item.kind];
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
   const hasDocked = (dockedSystems?.length ?? 0) > 0;
@@ -128,7 +132,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         ...(hasDocked ? { paddingInlineEnd: `${DOCKED_RESERVE_PX}px` } : {}),
       }}
       aria-label={`${item.title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border bg-[#060E0C] ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} overflow-hidden ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
+      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border bg-[#060E0C] ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right ${narrow ? 'max-sm:ps-2 max-sm:pe-0.5' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} overflow-hidden ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
         isNow
           ? 'border-[#7FFFD4]/60'
           : 'border-[#7FFFD4]/25'
@@ -162,12 +166,12 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           )}
           {showText && (
             <>
-              {!isMicro && <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className="h-3 w-3 shrink-0 text-zinc-500" />}
-              <span className={`${isMicro ? 'text-[10px]' : 'text-xs'} leading-none shrink-0`} aria-hidden="true">
+              {!isMicro && <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className={`h-3 w-3 shrink-0 text-zinc-500 ${dense}`} />}
+              <span className={`${isMicro ? 'text-[10px]' : 'text-xs'} leading-none shrink-0 ${dense}`} aria-hidden="true">
                 {item.emoji}
               </span>
               <span
-                className={`truncate ${isPill ? 'text-[10px] leading-none' : isMicro ? 'text-[11px] leading-none' : 'text-xs'} font-semibold ${
+                className={`truncate ${denseTitle} ${isPill ? 'text-[10px] leading-none' : isMicro ? 'text-[11px] leading-none' : 'text-xs'} font-semibold ${
                   item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
                 }`}
               >
@@ -176,6 +180,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
               {item.completed && (
                 <Check strokeWidth={1.75} className="h-3 w-3 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               )}
+              {item.habit?.lockMerge && <Lock strokeWidth={1.75} role="img" aria-label="قفل الدمج" className="h-3 w-3 shrink-0 text-zinc-400" />}
             </>
           )}
         </div>
@@ -188,7 +193,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         )}
         {showText && !isPill && (
           <span
-            className={`shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-digits font-semibold text-[var(--dr-aqua)] ${
+            className={`${dense} shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-digits font-semibold text-[var(--dr-aqua)] ${
               isMicro ? 'px-1 py-0 text-[10px] leading-none' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
             }`}
           >
@@ -198,7 +203,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
       </div>
 
       {!isCompact && (
-        <div className="mt-0.5 flex items-center justify-between gap-2 w-full text-xs text-zinc-400">
+        <div className={`mt-0.5 flex items-center justify-between gap-2 w-full text-xs text-zinc-400 ${dense}`}>
           <span className="font-mono-tabular font-digits truncate">{rangeText}</span>
           {!isCompact && item.subtitleAr && (
             <span className="truncate text-[#7FFFD4]/70">{item.subtitleAr}</span>

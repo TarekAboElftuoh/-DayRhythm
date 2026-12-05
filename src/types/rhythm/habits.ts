@@ -71,6 +71,9 @@ export interface HabitScheduleFields {
   magnet?: HabitMagnet;
   /** Constraint fields: stored and synced now, read by later planner rounds. */
   reminderOnly?: boolean;
+  /** Exclusive habit: never merges with another. Absent = mergeable. */
+  lockMerge?: boolean;
+  /** Legacy pair permission, unused since merging is the default; kept so older clients' data survives sync. */
   allowOverlapWith?: string[];
   suhoorPolicy?: SuhoorPolicy;
 }
@@ -105,8 +108,6 @@ export interface ResolvedHabitPlacement {
   completedToday: boolean;
   /** Why the habit is not due, or due but unplaced. */
   skippedReasonAr?: string;
-  /** The habit it clashes with, when allowing their overlap would help. */
-  overlapWithId?: string;
   /** Replaces the period label, e.g. "بعد القيلولة". */
   labelAr?: string;
   slot: {

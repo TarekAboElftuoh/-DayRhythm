@@ -86,11 +86,8 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
     // A reminder reserves no time, so it never clashes with a habit.
     const hit = habit.reminderOnly ? null : findHabitClash(habit, startMin, endMin, taken);
     if (!hit) return null;
-    const { other, askable } = hit;
-    return {
-      kind: 'habit', startMin: other.startMin, endMin: other.endMin,
-      reasonAr: habitClashReasonAr(other.habit.title, askable), ...(askable ? { habitId: other.habit.id } : {}),
-    };
+    const { other, full } = hit;
+    return { kind: 'habit', startMin: other.startMin, endMin: other.endMin, reasonAr: habitClashReasonAr(other.habit.title, full) };
   };
 
   for (const { habit, tier } of queue) {

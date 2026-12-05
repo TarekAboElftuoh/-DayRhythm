@@ -4,7 +4,7 @@ import type { DayYMapper } from './dayYMapper';
 import { PX_PER_MIN, useTimelineDrag } from './useTimelineDrag';
 import { computeDragDisplacement, type GridStructure } from './timeGridLayout';
 import { resolveMoveClamped } from './timelineCollision';
-import { overlapPartnerIds, wallsFor } from '../../engines/rhythm/gridWalls';
+import { mergedFlexiblePartners, overlapPartnerIds, wallsFor } from '../../engines/rhythm/gridWalls';
 import { isReminderItem } from '../../engines/rhythm/reminderPins';
 import { minResizeLength, resolveResizeClamped, type DragMode } from '../../engines/rhythm/resizeClamp';
 
@@ -68,13 +68,15 @@ export function useTimeGridDragBridge({
     async (item: DayTimelinePlacedItem, next: Drop) => {
       const drop = snapDrop(item, next);
       // Siblings first: the dragged item's own undo entry and habit toast end up on top.
+      const merged = drop.mode === 'move' && drop.startMin !== item.startMin ? mergedFlexiblePartners(item, drop, placedBlocks) : [];
       await Promise.all([
+        ...merged.map((p) => handleCommitDrag(p, { startMin: p.startMin, durationMin: p.durationMin, mode: 'move' })),
         ...displacedBy(item, drop).map((d) => handleCommitDrag(d.item, { startMin: d.startMin, durationMin: d.item.durationMin, mode: 'move' })),
         // A move keeps the item's own length (a point stays a point).
         handleCommitDrag(item, drop.mode === 'move' ? { ...drop, durationMin: item.durationMin } : drop),
       ]);
     },
-    [snapDrop, displacedBy, handleCommitDrag]
+    [snapDrop, displacedBy, handleCommitDrag, placedBlocks]
   );
 
   const { dragState, startMove, startResize, handlePointerMove, handlePointerEnd, consumeClickAllowed } =

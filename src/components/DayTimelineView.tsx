@@ -16,6 +16,7 @@ import {
   getStoredShowSystemEvents,
 } from './timeline/types';
 import { snapTo5 } from '../engines/rhythm/habitMovePatch';
+import { mergedFlexiblePartners } from '../engines/rhythm/gridWalls';
 import { BlockEditorSheet } from './timeline/BlockEditorSheet';
 import { UnplacedTray } from './timeline/UnplacedTray';
 import { TimeGrid, type TimeGridHandle } from './timeline/TimeGrid';
@@ -131,6 +132,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   const { unplacedDrag, startUnplacedDrag } = useUnplacedGridDrag(gridHandleRef, (unplacedItem, startMin, durationMin) => {
     const placed = toPlacedFromUnplaced(unplacedItem, startMin);
     pushUndo({ type: 'drop', item: placed });
+    for (const p of mergedFlexiblePartners(placed, { startMin, durationMin }, model.placedBlocks)) void handleCommitBlockChange(p, { startMin: p.startMin, durationMin: p.durationMin, scope: 'today' });
     void handleCommitBlockChange(placed, { startMin, durationMin, scope: 'today' });
   });
 

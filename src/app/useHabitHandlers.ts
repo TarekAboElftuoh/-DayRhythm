@@ -17,7 +17,7 @@ import { refineSavedEmoji } from '../services/gemini/eventEmoji';
 import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { applyHabitActions } from './applyHabitActions';
 import { overridesAfterSave } from '../engines/rhythm/habitMovePatch';
-import { dropFromOverlapPairs, HABIT_OVERLAP_EVENT, setOverlapPair, type HabitOverlapDetail } from '../engines/rhythm/habitOverlap';
+import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
 import { habitSaveBlockReason } from '../engines/rhythm/habitYearCheck';
 import { sendEntityDiff } from '../services/spircClient';
 import { addDeletedHabitIds, bumpHabitsUpdatedAt, clearDeletedHabitIds } from '../utils/deletedHabits';
@@ -77,6 +77,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         magnet: input.magnet,
         reminderOnly: input.reminderOnly,
         allowOverlapWith: input.allowOverlapWith,
+        lockMerge: input.lockMerge,
         suhoorPolicy: input.suhoorPolicy,
         title: input.title,
         status: input.status,
@@ -133,6 +134,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
             ...('fixedTime24' in patch ? { fixedTime24: patch.fixedTime24 } : {}),
             ...('magnet' in patch ? { magnet: patch.magnet } : {}),
             ...('reminderOnly' in patch ? { reminderOnly: patch.reminderOnly } : {}),
+            ...('lockMerge' in patch ? { lockMerge: patch.lockMerge } : {}),
             ...('allowOverlapWith' in patch ? { allowOverlapWith: patch.allowOverlapWith } : {}),
             ...('suhoorPolicy' in patch ? { suhoorPolicy: patch.suhoorPolicy } : {}),
             ...(patch.completedDates ? { completedDates: patch.completedDates } : {}),
@@ -198,16 +200,6 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     window.addEventListener('dayrhythm:habit-complete-today', onComplete);
     return () => window.removeEventListener('dayrhythm:habit-complete-today', onComplete);
   }, [p.activeTimeZone, persistHabitsNext]);
-
-  // "السماح بالتداخل" and its removal: both habits of the pair change in one write.
-  useEffect(() => {
-    const onPair = (ev: Event) => {
-      const d = (ev as CustomEvent<HabitOverlapDetail>).detail;
-      if (d?.habitId && d.otherId) persistHabitsNext((prev) => setOverlapPair(prev, d.habitId, d.otherId, d.allow));
-    };
-    window.addEventListener(HABIT_OVERLAP_EVENT, onPair);
-    return () => window.removeEventListener(HABIT_OVERLAP_EVENT, onPair);
-  }, [persistHabitsNext]);
 
   const handleDeleteHabit = useCallback(
     (habitId: string) => {

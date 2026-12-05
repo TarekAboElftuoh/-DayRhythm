@@ -14,7 +14,7 @@ import type { SuhoorPolicy } from '../../types/rhythm/habits';
 import { magnetBackupAnchor } from '../../engines/rhythm/habitMagnet';
 import { HabitYearNote, SuhoorAsk } from '../habits/SuhoorAsk';
 import { draftHabitId, judgeHabitDraft, useHabitEditRequest, useHabitYearForm } from '../habits/useHabitYearForm';
-import { OverlapAsk, OverlapPairs } from '../habits/OverlapAsk';
+import { LockMergeToggle } from './habitForm/LockMergeToggle';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 
 const HOLD_MS = 450;
@@ -28,6 +28,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     prayers, dailyRhythmPlan, lifeProfile, sunlightSessions,
     habitMagnet, setHabitMagnet, previewHabitMagnet, todayCairoIso,
     habitSuhoorPolicy, setHabitSuhoorPolicy, habitList, habitReminderOnly, setHabitReminderOnly, openEditHabitModal,
+    habitLockMerge, setHabitLockMerge,
   } = d;
   useHabitEditRequest(habitList, openEditHabitModal);
   const isEditing = Boolean(editingHabitId);
@@ -43,7 +44,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const scheduleFields = buildHabitPayload({
     anchor: habitAnchor, magnet: habitMagnet, durationMin: habitDurationMin, daysOfWeek: habitDaysOfWeek,
     skipOnFasting: habitSkipOnFasting, cadence: habitCadence, dayOfMonth: habitDayOfMonth,
-    biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24, reminderOnly: habitReminderOnly,
+    biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24, reminderOnly: habitReminderOnly, lockMerge: habitLockMerge,
   });
   const saved = habitList.find((h) => h.id === editingHabitId);
   const draft: DynamicHabit = {
@@ -186,12 +187,15 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         />
 
         {/* c) Cadence chips + per-cadence picker */}
-        <HabitCadencePicker
-          habitCadence={habitCadence} setHabitCadence={setHabitCadence}
-          habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek}
-          habitDayOfMonth={habitDayOfMonth} setHabitDayOfMonth={setHabitDayOfMonth}
-          habitBiweeklyStartIso={habitBiweeklyStartIso}
-        />
+        <div className="space-y-2 lg:col-start-2 lg:row-start-4">
+          <HabitCadencePicker
+            habitCadence={habitCadence} setHabitCadence={setHabitCadence}
+            habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek}
+            habitDayOfMonth={habitDayOfMonth} setHabitDayOfMonth={setHabitDayOfMonth}
+            habitBiweeklyStartIso={habitBiweeklyStartIso}
+          />
+          <LockMergeToggle locked={habitLockMerge} onChange={setHabitLockMerge} />
+        </div>
         </div>
 
         {suhoorFor && year?.suhoorDays ? (
@@ -210,12 +214,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             }}
           />
         )}
-
-        {/* Overlap: offered for a saved habit in the way; allowed pairs can be removed here. */}
-        {editingHabitId && year?.habitClashWithId && (
-          <div className="flex justify-center"><OverlapAsk habitId={editingHabitId} otherId={year.habitClashWithId} /></div>
-        )}
-        {saved && <OverlapPairs habit={saved} habits={habitList} />}
 
         {/* d) Save: tap = active, hold 450ms = مؤجلة */}
         <HabitFormFooter

@@ -9,7 +9,6 @@ import type { AppLanguage, DynamicHabit, ResolvedHabitPlacement } from '../../ty
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
 import { magnetLabelAr } from '../../engines/rhythm/habitMagnet';
 import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
-import { OverlapAsk } from '../habits/OverlapAsk';
 import { FluentEmoji } from '../FluentEmoji';
 import { haptic } from '../../services/hapticBridge';
 import { EmptyState } from '../ui/EmptyState';
@@ -150,7 +149,6 @@ export const HabitsSection = React.memo(function HabitsSection({
                         </div>
                       </div>
 
-                      {canUpdateHabit && item.overlapWithId && <OverlapAsk habitId={habit.id} otherId={item.overlapWithId} />}
 
                       {canUpdateHabit && (
                         <button

@@ -21,7 +21,7 @@ const habits: DynamicHabit[] = [
   habit('fixedOk', { fixedTime24: '10:30' }),
   habit('fixedIntoSleep', { fixedTime24: '02:00' }),
   habit('fixedOnEvent', { fixedTime24: '09:00' }),
-  habit('loser', { fixedTime24: '10:35' }),
+  habit('loser', { fixedTime24: '10:35', lockMerge: true }),
   linked('linkedOk', 'asr', 'after'),
   linked('linkedBlocked', 'sun-evening', 'after', { durationMin: 30 }),
   linked('wake', 'wake', 'after', { durationMin: 10 }),

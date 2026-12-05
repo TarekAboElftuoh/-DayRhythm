@@ -66,7 +66,7 @@ describe('walls of a dragged habit', () => {
   const model = {
     placedBlocks: [
       placed('me', 600, 20, { fixedTime24: '10:00' }),
-      placed('fixed', 640, 20, { fixedTime24: '10:40' }),
+      placed('fixed', 640, 20, { fixedTime24: '10:40', lockMerge: true }),
       placed('flex', 625, 10),
       placed('bell', 630, 0, { fixedTime24: '10:30', reminderOnly: true }),
     ],
@@ -74,7 +74,7 @@ describe('walls of a dragged habit', () => {
   };
   const prayer = [{ id: 'p', kind: 'prayer', startMin: 718, endMin: 747 }] as DayTimelineLockedBlock[];
 
-  it('are prayers, Suhoor and pinned habits; flexible habits and reminders are not', () => {
+  it('are prayers, Suhoor and exclusive pinned habits; flexible habits and reminders are not', () => {
     expect(wallsFor(model.placedBlocks[0], model, prayer)).toEqual([
       { start: 200, end: 270 }, { start: 640, end: 660 }, { start: 718, end: 747 },
     ]);

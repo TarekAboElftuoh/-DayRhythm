@@ -64,7 +64,6 @@ export function placeTimelinePinned(params: {
         requestedStartMin: slot.blocked.kind === 'anchor_unavailable' ? null : startMin,
         conflictKind: slot.blocked.kind,
         conflictReasonAr: slot.blocked.reasonAr,
-        overlapWithId: slot.blocked.habitId,
         suggestedSlot: null,
       });
       continue;

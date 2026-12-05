@@ -1,11 +1,12 @@
 import type { DynamicHabit, DynamicHabitAnchor, HabitCadence, HabitMagnet, HabitScheduleFields } from '../../../types/dayrhythm';
 import { magnetBackupAnchor } from '../../../engines/rhythm/habitMagnet';
 
-type ConstraintFields = Pick<HabitScheduleFields, 'reminderOnly' | 'allowOverlapWith' | 'suhoorPolicy'>;
+type ConstraintFields = Pick<HabitScheduleFields, 'reminderOnly' | 'lockMerge' | 'allowOverlapWith' | 'suhoorPolicy'>;
 
 /** Only the constraint fields that are set, so a save never clears what the form does not edit. */
-const constraintsOf = ({ reminderOnly, allowOverlapWith, suhoorPolicy }: ConstraintFields): ConstraintFields => ({
+const constraintsOf = ({ reminderOnly, lockMerge, allowOverlapWith, suhoorPolicy }: ConstraintFields): ConstraintFields => ({
   ...(reminderOnly ? { reminderOnly } : {}),
+  ...(lockMerge ? { lockMerge } : {}),
   ...(allowOverlapWith?.length ? { allowOverlapWith } : {}),
   ...(suhoorPolicy ? { suhoorPolicy } : {}),
 });
@@ -55,5 +56,6 @@ export function buildHabitPayload(f: HabitFormFields) {
     ...constraintsOf(f),
     // Always sent when the form knows it, so turning "تذكير فقط" off is saved.
     ...(f.reminderOnly === undefined ? {} : { reminderOnly: f.reminderOnly }),
+    ...(f.lockMerge === undefined ? {} : { lockMerge: f.lockMerge }),
   };
 }
