@@ -241,7 +241,7 @@ export function useTimelineModel({
       ...dayWindowBlocks.map((b) => ({ key: b.id, finished: b.completed })),
       ...rawDayTimelineModel.placedBlocks.map((p) => ({ key: timelineKeyOf(p), finished: p.completed })),
     ]));
-  }, [dayWindowBlocks, rawDayTimelineModel, reopenedKeys]);
+  }, [dayWindowBlocks, rawDayTimelineModel]);
 
   const dayTimelineModel = useMemo(() => {
     const model = rawDayTimelineModel;

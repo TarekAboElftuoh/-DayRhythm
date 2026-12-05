@@ -60,12 +60,13 @@ export const SecondaryScreenAlert: React.FC = () => {
   const [now, setNow] = useState(() => Date.now());
   const cardRef = useRef<HTMLDivElement>(null);
 
-  // Corner card: the host window follows the card's height (physical px), so a short alert has no empty black.
+  // Corner card: the host window follows the card's height (CSS px), so a short alert has no empty black.
   useEffect(() => {
     const el = cardRef.current;
     if (!compact || !ready || !el || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
-      post({ type: 'alert-size', height: Math.ceil(el.getBoundingClientRect().height * window.devicePixelRatio) });
+      const heightCssPx = el.getBoundingClientRect().height;
+      post({ type: 'alert-size', heightCssPx, height: Math.ceil(heightCssPx * window.devicePixelRatio) });
     });
     observer.observe(el);
     return () => observer.disconnect();

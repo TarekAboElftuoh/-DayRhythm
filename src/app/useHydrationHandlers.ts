@@ -10,6 +10,7 @@ import { rollOverHydrationHistoryIfNeeded } from '../utils/appHelpers/hydration'
 import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { sendEntity } from '../services/spircClient';
+import { alertRef } from './nativeCard';
 import { isActiveWaterAlert, type ActiveAlertRef } from './alertMatch';
 import { addCupToDay, dayCupIds, sameHydrationDay, toggleCupInDay } from '../engines/hydration/hydrationDays';
 
@@ -38,15 +39,20 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
     (
       updater: (today: HydrationDayLog) => HydrationDayLog,
       dismissSignal?: { scope: 'alarm_dismiss'; action: string },
-      deferDriveBackup = false
+      deferDriveBackup = false,
+      dateKey?: string,
+      requirePersistence = false
     ) => {
       const prev = p.hydrationHistoryRef.current;
-      if (prev.length === 0) return;
+      if (prev.length === 0) return false;
 
       const rolled = rollOverHydrationHistoryIfNeeded(prev, p.targetCups, p.activeTimeZone);
-      const currentToday = rolled[rolled.length - 1];
+      const index = dateKey ? rolled.findIndex((d) => d.dateKey === dateKey) : rolled.length - 1;
+      if (index < 0) return false;
+      const currentToday = rolled[index];
       const updatedRaw = updater(currentToday);
-      if (rolled === prev && sameHydrationDay(updatedRaw, currentToday)) return;
+      const unchanged = rolled === prev && sameHydrationDay(updatedRaw, currentToday);
+      if (unchanged && !requirePersistence) return false;
 
       // The entry keeps its own date: after travelling back it can be ahead of the clock.
       const todayIso = currentToday.dateKey;
@@ -60,27 +66,28 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
         hydrationUpdatedAtMs: nowMs,
       };
       const next = [...rolled];
-      next[next.length - 1] = updated;
-
-      p.hydrationHistoryRef.current = next;
-      p.setHydrationHistory(next);
+      next[index] = unchanged ? currentToday : updated;
 
       const nextWeekly = next.map((d) => d.cupsLogged);
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : {};
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, hydrationHistory: next, deviceSettings: p.deviceSettings, lifeProfile: p.lifeProfile }));
-      } catch { /* ignore */ }
+      } catch { if (requirePersistence) return false; }
+      if (unchanged) return true;
+      p.hydrationHistoryRef.current = next;
+      p.setHydrationHistory(next);
+      const latestDay = next[next.length - 1];
 
       p.lastServerFieldsRef.current = {
         ...p.lastServerFieldsRef.current,
-        hydrationDateKey: JSON.stringify(todayIso),
-        cupsLogged: JSON.stringify(updated.cupsLogged),
-        targetCups: JSON.stringify(updated.targetCups),
+        hydrationDateKey: JSON.stringify(latestDay.dateKey),
+        cupsLogged: JSON.stringify(latestDay.cupsLogged),
+        targetCups: JSON.stringify(latestDay.targetCups),
         hydrationWeeklyCounts: JSON.stringify(nextWeekly),
-        hydrationSlotOpIds: JSON.stringify(updated.slotOpIds ?? []),
-        hydrationRemovedOpIds: JSON.stringify(updated.removedOpIds ?? []),
-        hydrationUpdatedAtMs: JSON.stringify(updated.hydrationUpdatedAtMs ?? nowMs),
+        hydrationSlotOpIds: JSON.stringify(latestDay.slotOpIds ?? []),
+        hydrationRemovedOpIds: JSON.stringify(latestDay.removedOpIds ?? []),
+        hydrationUpdatedAtMs: JSON.stringify(latestDay.hydrationUpdatedAtMs ?? nowMs),
       };
 
       sendEntity('water', todayIso, {
@@ -92,13 +99,13 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
         hydrationUpdatedAtMs: updated.hydrationUpdatedAtMs ?? nowMs,
       });
       void p.pushToTasksVaultImmediately({
-        hydrationDateKey: todayIso,
-        cupsLogged: updated.cupsLogged,
-        targetCups: updated.targetCups,
+        hydrationDateKey: latestDay.dateKey,
+        cupsLogged: latestDay.cupsLogged,
+        targetCups: latestDay.targetCups,
         hydrationWeeklyCounts: nextWeekly,
-        hydrationSlotOpIds: updated.slotOpIds ?? [],
-        hydrationRemovedOpIds: updated.removedOpIds ?? [],
-        hydrationUpdatedAtMs: updated.hydrationUpdatedAtMs ?? nowMs,
+        hydrationSlotOpIds: latestDay.slotOpIds ?? [],
+        hydrationRemovedOpIds: latestDay.removedOpIds ?? [],
+        hydrationUpdatedAtMs: latestDay.hydrationUpdatedAtMs ?? nowMs,
         ...(dismissSignal
           ? {
               lastDismissSignal: {
@@ -112,6 +119,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
       });
       // At app launch Drive isn't read yet, so uploading now could overwrite a newer backup; autosave covers it.
       if (!deferDriveBackup) void p.pushFullCloudBackupImmediately();
+      return true;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.activeTimeZone, p.targetCups, p.deviceSettings, p.lifeProfile, p.pushToTasksVaultImmediately, p.pushFullCloudBackupImmediately]
@@ -121,7 +129,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
   const closeWaterAlert = () => {
     if (!isActiveWaterAlert(p.persistentAlertRef.current)) return;
     stopContinuousAlert();
-    stopNativeAlerts();
+    stopNativeAlerts(alertRef(p.persistentAlertRef.current));
     p.setActiveAudioAlert(null);
     p.setPersistentAlert(null);
     p.setAlarmRinging(false);
@@ -136,29 +144,28 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
   };
 
   const handleLogWaterCup = useCallback(
-    (options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; deferDriveBackup?: boolean }) => {
-      closeWaterAlert();
-
-      const todayIso = waterDayKey();
-      if (options?.dateKey && options.dateKey !== todayIso) return;
+    (options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; deferDriveBackup?: boolean; requirePersistence?: boolean }) => {
+      const todayIso = options?.dateKey ?? waterDayKey();
 
       const opId =
         options?.waterOpId ||
         `w_${Date.now().toString(36)}_${p.clientIdRef.current.slice(-4)}_${Math.random().toString(36).slice(2, 5)}`;
 
-      if (!options?.fromRemote) {
+      const known = p.hydrationHistoryRef.current.some((day) =>
+        day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId));
+      const persisted = updateTodayHydration(
+        (day) => known ? day : addCupToDay(day, opId),
+        options?.fromRemote ? undefined : { scope: 'alarm_dismiss', action: 'water_confirmed' },
+        options?.deferDriveBackup, todayIso, options?.requirePersistence
+      );
+      if (!known && todayIso === waterDayKey()) closeWaterAlert();
+      if (persisted && !known && !options?.fromRemote) {
         p.emitCrossDeviceSync('alarm_dismiss', 'water_confirmed', undefined, {
-          alertId: 'water',
-          waterOpId: opId,
-          hydrationDateKey: todayIso,
+          alertId: 'water', waterOpId: opId, hydrationDateKey: todayIso,
         });
       }
-
-      updateTodayHydration(
-        (today) => addCupToDay(today, opId),
-        options?.fromRemote ? undefined : { scope: 'alarm_dismiss', action: 'water_confirmed' },
-        options?.deferDriveBackup
-      );
+      return persisted && p.hydrationHistoryRef.current.some((day) =>
+        day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.activeTimeZone, updateTodayHydration, p.emitCrossDeviceSync]

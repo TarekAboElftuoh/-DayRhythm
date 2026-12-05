@@ -112,7 +112,7 @@ export function useTimelineMoves({
             dueDateIso: targetDate,
           });
         } else if (item.kind === 'event' && item.scheduleBlock) {
-          if (item.scheduleBlock.googleEventId && calendarConnected) {
+          if (item.scheduleBlock.googleEventId && calendarConnected && !item.scheduleBlock.isMidnightTail) {
             calendarBlockIds.push(item.scheduleBlock.id);
             calendarUpdates.push({
               operation: 'update',
@@ -179,7 +179,8 @@ export function useTimelineMoves({
           title: item.googleTask.title, notes: `${cleanedNotes ? `${cleanedNotes}\n` : ''}⏰ ${slot.time24} ${durTag}`, dueDateIso: targetDate,
         }]);
       } else if (item.kind === 'event' && item.scheduleBlock) {
-        if (item.scheduleBlock.googleEventId && calendarConnected) {
+        // A midnight tail is only part of its event: saving it would cut off the day before, so it moves locally.
+        if (item.scheduleBlock.googleEventId && calendarConnected && !item.scheduleBlock.isMidnightTail) {
           await onExecuteCalendarActions([{
             operation: 'update', eventId: item.scheduleBlock.googleEventId, calendarId: item.scheduleBlock.googleCalendarId,
             title: item.title, dateIso: targetDate, startTime24: slot.time24, durationMinutes: item.durationMin,

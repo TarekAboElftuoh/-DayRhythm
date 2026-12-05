@@ -67,6 +67,7 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
   const dialRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ sx: number; sy: number; moved: boolean; tapOk: boolean; downMin: number; holdLink: boolean } | null>(null);
   const lastId = useRef('');
+  const dialRect = useRef<DOMRect | null>(null);
   const heldEdge = useRef<string | null>(null);
   const heldMagnet = useRef<string | null>(null);
   const durDrag = useRef<{ x: number; y: number; v: number } | null>(null);
@@ -83,7 +84,7 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
     [prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitDurationMin]
   );
 
-  const sectors = useMemo<Sector[]>(() => {
+  const sectorRuns = useMemo(() => {
     const runs = new Map<DynamicHabitAnchor, { start: number; end: number }>();
     for (let m = 0; m < 1440; m += SNAP) {
       const k = dialAnchorAt(m, prayers, dailyRhythmPlan);
@@ -91,14 +92,18 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
       if (r) r.end = m + SNAP;
       else runs.set(k, { start: m, end: m + SNAP });
     }
-    return [...runs.entries()].map(([key, { start, end }]) => {
+    return [...runs.entries()].map(([key, run]) => ({ key, ...run }));
+  }, [prayers, dailyRhythmPlan]);
+
+  const sectors = useMemo<Sector[]>(() => {
+    return sectorRuns.map(({ key, start, end }) => {
       const w = getHabitAnchorWindow(key, prayers, dailyRhythmPlan, lifeProfile);
       const at = w ? anchorWindowStart(w, habitDurationMin) : start;
       // End-hugging anchors round down, so the habit never grows into the prayer guard.
       const rep = clamp((w?.preferEnd ? Math.floor : Math.round)(at / SNAP) * SNAP, start, end - SNAP);
       return { key, start, end, rep };
     });
-  }, [prayers, dailyRhythmPlan, lifeProfile, habitDurationMin]);
+  }, [sectorRuns, prayers, dailyRhythmPlan, lifeProfile, habitDurationMin]);
 
   const anyFree = habitAnchor === 'any-free-slot';
   const fixedMin = parseMin(habitFixedTime24);
@@ -176,9 +181,10 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
     haptic('click');
   };
 
-  const polar = (cx: number, cy: number) => polarFromRect(dialRef.current!.getBoundingClientRect(), cx, cy);
+  const polar = (cx: number, cy: number) => polarFromRect(dialRect.current ?? dialRef.current!.getBoundingClientRect(), cx, cy);
 
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    dialRect.current = dialRef.current!.getBoundingClientRect();
     const p = polar(e.clientX, e.clientY);
     if (p.radius < R_HUB) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -206,13 +212,16 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
     const g = drag.current;
     drag.current = null;
     setIsDragging(false);
+    const { min } = polar(e.clientX, e.clientY);
+    dialRect.current = null;
     if (!g || g.moved || !g.tapOk) return;
-    const k = dialAnchorAt(Math.floor(polar(e.clientX, e.clientY).min / SNAP) * SNAP, prayers, dailyRhythmPlan);
+    const k = dialAnchorAt(Math.floor(min / SNAP) * SNAP, prayers, dailyRhythmPlan);
     const s = sectors.find((x) => x.key === k);
     if (s) snapSector(s);
   };
   const onCancel = () => {
     drag.current = null;
+    dialRect.current = null;
     setIsDragging(false);
   };
 

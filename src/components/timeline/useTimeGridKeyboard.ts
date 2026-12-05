@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import type { DynamicHabitAnchor } from '../../types/dayrhythm';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
-import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
+import { wallsFor } from '../../engines/rhythm/gridWalls';
+import { dragLength } from '../../engines/rhythm/resizeClamp';
 import { haptic } from '../../services/hapticBridge';
-import { MIN_DURATION_MIN, normalizeLockedIntervals, resolveMoveClamped } from './timelineCollision';
+import { resolveMoveClamped } from './timelineCollision';
+import { isBackgroundLockedBlock } from './useTimeGridSlices';
 import type { TimeGridHandle } from './TimeGrid';
 
 export type TimelineUndoEntry =
@@ -25,6 +27,19 @@ export type TimelineUndoEntry =
       prevDurationMin: number;
       prevAnchor?: DynamicHabitAnchor;
     };
+
+/** Alt+arrow target: same length and walls as a pointer drag, on the 5-min step. */
+export function resolveKeyboardNudge(
+  item: DayTimelinePlacedItem,
+  delta: number,
+  placedBlocks: DayTimelinePlacedItem[],
+  lockedBlocks: DayTimelineLockedBlock[]
+): number | null {
+  const start = ((item.startMin % 1440) + 1440) % 1440;
+  const walls = wallsFor(item, { placedBlocks }, lockedBlocks.filter((b) => !isBackgroundLockedBlock(b)));
+  const res = resolveMoveClamped(start + delta, dragLength(item), start, walls, 5, start, 0);
+  return res.startMin === start ? null : res.startMin;
+}
 
 function isEditableElement(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -86,10 +101,8 @@ export function useTimeGridKeyboard(params: {
         if (!targetItem) return;
         e.preventDefault();
         const delta = e.key === 'ArrowUp' ? -5 : 5;
-        const locked = normalizeLockedIntervals(p.lockedBlocks.filter(isBlockingAnchor));
-        const dur = Math.max(MIN_DURATION_MIN, Math.round(targetItem.durationMin / 5) * 5);
-        const res = resolveMoveClamped(targetItem.startMin + delta, dur, targetItem.startMin, locked, 5, targetItem.startMin, 0);
-        if (res.startMin !== targetItem.startMin) p.onNudgeItem(targetItem, res.startMin);
+        const next = resolveKeyboardNudge(targetItem, delta, p.placedBlocks, p.lockedBlocks);
+        if (next !== null) p.onNudgeItem(targetItem, next);
       }
     };
 

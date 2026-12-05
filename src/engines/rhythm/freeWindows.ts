@@ -128,8 +128,14 @@ export function computeFreeWindows(input: ComputeFreeWindowsInput): FreeWindow[]
       if (ev.isAllDay || !ev.start) continue;
       const startInfo = parseIsoToTimeZoneInfo(ev.start, tz);
       if (startInfo.isAllDay) continue;
-      if (input.todayIso && startInfo.dateIso !== input.todayIso) continue;
       const endInfo = ev.end ? parseIsoToTimeZoneInfo(ev.end, tz) : null;
+      if (input.todayIso && startInfo.dateIso !== input.todayIso) {
+        // Crossed midnight into today: the tail is busy too.
+        if (startInfo.dateIso < input.todayIso && endInfo?.dateIso === input.todayIso && !endInfo.isAllDay) {
+          busy.push([0, endInfo.minutesSinceMidnight]);
+        }
+        continue;
+      }
       let endMin = startInfo.minutesSinceMidnight + 15;
       if (endInfo && !endInfo.isAllDay) {
         endMin =

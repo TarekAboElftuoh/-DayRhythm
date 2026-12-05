@@ -26,7 +26,7 @@ export const WeeklyHydrationSvg: React.FC<{
               const val = Math.round(ratio * maxCupsAxis);
               return (
                 <g key={idx}>
-                  <line x1={28} x2={hasTempData ? 388 : 408} y1={y} y2={y} stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
+                  <line x1={28} x2={hasTempData ? 388 : 408} y1={y} y2={y} stroke="var(--border-subtle)" strokeWidth={1} />
                   <text x={22} y={y + 3} textAnchor="end" fill="#71717a" fontSize={12}>
                     {val}
                   </text>
@@ -65,7 +65,7 @@ export const WeeklyHydrationSvg: React.FC<{
               const cx = plotLeft + step * idx + step / 2;
               const barW = Math.min(22, step * 0.42);
               const barH = Math.max(2, (entry.cups / Math.max(1, maxCupsAxis)) * 142);
-              const fill = entry.metTarget ? '#4ADE80' : entry.heatExceeded ? '#FB923C' : '#7FFFD4';
+              const fill = entry.metTarget ? 'var(--status-success)' : entry.heatExceeded ? '#FB923C' : 'var(--accent-primary)';
               const opacity = entry.isToday ? 1 : 0.78;
               return (
                 <g
@@ -88,7 +88,7 @@ export const WeeklyHydrationSvg: React.FC<{
                     stroke={entry.heatExceeded ? '#F97316' : 'none'}
                     strokeWidth={entry.heatExceeded ? 1.2 : 0}
                   />
-                  <text x={cx} y={176} textAnchor="middle" fill="#a1a1aa" fontSize={12}>
+                  <text x={cx} y={176} textAnchor="middle" fill="var(--text-muted)" fontSize={12}>
                     {entry.labelAr}
                   </text>
                 </g>

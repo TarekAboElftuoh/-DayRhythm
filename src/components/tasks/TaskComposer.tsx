@@ -173,7 +173,7 @@ export const TaskComposer: React.FC<{
               initial={{ scale: 0.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.5, opacity: 0 }}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--dr-aqua)] text-black cursor-pointer"
+              className="flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-[var(--dr-aqua)] text-black cursor-pointer"
               aria-label="إضافة"
             >
               <ArrowUp strokeWidth={2.25} className="h-4 w-4" />

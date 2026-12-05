@@ -1,20 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import type { AppLanguage, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 import { getNowMinutesInTimeZone } from '../../engines/prayerEngine';
+import { trueNowMs } from '../../engines/trueClock';
 import { formatSecClock } from './DashboardShared';
 
 /** Minute-granularity timezone clock used by timeline projections (no 15s/second re-renders). */
 export function useMinuteClock(activeTimeZone: string): number {
-  const [nowMinutes, setNowMinutes] = useState<number>(() => getNowMinutesInTimeZone(activeTimeZone));
+  const [nowMinutes, setNowMinutes] = useState<number>(() => getNowMinutesInTimeZone(activeTimeZone, new Date(trueNowMs())));
   useEffect(() => {
     const syncMinute = () => {
-      const next = getNowMinutesInTimeZone(activeTimeZone);
+      const next = getNowMinutesInTimeZone(activeTimeZone, new Date(trueNowMs()));
       setNowMinutes((prev) => (prev === next ? prev : next));
     };
     syncMinute();
     let timerId: number | null = null;
     const scheduleNext = () => {
-      const msToNextMin = 60_000 - (Date.now() % 60_000) + 40;
+      const msToNextMin = 60_000 - (trueNowMs() % 60_000) + 40;
       timerId = window.setTimeout(() => {
         syncMinute();
         scheduleNext();

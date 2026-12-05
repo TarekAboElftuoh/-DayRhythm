@@ -98,7 +98,7 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
 
   const handleStopSmartChargeAlert = useCallback(() => {
     stopSmartChargeCompleteAlert();
-    stopNativeAlerts();
+    stopNativeAlerts('charge');
     p.setSmartChargeAudioActive(false);
     p.setPhoneChargeAlertDismissed(true);
     removeQueuedAlerts((i) => i.id.startsWith('charge_'));

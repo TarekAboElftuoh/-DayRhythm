@@ -144,7 +144,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
           {HOUR_LABELS.map(({ h, t }) => {
             const p = pt(151, h * 15);
             return (
-              <text key={h} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="700" fill="#a1a1aa">{t}</text>
+              <text key={h} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="700" fill="var(--text-muted)">{t}</text>
             );
           })}
           {!anyFree && !reminderOnly && (
@@ -194,7 +194,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
           </span>
           <span
             className="inline-flex items-center gap-1 px-2 md:px-3 py-0.5 rounded-full whitespace-nowrap text-[11px] md:text-sm lg:text-base font-bold border"
-            style={{ borderColor: `${activeKey ? TINTS[activeKey] : '#52525b'}66`, color: activeKey ? TINTS[activeKey] : '#a1a1aa' }}
+            style={{ borderColor: `${activeKey ? TINTS[activeKey] : '#52525b'}66`, color: activeKey ? TINTS[activeKey] : 'var(--text-muted)' }}
           >
             <FluentEmoji emoji={activeMeta.emoji} size={12} />
             {linkedLabel ?? activeMeta.labelAr}
@@ -235,7 +235,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
             {linkedLabel ? (
               <span className="text-[10px] lg:text-xs font-bold text-[var(--dr-aqua)]">🧲 مربوط</span>
             ) : bound ? (
-              <span className="text-[10px] lg:text-xs font-bold" style={{ color: TINTS[bound.key] ?? '#a1a1aa' }}>
+              <span className="text-[10px] lg:text-xs font-bold" style={{ color: TINTS[bound.key] ?? 'var(--text-muted)' }}>
                 🧲 {SUN_START_LABEL[bound.key] ?? DYNAMIC_HABIT_ANCHOR_LABELS[bound.key].labelAr}
               </span>
             ) : null}

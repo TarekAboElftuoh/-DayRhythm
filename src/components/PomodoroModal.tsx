@@ -45,7 +45,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
   const remainingSeconds = usePomodoroRemainingSeconds(state);
 
   const isFocus = state.phase === 'focus';
-  const accentHex = isFocus ? '#7FFFD4' : '#4ADE80';
+  const accentHex = isFocus ? 'var(--accent-primary)' : 'var(--status-success)';
   const mins = Math.floor(remainingSeconds / 60);
   const secs = remainingSeconds % 60;
   const progress =
@@ -87,7 +87,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
               cy="100"
               r={radius}
               fill="none"
-              stroke="rgba(255,255,255,0.06)"
+              stroke="var(--border-subtle)"
               strokeWidth="10"
             />
             <circle

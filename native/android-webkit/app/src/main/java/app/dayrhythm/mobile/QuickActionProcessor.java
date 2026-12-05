@@ -96,8 +96,15 @@ final class QuickActionProcessor {
         }
     }
 
-    public static String localDateKey() {
-        return new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+    static void setActiveZone(Context context, String zone) {
+        java.time.ZoneId.of(zone);
+        context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE).edit().putString("quick_action_zone", zone).apply();
+    }
+
+    private static String waterDate(Context context, long atMs) {
+        String zone = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE).getString("quick_action_zone", "");
+        java.time.ZoneId tz = zone.isEmpty() ? java.time.ZoneId.systemDefault() : java.time.ZoneId.of(zone);
+        return java.time.Instant.ofEpochMilli(atMs).atZone(tz).toLocalDate().toString();
     }
 
     private static final String KEY_PENDING_ACTIONS = "pending_quick_actions_json";
@@ -135,27 +142,23 @@ final class QuickActionProcessor {
                 snoozeMin,
                 fusionJson
         );
-        enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null, "", fusionOccurrenceKey(fusionJson), "");
+        enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null, "", fusionOccurrenceKey(fusionJson), "", System.currentTimeMillis(), null);
         broadcastPendingQueueUpdated(context);
     }
 
     static void onMarkDone(Context context, Intent intent, int notifId, String alarmId, String kind, String medId,
             String doseTime, String fusionJson, AlertIdentity identity) {
+        long atMs = System.currentTimeMillis();
         ActiveAlertCloser.closeAlert(context, notifId);
         SnoozeStore.cancel(context, notifId);
         CloudSignalClient.noteDismissed(identity.ref());
-        if ("water".equals(kind)) {
-            String waterOpId = intent.getStringExtra(EXTRA_WATER_OP_ID);
-            if (waterOpId == null || waterOpId.isEmpty()) {
-                waterOpId = "w_nat_" + Long.toString(System.currentTimeMillis(), 36);
-            }
-            CloudSignalClient.sendAlarmDismiss(context, "water_confirmed", identity, localDateKey(), waterOpId);
-            enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson), fusionJson);
-        } else {
-            CloudSignalClient.sendAlarmDismiss(context, "native_done", identity, null, null);
-            // Habit alarm: the queued action carries habitId so the web completes that habit.
-            enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, null, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson), fusionJson);
-        }
+        boolean water = "water".equals(kind);
+        String waterOpId = water ? intent.getStringExtra(EXTRA_WATER_OP_ID) : null;
+        if (water && (waterOpId == null || waterOpId.isEmpty())) waterOpId = "w_nat_" + java.util.UUID.randomUUID();
+        String dateKey = water ? waterDate(context, atMs) : null;
+        enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId,
+                fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson), fusionJson, atMs, dateKey);
+        CloudSignalClient.sendAlarmDismiss(context, water ? "water_confirmed" : "native_done", identity, dateKey, waterOpId);
         broadcastPendingQueueUpdated(context);
         DayRhythmSyncService.advanceScheduleIfExpired(context);
     }
@@ -192,7 +195,7 @@ final class QuickActionProcessor {
             String waterOpId,
             String habitId,
             String occurrenceKey,
-            String fusionJson
+            String fusionJson, long atMs, String dateKey
     ) {
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
@@ -206,13 +209,16 @@ final class QuickActionProcessor {
             if (habitId != null && !habitId.isEmpty()) obj.put("habitId", habitId);
             if (occurrenceKey != null && !occurrenceKey.isEmpty()) obj.put("occurrenceKey", occurrenceKey);
             if (fusionJson != null && !fusionJson.isEmpty()) copyCompletionIds(new JSONObject(fusionJson), obj);
-            obj.put("timestampMs", System.currentTimeMillis());
+            obj.put("actionId", java.util.UUID.randomUUID().toString());
+            obj.put("timestampMs", atMs);
             if ("water".equals(kind)) {
-                obj.put("waterOpId", waterOpId != null && !waterOpId.isEmpty() ? waterOpId : "w_nat_" + Long.toString(System.currentTimeMillis(), 36));
-                obj.put("hydrationDateKey", localDateKey());
+                obj.put("waterOpId", waterOpId);
+                obj.put("hydrationDateKey", dateKey);
+                obj.put("zoneKnown", prefs.contains("quick_action_zone"));
             }
             arr.put(obj);
-            prefs.edit().putString(KEY_PENDING_ACTIONS, arr.toString()).apply();
+            if (!prefs.edit().putString(KEY_PENDING_ACTIONS, arr.toString()).commit())
+                android.util.Log.e("QuickActionProcessor", "Could not persist notification action");
         } catch (Exception ignored) {
         }
     }
@@ -220,10 +226,31 @@ final class QuickActionProcessor {
     public static synchronized String consumePendingQuickActionsJson(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
         String raw = prefs.getString(KEY_PENDING_ACTIONS, "[]");
-        if (raw != null && !raw.equals("[]")) {
-            prefs.edit().putString(KEY_PENDING_ACTIONS, "[]").apply();
-            return raw;
+        try {
+            JSONArray queue = new JSONArray(raw);
+            boolean migrated = false;
+            for (int i = 0; i < queue.length(); i++) {
+                JSONObject item = queue.getJSONObject(i);
+                if (item.optString("actionId").isEmpty()) {
+                    item.put("actionId", java.util.UUID.randomUUID().toString());
+                    migrated = true;
+                }
+            }
+            if (migrated && !prefs.edit().putString(KEY_PENDING_ACTIONS, queue.toString()).commit()) return "[]";
+            return queue.toString();
+        } catch (org.json.JSONException e) { return "[]"; }
+    }
+
+    static synchronized void acknowledge(Context context, String actionId) throws org.json.JSONException {
+        if (actionId.isEmpty()) return;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
+        JSONArray queue = new JSONArray(prefs.getString(KEY_PENDING_ACTIONS, "[]"));
+        for (int i = 0; i < queue.length(); i++) {
+            if (actionId.equals(queue.getJSONObject(i).optString("actionId"))) {
+                queue.remove(i);
+                prefs.edit().putString(KEY_PENDING_ACTIONS, queue.toString()).apply();
+                return;
+            }
         }
-        return "[]";
     }
 }

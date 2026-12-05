@@ -120,7 +120,7 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
             <Clock strokeWidth={1.75} className="w-4 h-4 opacity-60" aria-hidden="true" />
             <span>{formatCountdown(remainingSec)}</span>
           </div>
-          <div className="text-xs text-zinc-600 font-mono-tabular text-start leading-tight">
+          <div className="text-xs text-zinc-400 font-mono-tabular text-start leading-tight">
             {isActive ? 'للانتهاء' : 'يبدأ خلال'}
           </div>
         </div>

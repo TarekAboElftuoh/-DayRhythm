@@ -110,11 +110,9 @@ export const ChatComposer: React.FC<{
               ? 'ابحث عن أقرب مسجد أو مكان...'
               : mode === 'search'
                 ? 'ابحث مباشرة على الويب...'
-                : typeof window !== 'undefined' && window.innerWidth < 640
-                  ? 'اكتب لـ Gemini…'
-                  : 'اكتب أمرك لـ Gemini (Enter للإرسال، Shift+Enter لسطر جديد)...'
+                : 'اكتب أمرك لـ Gemini…'
         }
-        className="flex-1 min-h-[44px] max-h-[140px] resize-none rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] px-4 py-2.5 text-sm sm:text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#7FFFD4]/60 leading-relaxed"
+        className="flex-1 min-h-[44px] max-h-[140px] resize-none rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] px-4 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#7FFFD4]/60 leading-relaxed"
       />
 
       {loading ? (

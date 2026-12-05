@@ -39,14 +39,14 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                     onLogWaterCup();
                     onAcknowledgeAudioAlert();
                   }}
-                  className="px-3.5 py-1.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-95 transition-transform cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-95 transition-transform cursor-pointer"
                 >
                   💧 شربت فعلاً ✓
                 </button>
                 <button
                   type="button"
                   onClick={onAcknowledgeAudioAlert}
-                  className="px-3 py-1.5 rounded-xl border border-white/15 text-zinc-300 text-xs hover:text-white active:scale-95 transition-transform cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border border-white/15 text-zinc-300 text-xs hover:text-white active:scale-95 transition-transform cursor-pointer"
                 >
                   لاحقاً
                 </button>
@@ -55,7 +55,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
               <button
                 type="button"
                 onClick={onAcknowledgeAudioAlert}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-transform cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-transform cursor-pointer ${
                   activeAudioAlert.isContinuous
                     ? 'bg-amber-400 text-black hover:bg-amber-300'
                     : 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
@@ -84,7 +84,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           <button
             type="button"
             onClick={onDismissPhoneChargeAlert}
-            className="px-3 py-1.5 rounded-xl bg-[var(--dr-success)] text-black font-bold text-xs hover:bg-emerald-300 flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-[var(--dr-success)] text-black font-bold text-xs hover:bg-emerald-300 flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <BellOff strokeWidth={1.75} className="w-4 h-4" />
             <span>إيقاف التنبيه</span>
@@ -112,14 +112,14 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             <button
               type="button"
               onClick={() => void onUndoWorkspaceDelete()}
-              className="px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
             >
               استعادة
             </button>
             <button
               type="button"
               onClick={onDismissWorkspaceUndo}
-              className="p-1 text-zinc-400 hover:text-white cursor-pointer"
+              className="flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] p-1 text-zinc-400 hover:text-white cursor-pointer"
               aria-label="إغلاق"
             >
               <X strokeWidth={1.75} className="w-4 h-4" />
@@ -139,7 +139,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           <button
             type="button"
             onClick={onTriggerShakeUndo}
-            className="px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
+            className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
           >
             تراجع
           </button>
@@ -161,7 +161,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             <button
               type="button"
               onClick={() => onSetQuietMode('normal', 0)}
-              className="px-3 py-1 rounded-xl bg-amber-400 text-black font-bold text-xs cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-amber-400 text-black font-bold text-xs cursor-pointer"
             >
               إنهاء
             </button>
@@ -172,7 +172,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                 <button
                   type="button"
                   onClick={() => setConfirmCancelSanctuary(true)}
-                  className="px-3 py-1 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-100 font-semibold text-xs cursor-pointer transition-colors"
+                  className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-100 font-semibold text-xs cursor-pointer transition-colors"
                 >
                   إنهاء الصمت مبكراً
                 </button>
@@ -187,14 +187,14 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                       setConfirmCancelSanctuary(false);
                       onCancelActiveSanctuaryEarly?.();
                     }}
-                    className="px-2.5 py-1 rounded-xl bg-amber-400 text-black font-bold text-xs cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl bg-amber-400 text-black font-bold text-xs cursor-pointer"
                   >
                     نعم، إلغاء الصمت
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmCancelSanctuary(false)}
-                    className="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/15 text-zinc-200 text-xs cursor-pointer"
                   >
                     تراجع
                   </button>
@@ -217,7 +217,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                 onClearSilentNotifications();
                 setShowSilentInbox(false);
               }}
-              className="text-xs text-[var(--dr-aqua)] hover:underline cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-2 text-xs text-[var(--dr-aqua)] hover:underline cursor-pointer"
             >
               مسح الكل
             </button>

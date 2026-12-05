@@ -4,7 +4,10 @@ import { cleanCalendarText } from '../../services/apiClient';
 import { extractEmojiPair } from '../../utils/appHelpers';
 import { filterOutLegacyMedicationEvents } from './medicationCalendarFilter';
 
-/** Calendar events starting on `dateIso` as schedule blocks (shared by today and tomorrow). */
+/**
+ * Calendar events on `dateIso` as schedule blocks (shared by today and tomorrow). An event that crossed
+ * midnight into `dateIso` shows its tail from 00:00 under the same id.
+ */
 export function calendarEventsToBlocks(
   events: GoogleCalendarEventItem[],
   dateIso: string,
@@ -13,10 +16,15 @@ export function calendarEventsToBlocks(
   return filterOutLegacyMedicationEvents(events)
     .map((ev): ScheduleBlock | null => {
       const startInfo = parseIsoToTimeZoneInfo(ev.start, timeZone);
-      if (startInfo.dateIso !== dateIso) return null;
       const endInfo = ev.end ? parseIsoToTimeZoneInfo(ev.end, timeZone) : null;
+      const isTail =
+        !startInfo.isAllDay && !ev.isAllDay && startInfo.dateIso < dateIso && endInfo?.dateIso === dateIso &&
+        endInfo.minutesSinceMidnight > 1 && Date.parse(ev.end!) - Date.parse(ev.start) < 1440 * 60_000;
+      if (startInfo.dateIso !== dateIso && !isTail) return null;
       let durationMin = 0;
-      if (!startInfo.isAllDay && endInfo && endInfo.dateIso === startInfo.dateIso) {
+      if (isTail) {
+        durationMin = endInfo!.minutesSinceMidnight;
+      } else if (!startInfo.isAllDay && endInfo && endInfo.dateIso === startInfo.dateIso) {
         const diff = endInfo.minutesSinceMidnight - startInfo.minutesSinceMidnight;
         durationMin = diff <= 1 ? 0 : diff;
       } else if (!startInfo.isAllDay && ev.start && ev.end) {
@@ -33,7 +41,7 @@ export function calendarEventsToBlocks(
         emojiPair,
         categoryAr: ev.summary,
         categoryEn: ev.summary,
-        startMin: startInfo.minutesSinceMidnight,
+        startMin: isTail ? 0 : startInfo.minutesSinceMidnight,
         durationMin,
         minDurationMin: Math.min(15, durationMin),
         isAnchor: emojiPair.includes('🕌'),
@@ -46,7 +54,8 @@ export function calendarEventsToBlocks(
         calendarTitle: ev.calendarTitle,
         calendarColor: ev.calendarColor,
         googleHtmlLink: ev.htmlLink,
-        dateIso: startInfo.dateIso,
+        dateIso,
+        isMidnightTail: isTail,
         startIso: ev.start,
         endIso: ev.end,
         isAllDay: startInfo.isAllDay || ev.isAllDay,

@@ -175,52 +175,8 @@ namespace DayRhythm
 
             try
             {
-                string userDataDir = Path.Combine(AppConfig.GetDataDir(), "WebView2Data");
-                // The app lives in the tray most of the time: stop Chromium from throttling timers in a
-                // hidden/minimized window, otherwise alerts could fire up to a minute late.
-                var envOptions = new CoreWebView2EnvironmentOptions(
-                    "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --autoplay-policy=no-user-gesture-required"
-                );
-                _webViewEnv = await CoreWebView2Environment.CreateAsync(null, userDataDir, envOptions);
-                await _webView.EnsureCoreWebView2Async(_webViewEnv);
-
-                _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
-                _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
-
-                string wwwDir = ResolveWwwDirectory();
-                _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                    VirtualAppHost,
-                    wwwDir,
-                    CoreWebView2HostResourceAccessKind.Allow
-                );
-
-                // The desktop capsule renders the app's own capsule page (same theme as the app).
-                if (_capsuleForm != null)
-                {
-                    try { await _capsuleForm.AttachWebContentAsync(_webViewEnv, wwwDir); }
-                    catch { /* capsule is optional */ }
-                }
-
-                _webView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
-
-                _webView.CoreWebView2.PermissionRequested += (_, args) =>
-                {
-                    if (args.Uri != null && args.Uri.StartsWith(VirtualAppOrigin, StringComparison.OrdinalIgnoreCase))
-                    {
-                        args.State = CoreWebView2PermissionState.Allow;
-                    }
-                };
-
-                _webView.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
-                // Windows' clock drifts (it was ~15 s fast) and only resyncs occasionally, so the PC
-                // rang before the phone. Measure real time and let the page fire on it instead.
-                _webView.CoreWebView2.NavigationCompleted += (_, __) =>
-                {
-                    PushClockOffsetToWeb();
-                    PushWindowsPrefsToWeb();
-                };
+                await BindWebViewAsync();
                 _ = RefreshClockOffsetLoopAsync();
-                _webView.CoreWebView2.Navigate(VirtualAppUrl);
                 _bgServices.Start(_settings.RemoteWsUrl);
             }
             catch (Exception ex)
@@ -232,6 +188,83 @@ namespace DayRhythm
                     MessageBoxIcon.Warning
                 );
             }
+        }
+
+        private async Task BindWebViewAsync()
+        {
+            string userDataDir = Path.Combine(AppConfig.GetDataDir(), "WebView2Data");
+            // The app lives in the tray most of the time: stop Chromium from throttling timers in a
+            // hidden/minimized window, otherwise alerts could fire up to a minute late.
+            var envOptions = new CoreWebView2EnvironmentOptions(
+                "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --autoplay-policy=no-user-gesture-required"
+            );
+            _webViewEnv = await CoreWebView2Environment.CreateAsync(null, userDataDir, envOptions);
+            await _webView.EnsureCoreWebView2Async(_webViewEnv);
+
+            _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
+
+            string wwwDir = ResolveWwwDirectory();
+            _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                VirtualAppHost,
+                wwwDir,
+                CoreWebView2HostResourceAccessKind.Allow
+            );
+
+            // The desktop capsule renders the app's own capsule page (same theme as the app).
+            if (_capsuleForm != null)
+            {
+                try { await _capsuleForm.AttachWebContentAsync(_webViewEnv, wwwDir); }
+                catch { /* capsule is optional */ }
+            }
+
+            _webView.CoreWebView2.ProcessFailed += OnWebViewProcessFailed;
+            _webView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
+
+            _webView.CoreWebView2.PermissionRequested += (_, args) =>
+            {
+                if (args.Uri != null && args.Uri.StartsWith(VirtualAppOrigin, StringComparison.OrdinalIgnoreCase))
+                {
+                    args.State = CoreWebView2PermissionState.Allow;
+                }
+            };
+
+            _webView.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
+            // Windows' clock drifts (it was ~15 s fast) and only resyncs occasionally, so the PC
+            // rang before the phone. Measure real time and let the page fire on it instead.
+            _webView.CoreWebView2.NavigationCompleted += (_, __) =>
+            {
+                PushClockOffsetToWeb();
+                PushWindowsPrefsToWeb();
+            };
+            _webView.CoreWebView2.Navigate(VirtualAppUrl);
+        }
+
+        private void OnWebViewProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e)
+        {
+            bool browserExited = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
+            if (!browserExited && e.ProcessFailedKind != CoreWebView2ProcessFailedKind.RenderProcessExited) return;
+            if (_isQuitting || Disposing || IsDisposed || !IsHandleCreated) return;
+            var failed = _webView;
+            BeginInvoke(new Action(async () =>
+            {
+                if (_isQuitting || IsDisposed || failed != _webView) return;
+                try
+                {
+                    if (!browserExited)
+                    {
+                        try { failed.CoreWebView2.Reload(); return; }
+                        catch (InvalidOperationException) { /* The browser exited during renderer recovery. */ }
+                    }
+                    _activeScreenAlert?.Close();
+                    _capsuleForm?.Dispose();
+                    InitializeDesktopCapsule();
+                    failed.Dispose();
+                    InitializeWebViewControl();
+                    await BindWebViewAsync();
+                }
+                catch (Exception ex) { Debug.WriteLine("[MainForm] WebView recovery failed: " + ex.Message); }
+            }));
         }
 
         private void RunOnUi(Action action)

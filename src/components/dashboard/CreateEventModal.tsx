@@ -87,7 +87,8 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                 setNewEventModalOpen(false);
                 setNewEvConfirmStep(false);
               }}
-              className="text-zinc-400 hover:text-white cursor-pointer"
+              className="flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+              aria-label="إغلاق"
             >
               <X strokeWidth={1.75} className="w-4 h-4" />
             </button>

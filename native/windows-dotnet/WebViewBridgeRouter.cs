@@ -45,6 +45,9 @@ namespace DayRhythm
                                     {
                                         bool startedCharging = !_wasPhoneCharging && payload.phoneCharging;
                                         _wasPhoneCharging = payload.phoneCharging;
+                                        if (payload.phoneBatteryPct >= 0 && (!payload.phoneCharging || payload.phoneBatteryPct < payload.phoneChargeLimitPct - 2)
+                                            && _activeScreenAlert?.Payload.category == "charge")
+                                            _activeScreenAlert?.Close();
                                         _capsuleSoundKey = payload.soundKey ?? "default";
                                         _desktopVolume = payload.desktopVolume;
                                         _capsuleForm?.UpdateState(payload);
@@ -79,8 +82,14 @@ namespace DayRhythm
                                 string cardRef = doc.RootElement.TryGetProperty("ref", out JsonElement refProp) ? (refProp.GetString() ?? "") : "";
                                 RunOnUi(() =>
                                 {
-                                    if (_activeScreenAlert?.Payload.Matches(cardRef) == true) CloseActiveScreenAlert();
+                                    var card = _activeScreenAlert?.Payload;
+                                    if (card?.Matches(cardRef) == true || (cardRef == "charge" && card?.category == "charge"))
+                                        _activeScreenAlert?.Close();
                                 });
+                            }
+                            else if (msgType == "dismiss-all-alerts")
+                            {
+                                RunOnUi(() => _activeScreenAlert?.Close());
                             }
                             else if (string.Equals(msgType, "alarm_dismiss", StringComparison.OrdinalIgnoreCase))
                             {

@@ -28,7 +28,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                       'عاوز أضيف أو أعدّل نشاط إبداعي / هواية جديدة في أوقاتي الفاضية — حدد معايا التكرار (يومي أو أسبوعي أو شهري) وهل هو مؤقت أم مستمر.'
                     )
                   }
-                  className="text-xs text-[var(--dr-aqua)] hover:underline font-medium cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[34px] px-2 text-xs text-[var(--dr-aqua)] hover:underline font-medium cursor-pointer"
                 >
                   تعديل بـ Gemini
                 </button>
@@ -69,7 +69,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                             <button
                               type="button"
                               onClick={() => onToggleCreativeToday(activity.id)}
-                              className={`px-2.5 py-1 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                              className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
                                 doneToday
                                   ? 'border border-[var(--dr-success)]/40 bg-[var(--dr-success)]/12 text-[var(--dr-success)]'
                                   : 'border border-white/10 text-zinc-200 hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)]'
@@ -81,7 +81,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                               <button
                                 type="button"
                                 onClick={() => setPendingCreativeCalendarConfirm(placement)}
-                                className="px-2.5 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
+                                className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
                               >
                                 تثبيت {formatMinutes12h(suggestedSlot.startMin, language)}
                               </button>
@@ -89,7 +89,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                             <button
                               type="button"
                               onClick={() => onDeleteCreativeActivity(activity.id)}
-                              className="p-1.5 rounded-xl text-zinc-500 hover:text-rose-400 cursor-pointer"
+                              className="flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] p-1.5 rounded-xl text-zinc-500 hover:text-rose-400 cursor-pointer"
                               title={`حذف ${activity.name}`}
                             >
                               <Trash2 strokeWidth={1.75} className="w-4 h-4" />
@@ -99,7 +99,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
 
                         <div className="h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
                           <div
-                            className={`h-full rounded-full transition-all ${
+                            className={`h-full rounded-full transition-[width,background-color] ${
                               doneToday ? 'bg-[var(--dr-success)]' : 'bg-[var(--dr-aqua)]/80'
                             }`}
                             style={{ width: `${pct}%` }}
@@ -115,7 +115,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                 <button
                   type="button"
                   onClick={() => setShowAllCreative((v) => !v)}
-                  className="w-full pt-2 border-t border-white/[0.07] text-xs text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center justify-center gap-1 cursor-pointer"
+                  className="w-full min-h-[44px] sm:min-h-[34px] pt-2 border-t border-white/[0.07] text-xs text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center justify-center gap-1 cursor-pointer"
                 >
                   {showAllCreative ? (
                     <>

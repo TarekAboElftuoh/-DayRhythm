@@ -37,7 +37,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl border border-white/10 text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+            className="flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border border-white/10 text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
             aria-label="إغلاق"
           >
             <X strokeWidth={1.75} className="w-4 h-4" />
@@ -147,10 +147,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">
-          <span className="text-zinc-400">
-            الشعار الرسمي الافتراضي هو «أفق الشروق الزجاجي (#1)»، ويمكنك التبديل لأي تصميم آخر هنا في أي وقت.
-          </span>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-3 text-xs">
           <div className="flex items-center gap-2">
             {selectedLogoId !== DEFAULT_LOGO_ID && (
               <button

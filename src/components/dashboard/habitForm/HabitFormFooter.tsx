@@ -104,7 +104,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
       >
         إلغاء
       </button>
-      {aside && <div className="hidden lg:block w-[360px] shrink-0">{aside}</div>}
+      {aside && <div className="hidden lg:block lg:w-[clamp(260px,32%,360px)] shrink-0">{aside}</div>}
     </div>
   );
 };

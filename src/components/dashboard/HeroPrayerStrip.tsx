@@ -54,7 +54,7 @@ export function HeroPrayerStrip({
                       : 'text-zinc-500'
                   }`}
                 >
-                  {showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '00:00'}
+                  {showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}
                 </div>
                 {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
                   <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 whitespace-nowrap">

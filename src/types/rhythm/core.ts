@@ -94,6 +94,8 @@ export interface ScheduleBlock {
   startIso?: string;
   endIso?: string;
   isAllDay?: boolean;
+  /** After-midnight part of an event that started the day before: never written back to Google. */
+  isMidnightTail?: boolean;
   description?: string;
   source?: 'google_calendar' | 'prayer' | 'ics' | 'offline' | 'creative';
   creativeActivityId?: string;

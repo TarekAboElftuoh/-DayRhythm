@@ -46,6 +46,12 @@ export function closeNativeCard(ref: string): boolean {
   try {
     const androidBridge = getAndroidBridge();
     if (!androidBridge) return true;
+    if (ref === 'charge') {
+      const port = window.DayRhythmQuickActions;
+      if (!port) return false;
+      port.postMessage(JSON.stringify({ dismiss: 'charge' }));
+      return true;
+    }
     if (!androidBridge.dismissAlertByKey) return false;
     androidBridge.dismissAlertByKey(ref);
   } catch {
@@ -58,7 +64,7 @@ export function closeNativeCard(ref: string): boolean {
 export function stopNativeAlerts(ref?: string): void {
   if (ref && closeNativeCard(ref)) return;
   try {
-    getWindowsWebView()?.postMessage?.(JSON.stringify({ type: 'stop-alert' }));
+    if (!ref) getWindowsWebView()?.postMessage?.(JSON.stringify({ type: 'dismiss-all-alerts' }));
   } catch {
     // ignore WebView2 postMessage errors
   }

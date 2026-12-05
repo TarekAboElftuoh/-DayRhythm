@@ -50,7 +50,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           onRefillMedication(med.id, defaultPackSize, med.refillAlertDays ?? 3, 'add');
                           if (purchaseMedId === med.id) setPurchaseMedId(null);
                         }}
-                        className="px-2.5 py-1 rounded-xl border border-[var(--dr-success)]/40 bg-[var(--dr-success)]/10 text-[var(--dr-success)] text-xs font-semibold hover:bg-[var(--dr-success)]/20 cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl border border-[var(--dr-success)]/40 bg-[var(--dr-success)]/10 text-[var(--dr-success)] text-xs font-semibold hover:bg-[var(--dr-success)]/20 cursor-pointer"
                         title={`تعبئة عبوة جديدة (${defaultPackSize} جرعة)`}
                       >
                         عبوة جديدة ({defaultPackSize})
@@ -58,7 +58,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                       <button
                         type="button"
                         onClick={() => openPurchaseRestockForm(med)}
-                        className="px-2.5 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center gap-1 cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center gap-1 cursor-pointer"
                       >
                         <ShoppingBag strokeWidth={1.75} className="w-4 h-4" />
                         <span>شراء</span>
@@ -147,7 +147,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           <button
                             type="button"
                             onClick={() => setPurchaseMedId(null)}
-                            className="px-2.5 py-1 rounded-xl text-zinc-400 hover:text-white cursor-pointer"
+                            className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl text-zinc-400 hover:text-white cursor-pointer"
                           >
                             إلغاء
                           </button>
@@ -158,7 +158,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                               onRefillMedication(med.id, enteredQty, purchaseAlertDays, purchaseMode);
                               setPurchaseMedId(null);
                             }}
-                            className="px-3 py-1 rounded-xl bg-[var(--dr-success)] text-black font-bold hover:bg-emerald-300 disabled:opacity-40 cursor-pointer"
+                            className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-[var(--dr-success)] text-black font-bold hover:bg-emerald-300 disabled:opacity-40 cursor-pointer"
                           >
                             حفظ ✓
                           </button>
@@ -187,14 +187,14 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                   'أنا في وضع اليوم الهادئ (طاقتي منخفضة النهاردة) — راجع جدولي ومهامي واقترح عليّ إيه يتأجل لبكرة بهدوء مع حماية الصلاة والنوم.'
                 )
               }
-              className="text-[var(--dr-aqua)] hover:underline font-medium cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-2 text-[var(--dr-aqua)] hover:underline font-medium cursor-pointer"
             >
               تخفيف مع Gemini
             </button>
             <button
               type="button"
               onClick={onToggleLowEnergyToday}
-              className="text-zinc-400 hover:text-white cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-2 text-zinc-400 hover:text-white cursor-pointer"
             >
               إنهاء
             </button>
@@ -218,7 +218,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                 `غداً ${tomorrowAlert.weekdayAr} (${tomorrowAlert.tomorrowIso}) عندي: ${tomorrowAlert.detailAr} — ساعدني أرتّب جدول غداً مسبقاً بدون ما يضغط على الصلاة أو النوم.`
               )
             }
-            className="text-[var(--dr-aqua)] font-semibold hover:underline cursor-pointer shrink-0 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[34px] px-2 text-[var(--dr-aqua)] font-semibold hover:underline cursor-pointer shrink-0 whitespace-nowrap"
           >
             رتّب غداً ←
           </button>

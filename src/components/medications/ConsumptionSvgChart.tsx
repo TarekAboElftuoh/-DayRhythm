@@ -38,7 +38,7 @@ export const ConsumptionSvgChart: React.FC<{
                         x2={plotRight}
                         y1={y}
                         y2={y}
-                        stroke={ratio === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.06)'}
+                        stroke="var(--border-subtle)"
                         strokeDasharray={ratio === 0 ? undefined : '3 3'}
                         strokeWidth={1}
                       />
@@ -57,8 +57,8 @@ export const ConsumptionSvgChart: React.FC<{
                   const fill = !isActive
                     ? 'rgba(255,255,255,0.10)'
                     : fullHit
-                      ? '#4ADE80'
-                      : '#7FFFD4';
+                      ? 'var(--status-success)'
+                      : 'var(--accent-primary)';
                   const opacity = !isActive ? 1 : entry.isToday ? 1 : 0.78;
                   const showLabel = idx % 3 === 0 || idx === series.length - 1;
                   return (
@@ -86,14 +86,14 @@ export const ConsumptionSvgChart: React.FC<{
                         fillOpacity={opacity}
                       />
                       {entry.isToday && (
-                        <circle cx={cx} cy={149} r={2} fill="#7FFFD4" />
+                        <circle cx={cx} cy={149} r={2} fill="var(--accent-primary)" />
                       )}
                       {showLabel && (
                         <text
                           x={cx}
                           y={163}
                           textAnchor="middle"
-                          fill={entry.isToday ? '#7FFFD4' : '#a1a1aa'}
+                          fill={entry.isToday ? 'var(--accent-primary)' : 'var(--text-muted)'}
                           fontWeight={entry.isToday ? 700 : 400}
                           fontSize={12}
                         >
@@ -107,7 +107,7 @@ export const ConsumptionSvgChart: React.FC<{
                 {series.length > 1 && (
                   <polyline
                     fill="none"
-                    stroke="#7FFFD4"
+                    stroke="var(--accent-primary)"
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -125,7 +125,7 @@ export const ConsumptionSvgChart: React.FC<{
                     cx={plotLeft + step * hoveredIdx + step / 2}
                     cy={144 - (series[hoveredIdx].trend7d / maxY) * 124}
                     r={3.5}
-                    fill="#7FFFD4"
+                    fill="var(--accent-primary)"
                     stroke="#000000"
                     strokeWidth={1.5}
                   />
