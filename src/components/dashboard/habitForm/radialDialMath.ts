@@ -121,13 +121,21 @@ export const nearestEdge = (start: number, duration: number, edges: ReadonlyArra
   return found;
 };
 
-/** Nearest anchor within `radius` minutes (inclusive, wraps midnight), else null. */
-export const nearestMagnet = (min: number, magnets: Magnet[], radius = MAGNET): Magnet | null => {
+/** Nearest anchor within `radius` minutes (inclusive, wraps midnight); a held anchor releases only beyond `EDGE_RELEASE` minutes. */
+export const nearestMagnet = (
+  min: number,
+  magnets: Magnet[],
+  heldKey: string | null = null,
+  radius = MAGNET,
+): Magnet | null => {
+  if (heldKey) {
+    const held = magnets.find((m) => m.key === heldKey);
+    if (held && clockDistance(min, held.min) <= EDGE_RELEASE) return held;
+  }
   let found: Magnet | null = null;
   let best = Infinity;
   for (const m of magnets) {
-    const d = Math.abs(min - m.min);
-    const dist = Math.min(d, 1440 - d);
+    const dist = clockDistance(min, m.min);
     if (dist <= radius && dist < best) { best = dist; found = m; }
   }
   return found;

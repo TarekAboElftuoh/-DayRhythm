@@ -20,6 +20,34 @@ export type HabitMagnetProps = Pick<
 export type MagnetPeriodOption = { period: HabitMagnetPeriod; labelAr: string; rangeAr: string };
 export type PrayerArc = { period: HabitMagnetPeriod; from: number; to: number };
 
+/** Builds the magnet period list in real day order: wake first → prayers/sunlight by elapsed min from wake → sleep last. */
+export function buildMagnetPeriods(
+  plan: DashboardController['dailyRhythmPlan'],
+  prayers: DashboardController['prayers'],
+  windows: ReturnType<typeof resolvePrayerWindows>,
+  sessions: ReturnType<typeof computeDailySunlightSessions>,
+  weekday?: number,
+): MagnetPeriodOption[] {
+  const option = (period: HabitMagnetPeriod, from: number, to: number): MagnetPeriodOption => ({
+    period,
+    labelAr: magnetPeriodLabelAr(period, weekday === FRIDAY_WEEKDAY),
+    rangeAr: `${formatMinutes12h(from, 'ar')} – ${formatMinutes12h(to, 'ar')}`,
+  });
+  const dawn = dayDawnMin(plan);
+  const wake: MagnetPeriodOption = { period: 'wake', labelAr: magnetPeriodLabelAr('wake'), rangeAr: formatMinutes12h(dawn, 'ar') };
+  const sleep: MagnetPeriodOption = { period: 'sleep', labelAr: magnetPeriodLabelAr('sleep'), rangeAr: formatMinutes12h(plan.bedtimeMin, 'ar') };
+  // Out-of-order prayer day: only wake-up and sleep can still be linked.
+  if (!isPrayerDayUsableForLinks(prayers)) return [wake, sleep];
+
+  const elapsed = (min: number) => (((min - dawn) % 1440) + 1440) % 1440;
+  const timed: Array<{ at: number; opt: MagnetPeriodOption }> = [
+    ...windows.map((w) => ({ at: elapsed(w.startMin), opt: option(w.prayer.id as HabitMagnetPeriod, w.startMin, w.endMin) })),
+    ...sessions.map((s) => ({ at: elapsed(s.startMinutes), opt: option(`sun-${s.id}`, s.startMinutes, s.endMinutes ?? s.startMinutes) })),
+  ];
+  timed.sort((a, b) => a.at - b.at);
+  return [wake, ...timed.map((x) => x.opt), sleep];
+}
+
 /** Periods, dial arcs, drag edges and the bind / detach actions of the habit magnet. */
 export function useHabitMagnets({
   habitMagnet, setHabitMagnet, previewHabitMagnet, setHabitAnchor, setHabitFixedTime24,
@@ -34,25 +62,10 @@ export function useHabitMagnets({
     return windows.map((w) => ({ period: w.prayer.id as HabitMagnetPeriod, from: Math.max(0, w.startMin - guard), to: w.endMin }));
   }, [windows, lifeProfile]);
 
-  const periods = useMemo<MagnetPeriodOption[]>(() => {
-    const option = (period: HabitMagnetPeriod, from: number, to: number): MagnetPeriodOption => ({
-      period,
-      labelAr: magnetPeriodLabelAr(period, weekday === FRIDAY_WEEKDAY),
-      rangeAr: `${formatMinutes12h(from, 'ar')} – ${formatMinutes12h(to, 'ar')}`,
-    });
-    const bed = dailyRhythmPlan.bedtimeMin;
-    const own: MagnetPeriodOption[] = [
-      { period: 'wake', labelAr: magnetPeriodLabelAr('wake'), rangeAr: formatMinutes12h(dayDawnMin(dailyRhythmPlan), 'ar') },
-      { period: 'sleep', labelAr: magnetPeriodLabelAr('sleep'), rangeAr: formatMinutes12h(bed, 'ar') },
-    ];
-    // Out-of-order prayer day: only wake-up and sleep can still be linked.
-    if (!isPrayerDayUsableForLinks(prayers)) return own;
-    return [
-      ...own,
-      ...windows.map((w) => option(w.prayer.id as HabitMagnetPeriod, w.startMin, w.endMin)),
-      ...sessions.map((s) => option(`sun-${s.id}`, s.startMinutes, s.endMinutes)),
-    ];
-  }, [windows, sessions, weekday, prayers, dailyRhythmPlan]);
+  const periods = useMemo<MagnetPeriodOption[]>(
+    () => buildMagnetPeriods(dailyRhythmPlan, prayers, windows, sessions, weekday),
+    [windows, sessions, weekday, prayers, dailyRhythmPlan],
+  );
 
   const slot = habitMagnet ? previewHabitMagnet(habitMagnet) : undefined;
 

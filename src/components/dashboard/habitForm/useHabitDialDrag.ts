@@ -66,7 +66,9 @@ export function useHabitDialDrag(props: RadialDialProps) {
   const drag = useRef<{ sx: number; sy: number; moved: boolean; tapOk: boolean; downMin: number; holdLink: boolean } | null>(null);
   const lastId = useRef('');
   const heldEdge = useRef<string | null>(null);
+  const heldMagnet = useRef<string | null>(null);
   const durDrag = useRef<{ x: number; y: number; v: number } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [snapPulse, setSnapPulse] = useState(0);
   const conflict: HabitConflictInfo = habitConflict;
 
@@ -112,6 +114,7 @@ export function useHabitDialDrag(props: RadialDialProps) {
       const key = edgeKey(edge);
       if (heldEdge.current === key) return;
       heldEdge.current = key;
+      heldMagnet.current = null;
       lastId.current = '';
       magnetState.link({ period: edge.period, edge: edge.edge });
       setSnapPulse((n) => n + 1);
@@ -119,7 +122,8 @@ export function useHabitDialDrag(props: RadialDialProps) {
       return;
     }
     heldEdge.current = null;
-    const mag = nearestMagnet(wrapped, magnets.filter((m) => DRAG_ANCHOR_KEYS.includes(m.key)));
+    const mag = nearestMagnet(wrapped, magnets.filter((m) => DRAG_ANCHOR_KEYS.includes(m.key)), heldMagnet.current);
+    heldMagnet.current = mag?.key ?? null;
     const t = ((Math.round(wrapped / SNAP) * SNAP) % 1440 + 1440) % 1440;
     const id = mag ? `m:${mag.key}` : `t:${t}`;
     if (id === lastId.current && !anyFree) return;
@@ -170,11 +174,13 @@ export function useHabitDialDrag(props: RadialDialProps) {
     if (p.radius < R_HUB) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     heldEdge.current = habitMagnet ? edgeKey(habitMagnet) : null;
+    heldMagnet.current = bound?.key ?? null;
     lastId.current = '';
     const gap = Math.abs(p.min - curMin);
     const nearHandle = !anyFree && Math.min(gap, 1440 - gap) < 60;
     const holdLink = nearHandle && holdsDialLink(habitMagnet?.period, p.min, p.min);
     drag.current = { sx: e.clientX, sy: e.clientY, moved: false, tapOk: p.radius >= R_IN && p.radius <= R_OUT && !nearHandle, downMin: p.min, holdLink };
+    setIsDragging(true);
     if (!drag.current.tapOk && !holdLink) setTime(p.min);
   };
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -190,12 +196,16 @@ export function useHabitDialDrag(props: RadialDialProps) {
   const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = drag.current;
     drag.current = null;
+    setIsDragging(false);
     if (!g || g.moved || !g.tapOk) return;
     const k = dialAnchorAt(Math.floor(polar(e.clientX, e.clientY).min / SNAP) * SNAP, prayers, dailyRhythmPlan);
     const s = sectors.find((x) => x.key === k);
     if (s) snapSector(s);
   };
-  const onCancel = () => { drag.current = null; };
+  const onCancel = () => {
+    drag.current = null;
+    setIsDragging(false);
+  };
 
   const setDur = (v: number) => {
     const next = clamp(Math.round(v / DUR_MIN) * DUR_MIN, DUR_MIN, DUR_MAX);
@@ -234,6 +244,7 @@ export function useHabitDialDrag(props: RadialDialProps) {
   return {
     magnetState,
     dialRef,
+    isDragging,
     snapPulse,
     conflict,
     magnets,

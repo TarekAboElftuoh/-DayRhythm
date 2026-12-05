@@ -44,6 +44,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
   const {
     magnetState,
     dialRef,
+    isDragging,
     snapPulse,
     conflict,
     sectors,
@@ -256,6 +257,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
           habitName={props.habitName}
           habitEmoji={props.habitEmoji}
           anyFree={anyFree}
+          isDragging={isDragging}
           onLink={magnetState.link}
           onDetach={magnetState.detach}
           onAnyFree={selectAnyFree}

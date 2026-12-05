@@ -39,6 +39,7 @@ export interface HabitMagnetStripProps {
   habitName: string;
   habitEmoji: string;
   anyFree: boolean;
+  isDragging?: boolean;
   onLink: (magnet: HabitMagnet) => void;
   onDetach: () => void;
   onAnyFree: () => void;
@@ -46,12 +47,13 @@ export interface HabitMagnetStripProps {
 
 /** Anchor chips, then the single gap strip of the linked anchor. Both rows keep their height. */
 export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
-  periods, magnet, slot, sideReason, habitName, habitEmoji, anyFree, onLink, onDetach, onAnyFree,
+  periods, magnet, slot, sideReason, habitName, habitEmoji, anyFree, isDragging = false, onLink, onDetach, onAnyFree,
 }) => {
   const picked: HabitMagnetPeriod | null = magnet?.period ?? null;
   const rowRef = useRef<HTMLDivElement>(null);
-  // Keep the picked chip visible in the phone's sideways row, without scrolling the modal itself.
+  // Keep the picked chip visible in the phone's sideways row, without scrolling mid-drag or scrolling the modal itself.
   useEffect(() => {
+    if (isDragging) return;
     const row = rowRef.current;
     const chip = row?.querySelector('[aria-pressed="true"]');
     if (!row || !chip) return;
@@ -59,7 +61,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
     const b = row.getBoundingClientRect();
     if (a.left < b.left) row.scrollLeft += a.left - b.left;
     else if (a.right > b.right) row.scrollLeft += a.right - b.right;
-  }, [picked, anyFree]);
+  }, [picked, anyFree, isDragging]);
 
   const pick = (period: HabitMagnetPeriod) => {
     const sides = anchorSides(period);
@@ -97,25 +99,34 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
         </button>
       </div>
 
-      <div className="min-h-[84px] flex flex-col items-center justify-center">
+      <div className="h-[124px] flex flex-col items-center justify-center">
         {magnet ? (
-          <>
-            <HabitGapStrip
-              magnet={magnet}
-              habitEmoji={habitEmoji}
-              habitName={habitName}
-              anchorEmoji={PERIOD_EMOJI[magnet.period]}
-              anchorLabelAr={label}
-              resultAr={result}
-              blocked={Boolean(slot?.blocked)}
-              sideReason={(edge) => (anchorSides(magnet.period).includes(edge) ? sideReason(magnet.period, edge) : 'هذا المرسى لا يقبل هذه الجهة')}
-              onChange={onLink}
-            />
-            <button type="button" onClick={onDetach} className="text-[11px] text-zinc-500 underline cursor-pointer py-1">فك الربط</button>
-          </>
+          <HabitGapStrip
+            magnet={magnet}
+            habitEmoji={habitEmoji}
+            habitName={habitName}
+            anchorEmoji={PERIOD_EMOJI[magnet.period]}
+            anchorLabelAr={label}
+            resultAr={result}
+            blocked={Boolean(slot?.blocked)}
+            sideReason={(edge) => (anchorSides(magnet.period).includes(edge) ? sideReason(magnet.period, edge) : 'هذا المرسى لا يقبل هذه الجهة')}
+            onChange={onLink}
+          />
         ) : (
           <p className="text-xs text-zinc-500">اختر مرسى لربط العادة به</p>
         )}
+        <button
+          type="button"
+          onClick={onDetach}
+          disabled={!magnet}
+          aria-hidden={!magnet}
+          tabIndex={magnet ? 0 : -1}
+          className={`text-[11px] text-zinc-500 underline cursor-pointer py-1 transition-[opacity,transform] duration-150 ${
+            magnet ? 'opacity-100 scale-100' : 'opacity-0 scale-95 invisible pointer-events-none'
+          }`}
+        >
+          فك الربط
+        </button>
       </div>
     </div>
   );

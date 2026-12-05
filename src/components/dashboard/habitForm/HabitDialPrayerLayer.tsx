@@ -18,7 +18,7 @@ export const HabitDialPrayerLayer = React.memo(function HabitDialPrayerLayer({
         const dot = on && edge ? pt(R_RIM, (edge === 'before' ? a.from : a.to) / 4) : null;
         return (
           <g key={a.period}>
-            <path d={arcPath(a.from / 4, a.to / 4)} fill="var(--dr-dial-notch)" />
+            <path d={arcPath(a.from / 4, a.to / 4)} fill="var(--dr-dial-notch)" fillOpacity={0.45} />
             <path
               d={ringArc(R_RIM, a.from, a.to)}
               fill="none"

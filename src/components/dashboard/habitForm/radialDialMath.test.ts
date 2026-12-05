@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { resolvePrayerWindows } from '../../../engines/prayer/prayerWindows';
 import { getHabitAnchorWindow } from '../../../engines/rhythm/habitAnchors';
 import { resolvePinnedSlots } from '../../../engines/rhythm/habitPriority';
-import { ISO, linked, plan, prayers, profile } from '../../../engines/rhythm/magnetFixtures.test-helpers';
+import { ISO, linked, plan, prayers, profile, sunSessions } from '../../../engines/rhythm/magnetFixtures.test-helpers';
 import {
   dialAnchorAt, EDGE_RELEASE, edgeKey, holdsDialLink, MAGNET, nearestEdge, nearestMagnet, sleepWakeTicks, type DialEdge, type Magnet,
 } from './radialDialMath';
+import { buildMagnetPeriods } from './useHabitMagnets';
 
 const magnets: Magnet[] = [
   { key: 'after-dhuhr', min: 720 },
@@ -23,6 +25,14 @@ describe('nearestMagnet', () => {
   it('wraps across midnight', () => {
     expect(nearestMagnet(2, magnets)?.key).toBe('before-sleep');
     expect(nearestMagnet(4, magnets)).toBeNull();
+  });
+
+  it('releases a held magnet only beyond 8 minutes, across midnight too', () => {
+    expect(nearestMagnet(726, magnets)).toBeNull();
+    expect(nearestMagnet(728, magnets, 'after-dhuhr')?.key).toBe('after-dhuhr');
+    expect(nearestMagnet(729, magnets, 'after-dhuhr')).toBeNull();
+    expect(nearestMagnet(6, magnets, 'before-sleep')?.key).toBe('before-sleep');
+    expect(nearestMagnet(7, magnets, 'before-sleep')).toBeNull();
   });
 });
 
@@ -130,5 +140,25 @@ describe('holdsDialLink', () => {
       expect(nearestEdge(start, 15, edges, key)).toBeNull();
       expect(holdsDialLink(period, start, start)).toBe(true);
     }
+  });
+});
+
+describe('buildMagnetPeriods', () => {
+  it('orders wake first, prayers & sunlight chronologically from dayDawnMin, and sleep last', () => {
+    const earlyPlan = { ...plan, wakeMin: 240, dayStartMin: 240 };
+    const windows = resolvePrayerWindows(prayers, profile, 2);
+    const order = buildMagnetPeriods(earlyPlan, prayers, windows, sunSessions, 2).map((p) => p.period);
+    expect(order[0]).toBe('wake');
+    expect(order[order.length - 1]).toBe('sleep');
+    expect(order).toEqual([
+      'wake', 'fajr', 'sun-morning', 'dhuhr', 'sun-noon', 'asr', 'sun-evening', 'maghrib', 'isha', 'sleep',
+    ]);
+  });
+
+  it('keeps sleep last even when bedtime is after midnight', () => {
+    const windows = resolvePrayerWindows(prayers, profile, 2);
+    const order = buildMagnetPeriods({ ...lateNight, wakeMin: 240, dayStartMin: 240 }, prayers, windows, sunSessions, 2).map((p) => p.period);
+    expect(order[0]).toBe('wake');
+    expect(order[order.length - 1]).toBe('sleep');
   });
 });
