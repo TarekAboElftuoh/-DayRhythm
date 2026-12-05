@@ -75,7 +75,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       {toastMessage && <Toast message={toastMessage} tone={toastTone} />}
       <SpecialFastPrompt todayCairoIso={todayCairoIso} activeTimeZone={activeTimeZone} />
 
-      <main className={activeTab === 'assistant' ? 'md:pb-8' : 'pb-24 md:pb-8'}>
+      <main className={activeTab === 'assistant' ? 'md:pb-8' : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8'}>
         {authUser && !needsAuth && (workspaceTokenExpired || (!permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed)) && (
           <div className="max-w-[1380px] mx-auto px-3 sm:px-6 pt-3">
             <div

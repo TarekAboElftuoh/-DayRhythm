@@ -197,11 +197,11 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       onBlurCapture={(e) => {
         if (e.relatedTarget instanceof Node && !rootRef.current?.contains(e.relatedTarget)) onFocusItem?.(null);
       }}
-      className="rounded-2xl border border-[#7FFFD4]/20 bg-[#000000] overflow-hidden"
+      className="rounded-2xl border border-[#7FFFD4]/20 bg-[#000000] overflow-x-clip"
     >
       <TimeGridHeader language={language} showBackgroundEvents={showBackgroundEvents} backgroundCount={backgroundCount} onToggleBackgroundEvents={toggleBg} />
 
-      <div className="relative flex bg-[#000000] px-2 py-3">
+      <div className={`relative flex bg-[#000000] px-2 pt-3 ${nowOutOfView || focusRange !== null ? 'pb-14' : 'pb-3'}`}>
         <TimeGridRuler
           yMap={yMap} gridHeightPx={gridHeightPx} language={language} focusRange={focusRange}
           ticksVisible={ticksVisible} activeTicks={activeTicks} nowTopPx={nowTopPx} clampedNow={clampedNow}
@@ -272,8 +272,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         </div>
       </div>
 
-      <CollapseGridChip visible={focusRange !== null} nowChipVisible={nowOutOfView} language={language} onCollapse={() => collapseRef.current()} />
-      <JumpToNowChip visible={nowOutOfView} direction={nowDirection} language={language} onJump={scrollToNow} />
+      {(nowOutOfView || focusRange !== null) && (
+        <div className="pointer-events-none sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4 z-30 -mt-12 flex flex-col items-end gap-2 px-3 pb-2.5">
+          <CollapseGridChip visible={focusRange !== null} language={language} onCollapse={() => collapseRef.current()} />
+          <JumpToNowChip visible={nowOutOfView} direction={nowDirection} language={language} onJump={scrollToNow} />
+        </div>
+      )}
     </section>
   );
 };

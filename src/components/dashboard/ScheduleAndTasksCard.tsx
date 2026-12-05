@@ -21,10 +21,10 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
     <MotionMaxScope>
           {/* 1. Today's Schedule + Google Tasks (Segmented Switch) */}
           <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
-          <section className={`relative rounded-2xl border p-4 sm:p-5 flex-1 ${cardSurface}`}>
+          <section className={`relative rounded-2xl border p-3.5 sm:p-5 flex-1 ${cardSurface}`}>
             {/* Single header row: title (right) · actions + switcher (left; switcher last = pinned far-left). Nothing sits below the divider. */}
             <div className="flex flex-nowrap items-center justify-between gap-2 min-h-[44px] pb-3 border-b border-[var(--border-subtle)]">
-              <h2 className="text-base md:text-lg font-bold text-white flex items-center gap-2 min-w-0 truncate">
+              <h2 className="text-[15px] sm:text-base md:text-lg font-bold text-white flex items-center gap-1.5 sm:gap-2 min-w-0 truncate">
                 {isSchedule ? (
                   <Calendar strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
                 ) : (
@@ -39,20 +39,6 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
               </h2>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                {isSchedule && deletedBlocks.length > 0 && (
-                  <button
-                    type="button"
-                    aria-label={`المحذوفات (${deletedBlocks.length})`}
-                    title="المحذوفات"
-                    onClick={() => setShowTrash((v) => !v)}
-                    className="relative min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
-                  >
-                    <Trash2 strokeWidth={1.75} className="w-4 h-4" />
-                    <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-zinc-800 border border-white/10 text-[10px] leading-4 text-center font-mono-tabular text-zinc-200">
-                      {deletedBlocks.length}
-                    </span>
-                  </button>
-                )}
                 <AnimatePresence initial={false}>
                   {isSchedule && calendarConnected && (
                     <m.div
@@ -92,7 +78,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     role="tab"
                     aria-selected={isSchedule}
                     onClick={() => setScheduleCardMode('schedule')}
-                    className={`relative min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0 px-2 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
+                    className={`relative min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0 px-2.5 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
                       isSchedule
                         ? 'text-[var(--dr-aqua)] font-semibold'
                         : 'text-zinc-400 hover:text-zinc-200'
@@ -112,7 +98,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     role="tab"
                     aria-selected={!isSchedule}
                     onClick={() => setScheduleCardMode('tasks')}
-                    className={`relative min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0 px-2 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
+                    className={`relative min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0 px-2.5 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
                       !isSchedule
                         ? 'text-[var(--dr-aqua)] font-semibold'
                         : 'text-zinc-400 hover:text-zinc-200'
@@ -145,7 +131,8 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
             {isSchedule ? (
               <>
             {/* Clean Segmented Filter */}
-            <div className="mt-2.5 grid grid-cols-4 w-full p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+            <div className="mt-2.5 flex items-center gap-1.5">
+              <div className="grid grid-cols-4 flex-1 min-w-0 p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
               {(
                 [
                   { id: 'today', label: 'اليوم' },
@@ -160,7 +147,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     key={tab.id}
                     type="button"
                     onClick={() => setTimelineFilter(tab.id)}
-                    className={`relative min-h-[44px] sm:min-h-[36px] px-2 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm cursor-pointer transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 select-none ${
+                    className={`relative min-h-[44px] sm:min-h-[36px] px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm cursor-pointer transition-colors whitespace-nowrap flex items-center justify-center gap-1 select-none ${
                       active ? 'text-[var(--dr-aqua)] font-semibold' : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -188,6 +175,21 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                   </button>
                 );
               })}
+              </div>
+              {deletedBlocks.length > 0 && (
+                <button
+                  type="button"
+                  aria-label={`المحذوفات (${deletedBlocks.length})`}
+                  title="المحذوفات"
+                  onClick={() => setShowTrash((v) => !v)}
+                  className="relative shrink-0 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+                >
+                  <Trash2 strokeWidth={1.75} className="w-4 h-4" />
+                  <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-zinc-800 border border-white/10 text-[10px] leading-4 text-center font-mono-tabular text-zinc-200">
+                    {deletedBlocks.length}
+                  </span>
+                </button>
+              )}
             </div>
 
             {/* Clean Trash Drawer */}

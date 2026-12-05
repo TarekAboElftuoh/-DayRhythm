@@ -92,16 +92,16 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
         </button>
       </div>
 
-      <div className="flex items-center justify-between gap-2 rounded-xl border glass-card px-3.5 py-2.5 text-xs">
-        <div role="group" className="glass-pill inline-flex items-center p-0.5 font-semibold">
-          <button type="button" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')} className={pill(viewMode === 'list')}>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border glass-card px-2.5 sm:px-3.5 py-2 text-xs">
+        <div role="group" className="glass-pill inline-flex items-center p-0.5 font-semibold shrink-0">
+          <button type="button" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')} className={`${pill(viewMode === 'list')} whitespace-nowrap`}>
             <List className="w-3.5 h-3.5 shrink-0" /><span>{language === 'ar' ? 'عرض القائمة' : 'List'}</span>
           </button>
-          <button type="button" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={pill(viewMode === 'grid')}>
+          <button type="button" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`${pill(viewMode === 'grid')} whitespace-nowrap`}>
             <LayoutGrid className="w-3.5 h-3.5 shrink-0" /><span>{language === 'ar' ? 'الشبكة' : 'Grid'}</span>
           </button>
         </div>
-        <button type="button" aria-pressed={showSystem} onClick={toggleSystem} className={`glass-pill px-2.5 py-1 font-medium cursor-pointer ${showSystem ? 'text-[var(--dr-aqua)]' : ''}`}>
+        <button type="button" aria-pressed={showSystem} onClick={toggleSystem} className={`glass-pill inline-flex items-center px-2.5 sm:px-3 py-1 max-sm:min-h-[44px] whitespace-nowrap font-medium cursor-pointer ${showSystem ? 'text-[var(--dr-aqua)]' : ''}`}>
           {language === 'ar' ? 'مواعيد النظام' : 'System items'}
         </button>
       </div>
