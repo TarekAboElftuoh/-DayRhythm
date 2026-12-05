@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
+import { setHighRefreshHint } from '../../services/nativeBridgeTypes';
 import { normalizeLockedIntervals, resolveMoveClamped, type LockedInterval } from './timelineCollision';
 import { resolveResizeClamped, type DragMode } from '../../engines/rhythm/resizeClamp';
 import { useEdgeAutoScroll } from './useEdgeAutoScroll';
@@ -36,6 +37,12 @@ export function useTimelineDrag(params: {
   const pendingTouchRef = useRef<PendingTouchHold | null>(null);
   const activeTouchLockRef = useRef(false);
   const lastEmitRef = useRef<ActiveTimelineDrag | null>(null);
+  const highRefreshRef = useRef(false);
+  const setRefreshHint = useCallback((active: boolean) => {
+    if (highRefreshRef.current === active) return;
+    highRefreshRef.current = active;
+    setHighRefreshHint(active);
+  }, []);
 
   // Re-render the grid only when the preview actually changes.
   const emitDrag = useCallback((next: ActiveTimelineDrag) => {
@@ -129,17 +136,14 @@ export function useTimelineDrag(params: {
     activeTouchLockRef.current = false;
     stopEdgeScroll();
     const el = captureTarget ?? s.targetEl;
-    try {
-      if (el?.hasPointerCapture(s.pointerId)) el.releasePointerCapture(s.pointerId);
-    } catch {
-      /* ignore */
-    }
+    try { if (el?.hasPointerCapture(s.pointerId)) el.releasePointerCapture(s.pointerId); } catch { /* ignore */ }
+    setRefreshHint(false);
     setDragState(null);
     if (s.hasMoved) {
       paramsRef.current.onDragEnd?.();
       armSuppressClick();
     }
-  }, [armSuppressClick, clearPendingTouch, stopEdgeScroll]);
+  }, [armSuppressClick, clearPendingTouch, setRefreshHint, stopEdgeScroll]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -165,8 +169,9 @@ export function useTimelineDrag(params: {
       if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current);
       clearPendingTouch();
       stopEdgeScroll();
+      setRefreshHint(false);
     };
-  }, [cancelSession, clearPendingTouch, stopEdgeScroll]);
+  }, [cancelSession, clearPendingTouch, setRefreshHint, stopEdgeScroll]);
 
   const createSession = (
     pointerId: number, targetEl: HTMLElement | null, clientY: number,
@@ -211,6 +216,7 @@ export function useTimelineDrag(params: {
         try { target.setPointerCapture(pointerId); } catch { /* ignore */ }
         const s = createSession(pointerId, target, startY, item, 'move', true);
         sessionRef.current = s;
+        setRefreshHint(true);
         paramsRef.current.onDragStart?.();
         emitDrag({
           mode: 'move', item, startMin: s.initialStartMin, durationMin: s.initialDurationMin,
@@ -241,6 +247,7 @@ export function useTimelineDrag(params: {
     if (!s.hasMoved && Math.abs(e.clientY - s.startClientY) < 4) return;
     if (!s.hasMoved) {
       s.hasMoved = true;
+      setRefreshHint(true);
       onDragStart?.();
     }
     const frameDy = e.clientY - s.lastClientY;
@@ -263,11 +270,8 @@ export function useTimelineDrag(params: {
     sessionRef.current = null;
     activeTouchLockRef.current = false;
     stopEdgeScroll();
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      /* ignore */
-    }
+    try { if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+    setRefreshHint(false);
     setDragState(null);
     if (!s.hasMoved) return;
     onDragEnd?.(); // first: drops the drag-session wall cache, so the re-check reads fresh walls

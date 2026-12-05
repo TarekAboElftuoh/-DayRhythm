@@ -5,6 +5,7 @@ import { setClockOffsetMs, trueNowMs } from '../engines/trueClock';
 import { closeNativeCard, readNativeBatterySnapshot, resolveMyDeviceId, stopNativeAlerts } from '../utils/deviceHelpers';
 import { completeAlertItem } from './completeAlertItem';
 import { presentAudioAlert } from './presentAudioAlert';
+import { setHighRefreshHint } from '../services/nativeBridgeTypes';
 
 function makeAlert(overrides: Partial<PersistentAlertItem> = {}): PersistentAlertItem {
   return {
@@ -230,5 +231,17 @@ describe('bridge contracts & P1-affected paths guard', () => {
     expect(trueNowMs() - before).toBeGreaterThanOrEqual(14_900);
     setClockOffsetMs(90 * 60_000);
     expect(trueNowMs() - Date.now()).toBeGreaterThanOrEqual(14_900);
+  });
+
+  it('forwards setHighRefreshHint when native bridge supports it and no-ops otherwise', () => {
+    delete mockWin.DayRhythmNative;
+    expect(() => setHighRefreshHint(true)).not.toThrow();
+
+    const setHighRefreshHintMock = vi.fn();
+    mockWin.DayRhythmNative = { setHighRefreshHint: setHighRefreshHintMock };
+    setHighRefreshHint(true);
+    setHighRefreshHint(false);
+    expect(setHighRefreshHintMock).toHaveBeenNthCalledWith(1, true);
+    expect(setHighRefreshHintMock).toHaveBeenNthCalledWith(2, false);
   });
 });

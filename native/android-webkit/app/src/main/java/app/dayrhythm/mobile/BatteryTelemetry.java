@@ -5,10 +5,13 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.SystemClock;
 import android.webkit.WebView;
 
 /** Live battery telemetry pushed to (and pulled by) the web page. */
 final class BatteryTelemetry {
+    // Net battery current is a high-current heuristic, independent of charger branding.
+    private static final int FAST_CHARGING_CURRENT_MA = 3_000;
     private final MainActivity activity;
     private String lastDispatchedBatteryKey = "";
     private long lastBatteryDispatchMs = 0L;
@@ -35,29 +38,51 @@ final class BatteryTelemetry {
         return -1;
     }
 
-    private String buildBatterySnapshotJson(Intent batteryIntent) {
-        if (batteryIntent == null) return "";
-        int level = batteryIntent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-        int scale = batteryIntent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-        int status = batteryIntent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-        if (level < 0 || scale <= 0) return "";
-        int pct = Math.max(0, Math.min(100, Math.round((level * 100f) / scale)));
-        boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
-                || status == BatteryManager.BATTERY_STATUS_FULL;
-        int etaMin = computeChargeTimeRemainingMinutes(charging, pct);
+    private String buildBatterySnapshotJson(Reading reading) {
+        int etaMin = computeChargeTimeRemainingMinutes(reading.charging, reading.pct);
         String model = (Build.MODEL != null && !Build.MODEL.trim().isEmpty())
                 ? Build.MODEL.replace("\\", "").replace("'", "").replace("\"", "")
                 : "OnePlus 12R";
-        return "{\"levelPct\":" + pct
-                + ",\"charging\":" + (charging ? "true" : "false")
+        return "{\"levelPct\":" + reading.pct
+                + ",\"charging\":" + reading.charging
+                + ",\"temperatureC\":" + reading.temperatureC
+                + ",\"currentMa\":" + reading.currentMa
+                + ",\"fastCharging\":" + reading.fastCharging
+                + ",\"thermalGuard\":" + reading.thermalGuard
                 + ",\"chargeTimeRemainingMin\":" + etaMin
                 + ",\"deviceLabel\":\"" + model + "\"}";
+    }
+
+    private Reading readBattery(Intent intent) {
+        if (intent == null) return null;
+        int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+        if (level < 0 || scale <= 0) return null;
+        int pct = Math.max(0, Math.min(100, Math.round((level * 100f) / scale)));
+        int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
+                || status == BatteryManager.BATTERY_STATUS_FULL;
+        int temperature = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
+        Double temperatureC = temperature == Integer.MIN_VALUE ? null : temperature / 10.0;
+        return new Reading(pct, charging, temperatureC, readCurrentMa());
+    }
+
+    private Double readCurrentMa() {
+        try {
+            BatteryManager manager = (BatteryManager) activity.getSystemService(Context.BATTERY_SERVICE);
+            if (manager == null) return null;
+            long currentUa = manager.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+            return currentUa == Long.MIN_VALUE || currentUa == Integer.MIN_VALUE ? null : currentUa / 1_000.0;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     String readStickySnapshotJson() {
         try {
             Intent sticky = activity.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-            return buildBatterySnapshotJson(sticky);
+            Reading reading = readBattery(sticky);
+            return reading != null ? buildBatterySnapshotJson(reading) : "";
         } catch (Exception ignored) {
             return "";
         }
@@ -69,32 +94,40 @@ final class BatteryTelemetry {
         Intent resolved = batteryIntent != null
                 ? batteryIntent
                 : activity.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        if (resolved == null) return;
+        Reading reading = readBattery(resolved);
+        if (reading == null) return;
 
-        int level = resolved.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-        int scale = resolved.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-        int status = resolved.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-        if (level < 0 || scale <= 0) return;
-
-        int pct = Math.max(0, Math.min(100, Math.round((level * 100f) / scale)));
-        boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
-                || status == BatteryManager.BATTERY_STATUS_FULL;
-
-        // Deduplicate noisy SuperVOOC / voltage / temp ACTION_BATTERY_CHANGED broadcasts on UI thread
-        long nowMs = System.currentTimeMillis();
-        String fastKey = pct + ":" + (charging ? 1 : 0);
+        long nowMs = SystemClock.elapsedRealtime();
+        String fastKey = reading.pct + ":" + reading.charging + ":" + reading.thermalGuard + ":" + reading.fastCharging;
         if (batteryIntent != null && fastKey.equals(lastDispatchedBatteryKey)
-                && (!charging || nowMs - lastBatteryDispatchMs < 30_000L)) {
+                && (!reading.charging || nowMs - lastBatteryDispatchMs < 30_000L)) {
             return;
         }
 
-        String json = buildBatterySnapshotJson(resolved);
-        if (json.isEmpty()) return;
+        String json = buildBatterySnapshotJson(reading);
         lastDispatchedBatteryKey = fastKey;
         lastBatteryDispatchMs = nowMs;
 
         String js = "window.__dayRhythmNativeBattery=" + json + ";"
                 + "window.dispatchEvent(new CustomEvent('dayrhythm:native-battery',{detail:window.__dayRhythmNativeBattery}));";
         webView.evaluateJavascript(js, null);
+    }
+
+    private static final class Reading {
+        final int pct;
+        final boolean charging;
+        final Double temperatureC;
+        final Double currentMa;
+        final boolean fastCharging;
+        final boolean thermalGuard;
+
+        Reading(int pct, boolean charging, Double temperatureC, Double currentMa) {
+            this.pct = pct;
+            this.charging = charging;
+            this.temperatureC = temperatureC;
+            this.currentMa = currentMa;
+            fastCharging = charging && currentMa != null && currentMa >= FAST_CHARGING_CURRENT_MA;
+            thermalGuard = charging && temperatureC != null && temperatureC > 41.0;
+        }
     }
 }

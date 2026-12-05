@@ -19,8 +19,7 @@ import android.os.Vibrator;
 
 /** Loud native alarm audio and vibration: one ringing alert at a time. */
 final class AlarmAudioEngine {
-    private AlarmAudioEngine() {
-    }
+    private AlarmAudioEngine() {}
 
     static final long[] VIBRATION_PATTERN = new long[]{0, 420, 220, 420, 220, 520};
 
@@ -32,12 +31,36 @@ final class AlarmAudioEngine {
 
     private static Object activeSoundToken = null;
     private static MediaPlayer activePlayer = null;
+    private static float playbackGain = 1f;
 
-    // Each category repeats smoothly after completion with a comfortable breathing pause.
     private static Runnable pulseRunnable = null;
 
     /** Notification that owns the current sound / watcher. */
     static volatile int ringingNotifId = -1;
+
+    static boolean isRingingFor(int notifId) {
+        synchronized (AUDIO_LOCK) {
+            return notifId != -1 && ringingNotifId == notifId && activeSoundToken != null;
+        }
+    }
+
+    static void lowerVolumeForLift(int notifId) {
+        synchronized (AUDIO_LOCK) {
+            if (!isRingingFor(notifId) || playbackGain < 1f) return;
+            Object token = activeSoundToken;
+            new Runnable() {
+                @Override public void run() {
+                    synchronized (AUDIO_LOCK) {
+                        if (activeSoundToken != token) return;
+                        playbackGain = Math.max(0.25f, playbackGain - 0.0625f);
+                        if (activePlayer != null) activePlayer.setVolume(playbackGain, playbackGain);
+                        if (activeRingtone != null && Build.VERSION.SDK_INT >= 28) activeRingtone.setVolume(playbackGain);
+                        if (playbackGain > 0.25f) mainHandler.postDelayed(this, 40L);
+                    }
+                }
+            }.run();
+        }
+    }
 
     /** Rings by the alarm's own sound family, or only vibrates when its silence rule applies. */
     static void ringForAlarm(Context context, int notifId, boolean continuous, String kind, String fusionJson) {
@@ -105,14 +128,9 @@ final class AlarmAudioEngine {
         if (context == null) return;
         lastAppContext = context.getApplicationContext();
         stopRinging();
-
         try {
-            // Request alarm audio focus so Android switches volume control to STREAM_ALARM,
-            // ducks any other media, and guarantees audibility even if Media volume is 0.
             AlarmAudioFocus.requestAlarmAudioFocus(lastAppContext);
 
-            // The app's own sound for this category — the exact signature the web app plays
-            // (rendered from audioEngine.ts into res/raw), strictly routed to STREAM_ALARM.
             final int soundRes = AlarmSoundCatalog.soundResForKind(context, kind, soundFamily);
             final int postGapMs = AlarmSoundCatalog.postGapMsForKind(kind);
             final Context app = context.getApplicationContext();
@@ -131,13 +149,16 @@ final class AlarmAudioEngine {
                     synchronized (AUDIO_LOCK) {
                         if (activeSoundToken != token) return; // stopped/replaced meanwhile
                     }
-                    playSoundOnce(app, soundRes, () -> {
+                    playSoundOnce(app, soundRes, token, () -> {
                         synchronized (AUDIO_LOCK) {
                             if (activeSoundToken != token) return;
+                            played[0]++;
+                            if (limitRings > 0 && played[0] >= limitRings) {
+                                if (activeRingtone == null) activeSoundToken = null;
+                                return;
+                            }
+                            mainHandler.postDelayed(this, gapMs);
                         }
-                        played[0]++;
-                        if (limitRings > 0 && played[0] >= limitRings) return; // exact ring count reached
-                        mainHandler.postDelayed(this, gapMs);
                     });
                 }
             };
@@ -173,6 +194,7 @@ final class AlarmAudioEngine {
                 activeRingtone = null;
             }
             activeSoundToken = null;
+            playbackGain = 1f;
             if (activePlayer != null) {
                 try {
                     activePlayer.release();
@@ -191,7 +213,7 @@ final class AlarmAudioEngine {
         }
     }
 
-    private static void playSoundOnce(Context app, int soundRes, Runnable onCompleted) {
+    private static void playSoundOnce(Context app, int soundRes, Object token, Runnable onCompleted) {
         if (app == null) return;
         try {
             AudioAttributes alarmAttrs = new AudioAttributes.Builder()
@@ -219,7 +241,6 @@ final class AlarmAudioEngine {
                 afd.close();
                 mp.prepare();
             } else {
-                // Fallback to MediaPlayer.create if afd cannot be loaded directly
                 mp = MediaPlayer.create(app, soundRes, alarmAttrs, 0);
                 if (mp != null) {
                     //noinspection deprecation
@@ -228,7 +249,6 @@ final class AlarmAudioEngine {
             }
 
             if (mp == null) {
-                // Fallback to system alarm ringtone on the alarm stream
                 Uri alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
                 if (alarmUri == null) {
                     alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
@@ -239,21 +259,31 @@ final class AlarmAudioEngine {
                         r.setAudioAttributes(alarmAttrs);
                         //noinspection deprecation
                         r.setStreamType(AudioManager.STREAM_ALARM);
-                        r.play();
                         synchronized (AUDIO_LOCK) {
+                            if (activeSoundToken != token) return;
+                            if (Build.VERSION.SDK_INT >= 28) r.setVolume(playbackGain);
+                            r.play();
                             activeRingtone = r;
                         }
                     }
                 }
-                if (onCompleted != null) {
-                    mainHandler.postDelayed(onCompleted, 1400L);
-                }
+                if (onCompleted != null) mainHandler.postDelayed(onCompleted, 1400L);
                 return;
             }
 
-            mp.setVolume(1.0f, 1.0f);
-
+            mp.setOnCompletionListener(p -> {
+                synchronized (AUDIO_LOCK) {
+                    if (activePlayer != p) return;
+                    activePlayer = null;
+                    p.release();
+                    if (onCompleted != null) onCompleted.run();
+                }
+            });
             synchronized (AUDIO_LOCK) {
+                if (activeSoundToken != token) {
+                    mp.release();
+                    return;
+                }
                 if (activePlayer != null) {
                     try {
                         activePlayer.release();
@@ -261,15 +291,9 @@ final class AlarmAudioEngine {
                     }
                 }
                 activePlayer = mp;
+                mp.setVolume(playbackGain, playbackGain);
+                mp.start();
             }
-            mp.setOnCompletionListener(p -> {
-                synchronized (AUDIO_LOCK) {
-                    if (activePlayer == p) activePlayer = null;
-                }
-                p.release();
-                if (onCompleted != null) onCompleted.run();
-            });
-            mp.start();
         } catch (Exception ignored) {
         }
     }

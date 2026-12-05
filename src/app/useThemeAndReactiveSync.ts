@@ -67,27 +67,50 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', sunMode ? '#eef1f4' : '#000000');
   }, [sunMode]);
 
+  const ambientPausedRef = useRef(false);
+
+  const applySmoothTheme = useCallback(
+    (nextSun: boolean) => {
+      if (themeWaveTimerRef.current !== null) {
+        window.clearTimeout(themeWaveTimerRef.current);
+        themeWaveTimerRef.current = null;
+      }
+
+      const usedViewTransition = applyThemeSwitch(
+        nextSun,
+        () => updateAppSettings({ sunMode: nextSun }),
+        prefersReducedMotion(),
+      );
+      if (usedViewTransition || prefersReducedMotion()) return;
+
+      setThemeWaveDirection(nextSun ? 'sun' : 'night');
+      themeWaveTimerRef.current = window.setTimeout(() => {
+        themeWaveTimerRef.current = null;
+        setThemeWaveDirection(null);
+      }, 300);
+    },
+    [setThemeWaveDirection, themeWaveTimerRef, updateAppSettings],
+  );
+
   const handleToggleSunMode = useCallback(() => {
+    ambientPausedRef.current = true;
     // appSettingsRef is written synchronously by updateAppSettings, so rapid taps stay consistent.
-    const nextSun = !appSettingsRef.current.sunMode;
-    if (themeWaveTimerRef.current !== null) {
-      window.clearTimeout(themeWaveTimerRef.current);
-      themeWaveTimerRef.current = null;
-    }
+    applySmoothTheme(!appSettingsRef.current.sunMode);
+  }, [appSettingsRef, applySmoothTheme]);
 
-    const usedViewTransition = applyThemeSwitch(
-      nextSun,
-      () => updateAppSettings({ sunMode: nextSun }),
-      prefersReducedMotion(),
-    );
-    if (usedViewTransition || prefersReducedMotion()) return;
-
-    setThemeWaveDirection(nextSun ? 'sun' : 'night');
-    themeWaveTimerRef.current = window.setTimeout(() => {
-      themeWaveTimerRef.current = null;
-      setThemeWaveDirection(null);
-    }, 300);
-  }, [appSettingsRef, setThemeWaveDirection, themeWaveTimerRef, updateAppSettings]);
+  useEffect(() => {
+    const onAmbientTheme = (ev: Event) => {
+      if (ambientPausedRef.current) return;
+      const detail = (ev as CustomEvent<{ theme?: string } | string>).detail;
+      const mode = typeof detail === 'string' ? detail : detail?.theme;
+      if (mode !== 'sun' && mode !== 'dark') return;
+      const nextSun = mode === 'sun';
+      if (appSettingsRef.current.sunMode === nextSun) return;
+      applySmoothTheme(nextSun);
+    };
+    window.addEventListener('dayrhythm:ambient-theme', onAmbientTheme);
+    return () => window.removeEventListener('dayrhythm:ambient-theme', onAmbientTheme);
+  }, [appSettingsRef, applySmoothTheme]);
 
   useEffect(() => {
     const onQuota = (ev: Event) => {

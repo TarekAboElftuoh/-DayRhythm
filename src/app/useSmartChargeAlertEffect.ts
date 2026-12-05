@@ -67,7 +67,7 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
         }
         const item: PersistentAlertItem = {
           id: `charge_${Date.now().toString(36)}`,
-          emoji: `🔋 ${battery.levelPct}%`,
+          emoji: '🔋',
           title: `وصل شحن ${battery.deviceLabel || 'الموبايل'} إلى ${battery.levelPct}% — افصل الشاحن الآن`,
           sourceLabel: p.smartChargeKeepUntilUnplugged
             ? 'تنبيه الشحن · يرن دقيقة كل 5 دقائق حتى الفصل'

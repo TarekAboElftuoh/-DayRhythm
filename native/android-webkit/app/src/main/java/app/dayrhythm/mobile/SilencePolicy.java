@@ -2,6 +2,7 @@ package app.dayrhythm.mobile;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -21,6 +22,22 @@ final class SilencePolicy {
 
     private static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences(ReminderAlarmReceiver.PREFS_ALARMS, Context.MODE_PRIVATE);
+    }
+
+    /** Device-local state. Meeting reconciliation and prayer overrides use their own inputs. */
+    static String readHardwareSliderMode(Context context) {
+        AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null) return "";
+        switch (audio.getRingerMode()) {
+            case AudioManager.RINGER_MODE_NORMAL:
+                return "normal";
+            case AudioManager.RINGER_MODE_VIBRATE:
+                return "vibrate_only";
+            case AudioManager.RINGER_MODE_SILENT:
+                return "mute_audio";
+            default:
+                return "";
+        }
     }
 
     /** A batch without these fields (boot reschedule, PC cloud sync) keeps the stored state. */

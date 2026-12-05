@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -37,6 +38,7 @@ public class MainActivity extends Activity {
     private android.window.OnBackInvokedCallback backInvokedCallback;
     private WebViewAssetLoader assetLoader;
     private final BatteryTelemetry battery = new BatteryTelemetry(this);
+    private final DayRhythmJsBridge.AmbientLight ambientLight = new DayRhythmJsBridge.AmbientLight(this);
     private final AndroidPermissionsHelper permissions = new AndroidPermissionsHelper(this);
     private final UpdateBannerController updates = new UpdateBannerController(this, executor);
     private final VoiceAndWidgetHandler voice = new VoiceAndWidgetHandler(this, executor, updates);
@@ -75,6 +77,8 @@ public class MainActivity extends Activity {
                 dispatchPendingQuickActionsToWebView();
             } else if (Intent.ACTION_BATTERY_CHANGED.equals(action)) {
                 battery.dispatchBatteryIntentToWebView(intent);
+            } else if (AudioManager.RINGER_MODE_CHANGED_ACTION.equals(action)) {
+                DayRhythmJsBridge.dispatchRingerModeToWebView(MainActivity.this);
             }
         }
     };
@@ -108,22 +112,18 @@ public class MainActivity extends Activity {
         activeInstance = this;
         super.onCreate(savedInstanceState);
         ReminderAlarmReceiver.stopRinging();
-        setVolumeControlStream(android.media.AudioManager.STREAM_ALARM);
+        setVolumeControlStream(AudioManager.STREAM_ALARM);
 
-        // 1. Clean stale OTA folders & configure official AndroidX WebViewAssetLoader
         GitHubUpdater.cleanupOldOtaReleases(this);
         assetLoader = SpaAssetLoader.build(this);
 
-        // 2. Start 24/7 Special-Use Foreground Service + schedule hourly WorkManager GitHub update checks
         DayRhythmSyncService.startServiceCompat(this);
         UpdateCheckWorker.schedulePeriodicCheck(this);
 
-        // 3. Request Android 13+ notification permission + OnePlus 12R battery optimization whitelist
         permissions.requestEssentialPermissions();
         permissions.promptBatteryWhitelistOnce();
         permissions.promptFullScreenAlertsOnce();
 
-        // 4. Register receiver for APK downloads, update banners, background WebSocket events, notification actions, and live battery telemetry
         IntentFilter filter = new IntentFilter();
         filter.addAction(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         filter.addAction(DayRhythmSyncService.ACTION_UPDATE_AVAILABLE);
@@ -131,6 +131,7 @@ public class MainActivity extends Activity {
         filter.addAction(DayRhythmSyncService.ACTION_NETWORK_RECOVERED);
         filter.addAction(ReminderAlarmReceiver.ACTION_PENDING_QUEUE_UPDATED);
         filter.addAction(Intent.ACTION_BATTERY_CHANGED);
+        filter.addAction(AudioManager.RINGER_MODE_CHANGED_ACTION);
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(nativeEventsReceiver, filter, Context.RECEIVER_EXPORTED);
         } else {
@@ -152,6 +153,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         isInForeground = false;
+        ambientLight.stop();
+        DayRhythmJsBridge.applyHighRefreshHint(this, false);
         super.onPause();
         if (webView != null) {
             webView.onPause();
@@ -214,6 +217,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         isInForeground = true;
+        ambientLight.start();
         // Silence background native ringtone cleanly without auto-dismissing the in-app alert card.
         ReminderAlarmReceiver.stopRinging();
         if (webView != null) {
@@ -273,15 +277,11 @@ public class MainActivity extends Activity {
 
         // Remove WebView markers ("; wv" & "Version/4.0") so Google OAuth never rejects with 403 disallowed_useragent
         settings.setUserAgentString(AppWebChromeClient.sanitizeUserAgent(settings.getUserAgentString()));
-
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(webView, true);
-
-        // Expose lightweight JS bridge for OTA updates, Android Exact Alarms, and Notification Quick Actions
         webView.addJavascriptInterface(
                 new DayRhythmJsBridge(this, executor, permissions, voice, battery), "DayRhythmNative");
-
         webView.setWebViewClient(new AppWebViewClient(this, assetLoader, battery));
         webView.setWebChromeClient(new AppWebChromeClient(this, assetLoader, permissions));
 

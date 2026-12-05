@@ -1,9 +1,10 @@
 import type React from 'react';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DynamicHabitAnchor } from '../../../types/dayrhythm';
 import { DYNAMIC_HABIT_ANCHOR_LABELS, getHabitAnchorWindow } from '../../../engines/lifeRhythmEngine';
 import { anchorWindowStart } from '../../../engines/rhythm/habitAnchors';
 import { haptic } from '../../../services/hapticBridge';
+import { setHighRefreshHint } from '../../../services/nativeBridgeTypes';
 import type { DashboardController } from '../useDashboardController';
 import { useHabitMagnets, type HabitMagnetProps } from './useHabitMagnets';
 import {
@@ -73,6 +74,13 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
   const durDrag = useRef<{ x: number; y: number; v: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [snapPulse, setSnapPulse] = useState(0);
+  const highRefreshRef = useRef(false);
+  const setRefreshHint = useCallback((active: boolean) => {
+    if (highRefreshRef.current === active) return;
+    highRefreshRef.current = active;
+    setHighRefreshHint(active);
+  }, []);
+  useEffect(() => () => setRefreshHint(false), [setRefreshHint]);
   const conflict: HabitConflictInfo = habitConflict;
 
   const magnets = useMemo<Magnet[]>(
@@ -196,6 +204,7 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
     const holdLink = nearHandle && holdsDialLink(habitMagnet?.period, p.min, p.min);
     drag.current = { sx: e.clientX, sy: e.clientY, moved: false, tapOk: p.radius >= R_IN && p.radius <= R_OUT && !nearHandle, downMin: p.min, holdLink };
     setIsDragging(true);
+    setRefreshHint(true);
     if (!drag.current.tapOk && !holdLink) setTime(p.min);
   };
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -212,6 +221,7 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
     const g = drag.current;
     drag.current = null;
     setIsDragging(false);
+    setRefreshHint(false);
     const { min } = polar(e.clientX, e.clientY);
     dialRect.current = null;
     if (!g || g.moved || !g.tapOk) return;
@@ -221,8 +231,10 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
   };
   const onCancel = () => {
     drag.current = null;
+    durDrag.current = null;
     dialRect.current = null;
     setIsDragging(false);
+    setRefreshHint(false);
   };
 
   const setDur = (v: number) => {
@@ -236,13 +248,14 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     durDrag.current = { x: e.clientX, y: e.clientY, v: habitDurationMin };
+    setRefreshHint(true);
   };
   const onDurMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = durDrag.current;
     if (!g) return;
     setDur(g.v + ((e.clientX - g.x) - (e.clientY - g.y)) / 5);
   };
-  const onDurUp = () => { durDrag.current = null; };
+  const onDurUp = () => { durDrag.current = null; setRefreshHint(false); };
   const onDurKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const up = e.key === 'ArrowRight' || e.key === 'ArrowUp';
     const down = e.key === 'ArrowLeft' || e.key === 'ArrowDown';

@@ -40,6 +40,7 @@ export interface AndroidNativeBridge {
   setChargeLimit?: (limitPct: number, enabled: boolean) => void;
   setCloudAuth?: (json: string) => void;
   setThemeChrome?: (sun: boolean) => void;
+  setHighRefreshHint?: (enabled: boolean) => void;
   checkForUpdates?: () => void;
   updateLiveStatus?: (payloadJson: string) => void;
   updateCapsule?: (emoji: string, title: string, countdown: string, sourceLabel: string) => void;
@@ -96,4 +97,12 @@ export function getWindowsWebView(): WindowsWebViewBridge | undefined {
 
 export function getNativeBatterySnapshotRaw(): NativeBatterySnapshot | undefined {
   return getBridgeWindow()?.__dayRhythmNativeBattery;
+}
+
+export function setHighRefreshHint(enabled: boolean): void {
+  try {
+    getAndroidBridge()?.setHighRefreshHint?.(enabled);
+  } catch {
+    // non-Android or unsupported WebView
+  }
 }
