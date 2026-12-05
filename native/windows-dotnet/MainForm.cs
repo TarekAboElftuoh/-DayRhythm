@@ -44,7 +44,6 @@ namespace DayRhythm
 
         private bool _isQuitting;
         private bool _isDownloadingUpdate;
-        private bool _wasPhoneCharging;
         private string _capsuleSoundKey = "default";
         private double _desktopVolume = 1;
         private string _wsStatusText = "متصل 24/7 (Firestore لحظي)";

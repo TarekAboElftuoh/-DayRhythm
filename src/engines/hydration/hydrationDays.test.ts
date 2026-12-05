@@ -107,6 +107,15 @@ describe('nothing changed means nothing saved', () => {
     expect(addCupToDay(day(TODAY, 8, 8), 'w_extra').cupsLogged).toBe(9);
   });
 
+  it('a tapped cup #9 stays at index 8 on both devices', () => {
+    const empty = day(TODAY, 0, 13);
+    const tapped = addCupToDay(empty, 'w_nine', 8);
+    expect([tapped.slotOpIds?.[8], tapped.slots[0], tapped.cupsLogged]).toEqual(['w_nine', false, 1]);
+    const merged = mergeHydrationTodaySlots(empty, tapped);
+    expect([merged.slotOpIds?.[8], merged.slots[0], merged.cupsLogged]).toEqual(['w_nine', false, 1]);
+    expect(addCupToDay(tapped, 'w_taken', 8).slotOpIds?.[0]).toBe('w_taken');
+  });
+
   it('an echo of our own cups returns the same objects', () => {
     const history = week(3, 8);
     const today = history[6];

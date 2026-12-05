@@ -92,6 +92,7 @@ namespace DayRhythm
                 _activeScreenAlert = form;
                 form.FormClosed += (_, __) => { if (_activeScreenAlert == form) _activeScreenAlert = null; };
                 form.Show();
+                _capsuleForm?.AssertTopMost();
                 _ = LoadScreenAlertAsync(form);
             }
             catch

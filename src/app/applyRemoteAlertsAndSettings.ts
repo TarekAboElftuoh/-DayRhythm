@@ -3,7 +3,7 @@ import { sanitizeAppSyncSettings, type AppSyncSettings, type SyncedRhythmPayload
 import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
 import { stopContinuousAlert } from '../engines/audioEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
-import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
@@ -124,9 +124,6 @@ function applyRemoteDismiss(remote: SyncedRhythmPayload, ctx: ApplyRemoteCtx): v
   ctx.setActiveAudioAlert(null);
   ctx.setPersistentAlert(null);
   ctx.setAlarmRinging(false);
-  try {
-    getWindowsWebView()?.postMessage?.(JSON.stringify({ type: 'alarm_dismiss' }));
-  } catch { /* ignore */ }
 }
 
 function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: SyncedRhythmPayload, ctx: ApplyRemoteCtx): void {

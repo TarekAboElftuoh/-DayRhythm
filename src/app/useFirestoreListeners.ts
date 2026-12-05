@@ -52,7 +52,7 @@ export interface UseFirestoreListenersParams {
     undoSnapshot?: DeletedWorkspaceSnapshot;
     extra?: Record<string, unknown>;
   }) => void>;
-  handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void>;
+  handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; slotIndex?: number }) => void>;
   handleToggleMedicationRef: React.MutableRefObject<(medId: string, doseTime?: string, opts?: { fromRemote?: boolean; dateIso?: string }) => void>;
   showToastRef: React.MutableRefObject<(msg: string) => void>;
   saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
@@ -118,7 +118,8 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
               if (sig.action === 'water_confirmed' || extraSig?.kind === 'water') {
                 const waterOpId = (typeof extraSig?.waterOpId === 'string' && extraSig.waterOpId) || sigOpId;
                 const dateKey = typeof extraSig?.hydrationDateKey === 'string' ? extraSig.hydrationDateKey : undefined;
-                p.handleLogWaterCupRef.current({ fromRemote: true, waterOpId, dateKey });
+                const slotIndex = Number.isInteger(extraSig?.slotIndex) ? (extraSig?.slotIndex as number) : undefined;
+                p.handleLogWaterCupRef.current({ fromRemote: true, waterOpId, dateKey, slotIndex });
               } else if (sig.action === 'medication_confirmed' || sig.action === 'med_confirmed' || extraSig?.kind === 'medication') {
                 const medId = (extraSig?.medId as string) || (extraSig?.medicationId as string);
                 const doseTime = (extraSig?.doseTime as string) || (extraSig?.doseTime24 as string);
@@ -206,7 +207,8 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
             const extraW = signal.extra as Record<string, unknown> | undefined;
             const waterOpId = (typeof extraW?.waterOpId === 'string' && extraW.waterOpId) || dismissOpId;
             const dateKey = typeof extraW?.hydrationDateKey === 'string' ? extraW.hydrationDateKey : undefined;
-            p.handleLogWaterCupRef.current({ fromRemote: true, waterOpId, dateKey });
+            const slotIndex = Number.isInteger(extraW?.slotIndex) ? (extraW?.slotIndex as number) : undefined;
+            p.handleLogWaterCupRef.current({ fromRemote: true, waterOpId, dateKey, slotIndex });
           } else if (action === 'medication_confirmed' || action === 'med_confirmed') {
             const extra = signal.extra as Record<string, unknown> | undefined;
             const medId = (extra?.medicationId as string) || (extra?.medId as string) || signal.alertId;

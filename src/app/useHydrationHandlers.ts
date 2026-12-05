@@ -24,7 +24,7 @@ export interface UseHydrationHandlersParams {
   lastServerFieldsRef: React.MutableRefObject<Record<string, string>>;
   clientIdRef: React.MutableRefObject<string>;
   persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
-  handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void>;
+  handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; slotIndex?: number }) => void>;
   setHydrationHistory: React.Dispatch<React.SetStateAction<HydrationDayLog[]>>;
   setActiveAudioAlert: React.Dispatch<React.SetStateAction<{ id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null>>;
   setPersistentAlert: React.Dispatch<React.SetStateAction<PersistentAlertItem | null>>;
@@ -144,7 +144,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
   };
 
   const handleLogWaterCup = useCallback(
-    (options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; deferDriveBackup?: boolean; requirePersistence?: boolean }) => {
+    (options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; slotIndex?: number; deferDriveBackup?: boolean; requirePersistence?: boolean }) => {
       const todayIso = options?.dateKey ?? waterDayKey();
 
       const opId =
@@ -154,7 +154,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
       const known = p.hydrationHistoryRef.current.some((day) =>
         day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId));
       const persisted = updateTodayHydration(
-        (day) => known ? day : addCupToDay(day, opId),
+        (day) => known ? day : addCupToDay(day, opId, options?.slotIndex),
         options?.fromRemote ? undefined : { scope: 'alarm_dismiss', action: 'water_confirmed' },
         options?.deferDriveBackup, todayIso, options?.requirePersistence
       );
@@ -162,6 +162,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
       if (persisted && !known && !options?.fromRemote) {
         p.emitCrossDeviceSync('alarm_dismiss', 'water_confirmed', undefined, {
           alertId: 'water', waterOpId: opId, hydrationDateKey: todayIso,
+          ...(options?.slotIndex !== undefined ? { slotIndex: options.slotIndex } : {}),
         });
       }
       return persisted && p.hydrationHistoryRef.current.some((day) =>
@@ -184,6 +185,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
         alertId: 'water',
         waterOpId: newOpId,
         hydrationDateKey: todayIso,
+        slotIndex: index,
       });
     }
 

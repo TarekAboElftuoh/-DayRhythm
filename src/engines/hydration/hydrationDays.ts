@@ -37,12 +37,13 @@ export function resizeDayToTarget(day: HydrationDayLog, target: number): Hydrati
   return withCupIds(day, dayCupIds(day), target);
 }
 
-/** Logs one cup; a repeated (or already removed) id returns the same day. */
-export function addCupToDay(day: HydrationDayLog, opId: string): HydrationDayLog {
+/** Logs one cup, at `slotIndex` when that cup is free; a repeated (or removed) id returns the same day. */
+export function addCupToDay(day: HydrationDayLog, opId: string, slotIndex?: number): HydrationDayLog {
   if (day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId)) return day;
   const ids = dayCupIds(day);
   const gap = ids.indexOf('');
-  const index = gap === -1 ? ids.length : gap;
+  const wanted = slotIndex !== undefined && Number.isInteger(slotIndex) && slotIndex >= 0 && slotIndex < MAX_DAY_SLOTS && !ids[slotIndex];
+  const index = wanted ? slotIndex : gap === -1 ? ids.length : gap;
   if (index >= MAX_DAY_SLOTS) return day;
   ids[index] = opId;
   return withCupIds(day, ids);

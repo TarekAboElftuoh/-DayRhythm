@@ -36,7 +36,7 @@ export interface UseSpircAndAlarmsListenerParams {
   isLoadingSettingsRef: React.MutableRefObject<boolean>;
   applyOrDeferRef: React.MutableRefObject<(remote: SyncedRhythmPayload) => void>;
   applyEntityDeltaRef: React.MutableRefObject<(entityId: string, payload: Record<string, unknown>, deleted: boolean) => boolean>;
-  handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void>;
+  handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; slotIndex?: number }) => void>;
   handleToggleMedicationRef: React.MutableRefObject<(medId: string, doseTime?: string, opts?: { fromRemote?: boolean; dateIso?: string }) => void>;
   showToastRef: React.MutableRefObject<(msg: string) => void>;
   setPhoneBattery: React.Dispatch<React.SetStateAction<PhoneBatteryTelemetry | null>>;
@@ -111,7 +111,8 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
           if (remoteAction === 'water_confirmed') {
             const waterOpId = (typeof payload.waterOpId === 'string' && payload.waterOpId) || spOpId;
             const dateKey = typeof payload.hydrationDateKey === 'string' ? payload.hydrationDateKey : undefined;
-            p.handleLogWaterCupRef.current({ fromRemote: true, waterOpId, dateKey });
+            const slotIndex = Number.isInteger(payload.slotIndex) ? (payload.slotIndex as number) : undefined;
+            p.handleLogWaterCupRef.current({ fromRemote: true, waterOpId, dateKey, slotIndex });
           } else if (remoteAction === 'medication_confirmed' || remoteAction === 'med_confirmed') {
             const medId = (payload.medicationId as string) || (payload.medId as string);
             const doseTime = (payload.doseTime24 as string) || (payload.doseTime as string);

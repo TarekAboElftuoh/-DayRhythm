@@ -68,7 +68,6 @@ namespace DayRhythm
             Size = new Size(150, 44);
 
             BuildContextMenu();
-            InitSavePositionTimer();
             InitMenuDismissTimer();
             InitTopMostTimer();
 
@@ -155,9 +154,6 @@ namespace DayRhythm
                     ApplyContentSize(w, h, r);
                     break;
                 }
-                case "alarm_dismiss":
-                    DismissTemporarily();
-                    break;
                 case "capsule-drag":
                     ReleaseCapture();
                     SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
@@ -221,23 +217,16 @@ namespace DayRhythm
 
         public void ShowFloating()
         {
+            if (!_settings.ShowDesktopCapsule) return;
             if (!Visible) Show();
             TopMost = true;
             AssertTopMost();
-        }
-
-        /// <summary>Hides until the next alert/show; keeps the saved "show capsule" setting intact.</summary>
-        public void DismissTemporarily()
-        {
-            Hide();
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
-                _savePositionTimer?.Stop();
-                _savePositionTimer?.Dispose();
                 _menuDismissTimer?.Dispose();
                 _topmostTimer?.Dispose();
                 _contextMenu?.Dispose();

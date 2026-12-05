@@ -49,7 +49,7 @@ export function useCoreSyncState() {
   const lastSpircFullStateRef = useRef<Record<string, unknown>>({});
   const pendingPatchesBeforeHydrationRef = useRef<Array<Partial<TasksVaultPayload>>>([]);
   const handleToggleMedicationRef = useRef<(id: string, doseTime24?: string, options?: { fromRemote?: boolean; dateIso?: string }) => void>(() => {});
-  const handleLogWaterCupRef = useRef<(options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string }) => void>(() => {});
+  const handleLogWaterCupRef = useRef<(options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; slotIndex?: number }) => void>(() => {});
 
   return {
     needsAuth, setNeedsAuth, authUser, setAuthUser, firebaseUser, setFirebaseUser,

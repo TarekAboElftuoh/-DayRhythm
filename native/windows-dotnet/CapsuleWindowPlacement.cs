@@ -4,59 +4,111 @@ using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace DayRhythm
 {
     internal sealed partial class DesktopCapsuleForm
     {
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
-        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
+        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10;
+        private const uint EVENT_SYSTEM_FOREGROUND = 0x0003, WINEVENT_OUTOFCONTEXT = 0;
+
+        private delegate void WinEventProc(IntPtr hook, uint eventType, IntPtr window, int objectId, int childId, uint threadId, uint timestamp);
 
         [DllImport("user32.dll")]
         private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
-        private Timer _savePositionTimer;
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr module, WinEventProc callback,
+            uint processId, uint threadId, uint flags);
+
+        [DllImport("user32.dll")]
+        private static extern bool UnhookWinEvent(IntPtr hook);
+
+        private IntPtr _foregroundHook;
+        private GCHandle _foregroundCallback;
         private Timer _topmostTimer;
         private bool _hasValidSize;
         private double _lastCssW, _lastCssH, _lastCssRadius;
 
-        private void InitSavePositionTimer()
+        protected override void OnHandleCreated(EventArgs e)
         {
-            // Persist the position shortly after a drag ends (a native caption drag sends no MouseUp).
-            _savePositionTimer = new Timer { Interval = 400 };
-            _savePositionTimer.Tick += (_, __) =>
+            base.OnHandleCreated(e);
+            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+            WinEventProc callback = OnForegroundChanged;
+            _foregroundCallback = GCHandle.Alloc(callback);
+            _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero,
+                callback, 0, 0, WINEVENT_OUTOFCONTEXT);
+            if (_foregroundHook == IntPtr.Zero) _foregroundCallback.Free();
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            if (_foregroundHook != IntPtr.Zero)
             {
-                _savePositionTimer.Stop();
-                _settings.CapsuleX = Location.X;
-                _settings.CapsuleY = Location.Y;
-                AppConfig.SaveSettings(_settings);
-            };
-            LocationChanged += (_, __) =>
+                UnhookWinEvent(_foregroundHook);
+                _foregroundHook = IntPtr.Zero;
+                _foregroundCallback.Free();
+            }
+            base.OnHandleDestroyed(e);
+        }
+
+        private void OnForegroundChanged(IntPtr hook, uint eventType, IntPtr window, int objectId, int childId, uint threadId, uint timestamp)
+        {
+            if (hook == _foregroundHook) AssertTopMost();
+        }
+
+        private void OnDisplaySettingsChanged(object sender, EventArgs e)
+        {
+            if (!IsHandleCreated) return;
+            try
             {
-                if (!Visible) return;
-                _savePositionTimer.Stop();
-                _savePositionTimer.Start();
-            };
+                BeginInvoke(new Action(() =>
+                {
+                    if (!CanUpdateVisibleWindow) return;
+                    ClampToWorkingArea();
+                    AssertTopMost();
+                }));
+            }
+            catch (InvalidOperationException)
+            {
+                // The window handle was destroyed before the display change could be queued.
+            }
         }
 
         private void InitTopMostTimer()
         {
             // Re-assert topmost: other apps (browsers, Discord) can steal the top of the z-order.
             _topmostTimer = new Timer { Interval = 2500 };
-            _topmostTimer.Tick += (_, __) => { if (Visible) AssertTopMost(); };
+            _topmostTimer.Tick += (_, __) => AssertTopMost();
             _topmostTimer.Start();
         }
 
-        private void AssertTopMost()
+        private bool CanUpdateVisibleWindow => IsHandleCreated && !Disposing && !IsDisposed
+            && _settings.ShowDesktopCapsule && Visible;
+
+        internal void AssertTopMost()
         {
-            if (!IsHandleCreated || IsDisposed) return;
+            if (!CanUpdateVisibleWindow) return;
             SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
 
         protected override void OnVisibleChanged(EventArgs e)
         {
             base.OnVisibleChanged(e);
-            if (Visible) AssertTopMost();
+            if (!CanUpdateVisibleWindow) return;
+            ClampToWorkingArea();
+            AssertTopMost();
+        }
+
+        protected override void OnResizeEnd(EventArgs e)
+        {
+            base.OnResizeEnd(e);
+            if (!CanUpdateVisibleWindow) return;
+            ClampToWorkingArea();
+            SavePosition();
         }
 
         /// <summary>Fits the window to the page's content (CSS px → device px) and rounds the corners.</summary>
@@ -70,24 +122,29 @@ namespace DayRhythm
             _lastCssH = cssH;
             _lastCssRadius = cssRadius;
             _hasValidSize = true;
-            ApplyStoredSize();
+            ClampToWorkingArea();
         }
 
-        /// <summary>Re-applies the last valid content size at the current DPI (bounds + rounded region).</summary>
-        private void ApplyStoredSize()
+        private void ClampToWorkingArea()
         {
-            if (!_hasValidSize) return;
+            PlaceWithin(Screen.FromRectangle(Bounds).WorkingArea, Left, Bottom);
+        }
+
+        private void PlaceWithin(Rectangle wa, int left, int bottom)
+        {
+            if (wa.Width <= 0 || wa.Height <= 0) return;
             float dpi = DeviceDpi / 96f;
-            Rectangle wa = Screen.FromPoint(Location).WorkingArea;
-            int w = Math.Min((int)Math.Ceiling(_lastCssW * dpi), wa.Width);
-            int h = Math.Min((int)Math.Ceiling(_lastCssH * dpi), wa.Height);
-            // Keep the bottom-left corner in place when the capsule grows or shrinks, but always keep the
-            // whole window inside the working area so growth never pushes part of it off-screen.
-            int newX = Math.Min(Math.Max(Location.X, wa.Left), wa.Right - w);
-            int newY = Math.Min(Math.Max(Location.Y + Height - h, wa.Top), wa.Bottom - h);
-            Bounds = new Rectangle(newX, newY, w, h);
-            float radius = (float)Math.Min(_lastCssRadius * dpi, Math.Min(w, h) / 2.0);
-            using (GraphicsPath path = LayeredWindowHelper.CreateRoundedPath(new RectangleF(0, 0, w, h), radius))
+            int w = (int)Math.Ceiling(Math.Min(_hasValidSize ? _lastCssW * dpi : Width, wa.Width));
+            int h = (int)Math.Ceiling(Math.Min(_hasValidSize ? _lastCssH * dpi : Height, wa.Height));
+            // Anchor the bottom-left corner during resize and keep the entire capsule on the monitor.
+            int x = Math.Clamp(left, wa.Left, wa.Right - w);
+            int y = Math.Clamp(bottom - h, wa.Top, wa.Bottom - h);
+            Rectangle constrained = new Rectangle(x, y, w, h);
+            if (Bounds != constrained) Bounds = constrained;
+
+            if (!_hasValidSize) return;
+            float radius = (float)Math.Min(_lastCssRadius * DeviceDpi / 96f, Math.Min(Width, Height) / 2.0);
+            using (GraphicsPath path = LayeredWindowHelper.CreateRoundedPath(new RectangleF(0, 0, Width, Height), radius))
             {
                 Region = new Region(path);
             }
@@ -96,7 +153,7 @@ namespace DayRhythm
         protected override void OnDpiChanged(DpiChangedEventArgs e)
         {
             base.OnDpiChanged(e);
-            ApplyStoredSize();
+            ClampToWorkingArea();
         }
 
         private Screen ResolveTargetScreen(bool preferSecondary)
@@ -123,15 +180,26 @@ namespace DayRhythm
                     }
                 }
             }
-            SnapToMonitor(_settings.AlertsOnSecondaryScreen);
+            PositionOnMonitor(_settings.AlertsOnSecondaryScreen);
         }
 
         public void SnapToMonitor(bool preferSecondary)
         {
+            PositionOnMonitor(preferSecondary);
+            SavePosition();
+        }
+
+        private void PositionOnMonitor(bool preferSecondary)
+        {
             Rectangle wa = ResolveTargetScreen(preferSecondary).WorkingArea;
-            Location = new Point(wa.Left + 16, wa.Bottom - Height - 12);
-            _settings.CapsuleX = Location.X;
-            _settings.CapsuleY = Location.Y;
+            PlaceWithin(wa, wa.Left + 16, wa.Bottom - 12);
+        }
+
+        private void SavePosition()
+        {
+            if (_settings.CapsuleX == Left && _settings.CapsuleY == Top) return;
+            _settings.CapsuleX = Left;
+            _settings.CapsuleY = Top;
             AppConfig.SaveSettings(_settings);
         }
     }

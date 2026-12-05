@@ -43,18 +43,12 @@ namespace DayRhythm
                                 {
                                     RunOnUi(() =>
                                     {
-                                        bool startedCharging = !_wasPhoneCharging && payload.phoneCharging;
-                                        _wasPhoneCharging = payload.phoneCharging;
                                         if (payload.phoneBatteryPct >= 0 && (!payload.phoneCharging || payload.phoneBatteryPct < payload.phoneChargeLimitPct - 2)
                                             && _activeScreenAlert?.Payload.category == "charge")
                                             _activeScreenAlert?.Close();
                                         _capsuleSoundKey = payload.soundKey ?? "default";
                                         _desktopVolume = payload.desktopVolume;
                                         _capsuleForm?.UpdateState(payload);
-                                        if (startedCharging && _capsuleForm != null && !_capsuleForm.Visible)
-                                        {
-                                            _capsuleForm.ShowFloating();
-                                        }
                                     });
                                 }
                             }
@@ -90,10 +84,6 @@ namespace DayRhythm
                             else if (msgType == "dismiss-all-alerts")
                             {
                                 RunOnUi(() => _activeScreenAlert?.Close());
-                            }
-                            else if (string.Equals(msgType, "alarm_dismiss", StringComparison.OrdinalIgnoreCase))
-                            {
-                                RunOnUi(() => _capsuleForm?.DismissTemporarily());
                             }
                             else if (string.Equals(msgType, "sync-uid", StringComparison.OrdinalIgnoreCase))
                             {
