@@ -109,11 +109,11 @@ export const holdsDialLink = (period: HabitMagnetPeriod | undefined, downMin: nu
   (period === 'wake' || period === 'sleep') && clockDistance(downMin, min) <= EDGE_RELEASE;
 
 /**
- * The edge a dragged habit sticks to: "after" edges attract its start, "before" edges its end.
+ * The edge the dragged handle sticks to: the handle lands on the edge itself, on either side.
  * The held edge keeps it until it is dragged more than EDGE_RELEASE minutes away.
  */
-export const nearestEdge = (start: number, duration: number, edges: ReadonlyArray<DialEdge>, heldKey: string | null): DialEdge | null => {
-  const dist = (e: DialEdge) => clockDistance(e.edge === 'before' ? start + duration : start, e.min);
+export const nearestEdge = (handle: number, edges: ReadonlyArray<DialEdge>, heldKey: string | null): DialEdge | null => {
+  const dist = (e: DialEdge) => clockDistance(handle, e.min);
   const held = edges.find((e) => edgeKey(e) === heldKey);
   if (held && dist(held) <= EDGE_RELEASE) return held;
   let found: DialEdge | null = null;
@@ -141,8 +141,24 @@ export const nearestMagnet = (
   return found;
 };
 
-/** Open arc on the handle track from `start` to `start + dur` minutes. */
-export const durationArc = (start: number, dur: number) => ringArc(R_HANDLE, start, start + dur);
+/**
+ * Where the handle is drawn. A "before" habit pins it on its end (the magnet edge), any other on its start.
+ * Visual only: the scheduled start is untouched. `unfixedAnchor` is null when a fixed time overrides the anchor.
+ */
+export const dialHandle = (
+  start: number, span: number, magnetEdge: HabitMagnet['edge'] | undefined, unfixedAnchor: DynamicHabitAnchor | null,
+): { min: number; side: HabitMagnet['edge'] } => {
+  const side = magnetEdge ?? (unfixedAnchor === 'before-sleep' || unfixedAnchor === 'pre-maghrib' ? 'before' : 'after');
+  return { side, min: side === 'before' ? (start + span) % 1440 : start };
+};
+
+/** Open arc on the handle track, from the handle: counter-clockwise for "before", clockwise for "after". */
+export const durationArc = (handle: number, dur: number, side: HabitMagnet['edge'] = 'after') => {
+  const cw = side === 'after';
+  const a = pt(R_HANDLE, handle / 4);
+  const b = pt(R_HANDLE, (cw ? handle + dur : handle - dur) / 4);
+  return `M${a.x} ${a.y}A${R_HANDLE} ${R_HANDLE} 0 ${dur > 720 ? 1 : 0} ${cw ? 1 : 0} ${b.x} ${b.y}`;
+};
 
 export const arcPath = (d0: number, d1: number) => {
   const a = pt(R_OUT, d0);

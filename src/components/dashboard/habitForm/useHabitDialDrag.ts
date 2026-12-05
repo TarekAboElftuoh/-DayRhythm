@@ -9,6 +9,7 @@ import { useHabitMagnets, type HabitMagnetProps } from './useHabitMagnets';
 import {
   clamp,
   dialAnchorAt,
+  dialHandle,
   DRAG_ANCHOR_KEYS,
   DUR_MAX,
   DUR_MIN,
@@ -45,7 +46,7 @@ export type RadialDialProps = Pick<
 > & HabitMagnetProps;
 
 /** Computes radial dial sectors/magnets and handles 5-min snap time + duration drag/key interactions. */
-export function useHabitDialDrag(props: RadialDialProps) {
+export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boolean }) {
   const magnetState = useHabitMagnets(props);
   const {
     habitAnchor,
@@ -61,6 +62,7 @@ export function useHabitDialDrag(props: RadialDialProps) {
     sunlightSessions,
     habitMagnet,
     setHabitMagnet,
+    reminderOnly,
   } = props;
   const dialRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ sx: number; sy: number; moved: boolean; tapOk: boolean; downMin: number; holdLink: boolean } | null>(null);
@@ -106,10 +108,13 @@ export function useHabitDialDrag(props: RadialDialProps) {
   const curMin = linkedMin ?? fixedMin ?? bound?.min ?? repOfAnchor;
   const activeKey = anyFree ? null : bound ? bound.key : dialAnchorAt(curMin, prayers, dailyRhythmPlan);
   const activeMeta = activeKey ? DYNAMIC_HABIT_ANCHOR_LABELS[activeKey] : DYNAMIC_HABIT_ANCHOR_LABELS['any-free-slot'];
+  const span = reminderOnly ? 0 : habitDurationMin;
+  const slot = magnetState.slot;
+  const handle = dialHandle(curMin, slot ? slot.endMin - slot.startMin : span, habitMagnet?.edge, fixedMin === null ? habitAnchor : null);
 
   const setTime = (raw: number) => {
     const wrapped = ((raw % 1440) + 1440) % 1440;
-    const edge = nearestEdge(wrapped, habitDurationMin, magnetState.edges, heldEdge.current);
+    const edge = nearestEdge(wrapped, magnetState.edges, heldEdge.current);
     if (edge) {
       const key = edgeKey(edge);
       if (heldEdge.current === key) return;
@@ -122,7 +127,11 @@ export function useHabitDialDrag(props: RadialDialProps) {
       return;
     }
     heldEdge.current = null;
-    const mag = nearestMagnet(wrapped, magnets.filter((m) => DRAG_ANCHOR_KEYS.includes(m.key)), heldMagnet.current);
+    // Drag magnets sit where the handle will: before-sleep on the habit's end.
+    const targets = magnets
+      .filter((m) => DRAG_ANCHOR_KEYS.includes(m.key))
+      .map((m) => ({ key: m.key, min: dialHandle(m.min, span, undefined, m.key).min }));
+    const mag = nearestMagnet(wrapped, targets, heldMagnet.current);
     heldMagnet.current = mag?.key ?? null;
     const t = ((Math.round(wrapped / SNAP) * SNAP) % 1440 + 1440) % 1440;
     const id = mag ? `m:${mag.key}` : `t:${t}`;
@@ -176,7 +185,7 @@ export function useHabitDialDrag(props: RadialDialProps) {
     heldEdge.current = habitMagnet ? edgeKey(habitMagnet) : null;
     heldMagnet.current = bound?.key ?? null;
     lastId.current = '';
-    const gap = Math.abs(p.min - curMin);
+    const gap = Math.abs(p.min - handle.min);
     const nearHandle = !anyFree && Math.min(gap, 1440 - gap) < 60;
     const holdLink = nearHandle && holdsDialLink(habitMagnet?.period, p.min, p.min);
     drag.current = { sx: e.clientX, sy: e.clientY, moved: false, tapOk: p.radius >= R_IN && p.radius <= R_OUT && !nearHandle, downMin: p.min, holdLink };
@@ -252,6 +261,7 @@ export function useHabitDialDrag(props: RadialDialProps) {
     anyFree,
     bound,
     curMin,
+    handle,
     activeKey,
     activeMeta,
     snapSector,

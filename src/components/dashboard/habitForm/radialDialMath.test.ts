@@ -3,8 +3,10 @@ import { resolvePrayerWindows } from '../../../engines/prayer/prayerWindows';
 import { getHabitAnchorWindow } from '../../../engines/rhythm/habitAnchors';
 import { resolvePinnedSlots } from '../../../engines/rhythm/habitPriority';
 import { ISO, linked, plan, prayers, profile, sunSessions } from '../../../engines/rhythm/magnetFixtures.test-helpers';
+import { resolveMagnetEdge } from '../../../engines/rhythm/habitMagnet';
 import {
-  dialAnchorAt, EDGE_RELEASE, edgeKey, holdsDialLink, MAGNET, nearestEdge, nearestMagnet, sleepWakeTicks, type DialEdge, type Magnet,
+  dialAnchorAt, dialHandle, durationArc, EDGE_RELEASE, edgeKey, holdsDialLink, MAGNET, nearestEdge, nearestMagnet, pt, R_HANDLE,
+  sleepWakeTicks, type DialEdge, type Magnet,
 } from './radialDialMath';
 import { buildMagnetPeriods } from './useHabitMagnets';
 
@@ -42,14 +44,14 @@ describe('nearestEdge', () => {
     { period: 'dhuhr', edge: 'after', min: 740 },
     { period: 'isha', edge: 'after', min: 1438 },
   ];
-  const at = (start: number, held: string | null = null, duration = 30) => {
-    const e = nearestEdge(start, duration, edges, held);
+  const at = (handle: number, held: string | null = null) => {
+    const e = nearestEdge(handle, edges, held);
     return e ? edgeKey(e) : null;
   };
 
-  it('snaps "before" by the habit end and "after" by its start', () => {
-    expect(at(685)).toBe('dhuhr:before');
-    expect(at(715)).toBeNull();
+  it('snaps when the handle reaches the edge, on either side', () => {
+    expect(at(715)).toBe('dhuhr:before');
+    expect(at(685)).toBeNull();
     expect(at(740)).toBe('dhuhr:after');
   });
 
@@ -136,10 +138,56 @@ describe('holdsDialLink', () => {
     });
     const edges: DialEdge[] = [{ period: 'sleep', edge: 'before', min: 1380 }, { period: 'wake', edge: 'after', min: 300 }];
     for (const [id, period, key] of [['b', 'sleep', 'sleep:before'], ['c', 'wake', 'wake:after']] as const) {
-      const start = slots.get(id)!.startMin;
-      expect(nearestEdge(start, 15, edges, key)).toBeNull();
-      expect(holdsDialLink(period, start, start)).toBe(true);
+      const { startMin, endMin } = slots.get(id)!;
+      const at = dialHandle(startMin, endMin - startMin, id === 'b' ? 'before' : 'after', null).min;
+      expect(nearestEdge(at, edges, key)).toBeNull();
+      expect(holdsDialLink(period, at, at)).toBe(true);
     }
+  });
+});
+
+describe('dialHandle and durationArc', () => {
+  const ctx = { todayIso: ISO, weekday: 2, prayers, plan, profile, sunSessions };
+  const xy = (min: number) => `${pt(R_HANDLE, min / 4).x} ${pt(R_HANDLE, min / 4).y}`;
+  const arc = (from: number, sweep: 0 | 1, to: number) => `M${xy(from)}A${R_HANDLE} ${R_HANDLE} 0 0 ${sweep} ${xy(to)}`;
+  const placed = (period: 'dhuhr' | 'sleep' | 'wake', side: 'before' | 'after', offsetMin: number) => {
+    const slot = resolvePinnedSlots({
+      habits: [linked('h', period, side, { magnet: { period, edge: side, offsetMin } })],
+      todayIso: ISO, weekday: 2, prayers, plan, profile,
+    }).get('h')!;
+    const dur = slot.endMin - slot.startMin;
+    const handle = dialHandle(slot.startMin, dur, side, null);
+    return { slot, dur, handle, edge: resolveMagnetEdge({ period, edge: side }, ctx)! };
+  };
+
+  it('pins a "before" handle on the magnet edge and sweeps the duration counter-clockwise', () => {
+    for (const period of ['dhuhr', 'sleep'] as const) {
+      for (const offset of [0, 10]) {
+        const { slot, dur, handle, edge } = placed(period, 'before', offset);
+        expect(handle).toEqual({ min: edge - offset, side: 'before' });
+        expect(slot).toMatchObject({ startMin: edge - offset - dur, endMin: edge - offset });
+        expect(durationArc(handle.min, dur, handle.side)).toBe(arc(handle.min, 0, slot.startMin));
+      }
+    }
+  });
+
+  it('pins an "after" handle on the magnet edge and sweeps the duration clockwise', () => {
+    for (const period of ['dhuhr', 'wake'] as const) {
+      for (const offset of [0, 10]) {
+        const { slot, dur, handle, edge } = placed(period, 'after', offset);
+        expect(handle).toEqual({ min: edge + offset, side: 'after' });
+        expect(slot).toMatchObject({ startMin: edge + offset, endMin: edge + offset + dur });
+        expect(durationArc(handle.min, dur, handle.side)).toBe(arc(handle.min, 1, slot.endMin));
+      }
+    }
+  });
+
+  it('treats an unlinked before-sleep anchor as "before", a fixed time as clockwise, a reminder as a point', () => {
+    expect(dialHandle(1360, 15, undefined, 'before-sleep')).toEqual({ min: 1375, side: 'before' });
+    expect(dialHandle(1360, 15, undefined, null)).toEqual({ min: 1360, side: 'after' });
+    expect(dialHandle(1360, 15, undefined, 'after-isha')).toEqual({ min: 1360, side: 'after' });
+    expect(dialHandle(1435, 0, 'before', null)).toEqual({ min: 1435, side: 'before' });
+    expect(dialHandle(1425, 15, 'before', null).min).toBe(0);
   });
 });
 

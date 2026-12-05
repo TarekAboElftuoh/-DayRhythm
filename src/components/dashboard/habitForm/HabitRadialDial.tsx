@@ -51,6 +51,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
     anyFree,
     bound,
     curMin,
+    handle,
     activeKey,
     activeMeta,
     snapSector,
@@ -69,7 +70,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
   const conflicting = conflict.hasConflict && !anyFree;
   const handleColor = conflicting ? CONFLICT : 'var(--dr-aqua)';
 
-  const hdeg = curMin / 4;
+  const hdeg = handle.min / 4;
   const hp = pt(R_HANDLE, hdeg);
   const isFriday = weekdayOfIso(props.todayCairoIso) === FRIDAY_WEEKDAY;
   const linkedLabel = habitMagnet ? magnetLabelAr(habitMagnet, isFriday) : null;
@@ -148,8 +149,8 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
           })}
           {!anyFree && !reminderOnly && (
             <g fill="none" stroke={handleColor} strokeLinecap="round">
-              <path d={durationArc(curMin, habitDurationMin)} strokeWidth="9" strokeOpacity="0.22" />
-              <path d={durationArc(curMin, habitDurationMin)} strokeWidth="3" />
+              <path d={durationArc(handle.min, habitDurationMin, handle.side)} strokeWidth="9" strokeOpacity="0.22" />
+              <path d={durationArc(handle.min, habitDurationMin, handle.side)} strokeWidth="3" />
             </g>
           )}
           {linked && snapPulse > 0 && (
