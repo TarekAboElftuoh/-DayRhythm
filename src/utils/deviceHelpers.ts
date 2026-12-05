@@ -100,6 +100,9 @@ export function readNativeBatterySnapshot(): NativeBatteryReading | null {
         charging?: boolean;
         chargeTimeRemainingMin?: number;
         deviceLabel?: string;
+        temperatureC?: number;
+        fastCharging?: boolean;
+        thermalGuard?: boolean;
       };
       if (typeof parsed.levelPct === 'number') {
         return {
@@ -108,6 +111,11 @@ export function readNativeBatterySnapshot(): NativeBatteryReading | null {
           deviceLabel: parsed.deviceLabel || 'OnePlus 12R',
           chargeTimeRemainingMin:
             typeof parsed.chargeTimeRemainingMin === 'number' ? parsed.chargeTimeRemainingMin : -1,
+          ...(typeof parsed.temperatureC === 'number' && Number.isFinite(parsed.temperatureC)
+            ? { temperatureC: parsed.temperatureC }
+            : {}),
+          ...(typeof parsed.fastCharging === 'boolean' ? { fastCharging: parsed.fastCharging } : {}),
+          ...(typeof parsed.thermalGuard === 'boolean' ? { thermalGuard: parsed.thermalGuard } : {}),
         };
       }
     } catch {
@@ -125,6 +133,11 @@ export function readNativeBatterySnapshot(): NativeBatteryReading | null {
           ? nativeBattery.chargeTimeRemainingMin
           : -1,
       chargeLimitPct: nativeBattery.chargeLimitPct,
+      ...(typeof nativeBattery.temperatureC === 'number' && Number.isFinite(nativeBattery.temperatureC)
+        ? { temperatureC: nativeBattery.temperatureC }
+        : {}),
+      ...(typeof nativeBattery.fastCharging === 'boolean' ? { fastCharging: nativeBattery.fastCharging } : {}),
+      ...(typeof nativeBattery.thermalGuard === 'boolean' ? { thermalGuard: nativeBattery.thermalGuard } : {}),
       updatedAtMs: nativeBattery.updatedAtMs,
     };
   }

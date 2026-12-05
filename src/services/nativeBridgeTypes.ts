@@ -3,7 +3,7 @@
  * bridges attached to `window`.
  */
 
-export type NativeHapticKind = 'tick' | 'click' | 'heavy';
+export type NativeHapticKind = 'tick' | 'click' | 'heavy' | 'thud';
 
 export interface NativeBatterySnapshot {
   levelPct?: number;
@@ -11,6 +11,9 @@ export interface NativeBatterySnapshot {
   chargeTimeRemainingMin?: number;
   deviceLabel?: string;
   chargeLimitPct?: number;
+  temperatureC?: number;
+  fastCharging?: boolean;
+  thermalGuard?: boolean;
   updatedAtMs?: number;
 }
 
@@ -33,6 +36,7 @@ export interface AndroidNativeBridge {
   cancelFocusAlarm?: () => void;
   consumePendingNativeActions?: () => string;
   getBatterySnapshotJson?: () => string;
+  getRingerModeSnapshotJson?: () => string;
   setChargeLimit?: (limitPct: number, enabled: boolean) => void;
   setCloudAuth?: (json: string) => void;
   setThemeChrome?: (sun: boolean) => void;

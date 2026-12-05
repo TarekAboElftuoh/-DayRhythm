@@ -43,6 +43,9 @@ export function useTimelineDrag(params: {
     if (prev && prev.startMin === next.startMin && prev.durationMin === next.durationMin
       && prev.blockedInterval?.start === next.blockedInterval?.start
       && prev.blockedInterval?.end === next.blockedInterval?.end) return;
+    if (next.blockedInterval && (prev?.blockedInterval?.start !== next.blockedInterval.start || prev?.blockedInterval?.end !== next.blockedInterval.end)) {
+      haptic('thud');
+    }
     lastEmitRef.current = next;
     setDragState(next);
   }, []);

@@ -24,5 +24,8 @@ export interface NativeBatteryReading {
   deviceLabel: string;
   chargeTimeRemainingMin: number;
   chargeLimitPct?: number;
+  temperatureC?: number;
+  fastCharging?: boolean;
+  thermalGuard?: boolean;
   updatedAtMs?: number;
 }

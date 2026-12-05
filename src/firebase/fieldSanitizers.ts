@@ -158,11 +158,20 @@ export function sanitizePhoneBattery(raw: unknown): PhoneBatteryTelemetry | unde
       ? Math.round(r.updatedAtMs)
       : Date.now();
   const deviceLabel = String(r.deviceLabel ?? 'الهاتف').trim().slice(0, 40) || 'الهاتف';
+  const temperatureC =
+    typeof r.temperatureC === 'number' && Number.isFinite(r.temperatureC)
+      ? Math.round(r.temperatureC * 10) / 10
+      : undefined;
+  const fastCharging = typeof r.fastCharging === 'boolean' ? r.fastCharging : undefined;
+  const thermalGuard = typeof r.thermalGuard === 'boolean' ? r.thermalGuard : undefined;
   return {
     levelPct,
     charging,
     chargeLimitPct,
     ...(rawEta !== undefined ? { chargeTimeRemainingMin: rawEta } : {}),
+    ...(temperatureC !== undefined ? { temperatureC } : {}),
+    ...(fastCharging !== undefined ? { fastCharging } : {}),
+    ...(thermalGuard !== undefined ? { thermalGuard } : {}),
     updatedAtMs,
     deviceLabel,
   };

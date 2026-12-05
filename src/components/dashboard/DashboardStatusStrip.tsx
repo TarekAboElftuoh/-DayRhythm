@@ -1,5 +1,5 @@
 import React from 'react';
-import { BatteryCharging } from 'lucide-react';
+import { BatteryCharging, Thermometer, Zap } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 
 /** Today-tab status: Google sign-in, live phone charging. */
@@ -8,12 +8,16 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
     calendarConnected, isLoggingIn, onGoogleSignIn, phoneBattery, phoneChargeLimitPct,
   } = d;
   // Stale reading (no update for 3 min: unplugged while offline, app killed) ≠ still charging.
+  const freshBattery =
+    phoneBattery && Date.now() - phoneBattery.updatedAtMs < 3 * 60_000 ? phoneBattery : null;
   const charging =
-    phoneBattery?.charging &&
-    phoneBattery.levelPct < phoneBattery.chargeLimitPct &&
-    Date.now() - phoneBattery.updatedAtMs < 3 * 60_000
-      ? phoneBattery
+    freshBattery?.charging && freshBattery.levelPct < freshBattery.chargeLimitPct
+      ? freshBattery
       : null;
+  const temperatureC = freshBattery?.temperatureC;
+  const fastCharging = Boolean(charging?.fastCharging);
+  const thermalGuard =
+    Boolean(freshBattery?.thermalGuard) || (typeof temperatureC === 'number' && temperatureC > 41);
 
   return (
     <>
@@ -46,10 +50,25 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-zinc-100">{charging.deviceLabel || 'الهاتف'} على الشاحن</span>
-                <span className="font-mono-tabular font-bold text-[var(--dr-aqua)]">{charging.levelPct}%</span>
+                <span className="font-semibold text-[#eef1f4]">{charging.deviceLabel || 'الهاتف'} على الشاحن</span>
+                <span className="font-mono-tabular font-bold text-[#7FFFD4]">{charging.levelPct}%</span>
+                {fastCharging && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#7FFFD4]/40 bg-[#000000]/70 px-1.5 py-0.5 text-[10px] font-mono-tabular font-semibold text-[#7FFFD4]">
+                    <Zap strokeWidth={2} className="w-3 h-3 shrink-0" />
+                    <span>100W</span>
+                  </span>
+                )}
+                {thermalGuard && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-md border border-[#eef1f4]/25 bg-[#000000]/70 px-1.5 py-0.5 text-[10px] font-mono-tabular font-medium text-[#eef1f4]/90"
+                    title={typeof temperatureC === 'number' ? `${temperatureC}°C` : '> 41°C'}
+                  >
+                    <Thermometer strokeWidth={1.75} className="w-3 h-3 shrink-0 text-[#7FFFD4]" />
+                    <span dir="ltr">{typeof temperatureC === 'number' ? `${Math.round(temperatureC)}°C` : '> 41°C'}</span>
+                  </span>
+                )}
                 {typeof charging.chargeTimeRemainingMin === 'number' && charging.chargeTimeRemainingMin > 0 && (
-                  <span className="font-mono-tabular text-zinc-300">
+                  <span className="font-mono-tabular text-[#eef1f4]/75">
                     · متبقي{' '}
                     {charging.chargeTimeRemainingMin >= 60
                       ? `~${Math.floor(charging.chargeTimeRemainingMin / 60)} س ${charging.chargeTimeRemainingMin % 60} د`
@@ -68,6 +87,18 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
           <div className="flex items-center gap-2 shrink-0 text-xs text-zinc-400">
             <span className="font-mono-tabular">الحد: {phoneChargeLimitPct}%</span>
           </div>
+        </div>
+      )}
+
+      {!charging && thermalGuard && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#eef1f4]/15 bg-[#000000]/80 px-4 py-2 text-xs text-[#eef1f4]">
+          <div className="flex items-center gap-2">
+            <Thermometer strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-[#7FFFD4]" />
+            <span>تنبيه حرارة البطارية</span>
+          </div>
+          <span dir="ltr" className="font-mono-tabular text-[#7FFFD4]">
+            {typeof temperatureC === 'number' ? `${Math.round(temperatureC)}°C` : '> 41°C'}
+          </span>
         </div>
       )}
     </>

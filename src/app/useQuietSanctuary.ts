@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import type React from 'react';
 import type { QuietModeType, SharedChangelogEntry } from '../types/dayrhythm';
 import type { UserSettingsPayload } from '../services/cloudState/types';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { resolveQuiet, writeStoredQuiet } from './quietModeState';
 
 export interface UseQuietSanctuaryParams {
@@ -70,6 +71,39 @@ export function useQuietSanctuary({
       window.removeEventListener('focus', onVisibilityOrFocus);
     };
   }, [quietMode, quietModeRef, quietUntilTs, setQuietMode, setQuietRemainingSec, setQuietUntilTs, showToast]);
+
+  useEffect(() => {
+    const applyHardwareSliderMode = (raw: unknown) => {
+      if (!raw || typeof raw !== 'object') return;
+      const detail = raw as { mode?: unknown; source?: unknown };
+      if (detail.source !== 'hardware_slider') return;
+      const mode = detail.mode;
+      if (mode !== 'normal' && mode !== 'vibrate_only' && mode !== 'mute_audio') return;
+      if (quietModeRef.current === mode) return;
+      // Reflect hardware slider locally only; avoid Spirc/cloud writeback or touching adhanOverrideSilent.
+      quietModeRef.current = mode;
+      setQuietMode(mode);
+      setQuietUntilTs(null);
+      setQuietRemainingSec(0);
+      writeStoredQuiet(mode, null, Date.now());
+    };
+
+    const onNativeRingerMode = (ev: Event) => {
+      applyHardwareSliderMode((ev as CustomEvent<unknown>).detail);
+    };
+    window.addEventListener('dayrhythm:native-ringer-mode', onNativeRingerMode);
+
+    const rawSnapshot = getAndroidBridge()?.getRingerModeSnapshotJson?.();
+    if (rawSnapshot) {
+      try {
+        applyHardwareSliderMode(JSON.parse(rawSnapshot));
+      } catch {
+        // ignore malformed native ringer snapshot
+      }
+    }
+
+    return () => window.removeEventListener('dayrhythm:native-ringer-mode', onNativeRingerMode);
+  }, [quietModeRef, setQuietMode, setQuietRemainingSec, setQuietUntilTs]);
 
   const handleSetQuietMode = useCallback(
     (mode: QuietModeType, durationMinutes: number) => {

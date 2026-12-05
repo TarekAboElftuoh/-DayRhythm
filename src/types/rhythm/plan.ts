@@ -202,6 +202,9 @@ export interface PhoneBatteryTelemetry {
   charging: boolean;
   chargeLimitPct: number; // 60..100 (default 90)
   chargeTimeRemainingMin?: number; // -1 = unknown, 0..1440 = minutes remaining to full/limit
+  temperatureC?: number;
+  fastCharging?: boolean;
+  thermalGuard?: boolean;
   updatedAtMs: number;
   deviceLabel: string;
 }

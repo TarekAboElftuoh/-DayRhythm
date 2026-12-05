@@ -32,6 +32,9 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
             chargeTimeRemainingMin?: number;
             chargeLimitPct?: number;
             deviceLabel?: string;
+            temperatureC?: number;
+            fastCharging?: boolean;
+            thermalGuard?: boolean;
             updatedAtMs?: number;
           }>
         ).detail;
@@ -47,6 +50,11 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
             charging: Boolean(detail.charging),
             chargeLimitPct: limit,
             chargeTimeRemainingMin: detail.charging ? clampedEta : -1,
+            ...(typeof detail.temperatureC === 'number' && Number.isFinite(detail.temperatureC)
+              ? { temperatureC: detail.temperatureC }
+              : {}),
+            ...(typeof detail.fastCharging === 'boolean' ? { fastCharging: detail.fastCharging } : {}),
+            ...(typeof detail.thermalGuard === 'boolean' ? { thermalGuard: detail.thermalGuard } : {}),
             updatedAtMs: typeof detail.updatedAtMs === 'number' ? detail.updatedAtMs : Date.now(),
             deviceLabel: detail.deviceLabel || 'OnePlus 12R',
           };
@@ -73,6 +81,11 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
           charging: Boolean(b.charging),
           chargeLimitPct: b.chargeLimitPct || p.phoneChargeLimitRef.current,
           chargeTimeRemainingMin: b.charging ? (b.chargeTimeRemainingMin ?? -1) : -1,
+          ...(typeof b.temperatureC === 'number' && Number.isFinite(b.temperatureC)
+            ? { temperatureC: b.temperatureC }
+            : {}),
+          ...(typeof b.fastCharging === 'boolean' ? { fastCharging: b.fastCharging } : {}),
+          ...(typeof b.thermalGuard === 'boolean' ? { thermalGuard: b.thermalGuard } : {}),
           updatedAtMs: b.updatedAtMs || Date.now(),
           deviceLabel: b.deviceLabel || 'OnePlus 12R',
         });
@@ -88,7 +101,8 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
       levelPct: number,
       charging: boolean,
       deviceLabel: string,
-      chargeTimeRemainingMin = -1
+      chargeTimeRemainingMin = -1,
+      extra?: { temperatureC?: number; fastCharging?: boolean; thermalGuard?: boolean }
     ) => {
       const clampedLevel = clampBatteryLevel(levelPct);
       const clampedEta = clampChargeEtaMin(chargeTimeRemainingMin);
@@ -99,10 +113,15 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
         charging,
         chargeLimitPct: limit,
         chargeTimeRemainingMin: charging ? clampedEta : -1,
+        ...(typeof extra?.temperatureC === 'number' && Number.isFinite(extra.temperatureC)
+          ? { temperatureC: extra.temperatureC }
+          : {}),
+        ...(typeof extra?.fastCharging === 'boolean' ? { fastCharging: extra.fastCharging } : {}),
+        ...(typeof extra?.thermalGuard === 'boolean' ? { thermalGuard: extra.thermalGuard } : {}),
         updatedAtMs: nowMs,
         deviceLabel: deviceLabel || 'OnePlus 12R',
       };
-      const dedupeKey = `${clampedLevel}:${charging ? 1 : 0}:${limit}:${snapshot.chargeTimeRemainingMin}`;
+      const dedupeKey = `${clampedLevel}:${charging ? 1 : 0}:${limit}:${snapshot.chargeTimeRemainingMin}:${snapshot.temperatureC ?? ''}:${snapshot.fastCharging ? 1 : 0}:${snapshot.thermalGuard ? 1 : 0}`;
       const changed = dedupeKey !== lastSentKey;
       if (changed) {
         lastSentKey = dedupeKey;
@@ -132,14 +151,27 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
 
     const onNativeBattery = (ev: Event) => {
       const detail = (
-        ev as CustomEvent<{ levelPct?: number; charging?: boolean; chargeTimeRemainingMin?: number; deviceLabel?: string }>
+        ev as CustomEvent<{
+          levelPct?: number;
+          charging?: boolean;
+          chargeTimeRemainingMin?: number;
+          deviceLabel?: string;
+          temperatureC?: number;
+          fastCharging?: boolean;
+          thermalGuard?: boolean;
+        }>
       ).detail;
       if (detail && typeof detail.levelPct === 'number') {
         pushPhoneBattery(
           detail.levelPct,
           Boolean(detail.charging),
           detail.deviceLabel || 'OnePlus 12R',
-          typeof detail.chargeTimeRemainingMin === 'number' ? detail.chargeTimeRemainingMin : -1
+          typeof detail.chargeTimeRemainingMin === 'number' ? detail.chargeTimeRemainingMin : -1,
+          {
+            temperatureC: detail.temperatureC,
+            fastCharging: detail.fastCharging,
+            thermalGuard: detail.thermalGuard,
+          }
         );
       }
     };
@@ -148,7 +180,11 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
     const pullNativeBatterySnapshot = () => {
       const snapshot = readNativeBatterySnapshot();
       if (!snapshot) return false;
-      pushPhoneBattery(snapshot.levelPct, snapshot.charging, snapshot.deviceLabel, snapshot.chargeTimeRemainingMin);
+      pushPhoneBattery(snapshot.levelPct, snapshot.charging, snapshot.deviceLabel, snapshot.chargeTimeRemainingMin, {
+        temperatureC: snapshot.temperatureC,
+        fastCharging: snapshot.fastCharging,
+        thermalGuard: snapshot.thermalGuard,
+      });
       return true;
     };
 
