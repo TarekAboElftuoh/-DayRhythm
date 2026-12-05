@@ -75,7 +75,7 @@ export const ChatMessageList: React.FC<{
   <div
     ref={scrollContainerRef}
     onScroll={onScroll}
-    className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4 max-sm:px-3 max-sm:py-3 max-sm:space-y-3"
+    className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4 space-y-4 max-sm:px-3 max-sm:py-3 max-sm:space-y-3"
   >
     {visibleMessages.length === 0 && (
       <div className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 text-xs text-zinc-300 space-y-1.5 leading-relaxed">

@@ -8,6 +8,7 @@ import type { UpdateCheckResult } from '../services/updateCheckService';
 import { TopBarUpdateBanner } from './TopBarUpdateBanner';
 import { MotionMaxScope } from './ui/MotionMaxScope';
 import { resolveNavPlatform } from '../services/platform';
+import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen';
 
 interface TopBarProps {
   activeTab: ActiveTab;
@@ -37,6 +38,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleSunMode,
 }) => {
   const isMobileEnv = resolveNavPlatform() === 'mobile';
+  const isMobileKeyboardOpen = useMobileKeyboardOpen();
 
   // Platform-aware navigation: zero cross-platform clutter, zero technical architecture tab
   const navItems: Array<{
@@ -166,7 +168,8 @@ export const TopBar: React.FC<TopBarProps> = ({
         />
       )}
 
-      {/* Mobile Bottom Thumb-Zone Navigation */}
+      {/* Mobile Bottom Thumb-Zone Navigation (hidden while soft keyboard is open) */}
+      {!isMobileKeyboardOpen && (
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t glass-elevated glass-bar px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
@@ -201,6 +204,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           })}
         </div>
       </nav>
+      )}
     </MotionMaxScope>
   );
 };

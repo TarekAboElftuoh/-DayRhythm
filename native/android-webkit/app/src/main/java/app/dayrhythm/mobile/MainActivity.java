@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private WebView webView;
+    private android.window.OnBackInvokedCallback backInvokedCallback;
     private WebViewAssetLoader assetLoader;
     private final BatteryTelemetry battery = new BatteryTelemetry(this);
     private final AndroidPermissionsHelper permissions = new AndroidPermissionsHelper(this);
@@ -138,6 +139,11 @@ public class MainActivity extends Activity {
         updates.purgeStaleOtaIfApkUpdated();
         buildWebViewUi();
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            backInvokedCallback = this::handleBackPress;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, backInvokedCallback);
+        }
+
         updates.handleIncomingUpdateIntent(getIntent());
         updates.checkUpdatesOnLaunch();
     }
@@ -174,19 +180,26 @@ public class MainActivity extends Activity {
         voice.handleWidgetIntent(intent, true);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            moveTaskToBack(true);
-        }
+    private void handleBackPress() {
+        if (webView == null) { moveTaskToBack(true); return; }
+        String js = "(function(){var ev=new CustomEvent('dayrhythm:back-press',{cancelable:true});window.dispatchEvent(ev);return ev.defaultPrevented;})();";
+        webView.evaluateJavascript(js, value -> {
+            if ("true".equals(value)) return;
+            if (webView != null && webView.canGoBack()) webView.goBack();
+            else moveTaskToBack(true);
+        });
     }
+
+    @Override public void onBackPressed() { handleBackPress(); }
 
     @Override
     protected void onDestroy() {
         isInForeground = false;
         if (activeInstance == this) activeInstance = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backInvokedCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
+            backInvokedCallback = null;
+        }
         CookieManager.getInstance().flush();
         try {
             unregisterReceiver(nativeEventsReceiver);
@@ -244,6 +257,7 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.BLACK);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
