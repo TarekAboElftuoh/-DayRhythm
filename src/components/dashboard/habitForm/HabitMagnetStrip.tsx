@@ -80,7 +80,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
 
   return (
     <div className="w-full space-y-2" dir="rtl">
-      <div ref={rowRef} className="flex gap-1.5 overflow-x-auto -mx-4 px-4 snap-x sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center py-0.5" role="group" aria-label="ربط بوقت" onKeyDown={walkChips}>
+      <div ref={rowRef} className="flex gap-1.5 overflow-x-auto px-3 scroll-px-3 snap-x [mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%_-_12px),transparent)] sm:[mask-image:none] sm:px-0 sm:flex-wrap sm:justify-center py-0.5" role="group" aria-label="ربط بوقت" onKeyDown={walkChips}>
         {periods.map((p) => (
           <button
             key={p.period}

@@ -30,12 +30,12 @@ export const DurationStepper: React.FC<{ value: number; onChange: (v: number) =>
   };
 
   const sideBtn =
-    'flex w-9 shrink-0 items-center justify-center text-base font-bold text-zinc-300 hover:text-white cursor-pointer disabled:opacity-30 disabled:cursor-default';
+    'flex min-h-[44px] w-11 sm:min-h-[34px] sm:w-9 shrink-0 items-center justify-center text-base font-bold text-zinc-300 hover:text-white cursor-pointer disabled:opacity-30 disabled:cursor-default';
 
   return (
     <div
       dir="ltr"
-      className="flex min-h-[34px] flex-[1.6] items-stretch overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] select-none"
+      className="flex min-h-[44px] sm:min-h-[34px] flex-[1.6] items-stretch overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] select-none"
     >
       <button
         type="button"

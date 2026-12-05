@@ -5,7 +5,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import type { BackgroundGridItem } from './types';
 import { MedDoseButtons } from './MedDoseButtons';
-import { cardHitZones, isCoarsePointer, isInRect } from './cardHitZones';
+import { cardHitZones, isCoarsePointer, isInRect, resizeHitPx } from './cardHitZones';
 import { columnStyle, DOCKED_PILL_PX, type ColumnSlot } from './timelineColumns';
 import { KIND_MARKS } from './kindMark';
 
@@ -90,6 +90,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
     return () => obs.disconnect();
   }, [coarse]);
   const zones = cardHitZones({ heightPx, widthPx, coarse });
+  const resizeTouchPx = resizeHitPx({ heightPx, coarse, resizePx: zones.resizePx });
   const resizeHitStyle: React.CSSProperties & { '--resize-hit-h': string } = {
     '--resize-hit-h': `${zones.resizePx}px`,
     ...(coarse ? { height: `${zones.resizePx}px` } : {}),
@@ -97,7 +98,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   // Chrome's touch slop can hand a body press to the grip or strip: check where the finger really is.
   const outsideStrip = (e: React.PointerEvent<HTMLElement>): boolean => {
     const r = cardRef.current?.getBoundingClientRect();
-    return e.pointerType !== 'mouse' && Boolean(r) && !isInRect(e.clientX, e.clientY, { left: r!.left, right: r!.right, top: r!.bottom - zones.resizePx, bottom: r!.bottom });
+    return e.pointerType !== 'mouse' && Boolean(r) && !isInRect(e.clientX, e.clientY, { left: r!.left, right: r!.right, top: r!.bottom - resizeTouchPx, bottom: r!.bottom });
   };
   const outsideGrip = (e: React.PointerEvent<HTMLElement>): boolean =>
     e.pointerType !== 'mouse' && !isInRect(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
@@ -222,7 +223,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
           onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
           className={`absolute inset-x-2 bottom-0 cursor-ns-resize touch-none flex items-end justify-center pb-0.5 ${
-            coarse ? '' : `${isTiny ? 'h-1.5' : 'h-2.5'} after:content-[''] after:absolute after:bottom-0 after:top-auto after:start-5 after:end-0 ${
+            coarse ? (resizeTouchPx > zones.resizePx ? "after:content-[''] after:absolute after:bottom-0 after:start-5 after:end-0 after:h-[24px]" : '') : `${isTiny ? 'h-1.5' : 'h-2.5'} after:content-[''] after:absolute after:bottom-0 after:top-auto after:start-5 after:end-0 ${
               isCompact ? 'after:h-[var(--resize-hit-h)]' : 'after:h-[22px] max-sm:after:h-[28px]'
             }`
           }`}

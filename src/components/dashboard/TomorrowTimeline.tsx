@@ -77,7 +77,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     return !prev;
   });
   const pill = (active: boolean) =>
-    `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 max-sm:min-h-[44px] cursor-pointer transition-colors ${active ? 'glass-pill-active text-[var(--dr-aqua)]' : 'text-[#94B8B2] hover:text-white'}`;
+    `inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-1 max-sm:min-h-[40px] cursor-pointer transition-colors ${active ? 'glass-pill-active text-[var(--dr-aqua)]' : 'text-[#94B8B2] hover:text-white'}`;
 
   return (
     <div className="mt-3.5 space-y-3" dir="rtl">
@@ -92,7 +92,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border glass-card px-2.5 sm:px-3.5 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-xl border glass-card px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs">
         <div role="group" className="glass-pill inline-flex items-center p-0.5 font-semibold shrink-0">
           <button type="button" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')} className={`${pill(viewMode === 'list')} whitespace-nowrap`}>
             <List className="w-3.5 h-3.5 shrink-0" /><span>{language === 'ar' ? 'عرض القائمة' : 'List'}</span>

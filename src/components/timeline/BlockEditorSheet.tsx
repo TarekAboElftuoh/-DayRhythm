@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import { AnimatePresence, m, useDragControls } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, FastForward, Pencil, Repeat, Sparkles, X } from 'lucide-react';
 import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
@@ -49,6 +49,17 @@ export const BlockEditorSheet: React.FC<{
   const [durationMin, setDurationMin] = useState(30);
   // Close only when the press began on the backdrop, so a drag that ends outside the panel keeps edits.
   const pressOnBackdropRef = useRef(false);
+  const dragControls = useDragControls();
+
+  useEffect(() => {
+    if (!item) return;
+    const onBack = (e: Event) => {
+      e.preventDefault();
+      if (!isSaving) onClose();
+    };
+    window.addEventListener('dayrhythm:back-press', onBack);
+    return () => window.removeEventListener('dayrhythm:back-press', onBack);
+  }, [item, isSaving, onClose]);
 
   useEffect(() => {
     if (!item) return;
@@ -118,9 +129,15 @@ export const BlockEditorSheet: React.FC<{
             role="dialog" aria-modal="true" aria-labelledby="block-editor-sheet-title" dir="rtl"
             initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 32, opacity: 0, scale: 0.98 }}
             transition={SHEET_SPRING} onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/[0.07] bg-black p-4 sm:p-5 space-y-4"
+            // Swipe-down dismiss starts from the handle only, so scrubbers and scrolling keep their gestures.
+            drag="y" dragControls={dragControls} dragListener={false} dragSnapToOrigin
+            dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.5 }}
+            onDragEnd={(_, info) => { if (!isSaving && (info.offset.y > 100 || info.velocity.y > 500)) onClose(); }}
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/[0.07] bg-black p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5 space-y-4"
           >
-            <div className="w-10 h-1 rounded-full bg-white/20 mx-auto sm:hidden" aria-hidden="true" />
+            <div className="-mt-4 flex h-8 touch-none items-center justify-center sm:hidden" aria-hidden="true" onPointerDown={(e) => dragControls.start(e)}>
+              <div className="w-10 h-1 rounded-full bg-white/20" />
+            </div>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-lg shrink-0" aria-hidden="true">{item.emoji}</span>

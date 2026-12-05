@@ -91,7 +91,10 @@ export const TaskCard: React.FC<{
           else if (s === 'delete') onRemove(task);
         }}
         transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-        onPointerDown={(e) => controls.start(e)}
+        onPointerDown={(e) => {
+          // 28px edge zone belongs to the system back gesture.
+          if (e.clientX >= 28 && e.clientX <= window.innerWidth - 28) controls.start(e);
+        }}
         className={`relative touch-pan-y rounded-2xl border border-white/[0.07] bg-black ${task.completed ? 'opacity-50' : ''}`}
       >
         <div className="flex items-stretch">

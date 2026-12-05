@@ -59,7 +59,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                           setNewEvDate(timelineFilter === 'tomorrow' ? tomorrowCairoIso : todayCairoIso);
                           setNewEventModalOpen(true);
                         }}
-                        className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] px-2 sm:px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+                        className="min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:min-w-[36px] px-2 sm:px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
                       >
                         <Plus strokeWidth={2} className="w-4 h-4" />
                         <span className="hidden sm:inline">حدث</span>
@@ -78,7 +78,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     role="tab"
                     aria-selected={isSchedule}
                     onClick={() => setScheduleCardMode('schedule')}
-                    className={`relative min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0 px-2.5 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
+                    className={`relative min-h-[40px] min-w-0 sm:min-h-[30px] px-2.5 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
                       isSchedule
                         ? 'text-[var(--dr-aqua)] font-semibold'
                         : 'text-zinc-400 hover:text-zinc-200'
@@ -98,7 +98,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     role="tab"
                     aria-selected={!isSchedule}
                     onClick={() => setScheduleCardMode('tasks')}
-                    className={`relative min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-0 px-2.5 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
+                    className={`relative min-h-[40px] min-w-0 sm:min-h-[30px] px-2.5 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
                       !isSchedule
                         ? 'text-[var(--dr-aqua)] font-semibold'
                         : 'text-zinc-400 hover:text-zinc-200'
@@ -147,7 +147,7 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                     key={tab.id}
                     type="button"
                     onClick={() => setTimelineFilter(tab.id)}
-                    className={`relative min-h-[44px] sm:min-h-[36px] px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm cursor-pointer transition-colors whitespace-nowrap flex items-center justify-center gap-1 select-none ${
+                    className={`relative min-h-[40px] sm:min-h-[36px] min-w-0 px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm cursor-pointer transition-colors whitespace-nowrap flex items-center justify-center gap-1 select-none ${
                       active ? 'text-[var(--dr-aqua)] font-semibold' : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >

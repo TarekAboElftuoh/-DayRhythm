@@ -73,7 +73,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
     <PcModalFrame
       isOpen={newEventModalOpen}
       ariaLabel="إضافة موعد سريع"
-      backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-2 sm:p-4"
+      backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-0 sm:p-4"
       panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/[0.07] bg-black p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3"
     >
           <div className="flex items-center justify-between">
@@ -124,7 +124,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                   aria-label="التاريخ" value={datePresetIdx} min={0} max={2} step={1} rtl
                   toValue={(f) => Math.min(2, Math.floor(f * 3))}
                   onChange={(i) => setNewEvDate(datePresets[i].iso)}
-                  className="col-span-3 flex h-[34px] cursor-pointer rounded-full"
+                  className="col-span-3 flex min-h-[44px] sm:min-h-[34px] sm:h-[34px] cursor-pointer rounded-full"
                 >
                   <PillSegment labels={datePresets.map((x) => x.label)} index={datePresetIdx} layoutId="ev-date-preset" />
                 </ScrubTrack>

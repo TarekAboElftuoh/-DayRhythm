@@ -63,7 +63,11 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const { year, blocked } = useHabitYearForm(JSON.stringify({ ...draft, title: '' }), editingHabitId, habitList, habitModalOpen);
   /** The status waiting for the Suhoor answer. */
   const [suhoorFor, setSuhoorFor] = useState<SaveStatus | null>(null);
+  const [titleFocused, setTitleFocused] = useState(false);
   useEffect(() => setSuhoorFor(null), [habitModalOpen, habitMagnet, habitFixedTime24, habitDurationMin, habitReminderOnly]);
+  useEffect(() => {
+    if (!habitModalOpen) setTitleFocused(false);
+  }, [habitModalOpen]);
   const skipsFasting = habitSkipOnFasting || habitSuhoorPolicy === 'skip-fasting';
 
   // ---- Save: tap = active, hold = planned ------------------------------------
@@ -135,8 +139,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.19, ease: 'easeOut' }}
-            // Fixed height: nothing the user picks may move the dial or the buttons.
-            className={`flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] h-[92dvh] sm:h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(560px,calc(92dvh_-_170px))]`}
+            // Flexible mobile height so virtual keyboard does not crush the sheet.
+            className={`flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] max-h-[92dvh] sm:h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(560px,calc(92dvh_-_170px))]`}
           >
         <div className="mx-auto h-1 w-9 shrink-0 rounded-full bg-white/20 sm:hidden" aria-hidden />
         <div className="flex items-center justify-between gap-2">
@@ -165,6 +169,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             type="text"
             value={habitTitle}
             onChange={(e) => setHabitTitle(e.target.value)}
+            onFocus={() => setTitleFocused(true)}
+            onBlur={() => setTitleFocused(false)}
             placeholder="مثال: مشي صباحي أو قراءة 20 صفحة"
             className="w-full rounded-xl border border-white/[0.07] bg-black ps-11 pe-12 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[var(--dr-aqua)]/50"
           />
@@ -191,6 +197,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         <HabitRadialDial
           habitName={habitTitle.trim() || 'العادة'} habitEmoji={emoji || saved?.title.split(' ')[0] || '📌'}
           reminderOnly={habitReminderOnly} onToggleReminder={() => setHabitReminderOnly(!habitReminderOnly)}
+          compactMobile={titleFocused}
           habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor}
           habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
           habitFixedTime24={habitFixedTime24} setHabitFixedTime24={setHabitFixedTime24}

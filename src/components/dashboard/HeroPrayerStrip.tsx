@@ -28,7 +28,7 @@ export function HeroPrayerStrip({
             return (
               <div
                 key={p.id}
-                className={`relative isolate rounded-xl border py-2.5 px-0.5 sm:px-2 min-w-0 glass-card ${isPassed ? 'opacity-40' : ''}`}
+                className={`relative isolate rounded-xl py-2.5 px-0.5 sm:px-2 min-w-0 glass-card ${isPassed ? 'opacity-40' : ''}`}
               >
                 {isNextPrayer && (
                   <m.div
@@ -57,7 +57,7 @@ export function HeroPrayerStrip({
                   {showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}
                 </div>
                 {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
-                  <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 whitespace-nowrap">
+                  <div className="font-mono-tabular text-[11px] text-zinc-500 mt-0.5 whitespace-nowrap">
                     {formatMinutes12h(p.adhanMinutes, language)}
                   </div>
                 )}

@@ -291,7 +291,7 @@ public class MainActivity extends Activity {
         ));
 
         updates.attachBanner(root);
-
+        ImeVisibilityHelper.attach(root, () -> webView);
         setContentView(root);
         String widgetAction = VoiceAndWidgetHandler.readWidgetAction(getIntent());
         webView.loadUrl(widgetAction != null ? APP_ORIGIN + "?action=" + widgetAction : APP_ORIGIN);

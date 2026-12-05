@@ -135,6 +135,7 @@ html.theme-sun .bg-\[var\(--dr-success\)\] {
 @layer components {
 html.theme-sun .glass-card,
 html.theme-sun .glass-elevated,
+html.theme-sun .glass-bar,
 html.theme-sun .glass-btn,
 html.theme-sun .glass-pill {
   background: #ffffff;

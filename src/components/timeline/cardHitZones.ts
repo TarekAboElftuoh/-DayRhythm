@@ -30,6 +30,10 @@ export function cardHitZones({ heightPx, widthPx, coarse }: { heightPx: number; 
   return { resizePx, gripPx, bodyFraction };
 }
 
+/** Touch height of the resize edge: taller than the visible strip on cards over 48px; grows upward only. */
+export const resizeHitPx = ({ heightPx, coarse, resizePx }: { heightPx: number; coarse: boolean; resizePx: number }): number =>
+  coarse && resizePx > 0 && heightPx > 48 ? 24 : resizePx;
+
 export const isInRect = (x: number, y: number, r: { left: number; right: number; top: number; bottom: number }): boolean =>
   x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 

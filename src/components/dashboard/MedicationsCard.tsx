@@ -133,7 +133,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
                 <button
                   type="button"
                   onClick={() => setShowMedChart((v) => !v)}
-                  className="text-xs text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="min-h-[44px] sm:min-h-0 py-1 text-xs text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <BarChart3 strokeWidth={1.75} className="w-4 h-4" />
                   <span>تحليل 14 يوم وتوقع الشراء</span>

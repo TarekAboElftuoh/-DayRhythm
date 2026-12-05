@@ -11,7 +11,7 @@ export const TopBarUpdateBanner: React.FC<{
 }> = ({ language, availableUpdate, isMobileEnv, onDismissUpdate }) => (
   <div
     dir={language === 'ar' ? 'rtl' : 'ltr'}
-    className="border-b border-[#7FFFD4]/25 bg-[#7FFFD4]/[0.07] backdrop-blur-md"
+    className="border-b border-[#7FFFD4]/25 bg-[#041210]/95"
   >
     <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-2 text-xs">
       <div className="flex items-center gap-2 min-w-0">

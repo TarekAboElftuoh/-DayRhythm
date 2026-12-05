@@ -52,7 +52,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
   clampedNow: number;
 }) {
   return (
-    <div className="relative w-14 shrink-0 select-none" style={{ height: `${gridHeightPx}px` }}>
+    <div className="relative w-11 sm:w-14 shrink-0 select-none" style={{ height: `${gridHeightPx}px` }}>
       {HOURS.map((hour) => {
         const top = yMap.minToY(hour * 60);
         const h = yMap.minToY((hour + 1) * 60) - top;
@@ -65,7 +65,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
         const nearNow = Math.abs(top - nowTopPx) < 14;
         const showLabel = h >= LABEL_MIN_PX && !inFocus && !nearNow;
         return (
-          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end ps-1.5">
+          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end sm:ps-1.5">
             {showLabel && (
               <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-xs font-medium text-zinc-400">
                 {formatHourRulerLabel(hour, language)}
@@ -80,8 +80,8 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           const top = yMap.minToY(t.min);
           if (Math.abs(top - nowTopPx) < 14) return null;
           return (
-            <div key={`gl-${t.min}`} style={{ top: `${top}px` }} className="absolute inset-x-0 flex items-start justify-end ps-1.5">
-              <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-xs text-[var(--accent-primary)] opacity-75">
+            <div key={`gl-${t.min}`} style={{ top: `${top}px` }} className="absolute inset-x-0 flex items-start justify-end sm:ps-1.5">
+              <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-[10px] sm:text-xs text-[var(--accent-primary)] opacity-75">
                 {formatMinutes12h(t.min, language)}
               </span>
             </div>
@@ -91,9 +91,9 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
         <div
           style={{ top: `${nowTopPx}px` }}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 z-40 flex -translate-y-1/2 items-center justify-center px-0.5"
+          className="pointer-events-none absolute inset-x-0 z-40 flex -translate-y-1/2 items-center justify-center sm:px-0.5"
         >
-          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1.5 py-0.5 font-mono-tabular font-digits text-[10px] font-bold leading-none text-black">
+          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-0.5 sm:px-1.5 py-0.5 font-mono-tabular font-digits text-[10px] font-bold leading-none text-black">
             {formatMinutes12h(clampedNow, language)}
           </span>
         </div>

@@ -152,7 +152,7 @@ const UnplacedRow: React.FC<{
                 onStartItemDrag(item, e);
               }}
               style={{ touchAction: 'none' }}
-              className="mt-0.5 flex h-8 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-400 hover:border-[#7FFFD4]/40 hover:text-[var(--dr-aqua)] cursor-grab active:cursor-grabbing touch-none"
+              className="mt-0.5 flex h-11 w-11 sm:h-8 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-400 hover:border-[#7FFFD4]/40 hover:text-[var(--dr-aqua)] cursor-grab active:cursor-grabbing touch-none"
             >
               <GripVertical strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
             </button>

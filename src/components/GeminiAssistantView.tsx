@@ -9,6 +9,7 @@ import { GeminiKeyModal } from './gemini/GeminiKeyModal';
 import { ChatMessageList } from './gemini/ChatMessageList';
 import { ChatComposer } from './gemini/ChatComposer';
 import { useGeminiAssistantController } from './gemini/useGeminiAssistantController';
+import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen';
 
 export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) => {
   const {
@@ -21,6 +22,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   // Presentation-only state stays here; everything else comes from the controller hook.
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('memories');
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const isKeyboardOpen = useMobileKeyboardOpen();
 
   const {
     mode, setMode, input, setInput, loading, autoExecute, setAutoExecute, conn, voice,
@@ -44,7 +46,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
   return (
     <MotionMaxScope>
-      <div className="mx-auto max-w-[1380px] px-3 sm:px-6 py-3 sm:py-5 space-y-4 max-lg:flex max-lg:flex-col max-lg:h-[calc(100dvh-61px-env(safe-area-inset-top))] max-md:h-[calc(100dvh-61px-env(safe-area-inset-top)-63px-env(safe-area-inset-bottom))] max-lg:overflow-y-auto max-lg:space-y-0 max-lg:gap-2 max-lg:py-2 max-lg:px-2">
+      <div className={`mx-auto max-w-[1380px] px-3 sm:px-6 py-3 sm:py-5 space-y-4 max-lg:flex max-lg:flex-col max-lg:h-[calc(100dvh-61px-env(safe-area-inset-top))] ${isKeyboardOpen ? '' : 'max-md:h-[calc(100dvh-61px-env(safe-area-inset-top)-64px-env(safe-area-inset-bottom))]'} max-lg:overflow-y-auto max-lg:space-y-0 max-lg:gap-2 max-lg:py-2 max-lg:px-2`}>
       <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3.5 border-b border-white/[0.06] max-lg:gap-2 max-lg:pb-2 max-lg:shrink-0">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

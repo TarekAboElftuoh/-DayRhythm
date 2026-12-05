@@ -22,10 +22,11 @@
       0 0 40px -18px rgba(127, 255, 212, 0.18);
   }
 
-  /* Top/bottom bars: avoid expensive backdrop-filter on mobile WebView during scroll */
+  /* Top/bottom bars: solid opaque background on mobile WebView, high-opacity glass on desktop */
   .glass-bar {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(2, 6, 6, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
   }
 
   @media (max-width: 767px) {

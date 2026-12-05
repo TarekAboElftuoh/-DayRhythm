@@ -56,7 +56,7 @@ const PlacedRow = React.memo<{
             type="button"
             onClick={() => onToggleMovable(item)}
             aria-label={item.completed ? `إعادة فتح ${item.title}` : `إتمام ${item.title}`}
-            className="min-h-[40px] min-w-[40px] -ms-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -ms-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
           >
             {item.completed ? (
               <CheckCircle2 strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-success)]" />
@@ -98,14 +98,14 @@ const PlacedRow = React.memo<{
             <button
               type="button"
               onClick={() => { haptic('click'); setConfirmingDelete(false); onDelete?.(item); }}
-              className="min-h-[36px] px-2.5 rounded-xl border border-rose-400/45 bg-rose-400/15 text-xs font-bold text-rose-200 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl border border-rose-400/45 bg-rose-400/15 text-xs font-bold text-rose-200 cursor-pointer"
             >
               تأكيد
             </button>
             <button
               type="button"
               onClick={() => { haptic('tick'); setConfirmingDelete(false); }}
-              className="min-h-[36px] px-2.5 rounded-xl border border-[var(--border-subtle)] text-xs text-zinc-300 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl border border-[var(--border-subtle)] text-xs text-zinc-300 cursor-pointer"
             >
               إلغاء
             </button>
@@ -119,7 +119,7 @@ const PlacedRow = React.memo<{
                 onClick={() => { haptic('tick'); setConfirmingDelete(true); }}
                 aria-label={`حذف ${item.title}`}
                 title="حذف نهائي"
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-rose-300 hover:bg-rose-400/[0.08] cursor-pointer shrink-0 transition-colors"
+                className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-rose-300 hover:bg-rose-400/[0.08] cursor-pointer shrink-0 transition-colors"
               >
                 <Trash2 strokeWidth={1.75} className="w-4 h-4" />
               </button>
@@ -129,7 +129,7 @@ const PlacedRow = React.memo<{
               onClick={() => onRestore(item)}
               aria-label={`إعادة ${item.title} إلى جدول اليوم`}
               title="إعادة إلى جدول اليوم"
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
             </button>
@@ -142,7 +142,7 @@ const PlacedRow = React.memo<{
             onClick={() => { haptic('tick'); onEdit(item); }}
             aria-label={`تعديل وقت ومدة ${item.title}`}
             title="تعديل الوقت والمدة"
-            className="min-h-[40px] min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
           >
             <Pencil strokeWidth={1.75} className="w-4 h-4" />
           </button>
@@ -154,7 +154,7 @@ const PlacedRow = React.memo<{
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`فتح ${item.title} في Google Calendar`}
-            className="min-h-[40px] min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-success)] hover:bg-[#7FFFD4]/[0.06] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-success)] hover:bg-[#7FFFD4]/[0.06] transition-colors shrink-0"
             title="فتح في Google Calendar"
           >
             <ExternalLink strokeWidth={1.75} className="w-4 h-4" />

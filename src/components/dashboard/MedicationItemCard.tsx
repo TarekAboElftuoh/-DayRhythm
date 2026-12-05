@@ -45,7 +45,10 @@ const SwipeTakeRow: React.FC<{
         style={{ touchAction: 'pan-y' }}
         className="flex items-center justify-between gap-2"
       >
-        {children((e) => controls.start(e), guardTap)}
+        {children((e) => {
+          // 28px edge zone belongs to the system back gesture.
+          if (e.clientX >= 28 && e.clientX <= window.innerWidth - 28) controls.start(e);
+        }, guardTap)}
       </m.div>
     </MotionMaxScope>
   );

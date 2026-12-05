@@ -28,6 +28,7 @@ import { useGridScale } from './useGridScale';
 import { useGridScrollAnchor } from './useGridScrollAnchor';
 import { isBackgroundLockedBlock, useTimeGridSlices } from './useTimeGridSlices';
 import { useTimeGridDragBridge } from './useTimeGridDragBridge';
+import { useMobileKeyboardOpen } from '../../hooks/useMobileKeyboardOpen';
 
 export interface TimeGridHandle {
   resolveExternalDrop: (
@@ -73,6 +74,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   >({});
 
   const { vh, compactZoom } = useGridScale();
+  const isKeyboardOpen = useMobileKeyboardOpen();
   const isDraggingRef = useRef(false);
   const anchorCallbacksRef = useRef<GridFocusAnchorCallbacks>({
     saveTapAnchor: () => {},
@@ -201,7 +203,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     >
       <TimeGridHeader language={language} showBackgroundEvents={showBackgroundEvents} backgroundCount={backgroundCount} onToggleBackgroundEvents={toggleBg} />
 
-      <div className={`relative flex bg-[#000000] px-2 pt-3 ${nowOutOfView || focusRange !== null ? 'pb-14' : 'pb-3'}`}>
+      <div className="relative flex bg-[#000000] px-2 pt-3 pb-3">
         <TimeGridRuler
           yMap={yMap} gridHeightPx={gridHeightPx} language={language} focusRange={focusRange}
           ticksVisible={ticksVisible} activeTicks={activeTicks} nowTopPx={nowTopPx} clampedNow={clampedNow}
@@ -273,7 +275,11 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       </div>
 
       {(nowOutOfView || focusRange !== null) && (
-        <div className="pointer-events-none sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4 z-30 -mt-12 flex flex-col items-end gap-2 px-3 pb-2.5">
+        <div
+          className={`pointer-events-none sticky md:bottom-4 z-30 flex flex-col items-end gap-2 px-3 pb-2.5 pt-1 ${
+            isKeyboardOpen ? 'bottom-3' : 'bottom-[calc(5.75rem+env(safe-area-inset-bottom))]'
+          }`}
+        >
           <CollapseGridChip visible={focusRange !== null} language={language} onCollapse={() => collapseRef.current()} />
           <JumpToNowChip visible={nowOutOfView} direction={nowDirection} language={language} onJump={scrollToNow} />
         </div>

@@ -57,9 +57,13 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
       {/* 3. FOCAL HERO COMMAND CENTER — Swiss-Watch Hero + Ultra-Thin Progress + 5 Prayers */}
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
       <section
-        className="glass-card glass-spotlight rounded-2xl border p-5 sm:p-6 space-y-5"
-        onPointerEnter={(e) => { heroRect.current = e.currentTarget.getBoundingClientRect(); }}
+        className="glass-card glass-spotlight rounded-2xl border p-3.5 sm:p-6 space-y-5"
+        onPointerEnter={(e) => {
+          if (e.pointerType !== 'mouse') return;
+          heroRect.current = e.currentTarget.getBoundingClientRect();
+        }}
         onPointerMove={(e) => {
+          if (e.pointerType !== 'mouse') return;
           const r = heroRect.current ?? (heroRect.current = e.currentTarget.getBoundingClientRect());
           e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
           e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);

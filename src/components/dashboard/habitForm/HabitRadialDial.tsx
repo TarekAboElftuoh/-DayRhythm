@@ -38,9 +38,9 @@ import { useHabitDialDrag, type RadialDialProps } from './useHabitDialDrag';
  * Renders dial, warning slot and strip as siblings so the modal can place them in its phone / PC layout.
  */
 export const HabitRadialDial: React.FC<RadialDialProps & {
-  habitName: string; habitEmoji: string; reminderOnly: boolean; onToggleReminder: () => void;
+  habitName: string; habitEmoji: string; reminderOnly: boolean; onToggleReminder: () => void; compactMobile?: boolean;
 }> = (props) => {
-  const { habitDurationMin, habitMagnet, habitAnchor, habitFixedTime24, reminderOnly, onToggleReminder } = props;
+  const { habitDurationMin, habitMagnet, habitAnchor, habitFixedTime24, reminderOnly, onToggleReminder, compactMobile = false } = props;
   const {
     magnetState,
     dialRef,
@@ -82,7 +82,11 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
     <>
       <div
         ref={dialRef}
-        className="relative shrink-0 self-center w-[min(300px,calc(100vw-48px),46dvh)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-black lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
+        className={`relative shrink-0 self-center transition-[width] duration-200 ease-out ${
+          compactMobile
+            ? 'w-[min(196px,calc(100vw-48px),30dvh)]'
+            : 'w-[min(300px,calc(100vw-48px),46dvh)]'
+        } md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-black lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start`}
         style={{ touchAction: 'none' }}
         onPointerDown={onDown}
         onPointerMove={onMove}

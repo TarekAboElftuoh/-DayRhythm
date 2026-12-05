@@ -90,7 +90,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <MotionMaxScope>
-      <header className="sticky top-0 z-40 border-b glass-elevated glass-bar pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-40 isolate border-b glass-elevated glass-bar pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6 h-[60px]">
           {/* Zone 1: Brand Lockup */}
           <div className="flex items-center gap-2 shrink-0 min-w-0">
@@ -172,7 +172,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       {!isMobileKeyboardOpen && (
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t glass-elevated glass-bar px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 isolate border-t glass-elevated glass-bar px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         <div className="grid grid-cols-3 gap-1">
           {navItems.map((item) => {

@@ -116,6 +116,26 @@ html.theme-sweep-to-night::view-transition-old(root) {
   animation: dayrhythm-wave-up 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@media (hover: none) and (pointer: coarse), (max-width: 767px) {
+  html.theme-sweep-to-sun::view-transition-new(root),
+  html.theme-sweep-to-night::view-transition-new(root) {
+    animation: dayrhythm-fade-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .theme-wave-overlay {
+    display: none;
+  }
+}
+
+@keyframes dayrhythm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.theme-sweep-to-sun::view-transition-new(root),
   html.theme-sweep-to-night::view-transition-new(root),
