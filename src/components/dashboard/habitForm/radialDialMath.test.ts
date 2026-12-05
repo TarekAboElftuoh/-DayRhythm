@@ -94,6 +94,15 @@ describe('before-sleep link', () => {
     expect(slot(lateNight, true, 15)).toMatchObject({ startMin: 1425, blocked: null });
   });
 
+  it('keeps a late reminder out of a prayer block', () => {
+    const lateIsha = prayers.map((p) => (p.id === 'isha' ? { ...p, adhanMinutes: 1425 } : p));
+    const blocked = resolvePinnedSlots({
+      habits: [linked('h', 'sleep', 'before', { reminderOnly: true })],
+      todayIso: ISO, weekday: 2, prayers: lateIsha, plan: lateNight, profile,
+    }).get('h')?.blocked;
+    expect(blocked?.kind).toBe('prayer');
+  });
+
   it('leaves timed habits and earlier bedtimes alone', () => {
     expect(slot(lateNight, false)).toMatchObject({ startMin: 1425, endMin: 1440, blocked: null });
     expect(slot(plan, true)).toMatchObject({ startMin: 1380, blocked: null });
