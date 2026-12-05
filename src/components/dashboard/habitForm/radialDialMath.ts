@@ -102,6 +102,13 @@ const clockDistance = (a: number, b: number) => {
 };
 
 /**
+ * A press on a wake or sleep link's handle: the link holds until the drag itself travels past EDGE_RELEASE.
+ * Those edges never move, so an offset or stacked habit sits away from them even before any drag.
+ */
+export const holdsDialLink = (period: HabitMagnetPeriod | undefined, downMin: number, min: number) =>
+  (period === 'wake' || period === 'sleep') && clockDistance(downMin, min) <= EDGE_RELEASE;
+
+/**
  * The edge a dragged habit sticks to: "after" edges attract its start, "before" edges its end.
  * The held edge keeps it until it is dragged more than EDGE_RELEASE minutes away.
  */

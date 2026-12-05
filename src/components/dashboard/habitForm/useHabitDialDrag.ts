@@ -13,6 +13,7 @@ import {
   DUR_MAX,
   DUR_MIN,
   edgeKey,
+  holdsDialLink,
   MAGNET_KEYS,
   nearestEdge,
   nearestMagnet,
@@ -62,7 +63,7 @@ export function useHabitDialDrag(props: RadialDialProps) {
     setHabitMagnet,
   } = props;
   const dialRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ sx: number; sy: number; moved: boolean; tapOk: boolean } | null>(null);
+  const drag = useRef<{ sx: number; sy: number; moved: boolean; tapOk: boolean; downMin: number; holdLink: boolean } | null>(null);
   const lastId = useRef('');
   const heldEdge = useRef<string | null>(null);
   const durDrag = useRef<{ x: number; y: number; v: number } | null>(null);
@@ -172,15 +173,19 @@ export function useHabitDialDrag(props: RadialDialProps) {
     lastId.current = '';
     const gap = Math.abs(p.min - curMin);
     const nearHandle = !anyFree && Math.min(gap, 1440 - gap) < 60;
-    drag.current = { sx: e.clientX, sy: e.clientY, moved: false, tapOk: p.radius >= R_IN && p.radius <= R_OUT && !nearHandle };
-    if (!drag.current.tapOk) setTime(p.min);
+    const holdLink = nearHandle && holdsDialLink(habitMagnet?.period, p.min, p.min);
+    drag.current = { sx: e.clientX, sy: e.clientY, moved: false, tapOk: p.radius >= R_IN && p.radius <= R_OUT && !nearHandle, downMin: p.min, holdLink };
+    if (!drag.current.tapOk && !holdLink) setTime(p.min);
   };
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = drag.current;
     if (!g) return;
     if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 5) return;
     g.moved = true;
-    setTime(polar(e.clientX, e.clientY).min);
+    const { min } = polar(e.clientX, e.clientY);
+    if (g.holdLink && holdsDialLink(habitMagnet?.period, g.downMin, min)) return;
+    g.holdLink = false;
+    setTime(min);
   };
   const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = drag.current;

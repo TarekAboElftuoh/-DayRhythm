@@ -3,7 +3,7 @@ import { getHabitAnchorWindow } from '../../../engines/rhythm/habitAnchors';
 import { resolvePinnedSlots } from '../../../engines/rhythm/habitPriority';
 import { ISO, linked, plan, prayers, profile } from '../../../engines/rhythm/magnetFixtures.test-helpers';
 import {
-  dialAnchorAt, EDGE_RELEASE, edgeKey, MAGNET, nearestEdge, nearestMagnet, sleepWakeTicks, type DialEdge, type Magnet,
+  dialAnchorAt, EDGE_RELEASE, edgeKey, holdsDialLink, MAGNET, nearestEdge, nearestMagnet, sleepWakeTicks, type DialEdge, type Magnet,
 } from './radialDialMath';
 
 const magnets: Magnet[] = [
@@ -106,5 +106,29 @@ describe('before-sleep link', () => {
   it('leaves timed habits and earlier bedtimes alone', () => {
     expect(slot(lateNight, false)).toMatchObject({ startMin: 1425, endMin: 1440, blocked: null });
     expect(slot(plan, true)).toMatchObject({ startMin: 1380, blocked: null });
+  });
+});
+
+describe('holdsDialLink', () => {
+  it('holds a wake or sleep link until the drag travels past 8 minutes, across midnight too', () => {
+    expect([1410, 1418, 1419].map((m) => holdsDialLink('sleep', 1410, m))).toEqual([true, true, false]);
+    expect([4, 5].map((m) => holdsDialLink('sleep', 1436, m))).toEqual([true, false]);
+    expect([308, 309].map((m) => holdsDialLink('wake', 300, m))).toEqual([true, false]);
+    expect(holdsDialLink('dhuhr', 700, 700)).toBe(false);
+    expect(holdsDialLink(undefined, 700, 700)).toBe(false);
+  });
+
+  it('keeps stacked and offset sleep habits that the edge distance alone would release', () => {
+    const slots = resolvePinnedSlots({
+      habits: [linked('a', 'sleep', 'before'), linked('b', 'sleep', 'before'),
+        linked('c', 'wake', 'after', { magnet: { period: 'wake', edge: 'after', offsetMin: 30 } })],
+      todayIso: ISO, weekday: 2, prayers, plan, profile,
+    });
+    const edges: DialEdge[] = [{ period: 'sleep', edge: 'before', min: 1380 }, { period: 'wake', edge: 'after', min: 300 }];
+    for (const [id, period, key] of [['b', 'sleep', 'sleep:before'], ['c', 'wake', 'wake:after']] as const) {
+      const start = slots.get(id)!.startMin;
+      expect(nearestEdge(start, 15, edges, key)).toBeNull();
+      expect(holdsDialLink(period, start, start)).toBe(true);
+    }
   });
 });
