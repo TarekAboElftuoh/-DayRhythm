@@ -10,6 +10,8 @@ interface HabitFormFooterProps {
   onSaveHoldEnd: () => void;
   onCancel: () => void;
   onDelete?: () => void;
+  /** PC only: sits under the controls column, outside the scroll area. */
+  aside?: React.ReactNode;
 }
 
 const CONFIRM_RESET_MS = 4000;
@@ -23,6 +25,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
   onSaveHoldEnd,
   onCancel,
   onDelete,
+  aside,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const resetTimer = useRef<number | null>(null);
@@ -101,6 +104,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
       >
         إلغاء
       </button>
+      {aside && <div className="hidden lg:block w-[360px] shrink-0">{aside}</div>}
     </div>
   );
 };

@@ -194,7 +194,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             habitDayOfMonth={habitDayOfMonth} setHabitDayOfMonth={setHabitDayOfMonth}
             habitBiweeklyStartIso={habitBiweeklyStartIso}
           />
-          <LockMergeToggle locked={habitLockMerge} onChange={setHabitLockMerge} />
+          {/* Phone and tablet: end of the form. PC: in the footer, so it never needs a scroll. */}
+          <div className="lg:hidden"><LockMergeToggle locked={habitLockMerge} onChange={setHabitLockMerge} /></div>
         </div>
         </div>
 
@@ -217,6 +218,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
         {/* d) Save: tap = active, hold 450ms = مؤجلة */}
         <HabitFormFooter
+          aside={<LockMergeToggle compact locked={habitLockMerge} onChange={setHabitLockMerge} />}
           isEditing={isEditing}
           canSave={Boolean(habitTitle.trim()) && !blocked}
           holdProgress={holdProgress}

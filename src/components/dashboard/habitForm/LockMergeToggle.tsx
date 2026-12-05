@@ -3,13 +3,13 @@ import { Lock } from 'lucide-react';
 import { haptic } from '../../../services/hapticBridge';
 
 /** "قفل الدمج": off = the habit may share its time with up to two others. */
-export const LockMergeToggle: React.FC<{ locked: boolean; onChange: (next: boolean) => void }> = ({ locked, onChange }) => (
+export const LockMergeToggle: React.FC<{ locked: boolean; onChange: (next: boolean) => void; compact?: boolean }> = ({ locked, onChange, compact }) => (
   <button
     type="button"
     role="switch"
     aria-checked={locked}
     onClick={() => { haptic('tick'); onChange(!locked); }}
-    className={`flex w-full min-h-[44px] items-center gap-2.5 rounded-xl border px-3 py-2 text-start cursor-pointer transition-colors ${
+    className={`flex w-full items-center gap-2.5 rounded-xl border px-3 ${compact ? 'py-0.5 leading-tight' : 'min-h-[44px] py-2'} text-start cursor-pointer transition-colors ${
       locked ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/10' : 'border-white/[0.07] bg-[#000000] hover:bg-white/5'
     }`}
   >
