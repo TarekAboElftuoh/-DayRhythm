@@ -81,7 +81,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
     <>
       <div
         ref={dialRef}
-        className="relative shrink-0 self-center w-[min(280px,100%)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-black lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
+        className="relative shrink-0 self-center w-[min(300px,calc(100vw-48px),46dvh)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-black lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
         style={{ touchAction: 'none' }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -173,7 +173,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
               aria-pressed={s.key === activeKey}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => snapSector(s)}
-              className="absolute flex items-center justify-center rounded-full cursor-pointer -translate-x-1/2 -translate-y-1/2 lg:[&>*]:scale-[1.7]"
+              className="absolute flex items-center justify-center min-w-[32px] min-h-[32px] rounded-full cursor-pointer -translate-x-1/2 -translate-y-1/2 lg:[&>*]:scale-[1.7]"
               style={{ left: pct(mid.x), top: pct(mid.y), width: '9%', height: '9%', opacity: anyFree ? 0.4 : 1 }}
             >
               <FluentEmoji emoji={meta.emoji} size={16} />

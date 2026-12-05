@@ -8,6 +8,7 @@ import { haptic } from '../../services/hapticBridge';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
 import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
+import { HabitFormFooter } from './habitForm/HabitFormFooter';
 import type { DynamicHabit } from '../../types/dayrhythm';
 import type { SuhoorPolicy } from '../../types/rhythm/habits';
 import { magnetBackupAnchor } from '../../engines/rhythm/habitMagnet';
@@ -122,8 +123,9 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.19, ease: 'easeOut' }}
             // Fixed height: nothing the user picks may move the dial or the buttons.
-            className={`flex flex-col gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] h-[88dvh] sm:h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black p-4 sm:p-5 lg:[--habit-dial:min(560px,calc(92dvh_-_170px))]`}
+            className={`flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] h-[92dvh] sm:h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-t-[28px] sm:rounded-2xl ${SCRUB_BORDER} bg-black px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(560px,calc(92dvh_-_170px))]`}
           >
+        <div className="mx-auto h-1 w-9 shrink-0 rounded-full bg-white/20 sm:hidden" aria-hidden />
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4" />
@@ -216,64 +218,31 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         {saved && <OverlapPairs habit={saved} habits={habitList} />}
 
         {/* d) Save: tap = active, hold 450ms = مؤجلة */}
-        <div className="flex items-center gap-2 pt-1">
-          <button
-            type="button"
-            disabled={!habitTitle.trim() || blocked}
-            onPointerDown={startHold}
-            onPointerUp={clearHold}
-            onPointerLeave={clearHold}
-            onPointerCancel={clearHold}
-            onClick={() => {
-              if (holdFired.current) {
-                holdFired.current = false;
-                return;
-              }
-              clearHold();
-              haptic('tick');
-              save(tapStatus);
-            }}
-            className="relative flex-1 py-2.5 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 cursor-pointer select-none"
-            style={{ touchAction: 'none' }}
-          >
-            <span className="inline-flex items-center justify-center gap-2">
-              {isEditing ? 'حفظ التعديل' : 'حفظ العادة'}
-              {!isEditing && <span className="text-xs font-medium opacity-70">· مطولاً: مؤجلة</span>}
-              <svg className="w-4 h-4 -rotate-90" viewBox="0 0 24 24" aria-hidden>
-                <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
-                <m.circle
-                  cx="12"
-                  cy="12"
-                  r="9"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  pathLength={holdProgress}
-                />
-              </svg>
-            </span>
-          </button>
-          {isEditing && onDeleteHabit && (
-            <button
-              type="button"
-              onClick={() => {
-                onDeleteHabit(editingHabitId as string);
-                setHabitModalOpen(false);
-              }}
-              className="py-2.5 px-3 rounded-xl border border-rose-500/35 text-xs text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-            >
-              حذف
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setHabitModalOpen(false)}
-            className="py-2.5 px-4 rounded-xl border border-white/[0.07] bg-black text-xs text-zinc-300 hover:border-[var(--dr-aqua)]/40 cursor-pointer"
-          >
-            إلغاء
-          </button>
-        </div>
+        <HabitFormFooter
+          isEditing={isEditing}
+          canSave={Boolean(habitTitle.trim()) && !blocked}
+          holdProgress={holdProgress}
+          onSaveHoldStart={startHold}
+          onSaveHoldEnd={clearHold}
+          onSaveTap={() => {
+            if (holdFired.current) {
+              holdFired.current = false;
+              return;
+            }
+            clearHold();
+            haptic('tick');
+            save(tapStatus);
+          }}
+          onCancel={() => setHabitModalOpen(false)}
+          onDelete={
+            isEditing && onDeleteHabit && editingHabitId
+              ? () => {
+                  onDeleteHabit(editingHabitId);
+                  setHabitModalOpen(false);
+                }
+              : undefined
+          }
+        />
           </m.div>
         </m.div>
       )}

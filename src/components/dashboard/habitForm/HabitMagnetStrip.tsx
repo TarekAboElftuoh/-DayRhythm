@@ -10,7 +10,7 @@ import { HabitGapStrip } from '../../habits/HabitGapStrip';
 import { edgeChoice } from './habitChoiceConflict';
 import type { MagnetPeriodOption } from './useHabitMagnets';
 
-const CHIP = 'shrink-0 min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border cursor-pointer text-xs font-bold transition-[transform,opacity] duration-[190ms] active:scale-95';
+const CHIP = 'shrink-0 snap-start min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border cursor-pointer text-xs font-bold transition-[transform,opacity] duration-[190ms] active:scale-95';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
 const OFF = 'border-white/10 bg-black text-zinc-400';
 
@@ -78,7 +78,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
 
   return (
     <div className="w-full space-y-2" dir="rtl">
-      <div ref={rowRef} className="flex gap-1.5 overflow-x-auto sm:flex-wrap sm:justify-center py-0.5" role="group" aria-label="ربط بوقت" onKeyDown={walkChips}>
+      <div ref={rowRef} className="flex gap-1.5 overflow-x-auto -mx-4 px-4 snap-x sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center py-0.5" role="group" aria-label="ربط بوقت" onKeyDown={walkChips}>
         {periods.map((p) => (
           <button
             key={p.period}
