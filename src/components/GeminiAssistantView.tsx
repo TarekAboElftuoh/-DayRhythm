@@ -44,7 +44,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
   return (
     <MotionMaxScope>
-      <div className="mx-auto max-w-[1380px] px-3 sm:px-6 py-3 sm:py-5 space-y-4 max-lg:flex max-lg:flex-col max-lg:h-[calc(100dvh-57px-63px-env(safe-area-inset-bottom))] max-lg:space-y-0 max-lg:gap-2 max-lg:py-2 max-lg:px-2">
+      <div className="mx-auto max-w-[1380px] px-3 sm:px-6 py-3 sm:py-5 space-y-4 max-lg:flex max-lg:flex-col max-lg:h-[calc(100dvh-61px-env(safe-area-inset-top))] max-md:h-[calc(100dvh-61px-env(safe-area-inset-top)-63px-env(safe-area-inset-bottom))] max-lg:overflow-y-auto max-lg:space-y-0 max-lg:gap-2 max-lg:py-2 max-lg:px-2">
       <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3.5 border-b border-white/[0.06] max-lg:gap-2 max-lg:pb-2 max-lg:shrink-0">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -112,8 +112,8 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
         )}
       </AnimatePresence>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 max-lg:flex-1 max-lg:min-h-0 max-lg:flex max-lg:flex-col">
-        <section className="lg:col-span-8 flex flex-col rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] h-[calc(100dvh-235px)] min-h-[430px] lg:h-[calc(100dvh-185px)] max-h-[780px] overflow-hidden min-w-0 max-lg:h-auto max-lg:max-h-none max-lg:min-h-0 max-lg:flex-1">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 max-lg:flex-1 max-lg:min-h-24 max-lg:flex max-lg:flex-col">
+        <section className="lg:col-span-8 flex flex-col rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] h-[calc(100dvh-235px)] min-h-[430px] lg:h-[calc(100dvh-185px)] max-h-[780px] overflow-hidden min-w-0 max-lg:h-auto max-lg:max-h-none max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto max-lg:[&>form]:shrink-0">
           {mode === 'maps' && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-[var(--bg-card)] px-4 py-2 text-xs">
               <div className="flex items-center gap-2 text-zinc-300 min-w-0">

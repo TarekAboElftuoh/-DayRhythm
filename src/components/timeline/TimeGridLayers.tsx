@@ -81,7 +81,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           if (Math.abs(top - nowTopPx) < 14) return null;
           return (
             <div key={`gl-${t.min}`} style={{ top: `${top}px` }} className="absolute inset-x-0 flex items-start justify-end ps-1.5">
-              <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-xs text-[#7FFFD4]/70">
+              <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-xs text-[var(--accent-primary)] opacity-75">
                 {formatMinutes12h(t.min, language)}
               </span>
             </div>
@@ -147,7 +147,7 @@ export const TimeGridNowLine = React.memo(function TimeGridNowLine({
         <div
           aria-hidden="true"
           style={{ top: 0, height: `${nowTopPx}px` }}
-          className="pointer-events-none absolute inset-x-0 z-[35] bg-black/40"
+          className="pointer-events-none absolute inset-x-0 z-[35] bg-[var(--grid-past-veil)]"
         />
       )}
       <div

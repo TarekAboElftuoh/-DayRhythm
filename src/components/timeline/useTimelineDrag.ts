@@ -12,6 +12,7 @@ export const PX_PER_HOUR = 64;
 export const PX_PER_MIN = PX_PER_HOUR / 60;
 const LONG_PRESS_MS = 220;
 const LONG_PRESS_SLOP_PX = 8;
+const SNAP_STEP_MIN = 5;
 
 export function useTimelineDrag(params: {
   lockedBlocks: DayTimelineLockedBlock[];
@@ -19,7 +20,6 @@ export function useTimelineDrag(params: {
   wallsFor?: (item: DayTimelinePlacedItem) => LockedInterval[];
   pxPerMin?: number;
   yScale?: { minToY: (min: number) => number; yToMin: (y: number) => number };
-  tickStepMin?: number;
   onCommitDrag?: (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; mode: DragMode }) => Promise<void> | void;
   onDragStart?: () => void;
   onDragEnd?: () => void;
@@ -35,6 +35,17 @@ export function useTimelineDrag(params: {
   const sessionRef = useRef<DragSession | null>(null);
   const pendingTouchRef = useRef<PendingTouchHold | null>(null);
   const activeTouchLockRef = useRef(false);
+  const lastEmitRef = useRef<ActiveTimelineDrag | null>(null);
+
+  // Re-render the grid only when the preview actually changes.
+  const emitDrag = useCallback((next: ActiveTimelineDrag) => {
+    const prev = lastEmitRef.current;
+    if (prev && prev.startMin === next.startMin && prev.durationMin === next.durationMin
+      && prev.blockedInterval?.start === next.blockedInterval?.start
+      && prev.blockedInterval?.end === next.blockedInterval?.end) return;
+    lastEmitRef.current = next;
+    setDragState(next);
+  }, []);
 
   const armSuppressClick = useCallback(() => {
     suppressNextClickRef.current = true;
@@ -57,9 +68,8 @@ export function useTimelineDrag(params: {
     const scale = p.pxPerMin ?? PX_PER_MIN;
     const toY = p.yScale ? p.yScale.minToY : (m: number) => m * scale;
     const toMin = p.yScale ? p.yScale.yToMin : (y: number) => y / scale;
-    const tickStep = p.tickStepMin ?? (scale > PX_PER_MIN ? 1 : 5);
     const maybeTick = (value: number) => {
-      const bucket = Math.round(value / tickStep);
+      const bucket = Math.round(value / SNAP_STEP_MIN);
       if (bucket === lastTickRef.current.value) return;
       lastTickRef.current = { value: bucket, at: Date.now() };
       haptic('tick');
@@ -69,11 +79,11 @@ export function useTimelineDrag(params: {
       s.rawStartMin = toMin(toY(s.rawStartMin) + frameDy);
       const localScale = Math.abs(toY(s.lastStartMin + 1) - toY(s.lastStartMin)) || scale;
       const overshootMin = Math.max(2, Math.min(15, Math.round(16 / Math.max(0.1, localScale))));
-      const res = resolveMoveClamped(s.rawStartMin, s.initialDurationMin, s.initialStartMin, s.locked, tickStep, s.lastStartMin, overshootMin);
+      const res = resolveMoveClamped(s.rawStartMin, s.initialDurationMin, s.initialStartMin, s.locked, SNAP_STEP_MIN, s.lastStartMin, overshootMin);
       s.lastStartMin = res.startMin;
       s.lastDurationMin = s.initialDurationMin;
       maybeTick(res.startMin);
-      setDragState({
+      emitDrag({
         mode: 'move',
         item: s.item,
         startMin: res.startMin,
@@ -85,11 +95,11 @@ export function useTimelineDrag(params: {
     } else {
       const rawEndMin = s.initialStartMin + s.rawDurationMin;
       s.rawDurationMin = toMin(toY(rawEndMin) + frameDy) - s.initialStartMin;
-      const res = resolveResizeClamped(s.initialStartMin, s.rawDurationMin, s.initialDurationMin, s.locked, tickStep, s.minDurationMin);
+      const res = resolveResizeClamped(s.initialStartMin, s.rawDurationMin, s.initialDurationMin, s.locked, SNAP_STEP_MIN, s.minDurationMin);
       s.lastStartMin = s.initialStartMin;
       s.lastDurationMin = res.durationMin;
       maybeTick(res.durationMin);
-      setDragState({
+      emitDrag({
         mode: 'resize',
         item: s.item,
         startMin: s.initialStartMin,
@@ -99,7 +109,7 @@ export function useTimelineDrag(params: {
         blockedInterval: res.wall,
       });
     }
-  }, []);
+  }, [emitDrag]);
 
   const { updateEdgeScroll, stopEdgeScroll } = useEdgeAutoScroll((actualDy) => {
     const s = sessionRef.current;
@@ -160,8 +170,26 @@ export function useTimelineDrag(params: {
     item: DayTimelinePlacedItem, mode: 'move' | 'resize', hasMoved: boolean
   ): DragSession => {
     lastTickRef.current = { value: NaN, at: 0 };
+    lastEmitRef.current = null;
+    return createDragSession(pointerId, targetEl, clientY, item, mode, hasMoved, readWalls(item));
+  };
+
+  const readWalls = (item: DayTimelinePlacedItem) => {
     const p = paramsRef.current;
-    return createDragSession(pointerId, targetEl, clientY, item, mode, hasMoved, p.wallsFor?.(item) ?? normalizeLockedIntervals(p.lockedBlocks));
+    return p.wallsFor?.(item) ?? normalizeLockedIntervals(p.lockedBlocks);
+  };
+
+  // A sync may change the walls mid-drag, so clamp the drop again. Step 1 keeps exact wall-edge minutes.
+  // Returns null when the drop has no legal place left.
+  const revalidateDrop = (s: DragSession) => {
+    const walls = readWalls(s.item);
+    if (s.mode === 'move') {
+      const res = resolveMoveClamped(s.lastStartMin, s.lastDurationMin, s.initialStartMin, walls, 1, s.lastStartMin, 0);
+      return res.noSlot ? null : { startMin: res.startMin, durationMin: s.lastDurationMin, mode: s.mode };
+    }
+    if (walls.some((w) => s.initialStartMin >= w.start && s.initialStartMin < w.end)) return null;
+    const res = resolveResizeClamped(s.initialStartMin, s.lastDurationMin, s.initialDurationMin, walls, 1, s.minDurationMin);
+    return { startMin: s.initialStartMin, durationMin: res.durationMin, mode: s.mode };
   };
 
   const startGesture = (e: React.PointerEvent<HTMLElement>, item: DayTimelinePlacedItem, mode: 'move' | 'resize', fromHandle = false) => {
@@ -181,7 +209,7 @@ export function useTimelineDrag(params: {
         const s = createSession(pointerId, target, startY, item, 'move', true);
         sessionRef.current = s;
         paramsRef.current.onDragStart?.();
-        setDragState({
+        emitDrag({
           mode: 'move', item, startMin: s.initialStartMin, durationMin: s.initialDurationMin,
           hasMoved: true, skippedLocked: false, blockedInterval: null,
         });
@@ -239,10 +267,12 @@ export function useTimelineDrag(params: {
     }
     setDragState(null);
     if (!s.hasMoved) return;
-    onDragEnd?.();
+    onDragEnd?.(); // first: drops the drag-session wall cache, so the re-check reads fresh walls
     armSuppressClick();
-    if (s.lastStartMin !== s.initialStartMin || s.lastDurationMin !== s.initialDurationMin) {
-      void onCommitDrag?.(s.item, { startMin: s.lastStartMin, durationMin: s.lastDurationMin, mode: s.mode });
+    if (s.lastStartMin === s.initialStartMin && s.lastDurationMin === s.initialDurationMin) return;
+    const drop = revalidateDrop(s);
+    if (drop && (drop.startMin !== s.initialStartMin || drop.durationMin !== s.initialDurationMin)) {
+      void onCommitDrag?.(s.item, drop);
     }
   };
 

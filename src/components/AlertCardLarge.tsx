@@ -24,8 +24,8 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
       dir="rtl"
       role="alert"
       aria-live="assertive"
-      className={`relative isolate overflow-hidden rounded-[36px] border bg-black px-10 py-7 text-center font-[Cairo,system-ui,sans-serif] ${className}`}
-      style={{ backgroundColor: '#000000', borderColor: `${accent}bf` }}
+      className={`relative isolate overflow-hidden rounded-[36px] border bg-[var(--bg-card-elevated)] px-10 py-7 text-center font-[Cairo,system-ui,sans-serif] ${className}`}
+      style={{ borderColor: `${accent}bf` }}
     >
       <div className="relative flex flex-col items-center gap-3">
         <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-full border bg-black" style={{ borderColor: `${accent}55` }}>

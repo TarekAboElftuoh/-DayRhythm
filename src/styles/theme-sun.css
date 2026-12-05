@@ -5,9 +5,16 @@
    translucent overlay/border too; hard-coded accent hex values get darker shades
    that stay readable on white.
    ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  --backdrop-scrim: rgba(0, 0, 0, 0.75);
+  --grid-past-veil: rgba(0, 0, 0, 0.4);
+}
+
 html.theme-sun {
   color-scheme: light;
-  --bg-canvas: #f4f5f7;
+  --bg-canvas: #eef1f4;
+  --backdrop-scrim: rgba(15, 23, 42, 0.45);
+  --grid-past-veil: rgba(15, 23, 42, 0.06);
   --bg-surface: #ffffff;
   --bg-card: #ffffff;
   --bg-card-elevated: #f8fafc;
@@ -90,11 +97,19 @@ html.theme-sun .text-\[\#FF6B6B\] {
   color: #dc2626;
 }
 
-/* Solid accent buttons keep black text on aqua/green */
+/* Modal/drawer backdrops use --backdrop-scrim instead of inverted white fog */
+html.theme-sun .fixed.inset-0[class*="bg-black/"] {
+  background-color: var(--backdrop-scrim);
+}
+
+/* Solid accent buttons keep black text on aqua/green; delete buttons keep white on rose */
 html.theme-sun .bg-\[\#7FFFD4\],
 html.theme-sun .bg-\[\#66eec2\],
 html.theme-sun .bg-\[\#4ADE80\] {
   --color-black: #000000;
+  --color-white: #ffffff;
+}
+html.theme-sun .bg-rose-500 {
   --color-white: #ffffff;
 }
 

@@ -20,7 +20,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
         isOpen={heroOpen}
         onClose={() => setConfirmHeroCompleteId(null)}
         ariaLabel="تأكيد إنجاز المهمة الحالية"
-        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4"
+        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] backdrop-blur-md p-2 sm:p-4"
         panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--dr-aqua)]/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4"
       >
         {heroOpen && nextAlarmBlock && (
@@ -72,8 +72,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       <PcModalFrame
         isOpen={Boolean(confirmDeleteGoogleEv)}
         onClose={() => setConfirmDeleteGoogleEv(null)}
-        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4"
-        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-rose-500/40 glass-elevated p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3"
+        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] backdrop-blur-md p-2 sm:p-4"
+        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-rose-500/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-3"
       >
         {confirmDeleteGoogleEv && (
           <>
@@ -88,7 +88,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 type="button"
                 disabled={syncLoading}
                 onClick={handleConfirmDeleteGoogleEvent}
-                className="flex-1 py-2 px-4 rounded-xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2 px-4 rounded-xl bg-rose-500 text-[#ffffff] text-xs font-bold hover:bg-rose-600 cursor-pointer disabled:opacity-50"
               >
                 {syncLoading ? 'جارٍ الحذف...' : 'تأكيد الحذف'}
               </button>
@@ -108,8 +108,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       <PcModalFrame
         isOpen={Boolean(pendingTaskConfirmation)}
         onClose={() => setPendingTaskConfirmation(null)}
-        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4"
-        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4"
+        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] p-2 sm:p-4"
+        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4"
       >
         {pendingTaskConfirmation && (
           <>
@@ -142,7 +142,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 }}
                 className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${
                   pendingTaskConfirmation.operation === 'delete'
-                    ? 'bg-rose-500 text-white hover:bg-rose-600'
+                    ? 'bg-rose-500 text-[#ffffff] hover:bg-rose-600'
                     : 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
                 }`}
               >
@@ -164,8 +164,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       <PcModalFrame
         isOpen={Boolean(pendingGmailEventConfirm)}
         onClose={() => setPendingGmailEventConfirm(null)}
-        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4"
-        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4"
+        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] p-2 sm:p-4"
+        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4"
       >
         {pendingGmailEventConfirm && (
           <>
@@ -211,8 +211,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       <PcModalFrame
         isOpen={creativeOpen}
         onClose={() => setPendingCreativeCalendarConfirm(null)}
-        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-2 sm:p-4"
-        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 space-y-4"
+        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] p-2 sm:p-4"
+        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4"
       >
         {pendingCreativeCalendarConfirm && pendingCreativeCalendarConfirm.suggestedSlot && (
           <>

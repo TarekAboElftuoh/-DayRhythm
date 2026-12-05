@@ -99,13 +99,17 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         });
       }
     }
-  }, [onCommitDragOrResize]);
+  }, [onCommitDragOrResize, futureDay]);
 
   const hardLockedBlocks = useMemo(() => model.lockedBlocks.filter((blk) => !isBackgroundLockedBlock(blk)), [model.lockedBlocks]);
   const { focusRange, ticksVisible, toggleGap, selectExpandedGap, collapseRef } = useTimeGridFocus(
     rootRef,
     anchorCallbacksRef,
     isDraggingRef
+  );
+  const selectFocusedGap = useCallback(
+    (gap: FreeWindow, tap?: Parameters<typeof selectExpandedGap>[1]) => selectExpandedGap(gap, tap, onSelectFreeGap),
+    [selectExpandedGap, onSelectFreeGap]
   );
 
   const zoom = focusRange ? EXPANDED_ZOOM : compactZoom;
@@ -221,7 +225,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           {focusRange && (
             <FreeGapSlot
               gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language}
-              dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={(gap, tap) => selectExpandedGap(gap, tap, onSelectFreeGap)}
+              dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={selectFocusedGap}
             />
           )}
           {pooledBackgroundSlices.map((slice) => (

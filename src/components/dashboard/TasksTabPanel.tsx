@@ -108,7 +108,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
             exit={{ y: 40, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 460, damping: 36 }}
             onClick={restore}
-            className="fixed bottom-6 left-1/2 z-50 flex min-h-[44px] -translate-x-1/2 items-center gap-2 rounded-full border border-white/[0.12] bg-black px-5 text-xs font-medium text-zinc-100 shadow-[0_8px_30px_rgba(0,0,0,0.8)] cursor-pointer"
+            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 z-50 flex min-h-[44px] -translate-x-1/2 items-center gap-2 rounded-full border border-white/[0.12] bg-black px-5 text-xs font-medium text-zinc-100 shadow-[0_8px_30px_rgba(0,0,0,0.8)] cursor-pointer"
           >
             <span>تم حذف «{undo.title.slice(0, 18)}»</span>
             <span className="flex items-center gap-1 text-[var(--dr-aqua)]"><Undo2 strokeWidth={1.75} className="h-4 w-4" />تراجع</span>

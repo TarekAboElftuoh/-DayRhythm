@@ -36,8 +36,16 @@ export function useTimeGridDragBridge({
   );
 
   // One wall list per dragged item, shared by the drag, the commit, the preview and the pushes.
+  // Cached only while a drag runs; the drop and everything outside a drag read fresh walls.
+  const wallCacheRef = useRef<Map<string, ReturnType<typeof wallsFor>> | null>(null);
   const wallsOf = useCallback(
-    (item: DayTimelinePlacedItem) => wallsFor(item, model, hardLockedBlocks),
+    (item: DayTimelinePlacedItem) => {
+      const cached = wallCacheRef.current?.get(item.id);
+      if (cached) return cached;
+      const walls = wallsFor(item, model, hardLockedBlocks);
+      wallCacheRef.current?.set(item.id, walls);
+      return walls;
+    },
     [model, hardLockedBlocks]
   );
 
@@ -87,12 +95,12 @@ export function useTimeGridDragBridge({
       pxPerMin: PX_PER_MIN,
       // Drag uses the grid's own mapper, so pointer Y stays in step across compressed gaps and sleep.
       yScale,
-      // Drags snap magnetically to 5 min, and stop on the exact minute of a wall.
-      tickStepMin: 5,
       onDragStart: () => {
+        wallCacheRef.current = new Map();
         frozenStructureRef.current = liveStructureRef.current;
       },
       onDragEnd: () => {
+        wallCacheRef.current = null;
         frozenStructureRef.current = null;
       },
     });

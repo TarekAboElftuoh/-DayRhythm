@@ -57,6 +57,10 @@ export const SWIPE_DONE = 70;
 export const SWIPE_SNOOZE = 65;
 export const SWIPE_DELETE = 135;
 export type SwipeStage = 'none' | 'done' | 'snooze' | 'delete';
+
+/** In RTL, a rightward drag exposes inline-end and a leftward drag exposes inline-start. */
+export const rtlSwipeRevealSide = (stage: SwipeStage): 'start' | 'end' =>
+  stage === 'done' ? 'end' : 'start';
 /** Physical x offset → action stage (not affected by RTL). */
 export function swipeStage(x: number): SwipeStage {
   if (x > SWIPE_DONE) return 'done';

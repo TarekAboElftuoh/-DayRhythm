@@ -9,7 +9,6 @@ import { isBlockingAnchor } from '../engines/rhythm/timelineTypes';
 import {
   isBackgroundTimelineItem,
   type DayTimelineViewProps,
-  type PendingMoveConfirmation,
   type TimelineRenderNode,
   toPlacedFromUnplaced,
   SPRING_SNAPPY,
@@ -50,7 +49,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   const mode = listOnly ? 'list' : viewMode;
   const [showBackgroundEvents, setShowBackgroundEvents] = useState(getStoredShowSystemEvents());
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);
-  const [pendingMove, setPendingMove] = useState<PendingMoveConfirmation | null>(null);
   const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);
   const [isApplyingMove, setIsApplyingMove] = useState(false);
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
@@ -139,7 +137,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   useEffect(() => () => { if (rippleTimerRef.current !== null) window.clearTimeout(rippleTimerRef.current); }, []);
 
   useTimeGridKeyboard({
-    enabled: mode === 'grid' && !editingItem && !confirmSheetOpen && !pendingMove,
+    enabled: mode === 'grid' && !editingItem && !confirmSheetOpen,
     placedBlocks: model.placedBlocks,
     lockedBlocks: model.lockedBlocks,
     focusedItemId,
@@ -173,30 +171,24 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     } finally { setIsApplyingMove(false); }
   };
 
-  const handleCommitPendingMove = async (scope: 'today' | 'permanent') => {
-    if (!pendingMove || isApplyingMove) return;
-    setIsApplyingMove(true);
-    try {
-      const { target, startMin, time24, suggestedAnchor } = pendingMove;
-      if (target.kind === 'habit' && target.habit && onCommitHabitMove) {
-        await onCommitHabitMove(target.habit, scope, { startMin, durationMin: target.durationMin, suggestedAnchor, mode: 'move' });
-      } else if ((target.kind === 'task' || target.kind === 'event') && onCommitItemMove) {
-        await onCommitItemMove({ kind: target.kind, title: target.title, durationMin: target.durationMin, googleTask: target.googleTask, scheduleBlock: target.scheduleBlock, dayTaskId: target.dayTaskId }, { startMin, time24 });
-      }
-      setPendingMove(null);
-    } finally { setIsApplyingMove(false); }
-  };
+  if (listOnly && listNodes.length === 0) {
+    return (
+      <div role="status" dir="rtl" className="mt-3.5 rounded-xl border glass-card px-3.5 py-3 text-center text-xs text-[var(--text-muted)]">
+        لا توجد عناصر منتهية اليوم
+      </div>
+    );
+  }
 
   return (
     <MotionMaxScope>
       <div className="mt-3.5 space-y-4" dir="rtl">
-        <div className="flex items-center justify-between gap-2 rounded-xl border glass-card px-3.5 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border glass-card px-3.5 py-2.5 text-xs">
           {!listOnly && (
             <div role="group" className="glass-pill inline-flex items-center p-0.5 text-xs font-semibold">
               {([['list', List, language === 'ar' ? 'عرض القائمة' : 'Today List'], ['grid', LayoutGrid, language === 'ar' ? 'الشبكة' : 'Edit in Grid']] as const).map(([viewKey, Icon, label]) => (
                 <button
                   key={viewKey} type="button" aria-pressed={viewMode === viewKey} onClick={() => setViewMode(viewKey)}
-                  className={`relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 max-sm:min-h-[44px] cursor-pointer transition-colors ${viewMode === viewKey ? 'text-[var(--dr-aqua)]' : 'text-[#94B8B2] hover:text-white'}`}
+                  className={`relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 max-sm:min-h-[44px] cursor-pointer transition-colors ${viewMode === viewKey ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)] hover:text-white'}`}
                 >
                   {viewMode === viewKey && <m.span layoutId="timeline-view-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full glass-pill-active" />}
                   <Icon className="relative w-3.5 h-3.5 shrink-0" />
@@ -205,16 +197,20 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
               ))}
             </div>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {!listOnly && (
-              <button type="button" aria-pressed={showBackgroundEvents} onClick={handleToggleShowBackground} className={`glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium cursor-pointer ${showBackgroundEvents ? 'text-[var(--dr-aqua)]' : ''}`}>
+              <button type="button" aria-pressed={showBackgroundEvents} onClick={handleToggleShowBackground} className={`glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 max-sm:min-h-[44px] text-xs font-medium cursor-pointer ${showBackgroundEvents ? 'text-[var(--dr-aqua)]' : ''}`}>
                 <span>{language === 'ar' ? 'مواعيد النظام' : 'System items'}</span>
               </button>
             )}
             {model.unplacedBlocks.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-300">
+              <button
+                type="button"
+                onClick={() => setConfirmSheetOpen(true)}
+                className="inline-flex max-sm:min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-300"
+              >
                 <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0" /><span>تحتاج توظيف</span><span className="font-mono-tabular">· {model.unplacedBlocks.length}</span>
-              </span>
+              </button>
             )}
           </div>
         </div>
@@ -250,8 +246,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
         )}
 
         <TimelineSheets
-          language={language} pendingMove={pendingMove} isApplyingMove={isApplyingMove}
-          onClosePendingMove={() => setPendingMove(null)} onCommitPendingMove={handleCommitPendingMove}
+          language={language}
           confirmSheetOpen={confirmSheetOpen} isSyncingAutoPlace={isSyncingAutoPlace} placeableItems={placeableItems}
           onCloseAutoPlace={() => setConfirmSheetOpen(false)}
           onApplyAutoPlace={async () => { if (placeableItems.length > 0 && !isSyncingAutoPlace) { await onConfirmAutoPlace(placeableItems); setConfirmSheetOpen(false); } }}

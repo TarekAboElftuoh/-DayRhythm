@@ -9,7 +9,7 @@ import { newId, type DayTask, type TaskPriority } from '../dashboard/useDayTasks
 import { DateScrubTrack, TimeScrubTrack } from './ScrubTracks';
 import type { AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
 import type { BusySpan } from './taskScrub';
-import { PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, scrubPriority, swipeStage, type SwipeStage } from './taskScrub';
+import { PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, rtlSwipeRevealSide, scrubPriority, swipeStage, type SwipeStage } from './taskScrub';
 
 export const TaskCard: React.FC<{
   task: DayTask;
@@ -54,14 +54,14 @@ export const TaskCard: React.FC<{
   return (
     <div className="relative overflow-hidden rounded-2xl">
       {/* reveal layer */}
-      <div className={`absolute inset-0 flex items-center justify-between px-4 text-xs font-semibold transition-colors ${bg}`} dir="rtl">
-        <span className="flex items-center gap-1.5">
-          {stage === 'done' && <><CheckCircle2 strokeWidth={1.75} className="h-4 w-4" />{task.completed ? 'إعادة فتح' : 'تم'}</>}
-        </span>
-        <span className="flex items-center gap-1.5">
-          {stage === 'snooze' && <><CalendarClock strokeWidth={1.75} className="h-4 w-4" />تأجيل لبكرة</>}
-          {stage === 'delete' && <><Trash2 strokeWidth={1.75} className="h-4 w-4" />حذف</>}
-        </span>
+      <div
+        dir="rtl"
+        aria-hidden="true"
+        className={`absolute inset-0 flex items-center gap-1.5 px-4 text-xs font-semibold transition-colors ${rtlSwipeRevealSide(stage) === 'end' ? 'justify-end' : 'justify-start'} ${bg}`}
+      >
+        {stage === 'done' && <><CheckCircle2 strokeWidth={1.75} className="h-4 w-4" />{task.completed ? 'إعادة فتح' : 'تم'}</>}
+        {stage === 'snooze' && <><CalendarClock strokeWidth={1.75} className="h-4 w-4" />تأجيل لبكرة</>}
+        {stage === 'delete' && <><Trash2 strokeWidth={1.75} className="h-4 w-4" />حذف</>}
       </div>
 
       <MotionMaxScope>
@@ -128,7 +128,7 @@ export const TaskCard: React.FC<{
             onClick={() => setOpen((v) => !v)}
             className="min-h-[48px] min-w-0 flex-1 cursor-pointer px-1 py-1.5 text-start"
           >
-            <div className={`truncate text-sm font-medium ${task.completed ? 'text-zinc-400 line-through' : 'text-zinc-100'}`}>
+            <div className={`text-sm font-medium ${open ? '[overflow-wrap:anywhere]' : 'truncate'} ${task.completed ? 'text-zinc-400 line-through' : 'text-zinc-100'}`}>
               {task.emoji ? `${task.emoji} ` : ''}{task.title}
             </div>
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-zinc-500">

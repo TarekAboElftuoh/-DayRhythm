@@ -75,29 +75,6 @@ export interface HabitDragToastState {
   mode?: DragMode;
 }
 
-export type PlacementTarget = {
-  id: string;
-  kind: 'habit' | 'task' | 'event';
-  title: string;
-  emoji: string;
-  durationMin: number;
-  currentRange: [number, number] | null;
-  habit?: DynamicHabit;
-  googleTask?: GoogleTaskItem;
-  scheduleBlock?: ScheduleBlock;
-  dayTaskId?: string;
-};
-
-export interface PendingMoveConfirmation {
-  target: PlacementTarget;
-  startMin: number;
-  endMin: number;
-  time24: string;
-  windowLabel: string;
-  suggestedAnchor: DynamicHabitAnchor;
-  sourceGesture: 'tap' | 'drag' | 'swipe';
-}
-
 export type TimelineRenderNode =
   | { kind: 'locked'; sortMin: number; data: DayTimelineLockedBlock }
   | { kind: 'placed'; sortMin: number; data: DayTimelinePlacedItem }

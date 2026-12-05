@@ -32,8 +32,8 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
       dir="rtl"
       role="alert"
       aria-live="assertive"
-      className={`relative isolate overflow-hidden rounded-2xl border bg-black text-right font-[Cairo,system-ui,sans-serif] ${className}`}
-      style={{ backgroundColor: '#000000', borderColor: `${accent}bf` }}
+      className={`relative isolate overflow-hidden rounded-2xl border bg-[var(--bg-card-elevated)] text-right font-[Cairo,system-ui,sans-serif] ${className}`}
+      style={{ borderColor: `${accent}bf` }}
     >
       {typeof progressPct === 'number' && (
         <div className="relative h-1 w-full bg-white/10 overflow-hidden">
