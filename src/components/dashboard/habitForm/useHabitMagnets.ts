@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import type { HabitMagnet, HabitMagnetPeriod } from '../../../types/dayrhythm';
-import { mapMinutesToHabitAnchor } from '../../../engines/lifeRhythmEngine';
 import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { prayerPreBuffer } from '../../../engines/prayer/prayerGuard';
 import { FRIDAY_WEEKDAY, isPrayerDayUsableForLinks, resolvePrayerWindows, weekdayOfIso } from '../../../engines/prayer/prayerWindows';
@@ -10,7 +9,7 @@ import { detachTime24, magnetBackupAnchor, magnetPeriodLabelAr, resolveMagnetEdg
 import { computeDailySunlightSessions } from '../../../engines/sunlightEngine';
 import { haptic } from '../../../services/hapticBridge';
 import type { DashboardController } from '../useDashboardController';
-import { edgeKey, type DialEdge } from './radialDialMath';
+import { dialAnchorAt, edgeKey, type DialEdge } from './radialDialMath';
 
 export type HabitMagnetProps = Pick<
   DashboardController,
@@ -67,8 +66,8 @@ export function useHabitMagnets({
     );
   }, [periods, todayCairoIso, weekday, prayers, dailyRhythmPlan, lifeProfile, sessions]);
 
-  // The linked edge sits where the habit really is (offset and stacking included).
-  const edges = habitMagnet && slot
+  // A linked prayer or sun edge sits where the habit really is (offset and stacking included); wake and sleep never move.
+  const edges = habitMagnet && slot && habitMagnet.period !== 'wake' && habitMagnet.period !== 'sleep'
     ? baseEdges.map((e) =>
         edgeKey(e) === edgeKey(habitMagnet) ? { ...e, min: e.edge === 'before' ? slot.endMin : slot.startMin } : e
       )
@@ -93,7 +92,7 @@ export function useHabitMagnets({
     const [h, m] = time24.split(':').map(Number);
     setHabitMagnet(null);
     setHabitFixedTime24(time24);
-    setHabitAnchor(mapMinutesToHabitAnchor(h * 60 + m, prayers, dailyRhythmPlan));
+    setHabitAnchor(dialAnchorAt(h * 60 + m, prayers, dailyRhythmPlan));
     haptic('click');
   };
 

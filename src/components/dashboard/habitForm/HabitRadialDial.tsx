@@ -23,8 +23,8 @@ import {
   R_HUB,
   R_ICON,
   R_IN,
-  DRAG_ANCHOR_KEYS,
   ringArc,
+  sleepWakeTicks,
   SUN_ARC_R,
   SUN_START_LABEL,
   TINTS,
@@ -46,7 +46,6 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
     dialRef,
     snapPulse,
     conflict,
-    magnets,
     sectors,
     anyFree,
     bound,
@@ -129,7 +128,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
               </g>
             );
           })}
-          {magnets.filter((m) => DRAG_ANCHOR_KEYS.includes(m.key)).map((m) => {
+          {sleepWakeTicks(props.dailyRhythmPlan).map((m) => {
             const on = bound?.key === m.key;
             const a = pt(R_HUB + 2, m.min / 4);
             const b = pt(R_IN - 2, m.min / 4);

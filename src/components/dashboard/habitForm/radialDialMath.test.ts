@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_RELEASE, edgeKey, MAGNET, nearestEdge, nearestMagnet, type DialEdge, type Magnet } from './radialDialMath';
+import { getHabitAnchorWindow } from '../../../engines/rhythm/habitAnchors';
+import { resolvePinnedSlots } from '../../../engines/rhythm/habitPriority';
+import { ISO, linked, plan, prayers, profile } from '../../../engines/rhythm/magnetFixtures.test-helpers';
+import {
+  dialAnchorAt, EDGE_RELEASE, edgeKey, MAGNET, nearestEdge, nearestMagnet, sleepWakeTicks, type DialEdge, type Magnet,
+} from './radialDialMath';
 
 const magnets: Magnet[] = [
   { key: 'after-dhuhr', min: 720 },
@@ -48,5 +53,49 @@ describe('nearestEdge', () => {
 
   it('wraps across midnight', () => {
     expect(at(2)).toBe('isha:after');
+  });
+});
+
+const lateNight = { ...plan, bedtimeMin: 30 };
+
+describe('sleepWakeTicks', () => {
+  it('stays on wake and bedtime while the duration-based anchor target moves', () => {
+    const target = (dur: number) => getHabitAnchorWindow('before-sleep', prayers, plan, profile)!.end - dur;
+    expect(target(15)).not.toBe(target(90));
+    expect(sleepWakeTicks(plan)).toEqual([{ key: 'after-wake', min: 300 }, { key: 'before-sleep', min: 1380 }]);
+  });
+
+  it('puts a post-midnight bedtime on the end of the day', () => {
+    expect(sleepWakeTicks(lateNight)[1].min).toBe(1440);
+  });
+});
+
+describe('dialAnchorAt', () => {
+  it('maps the hour up to bedtime to before-sleep', () => {
+    const at = (min: number) => dialAnchorAt(min, prayers, plan);
+    expect([at(1315), at(1320), at(1375), at(1380)]).toEqual(['after-isha', 'before-sleep', 'before-sleep', 'after-isha']);
+  });
+
+  it('uses the last hour of the day for a post-midnight bedtime', () => {
+    const at = (min: number) => dialAnchorAt(min, prayers, lateNight);
+    expect([at(1375), at(1380), at(1435), at(0)]).toEqual(['after-isha', 'before-sleep', 'before-sleep', 'after-isha']);
+  });
+});
+
+describe('before-sleep link', () => {
+  const slot = (day: typeof plan, reminderOnly: boolean, offsetMin = 0) =>
+    resolvePinnedSlots({
+      habits: [linked('h', 'sleep', 'before', { reminderOnly, magnet: { period: 'sleep', edge: 'before', offsetMin } })],
+      todayIso: ISO, weekday: 2, prayers, plan: day, profile,
+    }).get('h');
+
+  it('places a reminder at 23:55 when sleep is after midnight', () => {
+    expect(slot(lateNight, true)).toMatchObject({ startMin: 1435, endMin: 1435, blocked: null });
+    expect(slot(lateNight, true, 15)).toMatchObject({ startMin: 1425, blocked: null });
+  });
+
+  it('leaves timed habits and earlier bedtimes alone', () => {
+    expect(slot(lateNight, false)).toMatchObject({ startMin: 1425, endMin: 1440, blocked: null });
+    expect(slot(plan, true)).toMatchObject({ startMin: 1380, blocked: null });
   });
 });

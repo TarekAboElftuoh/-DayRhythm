@@ -129,8 +129,11 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
         continue;
       }
       const key = `${magnet.period}:${magnet.edge}`;
+      const gapMin = magnet.offsetMin ?? 0;
+      // Sleep after midnight puts the edge on the day's end: a reminder before it rings at 23:55 at the latest.
+      const lateBell = habit.reminderOnly && magnet.period === 'sleep' && magnet.edge === 'before' && edge.min >= 1440;
       const fit = fitAtAnchor({
-        edgeMin: edge.min, side: magnet.edge, gapMin: magnet.offsetMin ?? 0, durationMin: dur,
+        edgeMin: lateBell ? Math.min(edge.min, 1435 + gapMin) : edge.min, side: magnet.edge, gapMin, durationMin: dur,
         stackAt: habit.reminderOnly ? undefined : stackAt.get(key), hard: allowed,
       });
       const outside = habit.reminderOnly && fit.startMin >= 1440 ? OUT_OF_DAY : null;

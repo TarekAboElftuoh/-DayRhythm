@@ -1,6 +1,8 @@
-import type { DynamicHabitAnchor, HabitMagnet, HabitMagnetPeriod } from '../../../types/dayrhythm';
+import type { DailyRhythmPlan, DynamicHabitAnchor, HabitMagnet, HabitMagnetPeriod, PrayerTimeItem } from '../../../types/dayrhythm';
 
+import { dayDawnMin } from '../../../engines/rhythm/dawnGuard';
 import { SUN_WINDOW_NAME_AR } from '../../../engines/rhythm/sunAnchors';
+import { mapMinutesToHabitAnchor } from '../../../engines/rhythm/timelineHelpers';
 
 export const V = 320;
 export const C = V / 2;
@@ -58,6 +60,21 @@ export type HabitConflictInfo = { hasConflict: boolean; warnings: string[]; sugg
 export type Sector = { key: DynamicHabitAnchor; start: number; end: number; rep: number };
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** Bedtime on today's dial: a post-midnight bedtime is the end of the day, as in the scheduler. */
+const dialBedMin = (plan: DailyRhythmPlan) => (plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440);
+
+/** The wake and sleep tick marks: they follow the day's plan only, never the habit's duration. */
+export const sleepWakeTicks = (plan: DailyRhythmPlan): Magnet[] => [
+  { key: 'after-wake', min: dayDawnMin(plan) },
+  { key: 'before-sleep', min: dialBedMin(plan) },
+];
+
+/** The dial's period at a minute: the hour up to bedtime is "before sleep". The timeline's mapping is unchanged. */
+export const dialAnchorAt = (min: number, prayers: PrayerTimeItem[], plan: DailyRhythmPlan): DynamicHabitAnchor => {
+  const bed = dialBedMin(plan);
+  return min >= bed - 60 && min < bed ? 'before-sleep' : mapMinutesToHabitAnchor(min, prayers, plan);
+};
 export const to24 = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 export const parseMin = (t: string): number | null => {
   const m = t.match(/^(\d{1,2}):(\d{2})$/);
