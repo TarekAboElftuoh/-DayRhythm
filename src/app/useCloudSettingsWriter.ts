@@ -28,7 +28,7 @@ import { getSavedCloudApiUrl } from '../services/api/transport';
 import { persistToNativeSqlite, SPIRC_ACTION, SPIRC_ENTITY, type SpircClusterHandle } from '../services/spircClient';
 import { RHYTHM_FIELD_GROUPS } from '../utils/appHelpers/misc';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
-import { loadDeletedMedicationIds, loadMedicationsUpdatedAt } from '../hooks/medications/storage';
+import { loadDeletedMedicationIds, loadMedicationsUpdatedAt, medSyncFields } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
 import { toCloudPayload } from '../utils/localOnlyPrefs';
 import { saveCompleted } from '../utils/completedStore';
@@ -109,15 +109,20 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       if (patch && Object.keys(patch).length > 0 && Object.keys(toCloudPayload(patch)).length === 0) return;
       let payload: Partial<UserSettingsPayload>;
       if (patch && Object.keys(patch).length > 0) {
+        const hasMedField =
+          patch.medications !== undefined ||
+          patch.medicationsUpdatedAt !== undefined ||
+          patch.deletedMedicationIds !== undefined;
         payload = {
           ...patch,
           ...(patch.habits && { habits: filterDeletedHabits(patch.habits) }),
           ...habitSyncFields(Boolean(patch.habits)),
+          ...(hasMedField ? medSyncFields(patch.medications !== undefined) : {}),
+          ...(patch.medicationsUpdatedAt !== undefined ? { medicationsUpdatedAt: patch.medicationsUpdatedAt } : {}),
+          ...(patch.deletedMedicationIds !== undefined ? { deletedMedicationIds: patch.deletedMedicationIds } : {}),
           originClientId: p.clientIdRef.current,
           updatedAtMs: Date.now(),
           schemaVersion: SCHEMA_VERSION,
-          medicationsUpdatedAt: loadMedicationsUpdatedAt() || Date.now(),
-          deletedMedicationIds: loadDeletedMedicationIds(),
         } as Partial<UserSettingsPayload>;
       } else {
         const todayEntry = p.hydrationHistory[p.hydrationHistory.length - 1];
@@ -161,12 +166,18 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           }),
           updatedAtMs: Date.now(),
           schemaVersion: SCHEMA_VERSION,
-          medicationsUpdatedAt: loadMedicationsUpdatedAt() || Date.now(),
-          deletedMedicationIds: loadDeletedMedicationIds(),
+          ...medSyncFields(p.medications.length > 0 || loadMedicationsUpdatedAt() > 0),
         } as Partial<UserSettingsPayload>;
       }
 
       payload = withCompletedStamps(toCloudPayload(payload));
+
+      const urgent = 'syncSignal' in payload || 'dismissedKeys' in payload;
+      if ((p.isLoadingSettingsRef.current || !p.hasHydratedRemoteRef.current) && !urgent) {
+        console.warn('[CloudSync] Write queued: settings are currently unhydrated or loading from cloud.');
+        if (patch) p.pendingPatchesBeforeHydrationRef.current.push(patch);
+        return;
+      }
 
       if (typeof BroadcastChannel !== 'undefined') {
         try {
@@ -201,18 +212,11 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       }
       p.recentCloudWriteTimestampsRef.current.push(nowBurstMs);
 
-      if (p.isLoadingSettingsRef.current || !p.hasHydratedRemoteRef.current) {
-        console.warn('[CloudSync] Write queued: settings are currently unhydrated or loading from cloud.');
-        if (patch) p.pendingPatchesBeforeHydrationRef.current.push(patch);
-        return;
-      }
-
       const uid = p.firebaseUser?.uid;
       if (!uid || p.firebaseUser?.isAnonymous) return;
 
       try {
         // Background persistence only (live sync already went out via Spirc). Dismiss signals flush immediately.
-        const urgent = 'syncSignal' in payload || 'dismissedKeys' in payload;
         const ok = await enqueueCloudSettingsSave(uid, payload, urgent);
         if (ok) {
           p.setFirestoreSynced(true);

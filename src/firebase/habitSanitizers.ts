@@ -142,6 +142,9 @@ export function sanitizeRhythmPayload(payload: SyncedRhythmPayload): SyncedRhyth
   const cleanBattery = sanitizePhoneBattery(payload.phoneBattery);
   const cleanUiPrefs = sanitizeUiPrefs(payload.uiPrefs);
   const cleanAppSettings = sanitizeAppSyncSettings(payload.appSettings);
+  const safeMedications = Array.isArray(payload.medications)
+    ? payload.medications.slice(0, 100).map((m) => sanitizeMedicationItem(m))
+    : undefined;
   const safeMedicationsUpdatedAt =
     typeof payload.medicationsUpdatedAt === 'number' && Number.isFinite(payload.medicationsUpdatedAt)
       ? Math.max(0, Math.round(payload.medicationsUpdatedAt))
@@ -179,6 +182,7 @@ export function sanitizeRhythmPayload(payload: SyncedRhythmPayload): SyncedRhyth
     ...(cleanBattery ? { phoneBattery: cleanBattery } : {}),
     ...(cleanUiPrefs ? { uiPrefs: cleanUiPrefs } : {}),
     ...(cleanAppSettings ? { appSettings: cleanAppSettings } : {}),
+    ...(safeMedications ? { medications: safeMedications } : {}),
     ...(safeMedicationsUpdatedAt !== undefined ? { medicationsUpdatedAt: safeMedicationsUpdatedAt } : {}),
     ...(safeDeletedMedicationIds ? { deletedMedicationIds: safeDeletedMedicationIds } : {}),
     ...(safeHabits ? { habits: safeHabits } : {}),

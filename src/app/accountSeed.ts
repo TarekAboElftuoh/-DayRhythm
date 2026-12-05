@@ -3,6 +3,7 @@ import type { UserSettingsPayload } from '../services/cloudState/types';
 import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
 import { completedCloudCleanup, todayStamp } from '../utils/completedStore';
 import { readStoredSunlight } from './sunlightStore';
+import { loadSavedMedications, medSyncFields } from '../hooks/medications/storage';
 
 export function accountSeedPatch(
   cloud: Partial<UserSettingsPayload>,
@@ -17,6 +18,18 @@ export function accountSeedPatch(
   if (sun && (!cloud.sunlightSettings || sun.updatedAt > (cloud.sunlightSettingsUpdatedAt ?? 0))) {
     patch.sunlightSettings = sun.settings;
     patch.sunlightSettingsUpdatedAt = sun.updatedAt || 1;
+  }
+
+  if (!Array.isArray(cloud.medications)) {
+    const localMeds = loadSavedMedications();
+    if (localMeds.length > 0) {
+      patch.medications = localMeds;
+      const medSync = medSyncFields(true);
+      if (medSync.medicationsUpdatedAt) (patch as Record<string, unknown>).medicationsUpdatedAt = medSync.medicationsUpdatedAt;
+      if (medSync.deletedMedicationIds.length > 0) {
+        (patch as Record<string, unknown>).deletedMedicationIds = medSync.deletedMedicationIds;
+      }
+    }
   }
 
   return { patch, expiredCompleted: completedCloudCleanup(cloud.completedOverrides, todayIso) };

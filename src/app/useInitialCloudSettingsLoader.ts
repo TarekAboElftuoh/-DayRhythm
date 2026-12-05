@@ -36,6 +36,7 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
     }
 
     let isMounted = true;
+    p.hasHydratedRemoteRef.current = false;
     p.setIsLoadingSettings(true);
     p.isLoadingSettingsRef.current = true;
 

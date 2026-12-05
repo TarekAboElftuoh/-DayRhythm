@@ -56,6 +56,8 @@ export interface UserSettingsPayload {
   streaks?: DualStreaks;
   uiPrefs?: UiPrefs;
   medications?: MedicationItem[];
+  medicationsUpdatedAt?: number;
+  deletedMedicationIds?: string[];
   creativeActivities?: CreativeActivityItem[];
   habits?: DynamicHabit[];
   memories?: MemoryItem[];

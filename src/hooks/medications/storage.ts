@@ -49,3 +49,12 @@ export function loadSavedMedications(): MedicationItem[] {
   return DEFAULT_MEDICATIONS.filter((m) => !deletedSet.has(m.id));
 }
 
+/** Outgoing sync fields. Pass `withList` only when the same payload carries the medications list. */
+export function medSyncFields(withList: boolean): { deletedMedicationIds: string[]; medicationsUpdatedAt?: number } {
+  const medicationsUpdatedAt = withList ? loadMedicationsUpdatedAt() : 0;
+  return {
+    deletedMedicationIds: loadDeletedMedicationIds(),
+    ...(medicationsUpdatedAt > 0 ? { medicationsUpdatedAt } : {}),
+  };
+}
+

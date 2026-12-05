@@ -109,9 +109,25 @@ export function mergeUserSettingsPayloads(
     };
   }
 
+  // Preserve newer/non-empty medications when merging userDoc + profileDoc.
+  let medsPatch: Partial<UserSettingsPayload> = {};
+  if (Array.isArray(base.medications) && Array.isArray(incoming.medications)) {
+    const baseMeta = base as UserSettingsPayload & { medicationsUpdatedAt?: number };
+    const incMeta = incoming as UserSettingsPayload & { medicationsUpdatedAt?: number };
+    const baseTs = typeof baseMeta.medicationsUpdatedAt === 'number' ? baseMeta.medicationsUpdatedAt : 0;
+    const incTs = typeof incMeta.medicationsUpdatedAt === 'number' ? incMeta.medicationsUpdatedAt : 0;
+    if ((incTs === 0 && baseTs > 0) || (incTs > 0 && baseTs > incTs) || (incoming.medications.length === 0 && incTs === 0 && base.medications.length > 0)) {
+      medsPatch = {
+        medications: base.medications,
+        ...(baseTs > 0 ? { medicationsUpdatedAt: baseTs } : {}),
+      } as Partial<UserSettingsPayload>;
+    }
+  }
+
   return {
     ...base,
     ...incoming,
+    ...medsPatch,
     ...hydrationPatch,
     ...specialFast,
     appSettings: mergedAppSettings,

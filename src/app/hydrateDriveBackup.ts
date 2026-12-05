@@ -113,7 +113,12 @@ export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): P
     ).slice(-100);
     try { localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(mergedDeleted)); } catch { /* ignore */ }
     const deletedSet = new Set(mergedDeleted);
-    if (remoteMedsUpdatedAt >= localMedsUpdatedAt) {
+    const shouldApplyMeds =
+      (remoteMedsUpdatedAt === 0 &&
+        localMedsUpdatedAt === 0 &&
+        !(backup.medications.length === 0 && ctx.medicationsRef.current.length > 0)) ||
+      (remoteMedsUpdatedAt > 0 && remoteMedsUpdatedAt >= localMedsUpdatedAt);
+    if (shouldApplyMeds) {
       const cleanMeds = backup.medications.map((m) => sanitizeMedicationItem(m)).filter((m) => !deletedSet.has(m.id));
       ctx.medicationsRef.current = cleanMeds;
       ctx.setMedications(cleanMeds);

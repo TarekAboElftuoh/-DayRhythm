@@ -75,7 +75,12 @@ export function applyRemoteListsAndHydration(
     const mergedDeleted = Array.from(new Set([...loadDeletedMedicationIds(), ...(Array.isArray(rMedsMeta.deletedMedicationIds) ? rMedsMeta.deletedMedicationIds : [])])).slice(-100);
     try { localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(mergedDeleted)); } catch { /* ignore */ }
     const deletedSet = new Set(mergedDeleted);
-    if (remoteMedsUpdatedAt === 0 || remoteMedsUpdatedAt >= localMedsUpdatedAt) {
+    const shouldApplyMeds =
+      (remoteMedsUpdatedAt === 0 &&
+        localMedsUpdatedAt === 0 &&
+        !(remote.medications.length === 0 && ctx.medicationsRef.current.length > 0)) ||
+      (remoteMedsUpdatedAt > 0 && remoteMedsUpdatedAt >= localMedsUpdatedAt);
+    if (shouldApplyMeds) {
       const cleanMeds = remote.medications.map((m) => sanitizeMedicationItem(m)).filter((m) => !deletedSet.has(m.id));
       const sig = JSON.stringify(cleanMeds);
       if (sig !== JSON.stringify(ctx.medicationsRef.current)) {

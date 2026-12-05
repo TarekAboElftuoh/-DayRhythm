@@ -22,7 +22,7 @@ import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth'
 import { saveToGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 import { getSavedCloudApiUrl } from '../services/api/transport';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { loadDeletedMedicationIds } from '../hooks/medications/storage';
+import { loadMedicationsUpdatedAt, medSyncFields } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
 import { saveCoreStateSnapshot } from '../utils/appHelpers/storage';
 import { RHYTHM_FIELD_GROUPS, serializeRhythmFields } from '../utils/appHelpers/misc';
@@ -70,7 +70,7 @@ export interface UseAutoBackupEffectsParams {
 
 export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
   useEffect(() => {
-    if (!p.hasHydratedGoogleDriveRef.current) return;
+    if (!p.hasHydratedGoogleDriveRef.current || !p.hasHydratedRemoteRef.current || p.isLoadingSettingsRef.current) return;
     const timer = window.setTimeout(async () => {
       const token = await getOrRefreshCalendarAccessToken();
       if (!token) return;
@@ -90,7 +90,7 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
         hydrationHistory: p.hydrationHistory,
         creativeActivities: p.creativeActivities,
         habits: filterDeletedHabits(p.habits),
-        ...({ ...habitSyncFields(true), deletedMedicationIds: loadDeletedMedicationIds() } as Record<string, unknown>),
+        ...({ ...habitSyncFields(true), ...medSyncFields(p.medications.length > 0 || loadMedicationsUpdatedAt() > 0) } as Record<string, unknown>),
         memories: p.memories,
         deviceSettings: p.deviceSettings,
         quietMode: p.quietMode,
