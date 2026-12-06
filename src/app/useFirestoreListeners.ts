@@ -132,7 +132,8 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
         }
 
         const remoteOrigin = remote.originClientId || readOptString(remote, 'clientId');
-        if (remoteOrigin && remoteOrigin === p.clientIdRef.current) return;
+        // Own-write echoes are skipped only once hydrated; the initial restore may be this device's data.
+        if (p.hasHydratedRemoteRef.current && remoteOrigin && remoteOrigin === p.clientIdRef.current) return;
         // Cold start / offline catch-up only: never apply a snapshot that is not newer than live state.
         if (!shouldApplyFirestoreSnapshot(remote.updatedAtMs, p.lastFirestoreUpdatedAtRef.current, p.hasHydratedRemoteRef.current)) return;
         p.applyOrDeferRef.current(

@@ -197,8 +197,10 @@ final class AlarmNotifier {
 
         String time12h = new java.text.SimpleDateFormat("hh:mm a", new java.util.Locale("ar")).format(new java.util.Date());
         String displayTitle = (title != null && !title.isEmpty()) ? title : "تنبيه إيقاع اليوم";
-        String baseDesc = (body != null && !body.trim().isEmpty()) ? body.trim() : (kindLabelAr + " · " + time12h);
-        String nextQueueHint = findNextScheduledSummary(context, alarmId);
+        String summary = displayTitle.contains(kindLabelAr) ? time12h : kindLabelAr + " · " + time12h;
+        String baseDesc = (body != null && !body.trim().isEmpty()) ? body.trim() : summary;
+        String occurrenceKey = QuickActionProcessor.fusionOccurrenceKey(fusion);
+        String nextQueueHint = findNextScheduledSummary(context, alarmId, occurrenceKey);
 
         // Concise priority-ordered lines: 1) Core detail, 2) Next event
         StringBuilder richSb = new StringBuilder(baseDesc);
@@ -217,7 +219,7 @@ final class AlarmNotifier {
                 .setSubText(time12h)
                 .setStyle(new NotificationCompat.BigTextStyle()
                         .setBigContentTitle(displayTitle)
-                        .setSummaryText(kindLabelAr + " · " + time12h)
+                        .setSummaryText(summary)
                         .bigText(shownBody))
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -239,7 +241,7 @@ final class AlarmNotifier {
             builder.setSilent(true).setVibrate(null).setPriority(NotificationCompat.PRIORITY_LOW).setAutoCancel(true);
         }
 
-        ActiveAlertStore.put(context, notifId, new AlertIdentity(QuickActionProcessor.fusionOccurrenceKey(fusion), alarmId, kind, medId));
+        ActiveAlertStore.put(context, notifId, new AlertIdentity(occurrenceKey, alarmId, kind, medId));
         try {
             // Its own id, never the service's 1001: the service rewrites 1001 with the countdown
             // every few seconds, which wiped this alert (and its تم / تأجيل buttons) right away.
@@ -250,6 +252,10 @@ final class AlarmNotifier {
     }
 
     public static String findNextScheduledSummary(Context context, String excludeAlarmId) {
+        return findNextScheduledSummary(context, excludeAlarmId, "");
+    }
+
+    private static String findNextScheduledSummary(Context context, String excludeAlarmId, String excludeOccurrenceKey) {
         if (context == null) return "";
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
@@ -259,11 +265,7 @@ final class AlarmNotifier {
             long now = System.currentTimeMillis();
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject item = arr.optJSONObject(i);
-                if (item == null) continue;
-                String id = item.optString("id", "");
-                if (excludeAlarmId != null && !excludeAlarmId.isEmpty() && excludeAlarmId.equals(id)) {
-                    continue;
-                }
+                if (item == null || ScheduleAdvancer.matchesOccurrence(item, excludeOccurrenceKey, excludeAlarmId)) continue;
                 long tMs = item.optLong("triggerAtMs", 0L);
                 if (tMs > now + 20_000L) {
                     String nextTitle = item.optString("title", "").trim();

@@ -95,6 +95,20 @@ final class ScheduleAdvancer {
         return item != null && (currentTarget <= nowMs + 1_000L || triggerAt(item) < currentTarget);
     }
 
+    private static String occurrenceKey(JSONObject item) {
+        return item.isNull("occurrenceKey") ? "" : item.optString("occurrenceKey", "");
+    }
+
+    static boolean matchesOccurrence(JSONObject item, String key, String alarmId) {
+        String itemKey = occurrenceKey(item);
+        if (key != null && !key.isEmpty() && !itemKey.isEmpty()) return key.equals(itemKey);
+        return alarmId != null && !alarmId.isEmpty() && alarmId.equals(item.optString("id", ""));
+    }
+
+    private static boolean isNextOccurrence(JSONObject item, JSONObject primary) {
+        return item != primary && !matchesOccurrence(item, occurrenceKey(primary), primary.optString("id", ""));
+    }
+
     private boolean updateFromCache(boolean statusPush) {
         LiveState state = service.state;
         try {
@@ -114,15 +128,14 @@ final class ScheduleAdvancer {
             }
             upcoming.sort(Comparator.comparingLong(ScheduleAdvancer::triggerAt));
             JSONObject nextItem = upcoming.isEmpty() ? null : upcoming.get(0);
-            JSONObject afterItem = upcoming.size() < 2 ? null : upcoming.get(1);
+            JSONObject afterItem = null;
             for (JSONObject item : upcoming) {
-                if (!isScheduleKind(item.optString("kind"))) continue;
-                if (nextSchedItem == null) {
-                    nextSchedItem = item;
-                } else {
-                    afterSchedItem = item;
-                    break;
+                if (afterItem == null && isNextOccurrence(item, nextItem)) afterItem = item;
+                if (afterSchedItem == null && isScheduleKind(item.optString("kind"))) {
+                    if (nextSchedItem == null) nextSchedItem = item;
+                    else if (isNextOccurrence(item, nextSchedItem)) afterSchedItem = item;
                 }
+                if (afterItem != null && afterSchedItem != null) break;
             }
 
             if (nextSchedItem != null && (!statusPush || shouldUseCached(nextSchedItem, state.schedTargetEpochMs, nowMs))) {

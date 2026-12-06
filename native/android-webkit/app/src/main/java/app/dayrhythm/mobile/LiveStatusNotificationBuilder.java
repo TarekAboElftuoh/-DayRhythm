@@ -8,6 +8,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.util.Log;
+import android.view.View;
+import android.widget.RemoteViews;
+
+import androidx.core.app.NotificationCompat;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -133,12 +137,12 @@ final class LiveStatusNotificationBuilder {
                 chargePromote && s.schedTargetEpochMs <= nowMs + 1000L ? "charge" : s.liveKind
         );
 
-        Notification.Builder builder = new Notification.Builder(service, DayRhythmSyncService.CHANNEL_LIVE_ALERTS)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(service, DayRhythmSyncService.CHANNEL_LIVE_ALERTS)
                 .setSmallIcon(smallIcon)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setGroup("dayrhythm_schedule_group")
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(pi);
 
         String chargeTag = "";
@@ -146,7 +150,7 @@ final class LiveStatusNotificationBuilder {
             String etaStr = b.lastBroadcastEtaMinutes > 0
                     ? (b.lastBroadcastEtaMinutes + "د")
                     : (b.lastBroadcastBatteryLevel >= b.lastBroadcastLimit ? "افصل الشاحن" : "يشحن");
-            chargeTag = "⚡ " + b.lastBroadcastBatteryLevel + "% · " + etaStr;
+            chargeTag = sanitizeEmojis("⚡ " + b.lastBroadcastBatteryLevel + "% · " + etaStr, 1);
         }
 
         // Fixed Schedule Notification (ID 1001) — never carries Live Alert / Promoted Ongoing flags
@@ -155,16 +159,16 @@ final class LiveStatusNotificationBuilder {
             long schedRemMs = s.schedTargetEpochMs - nowMs;
             String cleanSched = cleanDisplayTitle(s.schedTitle.isEmpty() ? s.schedStatusLabel : s.schedTitle);
             if (cleanSched.isEmpty()) cleanSched = s.schedTitle.isEmpty() ? s.schedStatusLabel : s.schedTitle;
-            String safeSchedEmoji = resolveScheduleEmojiPair(s.schedEmoji, cleanSched);
+            String safeSchedEmoji = sanitizeEmojis(resolveScheduleEmojiPair(s.schedEmoji, cleanSched), 1);
             accentColor = resolveEmojiAccentColor(safeSchedEmoji);
-            String titleLine = sanitizeEmojis((safeSchedEmoji.isEmpty() ? "" : safeSchedEmoji + " ") + cleanSched, 2);
+            String titleLine = sanitizeEmojis((safeSchedEmoji.isEmpty() ? "" : safeSchedEmoji + " ") + cleanSched, 1);
             String targetClock = !s.schedClockLabel.isEmpty()
                     ? s.schedClockLabel
                     : new SimpleDateFormat("hh:mm a", new Locale("ar")).format(new Date(s.schedTargetEpochMs));
             String countdownText = formatArabicCountdown(schedRemMs);
             String contentLine = sanitizeEmojis(
                     targetClock.isEmpty() ? countdownText : (targetClock + " · " + countdownText),
-                    2
+                    1
             );
 
             long progressWindowMs = Math.max(60 * 60_000L, s.getEffectiveLeadWindowMs());
@@ -172,17 +176,39 @@ final class LiveStatusNotificationBuilder {
             int progressPct = (int) Math.round(((progressWindowMs - clampedRemMs) * 100.0) / progressWindowMs);
             progressPct = Math.max(0, Math.min(100, progressPct));
 
-            boolean showSecChrono = schedRemMs <= 60_000L;
+            String cleanNote = sanitizeEmojis(extractCleanNote(s.schedDescription, cleanSched, targetClock), 1);
+            String nextUp = buildNextUpLine(s.schedNextUpSummary, cleanSched, titleLine);
+
+            RemoteViews collapsed = new RemoteViews(service.getPackageName(), R.layout.notif_countdown);
+            bindHeroRow(collapsed, titleLine, countdownText, progressPct);
+
+            RemoteViews expanded = new RemoteViews(service.getPackageName(), R.layout.notif_schedule_expanded);
+            bindHeroRow(expanded, titleLine, countdownText, progressPct);
+
+            boolean hasNote = !cleanNote.isEmpty();
+            expanded.setViewVisibility(R.id.notifNoteText, hasNote ? View.VISIBLE : View.GONE);
+            if (hasNote) expanded.setTextViewText(R.id.notifNoteText, cleanNote);
+
+            boolean hasNextUp = !nextUp.isEmpty();
+            boolean hasCharge = !chargeTag.isEmpty();
+            boolean hasFooter = hasNextUp || hasCharge;
+            expanded.setViewVisibility(R.id.notifFooterRow, hasFooter ? View.VISIBLE : View.GONE);
+            expanded.setViewVisibility(R.id.notifNextUpText, hasNextUp ? View.VISIBLE : View.GONE);
+            if (hasNextUp) expanded.setTextViewText(R.id.notifNextUpText, nextUp);
+            expanded.setViewVisibility(R.id.notifChargeTag, hasCharge ? View.VISIBLE : View.GONE);
+            if (hasCharge) expanded.setTextViewText(R.id.notifChargeTag, chargeTag);
+
+            expanded.setViewVisibility(R.id.notifDivider, (hasNote || hasFooter) ? View.VISIBLE : View.GONE);
 
             builder.setContentTitle(titleLine)
                     .setContentText(contentLine)
-                    .setShowWhen(true)
-                    .setWhen(s.schedTargetEpochMs)
-                    .setUsesChronometer(showSecChrono)
-                    .setChronometerCountDown(showSecChrono)
-                    .setProgress(100, progressPct, false)
+                    .setSubText(targetClock)
+                    .setShowWhen(false)
+                    .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+                    .setCustomContentView(collapsed)
+                    .setCustomBigContentView(expanded)
                     .setColor(accentColor)
-                    .setCategory(Notification.CATEGORY_EVENT);
+                    .setCategory(NotificationCompat.CATEGORY_EVENT);
         } else if (chargePromote) {
             int chargeColor = b.lastBroadcastBatteryLevel >= b.lastBroadcastLimit ? 0xFF4ADE80 : accentColor;
             StringBuilder bigSb = new StringBuilder();
@@ -193,7 +219,7 @@ final class LiveStatusNotificationBuilder {
             } else {
                 bigSb.append("⚡ الشحن ").append(b.lastBroadcastBatteryLevel).append("% / ").append(b.lastBroadcastLimit).append("%");
             }
-            String safeChargeTitle = sanitizeEmojis(chargeTag, 2);
+            String safeChargeTitle = sanitizeEmojis(chargeTag, 1);
             String shortSub = "حد الشحن " + b.lastBroadcastLimit + "%";
 
             builder.setContentTitle(safeChargeTitle)
@@ -202,10 +228,10 @@ final class LiveStatusNotificationBuilder {
                     .setShowWhen(false)
                     .setUsesChronometer(false)
                     .setColor(chargeColor)
-                    .setCategory(Notification.CATEGORY_PROGRESS)
-                    .setStyle(new Notification.BigTextStyle()
+                    .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                    .setStyle(new NotificationCompat.BigTextStyle()
                             .setBigContentTitle(safeChargeTitle)
-                            .bigText(sanitizeEmojis(bigSb.toString(), 2)));
+                            .bigText(sanitizeEmojis(bigSb.toString(), 1)));
 
             if (b.lastBroadcastBatteryLevel >= b.lastBroadcastLimit) {
                 Intent dismissChargeIntent = new Intent(service, ReminderAlarmReceiver.class);
@@ -218,14 +244,14 @@ final class LiveStatusNotificationBuilder {
                         dismissChargeIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                 );
-                builder.addAction(new Notification.Action.Builder(
-                        android.graphics.drawable.Icon.createWithResource(service, R.drawable.ic_notif_charge),
+                builder.addAction(new NotificationCompat.Action.Builder(
+                        R.drawable.ic_notif_charge,
                         "✓ فصلت الشاحن",
                         dismissPi
                 ).build());
             }
         } else {
-            String idleTitle = sanitizeEmojis("📅 جدول اليوم", 2);
+            String idleTitle = sanitizeEmojis("📅 جدول اليوم", 1);
             String idleBody = "لا مواعيد مجدولة متبقية";
 
             builder.setContentTitle(idleTitle)
@@ -233,9 +259,29 @@ final class LiveStatusNotificationBuilder {
                     .setShowWhen(false)
                     .setUsesChronometer(false)
                     .setColor(accentColor)
-                    .setCategory(Notification.CATEGORY_STATUS);
+                    .setCategory(NotificationCompat.CATEGORY_STATUS);
         }
 
         return builder.build();
+    }
+
+    private static void bindHeroRow(RemoteViews rv, String title, String countdown, int progressPct) {
+        rv.setTextViewText(R.id.notifNextTitle, title);
+        rv.setTextViewText(R.id.notifCountdownText, countdown);
+        rv.setProgressBar(R.id.notifProgress, 100, progressPct, false);
+    }
+
+    private static String buildNextUpLine(String rawNextUp, String cleanSched, String titleLine) {
+        if (rawNextUp == null) return "";
+        String nextUp = sanitizeEmojis(rawNextUp.trim(), 1);
+        if (nextUp.isEmpty()) return "";
+        String cleanNext = cleanDisplayTitle(nextUp).replaceFirst("^التالي:\\s*", "").trim();
+        if (cleanNext.isEmpty()
+                || cleanNext.equalsIgnoreCase(cleanSched)
+                || nextUp.equalsIgnoreCase(titleLine)
+                || (!cleanSched.isEmpty() && cleanNext.startsWith(cleanSched + " "))) {
+            return "";
+        }
+        return nextUp.startsWith("التالي:") ? nextUp : ("التالي: " + nextUp);
     }
 }

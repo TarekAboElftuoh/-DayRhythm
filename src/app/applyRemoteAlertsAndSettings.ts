@@ -9,7 +9,7 @@ import { addDismissedKeys } from './alarmOccurrenceGuard';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 import { alertRef } from './nativeCard';
 import { sanitizeLifeProfile } from './sanitizers';
-import { pickIncomingQuiet, quietSig, readStoredQuiet, resolveQuiet, writeStoredQuiet } from './quietModeState';
+import { pickIncomingQuiet, quietSig, readQuietSyncFields, readStoredQuiet, resolveQuiet, writeStoredQuiet } from './quietModeState';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { applyThemeSwitch, prefersReducedMotion } from './themeSwitch';
 import type {
@@ -159,26 +159,25 @@ function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: Synced
   }
 
   const stored = readStoredQuiet();
-  const quietMeta = remote as { quietUntilTs?: number | null; quietModeUpdatedAt?: number; updatedAtMs?: number };
-  const targetQuiet = remote.quietMode || ctx.quietModeRef.current;
-  const target = resolveQuiet(targetQuiet, quietMeta.quietUntilTs !== undefined ? quietMeta.quietUntilTs : stored.untilTs);
-  const targetAdhan = typeof remote.adhanOverrideSilent === 'boolean' ? remote.adhanOverrideSilent : ctx.adhanOverrideSilentRef.current;
-  ctx.lastSyncedQuietSigRef.current = quietSig(target.mode, target.untilTs, targetAdhan);
-
-  if (remote.quietMode && Date.now() >= ctx.localWriteLockUntilRef.current) {
-    const incomingUpdatedAt = quietMeta.quietModeUpdatedAt ?? quietMeta.updatedAtMs ?? 0;
+  const incomingQuiet = readQuietSyncFields(remote);
+  let target = resolveQuiet(ctx.quietModeRef.current, stored.untilTs);
+  if (incomingQuiet && Date.now() >= ctx.localWriteLockUntilRef.current) {
+    const { quietMode, quietUntilTs, quietModeUpdatedAt } = incomingQuiet;
     const next = pickIncomingQuiet(
-      { mode: remote.quietMode, untilTs: quietMeta.quietUntilTs, updatedAt: incomingUpdatedAt },
+      { mode: quietMode, untilTs: quietUntilTs, updatedAt: quietModeUpdatedAt },
       { mode: ctx.quietModeRef.current, untilTs: stored.untilTs, updatedAt: stored.updatedAt }
     );
     if (next) {
+      target = next;
       ctx.quietModeRef.current = next.mode;
       ctx.setQuietMode(next.mode);
       ctx.setQuietUntilTs(next.untilTs);
       ctx.setQuietRemainingSec(next.remainingSec);
-      writeStoredQuiet(next.mode, next.untilTs, incomingUpdatedAt || Date.now());
+      writeStoredQuiet(next.mode, next.untilTs, quietModeUpdatedAt);
     }
   }
+  const targetAdhan = typeof remote.adhanOverrideSilent === 'boolean' ? remote.adhanOverrideSilent : ctx.adhanOverrideSilentRef.current;
+  ctx.lastSyncedQuietSigRef.current = quietSig(target.mode, target.untilTs, targetAdhan);
   if (typeof remote.adhanOverrideSilent === 'boolean' && remote.adhanOverrideSilent !== ctx.adhanOverrideSilentRef.current) {
     ctx.adhanOverrideSilentRef.current = remote.adhanOverrideSilent;
     ctx.setAdhanOverrideSilent(remote.adhanOverrideSilent);

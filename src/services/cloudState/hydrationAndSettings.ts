@@ -140,40 +140,26 @@ export function mergeUserSettingsPayloads(
 /**
  * Requirement 1: Fetch user settings from Firestore cloud (users/{uid}/settings/profile & users/{uid}).
  * Guarantees that cloud settings take strict priority over local defaults.
+ * `null` means both documents genuinely do not exist; a failed read throws, so it is never
+ * mistaken for an empty account.
  */
 export async function fetchCloudUserSettings(uid: string): Promise<UserSettingsPayload | null> {
   if (!uid) return null;
-  try {
-    const profileRef = doc(db, 'users', uid, 'settings', 'profile');
-    const userDocRef = doc(db, 'users', uid);
+  const [profileSnap, userDocSnap] = await Promise.all([
+    getDoc(doc(db, 'users', uid, 'settings', 'profile')),
+    getDoc(doc(db, 'users', uid)),
+  ]);
 
-    const [profileSnap, userDocSnap] = await Promise.all([
-      getDoc(profileRef).catch((e) => {
-        console.warn('[CloudSync] Failed reading users/{uid}/settings/profile:', e);
-        return null;
-      }),
-      getDoc(userDocRef).catch((e) => {
-        console.warn('[CloudSync] Failed reading users/{uid}:', e);
-        return null;
-      }),
-    ]);
+  const profileData = profileSnap.exists() ? (profileSnap.data() as UserSettingsPayload) : null;
+  const userData = userDocSnap.exists() ? (userDocSnap.data() as UserSettingsPayload) : null;
 
-    const profileData = profileSnap?.exists() ? (profileSnap.data() as UserSettingsPayload) : null;
-    const userData = userDocSnap?.exists() ? (userDocSnap.data() as UserSettingsPayload) : null;
-
-    if (!profileData && !userData) {
-      console.info('[CloudSync] No existing cloud settings found for user:', uid);
-      return null;
-    }
-
-    // Merge document data with subcollection profile data taking precedence
-    const merged: UserSettingsPayload = mergeUserSettingsPayloads(userData, profileData);
-
-    return merged;
-  } catch (error) {
-    console.error('[CloudSync] Error in fetchCloudUserSettings:', error);
+  if (!profileData && !userData) {
+    console.info('[CloudSync] No existing cloud settings found for user:', uid);
     return null;
   }
+
+  // Merge document data with subcollection profile data taking precedence
+  return mergeUserSettingsPayloads(userData, profileData);
 }
 
 /**

@@ -31,7 +31,7 @@ import {
 import { filterDeletedHabits, isStaleHabitList, mergeDeletedHabitIds, storeHabitsUpdatedAt } from '../utils/deletedHabits';
 import { mergeHydrationHistory } from '../engines/hydration/hydrationRemoteDays';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
-import { pickIncomingQuiet, readStoredQuiet, writeStoredQuiet } from './quietModeState';
+import { pickIncomingQuiet, readQuietSyncFields, readStoredQuiet, writeStoredQuiet } from './quietModeState';
 import { isLocalOnlyMigrated } from '../utils/localOnlyPrefs';
 
 export interface HydrateDriveCtx {
@@ -177,12 +177,12 @@ export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): P
     try { window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, backup.selectedLogoId); } catch { /* ignore */ }
   }
 
-  if (backup.quietMode && Date.now() >= ctx.localWriteLockUntilRef.current) {
+  const incomingQuiet = readQuietSyncFields(backup);
+  if (incomingQuiet && Date.now() >= ctx.localWriteLockUntilRef.current) {
     const stored = readStoredQuiet();
-    const meta = backup as FullDayRhythmCloudBackup & { quietUntilTs?: number | null; quietModeUpdatedAt?: number };
-    const updatedAt = meta.quietModeUpdatedAt ?? remoteUpdatedAt;
+    const { quietMode, quietUntilTs, quietModeUpdatedAt } = incomingQuiet;
     const next = pickIncomingQuiet(
-      { mode: backup.quietMode, untilTs: meta.quietUntilTs, updatedAt },
+      { mode: quietMode, untilTs: quietUntilTs, updatedAt: quietModeUpdatedAt },
       { mode: ctx.quietModeRef.current, untilTs: stored.untilTs, updatedAt: stored.updatedAt }
     );
     if (next) {
@@ -190,7 +190,7 @@ export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): P
       ctx.setQuietMode(next.mode);
       ctx.setQuietUntilTs(next.untilTs);
       ctx.setQuietRemainingSec(next.remainingSec);
-      writeStoredQuiet(next.mode, next.untilTs, updatedAt || Date.now());
+      writeStoredQuiet(next.mode, next.untilTs, quietModeUpdatedAt);
     }
   }
   if (typeof backup.adhanOverrideSilent === 'boolean') ctx.setAdhanOverrideSilent(backup.adhanOverrideSilent);

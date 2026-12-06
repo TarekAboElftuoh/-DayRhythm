@@ -162,45 +162,21 @@ final class LiveStatusText {
     }
 
     static String formatArabicCountdown(long remainingMs) {
-        if (remainingMs <= 0L) return "الآن";
+        if (remainingMs <= 0L) return "00:00";
         if (remainingMs <= 60_000L) {
-            long secs = Math.max(1L, Math.min(60L, (remainingMs + 999L) / 1000L));
-            return "باقي " + secs + " ث";
+            long secs = Math.max(1L, Math.min(59L, (remainingMs + 999L) / 1000L));
+            return String.format(Locale.US, "00:%02d", secs);
         }
         long totalMins = (remainingMs + 59_999L) / 60_000L;
-        if (totalMins < 60L) {
-            return "باقي " + totalMins + " د";
-        }
         long hrs = totalMins / 60L;
         long remMins = totalMins % 60L;
-        if (remMins > 0L) {
-            return "باقي " + hrs + " س " + remMins + " د";
-        }
-        return "باقي " + hrs + " س";
+        return String.format(Locale.US, "%02d:%02d", hrs, remMins);
     }
 
     static String formatChipText(String emoji, long remainingMs) {
         String safeEmoji = sanitizeEmojis(emoji, 1);
         if (safeEmoji.isEmpty()) safeEmoji = "📅";
-        String label;
-        if (remainingMs <= 0L) {
-            label = "0ث";
-        } else if (remainingMs <= 60_000L) {
-            long secs = Math.max(1L, Math.min(60L, (remainingMs + 999L) / 1000L));
-            label = secs + "ث";
-        } else if (remainingMs < 3_600_000L) {
-            long mins = (remainingMs + 59_999L) / 60_000L;
-            label = mins + "د";
-        } else {
-            long hrs = remainingMs / 3_600_000L;
-            long remMins = (remainingMs % 3_600_000L) / 60_000L;
-            if (remMins > 0) {
-                label = hrs + "س" + remMins + "د";
-            } else {
-                label = hrs + "س";
-            }
-        }
-        return "\u200F" + safeEmoji + " " + label;
+        return "\u200F" + safeEmoji + " " + formatArabicCountdown(remainingMs);
     }
 
     static String cleanDisplayTitle(String title) {

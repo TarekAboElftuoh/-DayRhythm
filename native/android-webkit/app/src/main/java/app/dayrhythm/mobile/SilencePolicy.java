@@ -15,6 +15,7 @@ import org.json.JSONObject;
 final class SilencePolicy {
     private static final String KEY_QUIET_MODE = "silence_quiet_mode";
     private static final String KEY_QUIET_UNTIL = "silence_quiet_until_ts";
+    private static final String KEY_ALERT_SLIDER_LINKED = "alert_slider_linked";
     private static final String KEY_SLEEP_WINDOWS = "sleep_silence_windows_json";
 
     private SilencePolicy() {
@@ -48,6 +49,9 @@ final class SilencePolicy {
         if (quiet != null) {
             editor.putString(KEY_QUIET_MODE, quiet.optString("mode", "normal"))
                     .putLong(KEY_QUIET_UNTIL, quiet.optLong("untilTs", 0L));
+        }
+        if (batch.opt("alertSliderLinked") instanceof Boolean) {
+            editor.putBoolean(KEY_ALERT_SLIDER_LINKED, batch.optBoolean("alertSliderLinked"));
         }
         JSONArray sleep = batch.optJSONArray("sleepSilence");
         if (sleep != null) editor.putString(KEY_SLEEP_WINDOWS, sleep.toString());
@@ -84,15 +88,19 @@ final class SilencePolicy {
         boolean prayer = "prayer".equals(kind) && !id.startsWith("solar_")
                 && !id.startsWith("redSun_") && !id.startsWith("maghrib_solar_");
 
-        if (PrayerSilence.inWindows(prefs(context).getString(PrayerSilence.KEY_WINDOWS, "[]"), now)) return !prayer;
+        SharedPreferences settings = prefs(context);
+        if (PrayerSilence.inWindows(settings.getString(PrayerSilence.KEY_WINDOWS, "[]"), now)) return !prayer;
 
-        String mode = prefs(context).getString(KEY_QUIET_MODE, "normal");
-        long until = prefs(context).getLong(KEY_QUIET_UNTIL, 0L);
+        String mode = settings.getString(KEY_QUIET_MODE, "normal");
+        long until = settings.getLong(KEY_QUIET_UNTIL, 0L);
         boolean meeting = !"normal".equals(mode) && (until <= 0L || now <= until);
+        String sliderMode = settings.getBoolean(KEY_ALERT_SLIDER_LINKED, false) ? readHardwareSliderMode(context) : "";
+        boolean sliderMuted = "mute_audio".equals(sliderMode);
         if (charge) {
-            return meeting || PrayerSilence.inWindows(prefs(context).getString(KEY_SLEEP_WINDOWS, "[]"), now);
+            return meeting || sliderMuted || "vibrate_only".equals(sliderMode)
+                    || PrayerSilence.inWindows(settings.getString(KEY_SLEEP_WINDOWS, "[]"), now);
         }
-        boolean fullMute = (meeting && !"vibrate_only".equals(mode)) || alarmInFullMute(fusionJson, now);
+        boolean fullMute = sliderMuted || (meeting && !"vibrate_only".equals(mode)) || alarmInFullMute(fusionJson, now);
         return fullMute && !prayer && !wake;
     }
 

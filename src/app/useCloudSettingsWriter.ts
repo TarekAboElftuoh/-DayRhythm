@@ -37,6 +37,7 @@ import { sanitizeRhythmPayload } from './sanitizers';
 import { useIncomingRemoteSync } from './useIncomingRemoteSync';
 import type { ActiveAlertRef } from './alertMatch';
 import { isPlainRecord, toPlainRecord } from './syncBoundaryGuards';
+import { readQuietSyncFields, readStoredQuiet, type QuietSyncFields } from './quietModeState';
 
 export interface UseCloudSyncHandlersParams {
   firebaseUser: User | null;
@@ -104,17 +105,19 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
   const { handleIncomingRemoteSync, handleIncomingRemoteSyncRef } = useIncomingRemoteSync(p);
 
   const saveCloudUserSettingsImmediately = useCallback(
-    async (patch?: Partial<UserSettingsPayload>) => {
-      // A patch holding only device-only settings has nothing to send.
-      if (patch && Object.keys(patch).length > 0 && Object.keys(toCloudPayload(patch)).length === 0) return;
+    async (patch?: Partial<UserSettingsPayload & QuietSyncFields>) => {
       let payload: Partial<UserSettingsPayload>;
       if (patch && Object.keys(patch).length > 0) {
+        const { quietMode, quietUntilTs, quietModeUpdatedAt, ...settingsPatch } = patch;
+        const quietFields = readQuietSyncFields({ quietMode, quietUntilTs, quietModeUpdatedAt });
+        if (!quietFields && Object.keys(toCloudPayload(settingsPatch)).length === 0) return;
         const hasMedField =
           patch.medications !== undefined ||
           patch.medicationsUpdatedAt !== undefined ||
           patch.deletedMedicationIds !== undefined;
         payload = {
-          ...patch,
+          ...settingsPatch,
+          ...quietFields,
           ...(patch.habits && { habits: filterDeletedHabits(patch.habits) }),
           ...habitSyncFields(Boolean(patch.habits)),
           ...(hasMedField ? medSyncFields(patch.medications !== undefined) : {}),
@@ -128,6 +131,14 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
         const todayEntry = p.hydrationHistory[p.hydrationHistory.length - 1];
         const currentProfile = p.lifeProfileRef.current || p.lifeProfile;
         const todayIso = getDateIsoInTimeZone(currentProfile.currentTimeZone || 'Africa/Cairo');
+        const storedQuiet = readStoredQuiet();
+        const quietFields = storedQuiet.mode === p.quietMode && storedQuiet.untilTs === p.quietUntilTs
+          ? readQuietSyncFields({
+            quietMode: storedQuiet.mode,
+            quietUntilTs: storedQuiet.untilTs,
+            quietModeUpdatedAt: storedQuiet.updatedAt,
+          })
+          : null;
         payload = {
           hydrationDateKey: todayIso,
           cupsLogged: todayEntry?.cupsLogged ?? 0,
@@ -136,7 +147,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           hydrationSlotOpIds: todayEntry?.slotOpIds ?? [],
           hydrationRemovedOpIds: todayEntry?.removedOpIds ?? [],
           hydrationUpdatedAtMs: todayEntry?.hydrationUpdatedAtMs ?? Date.now(),
-          quietMode: p.quietMode,
+          ...quietFields,
           adhanOverrideSilent: p.adhanOverrideSilent,
           sanctuaryOverrideUntilMs: p.sanctuaryOverrideUntilMs,
           lifeProfile: currentProfile,

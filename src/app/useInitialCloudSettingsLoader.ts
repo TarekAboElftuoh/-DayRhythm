@@ -17,6 +17,7 @@ export interface UseInitialCloudSettingsLoaderParams {
   setIsLoadingSettings: React.Dispatch<React.SetStateAction<boolean>>;
   isLoadingSettingsRef: React.MutableRefObject<boolean>;
   hasHydratedRemoteRef: React.MutableRefObject<boolean>;
+  lastFirestoreUpdatedAtRef: React.MutableRefObject<number>;
   setFirestoreReady: React.Dispatch<React.SetStateAction<boolean>>;
   setFirestoreSynced: React.Dispatch<React.SetStateAction<boolean>>;
   applyOrDefer: (remote: SyncedRhythmPayload) => void;
@@ -28,6 +29,9 @@ export interface UseInitialCloudSettingsLoaderParams {
 export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderParams): void {
   useEffect(() => {
     const uid = p.firebaseUser?.uid;
+    // Sign-out and account switch wipe the stored watermark; the in-memory copy must follow it.
+    // (Literal LAST_FIRESTORE_UPDATED_AT_KEY, as in the wipe list.)
+    if (uid && !localStorage.getItem('dayrhythm_firestore_updated_at_v1')) p.lastFirestoreUpdatedAtRef.current = 0;
     if (!uid || p.firebaseUser?.isAnonymous) {
       p.setIsLoadingSettings(false);
       p.isLoadingSettingsRef.current = false;
@@ -36,28 +40,40 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
     }
 
     let isMounted = true;
+    let inFlight = false;
+    let loaded = false;
+    let failures = 0;
+    let retryTimer: number | undefined;
     p.hasHydratedRemoteRef.current = false;
     p.setIsLoadingSettings(true);
     p.isLoadingSettingsRef.current = true;
 
     async function loadCloudSettings() {
+      if (!isMounted || inFlight || loaded) return;
+      inFlight = true;
+      window.clearTimeout(retryTimer);
       try {
-        const cloudData = await fetchCloudUserSettings(uid!);
+        let cloudData: UserSettingsPayload | null;
+        try {
+          cloudData = await fetchCloudUserSettings(uid!);
+        } catch (err) {
+          // Unknown cloud state: stay unhydrated (no seeding, patches stay queued) and try again.
+          console.warn('[CloudSync] Cloud read failed, will retry:', err);
+          if (isMounted) retryTimer = window.setTimeout(() => void loadCloudSettings(), Math.min(60_000, 2_000 * 2 ** failures++));
+          return;
+        }
         if (!isMounted) return;
+        loaded = true;
 
         if (cloudData) {
           p.applyOrDefer(cloudData as unknown as SyncedRhythmPayload);
           try {
             p.lastServerFieldsRef.current = serializeRhythmFields(sanitizeRhythmPayload(cloudData as SyncedRhythmPayload));
           } catch { /* ignore */ }
-          p.hasHydratedRemoteRef.current = true;
-          p.setFirestoreReady(true);
-          p.setFirestoreSynced(true);
-        } else {
-          p.hasHydratedRemoteRef.current = true;
-          p.setFirestoreReady(true);
-          p.setFirestoreSynced(true);
         }
+        p.hasHydratedRemoteRef.current = true;
+        p.setFirestoreReady(true);
+        p.setFirestoreSynced(true);
 
         // The cloud state is applied: writes from here on must go out, not back into the queue.
         p.isLoadingSettingsRef.current = false;
@@ -84,8 +100,9 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
           if (token) void deleteTasksVaultListIfPresent(token);
         } catch { /* ignore */ }
       } catch (err) {
-        console.error('[CloudSync] Error fetching cloud settings:', err);
+        console.error('[CloudSync] Error applying cloud settings:', err);
       } finally {
+        inFlight = false;
         if (isMounted) {
           p.setIsLoadingSettings(false);
           p.isLoadingSettingsRef.current = false;
@@ -93,8 +110,19 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
       }
     }
 
+    const retryNow = () => { if (document.visibilityState !== 'hidden') void loadCloudSettings(); };
+    window.addEventListener('online', retryNow);
+    window.addEventListener('dayrhythm:network-recovered', retryNow);
+    document.addEventListener('visibilitychange', retryNow);
+
     void loadCloudSettings();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+      window.clearTimeout(retryTimer);
+      window.removeEventListener('online', retryNow);
+      window.removeEventListener('dayrhythm:network-recovered', retryNow);
+      document.removeEventListener('visibilitychange', retryNow);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.firebaseUser?.uid, p.firebaseUser?.isAnonymous, p.applyOrDefer]);
 }

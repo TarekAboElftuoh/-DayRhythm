@@ -72,6 +72,7 @@ const OTHER_PERSONAL_KEYS = [
   'dayrhythm_skip_pattern_counts_v1',
   'dayrhythm_magnet_ring_v1',
   'dayrhythm_sanctuary_override_until_v1',
+  'dayrhythm_firestore_updated_at_v1', // literal: useSunlightAndUiRefs imports this module
 ];
 
 const PERSONAL_KEY_PREFIXES = [OFFLINE_CAL_PREFIX, OFFLINE_TASKS_PREFIX, OFFLINE_GMAIL_PREFIX, 'dayrhythm_spirc_pending_ops_'];

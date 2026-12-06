@@ -1,4 +1,5 @@
 import type { QuietModeType } from '../types/dayrhythm';
+import { toPlainRecord } from './syncBoundaryGuards';
 
 export const QUIET_MODE_KEY = 'dayrhythm_quiet_mode_v1';
 export const QUIET_UNTIL_KEY = 'dayrhythm_quiet_until_ts_v1';
@@ -59,18 +60,32 @@ export function loadQuietState(nowMs = Date.now(), storage = defaultStorage()): 
 export const quietSig = (mode: QuietModeType, untilTs: number | null, adhanOverrideSilent: boolean): string =>
   `${mode}:${mode === 'normal' ? null : untilTs}:${adhanOverrideSilent}`;
 
-/**
- * The state to apply for a remote/backup quiet update, or null when nothing changes.
- * A change is a different mode or a different end time (undefined = sender did not say), and it must be newer.
- */
+export interface QuietSyncFields {
+  quietMode: QuietModeType;
+  quietUntilTs: number | null;
+  quietModeUpdatedAt: number;
+}
+
+const isPositiveTimestamp = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0;
+
+export function readQuietSyncFields(payload: unknown): QuietSyncFields | null {
+  const { quietMode, quietUntilTs, quietModeUpdatedAt } = toPlainRecord(payload);
+  if (quietMode !== 'normal' && quietMode !== 'vibrate_only' && quietMode !== 'mute_audio' && quietMode !== 'silent_all') return null;
+  if (quietUntilTs !== null && !isPositiveTimestamp(quietUntilTs)) return null;
+  if (!isPositiveTimestamp(quietModeUpdatedAt)) return null;
+  return { quietMode, quietUntilTs, quietModeUpdatedAt };
+}
+
+/** Apply a newer, complete Meeting Mode update. Explicit null expiry means until cancelled. */
 export function pickIncomingQuiet(
-  incoming: { mode: QuietModeType; untilTs?: number | null; updatedAt: number },
+  incoming: { mode: QuietModeType; untilTs?: number | null; updatedAt?: number },
   current: { mode: QuietModeType; untilTs: number | null; updatedAt: number },
   nowMs = Date.now()
 ): QuietSnapshot | null {
+  if (incoming.untilTs !== null && !isPositiveTimestamp(incoming.untilTs)) return null;
+  if (!isPositiveTimestamp(incoming.updatedAt) || incoming.updatedAt <= current.updatedAt) return null;
   const next = resolveQuiet(incoming.mode, incoming.untilTs, nowMs);
   const now = resolveQuiet(current.mode, current.untilTs, nowMs);
-  const changed = next.mode !== now.mode || (incoming.untilTs !== undefined && next.untilTs !== now.untilTs);
-  if (!changed) return null;
-  return current.updatedAt === 0 || incoming.updatedAt > current.updatedAt ? next : null;
+  return next.mode !== now.mode || next.untilTs !== now.untilTs ? next : null;
 }

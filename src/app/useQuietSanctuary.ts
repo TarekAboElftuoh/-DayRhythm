@@ -1,9 +1,11 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
 import type { QuietModeType, SharedChangelogEntry } from '../types/dayrhythm';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
-import { resolveQuiet, writeStoredQuiet } from './quietModeState';
+import { STORAGE_KEY } from '../utils/appHelpers/storage';
+import { resolveQuiet, writeStoredQuiet, type QuietSyncFields } from './quietModeState';
+import { toPlainRecord } from './syncBoundaryGuards';
 
 export interface UseQuietSanctuaryParams {
   quietMode: QuietModeType;
@@ -35,6 +37,8 @@ export function useQuietSanctuary({
   appendChangelog,
   showToast,
 }: UseQuietSanctuaryParams) {
+  const sliderPreferenceRef = useRef<{ raw: string | null; linked: boolean } | null>(null);
+
   useEffect(() => {
     // No end time = "until I cancel it". Keyed on the end time, not the ticking remainder,
     // so a resume that finds 0 seconds left cannot cancel the revert.
@@ -73,37 +77,21 @@ export function useQuietSanctuary({
   }, [quietMode, quietModeRef, quietUntilTs, setQuietMode, setQuietRemainingSec, setQuietUntilTs, showToast]);
 
   useEffect(() => {
-    const applyHardwareSliderMode = (raw: unknown) => {
-      if (!raw || typeof raw !== 'object') return;
-      const detail = raw as { mode?: unknown; source?: unknown };
-      if (detail.source !== 'hardware_slider') return;
-      const mode = detail.mode;
-      if (mode !== 'normal' && mode !== 'vibrate_only' && mode !== 'mute_audio') return;
-      if (quietModeRef.current === mode) return;
-      // Reflect hardware slider locally only; avoid Spirc/cloud writeback or touching adhanOverrideSilent.
-      quietModeRef.current = mode;
-      setQuietMode(mode);
-      setQuietUntilTs(null);
-      setQuietRemainingSec(0);
-      writeStoredQuiet(mode, null, Date.now());
-    };
-
-    const onNativeRingerMode = (ev: Event) => {
-      applyHardwareSliderMode((ev as CustomEvent<unknown>).detail);
-    };
-    window.addEventListener('dayrhythm:native-ringer-mode', onNativeRingerMode);
-
-    const rawSnapshot = getAndroidBridge()?.getRingerModeSnapshotJson?.();
-    if (rawSnapshot) {
-      try {
-        applyHardwareSliderMode(JSON.parse(rawSnapshot));
-      } catch {
-        // ignore malformed native ringer snapshot
+    const bridge = getAndroidBridge();
+    if (!bridge?.scheduleExactAlarms) return;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const previous = sliderPreferenceRef.current;
+      if (previous?.raw === raw) return;
+      const settings = toPlainRecord(raw ? JSON.parse(raw) : null);
+      const linked = toPlainRecord(settings.deviceSettings).alertSliderLinked === true;
+      if (previous?.linked !== linked) {
+        // A settings-only wrapper leaves the cached alarm schedule intact.
+        bridge.scheduleExactAlarms(JSON.stringify({ alertSliderLinked: linked }));
       }
-    }
-
-    return () => window.removeEventListener('dayrhythm:native-ringer-mode', onNativeRingerMode);
-  }, [quietModeRef, setQuietMode, setQuietRemainingSec, setQuietUntilTs]);
+      sliderPreferenceRef.current = { raw, linked };
+    } catch { /* ignore */ }
+  });
 
   const handleSetQuietMode = useCallback(
     (mode: QuietModeType, durationMinutes: number) => {
@@ -125,15 +113,12 @@ export function useQuietSanctuary({
       }
       appendChangelog('Web/PC', `ضبط وضع الهدوء إلى ${mode}`, `Set quiet mode to ${mode}`);
 
-      const quietPatch: Partial<UserSettingsPayload> & {
-        quietUntilTs?: number | null;
-        quietModeUpdatedAt?: number;
-      } = {
+      const quietPatch = {
         quietMode: mode,
         quietUntilTs: untilTs,
         quietModeUpdatedAt: nowMs,
         adhanOverrideSilent: adhanOverrideSilentRef.current,
-      };
+      } satisfies Partial<UserSettingsPayload> & QuietSyncFields;
       void saveCloudUserSettingsRef.current(quietPatch);
       void pushToTasksVaultRef.current(quietPatch);
     },
