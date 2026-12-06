@@ -6,6 +6,7 @@ import { calculateEgyptianPrayerTimes, getSpecialFastDay } from '../../prayerEng
 import { PRAYER_DURATION_RANGES, weekdayOfIso } from '../../prayer/prayerWindows';
 import { DEFAULT_LIFE_PROFILE, wrap1440 } from '../constants';
 import { buildDayAnchors, type SunGate } from './buildDayAnchors';
+import { utcMsToWall, wallToUtcMs } from './elapsedTime';
 import { DEFAULT_SLEEP_RULES, type DayAnchors, type SleepBlock, type SleepRules, type Span } from './solverTypes';
 import { solveNight, solveSleepDay } from './solveSleepDay';
 
@@ -67,6 +68,14 @@ function collisions(eve: DayAnchors, day: DayAnchors, r: SleepRules): string[] {
 }
 
 describe('sleep solver 2026–2030', () => {
+  it('resolves Cairo skipped and repeated wall minutes', () => {
+    const zone = 'Africa/Cairo';
+    const spring = wallToUtcMs('2026-04-23', 1440 + 15, zone);
+    expect(utcMsToWall(spring, zone)).toEqual({ dateIso: '2026-04-24', wallMin: 75 });
+    const fall = wallToUtcMs('2026-10-29', 23 * 60 + 15, zone);
+    expect(new Date(fall).toISOString()).toBe('2026-10-29T20:15:00.000Z');
+  });
+
   it.each(CITIES)('never collides in $id, shortest and longest prayer windows', (loc) => {
     const edges = [profileWith('min'), profileWith('max')];
     const bad: string[] = [];
@@ -94,6 +103,19 @@ describe('sleep solver 2026–2030', () => {
     expect(night.dstShiftMin).toBe(-60);
     expect(night.nightSleepMin).toBe(450);
     expect(wrap1440(night.wakeMin - night.bedtimeMin)).toBe(450 - 60);
+  });
+
+  it('does not count the Cairo fall-back hour after an Isha at 00:15', () => {
+    const iso = '2026-10-29';
+    const prayers = prayersOf(SHERBIN, iso).map((prayer) =>
+      prayer.id === 'isha' ? { ...prayer, adhanMinutes: 15 } : prayer
+    );
+    const eve = anchors(iso, { prayers });
+    const morning = anchors(nextIso(iso));
+    const night = solveNight(eve, morning, rules());
+    expect(night.bedAbsMin).toBe(1440 + 45);
+    expect(night.dstShiftMin).toBe(0);
+    expect(night.nightSleepMin).toBe(morning.fajrMin - 15 - 45);
   });
 
   it('naps after Jumuah + 30 min of noon sun + 5 on a short-night Friday', () => {

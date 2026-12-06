@@ -16,6 +16,8 @@ export interface DayAnchors {
   /** Past 1440 when Isha falls after midnight (it still belongs to this evening). */
   ishaMin: number;
   ishaEndMin: number;
+  dateIso?: string;
+  timeZone?: string;
   utcOffsetMin: number;
   isFasting: boolean;
   isRamadan: boolean;
@@ -73,6 +75,12 @@ export interface NightPlan {
   wakeMin: number;
   earliestBedtimeMin: number;
   bedtimeMin: number;
+  /** Unwrapped evening wall minute, preserving post-midnight bedtimes. */
+  bedAbsMin: number;
+  /** Real elapsed minutes from evening midnight, including the chosen side of a DST fold. */
+  bedRealMin: number;
+  earliestBedRealMin: number;
+  sleepEndMin: number;
   availableNightMin: number;
   nightSleepMin: number;
   deficitMin: number;

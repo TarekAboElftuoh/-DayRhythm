@@ -3,6 +3,7 @@ import { formatMinutes12h } from '../prayerEngine';
 import { computeScientificHydration, durationForward, formatDurationAr, wrap1440 } from './constants';
 import { SEASONAL_SLEEP_CONSTANTS, sleepRulesFor, toSeasonalPlan } from './seasonalSleep';
 import { buildPlanAnchors, type PlanAnchorsInput } from './sleepSolver/buildDayAnchors';
+import { nightTimeline, realSpan } from './sleepSolver/elapsedTime';
 import { solveSleepDay } from './sleepSolver/solveSleepDay';
 import { resolveDailyFasting, type DailyFastingOptions } from './dailyFasting';
 import { buildDailyHydrationSlots } from './dailyHydration';
@@ -39,7 +40,8 @@ export function computeDailyRhythmPlan(
   // Tonight -> tomorrow morning: bedtime, tomorrow's wake and Suhoor.
   const tonight = solveSleepDay(today, tomorrow, rules);
   const solvedSleep = toSeasonalPlan(tonight, isFastingTomorrow, isRamadanTomorrow, rules.targetSleepMin);
-  const { dstShiftMin } = tonight.night;
+  const clock = nightTimeline(today, tomorrow);
+  let { bedRealMin } = tonight.night;
 
   let bedtimeMin = solvedSleep.bedtimeMin;
   const wakeMin = solvedSleep.wakeTimeMin;
@@ -102,12 +104,13 @@ export function computeDailyRhythmPlan(
       sleepDebtMinutes <= 30
         ? sleepDebtMinutes
         : Math.min(45, Math.max(15, Math.ceil(sleepDebtMinutes / 2 / 15) * 15));
-    const availableEarlierSlack = durationForward(solvedSleep.earliestBedtimeMin, bedtimeMin);
+    const availableEarlierSlack = Math.max(0, bedRealMin - tonight.night.earliestBedRealMin);
     const maxPull = solvedSleep.availableNightMin > 0 && availableEarlierSlack <= 360 ? availableEarlierSlack : 0;
     nightlyRecoveryMin = Math.min(desiredRecovery, maxPull);
 
     if (nightlyRecoveryMin >= 10) {
-      bedtimeMin = wrap1440(bedtimeMin - nightlyRecoveryMin);
+      bedRealMin -= nightlyRecoveryMin;
+      bedtimeMin = wrap1440(clock.eveWall(bedRealMin));
       eveningStudyTrimMin += nightlyRecoveryMin;
       const remainingAfterTonight = Math.max(0, sleepDebtMinutes - nightlyRecoveryMin);
       sleepDebtPlanAr =
@@ -120,7 +123,8 @@ export function computeDailyRhythmPlan(
   }
 
   // Elapsed sleep: a DST night differs from the wall-clock gap.
-  const coreNightSleepMin = Math.max(0, durationForward(bedtimeMin, wakeMin) - dstShiftMin);
+  const wakeLead = tomorrow.isFasting ? rules.fastingWakeLeadMin : rules.normalWakeLeadMin;
+  const coreNightSleepMin = Math.max(0, realSpan(today, clock.eveWall(bedRealMin), tomorrow, tomorrow.fajrMin - wakeLead, bedRealMin));
   const totalSleepMin = coreNightSleepMin + nextPostFajrDurationMin + nextNapDurationMin;
 
   // --- Year-Round Seasonal Sleep Intelligence (Circadian Cycles + Diurnal Sunrise/Sunset Protection) ---

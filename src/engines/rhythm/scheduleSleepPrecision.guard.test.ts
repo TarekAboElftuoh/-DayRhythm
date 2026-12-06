@@ -155,17 +155,12 @@ describe('sleep solver, dawn guard, and free windows invariants', () => {
     const plan = solveSleepDay(eve, morning, { ...DEFAULT_SLEEP_RULES, targetSleepMin: 450 });
     expect(plan.night.earliestBedtimeMin).toBe((1170 + DEFAULT_SLEEP_RULES.taraweehBedMin) % 1440);
     const noDstNight = solveNight(
-      { ...eve, utcOffsetMin: 120 },
-      { ...morning, utcOffsetMin: 120 },
+      { ...eve, timeZone: 'Etc/GMT-2' },
+      { ...morning, timeZone: 'Etc/GMT-2' },
       DEFAULT_SLEEP_RULES
     );
-    const dstNight = solveNight(
-      { ...eve, utcOffsetMin: 120 },
-      { ...morning, utcOffsetMin: 180 },
-      DEFAULT_SLEEP_RULES
-    );
-    expect(dstNight.dstShiftMin).toBe(60);
-    expect(dstNight.availableNightMin).toBe(noDstNight.availableNightMin - 60);
+    expect(plan.night.dstShiftMin).toBe(60);
+    expect(plan.night.availableNightMin).toBe(noDstNight.availableNightMin - 60);
   });
 
   it('pushes dawn blocks past Suhoor and Fajr window without touching afternoon slots', () => {

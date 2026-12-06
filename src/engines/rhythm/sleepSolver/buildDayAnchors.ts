@@ -1,9 +1,9 @@
 import type { LifeProfile, SunlightSettings } from '../../../types/rhythm/profile';
 import type { PrayerTimeItem } from '../../../types/dayrhythm';
-import { getTimeZoneUtcOffsetHours } from '../../prayerEngine';
 import { resolvePrayerWindows } from '../../prayer/prayerWindows';
 import { parseTime24Minutes } from '../parseTime24';
 import type { DayAnchors, Span } from './solverTypes';
+import { offsetAt } from './elapsedTime';
 
 /** Which sun sessions the day has to leave room for. */
 export interface SunGate {
@@ -25,7 +25,7 @@ export function sunGateFrom(settings: SunlightSettings | undefined): SunGate | u
 export interface BuildDayAnchorsInput {
   prayers: PrayerTimeItem[];
   profile: LifeProfile;
-  /** Needed only for the UTC offset (DST). */
+  /** Calendar date and zone for elapsed-time calculations. */
   dateIso?: string;
   timeZone?: string;
   weekday?: number;
@@ -39,11 +39,12 @@ export interface BuildDayAnchorsInput {
 function utcOffsetMin(dateIso: string | undefined, timeZone: string): number {
   if (!dateIso) return 0;
   const date = new Date(`${dateIso}T12:00:00Z`);
-  return Number.isNaN(date.getTime()) ? 0 : Math.round(getTimeZoneUtcOffsetHours(timeZone, date) * 60);
+  return Number.isNaN(date.getTime()) ? 0 : offsetAt(date.getTime(), timeZone);
 }
 
 export function buildDayAnchors(input: BuildDayAnchorsInput): DayAnchors {
   const { prayers, profile, weekday, sunGate } = input;
+  const timeZone = input.timeZone || profile.currentTimeZone;
   const at = (id: string, fallback: number) => prayers.find((p) => p.id === id)?.adhanMinutes ?? fallback;
   const windows = resolvePrayerWindows(prayers, profile, weekday);
   const endOf = (id: string, adhan: number) => adhan + (windows.find((w) => w.prayer.id === id)?.durationMin ?? 20);
@@ -82,7 +83,9 @@ export function buildDayAnchors(input: BuildDayAnchorsInput): DayAnchors {
     maghribMin: at('maghrib', 1050),
     ishaMin,
     ishaEndMin: ishaMin + (endOf('isha', isha) - isha),
-    utcOffsetMin: utcOffsetMin(input.dateIso, input.timeZone || profile.currentTimeZone),
+    dateIso: input.dateIso,
+    timeZone,
+    utcOffsetMin: utcOffsetMin(input.dateIso, timeZone),
     isFasting: input.isFasting,
     isRamadan: input.isRamadan,
     isWorkDay,
