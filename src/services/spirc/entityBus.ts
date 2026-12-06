@@ -8,8 +8,16 @@ export function setActiveSpircHandle(handle: SpircClusterHandle | null): void {
   activeHandle = handle;
 }
 
-/** Sends one changed entity over Spirc v2 (`obj = null` deletes). No-op without a connected cluster. */
+let hydrated = true;
+
+/** The cloud loader closes the gate while it loads: a default state must never reach Spirc first. */
+export function setSpircHydrated(value: boolean): void {
+  hydrated = value;
+}
+
+/** Sends one changed entity over Spirc v2 (`obj = null` deletes). No-op without a cluster or before hydration. */
 export function sendEntity(name: SpircEntityName, id: string, obj: unknown | null): boolean {
+  if (!hydrated) return false;
   return activeHandle?.sendEntity(name, id, obj) ?? false;
 }
 

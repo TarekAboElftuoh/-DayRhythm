@@ -3,6 +3,7 @@ import { cancelVibration } from '../services/hapticBridge';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type {
+  LifeProfile,
   CreativeActivityItem,
   DeletedWorkspaceSnapshot,
   DynamicHabit,
@@ -64,6 +65,9 @@ export interface UseFirestoreListenersParams {
   setIsLoadingSettings: React.Dispatch<React.SetStateAction<boolean>>;
   setFirestoreReady: React.Dispatch<React.SetStateAction<boolean>>;
   setFirestoreSynced: React.Dispatch<React.SetStateAction<boolean>>;
+  localWriteLockUntilRef: React.MutableRefObject<number>;
+  lifeProfileRef: React.MutableRefObject<LifeProfile>;
+  setLifeProfile: React.Dispatch<React.SetStateAction<LifeProfile>>;
 }
 
 export function useFirestoreListeners(p: UseFirestoreListenersParams): void {

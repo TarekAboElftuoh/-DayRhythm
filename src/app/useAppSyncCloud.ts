@@ -212,6 +212,9 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     setIsLoadingSettings,
     setFirestoreReady,
     setFirestoreSynced,
+    localWriteLockUntilRef,
+    lifeProfileRef,
+    setLifeProfile,
   });
 
   useAutoBackupEffects({

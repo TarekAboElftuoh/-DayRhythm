@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { usePrayerShiftAlert } from './prayerShiftAlert';
 import { useAppScheduleDerived } from './useAppScheduleDerived';
 import { useCalendarTaskExecutors } from './useCalendarTaskExecutors';
 import { useGpsLocationSync } from './useGpsLocationSync';
@@ -157,6 +158,8 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     habits,
     googleTasks,
   });
+
+  usePrayerShiftAlert({ prayers, activeTimeZone, todayIso: todayCairoIso, resolvedHabits, showToast });
 
 
   const { handleTriggerShakeUndo } = usePomodoroAndUndoEffects({

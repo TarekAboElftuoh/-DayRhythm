@@ -11,6 +11,9 @@ import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth'
 import { serializeRhythmFields } from '../utils/appHelpers/misc';
 import { sanitizeRhythmPayload } from './sanitizers';
 import { accountSeedPatch } from './accountSeed';
+import { filterQueuedPatches, getDeviceLocationFix, overlayDeviceLocation } from './hydrationMerge';
+import { setSpircHydrated } from '../services/spirc/entityBus';
+import type { LifeProfile } from '../types/dayrhythm';
 
 export interface UseInitialCloudSettingsLoaderParams {
   firebaseUser: User | null;
@@ -24,6 +27,9 @@ export interface UseInitialCloudSettingsLoaderParams {
   lastServerFieldsRef: React.MutableRefObject<Record<string, string>>;
   pendingPatchesBeforeHydrationRef: React.MutableRefObject<Array<Partial<UserSettingsPayload>>>;
   saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
+  localWriteLockUntilRef: React.MutableRefObject<number>;
+  lifeProfileRef: React.MutableRefObject<LifeProfile>;
+  setLifeProfile: React.Dispatch<React.SetStateAction<LifeProfile>>;
 }
 
 export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderParams): void {
@@ -36,6 +42,7 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
       p.setIsLoadingSettings(false);
       p.isLoadingSettingsRef.current = false;
       p.hasHydratedRemoteRef.current = true;
+      setSpircHydrated(true);
       return;
     }
 
@@ -45,6 +52,7 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
     let failures = 0;
     let retryTimer: number | undefined;
     p.hasHydratedRemoteRef.current = false;
+    setSpircHydrated(false);
     p.setIsLoadingSettings(true);
     p.isLoadingSettingsRef.current = true;
 
@@ -65,13 +73,22 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
         if (!isMounted) return;
         loaded = true;
 
+        // A boot-time local write (GPS, timezone) must not make the first account apply skip fields.
+        p.localWriteLockUntilRef.current = 0;
         if (cloudData) {
           p.applyOrDefer(cloudData as unknown as SyncedRhythmPayload);
           try {
             p.lastServerFieldsRef.current = serializeRhythmFields(sanitizeRhythmPayload(cloudData as SyncedRhythmPayload));
           } catch { /* ignore */ }
         }
+        // Account profile first, then only this device's fresh location fields on top.
+        const located = overlayDeviceLocation(p.lifeProfileRef.current, getDeviceLocationFix());
+        if (located) {
+          p.lifeProfileRef.current = located;
+          p.setLifeProfile(located);
+        }
         p.hasHydratedRemoteRef.current = true;
+        setSpircHydrated(true);
         p.setFirestoreReady(true);
         p.setFirestoreSynced(true);
 
@@ -81,8 +98,9 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
         if (Object.keys(seed.patch).length > 0) void p.saveCloudUserSettingsImmediately(seed.patch);
         if (seed.expiredCompleted.length > 0) void deleteCloudCompleted(uid!, seed.expiredCompleted);
 
+        if (located) void p.saveCloudUserSettingsImmediately({ lifeProfile: located });
         if (p.pendingPatchesBeforeHydrationRef.current.length > 0) {
-          const queued = [...p.pendingPatchesBeforeHydrationRef.current];
+          const queued = filterQueuedPatches(p.pendingPatchesBeforeHydrationRef.current, cloudData);
           p.pendingPatchesBeforeHydrationRef.current = [];
           for (const patch of queued) {
             void p.saveCloudUserSettingsImmediately(patch);

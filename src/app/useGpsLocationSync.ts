@@ -9,6 +9,7 @@ import {
 } from '../engines/prayerEngine';
 import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
 import { sanitizeLifeProfile } from './sanitizers';
+import { recordDeviceLocationFix } from './hydrationMerge';
 import { routeGpsFix, travelWithGpsFix, type GpsFix, type GpsRoute } from './travelGps';
 
 export interface UseGpsLocationSyncParams {
@@ -45,6 +46,7 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
     const home = { lat: homeRef.current.currentLat, lng: homeRef.current.currentLng };
     const route = routeGpsFix(travel, home, fix, precise);
     if (route === 'home') {
+      recordDeviceLocationFix({ currentCityName: fix.cityName, currentTimeZone: fix.timeZone, currentLat: fix.lat, currentLng: fix.lng });
       p.updateLifeProfileLocal((prev) =>
         sanitizeLifeProfile({ ...prev, currentCityName: fix.cityName, currentTimeZone: fix.timeZone, currentLat: fix.lat, currentLng: fix.lng })
       );
