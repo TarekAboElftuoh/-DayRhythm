@@ -71,7 +71,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
       {(smartChargeAudioActive ||
         (phoneBattery &&
           phoneBattery.charging &&
-          phoneBattery.levelPct >= phoneBattery.chargeLimitPct &&
+          phoneBattery.levelPct >= phoneChargeLimitPct &&
           !phoneChargeAlertDismissed)) && (
         <div className="rounded-xl border border-[var(--dr-success)]/45 bg-[var(--dr-success)]/10 px-4 py-2.5 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">

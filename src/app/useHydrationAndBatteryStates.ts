@@ -16,6 +16,7 @@ import type {
   ScheduleBlock,
 } from '../types/dayrhythm';
 import type { AppSyncSettings } from '../firebase/typesAndDefaults';
+import { sendEntity } from '../services/spircClient';
 import { scheduleAfterPaint } from './themeSwitch';
 import type { TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudState/types';
@@ -207,16 +208,15 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
       p.setIncludePrayerAnchors(patch.includePrayerAnchors);
       try { localStorage.setItem('dayrhythm_include_prayer_anchors', String(patch.includePrayerAnchors)); } catch { /* ignore */ }
     }
-    if (typeof patch.phoneChargeLimitPct === 'number' || typeof patch.smartChargeAlertEnabled === 'boolean') {
-      void p.saveCloudUserSettingsRef.current({ appSettings: next });
-    }
     const isThemeOnlyPatch = typeof patch.sunMode === 'boolean' && Object.keys(patch).length === 1;
-    if (isThemeOnlyPatch) {
+    if (!isThemeOnlyPatch) {
+      p.localWriteLockUntilRef.current = Date.now() + 3000;
+      sendEntity('setting', 'appSettings', { value: next });
+      void p.saveCloudUserSettingsRef.current({ appSettings: next });
+    } else {
       scheduleAfterPaint(() => {
         void p.pushToTasksVaultRef.current({ appSettings: next });
       });
-    } else {
-      void p.pushToTasksVaultRef.current({ appSettings: next });
     }
     return next;
     // eslint-disable-next-line react-hooks/exhaustive-deps

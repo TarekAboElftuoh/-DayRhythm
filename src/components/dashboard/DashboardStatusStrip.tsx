@@ -2,7 +2,84 @@ import React from 'react';
 import { BatteryCharging, Thermometer, Zap } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 
-/** Today-tab status: Google sign-in, live phone charging. */
+/** Compact live phone charging card (slotted into ContextBar on desktop, full-width on mobile). */
+export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) => {
+  const { phoneBattery, phoneChargeLimitPct } = d;
+  // Stale reading (no update for 3 min: unplugged while offline, app killed) ≠ still charging.
+  const freshBattery =
+    phoneBattery && Date.now() - phoneBattery.updatedAtMs < 3 * 60_000 ? phoneBattery : null;
+  const charging =
+    freshBattery?.charging && freshBattery.levelPct < phoneChargeLimitPct
+      ? freshBattery
+      : null;
+  if (!charging) return null;
+
+  const temperatureC = freshBattery?.temperatureC;
+  const fastCharging = Boolean(charging.fastCharging);
+  const thermalGuard =
+    Boolean(freshBattery?.thermalGuard) || (typeof temperatureC === 'number' && temperatureC > 41);
+  const levelPct = Math.min(100, Math.max(0, charging.levelPct));
+  const limitPct = Math.min(100, Math.max(50, Math.round(phoneChargeLimitPct)));
+
+  return (
+    <div className="w-full md:w-fit md:max-w-sm shrink-0 rounded-xl border border-white/[0.15] bg-[var(--bg-card)] px-3.5 py-2 text-xs">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 text-[#7FFFD4] shrink-0">
+          <BatteryCharging strokeWidth={1.75} className="w-4 h-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+              <span className="font-semibold text-[#eef1f4] truncate">{charging.deviceLabel || 'الهاتف'} على الشاحن</span>
+              <span className="font-mono-tabular font-bold text-[#7FFFD4]">{charging.levelPct}%</span>
+              {fastCharging && (
+                <span className="inline-flex items-center gap-0.5 rounded-md border border-[#7FFFD4]/40 bg-[#000000]/70 px-1.5 py-0.5 text-[10px] font-mono-tabular font-semibold text-[#7FFFD4]">
+                  <Zap strokeWidth={2} className="w-3 h-3 shrink-0" />
+                  <span>100W</span>
+                </span>
+              )}
+              {thermalGuard && (
+                <span
+                  className="inline-flex items-center gap-0.5 rounded-md border border-[#eef1f4]/25 bg-[#000000]/70 px-1.5 py-0.5 text-[10px] font-mono-tabular font-medium text-[#eef1f4]/90"
+                  title={typeof temperatureC === 'number' ? `${temperatureC}°C` : '> 41°C'}
+                >
+                  <Thermometer strokeWidth={1.75} className="w-3 h-3 shrink-0 text-[#7FFFD4]" />
+                  <span dir="ltr">{typeof temperatureC === 'number' ? `${Math.round(temperatureC)}°C` : '> 41°C'}</span>
+                </span>
+              )}
+              {typeof charging.chargeTimeRemainingMin === 'number' && charging.chargeTimeRemainingMin > 0 && (
+                <span className="font-mono-tabular text-[#eef1f4]/75">
+                  · متبقي{' '}
+                  {charging.chargeTimeRemainingMin >= 60
+                    ? `~${Math.floor(charging.chargeTimeRemainingMin / 60)} س ${charging.chargeTimeRemainingMin % 60} د`
+                    : `~${charging.chargeTimeRemainingMin} د`}
+                </span>
+              )}
+            </div>
+            <span className="font-mono-tabular shrink-0 rounded-md border border-white/[0.15] bg-[#000000]/50 px-1.5 py-0.5 text-[11px] text-[#eef1f4]/80">
+              الحد: {limitPct}%
+            </span>
+          </div>
+          <div className="relative mt-1.5 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-500 bg-[#7FFFD4]"
+              style={{ width: `${levelPct}%` }}
+            />
+            {limitPct < 100 && (
+              <span
+                aria-hidden="true"
+                className="absolute top-0 bottom-0 w-0.5 bg-[#eef1f4]/70"
+                style={{ insetInlineStart: `${limitPct}%` }}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/** Today-tab status: Google sign-in and standalone thermal alert when not charging. */
 export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     calendarConnected, isLoggingIn, onGoogleSignIn, phoneBattery, phoneChargeLimitPct,
@@ -11,11 +88,10 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
   const freshBattery =
     phoneBattery && Date.now() - phoneBattery.updatedAtMs < 3 * 60_000 ? phoneBattery : null;
   const charging =
-    freshBattery?.charging && freshBattery.levelPct < freshBattery.chargeLimitPct
+    freshBattery?.charging && freshBattery.levelPct < phoneChargeLimitPct
       ? freshBattery
       : null;
   const temperatureC = freshBattery?.temperatureC;
-  const fastCharging = Boolean(charging?.fastCharging);
   const thermalGuard =
     Boolean(freshBattery?.thermalGuard) || (typeof temperatureC === 'number' && temperatureC > 41);
 
@@ -39,54 +115,6 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
             </svg>
             <span>{isLoggingIn ? 'جارٍ الاتصال...' : 'تسجيل الدخول بحساب Google'}</span>
           </button>
-        </div>
-      )}
-
-      {charging && (
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--border-active)] bg-[var(--bg-card)] px-4 py-2.5 text-xs">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] shrink-0">
-              <BatteryCharging strokeWidth={1.75} className="w-4 h-4" />
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-[#eef1f4]">{charging.deviceLabel || 'الهاتف'} على الشاحن</span>
-                <span className="font-mono-tabular font-bold text-[#7FFFD4]">{charging.levelPct}%</span>
-                {fastCharging && (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-[#7FFFD4]/40 bg-[#000000]/70 px-1.5 py-0.5 text-[10px] font-mono-tabular font-semibold text-[#7FFFD4]">
-                    <Zap strokeWidth={2} className="w-3 h-3 shrink-0" />
-                    <span>100W</span>
-                  </span>
-                )}
-                {thermalGuard && (
-                  <span
-                    className="inline-flex items-center gap-1 rounded-md border border-[#eef1f4]/25 bg-[#000000]/70 px-1.5 py-0.5 text-[10px] font-mono-tabular font-medium text-[#eef1f4]/90"
-                    title={typeof temperatureC === 'number' ? `${temperatureC}°C` : '> 41°C'}
-                  >
-                    <Thermometer strokeWidth={1.75} className="w-3 h-3 shrink-0 text-[#7FFFD4]" />
-                    <span dir="ltr">{typeof temperatureC === 'number' ? `${Math.round(temperatureC)}°C` : '> 41°C'}</span>
-                  </span>
-                )}
-                {typeof charging.chargeTimeRemainingMin === 'number' && charging.chargeTimeRemainingMin > 0 && (
-                  <span className="font-mono-tabular text-[#eef1f4]/75">
-                    · متبقي{' '}
-                    {charging.chargeTimeRemainingMin >= 60
-                      ? `~${Math.floor(charging.chargeTimeRemainingMin / 60)} س ${charging.chargeTimeRemainingMin % 60} د`
-                      : `~${charging.chargeTimeRemainingMin} دقيقة`}
-                  </span>
-                )}
-              </div>
-              <div className="mt-1.5 h-1.5 w-48 max-w-full rounded-full bg-white/[0.08] overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-500 bg-[var(--dr-aqua)]"
-                  style={{ width: `${Math.min(100, Math.max(0, charging.levelPct))}%` }}
-                />
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 text-xs text-zinc-400">
-            <span className="font-mono-tabular">الحد: {phoneChargeLimitPct}%</span>
-          </div>
         </div>
       )}
 

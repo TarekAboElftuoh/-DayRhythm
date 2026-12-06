@@ -238,13 +238,18 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
 
   const previousHardwareLimit = useRef(phoneChargeLimitPct);
   useEffect(() => {
+    setPhoneBattery((prev) =>
+      prev && prev.chargeLimitPct !== phoneChargeLimitPct
+        ? { ...prev, chargeLimitPct: phoneChargeLimitPct }
+        : prev
+    );
     const changed = previousHardwareLimit.current !== phoneChargeLimitPct;
     previousHardwareLimit.current = phoneChargeLimitPct;
     requestHardwareChargeLimit(phoneChargeLimitPct, changed);
     const refreshHardwareStatus = () => requestHardwareChargeLimit(phoneChargeLimitPct, false);
     window.addEventListener('focus', refreshHardwareStatus);
     return () => window.removeEventListener('focus', refreshHardwareStatus);
-  }, [phoneChargeLimitPct]);
+  }, [phoneChargeLimitPct, setPhoneBattery]);
 
   const isPhoneClient = useMemo(() => detectIsMobileDeviceClient(), []);
 

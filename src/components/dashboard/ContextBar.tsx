@@ -1,15 +1,16 @@
 import React from 'react';
 import { MapPin, BatteryCharging, Smartphone } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
+import { ChargingStatusCard } from './DashboardStatusStrip';
 
 export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, travelState, phoneBattery, lifeProfile, dailyRhythmPlan, silentNotifications, weatherInfo, todayCalendarMeta, setShowSilentInbox,
+    language, travelState, phoneBattery, phoneChargeLimitPct, lifeProfile, dailyRhythmPlan, silentNotifications, weatherInfo, todayCalendarMeta, setShowSilentInbox,
   } = d;
   return (
     <>
       {/* 1. QUIET UNBOXED CONTEXT BAR — Date · Location · Weather · Inline Battery */}
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pb-1">
+      <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-x-4 gap-y-3 pb-1">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
             <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
@@ -86,7 +87,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <span className="text-zinc-500" aria-hidden="true">·</span>
                 <span
                   className={`inline-flex items-center gap-1 font-mono-tabular ${
-                    phoneBattery.charging && phoneBattery.levelPct >= phoneBattery.chargeLimitPct
+                    phoneBattery.charging && phoneBattery.levelPct >= phoneChargeLimitPct
                       ? 'text-[var(--dr-success)] font-semibold'
                       : phoneBattery.charging
                         ? 'text-[var(--dr-aqua)]'
@@ -128,6 +129,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
             )}
           </div>
         </div>
+        <ChargingStatusCard d={d} />
       </header>
     </>
   );
