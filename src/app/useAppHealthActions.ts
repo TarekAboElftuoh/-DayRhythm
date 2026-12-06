@@ -176,6 +176,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
   useSmartChargeAlertEffect({
     activeTimeZone,
     phoneBattery,
+    phoneChargeLimitPct,
     smartChargeAlertEnabled,
     smartChargeKeepUntilUnplugged,
     smartChargeAudioActive,

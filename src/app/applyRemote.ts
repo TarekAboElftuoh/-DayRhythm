@@ -113,10 +113,12 @@ export function applyRemotePayload(
     ctx.setPeriodicRituals(remote.periodicRituals);
   }
   if (!isMobileDevice() && remote.phoneBattery) {
+    const rawUpdatedAtMs = (remote.phoneBattery as { updatedAtMs?: unknown }).updatedAtMs;
+    const hasExplicitTs = typeof rawUpdatedAtMs === 'number' && Number.isFinite(rawUpdatedAtMs) && rawUpdatedAtMs > 0;
     const incomingBat = sanitizePhoneBattery(remote.phoneBattery);
     if (incomingBat) {
       ctx.setPhoneBattery((prev) => {
-        if (prev && incomingBat.updatedAtMs < prev.updatedAtMs) return prev;
+        if (prev && (!hasExplicitTs || incomingBat.updatedAtMs <= prev.updatedAtMs)) return prev;
         if (
           prev &&
           prev.levelPct === incomingBat.levelPct &&

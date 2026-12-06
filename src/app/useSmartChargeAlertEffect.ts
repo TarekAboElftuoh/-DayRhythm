@@ -12,6 +12,7 @@ import { buildChargeNativeAlert } from './bridgePayloads';
 export interface UseSmartChargeAlertEffectParams {
   activeTimeZone: string;
   phoneBattery: PhoneBatteryTelemetry | null;
+  phoneChargeLimitPct?: number;
   smartChargeAlertEnabled: boolean;
   smartChargeKeepUntilUnplugged: boolean;
   smartChargeAudioActive: boolean;
@@ -28,8 +29,9 @@ export interface UseSmartChargeAlertEffectParams {
 export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): void {
   useEffect(() => {
     if (!p.phoneBattery) return;
+    const activeLimitPct = p.phoneChargeLimitPct ?? p.phoneBattery.chargeLimitPct;
 
-    if (!p.phoneBattery.charging || p.phoneBattery.levelPct < p.phoneBattery.chargeLimitPct - 2) {
+    if (!p.phoneBattery.charging || p.phoneBattery.levelPct < activeLimitPct - 2) {
       if (p.phoneChargeNotifiedCycleRef.current || p.smartChargeAudioActive) {
         stopSmartChargeCompleteAlert();
         p.setSmartChargeAudioActive(false);
@@ -51,7 +53,7 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
     if (
       p.smartChargeAlertEnabled &&
       p.phoneBattery.charging &&
-      p.phoneBattery.levelPct >= p.phoneBattery.chargeLimitPct &&
+      p.phoneBattery.levelPct >= activeLimitPct &&
       !p.phoneChargeNotifiedCycleRef.current
     ) {
       p.phoneChargeNotifiedCycleRef.current = true;
