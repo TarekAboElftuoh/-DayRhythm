@@ -3,7 +3,7 @@ import type {
   LifeProfile, MedicationItem, PrayerTimeItem, SunlightSettings, TravelState,
 } from '../../types/dayrhythm';
 import type { SpecialFastDecisions } from '../../utils/specialFastDecisions';
-import { calendarHardBlocks } from '../sunlight/calendarHardBlocks';
+import { calendarHardBlocks, calendarTailBlocks } from '../sunlight/calendarHardBlocks';
 import { buildSunlightTimelineBlocks } from '../sunlight/sunlightTimelineBlocks';
 import { FRIDAY_WEEKDAY, weekdayOfIso } from '../prayer/prayerWindows';
 import { filterTravelPausedHabits, isTravelActiveOn } from '../schedule/travelPause';
@@ -51,7 +51,10 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
     specialFastDecisions: input.specialFastDecisions,
     sunSettings: input.sunSettings,
     travelState: input.travelState,
-    eventBusy: calendarHardBlocks(calendarEvents, tomorrowIso, timeZone),
+    eventBusy: [
+      ...calendarHardBlocks(calendarEvents, tomorrowIso, timeZone),
+      ...calendarTailBlocks(calendarEvents, tomorrowIso, timeZone),
+    ],
   });
   const away = isTravelActiveOn(input.travelState, tomorrowIso) ? input.travelState : undefined;
 

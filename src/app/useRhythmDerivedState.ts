@@ -203,6 +203,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
         yesterdayPrayers: sleepContext.yesterdayPrayers,
         tomorrowPrayers: sleepContext.tomorrowPrayers,
         extraBusy: sleepContext.extraBusy,
+        tomorrowExtraBusy: sleepContext.tomorrowExtraBusy,
         sunGate,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

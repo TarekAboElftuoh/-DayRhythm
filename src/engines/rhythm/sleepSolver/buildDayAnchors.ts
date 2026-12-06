@@ -89,6 +89,7 @@ export function buildDayAnchors(input: BuildDayAnchorsInput): DayAnchors {
     isFasting: input.isFasting,
     isRamadan: input.isRamadan,
     isWorkDay,
+    overnightShift: hasWork && overnight,
     workEndMin: isWorkDay ? workEnd : 0,
     prayerBusy: windows.map((w): Span => [w.prayer.adhanMinutes, w.prayer.adhanMinutes + w.durationMin]),
     workBusy,
@@ -113,6 +114,8 @@ export interface PlanAnchorsInput {
   /** Today's fixed calendar events. */
   extraBusy?: Array<[number, number]>;
   yesterdayExtraBusy?: Array<[number, number]>;
+  /** Tomorrow's early events, including the tail of tonight's cross-midnight ones. */
+  tomorrowExtraBusy?: Array<[number, number]>;
   isFastingToday: boolean;
   isFastingTomorrow: boolean;
   isRamadanToday: boolean;
@@ -139,6 +142,7 @@ export function buildPlanAnchors(p: PlanAnchorsInput) {
     tomorrow: buildDayAnchors({
       ...shared, prayers: p.tomorrowPrayers ?? prayers, dateIso: p.tomorrowPrayers ? p.tomorrowIso : todayIso,
       weekday: p.tomorrowWeekday, isFasting: p.isFastingTomorrow, isRamadan: p.isRamadanTomorrow,
+      extraBusy: p.tomorrowExtraBusy,
     }),
   };
 }

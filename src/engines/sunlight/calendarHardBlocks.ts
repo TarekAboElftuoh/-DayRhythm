@@ -19,3 +19,21 @@ export function calendarHardBlocks(events: TimedEvent[], dateIso: string, timeZo
   }
   return out;
 }
+
+const previousIso = (iso: string): string =>
+  new Date(Date.parse(`${iso}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/** Post-midnight tail [0, end] of events that started the evening before `dateIso`. */
+export function calendarTailBlocks(events: TimedEvent[], dateIso: string, timeZone: string): MinuteBlock[] {
+  const prev = previousIso(dateIso);
+  const out: MinuteBlock[] = [];
+  for (const ev of events) {
+    if (ev.isAllDay || ev.status === 'cancelled' || !ev.start || !ev.end) continue;
+    const s = parseIsoToTimeZoneInfo(ev.start, timeZone);
+    if (s.isAllDay || s.dateIso !== prev) continue;
+    const e = parseIsoToTimeZoneInfo(ev.end, timeZone);
+    if (e.dateIso !== dateIso || e.minutesSinceMidnight < 1) continue;
+    out.push([0, e.minutesSinceMidnight - 1]);
+  }
+  return out;
+}

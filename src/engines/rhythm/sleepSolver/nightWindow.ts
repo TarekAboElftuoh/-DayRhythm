@@ -3,6 +3,8 @@ import { nightTimeline } from './elapsedTime';
 import { SLEEP_TIMING, type DayAnchors, type NightPlan, type SleepRules } from './solverTypes';
 import { continuityBed, nightCreditTarget } from './strategyPolicy';
 
+const MIN_NIGHT_SLEEP_MIN = 90;
+
 export function wakeWallMin(day: DayAnchors, rules: SleepRules): number {
   return day.fajrMin - (day.isFasting ? rules.fastingWakeLeadMin : rules.normalWakeLeadMin);
 }
@@ -36,9 +38,15 @@ export function solveNight(
   const earliestContinuousBedRealMin = continuityBed(
     earliestBedRealMin, wakeReal, fajrReal, latency, rules, previous
   );
-  const bedRealMin = availableNightMin > latency ? Math.max(desiredBed, earliestContinuousBedRealMin) : wakeReal;
-  const durationMin = wakeReal - bedRealMin;
-  const sleepMin = Math.max(0, durationMin - latency);
+  let bedRealMin = availableNightMin > latency ? Math.max(desiredBed, earliestContinuousBedRealMin) : wakeReal;
+  let durationMin = wakeReal - bedRealMin;
+  let sleepMin = Math.max(0, durationMin - latency);
+  // Under one 90-min cycle the alarm lands in deep sleep: skip it and let the daytime core cover it.
+  if (sleepMin > 0 && sleepMin < MIN_NIGHT_SLEEP_MIN) {
+    bedRealMin = wakeReal;
+    durationMin = 0;
+    sleepMin = 0;
+  }
   const deficitMin = Math.max(0, rules.targetSleepMin - sleepMin);
   const bedAbsMin = clock.eveWall(bedRealMin);
   const sleepEndMin = wrap1440(clock.morningWall(wakeReal));

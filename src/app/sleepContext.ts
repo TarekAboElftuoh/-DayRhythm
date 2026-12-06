@@ -3,7 +3,7 @@ import { DEFAULT_SUNLIGHT_SETTINGS } from '../types/dayrhythm';
 import type { GeoLocation, TravelState } from '../types/dayrhythm';
 import { calculateEgyptianPrayerTimes } from '../engines/prayerEngine';
 import { sunGateFrom, type SunGate } from '../engines/rhythm/sleepSolver/buildDayAnchors';
-import { calendarHardBlocks, type TimedEvent } from '../engines/sunlight/calendarHardBlocks';
+import { calendarHardBlocks, calendarTailBlocks, type TimedEvent } from '../engines/sunlight/calendarHardBlocks';
 import { readStoredSunlight } from './sunlightStore';
 
 /** The sun sessions to leave room for; none while travel defers sunlight. */
@@ -24,11 +24,21 @@ export function sleepContextFor(input: {
   const dayAt = (days: number) => new Date(noon + days * 86_400_000);
   const prayersOn = (days: number) =>
     calculateEgyptianPrayerTimes(input.location, dayAt(days), input.adhanLeadMinutes);
+  const events = input.calendarEvents ?? [];
+  const tomorrowIso = dayAt(1).toISOString().slice(0, 10);
   return {
-    tomorrowIso: dayAt(1).toISOString().slice(0, 10),
+    tomorrowIso,
     yesterdayPrayers: prayersOn(-1),
     tomorrowPrayers: prayersOn(1),
-    extraBusy: calendarHardBlocks(input.calendarEvents ?? [], input.todayIso, input.timeZone),
+    extraBusy: [
+      ...calendarHardBlocks(events, input.todayIso, input.timeZone),
+      ...calendarTailBlocks(events, input.todayIso, input.timeZone),
+    ],
+    // Tomorrow's morning: the tail of tonight's events plus anything that starts after midnight.
+    tomorrowExtraBusy: [
+      ...calendarHardBlocks(events, tomorrowIso, input.timeZone),
+      ...calendarTailBlocks(events, tomorrowIso, input.timeZone),
+    ],
     sunGate: storedSunGate(input.travelState),
   };
 }

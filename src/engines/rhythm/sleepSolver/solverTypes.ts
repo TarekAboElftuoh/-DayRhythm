@@ -22,6 +22,8 @@ export interface DayAnchors {
   isFasting: boolean;
   isRamadan: boolean;
   isWorkDay: boolean;
+  /** The work shift runs past midnight (e.g. 22:00-06:00). */
+  overnightShift?: boolean;
   workEndMin: number;
   prayerBusy: Span[];
   workBusy: Span[];

@@ -127,7 +127,7 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
   });
 
   it('blocks out fasting Suhoor window, post-Fajr recovery, and summer recovery nap from free windows', () => {
-    // 1. Ramadan summer short_night: Suhoor (03:23-04:08) + 360m core sleep block (05:08-11:23) replaces recovery + nap
+    // 1. Ramadan summer short_night: Suhoor (03:23-04:08) + 270m core sleep block (05:08-09:53) replaces recovery + nap
     const ramadanPlan = computeDailyRhythmPlan(DEFAULT_LIFE_PROFILE, summerPrayers, {
       todayWeekday: 5,
       tomorrowWeekday: 6,
@@ -139,7 +139,7 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
     expect(ramadanPlan.isFastingToday).toBe(true);
     expect(ramadanPlan.todaySuhoorStartMin).toBe(3 * 60 + 23);
     expect(ramadanPlan.postFajrStartMin).toBe(5 * 60 + 8); // Fajr window + 20m delay
-    expect(ramadanPlan.postFajrEndMin).toBe(5 * 60 + 8 + 375); // core block: 360m sleep + 15m latency
+    expect(ramadanPlan.postFajrEndMin).toBe(5 * 60 + 8 + 285); // core block: 270m sleep + 15m latency
     expect(ramadanPlan.qailulahDurationMin).toBe(0); // core block absorbs the nap
 
     const ramadanWindows = computeFreeWindows({

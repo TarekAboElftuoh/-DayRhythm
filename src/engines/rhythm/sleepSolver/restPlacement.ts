@@ -45,11 +45,12 @@ export function placeNap(
 ): SleepBlock | null {
   const sunnah = (rules.sleepStrategy ?? SLEEP_TIMING.sleepStrategy) === 'night_only_strict' ? 0 : rules.sunnahNapMin;
   const recovery = needMin > LIGHT_DEFICIT_MIN ? FULL_NAP_MIN : needMin >= MIN_REST_MIN ? LIGHT_NAP_MIN : 0;
-  let desired = plannedNapCredit(rules) || recovery || sunnah;
+  let desired = Math.max(plannedNapCredit(rules), recovery) || sunnah;
   if (desired < MIN_REST_MIN) return null;
   if (day.isWorkDay) {
     if (rules.workDayNapPolicy === 'skip') return null;
-    desired = Math.min(desired, LIGHT_NAP_MIN);
+    // A night shift leaves the daytime free, so the short work-break cap doesn't apply.
+    if (!day.overnightShift) desired = Math.min(desired, LIGHT_NAP_MIN);
   }
   // 'nap_25' is a break during work, so only 'after_work' treats work hours as busy.
   const afterWork = day.isWorkDay && rules.workDayNapPolicy === 'after_work';

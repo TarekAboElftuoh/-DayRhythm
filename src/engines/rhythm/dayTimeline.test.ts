@@ -135,7 +135,8 @@ describe('Phase 3: Day Timeline & Magnetic Snap', () => {
     expect(unplacedSourceIds).toContain('blk_sleep_hit');
     expect(unplacedSourceIds).toContain('blk_prayer_hit');
     expect(unplacedSourceIds).toContain('h_post_fajr_blocked');
-    expect(unplacedSourceIds).toContain('h_duha_ok');
+    // The shorter 270m core ends 09:53, so the Duha habit now fits after it.
+    expect(unplacedSourceIds).not.toContain('h_duha_ok');
 
     const sleepItem = timeline.unplacedBlocks.find((u) => u.sourceId === 'blk_sleep_hit')!;
     expect(sleepItem.conflictKind).toBe('sleep');
@@ -148,7 +149,7 @@ describe('Phase 3: Day Timeline & Magnetic Snap', () => {
 
     const placedIds = timeline.placedBlocks.map((p) => p.sourceId);
     expect(placedIds).toContain('blk_valid');
-    expect(placedIds).not.toContain('h_duha_ok'); // Duha window sits inside the core sleep block
+    expect(placedIds).toContain('h_duha_ok'); // Duha falls after the 270m core block
     expect(placedIds).not.toContain('blk_sleep_hit');
     expect(placedIds).not.toContain('blk_prayer_hit');
     expect(placedIds).not.toContain('h_post_fajr_blocked');

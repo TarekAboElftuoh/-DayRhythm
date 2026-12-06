@@ -16,7 +16,7 @@ export function computeDailyRhythmPlan(
   prayers: PrayerTimeItem[],
   /** Fasting inputs (see `DailyFastingOptions`), weather heat bonus and optional sleep context. */
   options: DailyFastingOptions & { heatBonusMl?: number } &
-    Pick<PlanAnchorsInput, 'yesterdayPrayers' | 'tomorrowPrayers' | 'sunGate' | 'extraBusy' | 'yesterdayExtraBusy'>
+    Pick<PlanAnchorsInput, 'yesterdayPrayers' | 'tomorrowPrayers' | 'sunGate' | 'extraBusy' | 'yesterdayExtraBusy' | 'tomorrowExtraBusy'>
 ): DailyRhythmPlan {
   const fajr = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   const sunrise = prayers.find((p) => p.id === 'sunrise')?.adhanMinutes ?? 6 * 60 + 15;
@@ -138,7 +138,7 @@ export function computeDailyRhythmPlan(
   const coreNightSleepMin = Math.max(0, nightDurationMin - sleepLatency);
   const totalSleepMin = solvedSleep.totalSleepMin + coreNightSleepMin - solvedSleep.nightSleepMin;
   const morningSleep = toSeasonalPlan(
-    solveSleepDay(yesterday, today, rules, { nextBedAbs: bedAbsMin }), isFastingToday, isRamadanToday, rules.targetSleepMin
+    solveSleepDay(yesterday, today, rules, { nextBedAbs: bedAbsMin, nextDay: tomorrow }), isFastingToday, isRamadanToday, rules.targetSleepMin
   );
 
   // --- Year-Round Seasonal Sleep Intelligence (Circadian Cycles + Diurnal Sunrise/Sunset Protection) ---

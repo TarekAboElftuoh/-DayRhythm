@@ -13,13 +13,16 @@ export function solveSleepDay(
   rules: SleepRules,
   context: { nextDay?: DayAnchors; nextBedAbs?: number; previousNight?: NightPlan } = {}
 ): SleepDayPlan {
-  const nextBedAbs = context.nextBedAbs ?? solveNight(day, context.nextDay ?? day, rules).bedAbsMin;
+  // Nap cutoff follows the target bedtime, so an early-pulled anchor bed doesn't cost the recovery nap.
+  const targetBedAbs = solveNight(day, context.nextDay ?? day, { ...rules, sleepStrategy: 'night_only_strict' }).bedAbsMin;
+  const nextBedAbs = Math.max(
+    context.nextBedAbs ?? solveNight(day, context.nextDay ?? day, rules).bedAbsMin, targetBedAbs
+  );
   const biphasicNap = plannedNapCredit(rules) > 0 ? placeNap(day, rules, 0, nextBedAbs, null) : null;
   const night = solveNight(eve, day, rules, biphasicNap?.sleepMin, context.previousNight);
   const { core, ...coreStatus } = enforceCoreFloor(day, rules, night.sleepMin);
   const needMin = night.deficitMin - (core?.sleepMin ?? 0);
-  const nap = core ? placeNap(day, rules, needMin, nextBedAbs, core) :
-    biphasicNap ?? placeNap(day, rules, needMin, nextBedAbs, null);
+  const nap = placeNap(day, rules, needMin, nextBedAbs, core);
   const restNeed = needMin - (nap?.sleepMin ?? 0);
   const rest = core ?? (restNeed >= MIN_REST_MIN ? placeRest(day, rules, restNeed) : null);
   return { night, nap, rest, ...coreStatus };
