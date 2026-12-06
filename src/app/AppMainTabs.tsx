@@ -107,6 +107,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onSimulatePowerDisconnect={handleSimulatePowerDisconnect}
             onSimulateWindowsWake={handleSimulateWindowsWake}
             phoneBattery={phoneBattery}
+            phoneChargeLimitPct={phoneChargeLimitPct}
             onChangeChargeLimit={handleUpdatePhoneChargeLimit}
             capsulePrefs={capsulePrefs}
             onChangeCapsulePrefs={handleUpdateCapsulePrefs}

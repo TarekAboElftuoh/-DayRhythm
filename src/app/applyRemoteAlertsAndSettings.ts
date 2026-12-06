@@ -3,7 +3,6 @@ import { sanitizeAppSyncSettings, type AppSyncSettings, type SyncedRhythmPayload
 import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
 import { stopContinuousAlert } from '../engines/audioEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
-import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
@@ -151,9 +150,6 @@ function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: Synced
         localStorage.setItem(ctx.SMART_CHARGE_KEEP_KEY, String(merged.smartChargeKeepUntilUnplugged));
         localStorage.setItem(ctx.WATER_REMINDER_STORAGE_KEY, String(merged.waterRemindersEnabled));
         if (typeof a.includePrayerAnchors === 'boolean') localStorage.setItem('dayrhythm_include_prayer_anchors', String(a.includePrayerAnchors));
-      } catch { /* ignore */ }
-      try {
-        getAndroidBridge()?.setChargeLimit?.(merged.phoneChargeLimitPct, merged.smartChargeAlertEnabled);
       } catch { /* ignore */ }
     }
   }

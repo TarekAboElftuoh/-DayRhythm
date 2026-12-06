@@ -282,6 +282,7 @@ public class MainActivity extends Activity {
         cm.setAcceptThirdPartyCookies(webView, true);
         webView.addJavascriptInterface(
                 new DayRhythmJsBridge(this, executor, permissions, voice, battery), "DayRhythmNative");
+        HardwareChargeLimitBridge.register(this, webView);
         webView.setWebViewClient(new AppWebViewClient(this, assetLoader, battery));
         webView.setWebChromeClient(new AppWebChromeClient(this, assetLoader, permissions));
 

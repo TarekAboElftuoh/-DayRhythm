@@ -173,15 +173,12 @@ export const GpsAndHardwareSection: React.FC<{
             </button>
           )}
           {onUpdatePhoneChargeLimit && (
-            <div dir="rtl" className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3">
+            <div dir="rtl" className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-zinc-200">
                   حد الشحن التجاوزي الذكي
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono-tabular text-xs font-extrabold px-2.5 py-1 rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]">
-                    {phoneChargeLimitPct}%
-                  </span>
                   <button
                     type="button"
                     onClick={() =>
@@ -201,14 +198,7 @@ export const GpsAndHardwareSection: React.FC<{
                 </div>
               </div>
 
-              <ChargeLimitControl
-                layoutId="mobile-charge-limit-pill"
-                value={phoneChargeLimitPct}
-                onChange={(pct) => {
-                  onUpdatePhoneChargeLimit(pct);
-                  onToggleBypassCharging(pct);
-                }}
-              />
+              <ChargeLimitControl value={phoneChargeLimitPct} onChange={onUpdatePhoneChargeLimit} />
             </div>
           )}
         </div>

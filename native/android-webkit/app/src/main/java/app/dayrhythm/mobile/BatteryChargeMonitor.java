@@ -204,6 +204,10 @@ final class BatteryChargeMonitor {
         }
 
         // Pre-limit watchdog: re-check even if OxygenOS stops sending battery broadcasts.
+        if (chargeAlertFiredThisSession && limit != lastBroadcastLimit && pct < limit) {
+            chargeAlertFiredThisSession = false;
+            service.handler.removeCallbacks(chargeLoopRunnable);
+        }
         if (enabled && !chargeAlertFiredThisSession && pct < limit) scheduleChargeLoopAlarm(limit - pct <= 3 ? 60_000L : 180_000L);
         else if (!enabled) cancelChargeLoopAlarm();
 

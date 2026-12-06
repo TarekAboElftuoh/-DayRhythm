@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { User } from 'firebase/auth';
 import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
+import { requestHardwareChargeLimit } from '../services/androidHardwareChargeLimit';
 import {
   AppLanguage,
   BatteryGuardState,
@@ -11,7 +12,6 @@ import {
 } from '../types/dayrhythm';
 import { sanitizePersistedChats } from '../services/api/chatMessages';
 import { auth, firebaseConfig, getNativeCloudAuthPayload } from '../firebase/core';
-import { publishPhoneBatteryTelemetry } from '../firebase/rhythmSubscriptions';
 import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 import {
   formatNow12hInTimeZone,
@@ -115,21 +115,10 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
       } catch {
         // ignore storage errors
       }
-      setPhoneBattery((prev) => {
-        if (!prev) return prev;
-        const updated: PhoneBatteryTelemetry = {
-          ...prev,
-          chargeLimitPct: clamped,
-          updatedAtMs: Date.now(),
-        };
-        if (firebaseUser?.uid && firebaseUser.emailVerified) {
-          void publishPhoneBatteryTelemetry(firebaseUser.uid, updated).catch(() => {});
-        }
-        return updated;
-      });
+      setPhoneBattery((prev) => prev ? { ...prev, chargeLimitPct: clamped } : prev);
       showToast(`🔋 تم ضبط حد تنبيه شحن الموبايل على ${clamped}%`);
     },
-    [firebaseUser?.uid, firebaseUser?.emailVerified, phoneChargeNotifiedCycleRef, setBatteryGuard, setPhoneBattery, setPhoneChargeAlertDismissed, showToast, updateAppSettings]
+    [phoneChargeNotifiedCycleRef, setBatteryGuard, setPhoneBattery, setPhoneChargeAlertDismissed, showToast, updateAppSettings]
   );
 
   const appendChangelog = useCallback(
@@ -247,6 +236,16 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
       // older APK without this bridge method
     }
   }, [phoneChargeLimitPct, smartChargeAlertEnabled]);
+
+  const previousHardwareLimit = useRef(phoneChargeLimitPct);
+  useEffect(() => {
+    const changed = previousHardwareLimit.current !== phoneChargeLimitPct;
+    previousHardwareLimit.current = phoneChargeLimitPct;
+    requestHardwareChargeLimit(phoneChargeLimitPct, changed);
+    const refreshHardwareStatus = () => requestHardwareChargeLimit(phoneChargeLimitPct, false);
+    window.addEventListener('focus', refreshHardwareStatus);
+    return () => window.removeEventListener('focus', refreshHardwareStatus);
+  }, [phoneChargeLimitPct]);
 
   const isPhoneClient = useMemo(() => detectIsMobileDeviceClient(), []);
 

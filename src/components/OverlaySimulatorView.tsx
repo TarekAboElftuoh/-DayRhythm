@@ -37,6 +37,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
   onTriggerRing,
   onDismissTwoWay,
   phoneBattery,
+  phoneChargeLimitPct,
   onChangeChargeLimit,
   capsulePrefs = { orientation: 'horizontal', size: 'md' },
   onChangeCapsulePrefs,
@@ -80,7 +81,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
   const batteryAtLimit = Boolean(
     batteryFresh &&
       phoneBattery?.charging &&
-      phoneBattery.levelPct >= phoneBattery.chargeLimitPct
+      phoneBattery.levelPct >= phoneChargeLimitPct
   );
 
   const updateCapsule = (patch: Partial<CapsulePrefs>) => {
@@ -125,6 +126,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
       />
       <BatteryTelemetryCard
         phoneBattery={phoneBattery}
+        phoneChargeLimitPct={phoneChargeLimitPct}
         batteryFresh={batteryFresh}
         batteryAtLimit={batteryAtLimit}
         batteryEtaLabel={batteryEtaLabel}

@@ -1,59 +1,120 @@
-import React from 'react';
-import { m } from 'framer-motion';
-import { ScrubTrack } from './ui/scrub/ScrubTrack';
-import { haptic } from '../services/hapticBridge';
+import { useId, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import {
+  getHardwareChargeLimitResult, hasHardwareChargeLimitBridge, openAndroidBatterySettings,
+  requestHardwareChargeLimit, subscribeHardwareChargeLimit,
+} from '../services/androidHardwareChargeLimit';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 
-/** The one charge-limit control (80–100), shared by the Phone and Desktop tabs. */
-export const ChargeLimitControl: React.FC<{
+const limits = [80, 85, 90, 95, 100];
+const surface = 'border border-[rgba(255,255,255,0.15)] bg-[rgb(24_24_27)] text-[#f4f4f5]';
+const button = `${surface} min-h-[44px] min-w-[44px] rounded-xl text-xs font-bold cursor-pointer hover:border-[rgba(255,255,255,0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]`;
+
+const hardwareLabels = {
+  applied: 'تم ضبط حد الشحن في النظام',
+  available: 'يمكن ضبط حد الشحن من إعدادات البطارية',
+  needs_permission: 'ضبط حد الشحن تلقائيًا يحتاج إلى إذن',
+  unsupported: 'الضبط التلقائي غير متاح',
+};
+
+export function ChargeLimitControl({ value, onChange }: {
   value: number;
   onChange: (pct: number) => void;
-  /** Unique per placement so the active pill doesn't animate across tabs. */
-  layoutId: string;
-}> = ({ value, onChange, layoutId }) => {
-  const clamped = Math.max(80, Math.min(100, value));
-  return (
-    <div className="space-y-3">
-      <div className="relative flex items-center py-1">
-        <ScrubTrack
-          value={Math.round(clamped / 5) * 5} min={80} max={100} step={5}
-          onChange={(pct) => { haptic('tick'); onChange(pct); }}
-          aria-label="حد الشحن"
-          className="relative h-8 w-full rounded-full"
-        >
-          <span
-            className="pointer-events-none absolute inset-y-0 start-0 rounded-full bg-[var(--dr-aqua)]/25"
-            style={{ width: `${((clamped - 80) / 20) * 100}%` }}
-          />
-        </ScrubTrack>
-      </div>
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const confirmationId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const hardware = useSyncExternalStore(subscribeHardwareChargeLimit, getHardwareChargeLimitResult, () => null);
+  const canOpenSettings = hasHardwareChargeLimitBridge();
+  const hardwareStatus = hardware?.percent === value ? hardware.status : 'unsupported';
 
-      <div className="grid grid-cols-5 gap-2">
-        {[80, 85, 90, 95, 100].map((pct) => {
-          const active = value === pct;
-          return (
-            <button
-              key={pct}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange(pct)}
-              className={`relative min-h-[44px] px-1.5 rounded-xl border font-mono-tabular text-xs font-bold transition-colors cursor-pointer select-none ${
-                active
-                  ? 'border-[#7FFFD4]/45 text-[var(--dr-aqua)]'
-                  : 'border-white/[0.06] bg-[var(--bg-card)] text-zinc-300 hover:border-white/20'
-              }`}
-            >
-              {active && (
-                <m.span
-                  layoutId={layoutId}
-                  transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                  className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12"
-                />
-              )}
-              <span className="relative z-10">{pct}%</span>
-            </button>
-          );
-        })}
+  return (
+    <div dir="rtl" className="space-y-2">
+      <ChargeLimitButtons
+        value={value}
+        confirming={confirming}
+        setConfirming={setConfirming}
+        confirmationId={confirmationId}
+        trigger={trigger}
+        onChange={(pct) => {
+          if (pct !== value) onChange(pct);
+          else requestHardwareChargeLimit(pct, true);
+        }}
+      />
+      <div className="flex flex-wrap items-center gap-x-2 text-xs text-zinc-400">
+        {!limits.includes(value) && <bdi dir="ltr">{value}%</bdi>}
+        <span role="status">{getAndroidBridge() ? hardwareLabels[hardwareStatus] : 'حد تنبيه الشحن متزامن مع الهاتف'}</span>
+        {canOpenSettings && hardwareStatus !== 'applied' && (
+          <button type="button" className={`${button} px-3`} onClick={openAndroidBatterySettings}>
+            إعدادات البطارية
+          </button>
+        )}
       </div>
     </div>
   );
-};
+}
+
+export function ChargeLimitButtons({ value, confirming, setConfirming, confirmationId, trigger, onChange }: {
+  value: number;
+  confirming: boolean;
+  setConfirming: (open: boolean) => void;
+  confirmationId: string;
+  trigger: RefObject<HTMLButtonElement | null>;
+  onChange: (pct: number) => void;
+}) {
+
+  const closeConfirmation = () => {
+    setConfirming(false);
+    trigger.current?.focus();
+  };
+
+  return (
+    <>
+      <div role="group" aria-label="حد شحن الهاتف" className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-2">
+        {limits.map((pct) => (
+          <button
+            key={pct}
+            ref={pct === 100 ? trigger : undefined}
+            type="button"
+            aria-pressed={value === pct}
+            aria-expanded={pct === 100 ? confirming : undefined}
+            aria-controls={pct === 100 && confirming ? confirmationId : undefined}
+            onClick={() => {
+              if (pct === 100) {
+                setConfirming(true);
+              } else {
+                setConfirming(false);
+                onChange(pct);
+              }
+            }}
+            className={`${button} px-1 font-mono-tabular aria-pressed:border-[#7FFFD4] aria-pressed:bg-[#7FFFD4] aria-pressed:text-[#18181B]`}
+          >
+            <bdi dir="ltr">{pct}%</bdi>
+          </button>
+        ))}
+      </div>
+      {confirming && (
+        <div
+          id={confirmationId}
+          role="group"
+          aria-label="تأكيد حد الشحن"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              closeConfirmation();
+            }
+          }}
+          className={`${surface} space-y-2 rounded-xl p-3`}
+        >
+          <p className="text-sm">هل أنت متأكد أنك تريد الشحن حتى <bdi dir="ltr">100%</bdi>؟</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" autoFocus className={`${button} px-3`} onClick={closeConfirmation}>إلغاء</button>
+            <button type="button" className={`${button} px-3`} onClick={() => {
+              closeConfirmation();
+              onChange(100);
+            }}><span className="text-[rgb(127_255_212)]">تأكيد</span></button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

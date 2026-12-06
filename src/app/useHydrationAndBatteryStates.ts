@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FRIDAY_WEEKDAY } from '../engines/prayer/prayerWindows';
-import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import type React from 'react';
 import { flushSync } from 'react-dom';
 import type {
@@ -209,9 +208,6 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
       try { localStorage.setItem('dayrhythm_include_prayer_anchors', String(patch.includePrayerAnchors)); } catch { /* ignore */ }
     }
     if (typeof patch.phoneChargeLimitPct === 'number' || typeof patch.smartChargeAlertEnabled === 'boolean') {
-      try {
-        getAndroidBridge()?.setChargeLimit?.(next.phoneChargeLimitPct, next.smartChargeAlertEnabled);
-      } catch { /* ignore */ }
       void p.saveCloudUserSettingsRef.current({ appSettings: next });
     }
     const isThemeOnlyPatch = typeof patch.sunMode === 'boolean' && Object.keys(patch).length === 1;

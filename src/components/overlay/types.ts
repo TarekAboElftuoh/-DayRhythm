@@ -36,6 +36,7 @@ export interface OverlaySimulatorViewProps {
   onSimulatePowerDisconnect?: () => void;
   onSimulateWindowsWake?: () => string;
   phoneBattery?: PhoneBatteryTelemetry | null;
+  phoneChargeLimitPct: number;
   onChangeChargeLimit?: (limitPct: number) => void;
   capsulePrefs?: CapsulePrefs;
   onChangeCapsulePrefs?: (next: CapsulePrefs) => void;
