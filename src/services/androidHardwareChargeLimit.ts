@@ -1,5 +1,5 @@
-type HardwareStatus = 'applied' | 'available' | 'needs_permission' | 'unsupported';
-type HardwareResult = { percent: number; status: HardwareStatus };
+type HardwareStatus = 'applied' | 'shizuku_not_running' | 'shizuku_permission_required' | 'failed';
+type HardwareResult = { percent: number; status: HardwareStatus; reason?: string };
 
 interface HardwareChargeLimitPort {
   postMessage(message: string): void;
@@ -16,7 +16,6 @@ let result: HardwareResult | null = null;
 const listeners = new Set<() => void>();
 const getPort = () => typeof window !== 'undefined' ? window.DayRhythmChargeLimit : undefined;
 
-export const hasHardwareChargeLimitBridge = () => Boolean(getPort());
 export const getHardwareChargeLimitResult = () => result;
 export const subscribeHardwareChargeLimit = (listener: () => void) => {
   listeners.add(listener);
@@ -30,20 +29,25 @@ function onResult(event: MessageEvent<unknown>): void {
   if (typeof reply !== 'object' || !reply || !('percent' in reply) || !('status' in reply)) return;
   const { percent, status } = reply;
   if (typeof percent !== 'number' || (
-    status !== 'applied' && status !== 'available' && status !== 'needs_permission' && status !== 'unsupported'
+    status !== 'applied' && status !== 'shizuku_not_running' && status !== 'shizuku_permission_required' && status !== 'failed'
   )) return;
-  if (result?.percent === percent && result.status === status) return;
-  result = { percent, status };
+  const reason = 'reason' in reply && typeof reply.reason === 'string' ? reply.reason : undefined;
+  if (result?.percent === percent && result.status === status && result.reason === reason) return;
+  result = { percent, status, reason };
   listeners.forEach((listener) => listener());
 }
 
-export function requestHardwareChargeLimit(percent: number, apply: boolean): void {
+function sendRequest(command: 'apply' | 'status' | 'enable', percent: number): void {
   const port = getPort();
   if (!port) return;
   port.onmessage = onResult;
-  port.postMessage(`${apply ? 'apply' : 'status'}:${percent}`);
+  port.postMessage(`${command}:${percent}`);
 }
 
-export function openAndroidBatterySettings(): void {
-  getPort()?.postMessage('open');
+export function requestHardwareChargeLimit(percent: number, apply: boolean): void {
+  sendRequest(apply ? 'apply' : 'status', percent);
+}
+
+export function enableHardwareChargeLimit(percent: number): void {
+  sendRequest('enable', percent);
 }

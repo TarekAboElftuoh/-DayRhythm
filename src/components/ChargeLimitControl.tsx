@@ -1,6 +1,6 @@
 import { useId, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import {
-  getHardwareChargeLimitResult, hasHardwareChargeLimitBridge, openAndroidBatterySettings,
+  enableHardwareChargeLimit, getHardwareChargeLimitResult,
   requestHardwareChargeLimit, subscribeHardwareChargeLimit,
 } from '../services/androidHardwareChargeLimit';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
@@ -22,10 +22,11 @@ export function ChargeLimitControl({ value, onChange }: {
   const confirmationId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const hardware = useSyncExternalStore(subscribeHardwareChargeLimit, getHardwareChargeLimitResult, () => null);
-  const canOpenSettings = hasHardwareChargeLimitBridge();
   const android = Boolean(getAndroidBridge());
-  const hardwareApplied = hardware?.percent === value && hardware.status === 'applied';
-  const mode = hardwareApplied ? 'نظام' : android ? 'تنبيه' : 'مزامنة';
+  const currentHardware = hardware?.percent === value ? hardware : null;
+  const mode = currentHardware?.status === 'applied' ? 'نظام' : android ? 'تنبيه' : 'مزامنة';
+  const setupNeeded = currentHardware?.status === 'shizuku_not_running'
+    || currentHardware?.status === 'shizuku_permission_required';
 
   return (
     <div dir="rtl" className="space-y-2">
@@ -49,9 +50,10 @@ export function ChargeLimitControl({ value, onChange }: {
             حد الشحن <bdi dir="ltr">{value}%</bdi> · {mode}
           </span>
         </span>
-        {canOpenSettings && !hardwareApplied && (
-          <button type="button" className={`${button} px-3`} onClick={openAndroidBatterySettings}>
-            إعدادات البطارية
+        {android && limits.includes(value) && (setupNeeded || currentHardware?.status === 'failed') && (
+          <button type="button" className={`${button} px-3`} title={currentHardware?.reason}
+            onClick={() => enableHardwareChargeLimit(value)}>
+            {setupNeeded ? 'تفعيل Shizuku' : 'تطبيق حد النظام'}
           </button>
         )}
       </div>
