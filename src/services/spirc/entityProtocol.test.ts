@@ -99,6 +99,18 @@ describe('entity ids + v2 codec', () => {
 });
 
 describe('cluster v2: sendEntity / ACK / NACK / CATCHUP', () => {
+  it('replays from zero for a new account projection even if a previous session consumed rows', () => {
+    mem.set('dayrhythm_spirc_last_server_seq_u1', '17');
+    const receive = vi.fn();
+    const handle = connectSpircCluster('https://x', 'u1', 'cid-a', receive, true);
+    last().open();
+    expect(last().sent[0].action).toBe(SPIRC_ACTION.CATCHUP);
+    expect(last().sent[0].serverSeq ?? 0).toBe(0);
+    last().receive({ entityId: 'habit:own', opId: 'catchup', clientId: 'cid-a', payload: json({ id: 'own' }) });
+    expect(receive).toHaveBeenCalledOnce();
+    handle.close();
+  });
+
   it('sends CATCHUP (not FULL_SYNC) with the persisted cursor and replays pending verbatim', () => {
     mem.set('dayrhythm_spirc_last_server_seq_u1', '17');
     const h = connectSpircCluster('https://x', 'u1', 'cid-a', () => {});

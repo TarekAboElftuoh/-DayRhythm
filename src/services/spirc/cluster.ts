@@ -34,13 +34,16 @@ export function connectSpircCluster(
   workerBaseUrl: string,
   uid: string,
   clientId: string,
-  onRemoteState: (entityId: string, entityKind: number, payload: Record<string, unknown>, frame: SpircFrame) => void
+  onRemoteState: (entityId: string, entityKind: number, payload: Record<string, unknown>, frame: SpircFrame) => void,
+  replayFromStart = false,
 ): SpircClusterHandle {
   let lamportSeq = Date.now();
   const hlc = createHlc();
   const versions = new EntityVersionMap();
   const opRing = new OpIdRing();
-  const store = createSpircQueueStore(uid);
+  const store = createSpircQueueStore(uid, replayFromStart);
+  const isOwnEcho = (frame: SpircFrame) => frame.clientId === clientId &&
+    !(replayFromStart && (frame.opId === 'catchup' || frame.opId === 'sync_snapshot'));
 
   const encodeOp = (op: PendingEntityOp): Uint8Array =>
     encodeSpircFrame({
@@ -61,7 +64,7 @@ export function connectSpircCluster(
     if (!skipDedupe && frame.opId && frame.opId !== 'catchup' && frame.opId !== 'sync_snapshot' && opRing.check(frame.opId)) return;
     hlc.recv(frame.lamportSeq);
     if (!versions.accept(frame.entityId, frame.lamportSeq, frame.clientId)) return;
-    if (frame.clientId === clientId) return;
+    if (isOwnEcho(frame)) return;
     const deleted = frame.deleted || frame.action === SPIRC_ACTION.DELETE_TOMBSTONE;
     let parsed: Record<string, unknown> = {};
     if (!deleted && frame.payload.length > 0) {
@@ -94,7 +97,7 @@ export function connectSpircCluster(
         handleEntityFrame(frame);
         return;
       }
-      if (frame.clientId === clientId) return;
+      if (isOwnEcho(frame)) return;
       if (frame.lamportSeq > lamportSeq) lamportSeq = frame.lamportSeq;
       const isTransientSignal =
         frame.action === SPIRC_ACTION.DISMISS_ALARM ||

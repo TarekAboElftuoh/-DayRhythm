@@ -1,3 +1,4 @@
+import { accountCacheId, type AccountHydrationRef } from './accountHydration';
 import { useCallback, useRef } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
@@ -20,7 +21,7 @@ import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import type { AppSyncSettings, SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { sanitizeUiPrefs } from '../firebase/habitSanitizers';
-import { enqueueCloudSettingsSave } from '../services/cloudState/hydrationAndSettings';
+import { enqueueCloudSettingsSave, mergeUserSettingsPayloads } from '../services/cloudState/hydrationAndSettings';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
@@ -40,6 +41,7 @@ import { isPlainRecord, toPlainRecord } from './syncBoundaryGuards';
 import { readQuietSyncFields, readStoredQuiet, type QuietSyncFields } from './quietModeState';
 
 export interface UseCloudSyncHandlersParams {
+  account: AccountHydrationRef;
   firebaseUser: User | null;
   clientIdRef: React.MutableRefObject<string>;
   persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
@@ -106,8 +108,11 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
 
   const saveCloudUserSettingsImmediately = useCallback(
     async (patch?: Partial<UserSettingsPayload & QuietSyncFields>) => {
+      const session = p.account.current;
+      if (!session || session.uid !== p.firebaseUser?.uid || p.firebaseUser.isAnonymous) return;
+      const { uid } = session;
       const urgent = patch !== undefined && ('syncSignal' in patch || 'dismissedKeys' in patch);
-      if ((p.isLoadingSettingsRef.current || !p.hasHydratedRemoteRef.current) && !urgent) {
+      if (!session.ready && !urgent) {
         console.warn('[CloudSync] Write queued: settings are currently unhydrated or loading from cloud.');
         if (patch) p.pendingPatchesBeforeHydrationRef.current.push(patch);
         return;
@@ -190,10 +195,14 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
 
       payload = withCompletedStamps(toCloudPayload(payload));
 
-      if (typeof BroadcastChannel !== 'undefined') {
+      const changedSettingKeys = Object.keys(payload).filter((key) => key !== 'updatedAtMs' && key !== 'originClientId');
+      payload.fieldUpdatedAtMs = Object.fromEntries(changedSettingKeys.map((key) => [key, payload.updatedAtMs ?? Date.now()]));
+      if (session.ready) session.applyFields({ ...payload }, () => {});
+
+      if (session.ready && typeof BroadcastChannel !== 'undefined') {
         try {
           const bc = new BroadcastChannel('dayrhythm_sync');
-          bc.postMessage({ type: 'settings_update', settings: payload, clientId: p.clientIdRef.current, timestampMs: Date.now() });
+          bc.postMessage({ type: 'settings_update', settings: { ...payload, changedSettingKeys }, uid, clientId: p.clientIdRef.current, timestampMs: Date.now() });
           bc.close();
         } catch { /* ignore */ }
       }
@@ -204,48 +213,58 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       const mergedFullState = toCloudPayload({ ...p.lastSpircFullStateRef.current, ...payloadRecord });
       const merged = mergedFullState as { habits?: DynamicHabit[] };
       if (merged.habits) merged.habits = filterDeletedHabits(merged.habits);
-      p.lastSpircFullStateRef.current = mergedFullState;
-      persistToNativeSqlite('state_v3', SPIRC_ENTITY.STATE_V3, nowBurstMs, p.clientIdRef.current, nowBurstMs, false, mergedFullState);
-      const sentViaSpirc = p.spircClusterRef.current?.sendJsonState('state_v3', SPIRC_ENTITY.STATE_V3, SPIRC_ACTION.UPSERT, mergedFullState);
+      if (session.ready) {
+        p.lastSpircFullStateRef.current = mergedFullState;
+        persistToNativeSqlite(accountCacheId(uid), SPIRC_ENTITY.STATE_V3, nowBurstMs, p.clientIdRef.current, nowBurstMs, false, mergedFullState);
+        p.spircClusterRef.current?.sendJsonState('state_v3', SPIRC_ENTITY.STATE_V3, SPIRC_ACTION.UPSERT, { ...mergedFullState, changedSettingKeys });
+      }
 
       p.recentCloudWriteTimestampsRef.current = p.recentCloudWriteTimestampsRef.current.filter((ts) => nowBurstMs - ts < 4000);
-      if (p.recentCloudWriteTimestampsRef.current.length >= 6) {
-        p.pendingBurstPatchRef.current = { ...(p.pendingBurstPatchRef.current || {}), ...payload, updatedAtMs: nowBurstMs };
+      if (!urgent && p.recentCloudWriteTimestampsRef.current.length >= 6) {
+        p.pendingBurstPatchRef.current = mergeUserSettingsPayloads(p.pendingBurstPatchRef.current, payload);
         if (p.pendingBurstFlushTimerRef.current === null) {
           p.pendingBurstFlushTimerRef.current = window.setTimeout(() => {
-            p.pendingBurstFlushTimerRef.current = null;
-            const queued = p.pendingBurstPatchRef.current;
-            p.pendingBurstPatchRef.current = null;
-            if (queued) void p.saveCloudUserSettingsRef.current(queued);
+            if (p.account.current !== session) return;
+            flushBurst();
           }, 1200);
         }
         return;
       }
       p.recentCloudWriteTimestampsRef.current.push(nowBurstMs);
 
-      const uid = p.firebaseUser?.uid;
-      if (!uid || p.firebaseUser?.isAnonymous) return;
+      flushBurst();
+      await persist(payload, urgent);
 
-      try {
-        // Background persistence only (live sync already went out via Spirc). Dismiss signals flush immediately.
-        const ok = await enqueueCloudSettingsSave(uid, payload, urgent);
-        if (ok) {
-          p.setFirestoreSynced(true);
-          try {
-            const present = toPlainRecord(payload);
-            const sanitized = sanitizeRhythmPayload(payload as SyncedRhythmPayload);
-            const sanitizedFull = toPlainRecord(sanitized);
-            const updatedFields: Record<string, string> = {};
-            for (const group of RHYTHM_FIELD_GROUPS) {
-              for (const key of group) {
-                if (present[key] !== undefined) updatedFields[key] = JSON.stringify(sanitizedFull[key] ?? null);
+      function flushBurst(): void {
+        if (p.pendingBurstFlushTimerRef.current !== null) window.clearTimeout(p.pendingBurstFlushTimerRef.current);
+        p.pendingBurstFlushTimerRef.current = null;
+        const queued = p.pendingBurstPatchRef.current;
+        p.pendingBurstPatchRef.current = null;
+        if (queued) void persist(queued, false);
+      }
+
+      async function persist(batch: Partial<UserSettingsPayload>, immediate: boolean) {
+        try {
+          const ok = await enqueueCloudSettingsSave(uid, batch, immediate);
+          if (p.account.current !== session) return;
+          if (ok) {
+            p.setFirestoreSynced(true);
+            try {
+              const present = toPlainRecord(batch);
+              const sanitized = sanitizeRhythmPayload(batch as SyncedRhythmPayload);
+              const sanitizedFull = toPlainRecord(sanitized);
+              const updatedFields: Record<string, string> = {};
+              for (const group of RHYTHM_FIELD_GROUPS) {
+                for (const key of group) {
+                  if (present[key] !== undefined) updatedFields[key] = JSON.stringify(sanitizedFull[key] ?? null);
+                }
               }
-            }
-            p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, ...updatedFields };
-          } catch { /* ignore */ }
+              p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, ...updatedFields };
+            } catch { /* ignore */ }
+          }
+        } catch (err) {
+          console.error('[CloudSync] enqueueCloudSettingsSave error:', err);
         }
-      } catch (err) {
-        console.error('[CloudSync] enqueueCloudSettingsSave error:', err);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

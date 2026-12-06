@@ -2,6 +2,7 @@
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
 import { completedCloudCleanup, todayStamp } from '../utils/completedStore';
+import { loadSavedCreativeActivities, loadSavedHabits, loadSavedMemories } from '../utils/appHelpers/storage';
 import { readStoredSunlight } from './sunlightStore';
 import { loadSavedMedications, medSyncFields } from '../hooks/medications/storage';
 
@@ -10,6 +11,18 @@ export function accountSeedPatch(
   todayIso = todayStamp()
 ): { patch: Partial<UserSettingsPayload>; expiredCompleted: string[] } {
   const patch: Partial<UserSettingsPayload> = {};
+  if (!cloud.creativeActivities) {
+    const activities = loadSavedCreativeActivities();
+    if (activities.length) patch.creativeActivities = activities;
+  }
+  if (!cloud.habits) {
+    const habits = loadSavedHabits();
+    if (habits.length) patch.habits = habits;
+  }
+  if (!cloud.memories) {
+    const memories = loadSavedMemories();
+    if (memories.length) patch.memories = memories;
+  }
 
   const missing = Object.entries(loadSpecialFastDecisions()).filter(([date]) => !cloud.specialFastDecisions?.[date]);
   if (missing.length > 0) patch.specialFastDecisions = Object.fromEntries(missing);

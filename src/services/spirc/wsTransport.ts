@@ -129,8 +129,15 @@ export function createSpircTransport({
   // Native background service (Android) forwards raw frames here while the WebView is alive.
   const onNativeFrame = (ev: Event) => {
     try {
-      const b64 = (ev as CustomEvent<unknown>).detail;
-      if (typeof b64 !== 'string' || !b64) return;
+      if (closed) return;
+      const detail: unknown = ev instanceof CustomEvent ? ev.detail : undefined;
+      if (!detail || typeof detail !== 'object' || !('uid' in detail) || detail.uid !== uid) return;
+      if (!('socketUrl' in detail) || typeof detail.socketUrl !== 'string') return;
+      const source = new URL(detail.socketUrl);
+      const target = new URL(toWsUrl(workerBaseUrl, uid));
+      if (source.origin !== target.origin || source.pathname !== target.pathname) return;
+      if (!('bytes' in detail) || typeof detail.bytes !== 'string') return;
+      const b64 = detail.bytes;
       const bin = atob(b64);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

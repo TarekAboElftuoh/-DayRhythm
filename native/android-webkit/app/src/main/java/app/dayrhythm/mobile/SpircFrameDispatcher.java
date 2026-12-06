@@ -16,16 +16,19 @@ final class SpircFrameDispatcher {
     }
 
     /** Delivers a binary Spirc frame to the foreground/backgrounded WebView; no-op when no WebView is alive. */
-    private void forwardSpircFrameToWebView(byte[] raw) {
+    private void forwardSpircFrameToWebView(byte[] raw, String uid, String socketUrl) {
         MainActivity activity = MainActivity.activeInstance;
-        if (activity == null || activity.isFinishing() || raw == null || raw.length == 0) return;
+        if (activity == null || activity.isFinishing() || uid == null || raw == null || raw.length == 0) return;
         String b64 = android.util.Base64.encodeToString(raw, android.util.Base64.NO_WRAP);
         activity.evaluateJavascriptInWebView(
-                "window.dispatchEvent(new CustomEvent('dayrhythm:spirc-frame', { detail: " + JSONObject.quote(b64) + " }));"
+                "window.dispatchEvent(new CustomEvent('dayrhythm:spirc-frame', { detail: { uid: "
+                        + JSONObject.quote(uid) + ", socketUrl: " + JSONObject.quote(socketUrl)
+                        + ", bytes: " + JSONObject.quote(b64) + " } }));"
         );
     }
 
-    void onBinaryFrame(SpircWireCodec.SpircFrame frame, byte[] raw) {
+    void onBinaryFrame(SpircWireCodec.SpircFrame frame, byte[] raw, String uid, String socketUrl) {
+        if (uid == null || !uid.equals(CloudSignalClient.getSavedUid(service))) return;
         if (CloudSignalClient.CLIENT_ID.equals(frame.clientId)) return;
         service.outbound.observeLamportSeq(frame.lamportSeq);
 
@@ -95,7 +98,7 @@ final class SpircFrameDispatcher {
 
         // State / entity frames: hand the raw bytes to the WebView's Spirc client (HLC + dedupe live there).
         if (frame.action == SpircWireCodec.ACTION_UPSERT || frame.action == SpircWireCodec.ACTION_DELETE_TOMBSTONE) {
-            forwardSpircFrameToWebView(raw);
+            forwardSpircFrameToWebView(raw, uid, socketUrl);
         }
     }
 

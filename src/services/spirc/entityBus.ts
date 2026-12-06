@@ -8,7 +8,7 @@ export function setActiveSpircHandle(handle: SpircClusterHandle | null): void {
   activeHandle = handle;
 }
 
-let hydrated = true;
+let hydrated = false;
 
 /** The cloud loader closes the gate while it loads: a default state must never reach Spirc first. */
 export function setSpircHydrated(value: boolean): void {

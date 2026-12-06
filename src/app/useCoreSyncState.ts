@@ -1,3 +1,6 @@
+import { selectBrokerAccount } from '../services/api/transport';
+import { transitionAccount, type AccountHydrationRef } from './accountHydration';
+import { setSpircHydrated } from '../services/spirc/entityBus';
 import { useCallback, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import type { DeletedWorkspaceSnapshot } from '../types/dayrhythm';
@@ -53,7 +56,39 @@ export function useCoreSyncState() {
   const handleToggleMedicationRef = useRef<(id: string, doseTime24?: string, options?: { fromRemote?: boolean; dateIso?: string }) => void>(() => {});
   const handleLogWaterCupRef = useRef<(options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; slotIndex?: number }) => void>(() => {});
 
+  const account: AccountHydrationRef = useRef(null);
+  const setAccountUid = (uid: string | null) => transitionAccount(account, uid, () => {
+    setSpircHydrated(false);
+    selectBrokerAccount(uid);
+    hasHydratedRemoteRef.current = false;
+    hasHydratedGoogleDriveRef.current = false;
+    isLoadingSettingsRef.current = Boolean(uid);
+    setIsLoadingSettings(Boolean(uid));
+    setFirestoreReady(false);
+    setFirestoreSynced(false);
+    setGoogleDriveSynced(false);
+    spircClusterRef.current?.close();
+    spircClusterRef.current = null;
+    seenSyncOpIdsRef.current.clear();
+    restoredOpIdsRef.current.clear();
+    lastServerFieldsRef.current = {};
+    localWriteLockUntilRef.current = 0;
+    pendingRemoteRef.current = null;
+    if (pendingRemoteTimerRef.current !== null) window.clearTimeout(pendingRemoteTimerRef.current);
+    pendingRemoteTimerRef.current = null;
+    lastServerAppSettingsRef.current = '';
+    lastSpircFullStateRef.current = {};
+    lastScheduledAlarmsJsonRef.current = '';
+    lastSyncedCloudAlarmsJsonRef.current = '';
+    recentCloudWriteTimestampsRef.current = [];
+    pendingPatchesBeforeHydrationRef.current = [];
+    pendingBurstPatchRef.current = null;
+    if (pendingBurstFlushTimerRef.current !== null) window.clearTimeout(pendingBurstFlushTimerRef.current);
+    pendingBurstFlushTimerRef.current = null;
+  });
+
   return {
+    account, setAccountUid,
     needsAuth, setNeedsAuth, authUser, setAuthUser, firebaseUser, setFirebaseUser,
     firestoreReady, setFirestoreReady, firestoreSynced, setFirestoreSynced,
     googleDriveSynced, setGoogleDriveSynced, isSyncingGoogleDrive, setIsSyncingGoogleDrive,

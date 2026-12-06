@@ -152,6 +152,7 @@ final class SpircSyncClient {
         teardown("replace_stale_socket");
         connectedWsUrl = wsUrl;
 
+        String uid = Uri.parse(wsUrl).getQueryParameter("uid");
         Request request = new Request.Builder().url(wsUrl).build();
         WebSocket ws = wsClient.newWebSocket(request, new WebSocketListener() {
             @Override
@@ -176,7 +177,7 @@ final class SpircSyncClient {
                 service.handler.post(() -> {
                     if (service.isDestroyed || activeWebSocket != webSocket) return;
                     service.handler.removeCallbacks(pongWatchdogRunnable);
-                    dispatcher.onBinaryFrame(frame, raw);
+                    dispatcher.onBinaryFrame(frame, raw, uid, wsUrl);
                 });
             }
 

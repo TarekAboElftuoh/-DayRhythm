@@ -51,11 +51,25 @@ export function hasSameOriginBackend(): boolean {
 }
 
 const CLOUD_API_URL_KEY = 'dayrhythm_cloud_api_url';
+let brokerUid: string | null = null;
+const brokerKey = () => brokerUid ? `${CLOUD_API_URL_KEY}_${brokerUid}` : CLOUD_API_URL_KEY;
+
+export function selectBrokerAccount(uid: string | null): void {
+  if (brokerUid === uid) return;
+  brokerUid = uid;
+  try {
+    if (uid && localStorage.getItem('dayrhythm_active_uid_v1') === uid && !localStorage.getItem(brokerKey())) {
+      const previous = localStorage.getItem(CLOUD_API_URL_KEY);
+      if (previous) localStorage.setItem(brokerKey(), previous);
+    }
+  } catch { /* storage unavailable */ }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('dayrhythm:broker-url'));
+}
 export const DEFAULT_SPIRC_BROKER_URL = 'https://dayrhythm-spirc-broker.tarek13us.workers.dev';
 
 export function getSavedCloudApiUrl(): string {
   try {
-    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(CLOUD_API_URL_KEY) : null;
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(brokerKey()) : null;
     if (saved && saved.trim()) return saved.trim();
   } catch {
     // ignore storage errors
@@ -63,11 +77,22 @@ export function getSavedCloudApiUrl(): string {
   return DEFAULT_SPIRC_BROKER_URL;
 }
 
+export function subscribeBrokerUrl(onChange: () => void): () => void {
+  window.addEventListener('dayrhythm:broker-url', onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener('dayrhythm:broker-url', onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
 export function syncSavedCloudApiUrlFromRemote(remoteUrl?: string): void {
   if (!remoteUrl || !remoteUrl.trim()) return;
   try {
-    if (typeof localStorage !== 'undefined' && !localStorage.getItem(CLOUD_API_URL_KEY)) {
-      localStorage.setItem(CLOUD_API_URL_KEY, remoteUrl.trim().replace(/\/+$/, ''));
+    const url = remoteUrl.trim().replace(/\/+$/, '');
+    if (typeof localStorage !== 'undefined' && getSavedCloudApiUrl() !== url) {
+      localStorage.setItem(brokerKey(), url);
+      window.dispatchEvent(new Event('dayrhythm:broker-url'));
     }
   } catch {
     // ignore

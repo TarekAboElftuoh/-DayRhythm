@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import { applyThemeSwitch, prefersReducedMotion, scheduleAfterPaint } from './themeSwitch';
-import { quietSig } from './quietModeState';
-import {
-  CreativeActivityItem,
-  DynamicHabit,
-  MemoryItem,
-  QuietModeType,
-} from '../types/dayrhythm';
+import { applyThemeSwitch, prefersReducedMotion } from './themeSwitch';
 import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 
 export interface UseThemeAndReactiveSyncParams {
@@ -18,21 +11,7 @@ export interface UseThemeAndReactiveSyncParams {
   cloudPausedUntil: number;
   setCloudPausedUntil: Dispatch<SetStateAction<number>>;
   setFirestoreSynced: Dispatch<SetStateAction<boolean>>;
-  isLoadingSettingsRef: MutableRefObject<boolean>;
-  hasHydratedRemoteRef: MutableRefObject<boolean>;
-  lastServerAppSettingsRef: MutableRefObject<string>;
-  pushToTasksVaultRef: MutableRefObject<(patch?: Record<string, unknown>) => Promise<void> | Promise<boolean> | void>;
-  phoneChargeLimitPct: number;
-  smartChargeAlertEnabled: boolean;
-  smartChargeKeepUntilUnplugged: boolean;
-  waterRemindersEnabled: boolean;
-  includePrayerAnchors: boolean;
-  creativeActivities: CreativeActivityItem[];
-  habits: DynamicHabit[];
-  memories: MemoryItem[];
-  quietMode: QuietModeType;
-  quietUntilTs: number | null;
-  adhanOverrideSilent: boolean;
+
 }
 
 export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
@@ -45,21 +24,6 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     cloudPausedUntil,
     setCloudPausedUntil,
     setFirestoreSynced,
-    isLoadingSettingsRef,
-    hasHydratedRemoteRef,
-    lastServerAppSettingsRef,
-    pushToTasksVaultRef,
-    phoneChargeLimitPct,
-    smartChargeAlertEnabled,
-    smartChargeKeepUntilUnplugged,
-    waterRemindersEnabled,
-    includePrayerAnchors,
-    creativeActivities,
-    habits,
-    memories,
-    quietMode,
-    quietUntilTs,
-    adhanOverrideSilent,
   } = p;
 
   useEffect(() => {
@@ -128,69 +92,10 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     return () => window.clearTimeout(id);
   }, [cloudPausedUntil, setCloudPausedUntil]);
 
-  useEffect(() => {
-    if (isLoadingSettingsRef.current || !hasHydratedRemoteRef.current) return;
-    const json = JSON.stringify(appSettingsRef.current);
-    if (json === lastServerAppSettingsRef.current) return;
-    lastServerAppSettingsRef.current = json;
-    return scheduleAfterPaint(() => {
-      void pushToTasksVaultRef.current({ appSettings: appSettingsRef.current });
-    });
-  }, [
-    appSettingsRef,
-    hasHydratedRemoteRef,
-    includePrayerAnchors,
-    isLoadingSettingsRef,
-    lastServerAppSettingsRef,
-    phoneChargeLimitPct,
-    pushToTasksVaultRef,
-    smartChargeAlertEnabled,
-    smartChargeKeepUntilUnplugged,
-    sunMode,
-    waterRemindersEnabled,
-  ]);
-
-  const lastSyncedCreativeSigRef = useRef<string>('');
-  useEffect(() => {
-    if (!hasHydratedRemoteRef.current) return;
-    const sig = JSON.stringify(creativeActivities);
-    if (sig === lastSyncedCreativeSigRef.current) return;
-    lastSyncedCreativeSigRef.current = sig;
-    void pushToTasksVaultRef.current({ creativeActivities });
-  }, [creativeActivities, hasHydratedRemoteRef, pushToTasksVaultRef]);
-
-  const lastSyncedHabitsSigRef = useRef<string>('');
-  useEffect(() => {
-    if (!hasHydratedRemoteRef.current) return;
-    const sig = JSON.stringify(habits);
-    if (sig === lastSyncedHabitsSigRef.current) return;
-    lastSyncedHabitsSigRef.current = sig;
-    void pushToTasksVaultRef.current({ habits });
-  }, [habits, hasHydratedRemoteRef, pushToTasksVaultRef]);
-
-  const lastSyncedMemoriesSigRef = useRef<string>('');
-  useEffect(() => {
-    if (!hasHydratedRemoteRef.current) return;
-    const sig = JSON.stringify(memories);
-    if (sig === lastSyncedMemoriesSigRef.current) return;
-    lastSyncedMemoriesSigRef.current = sig;
-    void pushToTasksVaultRef.current({ memories });
-  }, [hasHydratedRemoteRef, memories, pushToTasksVaultRef]);
-
-  const lastSyncedQuietSigRef = useRef<string>('');
-  useEffect(() => {
-    if (!hasHydratedRemoteRef.current) return;
-    const sig = quietSig(quietMode, quietUntilTs, adhanOverrideSilent);
-    if (sig === lastSyncedQuietSigRef.current) return;
-    lastSyncedQuietSigRef.current = sig;
-    let quietModeUpdatedAt = Date.now();
-    try {
-      quietModeUpdatedAt = Number(localStorage.getItem('dayrhythm_quiet_mode_updated_at_v1') || 0) || Date.now();
-    } catch {
-      // ignore
-    }
-    void pushToTasksVaultRef.current({ quietMode, quietUntilTs, quietModeUpdatedAt, adhanOverrideSilent });
-  }, [adhanOverrideSilent, hasHydratedRemoteRef, pushToTasksVaultRef, quietMode, quietUntilTs]);
+  const lastSyncedCreativeSigRef = useRef('');
+  const lastSyncedHabitsSigRef = useRef('');
+  const lastSyncedMemoriesSigRef = useRef('');
+  const lastSyncedQuietSigRef = useRef('');
 
   return {
     handleToggleSunMode,

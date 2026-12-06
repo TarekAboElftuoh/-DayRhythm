@@ -165,26 +165,12 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     cloudPausedUntil,
     setCloudPausedUntil,
     setFirestoreSynced,
-    isLoadingSettingsRef,
-    hasHydratedRemoteRef,
-    lastServerAppSettingsRef,
-    pushToTasksVaultRef,
-    phoneChargeLimitPct,
-    smartChargeAlertEnabled,
-    smartChargeKeepUntilUnplugged,
-    waterRemindersEnabled,
-    includePrayerAnchors,
-    creativeActivities,
-    habits,
-    memories,
-    quietMode,
-    quietUntilTs,
-    adhanOverrideSilent,
   });
 
   const [permanentLinkActive, setPermanentLinkActive] = useState<boolean>(() => hasPermanentLink());
 
   const { hydrateGoogleDriveOnce, pushFullCloudBackupImmediately } = useDriveSync({
+    account: b.account,
     LAST_FIRESTORE_UPDATED_AT_KEY,
     TRAVEL_STATE_STORAGE_KEY,
     hasHydratedGoogleDriveRef,
@@ -236,10 +222,8 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     chatMessages,
     showToast,
   });
-
-  // handleStartPermanentLink moved to useAppMiscHandlers
-
   useAuthAndWorkspaceInit({
+    setAccountUid: b.setAccountUid,
     authUser,
     needsAuth,
     workspaceTokenExpired,

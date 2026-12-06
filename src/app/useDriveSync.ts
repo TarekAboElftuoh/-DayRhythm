@@ -49,7 +49,10 @@ export function useDriveSync(p: UseDriveSyncParams) {
 
   const hydrateGoogleDriveOnce = useCallback(
     async (customToken?: string): Promise<boolean> => {
+      const session = p.account?.current;
+      if (p.account && !session) return false;
       const token = customToken || (await getOrRefreshCalendarAccessToken());
+      if (p.account && p.account.current !== session) return false;
       if (!token) {
         hasHydratedGoogleDriveRef.current = true;
         return false;
@@ -74,8 +77,10 @@ export function useDriveSync(p: UseDriveSyncParams) {
       customToken?: string,
       overrides?: Partial<FullDayRhythmCloudBackup> & { travelState?: TravelState }
     ): Promise<boolean> => {
+      const session = p.account?.current;
+      if (!session?.ready) return false;
       const token = customToken || (await getOrRefreshCalendarAccessToken());
-      if (!token) return false;
+      if (!token || p.account?.current !== session) return false;
 
       const backup: FullDayRhythmCloudBackup & {
         schemaVersion: number;
@@ -124,7 +129,7 @@ export function useDriveSync(p: UseDriveSyncParams) {
       setIsSyncingGoogleDrive(true);
       try {
         const ok = await saveToGoogleDriveAppData(token, backup);
-        if (ok) {
+        if (ok && p.account?.current === session) {
           setGoogleDriveSynced(true);
           hasHydratedGoogleDriveRef.current = true;
           onSyncPulse?.();

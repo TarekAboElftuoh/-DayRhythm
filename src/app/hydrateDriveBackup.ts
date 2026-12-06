@@ -1,3 +1,4 @@
+import type { AccountHydrationRef } from './accountHydration';
 import type React from 'react';
 import type {
   CreativeActivityItem,
@@ -35,6 +36,7 @@ import { pickIncomingQuiet, readQuietSyncFields, readStoredQuiet, writeStoredQui
 import { isLocalOnlyMigrated } from '../utils/localOnlyPrefs';
 
 export interface HydrateDriveCtx {
+  account?: AccountHydrationRef;
   LAST_FIRESTORE_UPDATED_AT_KEY: string;
   TRAVEL_STATE_STORAGE_KEY: string;
   hasHydratedGoogleDriveRef: React.MutableRefObject<boolean>;
@@ -67,26 +69,27 @@ export interface HydrateDriveCtx {
 }
 
 export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): Promise<boolean> {
+  const session = ctx.account?.current;
+  if (ctx.account && !session) return false;
   const backup = await loadFromGoogleDriveAppData(token);
+  if (ctx.account && ctx.account.current !== session) return false;
   if (!backup) {
     ctx.hasHydratedGoogleDriveRef.current = true;
     return true;
   }
 
-  const migratedBackup = migrateAppState(backup);
-  const remoteUpdatedAt = typeof backup.updatedAtMs === 'number' ? backup.updatedAtMs : 0;
-  let latestFirestoreUpdatedAt = ctx.lastFirestoreUpdatedAtRef.current;
-  try {
-    const storedFsTs = Number(localStorage.getItem(ctx.LAST_FIRESTORE_UPDATED_AT_KEY) || 0);
-    if (Number.isFinite(storedFsTs) && storedFsTs > latestFirestoreUpdatedAt) {
-      latestFirestoreUpdatedAt = storedFsTs;
-    }
-  } catch { /* ignore */ }
-  if (latestFirestoreUpdatedAt > 0 && remoteUpdatedAt <= latestFirestoreUpdatedAt) {
-    ctx.setGoogleDriveSynced(true);
-    ctx.hasHydratedGoogleDriveRef.current = true;
+  if (session) {
+    session.drive(backup, (filtered) => {
+      if (ctx.account?.current === session) applyDriveBackup(filtered, ctx);
+    });
     return true;
   }
+  return applyDriveBackup(backup, ctx);
+}
+
+function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx): boolean {
+  const migratedBackup = migrateAppState(backup);
+  const remoteUpdatedAt = typeof backup.updatedAtMs === 'number' ? backup.updatedAtMs : 0;
 
   if (backup.lifeProfile && Date.now() >= ctx.localWriteLockUntilRef.current) {
     let localProfileUpdatedAt = 0;

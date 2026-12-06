@@ -1,3 +1,6 @@
+import { accountCacheId, type AccountHydrationRef } from './accountHydration';
+import { isExtendedRemotePayload } from './syncBoundaryGuards';
+import { persistToNativeSqlite, SPIRC_ENTITY } from '../services/spircClient';
 import { useEffect } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
@@ -8,14 +11,13 @@ import { deleteCloudCompleted, fetchCloudUserSettings } from '../services/cloudS
 import { deleteTasksVaultListIfPresent } from '../services/cloudState/userDocAndVault';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
-import { serializeRhythmFields } from '../utils/appHelpers/misc';
-import { sanitizeRhythmPayload } from './sanitizers';
 import { accountSeedPatch } from './accountSeed';
 import { filterQueuedPatches, getDeviceLocationFix, overlayDeviceLocation } from './hydrationMerge';
 import { setSpircHydrated } from '../services/spirc/entityBus';
 import type { LifeProfile } from '../types/dayrhythm';
 
 export interface UseInitialCloudSettingsLoaderParams {
+  account: AccountHydrationRef;
   firebaseUser: User | null;
   setIsLoadingSettings: React.Dispatch<React.SetStateAction<boolean>>;
   isLoadingSettingsRef: React.MutableRefObject<boolean>;
@@ -23,8 +25,7 @@ export interface UseInitialCloudSettingsLoaderParams {
   lastFirestoreUpdatedAtRef: React.MutableRefObject<number>;
   setFirestoreReady: React.Dispatch<React.SetStateAction<boolean>>;
   setFirestoreSynced: React.Dispatch<React.SetStateAction<boolean>>;
-  applyOrDefer: (remote: SyncedRhythmPayload) => void;
-  lastServerFieldsRef: React.MutableRefObject<Record<string, string>>;
+  applyOrDeferRef: React.MutableRefObject<(remote: SyncedRhythmPayload) => void>;
   pendingPatchesBeforeHydrationRef: React.MutableRefObject<Array<Partial<UserSettingsPayload>>>;
   saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
   localWriteLockUntilRef: React.MutableRefObject<number>;
@@ -34,52 +35,47 @@ export interface UseInitialCloudSettingsLoaderParams {
 
 export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderParams): void {
   useEffect(() => {
-    const uid = p.firebaseUser?.uid;
-    // Sign-out and account switch wipe the stored watermark; the in-memory copy must follow it.
-    // (Literal LAST_FIRESTORE_UPDATED_AT_KEY, as in the wipe list.)
-    if (uid && !localStorage.getItem('dayrhythm_firestore_updated_at_v1')) p.lastFirestoreUpdatedAtRef.current = 0;
-    if (!uid || p.firebaseUser?.isAnonymous) {
-      p.setIsLoadingSettings(false);
-      p.isLoadingSettingsRef.current = false;
-      p.hasHydratedRemoteRef.current = true;
-      setSpircHydrated(true);
-      return;
-    }
+    const current = p.account.current;
+    if (!current || current.uid !== p.firebaseUser?.uid) return;
+    const session = current;
+    const isCurrent = () => isMounted && p.account.current === session;
+    p.lastFirestoreUpdatedAtRef.current = 0;
 
     let isMounted = true;
     let inFlight = false;
-    let loaded = false;
+    let loaded = session.ready;
     let failures = 0;
     let retryTimer: number | undefined;
+    if (loaded) return;
     p.hasHydratedRemoteRef.current = false;
     setSpircHydrated(false);
     p.setIsLoadingSettings(true);
     p.isLoadingSettingsRef.current = true;
 
     async function loadCloudSettings() {
-      if (!isMounted || inFlight || loaded) return;
+      if (!isCurrent() || inFlight || loaded) return;
       inFlight = true;
       window.clearTimeout(retryTimer);
       try {
         let cloudData: UserSettingsPayload | null;
         try {
-          cloudData = await fetchCloudUserSettings(uid!);
+          cloudData = await fetchCloudUserSettings(session.uid, (cached) => {
+            if (isCurrent() && isExtendedRemotePayload(cached)) p.applyOrDeferRef.current(cached);
+          });
         } catch (err) {
           // Unknown cloud state: stay unhydrated (no seeding, patches stay queued) and try again.
           console.warn('[CloudSync] Cloud read failed, will retry:', err);
-          if (isMounted) retryTimer = window.setTimeout(() => void loadCloudSettings(), Math.min(60_000, 2_000 * 2 ** failures++));
+          if (isCurrent()) retryTimer = window.setTimeout(() => void loadCloudSettings(), Math.min(60_000, 2_000 * 2 ** failures++));
           return;
         }
-        if (!isMounted) return;
-        loaded = true;
-
-        // A boot-time local write (GPS, timezone) must not make the first account apply skip fields.
+        if (!isCurrent()) return;
         p.localWriteLockUntilRef.current = 0;
+        session.applyBaseline({ ...cloudData }, (patch) => {
+          if (isExtendedRemotePayload(patch)) p.applyOrDeferRef.current(patch);
+        });
         if (cloudData) {
-          p.applyOrDefer(cloudData as unknown as SyncedRhythmPayload);
-          try {
-            p.lastServerFieldsRef.current = serializeRhythmFields(sanitizeRhythmPayload(cloudData as SyncedRhythmPayload));
-          } catch { /* ignore */ }
+          const now = Date.now();
+          persistToNativeSqlite(accountCacheId(session.uid), SPIRC_ENTITY.STATE_V3, now, '', now, false, cloudData);
         }
         // Account profile first, then only this device's fresh location fields on top.
         const located = overlayDeviceLocation(p.lifeProfileRef.current, getDeviceLocationFix());
@@ -87,16 +83,17 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
           p.lifeProfileRef.current = located;
           p.setLifeProfile(located);
         }
+        loaded = true;
         p.hasHydratedRemoteRef.current = true;
         setSpircHydrated(true);
         p.setFirestoreReady(true);
-        p.setFirestoreSynced(true);
+        p.setFirestoreSynced(Boolean(cloudData));
 
         // The cloud state is applied: writes from here on must go out, not back into the queue.
         p.isLoadingSettingsRef.current = false;
         const seed = accountSeedPatch(cloudData ?? {});
         if (Object.keys(seed.patch).length > 0) void p.saveCloudUserSettingsImmediately(seed.patch);
-        if (seed.expiredCompleted.length > 0) void deleteCloudCompleted(uid!, seed.expiredCompleted);
+        if (seed.expiredCompleted.length > 0) void deleteCloudCompleted(session.uid, seed.expiredCompleted);
 
         if (located) void p.saveCloudUserSettingsImmediately({ lifeProfile: located });
         if (p.pendingPatchesBeforeHydrationRef.current.length > 0) {
@@ -115,13 +112,14 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
 
         try {
           const token = await getOrRefreshCalendarAccessToken();
-          if (token) void deleteTasksVaultListIfPresent(token);
+          if (token && isCurrent()) void deleteTasksVaultListIfPresent(token);
         } catch { /* ignore */ }
       } catch (err) {
         console.error('[CloudSync] Error applying cloud settings:', err);
+        if (isCurrent() && !loaded) retryTimer = window.setTimeout(() => void loadCloudSettings(), 2000);
       } finally {
         inFlight = false;
-        if (isMounted) {
+        if (isCurrent() && loaded) {
           p.setIsLoadingSettings(false);
           p.isLoadingSettingsRef.current = false;
         }
@@ -142,5 +140,5 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
       document.removeEventListener('visibilitychange', retryNow);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.firebaseUser?.uid, p.firebaseUser?.isAnonymous, p.applyOrDefer]);
+  }, [p.firebaseUser?.uid, p.account]);
 }

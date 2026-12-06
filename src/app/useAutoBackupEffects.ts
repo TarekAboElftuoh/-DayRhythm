@@ -1,3 +1,4 @@
+import type { AccountHydrationRef } from './accountHydration';
 import { useEffect } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
@@ -24,12 +25,14 @@ import { getSavedCloudApiUrl } from '../services/api/transport';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { loadMedicationsUpdatedAt, medSyncFields } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
+import { readStoredQuiet } from './quietModeState';
 import { saveCoreStateSnapshot } from '../utils/appHelpers/storage';
 import { RHYTHM_FIELD_GROUPS, serializeRhythmFields } from '../utils/appHelpers/misc';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { sanitizeRhythmPayload } from './sanitizers';
 
 export interface UseAutoBackupEffectsParams {
+  account: AccountHydrationRef;
   activeTimeZone: string;
   firebaseUser: User | null;
   firestoreReady: boolean;
@@ -71,9 +74,11 @@ export interface UseAutoBackupEffectsParams {
 export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
   useEffect(() => {
     if (!p.hasHydratedGoogleDriveRef.current || !p.hasHydratedRemoteRef.current || p.isLoadingSettingsRef.current) return;
+    const session = p.account.current;
+    if (!session?.ready) return;
     const timer = window.setTimeout(async () => {
       const token = await getOrRefreshCalendarAccessToken();
-      if (!token) return;
+      if (!token || p.account.current !== session) return;
       const backup: FullDayRhythmCloudBackup & {
         schemaVersion: number;
         quietUntilTs?: number | null;
@@ -114,7 +119,7 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
       p.isSavingGoogleDriveRef.current = true;
       try {
         const ok = await saveToGoogleDriveAppData(token, backup);
-        if (ok) p.setGoogleDriveSynced(true);
+        if (ok && p.account.current === session) p.setGoogleDriveSynced(true);
       } finally {
         p.isSavingGoogleDriveRef.current = false;
       }
@@ -131,17 +136,15 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
   useEffect(() => {
     saveCoreStateSnapshot({ hydrationHistory: p.hydrationHistory, deviceSettings: p.deviceSettings, lifeProfile: p.lifeProfile });
 
-    if (p.isLoadingSettingsRef.current || !p.hasHydratedRemoteRef.current) return;
+    if (!p.account.current?.ready || p.isLoadingSettingsRef.current) return;
     // Only fields with NO explicit handler push stay diff-synced (everything else is pushed by its handler).
-    const todayEntry = p.hydrationHistory[p.hydrationHistory.length - 1];
-    if (!todayEntry) return;
+    const quiet = readStoredQuiet();
+    if (!quiet.updatedAt) return;
 
     const payload = {
       quietMode: p.quietMode,
       quietUntilTs: p.quietUntilTs,
-      quietModeUpdatedAt: (() => {
-        try { return Number(localStorage.getItem('dayrhythm_quiet_mode_updated_at_v1') || 0) || Date.now(); } catch { return Date.now(); }
-      })(),
+      quietModeUpdatedAt: quiet.updatedAt,
       adhanOverrideSilent: p.adhanOverrideSilent,
     } as Record<string, unknown>;
     const ownedKeys = new Set(Object.keys(payload));
@@ -165,7 +168,6 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
 
     p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, ...updatedFields };
     void p.pushToTasksVaultImmediately(patch as Partial<UserSettingsPayload>);
-    p.setFirestoreSynced(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     p.activeTimeZone, p.firebaseUser?.uid, p.firestoreReady, p.hydrationHistory,

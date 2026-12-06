@@ -49,8 +49,8 @@ export function mergeUserSettingsPayloads(
   base?: UserSettingsPayload | null,
   incoming?: UserSettingsPayload | null
 ): UserSettingsPayload {
-  if (!base) return incoming ? { ...incoming } : {};
-  if (!incoming) return { ...base };
+  if (!base) return omitUndefined(incoming ?? {});
+  if (!incoming) return omitUndefined(base);
 
   const mergedAppSettings = incoming.appSettings
     ? ({ ...(base.appSettings || {}), ...incoming.appSettings } as AppSyncSettings)
@@ -124,7 +124,7 @@ export function mergeUserSettingsPayloads(
     }
   }
 
-  return {
+  const result = {
     ...base,
     ...incoming,
     ...medsPatch,
@@ -134,7 +134,11 @@ export function mergeUserSettingsPayloads(
     deviceSettings: mergedDeviceSettings,
     uiPrefs: mergedUiPrefs,
     lifeProfile: mergedLifeProfile,
+    ...(base.fieldUpdatedAtMs || incoming.fieldUpdatedAtMs
+      ? { fieldUpdatedAtMs: { ...base.fieldUpdatedAtMs, ...incoming.fieldUpdatedAtMs } }
+      : {}),
   };
+  return omitUndefined(result);
 }
 
 /**
@@ -143,7 +147,10 @@ export function mergeUserSettingsPayloads(
  * `null` means both documents genuinely do not exist; a failed read throws, so it is never
  * mistaken for an empty account.
  */
-export async function fetchCloudUserSettings(uid: string): Promise<UserSettingsPayload | null> {
+export async function fetchCloudUserSettings(
+  uid: string,
+  onCache?: (cached: UserSettingsPayload) => void,
+): Promise<UserSettingsPayload | null> {
   if (!uid) return null;
   const [profileSnap, userDocSnap] = await Promise.all([
     getDoc(doc(db, 'users', uid, 'settings', 'profile')),
@@ -152,6 +159,11 @@ export async function fetchCloudUserSettings(uid: string): Promise<UserSettingsP
 
   const profileData = profileSnap.exists() ? (profileSnap.data() as UserSettingsPayload) : null;
   const userData = userDocSnap.exists() ? (userDocSnap.data() as UserSettingsPayload) : null;
+
+  if ([profileSnap, userDocSnap].some((snap) => snap.metadata?.fromCache || snap.metadata?.hasPendingWrites)) {
+    if (profileData || userData) onCache?.(mergeUserSettingsPayloads(userData, profileData));
+    throw new Error('Account settings require a server snapshot');
+  }
 
   if (!profileData && !userData) {
     console.info('[CloudSync] No existing cloud settings found for user:', uid);
@@ -167,6 +179,14 @@ export async function fetchCloudUserSettings(uid: string): Promise<UserSettingsP
  * ONE document only (users/{uid}/settings/profile): it wins over the legacy users/{uid} copy on read,
  * so the old dual profile+user write is gone.
  */
+function omitUndefined<T extends object>(input: T): T {
+  const output = { ...input };
+  for (const key of Object.keys(output)) {
+    if (Object.getOwnPropertyDescriptor(output, key)?.value === undefined) Reflect.deleteProperty(output, key);
+  }
+  return output;
+}
+
 async function saveCloudUserSettings(
   uid: string,
   patch: Partial<UserSettingsPayload>
@@ -174,7 +194,7 @@ async function saveCloudUserSettings(
   if (!uid) return false;
   try {
     const payload = {
-      ...toCloudPayload(patch),
+      ...toCloudPayload(omitUndefined(patch)),
       updatedAtMs: Date.now(),
       updatedAt: serverTimestamp(),
     };
@@ -222,8 +242,9 @@ export function enqueueCloudSettingsSave(
   immediate = false
 ): Promise<boolean> {
   const q = getSettingsQueue(uid);
-  q.enqueue(patch);
-  return immediate ? q.flush() : Promise.resolve(true);
+  const saved = q.enqueue(omitUndefined(patch));
+  if (immediate) void q.flush();
+  return saved;
 }
 
 /** Flush every pending settings batch (tab hidden / pagehide / uid change). */

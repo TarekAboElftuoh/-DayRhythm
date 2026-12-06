@@ -1,3 +1,4 @@
+import type { AccountHydrationRef } from './accountHydration';
 import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
 import { shouldResumeRefresh } from '../utils/pullGesture';
 import { triggerFirestoreRecovery } from '../firebase/errorAndRecovery';
@@ -13,6 +14,7 @@ import {
 } from './syncBoundaryGuards';
 
 export interface UseApplyRemoteAndLanSyncParams {
+  account: AccountHydrationRef;
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;
   handleIncomingRemoteSyncRef: MutableRefObject<(signal: RemoteSyncPayload) => void>;
   clientIdRef: MutableRefObject<string>;
@@ -94,12 +96,18 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
 
   useEffect(() => {
     const processIncomingObj = (data: Record<string, unknown>) => {
+      const session = p.account.current;
+      if (!session) return;
       const settingsObj = isPlainRecord(data.settings) ? data.settings : undefined;
       const senderId = data.clientId || settingsObj?.originClientId;
       if (senderId === clientIdRef.current) return;
       if (settingsObj) {
-        if (isExtendedRemotePayload(settingsObj)) applyRemoteRef.current(settingsObj);
-      } else if (isRemoteSyncPayload(data)) {
+        if (isExtendedRemotePayload(settingsObj) && data.uid === session.uid) {
+          session.legacy(settingsObj, typeof senderId === 'string' ? senderId : '', (patch) => {
+            if (isExtendedRemotePayload(patch)) applyRemoteRef.current(patch);
+          });
+        }
+      } else if (data.uid === session.uid && isRemoteSyncPayload(data)) {
         callRemoteSync(data);
       }
     };
@@ -112,7 +120,9 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
           if (parsed && typeof parsed === 'object') {
             // Windows host forwards binary Spirc frames as base64: hand them to the Spirc client (HLC + dedupe).
             if (typeof parsed.spircFrameB64 === 'string') {
-              window.dispatchEvent(new CustomEvent('dayrhythm:spirc-frame', { detail: parsed.spircFrameB64 }));
+              window.dispatchEvent(new CustomEvent('dayrhythm:spirc-frame', {
+                detail: { uid: parsed.uid, socketUrl: parsed.socketUrl, bytes: parsed.spircFrameB64 },
+              }));
             } else {
               processIncomingObj(parsed);
             }
@@ -140,7 +150,7 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
       window.removeEventListener('dayrhythm:ws-sync', handleNativeWsSync);
       bc?.close();
     };
-  }, [callRemoteSync, clientIdRef]);
+  }, [callRemoteSync, clientIdRef, p.account]);
 
   const applyOrDeferRef = useRef(applyOrDefer);
   useEffect(() => {
@@ -150,10 +160,6 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
   // v2 per-entity reducer: patches one entity instead of running the full applyRemotePayload.
   const applyEntityDeltaRef = useRef<(entityId: string, payload: Record<string, unknown>, deleted: boolean) => boolean>(() => false);
   applyEntityDeltaRef.current = (entityId, payload, deleted) => {
-    // Entity frames are live state too: raise the watermark so an older Firestore snapshot cannot roll them back.
-    const wm = applyCtxRef.current.lastFirestoreUpdatedAtRef;
-    const nowMs = Date.now();
-    if (nowMs > wm.current) wm.current = nowMs;
     return applyEntityDelta(entityId, payload, deleted, {
       ...applyCtxRef.current,
       applySetting: (patch) => {

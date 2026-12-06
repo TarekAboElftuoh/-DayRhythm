@@ -1,14 +1,15 @@
-import { useEffect } from 'react';
+import { accountCacheId, type AccountHydrationRef } from './accountHydration';
+import { isExtendedRemotePayload } from './syncBoundaryGuards';
+import { useEffect, useSyncExternalStore } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { PhoneBatteryTelemetry, TaskSoundCategory } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
-import { auth } from '../firebase/core';
 import { sanitizePhoneBattery } from '../firebase/fieldSanitizers';
 import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { cleanupExpiredActiveAlarms, subscribeToActiveAlarms } from '../services/cloudState/alarms';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
-import { getSavedCloudApiUrl } from '../services/api/transport';
+import { getSavedCloudApiUrl, subscribeBrokerUrl } from '../services/api/transport';
 import {
   connectSpircCluster,
   loadFromNativeSqlite,
@@ -18,7 +19,6 @@ import {
   SPIRC_ENTITY,
   type SpircClusterHandle,
 } from '../services/spircClient';
-import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { alertRef } from './nativeCard';
 import { addDismissedKeys, isOccurrenceDismissed } from './alarmOccurrenceGuard';
@@ -27,7 +27,7 @@ import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 
 export interface UseSpircAndAlarmsListenerParams {
   firebaseUser: User | null;
-  authUser: User | null;
+  account: AccountHydrationRef;
   clientIdRef: React.MutableRefObject<string>;
   persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
   spircClusterRef: React.MutableRefObject<SpircClusterHandle | null>;
@@ -47,30 +47,24 @@ export interface UseSpircAndAlarmsListenerParams {
 }
 
 export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): void {
+  const workerUrl = useSyncExternalStore(subscribeBrokerUrl, getSavedCloudApiUrl, getSavedCloudApiUrl);
   useEffect(() => {
-    const cachedRows = loadFromNativeSqlite();
-    const stateRow = cachedRows.find((r) => r.entityId === 'state_v3' && !r.deleted);
-    if (stateRow?.payload && typeof stateRow.payload === 'object') {
-      p.applyOrDeferRef.current(stateRow.payload as unknown as SyncedRhythmPayload);
+    const session = p.account.current;
+    if (!session || session.uid !== p.firebaseUser?.uid || !workerUrl) return;
+    const { uid } = session;
+    const cached = loadFromNativeSqlite().find((row) => row.entityId === accountCacheId(uid) && !row.deleted);
+    if (cached && !session.ready && isExtendedRemotePayload(cached.payload)) {
+      p.applyOrDeferRef.current(cached.payload);
     }
 
-    const uid =
-      p.firebaseUser?.uid ||
-      p.authUser?.uid ||
-      auth.currentUser?.uid ||
-      localStorage.getItem(ACTIVE_UID_STORAGE_KEY) ||
-      '';
-    const workerUrl = getSavedCloudApiUrl();
-    if (!uid || !workerUrl) {
-      p.spircClusterRef.current?.close();
-      p.spircClusterRef.current = null;
-      return;
-    }
-
+    let closed = false;
+    const isCurrent = () => !closed && p.account.current === session && getSavedCloudApiUrl() === workerUrl;
     const handle = connectSpircCluster(workerUrl, uid, p.clientIdRef.current, (entityId, entityKind, payload, frame) => {
+      if (!isCurrent()) return;
       // v2 entity frames (habit:/med:/water:/...): patch one entity, no full applyRemotePayload.
       if (parseEntityId(entityId)) {
-        p.applyEntityDeltaRef.current(entityId, payload, frame.deleted);
+        session.entity(entityId, frame.timestampMs, () =>
+          isCurrent() && p.applyEntityDeltaRef.current(entityId, payload, frame.deleted));
         return;
       }
 
@@ -146,33 +140,43 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
       }
 
       if (entityId === 'state_v3' || entityKind === SPIRC_ENTITY.STATE_V3) {
-        p.applyOrDeferRef.current(payload as unknown as SyncedRhythmPayload);
+        const signals = {
+          dismissedKeys: payload.dismissedKeys,
+          lastDismissSignal: payload.lastDismissSignal,
+          syncSignal: payload.syncSignal,
+        };
+        if (Object.values(signals).some((value) => value !== undefined) && isExtendedRemotePayload(signals)) {
+          p.applyOrDeferRef.current(signals);
+        }
+        session.legacy(payload, frame.clientId, (patch) => {
+          if (isExtendedRemotePayload(patch)) p.applyOrDeferRef.current(patch);
+        }, isCurrent);
       }
-    });
+    // A new cluster has no applied entity state. Resume from its in-memory cursor on reconnect.
+    }, true);
     p.spircClusterRef.current = handle;
     setActiveSpircHandle(handle);
     return () => {
+      closed = true;
       handle.close();
       setActiveSpircHandle(null);
       if (p.spircClusterRef.current === handle) p.spircClusterRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.firebaseUser?.uid, p.authUser?.uid]);
+  }, [p.firebaseUser?.uid, p.account, workerUrl]);
 
   useEffect(() => {
-    const uid =
-      p.firebaseUser?.uid ||
-      p.authUser?.uid ||
-      auth.currentUser?.uid ||
-      localStorage.getItem(ACTIVE_UID_STORAGE_KEY) ||
-      '';
-    if (!uid || (!p.firebaseUser && !auth.currentUser)) return;
+    const session = p.account.current;
+    if (!session || session.uid !== p.firebaseUser?.uid) return;
+    const { uid } = session;
+    p.handledDismissedAlarmIdsRef.current.clear();
 
     void cleanupExpiredActiveAlarms(uid);
 
     const unsubscribe = subscribeToActiveAlarms(
       uid,
       (alarms) => {
+        if (p.account.current !== session) return;
         const relevantDismissal = alarms.find((a) => {
           if (a.status !== 'dismissed') return false;
           if (a.dismissedByClientId === p.clientIdRef.current) return false;
@@ -204,5 +208,5 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
       unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.firebaseUser?.uid, p.authUser?.uid]);
+  }, [p.firebaseUser?.uid, p.account]);
 }

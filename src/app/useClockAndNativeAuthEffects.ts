@@ -18,7 +18,7 @@ import {
   getNowMinutesInTimeZone,
 } from '../engines/prayerEngine';
 import { trueNowMs } from '../engines/trueClock';
-import { ACTIVE_UID_STORAGE_KEY, CHAT_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
+import { CHAT_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
 
 export interface UseClockAndNativeAuthEffectsParams {
@@ -31,7 +31,6 @@ export interface UseClockAndNativeAuthEffectsParams {
   setBatteryGuard: Dispatch<SetStateAction<BatteryGuardState>>;
   setPhoneBattery: Dispatch<SetStateAction<PhoneBatteryTelemetry | null>>;
   firebaseUser: User | null;
-  authUser: { uid: string; email?: string | null; displayName?: string | null; photoURL?: string | null } | null;
   activeTimeZone: string;
   setChangelog: Dispatch<SetStateAction<SharedChangelogEntry[]>>;
   language: AppLanguage;
@@ -53,7 +52,6 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
     setBatteryGuard,
     setPhoneBattery,
     firebaseUser,
-    authUser,
     activeTimeZone,
     setChangelog,
     language,
@@ -180,8 +178,7 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
   }, [setSilentNotifications, showToast]);
 
   useEffect(() => {
-    const effectiveUid =
-      firebaseUser?.uid || authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
+    const effectiveUid = firebaseUser && !firebaseUser.isAnonymous ? firebaseUser.uid : '';
     try {
       getWindowsWebView()?.postMessage?.(JSON.stringify({ type: 'sync-uid', uid: effectiveUid }));
     } catch {
@@ -190,13 +187,16 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
     const native = getAndroidBridge();
     if (!native?.setCloudAuth || !effectiveUid) return;
 
+    let closed = false;
     const pushNativeAuthSnapshot = async () => {
+      if (closed || auth.currentUser?.uid !== effectiveUid) return;
       let idToken: string | undefined;
       try {
         idToken = await auth.currentUser?.getIdToken();
       } catch {
         // ignore token error
       }
+      if (closed || auth.currentUser?.uid !== effectiveUid) return;
       const rawPayload = getNativeCloudAuthPayload();
       let payloadObj: Record<string, unknown> = {};
       if (rawPayload) {
@@ -224,8 +224,14 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
     const unsubToken = auth.onIdTokenChanged(() => {
       void pushNativeAuthSnapshot();
     });
-    return () => unsubToken();
-  }, [firebaseUser?.uid, authUser?.uid]);
+    return () => {
+      closed = true;
+      unsubToken();
+      if (!auth.currentUser || auth.currentUser.isAnonymous) {
+        try { native.setCloudAuth?.('{}'); } catch { /* older bridge */ }
+      }
+    };
+  }, [firebaseUser?.uid, firebaseUser?.isAnonymous]);
 
   useEffect(() => {
     try {

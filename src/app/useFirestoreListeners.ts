@@ -1,3 +1,5 @@
+import { isExtendedRemotePayload } from './syncBoundaryGuards';
+import type { AccountHydrationRef } from './accountHydration';
 import { useEffect } from 'react';
 import { cancelVibration } from '../services/hapticBridge';
 import type React from 'react';
@@ -12,19 +14,16 @@ import type {
   TaskSoundCategory,
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
-import { auth } from '../firebase/core';
 import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { subscribeToCloudLiveSignals } from '../services/cloudState/liveSignals';
 import { subscribeToUserDocument } from '../services/cloudState/userDocAndVault';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
-import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { alertRef } from './nativeCard';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
 import { medDateOfSignal } from '../engines/rhythm/medDayContext';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
-import { shouldApplyFirestoreSnapshot } from './applyRemote';
 import { readOptBoolean, readOptNumber, readOptString } from './syncBoundaryGuards';
 import { useInitialCloudSettingsLoader } from './useInitialCloudSettingsLoader';
 import { completedKey } from '../utils/completedStore';
@@ -32,18 +31,16 @@ import { getCairoTodayIso } from '../engines/prayer/formatting';
 
 export interface UseFirestoreListenersParams {
   firebaseUser: User | null;
-  authUser: User | null;
+  account: AccountHydrationRef;
   clientIdRef: React.MutableRefObject<string>;
   persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
   seenSyncOpIdsRef: React.MutableRefObject<Set<string>>;
   acknowledgedBlockIdsRef: React.MutableRefObject<Set<string>>;
   isLoadingSettingsRef: React.MutableRefObject<boolean>;
   hasHydratedRemoteRef: React.MutableRefObject<boolean>;
-  lastServerFieldsRef: React.MutableRefObject<Record<string, string>>;
   lastFirestoreUpdatedAtRef: React.MutableRefObject<number>;
   pendingPatchesBeforeHydrationRef: React.MutableRefObject<Array<Partial<UserSettingsPayload>>>;
   applyOrDeferRef: React.MutableRefObject<(remote: SyncedRhythmPayload) => void>;
-  applyOrDefer: (remote: SyncedRhythmPayload) => void;
   handleIncomingRemoteSyncRef: React.MutableRefObject<(payload: {
     opId?: string;
     clientId?: string;
@@ -72,17 +69,15 @@ export interface UseFirestoreListenersParams {
 
 export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
   useEffect(() => {
-    const uid =
-      p.firebaseUser?.uid ||
-      p.authUser?.uid ||
-      auth.currentUser?.uid ||
-      localStorage.getItem(ACTIVE_UID_STORAGE_KEY) ||
-      '';
-    if (!uid || (!p.firebaseUser && !auth.currentUser)) return;
+    const session = p.account.current;
+    if (!session || session.uid !== p.firebaseUser?.uid) return;
+    const { uid } = session;
+    const isCurrent = () => p.account.current === session;
 
     const unsubscribe = subscribeToUserDocument(
       uid,
       (remote) => {
+        if (!isCurrent()) return;
         if (Array.isArray(remote.dismissedKeys)) {
           addDismissedKeys(remote.dismissedKeys);
         }
@@ -135,18 +130,9 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           }
         }
 
-        const remoteOrigin = remote.originClientId || readOptString(remote, 'clientId');
-        // Own-write echoes are skipped only once hydrated; the initial restore may be this device's data.
-        if (p.hasHydratedRemoteRef.current && remoteOrigin && remoteOrigin === p.clientIdRef.current) return;
-        // Cold start / offline catch-up only: never apply a snapshot that is not newer than live state.
-        if (!shouldApplyFirestoreSnapshot(remote.updatedAtMs, p.lastFirestoreUpdatedAtRef.current, p.hasHydratedRemoteRef.current)) return;
-        p.applyOrDeferRef.current(
-          remote as SyncedRhythmPayload & {
-            medications?: MedicationItem[];
-            creativeActivities?: CreativeActivityItem[];
-            memories?: MemoryItem[];
-          }
-        );
+        session.firestore({ ...remote }, (patch) => {
+          if (isCurrent() && isExtendedRemotePayload(patch)) p.applyOrDeferRef.current(patch);
+        });
       },
       (err) => console.warn('[CloudSync] subscribeToUserDocument error:', err)
     );
@@ -154,7 +140,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
     const unsubscribeLive = subscribeToCloudLiveSignals(
       uid,
       (signal) => {
-        if (!signal) return;
+        if (!isCurrent() || !signal) return;
         const rawSender =
           readOptString(signal, 'originDeviceId') ||
           signal.originClientId ||
@@ -280,7 +266,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
       unsubscribeLive();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.firebaseUser?.uid, p.authUser?.uid]);
+  }, [p.firebaseUser?.uid, p.account]);
 
   useInitialCloudSettingsLoader(p);
 }

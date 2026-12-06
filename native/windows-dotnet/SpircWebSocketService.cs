@@ -75,6 +75,8 @@ namespace DayRhythm
 
         private async Task RunPersistentWebSocketLoopAsync(string wsUrl, CancellationToken token)
         {
+            var endpoint = new Uri(wsUrl);
+            var uid = System.Web.HttpUtility.ParseQueryString(endpoint.Query)["uid"];
             int attempt = 0;
             byte[] buffer = new byte[16384];
             byte[] pingPayload = Encoding.UTF8.GetBytes("{\"type\":\"ping\"}");
@@ -98,7 +100,7 @@ namespace DayRhythm
                     using (CancellationTokenSource connectCts = CancellationTokenSource.CreateLinkedTokenSource(token, GetCurrentWakeupToken()))
                     {
                         connectCts.CancelAfter(ConnectTimeout);
-                        await ws.ConnectAsync(new Uri(wsUrl), connectCts.Token).ConfigureAwait(false);
+                        await ws.ConnectAsync(endpoint, connectCts.Token).ConfigureAwait(false);
                     }
 
                     bool recoveredFromDrop = attempt > 0;
@@ -156,7 +158,7 @@ namespace DayRhythm
                                         {
                                             // Binary Spirc frame: forward raw bytes (base64) to the WebView Spirc client.
                                             string b64 = Convert.ToBase64String(msgStream.GetBuffer(), 0, (int)msgStream.Length);
-                                            _onWsMessageReceived?.Invoke("{\"spircFrameB64\":\"" + b64 + "\"}");
+                                            _onWsMessageReceived?.Invoke(JsonSerializer.Serialize(new { uid, socketUrl = wsUrl, spircFrameB64 = b64 }));
                                         }
                                     }
                                 }

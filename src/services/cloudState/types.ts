@@ -87,6 +87,7 @@ export interface UserSettingsPayload {
   dismissedKeys?: string[];
   syncSignal?: WorkspaceSyncSignal;
   originClientId?: string;
+  fieldUpdatedAtMs?: Record<string, number>;
   lastDismissSignal?: {
     timestampMs: number;
     scope: string;

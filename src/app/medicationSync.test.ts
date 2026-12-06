@@ -1,3 +1,4 @@
+import { AccountHydration } from './accountHydration';
 /** Medication/treatment account persistence & reinstall restore safety tests. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MedicationItem } from '../types/dayrhythm';
@@ -148,6 +149,7 @@ describe('account-backed medication persistence and reinstall restore', () => {
   it('unrelated patches do not stamp medicationsUpdatedAt or push unhydrated state_v3', async () => {
     const pendingPatchesBeforeHydrationRef = { current: [] as Array<Record<string, unknown>> };
     const { saveCloudUserSettingsImmediately } = useCloudSyncHandlers({
+      account: { current: new AccountHydration('u1') },
       firebaseUser: { uid: 'u1', isAnonymous: false } as never,
       clientIdRef: { current: 'c1' },
       isLoadingSettingsRef: { current: false },

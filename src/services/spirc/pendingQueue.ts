@@ -48,9 +48,10 @@ export interface SpircQueueStore {
 }
 
 /** Manages persisted serverSeq cursor, LWW pending-op queue in localStorage, and native SQLite writes. */
-export function createSpircQueueStore(uid: string): SpircQueueStore {
+export function createSpircQueueStore(uid: string, replayFromStart = false): SpircQueueStore {
   const pending = new Map<string, PendingEntityOp>();
-  let lastServerSeq = Number(readStore(lastSeqKey(uid)) || 0) || 0;
+  let storedServerSeq = Number(readStore(lastSeqKey(uid)) || 0) || 0;
+  let lastServerSeq = replayFromStart ? 0 : storedServerSeq;
   try {
     const raw = readStore(pendingKey(uid));
     const list = raw ? (JSON.parse(raw) as PendingEntityOp[]) : [];
@@ -68,7 +69,10 @@ export function createSpircQueueStore(uid: string): SpircQueueStore {
     advanceServerSeq: (seq) => {
       if (seq > lastServerSeq) {
         lastServerSeq = seq;
-        writeStore(lastSeqKey(uid), String(seq));
+        if (seq > storedServerSeq) {
+          storedServerSeq = seq;
+          writeStore(lastSeqKey(uid), String(seq));
+        }
       }
     },
     setPending: (op) => {

@@ -28,6 +28,7 @@ import { hasPermanentLink } from '../services/googleOfflineAccess';
 import { ACTIVE_UID_STORAGE_KEY, clearAllPersonalLocalStorage, loadOfflineWorkspaceCache, OFFLINE_CAL_PREFIX, OFFLINE_GMAIL_PREFIX, OFFLINE_TASKS_PREFIX, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 
 export interface UseAuthAndWorkspaceInitParams {
+  setAccountUid: (uid: string | null) => void;
   authUser: User | null;
   needsAuth: boolean;
   workspaceTokenExpired: boolean;
@@ -153,6 +154,39 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
   }, [p.authUser, p.needsAuth, p.gmailNeedsReauth, p.workspaceTokenExpired, p.fetchGmailDigest, p.refreshWorkspace, p.clearGmailRetryTimers]);
 
   useEffect(() => {
+    const unsubFirebase = observeFirebaseUser((user) => {
+      p.setAccountUid(user && !user.isAnonymous ? user.uid : null);
+      if (!user || user.isAnonymous) {
+        p.setFirebaseUser(null);
+        p.hasHydratedRemoteRef.current = false;
+        p.hasHydratedCloudChatRef.current = false;
+        p.syncedChatTextByIdRef.current.clear();
+        p.cloudChatIdsRef.current.clear();
+        p.setFirestoreReady(false);
+        p.setFirestoreSynced(false);
+        return;
+      }
+      p.setFirebaseUser(user);
+      try {
+        const prevUid = localStorage.getItem(ACTIVE_UID_STORAGE_KEY);
+        if (prevUid && prevUid !== user.uid) {
+          clearAllPersonalLocalStorage();
+          p.setMedications(DEFAULT_MEDICATIONS);
+          p.setCreativeActivities(DEFAULT_CREATIVE_ACTIVITIES);
+          p.setHabits(DEFAULT_HABITS);
+          p.setMemories(DEFAULT_MEMORIES);
+          p.setLifeProfile(DEFAULT_LIFE_PROFILE);
+          p.setDeviceSettings(DEFAULT_DEVICE_SETTINGS);
+          p.setChatMessages([WELCOME_MESSAGE]);
+          p.setGmailDigest([]);
+          p.setGmailScannedCount(0);
+          p.setGmailLastSyncedIso('');
+        }
+        localStorage.setItem(ACTIVE_UID_STORAGE_KEY, user.uid);
+        if (prevUid !== user.uid) p.setChatMessages((prev) => [...prev]); // new sign-in: cache what is on screen
+      } catch { /* ignore */ }
+    });
+
     const unsubCalendar = initCalendarAuth(
       (user, token) => {
         p.setAuthUser(user);
@@ -196,37 +230,6 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
       }
     );
 
-    const unsubFirebase = observeFirebaseUser((user) => {
-      if (!user || user.isAnonymous) {
-        p.setFirebaseUser(null);
-        p.hasHydratedRemoteRef.current = false;
-        p.hasHydratedCloudChatRef.current = false;
-        p.syncedChatTextByIdRef.current.clear();
-        p.cloudChatIdsRef.current.clear();
-        p.setFirestoreReady(false);
-        p.setFirestoreSynced(false);
-        return;
-      }
-      p.setFirebaseUser(user);
-      try {
-        const prevUid = localStorage.getItem(ACTIVE_UID_STORAGE_KEY);
-        if (prevUid && prevUid !== user.uid) {
-          clearAllPersonalLocalStorage();
-          p.setMedications(DEFAULT_MEDICATIONS);
-          p.setCreativeActivities(DEFAULT_CREATIVE_ACTIVITIES);
-          p.setHabits(DEFAULT_HABITS);
-          p.setMemories(DEFAULT_MEMORIES);
-          p.setLifeProfile(DEFAULT_LIFE_PROFILE);
-          p.setDeviceSettings(DEFAULT_DEVICE_SETTINGS);
-          p.setChatMessages([WELCOME_MESSAGE]);
-          p.setGmailDigest([]);
-          p.setGmailScannedCount(0);
-          p.setGmailLastSyncedIso('');
-        }
-        localStorage.setItem(ACTIVE_UID_STORAGE_KEY, user.uid);
-        if (prevUid !== user.uid) p.setChatMessages((prev) => [...prev]); // new sign-in: cache what is on screen
-      } catch { /* ignore */ }
-    });
     return () => { unsubCalendar(); unsubFirebase(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.refreshWorkspace]);

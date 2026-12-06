@@ -47,12 +47,14 @@ export function subscribeToUserDocument(
 
   let cachedUserDoc: UserSettingsPayload = {};
   let cachedProfile: UserSettingsPayload = {};
+  let userConfirmed = false;
+  let profileConfirmed = false;
   let notifyScheduled = false;
   // Set on unsubscribe: a notify queued before teardown must not fire into a later user's session.
   let disposed = false;
 
   const handleMergeAndNotify = () => {
-    if (notifyScheduled) return;
+    if (notifyScheduled || !userConfirmed || !profileConfirmed) return;
     notifyScheduled = true;
     queueMicrotask(() => {
       notifyScheduled = false;
@@ -71,11 +73,12 @@ export function subscribeToUserDocument(
 
   const unsubUser = onSnapshot(
     userDocRef,
+    { includeMetadataChanges: true },
     (snapshot) => {
-      if (snapshot.exists()) {
-        cachedUserDoc = snapshot.data() as UserSettingsPayload;
-        handleMergeAndNotify();
-      }
+      if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+      userConfirmed = true;
+      cachedUserDoc = snapshot.exists() ? snapshot.data() : {};
+      handleMergeAndNotify();
     },
     (err) => {
       console.warn('[CloudSync] UserDoc onSnapshot error:', err);
@@ -85,11 +88,12 @@ export function subscribeToUserDocument(
 
   const unsubProfile = onSnapshot(
     profileRef,
+    { includeMetadataChanges: true },
     (snapshot) => {
-      if (snapshot.exists()) {
-        cachedProfile = snapshot.data() as UserSettingsPayload;
-        handleMergeAndNotify();
-      }
+      if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+      profileConfirmed = true;
+      cachedProfile = snapshot.exists() ? snapshot.data() : {};
+      handleMergeAndNotify();
     },
     (err) => {
       console.warn('[CloudSync] ProfileDoc onSnapshot error:', err);

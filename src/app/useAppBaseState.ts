@@ -67,7 +67,6 @@ export function useAppBaseState() {
     setBatteryGuard: hydrationBattery.setBatteryGuard,
     setPhoneBattery: hydrationBattery.setPhoneBattery,
     firebaseUser: core.firebaseUser,
-    authUser: core.authUser,
     activeTimeZone: rhythm.activeTimeZone,
     setChangelog: core.setChangelog,
     language: core.language,

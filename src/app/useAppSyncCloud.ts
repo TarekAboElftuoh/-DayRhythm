@@ -14,11 +14,12 @@ import type { AppBaseState } from './useAppBaseState';
 import type { AppSyncWorkspace } from './useAppSyncWorkspace';
 
 export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
+  const { account } = b;
   const {
     includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup, 
     surfaceTheme, setSurfaceTheme, quietMode, setQuietMode, quietUntilTs, setQuietUntilTs, 
     setQuietRemainingSec, adhanOverrideSilent, setAdhanOverrideSilent, setAlarmRinging, 
-    periodicRituals, setPeriodicRituals, travelState, setTravelState, authUser, firebaseUser, 
+    periodicRituals, setPeriodicRituals, travelState, setTravelState, firebaseUser,
     firestoreReady, setFirestoreReady, setFirestoreSynced, setGoogleDriveSynced, 
     hasHydratedGoogleDriveRef, isSavingGoogleDriveRef, deviceSettings, setDeviceSettings, 
     lifeProfile, setLifeProfile, lifeProfileRef, fastingOverride, setFastingOverride, 
@@ -57,6 +58,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     saveCloudUserSettingsImmediately,
     pushToTasksVaultImmediately,
   } = useCloudSyncHandlers({
+    account,
     persistentAlertRef,
     firebaseUser,
     clientIdRef,
@@ -116,11 +118,11 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     applyRemote,
     applyRemoteRef,
     applyEntityDeltaRef,
-    applyOrDefer,
     applyOrDeferRef,
     lastAppliedTasksSyncMsRef,
     callRemoteSync,
   } = useApplyRemoteAndLanSync({
+    account,
     refreshWorkspace,
     handleIncomingRemoteSyncRef,
     clientIdRef,
@@ -165,8 +167,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
   }, [showToast]);
 
   useSpircAndAlarmsListener({
-    firebaseUser,
-    authUser,
+    account, firebaseUser,
     clientIdRef,
     persistentAlertRef,
     spircClusterRef,
@@ -186,19 +187,16 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
   });
 
   useFirestoreListeners({
-    firebaseUser,
-    authUser,
+    account, firebaseUser,
     clientIdRef,
     persistentAlertRef,
     seenSyncOpIdsRef,
     acknowledgedBlockIdsRef,
     isLoadingSettingsRef,
     hasHydratedRemoteRef,
-    lastServerFieldsRef,
     lastFirestoreUpdatedAtRef,
     pendingPatchesBeforeHydrationRef,
     applyOrDeferRef,
-    applyOrDefer,
     handleIncomingRemoteSyncRef,
     handleLogWaterCupRef,
     handleToggleMedicationRef,
@@ -218,6 +216,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
   });
 
   useAutoBackupEffects({
+    account,
     activeTimeZone,
     firebaseUser,
     firestoreReady,
