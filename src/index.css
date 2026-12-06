@@ -170,47 +170,31 @@ time,
   animation: alarm-pulse-ring 1.4s ease-in-out infinite;
 }
 
-@keyframes sync-pulse-core {
-  0% { opacity: 0; transform: scale(0.6); }
-  14% { opacity: 1; transform: scale(1.15); }
-  30% { opacity: 0.72; transform: scale(0.92); }
-  46% { opacity: 1; transform: scale(1.12); }
-  72% { opacity: 0.85; transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.75); }
+@keyframes sync-breathe-core {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  50% { transform: scale(1.18); opacity: 1; }
 }
 
-@keyframes sync-pulse-ring {
-  0% { opacity: 0; transform: scale(0.8); }
-  12% { opacity: 0.7; transform: scale(1); }
-  42% { opacity: 0; transform: scale(2.4); }
-  46% { opacity: 0.55; transform: scale(1); }
-  82% { opacity: 0; transform: scale(2.6); }
-  100% { opacity: 0; transform: scale(2.6); }
+@keyframes sync-breathe-ring {
+  0% { opacity: 0.45; transform: scale(1); }
+  75%, 100% { opacity: 0; transform: scale(2.35); }
 }
 
-@keyframes sync-pulse-glow {
-  0% { opacity: 0; transform: scale(0.8); }
-  16% { opacity: 0.45; transform: scale(1.8); }
-  46% { opacity: 0.4; transform: scale(1.7); }
-  100% { opacity: 0; transform: scale(1.2); }
+@keyframes sync-breathe-halo {
+  0%, 100% { opacity: 0.22; transform: scale(1.25); }
+  50% { opacity: 0.42; transform: scale(1.75); }
 }
 
-@keyframes sync-pulse-reduced {
-  0% { opacity: 0; }
-  20%, 70% { opacity: 0.9; }
-  100% { opacity: 0; }
+.animate-sync-breathe-core {
+  animation: sync-breathe-core 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
-.animate-sync-pulse-core {
-  animation: sync-pulse-core 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.animate-sync-breathe-ring {
+  animation: sync-breathe-ring 1.15s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-.animate-sync-pulse-ring {
-  animation: sync-pulse-ring 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.animate-sync-pulse-glow {
-  animation: sync-pulse-glow 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.animate-sync-breathe-halo {
+  animation: sync-breathe-halo 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -220,11 +204,12 @@ time,
     animation: none !important;
     transition: none !important;
   }
-  .animate-sync-pulse-core {
-    animation: sync-pulse-reduced 1.2s ease-out forwards !important;
+  .animate-sync-breathe-core {
+    animation: none !important;
   }
-  .animate-sync-pulse-ring,
-  .animate-sync-pulse-glow {
-    display: none !important;
+  .animate-sync-breathe-ring,
+  .animate-sync-breathe-halo {
+    animation: none !important;
+    opacity: 0.3 !important;
   }
 }
