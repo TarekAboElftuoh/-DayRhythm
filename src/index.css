@@ -176,25 +176,25 @@ time,
 }
 
 @keyframes sync-breathe-ring {
-  0% { opacity: 0.45; transform: scale(1); }
-  75%, 100% { opacity: 0; transform: scale(2.35); }
+  0%, 100% { transform: scale(0.9); opacity: 0.14; }
+  50% { transform: scale(1.75); opacity: 0.44; }
 }
 
 @keyframes sync-breathe-halo {
-  0%, 100% { opacity: 0.22; transform: scale(1.25); }
-  50% { opacity: 0.42; transform: scale(1.75); }
+  0%, 100% { transform: scale(0.65); opacity: 0.18; }
+  50% { transform: scale(1); opacity: 0.42; }
 }
 
 .animate-sync-breathe-core {
-  animation: sync-breathe-core 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: sync-breathe-core 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 .animate-sync-breathe-ring {
-  animation: sync-breathe-ring 1.15s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: sync-breathe-ring 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 .animate-sync-breathe-halo {
-  animation: sync-breathe-halo 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: sync-breathe-halo 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,64 +8,83 @@ interface SyncPulseDotProps {
 }
 
 const COOLDOWN_MS = 1200;
+const FADE_SETTLE_MS = 450;
+
+const LAYER_CENTER_STYLE: React.CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  margin: 'auto',
+  transformOrigin: 'center center',
+};
 
 /**
- * Ultra-minimalist 7px cloud-sync pulse indicator with trailing cooldown coalescing.
- * Rapid triggers extend the active breathing window without remounting or restarting keyframes.
+ * Ultra-minimalist 6px concentric cloud-sync pulse indicator with trailing cooldown.
+ * Even pixel dimensions + inset:0/margin:auto eliminate subpixel drift on DPR 3.0 / RTL.
  */
 export const SyncPulseDot: React.FC<SyncPulseDotProps> = ({ pulseSeq, sunMode = false }) => {
   const [active, setActive] = useState(false);
-  const timerRef = useRef<number | null>(null);
+  const [breathing, setBreathing] = useState(false);
+  const cooldownRef = useRef<number | null>(null);
+  const settleRef = useRef<number | null>(null);
   const accent = sunMode ? '#0D9488' : '#7FFFD4';
 
   useEffect(() => {
     if (pulseSeq <= 0) return;
-    setActive(true);
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
+
+    if (settleRef.current !== null) {
+      window.clearTimeout(settleRef.current);
+      settleRef.current = null;
     }
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null;
+    setActive(true);
+    setBreathing(true);
+
+    if (cooldownRef.current !== null) {
+      window.clearTimeout(cooldownRef.current);
+    }
+    cooldownRef.current = window.setTimeout(() => {
+      cooldownRef.current = null;
       setActive(false);
+      settleRef.current = window.setTimeout(() => {
+        settleRef.current = null;
+        setBreathing(false);
+      }, FADE_SETTLE_MS);
     }, COOLDOWN_MS);
   }, [pulseSeq]);
 
   useEffect(() => {
     return () => {
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-      }
+      if (cooldownRef.current !== null) window.clearTimeout(cooldownRef.current);
+      if (settleRef.current !== null) window.clearTimeout(settleRef.current);
     };
   }, []);
-
-  const playState = active ? 'running' : 'paused';
 
   return (
     <span
       aria-hidden="true"
-      className={`relative inline-flex h-2 w-2 shrink-0 items-center justify-center pointer-events-none select-none transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] ${
+      style={{ transformOrigin: 'center center' }}
+      className={`relative inline-block h-4 w-4 shrink-0 pointer-events-none select-none transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] ${
         active ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.85]'
       }`}
     >
       <span
-        className="animate-sync-breathe-halo absolute inset-[-5px] rounded-full will-change-transform"
+        className={`h-4 w-4 rounded-full will-change-transform ${breathing ? 'animate-sync-breathe-halo' : ''}`}
         style={{
+          ...LAYER_CENTER_STYLE,
           background: `radial-gradient(circle, ${accent} 0%, transparent 72%)`,
-          animationPlayState: playState,
         }}
       />
       <span
-        className="animate-sync-breathe-ring absolute inset-0 rounded-full border will-change-transform"
+        className={`h-2 w-2 rounded-full border will-change-transform ${breathing ? 'animate-sync-breathe-ring' : ''}`}
         style={{
+          ...LAYER_CENTER_STYLE,
           borderColor: accent,
-          animationPlayState: playState,
         }}
       />
       <span
-        className="animate-sync-breathe-core relative h-[7px] w-[7px] rounded-full will-change-transform"
+        className={`h-[6px] w-[6px] rounded-full will-change-transform ${breathing ? 'animate-sync-breathe-core' : ''}`}
         style={{
+          ...LAYER_CENTER_STYLE,
           backgroundColor: accent,
-          animationPlayState: playState,
         }}
       />
     </span>
