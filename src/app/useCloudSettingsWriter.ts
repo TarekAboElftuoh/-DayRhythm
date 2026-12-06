@@ -106,6 +106,13 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
 
   const saveCloudUserSettingsImmediately = useCallback(
     async (patch?: Partial<UserSettingsPayload & QuietSyncFields>) => {
+      const urgent = patch !== undefined && ('syncSignal' in patch || 'dismissedKeys' in patch);
+      if ((p.isLoadingSettingsRef.current || !p.hasHydratedRemoteRef.current) && !urgent) {
+        console.warn('[CloudSync] Write queued: settings are currently unhydrated or loading from cloud.');
+        if (patch) p.pendingPatchesBeforeHydrationRef.current.push(patch);
+        return;
+      }
+
       let payload: Partial<UserSettingsPayload>;
       if (patch && Object.keys(patch).length > 0) {
         const { quietMode, quietUntilTs, quietModeUpdatedAt, ...settingsPatch } = patch;
@@ -182,13 +189,6 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       }
 
       payload = withCompletedStamps(toCloudPayload(payload));
-
-      const urgent = 'syncSignal' in payload || 'dismissedKeys' in payload;
-      if ((p.isLoadingSettingsRef.current || !p.hasHydratedRemoteRef.current) && !urgent) {
-        console.warn('[CloudSync] Write queued: settings are currently unhydrated or loading from cloud.');
-        if (patch) p.pendingPatchesBeforeHydrationRef.current.push(patch);
-        return;
-      }
 
       if (typeof BroadcastChannel !== 'undefined') {
         try {
