@@ -34,7 +34,6 @@ public class MainActivity extends Activity {
     static final String APP_ORIGIN = "https://gen-lang-client-0625331922.web.app/index.html";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private HardwareChargeLimitBridge chargeLimitBridge;
     private WebView webView;
     private android.window.OnBackInvokedCallback backInvokedCallback;
     private WebViewAssetLoader assetLoader;
@@ -209,7 +208,6 @@ public class MainActivity extends Activity {
             unregisterReceiver(nativeEventsReceiver);
         } catch (Exception ignored) {
         }
-        if (chargeLimitBridge != null) chargeLimitBridge.close();
         executor.shutdownNow();
         super.onDestroy();
     }
@@ -283,7 +281,6 @@ public class MainActivity extends Activity {
         cm.setAcceptThirdPartyCookies(webView, true);
         webView.addJavascriptInterface(
                 new DayRhythmJsBridge(this, executor, permissions, voice, battery), "DayRhythmNative");
-        chargeLimitBridge = HardwareChargeLimitBridge.register(this, webView);
         webView.setWebViewClient(new AppWebViewClient(this, assetLoader, battery));
         webView.setWebChromeClient(new AppWebChromeClient(this, assetLoader, permissions));
         root.addView(webView, new FrameLayout.LayoutParams(

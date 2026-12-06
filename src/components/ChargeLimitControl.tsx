@@ -1,8 +1,4 @@
-import { useId, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import {
-  enableHardwareChargeLimit, getHardwareChargeLimitResult,
-  requestHardwareChargeLimit, subscribeHardwareChargeLimit,
-} from '../services/androidHardwareChargeLimit';
+import { useId, useRef, useState, type RefObject } from 'react';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { haptic } from '../services/hapticBridge';
 import './ChargeLimitControl.css';
@@ -21,12 +17,6 @@ export function ChargeLimitControl({ value, onChange }: {
   const [confirmation, setConfirmation] = useState<LimitConfirmation>();
   const confirmationId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
-  const hardware = useSyncExternalStore(subscribeHardwareChargeLimit, getHardwareChargeLimitResult, () => null);
-  const android = Boolean(getAndroidBridge());
-  const currentHardware = hardware?.percent === value ? hardware : null;
-  const mode = currentHardware?.status === 'applied' ? 'نظام' : android ? 'تنبيه' : 'مزامنة';
-  const setupNeeded = currentHardware?.status === 'shizuku_not_running'
-    || currentHardware?.status === 'shizuku_permission_required';
 
   return (
     <div dir="rtl" className="space-y-2">
@@ -39,24 +29,15 @@ export function ChargeLimitControl({ value, onChange }: {
         trigger={trigger}
         onChange={(pct) => {
           if (pct !== value) onChange(pct);
-          else requestHardwareChargeLimit(pct, true);
           setConfirmation((prev) => ({ percent: pct, sequence: (prev?.sequence ?? 0) + 1 }));
-          if (android) haptic('tick');
+          if (getAndroidBridge()) haptic('tick');
         }}
       />
-      <div className="flex flex-wrap items-center gap-x-2 text-xs text-zinc-400">
-        <span role="status">
-          <span key={`${value}:${mode}`} className="charge-limit-status inline-block">
-            حد الشحن <bdi dir="ltr">{value}%</bdi> · {mode}
-          </span>
+      <p role="status" className="text-xs text-zinc-400">
+        <span key={value} className="charge-limit-status inline-block">
+          تنبيه الشحن عند <bdi dir="ltr">{value}%</bdi>
         </span>
-        {android && limits.includes(value) && (setupNeeded || currentHardware?.status === 'failed') && (
-          <button type="button" className={`${button} px-3`} title={currentHardware?.reason}
-            onClick={() => enableHardwareChargeLimit(value)}>
-            {setupNeeded ? 'تفعيل Shizuku' : 'تطبيق حد النظام'}
-          </button>
-        )}
-      </div>
+      </p>
     </div>
   );
 }
@@ -78,7 +59,7 @@ export function ChargeLimitButtons({ value, confirming, confirmation, setConfirm
 
   return (
     <>
-      <div role="group" aria-label="حد شحن الهاتف" className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-2">
+      <div role="group" aria-label="حد تنبيه شحن الهاتف" className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-2">
         {limits.map((pct) => (
           <button
             key={pct}
@@ -108,7 +89,7 @@ export function ChargeLimitButtons({ value, confirming, confirmation, setConfirm
         <div
           id={confirmationId}
           role="group"
-          aria-label="تأكيد حد الشحن"
+          aria-label="تأكيد حد تنبيه الشحن"
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.stopPropagation();
@@ -117,7 +98,7 @@ export function ChargeLimitButtons({ value, confirming, confirmation, setConfirm
           }}
           className={`${surface} space-y-2 rounded-xl p-3`}
         >
-          <p className="text-sm">هل أنت متأكد أنك تريد الشحن حتى <bdi dir="ltr">100%</bdi>؟</p>
+          <p className="text-sm">هل تريد ضبط تنبيه الشحن عند <bdi dir="ltr">100%</bdi>؟</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" autoFocus className={`${button} px-3`} onClick={closeConfirmation}>إلغاء</button>
             <button type="button" className={`${button} px-3`} onClick={() => {

@@ -132,12 +132,12 @@ export const GpsAndHardwareSection: React.FC<{
           <div>
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
               <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-              <span>الشحن التجاوزي وحماية البطارية</span>
+              <span>تنبيهات شحن الهاتف</span>
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5 font-mono-tabular">
               {phoneBattery
                 ? `${phoneBattery.levelPct}% · ${batteryEtaText}`
-                : 'تحكم مباشر بحد الشحن والتنبيهات من الهاتف'}
+                : 'لا تتوفر قراءة البطارية حالياً'}
             </p>
           </div>
           {hasShakeUndoActive && (
@@ -176,7 +176,7 @@ export const GpsAndHardwareSection: React.FC<{
             <div dir="rtl" className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-zinc-200">
-                  حد الشحن التجاوزي الذكي
+                  حد تنبيه الشحن
                 </span>
                 <div className="flex items-center gap-2">
                   <button

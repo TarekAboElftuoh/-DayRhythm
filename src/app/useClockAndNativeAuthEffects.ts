@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { User } from 'firebase/auth';
 import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
-import { requestHardwareChargeLimit } from '../services/androidHardwareChargeLimit';
 import {
   AppLanguage,
   BatteryGuardState,
@@ -236,19 +235,12 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
     }
   }, [phoneChargeLimitPct, smartChargeAlertEnabled]);
 
-  const previousHardwareLimit = useRef(phoneChargeLimitPct);
   useEffect(() => {
     setPhoneBattery((prev) =>
       prev && prev.chargeLimitPct !== phoneChargeLimitPct
         ? { ...prev, chargeLimitPct: phoneChargeLimitPct }
         : prev
     );
-    const changed = previousHardwareLimit.current !== phoneChargeLimitPct;
-    previousHardwareLimit.current = phoneChargeLimitPct;
-    requestHardwareChargeLimit(phoneChargeLimitPct, changed);
-    const refreshHardwareStatus = () => requestHardwareChargeLimit(phoneChargeLimitPct, false);
-    window.addEventListener('focus', refreshHardwareStatus);
-    return () => window.removeEventListener('focus', refreshHardwareStatus);
   }, [phoneChargeLimitPct, setPhoneBattery]);
 
   const isPhoneClient = useMemo(() => detectIsMobileDeviceClient(), []);

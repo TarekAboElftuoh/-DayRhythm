@@ -60,8 +60,8 @@ describe('phone battery limit controls', () => {
       const html = desktopCard(value, stale);
       const selected = Array.from(html.matchAll(/<button[^>]*aria-pressed="true"[^>]*><bdi dir="ltr">(\d+)%<\/bdi>/g));
       expect(selected.map((match) => match[1])).toEqual([String(percent)]);
-      expect(html).toContain(`حد الشحن <bdi dir="ltr">${percent}%</bdi> · مزامنة`);
-      expect(html).not.toContain('الشحن حتى');
+      expect(html).toContain(`تنبيه الشحن عند <bdi dir="ltr">${percent}%</bdi>`);
+      expect(html).not.toContain('تأكيد حد تنبيه الشحن');
     }
   });
 
@@ -77,6 +77,7 @@ describe('phone battery limit controls', () => {
     click(buttons(), '100%');
     expect(confirming).toBe(true);
     expect(onChange).not.toHaveBeenCalled();
+    expect(renderToStaticMarkup(buttons())).toContain('ضبط تنبيه الشحن عند <bdi dir="ltr">100%</bdi>');
     click(buttons(), 'إلغاء');
     expect(confirming).toBe(false);
     expect(value).toBe(85);
