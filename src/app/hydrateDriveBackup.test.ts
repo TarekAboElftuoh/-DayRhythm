@@ -52,4 +52,36 @@ describe('Drive restore', () => {
     expect([out[5].dateKey, out[5].cupsLogged]).toEqual(['2026-11-28', 5]);
     expect([out[6].dateKey, out[6].cupsLogged]).toEqual(['2026-11-29', 2]);
   });
+
+  it('restores capsuleSoundKey without overwriting local capsule geometry when migrated', async () => {
+    const store = new Map<string, string>([
+      ['dayrhythm_local_only_migrated_v1', JSON.stringify(['capsule', 'deviceSettings'])],
+    ]);
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+    vi.stubGlobal('window', { localStorage: globalThis.localStorage });
+    drive.backup = {
+      updatedAtMs: 10,
+      capsuleSoundKey: 'none',
+      capsulePrefs: { orientation: 'vertical', size: 'lg' },
+      deviceSettings: { liveAlertsEnabled: false },
+    };
+    let capsule = { orientation: 'horizontal' as const, size: 'md' as const, soundKey: 'default' };
+    const setDeviceSettings = vi.fn();
+    await hydrateDriveBackup('token', {
+      lastFirestoreUpdatedAtRef: { current: 0 },
+      localWriteLockUntilRef: { current: 0 },
+      hasHydratedGoogleDriveRef: { current: false },
+      setCapsulePrefs: (u: unknown) => {
+        capsule = typeof u === 'function' ? (u as (p: typeof capsule) => typeof capsule)(capsule) : (u as typeof capsule);
+      },
+      setDeviceSettings,
+      setGoogleDriveSynced: vi.fn(),
+      showToast: vi.fn(),
+    } as unknown as HydrateDriveCtx);
+    expect(capsule).toEqual({ orientation: 'horizontal', size: 'md', soundKey: 'none' });
+    expect(setDeviceSettings).not.toHaveBeenCalled();
+  });
 });

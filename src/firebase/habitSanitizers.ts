@@ -76,7 +76,6 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const obj = raw as Record<string, unknown>;
   const selectedLogoId = String(obj.selectedLogoId ?? '').trim().slice(0, 40);
-  if (!selectedLogoId) return undefined;
   const { capsuleOrientation: o, capsuleSize: z } = obj;
   const capsuleOrientation = o === 'vertical' || o === 'horizontal' ? o : undefined;
   const capsuleSize = z === 'sm' || z === 'md' || z === 'lg' ? z : undefined;
@@ -88,11 +87,21 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
     typeof obj.capsuleSoundKey === 'string' && obj.capsuleSoundKey.trim()
       ? obj.capsuleSoundKey.trim().slice(0, 24)
       : undefined;
+  const timelineView = obj.timelineView === 'grid' || obj.timelineView === 'list' ? obj.timelineView : undefined;
+  const showSystemEvents = typeof obj.showSystemEvents === 'boolean' ? obj.showSystemEvents : undefined;
+  if (
+    !selectedLogoId && !capsuleOrientation && !capsuleSize &&
+    !capsuleSoundKey && !timelineView && showSystemEvents === undefined && !cloudApiUrl
+  ) {
+    return undefined;
+  }
   return {
-    selectedLogoId,
+    ...(selectedLogoId ? { selectedLogoId } : {}),
     ...(capsuleOrientation ? { capsuleOrientation } : {}),
     ...(capsuleSize ? { capsuleSize } : {}),
     ...(capsuleSoundKey ? { capsuleSoundKey } : {}),
+    ...(timelineView ? { timelineView } : {}),
+    ...(showSystemEvents !== undefined ? { showSystemEvents } : {}),
     ...(cloudApiUrl ? { cloudApiUrl } : {}),
   };
 }

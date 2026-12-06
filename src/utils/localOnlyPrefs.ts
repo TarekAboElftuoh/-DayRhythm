@@ -6,15 +6,13 @@
 export const LOCAL_ONLY_MIGRATED_KEY = 'dayrhythm_local_only_migrated_v1';
 export const LANGUAGE_STORAGE_KEY = 'dayrhythm_language_v1';
 
-export type LocalOnlyName = 'surfaceTheme' | 'deviceSettings' | 'sunMode' | 'capsule';
+export type LocalOnlyName = 'deviceSettings' | 'capsule';
 
 type Obj = Record<string, unknown>;
 
 /** Where each device-only value sits in a cloud payload: [top-level field, nested keys]. */
 const LOCATIONS: Record<LocalOnlyName, [string, string[]]> = {
-  surfaceTheme: ['surfaceTheme', []],
   deviceSettings: ['deviceSettings', []],
-  sunMode: ['appSettings', ['sunMode']],
   capsule: ['uiPrefs', ['capsuleOrientation', 'capsuleSize']],
 };
 const NAMES = Object.keys(LOCATIONS) as LocalOnlyName[];

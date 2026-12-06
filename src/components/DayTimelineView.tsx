@@ -12,14 +12,13 @@ import {
   type TimelineRenderNode,
   toPlacedFromUnplaced,
   SPRING_SNAPPY,
-  getStoredShowSystemEvents,
 } from './timeline/types';
 import { snapTo5 } from '../engines/rhythm/habitMovePatch';
 import { mergedFlexiblePartners } from '../engines/rhythm/gridWalls';
 import { BlockEditorSheet } from './timeline/BlockEditorSheet';
 import { UnplacedTray } from './timeline/UnplacedTray';
 import { TimeGrid, type TimeGridHandle } from './timeline/TimeGrid';
-import { useTimelineViewMode } from './timeline/useTimelineViewMode';
+import { useShowSystemEvents, useTimelineViewMode } from './timeline/useTimelineViewMode';
 import { TimelineNodes } from './timeline/TimelineNodes';
 import { TimelineSheets } from './timeline/TimelineSheets';
 import { useHabitDragToast } from './timeline/useHabitDragToast';
@@ -47,7 +46,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   } = props;
   const [viewMode, setViewMode] = useTimelineViewMode(listOnly);
   const mode = listOnly ? 'list' : viewMode;
-  const [showBackgroundEvents, setShowBackgroundEvents] = useState(getStoredShowSystemEvents());
+  const [showBackgroundEvents, setShowBackgroundEvents] = useShowSystemEvents();
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);
   const [isApplyingMove, setIsApplyingMove] = useState(false);
@@ -71,12 +70,8 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   const placeableItems = useMemo(() => model.unplacedBlocks.filter((item) => item.suggestedSlot !== null), [model.unplacedBlocks]);
 
   const handleToggleShowBackground = useCallback(() => {
-    setShowBackgroundEvents((prev) => {
-      const next = !prev;
-      try { localStorage.setItem('dayrhythm_show_system_events', String(next)); } catch {}
-      return next;
-    });
-  }, []);
+    setShowBackgroundEvents((prev) => !prev);
+  }, [setShowBackgroundEvents]);
 
   const handleToggleMovable = useCallback((item: DayTimelinePlacedItem) => {
     if (item.dayTaskId) { onToggleDayTask?.(item); return; }

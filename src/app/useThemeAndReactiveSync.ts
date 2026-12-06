@@ -4,6 +4,7 @@ import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 
 export interface UseThemeAndReactiveSyncParams {
   sunMode: boolean;
+  setSunMode: Dispatch<SetStateAction<boolean>>;
   appSettingsRef: MutableRefObject<AppSyncSettings>;
   updateAppSettings: (patch: Partial<AppSyncSettings>) => void;
   themeWaveTimerRef: MutableRefObject<number | null>;
@@ -17,6 +18,7 @@ export interface UseThemeAndReactiveSyncParams {
 export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   const {
     sunMode,
+    setSunMode,
     appSettingsRef,
     updateAppSettings,
     themeWaveTimerRef,
@@ -34,7 +36,7 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   const ambientPausedRef = useRef(false);
 
   const applySmoothTheme = useCallback(
-    (nextSun: boolean) => {
+    (nextSun: boolean, persistAndSync = true) => {
       if (themeWaveTimerRef.current !== null) {
         window.clearTimeout(themeWaveTimerRef.current);
         themeWaveTimerRef.current = null;
@@ -42,7 +44,7 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
 
       const usedViewTransition = applyThemeSwitch(
         nextSun,
-        () => updateAppSettings({ sunMode: nextSun }),
+        () => (persistAndSync ? updateAppSettings({ sunMode: nextSun }) : setSunMode(nextSun)),
         prefersReducedMotion(),
       );
       if (usedViewTransition || prefersReducedMotion()) return;
@@ -53,13 +55,13 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
         setThemeWaveDirection(null);
       }, 300);
     },
-    [setThemeWaveDirection, themeWaveTimerRef, updateAppSettings],
+    [setSunMode, setThemeWaveDirection, themeWaveTimerRef, updateAppSettings],
   );
 
   const handleToggleSunMode = useCallback(() => {
     ambientPausedRef.current = true;
     // appSettingsRef is written synchronously by updateAppSettings, so rapid taps stay consistent.
-    applySmoothTheme(!appSettingsRef.current.sunMode);
+    applySmoothTheme(!appSettingsRef.current.sunMode, true);
   }, [appSettingsRef, applySmoothTheme]);
 
   useEffect(() => {
@@ -70,7 +72,8 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
       if (mode !== 'sun' && mode !== 'dark') return;
       const nextSun = mode === 'sun';
       if (appSettingsRef.current.sunMode === nextSun) return;
-      applySmoothTheme(nextSun);
+      // Sensor-driven appearance stays local to this device.
+      applySmoothTheme(nextSun, false);
     };
     window.addEventListener('dayrhythm:ambient-theme', onAmbientTheme);
     return () => window.removeEventListener('dayrhythm:ambient-theme', onAmbientTheme);

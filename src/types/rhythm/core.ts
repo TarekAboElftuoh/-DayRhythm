@@ -9,11 +9,13 @@ export type CapsuleOrientation = 'horizontal' | 'vertical';
 export type CapsuleSize = 'sm' | 'md' | 'lg';
 
 export interface UiPrefs {
-  selectedLogoId: string;
+  selectedLogoId?: string;
   /** Shape and size are device-only; only old documents carry them. */
   capsuleOrientation?: CapsuleOrientation;
   capsuleSize?: CapsuleSize;
   capsuleSoundKey?: string;
+  timelineView?: 'grid' | 'list';
+  showSystemEvents?: boolean;
   cloudApiUrl?: string;
 }
 

@@ -14,6 +14,12 @@ import { getSavedCloudApiUrl } from '../services/api/transport';
 import { CAPSULE_PREFS_STORAGE_KEY, STORAGE_KEY } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile } from './sanitizers';
 import { sendEntity } from '../services/spircClient';
+import {
+  readStoredShowSystemEvents,
+  readStoredViewMode,
+  TIMELINE_PREFS_EVENT,
+  type TimelinePrefsPatch,
+} from '../components/timeline/useTimelineViewMode';
 
 export interface UseUiAndProfileHandlersParams {
   activeTimeZone: string;
@@ -40,7 +46,12 @@ export interface UseUiAndProfileHandlersParams {
 
 export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
   const syncUiPrefsCloud = useCallback(
-    (nextLogoId?: string, nextCapsule?: Partial<CapsulePrefs>, cloudApiUrlOverride?: string) => {
+    (
+      nextLogoId?: string,
+      nextCapsule?: Partial<CapsulePrefs>,
+      cloudApiUrlOverride?: string,
+      timelinePatch?: TimelinePrefsPatch
+    ) => {
       const effectiveLogo = nextLogoId || p.selectedLogoIdRef.current;
       const effectiveCapsule: CapsulePrefs = { ...p.capsulePrefsRef.current, ...(nextCapsule || {}) };
       const effectiveUrl = cloudApiUrlOverride !== undefined ? cloudApiUrlOverride : getSavedCloudApiUrl();
@@ -48,13 +59,17 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
         selectedLogoId: effectiveLogo,
         capsuleOrientation: effectiveCapsule.orientation,
         capsuleSize: effectiveCapsule.size,
+        capsuleSoundKey: effectiveCapsule.soundKey,
+        timelineView: timelinePatch?.timelineView ?? readStoredViewMode(),
+        showSystemEvents: timelinePatch?.showSystemEvents ?? readStoredShowSystemEvents(),
         cloudApiUrl: effectiveUrl || undefined,
       }) ?? { selectedLogoId: DEFAULT_LOGO_ID };
-      p.selectedLogoIdRef.current = clean.selectedLogoId;
+      if (clean.selectedLogoId) p.selectedLogoIdRef.current = clean.selectedLogoId;
       p.capsulePrefsRef.current = {
         ...effectiveCapsule,
         orientation: clean.capsuleOrientation ?? effectiveCapsule.orientation,
         size: clean.capsuleSize ?? effectiveCapsule.size,
+        soundKey: normalizeCapsuleSoundKey(clean.capsuleSoundKey ?? effectiveCapsule.soundKey),
       };
       // Shape and size stay on this device.
       const { capsuleOrientation: _o, capsuleSize: _s, ...shared } = clean;
@@ -96,6 +111,15 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
     return () => window.removeEventListener('dayrhythm:capsule-prefs', onCapsulePrefs);
   }, [handleUpdateCapsulePrefs, p.capsulePrefsRef]);
 
+  useEffect(() => {
+    const onTimelinePrefs = (ev: Event) => {
+      const d = (ev as CustomEvent<TimelinePrefsPatch>).detail || {};
+      syncUiPrefsCloud(undefined, undefined, undefined, d);
+    };
+    window.addEventListener(TIMELINE_PREFS_EVENT, onTimelinePrefs);
+    return () => window.removeEventListener(TIMELINE_PREFS_EVENT, onTimelinePrefs);
+  }, [syncUiPrefsCloud]);
+
   const handleSelectBrandLogo = useCallback(
     (id: string) => {
       p.setSelectedLogoId(id);
@@ -135,9 +159,12 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       p.surfaceThemeRef.current = theme;
       p.setSurfaceTheme(theme);
       try { localStorage.setItem(p.SURFACE_THEME_STORAGE_KEY, theme); } catch { /* ignore */ }
+      p.localWriteLockUntilRef.current = Date.now() + 3000;
+      sendEntity('setting', 'surfaceTheme', { value: theme });
+      void p.saveCloudUserSettingsImmediately({ surfaceTheme: theme });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [p.saveCloudUserSettingsImmediately]
   );
 
   const handleUpdateDeviceSettings = useCallback(

@@ -4,6 +4,7 @@ import { buildWaterAlarms } from '../../app/exactAlarms/medWaterAlarms';
 import { buildPrayerBlockedWindows, isMinuteInBlockedWindows } from '../hydration/prayerAwareScheduler';
 import { computeScientificHydration, DEFAULT_LIFE_PROFILE } from './constants';
 import { computeDailyRhythmPlan } from './dailyPlan';
+import { resizeDayToTarget } from '../hydration/hydrationDays';
 
 const prayersAt = (times: Record<string, number>): PrayerTimeItem[] =>
   Object.entries(times).map(([id, adhanMinutes]) => ({
@@ -85,5 +86,40 @@ describe('water schedule', () => {
     expect(computeScientificHydration(DEFAULT_LIFE_PROFILE, false, 450).appliedHeatBonusMl).toBe(450);
     expect(computeScientificHydration(DEFAULT_LIFE_PROFILE, true, 450).appliedHeatBonusMl).toBe(158);
     expect(computeScientificHydration(DEFAULT_LIFE_PROFILE, true, 300).appliedHeatBonusMl).toBe(0);
+  });
+
+  it('honors explicit dailyWaterTargetMl (3000ml / 250ml -> 12 cups) while defaults give 9', () => {
+    expect(computeScientificHydration(DEFAULT_LIFE_PROFILE, false).activeTargetCups).toBe(9);
+    const withExplicit = { ...DEFAULT_LIFE_PROFILE, dailyWaterTargetMl: 3000, cupSizeMl: 250 };
+    for (const fastingOverride of ['normal', 'fasting'] as const) {
+      const plan = computeDailyRhythmPlan(withExplicit, WINTER, {
+        todayWeekday: 2,
+        tomorrowWeekday: 3,
+        fastingOverride,
+        heatBonusMl: 500,
+      });
+      expect(plan.activeTargetCups).toBe(12);
+      expect(plan.hydrationSlots).toHaveLength(12);
+      if (fastingOverride === 'fasting') {
+        const iftar = plan.hydrationSlots.find((s) => s.windowAr === 'عند الإفطار');
+        expect(iftar?.silent).toBe(true);
+      }
+    }
+  });
+
+  it('keeps logged cups intact when the daily goal is reduced', () => {
+    const day = {
+      dateKey: '2026-12-06',
+      labelAr: 'اليوم',
+      cupsLogged: 11,
+      targetCups: 12,
+      slots: Array.from({ length: 12 }, (_, i) => i < 11),
+      slotOpIds: Array.from({ length: 12 }, (_, i) => (i < 11 ? `cup_${i}` : '')),
+    };
+    const resized = resizeDayToTarget(day, 9);
+    expect(resized.targetCups).toBe(9);
+    expect(resized.cupsLogged).toBe(11);
+    expect(resized.slots).toHaveLength(11);
+    expect(resized.slots.every(Boolean)).toBe(true);
   });
 });

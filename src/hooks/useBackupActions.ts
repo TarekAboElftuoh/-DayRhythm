@@ -194,7 +194,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
         setHabits?.(nextHabits);
         setStreaks(nextStreaks);
         setHydrationHistory(nextHydration);
-        setSelectedLogoId(nextUi.selectedLogoId);
+        if (nextUi.selectedLogoId) setSelectedLogoId(nextUi.selectedLogoId);
         const nextCapsule = {
           orientation: nextUi.capsuleOrientation ?? capsulePrefs.orientation,
           size: nextUi.capsuleSize ?? capsulePrefs.size,
@@ -202,7 +202,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
         setCapsulePrefs(nextCapsule);
 
         try {
-          window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, nextUi.selectedLogoId);
+          if (nextUi.selectedLogoId) window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, nextUi.selectedLogoId);
           window.localStorage.setItem(CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(nextCapsule));
         } catch {
           // ignore storage errors

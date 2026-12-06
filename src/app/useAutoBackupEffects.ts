@@ -15,6 +15,7 @@ import type {
   TravelState,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
+import { normalizeCapsuleSoundKey } from '../components/pip/types';
 import { sanitizeUiPrefs } from '../firebase/habitSanitizers';
 import type { AppSyncSettings, OnePlusDeviceSettings, SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import type { UserSettingsPayload } from '../services/cloudState/types';
@@ -97,7 +98,6 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
         habits: filterDeletedHabits(p.habits),
         ...({ ...habitSyncFields(true), ...medSyncFields(p.medications.length > 0 || loadMedicationsUpdatedAt() > 0) } as Record<string, unknown>),
         memories: p.memories,
-        deviceSettings: p.deviceSettings,
         quietMode: p.quietMode,
         quietUntilTs: p.quietUntilTs,
         quietModeUpdatedAt: (() => {
@@ -109,7 +109,7 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
         phoneChargeLimitPct: p.phoneChargeLimitPct,
         smartChargeAlertEnabled: p.smartChargeAlertEnabled,
         smartChargeKeepUntilUnplugged: p.smartChargeKeepUntilUnplugged,
-        capsulePrefs: p.capsulePrefs,
+        capsuleSoundKey: normalizeCapsuleSoundKey(p.capsulePrefs.soundKey),
         selectedLogoId: p.selectedLogoId,
         travelState: p.travelState,
         chatMessages: p.chatMessages.slice(-50),
@@ -128,9 +128,9 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     p.lifeProfile, p.medications, p.hydrationHistory, p.creativeActivities, p.habits, p.memories,
-    p.deviceSettings, p.quietMode, p.adhanOverrideSilent, p.sanctuaryOverrideUntilMs,
+    p.quietMode, p.adhanOverrideSilent, p.sanctuaryOverrideUntilMs,
     p.waterRemindersEnabled, p.phoneChargeLimitPct, p.smartChargeAlertEnabled,
-    p.smartChargeKeepUntilUnplugged, p.capsulePrefs, p.selectedLogoId, p.travelState, p.chatMessages,
+    p.smartChargeKeepUntilUnplugged, p.capsulePrefs.soundKey, p.selectedLogoId, p.travelState, p.chatMessages,
   ]);
 
   useEffect(() => {

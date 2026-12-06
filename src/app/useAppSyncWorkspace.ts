@@ -36,7 +36,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     sanctuaryOverrideUntilMsRef, activeSanctuary, phoneChargeLimitPct, smartChargeAlertEnabled, 
     smartChargeKeepUntilUnplugged, hydrationHistory, setHydrationHistory, medications, 
     setMedications, creativeActivities, setCreativeActivities, habits, setHabits, 
-    waterRemindersEnabled, sunMode, setThemeWaveDirection, themeWaveTimerRef, appSettingsRef, 
+    waterRemindersEnabled, sunMode, setSunMode, setThemeWaveDirection, themeWaveTimerRef, appSettingsRef, 
     updateAppSettings, acknowledgedBlockIdsRef, memories, setMemories, selectedLogoId, 
     setSelectedLogoId, capsulePrefs, setCapsulePrefs, quietModeRef, adhanOverrideSilentRef, 
     medicationsRef, travelStateRef, lastFirestoreUpdatedAtRef, showToast, appendChangelog,
@@ -158,6 +158,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     lastSyncedQuietSigRef,
   } = useThemeAndReactiveSync({
     sunMode,
+    setSunMode,
     appSettingsRef,
     updateAppSettings,
     themeWaveTimerRef,

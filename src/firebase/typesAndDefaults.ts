@@ -159,8 +159,8 @@ export interface AppSyncSettings {
   smartChargeAlertEnabled: boolean;
   smartChargeKeepUntilUnplugged: boolean;
   waterRemindersEnabled: boolean;
-  /** Device-only now; present only when read from an old document. */
   sunMode?: boolean;
+  language?: 'ar' | 'en';
   includePrayerAnchors?: boolean;
 }
 
@@ -173,6 +173,7 @@ export function sanitizeAppSyncSettings(raw: unknown): AppSyncSettings | undefin
     smartChargeKeepUntilUnplugged: o.smartChargeKeepUntilUnplugged !== false,
     waterRemindersEnabled: o.waterRemindersEnabled !== false,
     ...(typeof o.sunMode === 'boolean' ? { sunMode: o.sunMode } : {}),
+    ...(o.language === 'ar' || o.language === 'en' ? { language: o.language } : {}),
     includePrayerAnchors: o.includePrayerAnchors !== false,
   };
 }

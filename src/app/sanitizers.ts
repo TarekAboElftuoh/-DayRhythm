@@ -55,10 +55,6 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
       : undefined;
   const fastingWhiteDays =
     typeof raw?.fastingWhiteDays === 'boolean' ? raw.fastingWhiteDays : undefined;
-  const dailyWaterTargetMl =
-    typeof raw?.dailyWaterTargetMl === 'number' && Number.isFinite(raw.dailyWaterTargetMl)
-      ? Math.max(1000, Math.min(8000, Math.round(raw.dailyWaterTargetMl)))
-      : undefined;
 
   return {
     ...base,
@@ -66,7 +62,6 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
     ...(bedtime24 !== undefined ? { bedtime24 } : {}),
     ...(wakeLeadBeforeFajrMinutes !== undefined ? { wakeLeadBeforeFajrMinutes } : {}),
     ...(fastingWhiteDays !== undefined ? { fastingWhiteDays } : {}),
-    ...(dailyWaterTargetMl !== undefined ? { dailyWaterTargetMl } : {}),
     sanctuarySilenceMode,
     schemaVersion: SCHEMA_VERSION,
   };

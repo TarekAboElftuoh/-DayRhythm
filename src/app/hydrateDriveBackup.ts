@@ -12,6 +12,7 @@ import type {
   TravelState,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
+import { normalizeCapsuleSoundKey } from '../components/pip/types';
 import { sanitizeCreativeActivityItem, sanitizeDynamicHabit } from '../firebase/habitSanitizers';
 import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
 import { sanitizeMedicationItem } from '../firebase/medSanitizers';
@@ -171,9 +172,27 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, deviceSettings: cleanDev }));
     } catch { /* ignore */ }
   }
-  if (backup.capsulePrefs && !isLocalOnlyMigrated('capsule')) {
-    ctx.setCapsulePrefs(backup.capsulePrefs);
-    try { window.localStorage.setItem(CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(backup.capsulePrefs)); } catch { /* ignore */ }
+  const legacyCapsule = backup.capsulePrefs && !isLocalOnlyMigrated('capsule') ? backup.capsulePrefs : undefined;
+  const incomingSoundKey =
+    typeof backup.capsuleSoundKey === 'string' && backup.capsuleSoundKey.trim()
+      ? normalizeCapsuleSoundKey(backup.capsuleSoundKey)
+      : typeof backup.capsulePrefs?.soundKey === 'string' && backup.capsulePrefs.soundKey.trim()
+        ? normalizeCapsuleSoundKey(backup.capsulePrefs.soundKey)
+        : undefined;
+  if (legacyCapsule || incomingSoundKey) {
+    ctx.setCapsulePrefs((prev) => {
+      const next: CapsulePrefs = {
+        orientation: legacyCapsule?.orientation === 'vertical' || legacyCapsule?.orientation === 'horizontal'
+          ? legacyCapsule.orientation
+          : prev.orientation,
+        size: legacyCapsule?.size === 'sm' || legacyCapsule?.size === 'md' || legacyCapsule?.size === 'lg'
+          ? legacyCapsule.size
+          : prev.size,
+        soundKey: incomingSoundKey ?? prev.soundKey,
+      };
+      try { window.localStorage.setItem(CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
   }
   if (backup.selectedLogoId) {
     ctx.setSelectedLogoId(backup.selectedLogoId);

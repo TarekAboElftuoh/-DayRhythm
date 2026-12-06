@@ -12,6 +12,7 @@ import { pickIncomingQuiet, quietSig, readQuietSyncFields, readStoredQuiet, reso
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { applyThemeSwitch, prefersReducedMotion } from './themeSwitch';
 import type {
+  AppLanguage,
   BatteryGuardState,
   LifeProfile,
   QuietModeType,
@@ -45,6 +46,7 @@ export interface ApplyRemoteCtx {
   setSmartChargeKeepUntilUnplugged: React.Dispatch<React.SetStateAction<boolean>>;
   setWaterRemindersEnabled: React.Dispatch<React.SetStateAction<boolean>>;
   setSunMode: React.Dispatch<React.SetStateAction<boolean>>;
+  setLanguage?: React.Dispatch<React.SetStateAction<AppLanguage>>;
   setIncludePrayerAnchors: React.Dispatch<React.SetStateAction<boolean>>;
   setQuietMode: React.Dispatch<React.SetStateAction<QuietModeType>>;
   setQuietUntilTs: React.Dispatch<React.SetStateAction<number | null>>;
@@ -141,6 +143,7 @@ function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: Synced
       ctx.setSmartChargeKeepUntilUnplugged(merged.smartChargeKeepUntilUnplugged);
       ctx.setWaterRemindersEnabled(merged.waterRemindersEnabled);
       if (typeof a.sunMode === 'boolean') animateSunModeRemote(a.sunMode, ctx.setSunMode);
+      if (a.language === 'ar' || a.language === 'en') ctx.setLanguage?.(a.language);
       if (typeof a.includePrayerAnchors === 'boolean') ctx.setIncludePrayerAnchors(a.includePrayerAnchors);
       try {
         localStorage.setItem('dayrhythm_phone_charge_limit', String(merged.phoneChargeLimitPct));
@@ -193,7 +196,7 @@ function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: Synced
       } catch { /* ignore */ }
     }
   }
-  if (remote.surfaceTheme && remote.surfaceTheme !== ctx.surfaceThemeRef.current) {
+  if (remote.surfaceTheme && remote.surfaceTheme !== ctx.surfaceThemeRef.current && Date.now() >= ctx.localWriteLockUntilRef.current) {
     ctx.surfaceThemeRef.current = remote.surfaceTheme;
     ctx.setSurfaceTheme(remote.surfaceTheme);
     try { localStorage.setItem(ctx.SURFACE_THEME_STORAGE_KEY, remote.surfaceTheme); } catch { /* ignore */ }

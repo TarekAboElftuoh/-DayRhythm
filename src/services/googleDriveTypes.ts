@@ -24,7 +24,7 @@ export interface FullDayRhythmCloudBackup {
   creativeActivities: CreativeActivityItem[];
   habits?: DynamicHabit[];
   memories: MemoryItem[];
-  deviceSettings: OnePlusDeviceSettings;
+  deviceSettings?: OnePlusDeviceSettings;
   uiPrefs?: UiPrefs;
   quietMode?: QuietModeType;
   adhanOverrideSilent?: boolean;
@@ -32,9 +32,11 @@ export interface FullDayRhythmCloudBackup {
   phoneChargeLimitPct?: number;
   smartChargeAlertEnabled?: boolean;
   smartChargeKeepUntilUnplugged?: boolean;
+  capsuleSoundKey?: string;
   capsulePrefs?: {
-    orientation: 'horizontal' | 'vertical';
-    size: 'sm' | 'md' | 'lg';
+    orientation?: 'horizontal' | 'vertical';
+    size?: 'sm' | 'md' | 'lg';
+    soundKey?: string;
   };
   selectedLogoId?: string;
   chatMessages?: PersistedChatMessage[];

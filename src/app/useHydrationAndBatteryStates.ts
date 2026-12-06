@@ -4,6 +4,7 @@ import type React from 'react';
 import { flushSync } from 'react-dom';
 import type {
   ActiveTab,
+  AppLanguage,
   BatteryGuardState,
   CalendarTombstone,
   CreativeActivityItem,
@@ -34,11 +35,13 @@ export interface UseHydrationAndBatteryStatesParams {
   lifeProfile: LifeProfile;
   dailyRhythmPlan: DailyRhythmPlan;
   includePrayerAnchors: boolean;
+  language?: AppLanguage;
   localWriteLockUntilRef: React.MutableRefObject<number>;
   saveCloudUserSettingsRef: React.MutableRefObject<(patch?: Partial<UserSettingsPayload>) => Promise<void>>;
   pushToTasksVaultRef: React.MutableRefObject<(patch?: Partial<TasksVaultPayload>) => Promise<void>>;
   setActiveTab: React.Dispatch<React.SetStateAction<ActiveTab>>;
   setIncludePrayerAnchors: React.Dispatch<React.SetStateAction<boolean>>;
+  setLanguageLocal?: React.Dispatch<React.SetStateAction<AppLanguage>>;
 }
 
 export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesParams) {
@@ -169,11 +172,11 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
 
   const appSettingsRef = useRef<AppSyncSettings>({
     phoneChargeLimitPct, smartChargeAlertEnabled, smartChargeKeepUntilUnplugged,
-    waterRemindersEnabled, sunMode, includePrayerAnchors: p.includePrayerAnchors,
+    waterRemindersEnabled, sunMode, language: p.language, includePrayerAnchors: p.includePrayerAnchors,
   });
   appSettingsRef.current = {
     phoneChargeLimitPct, smartChargeAlertEnabled, smartChargeKeepUntilUnplugged,
-    waterRemindersEnabled, sunMode, includePrayerAnchors: p.includePrayerAnchors,
+    waterRemindersEnabled, sunMode, language: p.language, includePrayerAnchors: p.includePrayerAnchors,
   };
 
   const updateAppSettings = useCallback((patch: Partial<AppSyncSettings>) => {
@@ -204,23 +207,33 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
       setSunMode(patch.sunMode);
       try { localStorage.setItem('dayrhythm_sun_mode_v1', patch.sunMode ? '1' : '0'); } catch { /* ignore */ }
     }
+    if (patch.language === 'ar' || patch.language === 'en') {
+      p.setLanguageLocal?.(patch.language);
+    }
     if (typeof patch.includePrayerAnchors === 'boolean') {
       p.setIncludePrayerAnchors(patch.includePrayerAnchors);
       try { localStorage.setItem('dayrhythm_include_prayer_anchors', String(patch.includePrayerAnchors)); } catch { /* ignore */ }
     }
-    const isThemeOnlyPatch = typeof patch.sunMode === 'boolean' && Object.keys(patch).length === 1;
-    if (!isThemeOnlyPatch) {
+    const publish = () => {
       p.localWriteLockUntilRef.current = Date.now() + 3000;
       sendEntity('setting', 'appSettings', { value: next });
       void p.saveCloudUserSettingsRef.current({ appSettings: next });
-    } else {
-      scheduleAfterPaint(() => {
-        void p.pushToTasksVaultRef.current({ appSettings: next });
-      });
-    }
+    };
+    const isThemeOnlyPatch = typeof patch.sunMode === 'boolean' && Object.keys(patch).length === 1;
+    if (isThemeOnlyPatch) scheduleAfterPaint(publish);
+    else publish();
     return next;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const onLanguageChanged = (ev: Event) => {
+      const next = (ev as CustomEvent<AppLanguage>).detail;
+      if (next === 'ar' || next === 'en') updateAppSettings({ language: next });
+    };
+    window.addEventListener('dayrhythm:language-changed', onLanguageChanged);
+    return () => window.removeEventListener('dayrhythm:language-changed', onLanguageChanged);
+  }, [updateAppSettings]);
 
   const handleToggleIncludePrayerAnchors = useCallback(() => {
     updateAppSettings({ includePrayerAnchors: !appSettingsRef.current.includePrayerAnchors });

@@ -10,9 +10,9 @@ import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
 import { isTravelActiveOn, resolveLocationOn } from '../../engines/schedule/travelPause';
 import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../../utils/specialFastDecisions';
 import { TimeGrid } from '../timeline/TimeGrid';
-import { useTimelineViewMode } from '../timeline/useTimelineViewMode';
+import { useShowSystemEvents, useTimelineViewMode } from '../timeline/useTimelineViewMode';
 import { TimelineNodes } from '../timeline/TimelineNodes';
-import { getStoredShowSystemEvents, isBackgroundTimelineItem, type TimelineRenderNode } from '../timeline/types';
+import { isBackgroundTimelineItem, type TimelineRenderNode } from '../timeline/types';
 import type { DashboardController } from './useDashboardController';
 
 /** غداً: the full grid / list for tomorrow. Moves, resizes and edits are written to tomorrow's date only. */
@@ -25,7 +25,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [viewMode, setViewMode] = useTimelineViewMode();
-  const [showSystem, setShowSystem] = useState(getStoredShowSystemEvents);
+  const [showSystem, setShowSystem] = useShowSystemEvents();
   const [decisions, setDecisions] = useState(loadSpecialFastDecisions);
   useEffect(() => {
     const sync = () => setDecisions(loadSpecialFastDecisions());
@@ -72,10 +72,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
 
   const calendarPaused = isTravelActiveOn(travelState, tomorrowCairoIso) && travelState.deferredCategories?.includes('calendar');
   const allDayEvents = calendarPaused ? [] : d.tomorrowEvents.filter((ev) => ev.isAllDay);
-  const toggleSystem = () => setShowSystem((prev) => {
-    try { localStorage.setItem('dayrhythm_show_system_events', String(!prev)); } catch { /* ignore */ }
-    return !prev;
-  });
+  const toggleSystem = () => setShowSystem((prev) => !prev);
   const pill = (active: boolean) =>
     `inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-1 max-sm:min-h-[40px] cursor-pointer transition-colors ${active ? 'glass-pill-active text-[var(--dr-aqua)]' : 'text-[#94B8B2] hover:text-white'}`;
 

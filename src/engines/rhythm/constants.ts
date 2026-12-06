@@ -104,6 +104,27 @@ export function computeScientificHydration(
   cupMl: number;
   appliedHeatBonusMl: number;
 } {
+  const cupMl = clamp(Math.round(profile.cupSizeMl), 100, 1000);
+  if (
+    typeof profile.dailyWaterTargetMl === 'number' &&
+    Number.isFinite(profile.dailyWaterTargetMl) &&
+    profile.dailyWaterTargetMl > 0
+  ) {
+    const explicitMl = clamp(Math.round(profile.dailyWaterTargetMl), 1000, 8000);
+    const explicitCups = clamp(Math.round(explicitMl / cupMl), 2, 40);
+    const targetMl = explicitCups * cupMl;
+    return {
+      normalTargetMl: targetMl,
+      fastingMinTargetMl: targetMl,
+      activeTargetMl: targetMl,
+      normalTargetCups: explicitCups,
+      fastingTargetCups: explicitCups,
+      activeTargetCups: explicitCups,
+      cupMl,
+      appliedHeatBonusMl: 0,
+    };
+  }
+
   const safeHeatBonus = Math.max(0, Math.min(800, Math.round(heatBonusMl)));
   // Drinking water target (excluding ~20% fluid from food):
   // ~31 ml/kg + fixed-height BSA adjustment (+6 ml per cm above baseline 177cm) + weather heat bonus
@@ -125,7 +146,6 @@ export function computeScientificHydration(
     3300
   );
 
-  const cupMl = clamp(Math.round(profile.cupSizeMl), 100, 1000);
   const normalTargetCups = clamp(Math.round(normalTargetMl / cupMl), 2, 40);
   const fastingTargetCups = clamp(
     Math.round(fastingMinTargetMl / cupMl),

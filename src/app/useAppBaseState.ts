@@ -27,11 +27,13 @@ export function useAppBaseState() {
     lifeProfile: core.lifeProfile,
     dailyRhythmPlan: rhythm.dailyRhythmPlan,
     includePrayerAnchors: rhythm.includePrayerAnchors,
+    language: core.language,
     localWriteLockUntilRef: core.localWriteLockUntilRef,
     saveCloudUserSettingsRef: core.saveCloudUserSettingsRef,
     pushToTasksVaultRef: core.pushToTasksVaultRef,
     setActiveTab: core.setActiveTab,
     setIncludePrayerAnchors: rhythm.setIncludePrayerAnchors,
+    setLanguageLocal: core.setLanguageLocal,
   });
 
   const sunlightUi = useSunlightAndUiRefs({

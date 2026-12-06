@@ -12,6 +12,7 @@ import type {
   TravelState,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
+import { normalizeCapsuleSoundKey } from '../components/pip/types';
 import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import { saveToGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
@@ -104,7 +105,6 @@ export function useDriveSync(p: UseDriveSyncParams) {
         habits: filterDeletedHabits(overrides?.habits ?? p.habits),
         ...(habitSyncFields(true) as Record<string, unknown>),
         memories: overrides?.memories ?? p.memories,
-        deviceSettings: overrides?.deviceSettings ?? p.deviceSettings,
         quietMode: overrides?.quietMode ?? p.quietMode,
         quietUntilTs: p.quietUntilTs,
         quietModeUpdatedAt: (() => {
@@ -120,7 +120,9 @@ export function useDriveSync(p: UseDriveSyncParams) {
         phoneChargeLimitPct: overrides?.phoneChargeLimitPct ?? p.phoneChargeLimitPct,
         smartChargeAlertEnabled: overrides?.smartChargeAlertEnabled ?? p.smartChargeAlertEnabled,
         smartChargeKeepUntilUnplugged: overrides?.smartChargeKeepUntilUnplugged ?? p.smartChargeKeepUntilUnplugged,
-        capsulePrefs: overrides?.capsulePrefs ?? p.capsulePrefs,
+        capsuleSoundKey: normalizeCapsuleSoundKey(
+          overrides?.capsuleSoundKey ?? overrides?.capsulePrefs?.soundKey ?? p.capsulePrefs.soundKey
+        ),
         selectedLogoId: overrides?.selectedLogoId ?? p.selectedLogoId,
         travelState: overrides?.travelState ?? p.travelState,
         chatMessages: (overrides?.chatMessages ?? p.chatMessages).slice(-50),
@@ -145,9 +147,9 @@ export function useDriveSync(p: UseDriveSyncParams) {
     },
     [
       p.lifeProfile, p.medications, p.hydrationHistory, p.creativeActivities, p.habits, p.memories,
-      p.deviceSettings, p.quietMode, p.quietUntilTs, p.adhanOverrideSilent, p.sanctuaryOverrideUntilMs,
+      p.quietMode, p.quietUntilTs, p.adhanOverrideSilent, p.sanctuaryOverrideUntilMs,
       p.waterRemindersEnabled, p.phoneChargeLimitPct, p.smartChargeAlertEnabled, p.smartChargeKeepUntilUnplugged,
-      p.capsulePrefs, p.selectedLogoId, p.travelState, p.chatMessages,
+      p.capsulePrefs.soundKey, p.selectedLogoId, p.travelState, p.chatMessages,
       hasHydratedGoogleDriveRef, setGoogleDriveSynced, setIsSyncingGoogleDrive, onSyncPulse,
     ]
   );

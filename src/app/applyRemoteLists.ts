@@ -17,6 +17,12 @@ import { syncSavedCloudApiUrlFromRemote } from '../services/api/transport';
 import { getLast7DayLabels } from '../utils/appHelpers/hydration';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { normalizeCapsuleSoundKey } from '../components/pip/types';
+import {
+  SHOW_SYSTEM_EVENTS_STORAGE_KEY,
+  TIMELINE_PREFS_REMOTE_EVENT,
+  TIMELINE_VIEW_STORAGE_KEY,
+  type TimelinePrefsPatch,
+} from '../components/timeline/useTimelineViewMode';
 import type {
   CreativeActivityItem,
   DualStreaks,
@@ -165,8 +171,20 @@ export function applyRemoteListsAndHydration(
       if (cleanUi.cloudApiUrl) {
         syncSavedCloudApiUrlFromRemote(cleanUi.cloudApiUrl);
       }
+      const timelinePatch: TimelinePrefsPatch = {};
+      if (cleanUi.timelineView) {
+        timelinePatch.timelineView = cleanUi.timelineView;
+        try { window.localStorage.setItem(TIMELINE_VIEW_STORAGE_KEY, cleanUi.timelineView); } catch { /* ignore */ }
+      }
+      if (typeof cleanUi.showSystemEvents === 'boolean') {
+        timelinePatch.showSystemEvents = cleanUi.showSystemEvents;
+        try { window.localStorage.setItem(SHOW_SYSTEM_EVENTS_STORAGE_KEY, String(cleanUi.showSystemEvents)); } catch { /* ignore */ }
+      }
+      if (timelinePatch.timelineView !== undefined || timelinePatch.showSystemEvents !== undefined) {
+        window.dispatchEvent(new CustomEvent<TimelinePrefsPatch>(TIMELINE_PREFS_REMOTE_EVENT, { detail: timelinePatch }));
+      }
       try {
-        window.localStorage.setItem(ctx.SELECTED_LOGO_STORAGE_KEY, cleanUi.selectedLogoId);
+        if (cleanUi.selectedLogoId) window.localStorage.setItem(ctx.SELECTED_LOGO_STORAGE_KEY, cleanUi.selectedLogoId);
         window.localStorage.setItem(ctx.CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(nextCaps));
       } catch { /* ignore */ }
     }

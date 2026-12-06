@@ -97,6 +97,12 @@ export function sanitizeLifeProfile(
     : '';
 
   const prayerDurations = sanitizePrayerDurations(raw);
+  const dailyWaterTargetMl =
+    typeof raw?.dailyWaterTargetMl === 'number' &&
+    Number.isFinite(raw.dailyWaterTargetMl) &&
+    raw.dailyWaterTargetMl > 0
+      ? clampInt(raw.dailyWaterTargetMl, 1000, 8000, 2500)
+      : undefined;
 
   return {
     weightKg: clampFloat(raw?.weightKg, 30, 250, DEFAULT_LIFE_PROFILE.weightKg),
@@ -104,6 +110,7 @@ export function sanitizeLifeProfile(
       ? DEFAULT_LIFE_PROFILE.heightCm
       : clampFloat(raw?.heightCm, 100, 240, DEFAULT_LIFE_PROFILE.heightCm),
     cupSizeMl: clampInt(raw?.cupSizeMl, 50, 2000, DEFAULT_LIFE_PROFILE.cupSizeMl),
+    ...(dailyWaterTargetMl !== undefined ? { dailyWaterTargetMl } : {}),
     fastingDays: sanitizeWeekdayList(raw?.fastingDays, DEFAULT_LIFE_PROFILE.fastingDays),
     suhoorLeadMinutes: clampInt(
       raw?.suhoorLeadMinutes,

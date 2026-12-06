@@ -11,9 +11,13 @@ import { loadSpecialFastDecisions, saveSpecialFastDecision } from '../utils/spec
 import { DEFAULT_SUNLIGHT_SETTINGS } from '../types/dayrhythm';
 import { sanitizeRhythmPayload } from '../firebase/habitSanitizers';
 import type { SyncedRhythmPayload } from '../firebase';
-import { accountSeedPatch } from './accountSeed';
+import { ACCOUNT_UID_STORAGE_KEY, accountSeedPatch } from './accountSeed';
 import { applyRemoteAccountExtras } from './applyRemoteAccountExtras';
 import { readStoredSunlight, writeStoredSunlight } from './sunlightStore';
+import { LANGUAGE_STORAGE_KEY } from '../utils/localOnlyPrefs';
+import { SHOW_SYSTEM_EVENTS_STORAGE_KEY, TIMELINE_VIEW_STORAGE_KEY } from '../components/timeline/useTimelineViewMode';
+import { CAPSULE_PREFS_STORAGE_KEY } from '../utils/appHelpers/storage';
+import { SURFACE_THEME_STORAGE_KEY } from './coreStorage';
 
 vi.mock('../firebase/core', () => ({ auth: { currentUser: null }, db: {} }));
 
@@ -31,8 +35,15 @@ beforeEach(() => {
 const oldCloud = () => ({
   surfaceTheme: 'obsidian',
   deviceSettings: { liveAlertsEnabled: false },
-  appSettings: { sunMode: true, phoneChargeLimitPct: 80 },
-  uiPrefs: { selectedLogoId: 'a', capsuleOrientation: 'vertical', capsuleSize: 'lg' },
+  appSettings: { sunMode: true, language: 'en', phoneChargeLimitPct: 80 },
+  uiPrefs: {
+    selectedLogoId: 'a',
+    capsuleOrientation: 'vertical',
+    capsuleSize: 'lg',
+    capsuleSoundKey: 'bell',
+    timelineView: 'list',
+    showSystemEvents: false,
+  },
   quietMode: 'silent_all',
   quietUntilTs: 123,
   dailyCommitmentDays: 4,
@@ -40,33 +51,45 @@ const oldCloud = () => ({
 });
 
 describe('local-only settings', () => {
-  it('loads old cloud values once, then ignores them', () => {
+  it('loads old device-only values once, then ignores them while keeping account-synced UI prefs', () => {
     expect(takeLocalOnlyOnce(oldCloud())).toEqual(oldCloud());
-    expect(isLocalOnlyMigrated('surfaceTheme')).toBe(true);
+    expect(isLocalOnlyMigrated('deviceSettings')).toBe(true);
+    expect(isLocalOnlyMigrated('capsule')).toBe(true);
 
     const second = takeLocalOnlyOnce(oldCloud());
-    expect(second).not.toHaveProperty('surfaceTheme');
+    expect(second).toHaveProperty('surfaceTheme', 'obsidian');
     expect(second).not.toHaveProperty('deviceSettings');
-    expect(second.appSettings).toEqual({ phoneChargeLimitPct: 80 });
-    expect(second.uiPrefs).toEqual({ selectedLogoId: 'a' });
+    expect(second.appSettings).toEqual({ sunMode: true, language: 'en', phoneChargeLimitPct: 80 });
+    expect(second.uiPrefs).toEqual({
+      selectedLogoId: 'a',
+      capsuleSoundKey: 'bell',
+      timelineView: 'list',
+      showSystemEvents: false,
+    });
     // Streaks are still readable.
     expect(second.dailyCommitmentDays).toBe(4);
   });
 
   it('migrates each value separately, so a partial payload does not close the others', () => {
-    takeLocalOnlyOnce({ surfaceTheme: 'amoled' });
-    expect(takeLocalOnlyOnce(oldCloud()).appSettings).toHaveProperty('sunMode', true);
+    takeLocalOnlyOnce({ deviceSettings: { liveAlertsEnabled: false } });
+    expect(takeLocalOnlyOnce(oldCloud()).uiPrefs).toHaveProperty('capsuleOrientation', 'vertical');
   });
 
-  it('never writes them to the cloud, but keeps Meeting Mode synced', () => {
+  it('never writes device-only fields to the cloud, but keeps account UI prefs and Meeting Mode synced', () => {
     const out = toCloudPayload({ ...oldCloud(), streaks: {}, waterTargetDays: 1 });
     expect(out).toEqual({
-      appSettings: { phoneChargeLimitPct: 80 },
-      uiPrefs: { selectedLogoId: 'a' },
+      surfaceTheme: 'obsidian',
+      appSettings: { sunMode: true, language: 'en', phoneChargeLimitPct: 80 },
+      uiPrefs: {
+        selectedLogoId: 'a',
+        capsuleSoundKey: 'bell',
+        timelineView: 'list',
+        showSystemEvents: false,
+      },
       quietMode: 'silent_all',
       quietUntilTs: 123,
     });
-    expect(toCloudPayload({ appSettings: { sunMode: false }, surfaceTheme: 'amoled' })).toEqual({});
+    expect(toCloudPayload({ deviceSettings: { liveAlertsEnabled: true }, uiPrefs: { capsuleOrientation: 'horizontal' } })).toEqual({});
   });
 
   it('does not invent them when sanitizing a payload without them', () => {
@@ -136,5 +159,45 @@ describe('account-synced values', () => {
     expect(
       completedCloudCleanup({ '2026-11-01:a': true, '2026-12-01:b': true, undated: true }, '2026-12-03')
     ).toEqual(['2026-11-01:a', 'undated']);
+  });
+
+  it('seeds absent account UI prefs only when attributable to the account, and cloud values win', () => {
+    store.set(ACCOUNT_UID_STORAGE_KEY, 'uid-1');
+    store.set(SURFACE_THEME_STORAGE_KEY, 'obsidian');
+    store.set(LANGUAGE_STORAGE_KEY, 'en');
+    store.set('dayrhythm_sun_mode_v1', '1');
+    store.set(TIMELINE_VIEW_STORAGE_KEY, 'list');
+    store.set(SHOW_SYSTEM_EVENTS_STORAGE_KEY, 'false');
+    store.set(CAPSULE_PREFS_STORAGE_KEY, JSON.stringify({ orientation: 'vertical', size: 'lg', soundKey: 'none' }));
+
+    // Different account: must not seed uid-1's local UI prefs.
+    const other = accountSeedPatch({}, '2026-12-06', 'uid-2').patch;
+    expect(other.surfaceTheme).toBeUndefined();
+    expect(other.appSettings).toBeUndefined();
+    expect(other.uiPrefs).toBeUndefined();
+
+    // Same account with existing cloud surfaceTheme & language: cloud wins, absent fields seed.
+    const same = accountSeedPatch(
+      {
+        surfaceTheme: 'amoled',
+        appSettings: {
+          phoneChargeLimitPct: 90,
+          smartChargeAlertEnabled: true,
+          smartChargeKeepUntilUnplugged: true,
+          waterRemindersEnabled: true,
+          language: 'ar',
+        },
+      },
+      '2026-12-06',
+      'uid-1'
+    ).patch;
+    expect(same.surfaceTheme).toBeUndefined();
+    expect(same.appSettings?.language).toBe('ar');
+    expect(same.appSettings?.sunMode).toBe(true);
+    expect(same.uiPrefs).toEqual({
+      timelineView: 'list',
+      showSystemEvents: false,
+      capsuleSoundKey: 'none',
+    });
   });
 });

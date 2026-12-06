@@ -11,7 +11,7 @@ import { deleteCloudCompleted, fetchCloudUserSettings } from '../services/cloudS
 import { deleteTasksVaultListIfPresent } from '../services/cloudState/userDocAndVault';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
-import { accountSeedPatch } from './accountSeed';
+import { ACCOUNT_UID_STORAGE_KEY, accountSeedPatch } from './accountSeed';
 import { filterQueuedPatches, getDeviceLocationFix, overlayDeviceLocation } from './hydrationMerge';
 import { setSpircHydrated } from '../services/spirc/entityBus';
 import type { LifeProfile } from '../types/dayrhythm';
@@ -91,7 +91,8 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
 
         // The cloud state is applied: writes from here on must go out, not back into the queue.
         p.isLoadingSettingsRef.current = false;
-        const seed = accountSeedPatch(cloudData ?? {});
+        const seed = accountSeedPatch(cloudData ?? {}, undefined, session.uid);
+        try { localStorage.setItem(ACCOUNT_UID_STORAGE_KEY, session.uid); } catch { /* ignore */ }
         if (Object.keys(seed.patch).length > 0) void p.saveCloudUserSettingsImmediately(seed.patch);
         if (seed.expiredCompleted.length > 0) void deleteCloudCompleted(session.uid, seed.expiredCompleted);
 

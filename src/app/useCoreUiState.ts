@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type React from 'react';
 import type {
   ActiveTab,
   AppLanguage,
@@ -32,7 +33,15 @@ export function useCoreUiState() {
   const [language, rawSetLanguage] = useState<AppLanguage>(() => {
     try { return localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'en' ? 'en' : 'ar'; } catch { return 'ar'; }
   });
-  const [setLanguage] = useState(() => persistedSetter<AppLanguage>(rawSetLanguage, (v) => writeStorage(LANGUAGE_STORAGE_KEY, v)));
+  const languageRef = useRef<AppLanguage>(language);
+  languageRef.current = language;
+  const [setLanguageLocal] = useState(() => persistedSetter<AppLanguage>(rawSetLanguage, (v) => writeStorage(LANGUAGE_STORAGE_KEY, v)));
+  const setLanguage = useCallback((updater: React.SetStateAction<AppLanguage>) => {
+    const next = typeof updater === 'function' ? updater(languageRef.current) : updater;
+    languageRef.current = next;
+    setLanguageLocal(next);
+    window.dispatchEvent(new CustomEvent<AppLanguage>('dayrhythm:language-changed', { detail: next }));
+  }, [setLanguageLocal]);
   const [dayMode] = useState<DayMode>('normal');
   const [includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup] = useState<boolean>(true);
   const [surfaceTheme, setSurfaceTheme] = useState<SurfaceTheme>(() => {
@@ -65,7 +74,7 @@ export function useCoreUiState() {
   const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(null);
 
   return {
-    activeTab, setActiveTab, hasOpenedAssistantRef, language, setLanguage, dayMode,
+    activeTab, setActiveTab, hasOpenedAssistantRef, language, setLanguage, setLanguageLocal, dayMode,
     includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup,
     surfaceTheme, setSurfaceTheme, quietMode, setQuietMode, quietUntilTs, setQuietUntilTs,
     quietRemainingSec, setQuietRemainingSec, stealthAudioOnly, setStealthAudioOnly,
