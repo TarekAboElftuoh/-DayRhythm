@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import type { DeletedWorkspaceSnapshot } from '../types/dayrhythm';
 import type { TasksVaultPayload } from '../types/appTypes';
@@ -16,6 +16,8 @@ export function useCoreSyncState() {
   const [firestoreSynced, setFirestoreSynced] = useState(false);
   const [googleDriveSynced, setGoogleDriveSynced] = useState(false);
   const [isSyncingGoogleDrive, setIsSyncingGoogleDrive] = useState(false);
+  const [syncPulseSeq, setSyncPulseSeq] = useState(0);
+  const triggerSyncPulse = useCallback(() => setSyncPulseSeq((n) => n + 1), []);
   const hasHydratedGoogleDriveRef = useRef(false);
   const isSavingGoogleDriveRef = useRef(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -55,6 +57,7 @@ export function useCoreSyncState() {
     needsAuth, setNeedsAuth, authUser, setAuthUser, firebaseUser, setFirebaseUser,
     firestoreReady, setFirestoreReady, firestoreSynced, setFirestoreSynced,
     googleDriveSynced, setGoogleDriveSynced, isSyncingGoogleDrive, setIsSyncingGoogleDrive,
+    syncPulseSeq, triggerSyncPulse,
     hasHydratedGoogleDriveRef, isSavingGoogleDriveRef, isLoggingIn, setIsLoggingIn,
     workspaceTokenExpired, setWorkspaceTokenExpired, isRefreshingWorkspaceToken, setIsRefreshingWorkspaceToken,
     clientIdRef, wsRef, wsConnected, seenSyncOpIdsRef, restoredOpIdsRef, wasInPrayerSanctuaryRef,

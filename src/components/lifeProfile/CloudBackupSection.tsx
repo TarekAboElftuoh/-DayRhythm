@@ -93,9 +93,7 @@ export const CloudBackupSection: React.FC<{
                   setIsSyncingDriveLocal(true); setDriveSyncNotice(null); setDriveEnableUrl(null);
                   try {
                     const ok = await onSyncGoogleDriveNow();
-                    if (ok) {
-                      setDriveSyncNotice('✓ تم حفظ ومزامنة جميع الإعدادات والدستور مع حسابك على Google Drive بنجاح');
-                    } else {
+                    if (!ok) {
                       const statusInfo = getDriveApiStatus();
                       if (statusInfo.status === 'service_disabled') {
                         setDriveSyncNotice('⚠️ خدمة Google Drive API معطلة في مشروع Google Cloud الخاص بك. اضغط على الزر بالأسفل لتفعيلها بضغطة زر واحدة (Enable):');

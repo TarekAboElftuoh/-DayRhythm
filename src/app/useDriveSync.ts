@@ -22,6 +22,7 @@ import { hydrateDriveBackup, type HydrateDriveCtx } from './hydrateDriveBackup';
 
 export interface UseDriveSyncParams extends HydrateDriveCtx {
   setIsSyncingGoogleDrive: React.Dispatch<React.SetStateAction<boolean>>;
+  onSyncPulse?: () => void;
   lifeProfile: LifeProfile;
   medications: MedicationItem[];
   hydrationHistory: HydrationDayLog[];
@@ -44,7 +45,7 @@ export interface UseDriveSyncParams extends HydrateDriveCtx {
 }
 
 export function useDriveSync(p: UseDriveSyncParams) {
-  const { setIsSyncingGoogleDrive, hasHydratedGoogleDriveRef, setGoogleDriveSynced, showToast } = p;
+  const { setIsSyncingGoogleDrive, hasHydratedGoogleDriveRef, setGoogleDriveSynced, showToast, onSyncPulse } = p;
 
   const hydrateGoogleDriveOnce = useCallback(
     async (customToken?: string): Promise<boolean> => {
@@ -126,7 +127,7 @@ export function useDriveSync(p: UseDriveSyncParams) {
         if (ok) {
           setGoogleDriveSynced(true);
           hasHydratedGoogleDriveRef.current = true;
-          showToast('✓ تم حفظ ومزامنة جميع الإعدادات والدستور مع حساب Google بنجاح', 'success');
+          onSyncPulse?.();
           return true;
         }
         return false;
@@ -142,7 +143,7 @@ export function useDriveSync(p: UseDriveSyncParams) {
       p.deviceSettings, p.quietMode, p.quietUntilTs, p.adhanOverrideSilent, p.sanctuaryOverrideUntilMs,
       p.waterRemindersEnabled, p.phoneChargeLimitPct, p.smartChargeAlertEnabled, p.smartChargeKeepUntilUnplugged,
       p.capsulePrefs, p.selectedLogoId, p.travelState, p.chatMessages,
-      hasHydratedGoogleDriveRef, setGoogleDriveSynced, setIsSyncingGoogleDrive, showToast,
+      hasHydratedGoogleDriveRef, setGoogleDriveSynced, setIsSyncingGoogleDrive, onSyncPulse,
     ]
   );
 

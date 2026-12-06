@@ -18,7 +18,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     authUser, needsAuth, workspaceTokenExpired, permanentLinkActive, permanentLinkHintDismissed,
     isStartingPermanentLink, handleStartPermanentLink, handleRefreshWorkspaceToken,
     isRefreshingWorkspaceToken, setPermanentLinkHintDismissed, queuedGoogleOpsCount,
-    activeLocation, activeTimeZone, capsulePrefs, capsuleTimerState, googleDriveSynced,
+    activeLocation, activeTimeZone, capsulePrefs, capsuleTimerState, googleDriveSynced, syncPulseSeq,
     handleAcknowledgeAudioAlert, handleAddMemory, handleApplyTravel, 
     handleDeleteMemory, handleDetectGpsLocation, handleDisableTravel, handleExecuteTaskActions,
     handleExportBackupJson, handleGoogleSignOut, handleImportBackupJson, handleLogWaterCup,
@@ -68,6 +68,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         onDismissUpdate={() => setAvailableUpdate(null)}
         sunMode={sunMode}
         onToggleSunMode={handleToggleSunMode}
+        syncPulseSeq={syncPulseSeq}
       />
 
       <PullIndicator pullPx={pullPx} refreshing={refreshing} />

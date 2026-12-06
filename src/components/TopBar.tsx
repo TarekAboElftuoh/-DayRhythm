@@ -7,6 +7,7 @@ import { TopBarActions } from './TopBarActions';
 import type { UpdateCheckResult } from '../services/updateCheckService';
 import { TopBarUpdateBanner } from './TopBarUpdateBanner';
 import { MotionMaxScope } from './ui/MotionMaxScope';
+import { SyncPulseDot } from './ui/SyncPulseDot';
 import { resolveNavPlatform } from '../services/platform';
 import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen';
 
@@ -22,6 +23,7 @@ interface TopBarProps {
   onDismissUpdate?: () => void;
   sunMode?: boolean;
   onToggleSunMode?: () => void;
+  syncPulseSeq?: number;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -36,6 +38,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onDismissUpdate,
   sunMode = false,
   onToggleSunMode,
+  syncPulseSeq = 0,
 }) => {
   const isMobileEnv = resolveNavPlatform() === 'mobile';
   const isMobileKeyboardOpen = useMobileKeyboardOpen();
@@ -112,6 +115,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </span>
               <span className="hidden sm:inline">{t(language, 'brand')}</span>
             </button>
+            <SyncPulseDot pulseSeq={syncPulseSeq} sunMode={sunMode} />
           </div>
 
           {/* Zone 2: Clean Single-Line Navigation (Desktop) with Motion Layout Pill */}
