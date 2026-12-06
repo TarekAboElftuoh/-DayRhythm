@@ -38,6 +38,7 @@ import { createPersistQueue, type PersistQueue } from './persistQueue';
 import type { UserSettingsPayload } from './types';
 import { mergeHydrationTodaySlots } from '../../engines/hydration/hydrationDays';
 import { toCloudPayload } from '../../utils/localOnlyPrefs';
+import { noteSnapshots } from './syncDiagnostics';
 
 export { mergeHydrationTodaySlots };
 
@@ -160,7 +161,12 @@ export async function fetchCloudUserSettings(
   const profileData = profileSnap.exists() ? (profileSnap.data() as UserSettingsPayload) : null;
   const userData = userDocSnap.exists() ? (userDocSnap.data() as UserSettingsPayload) : null;
 
-  if ([profileSnap, userDocSnap].some((snap) => snap.metadata?.fromCache || snap.metadata?.hasPendingWrites)) {
+  noteSnapshots({
+    profile: { fromCache: Boolean(profileSnap.metadata?.fromCache), hasPendingWrites: Boolean(profileSnap.metadata?.hasPendingWrites) },
+    user: { fromCache: Boolean(userDocSnap.metadata?.fromCache), hasPendingWrites: Boolean(userDocSnap.metadata?.hasPendingWrites) },
+  });
+  // Unconfirmed local writes (e.g. a night alarm dismissal) do not make the read stale; only cache does.
+  if ([profileSnap, userDocSnap].some((snap) => snap.metadata?.fromCache)) {
     if (profileData || userData) onCache?.(mergeUserSettingsPayloads(userData, profileData));
     throw new Error('Account settings require a server snapshot');
   }

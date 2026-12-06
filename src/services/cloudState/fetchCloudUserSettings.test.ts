@@ -51,6 +51,13 @@ it('treats cached data as offline population and never confirms an empty account
   expect(onCache).toHaveBeenCalledWith({ targetCups: 12 });
 });
 
+it('accepts a server snapshot that has unconfirmed local writes', async () => {
+  const meta = { fromCache: false, hasPendingWrites: true };
+  getDoc.mockResolvedValueOnce({ ...found({ targetCups: 12 }), metadata: meta })
+    .mockResolvedValueOnce({ ...missing, metadata: meta });
+  await expect(fetchCloudUserSettings('pending')).resolves.toEqual({ targetCups: 12 });
+});
+
 it('coalesces partial patches without undefined fields and acknowledges the durable write', async () => {
   vi.useFakeTimers();
   setDoc.mockReset().mockResolvedValue(undefined);

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Cloud, Download, ExternalLink, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
 import { getDriveApiStatus } from '../../services/googleDriveStorage';
+import { SyncDiagnosticsButton } from './SyncDiagnosticsButton';
 
 export const CloudBackupSection: React.FC<{
   calendarConnected: boolean;
@@ -185,6 +186,7 @@ export const CloudBackupSection: React.FC<{
           )}
         </div>
       )}
+      <SyncDiagnosticsButton />
     </>
   );
 };

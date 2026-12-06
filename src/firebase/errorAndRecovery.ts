@@ -187,6 +187,13 @@ export function isTransientFirestoreError(error: unknown): boolean {
  * Tears down stalled/half-open Firestore network channels via disableNetwork -> enableNetwork
  * (coalesced with cooldown so concurrent listeners never stampede).
  */
+/** Resolves once any in-flight network reset finishes (immediately when none is running). */
+export async function awaitNetworkRecovery(): Promise<void> {
+  await activeNetworkRecovery;
+}
+
+export const isNetworkRecoveryRunning = (): boolean => activeNetworkRecovery !== null;
+
 export async function recoverFirestoreNetwork(force = false): Promise<void> {
   if (activeNetworkRecovery) {
     return activeNetworkRecovery;
