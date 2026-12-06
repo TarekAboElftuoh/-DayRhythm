@@ -127,7 +127,7 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
   });
 
   it('blocks out fasting Suhoor window, post-Fajr recovery, and summer recovery nap from free windows', () => {
-    // 1. Ramadan summer short_night: Suhoor (03:23-04:08) + Post-Fajr (04:53-05:50) + Post-Dhuhr nap (90m)
+    // 1. Ramadan summer short_night: Suhoor (03:23-04:08) + 360m core sleep block (05:08-11:23) replaces recovery + nap
     const ramadanPlan = computeDailyRhythmPlan(DEFAULT_LIFE_PROFILE, summerPrayers, {
       todayWeekday: 5,
       tomorrowWeekday: 6,
@@ -138,10 +138,9 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
 
     expect(ramadanPlan.isFastingToday).toBe(true);
     expect(ramadanPlan.todaySuhoorStartMin).toBe(3 * 60 + 23);
-    expect(ramadanPlan.postFajrStartMin).toBe(4 * 60 + 53);
-    expect(ramadanPlan.postFajrEndMin).toBe(5 * 60 + 50);
-    expect(ramadanPlan.qailulahStartMin).toBe(12 * 60 + 55 + 50 + 5); // Friday: after Jumu'ah
-    expect(ramadanPlan.qailulahDurationMin).toBe(90);
+    expect(ramadanPlan.postFajrStartMin).toBe(5 * 60 + 8); // Fajr window + 20m delay
+    expect(ramadanPlan.postFajrEndMin).toBe(5 * 60 + 8 + 375); // core block: 360m sleep + 15m latency
+    expect(ramadanPlan.qailulahDurationMin).toBe(0); // core block absorbs the nap
 
     const ramadanWindows = computeFreeWindows({
       prayers: summerPrayers,
@@ -179,7 +178,7 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
       fastingOverride: 'fasting',
     });
     expect(monThuSummerPlan.sleepMode).toBe('medium_night');
-    expect(monThuSummerPlan.qailulahDurationMin).toBe(90);
+    expect(monThuSummerPlan.qailulahDurationMin).toBe(95); // 90m sleep + 5m nap latency
 
     const mediumWindows = computeFreeWindows({
       prayers: earlySummerPrayers,
@@ -188,7 +187,7 @@ describe('Phase 2: Free-Slot Engine (computeFreeWindows)', () => {
       occupiedBlocks: [],
     });
     const medNapStart = monThuSummerPlan.qailulahStartMin!;
-    const medNapEnd = medNapStart + 90;
+    const medNapEnd = medNapStart + 95;
     for (const w of mediumWindows) {
       expect(w.startMin < medNapEnd && w.endMin > medNapStart).toBe(false);
       expect(w.startMin < 4 * 60 + 30 && w.endMin > 3 * 60 + 45).toBe(false);

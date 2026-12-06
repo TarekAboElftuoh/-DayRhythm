@@ -82,7 +82,7 @@ describe('Phase 3: Day Timeline & Magnetic Snap', () => {
         id: 'blk_valid',
         emojiPair: '📚',
         categoryAr: 'مذاكرة برمجة',
-        startMin: 8 * 60 + 30,
+        startMin: 11 * 60 + 35, // after the 05:08-11:23 core sleep block
         durationMin: 60,
         minDurationMin: 30,
         isAnchor: false,
@@ -135,6 +135,7 @@ describe('Phase 3: Day Timeline & Magnetic Snap', () => {
     expect(unplacedSourceIds).toContain('blk_sleep_hit');
     expect(unplacedSourceIds).toContain('blk_prayer_hit');
     expect(unplacedSourceIds).toContain('h_post_fajr_blocked');
+    expect(unplacedSourceIds).toContain('h_duha_ok');
 
     const sleepItem = timeline.unplacedBlocks.find((u) => u.sourceId === 'blk_sleep_hit')!;
     expect(sleepItem.conflictKind).toBe('sleep');
@@ -147,7 +148,7 @@ describe('Phase 3: Day Timeline & Magnetic Snap', () => {
 
     const placedIds = timeline.placedBlocks.map((p) => p.sourceId);
     expect(placedIds).toContain('blk_valid');
-    expect(placedIds).toContain('h_duha_ok');
+    expect(placedIds).not.toContain('h_duha_ok'); // Duha window sits inside the core sleep block
     expect(placedIds).not.toContain('blk_sleep_hit');
     expect(placedIds).not.toContain('blk_prayer_hit');
     expect(placedIds).not.toContain('h_post_fajr_blocked');

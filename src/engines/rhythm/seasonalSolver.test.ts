@@ -55,7 +55,7 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     expect(winterSleep.wakeTimeMin).toBe(5 * 60 + 3); // Fajr - 15m
     expect(winterSleep.earliestBedtimeMin).toBe(19 * 60 + 5); // Isha + 30m
     expect(winterSleep.nightSleepMin).toBe(450);
-    expect(winterSleep.bedtimeMin).toBe(21 * 60 + 33); // 05:03 - 7.5h = 21:33
+    expect(winterSleep.bedtimeMin).toBe(21 * 60 + 18); // 05:03 - 7.5h sleep - 15m latency = 21:18
     expect(winterSleep.postDhuhrNapDurationMin).toBe(0);
     expect(winterSleep.postDhuhrNapStartMin).toBeNull();
     expect(winterSleep.postFajrDurationMin).toBe(0);
@@ -76,7 +76,8 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     });
     expect(mediumSmallDeficit.mode).toBe('medium_night');
     expect(mediumSmallDeficit.availableNightMin).toBe(415);
-    expect(mediumSmallDeficit.postDhuhrNapDurationMin).toBe(25);
+    // 15m latency leaves 400m sleep (deficit 50 > 45) -> full 90m nap + 5m nap latency
+    expect(mediumSmallDeficit.postDhuhrNapDurationMin).toBe(95);
     expect(mediumSmallDeficit.postDhuhrNapStartMin).toBeGreaterThanOrEqual(12 * 60 + 40 + 35);
     expect(
       mediumSmallDeficit.postDhuhrNapStartMin! + mediumSmallDeficit.postDhuhrNapDurationMin
@@ -97,10 +98,10 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     expect(mediumFasting.mode).toBe('medium_night');
     expect(mediumFasting.wakeTimeMin).toBe(3 * 60 + 45);
     expect(mediumFasting.availableNightMin).toBe(385);
-    expect(mediumFasting.postDhuhrNapDurationMin).toBe(90);
+    expect(mediumFasting.postDhuhrNapDurationMin).toBe(95); // 90m sleep + 5m latency
     expect(mediumFasting.postDhuhrNapStartMin).toBeGreaterThan(6 * 60 + 75); // Strictly after morning sunlight/Duha
-    expect(mediumFasting.postDhuhrNapStartMin! + 90).toBeLessThanOrEqual(16 * 60 + 15 - 15); // Before Asr
-    expect(mediumFasting.postDhuhrNapStartMin! + 90).toBeLessThanOrEqual(19 * 60 + 30 - 45); // Before pre-Maghrib light
+    expect(mediumFasting.postDhuhrNapStartMin! + 95).toBeLessThanOrEqual(16 * 60 + 15 - 15); // Before Asr
+    expect(mediumFasting.postDhuhrNapStartMin! + 95).toBeLessThanOrEqual(19 * 60 + 30 - 45); // Before pre-Maghrib light
   });
 
   it('solves summer Ramadan short night with post-Fajr recovery between the Fajr window and Sunrise + 90m Dhuhr nap', () => {
@@ -120,11 +121,12 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     expect(ramadanSummer.earliestBedtimeMin).toBe(23 * 60 + 5); // Isha + 90m
     expect(ramadanSummer.wakeTimeMin).toBe(3 * 60 + 23); // Fajr - 45m
     expect(ramadanSummer.availableNightMin).toBe(258);
-    expect(ramadanSummer.postFajrStartMin).toBe(4 * 60 + 53); // Fajr window (40m) + 5m
-    expect(ramadanSummer.postFajrEndMin).toBeLessThanOrEqual(5 * 60 + 50); // Capped at/before Sunrise
-    expect(ramadanSummer.postFajrDurationMin).toBe(57);
-    expect(ramadanSummer.postDhuhrNapDurationMin).toBe(90);
-    expect(ramadanSummer.postDhuhrNapStartMin).toBe(12 * 60 + 55 + 35);
+    // Night credit 243m < 270m core floor -> a consolidated 6h core block replaces recovery + nap
+    expect(ramadanSummer.postFajrStartMin).toBe(5 * 60 + 8); // Fajr window (40m) + 20m post-Fajr delay
+    expect(ramadanSummer.postFajrIsCore).toBe(true);
+    expect(ramadanSummer.postFajrDurationMin).toBe(375); // 360m sleep + 15m latency
+    expect(ramadanSummer.postDhuhrNapDurationMin).toBe(0);
+    expect(ramadanSummer.postDhuhrNapStartMin).toBeNull();
   });
 
   it('wakes at Fajr minus a custom Suhoor lead and shortens the night by the extra minutes', () => {
@@ -138,7 +140,7 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
       expect(solve(lead).wakeTimeMin).toBe(248 - lead);
       expect(solve(lead).availableNightMin).toBe(base.availableNightMin - (lead - 45));
     }
-    expect(solve(10).wakeTimeMin).toBe(248 - 15);
+    expect(solve(10).wakeTimeMin).toBe(248 - 25); // Suhoor floor 25m
   });
 
   it('exposes isRamadan === false outside Hijri month 9 and feeds resolved sleep/nap into schedule & Android alarms', () => {
@@ -181,8 +183,8 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     });
     expect(ramadanPlan.isRamadan).toBe(true);
     expect(ramadanPlan.sleepMode).toBe('short_night');
-    expect(ramadanPlan.qailulahDurationMin).toBe(90);
-    expect(ramadanPlan.postFajrDurationMin).toBe(57);
+    expect(ramadanPlan.qailulahDurationMin).toBe(0); // core block absorbs the nap
+    expect(ramadanPlan.postFajrDurationMin).toBe(375);
 
     // Free slots exclude Post-Fajr recovery & Post-Dhuhr nap
     const freeSlots = findFreeTimeSlotsForToday(summerPrayers, ramadanPlan, DEFAULT_LIFE_PROFILE, []);
@@ -205,8 +207,7 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     expect(sleepAlarms.map((a) => a.kind)).toEqual([
       'sleep_wake',
       'sleep_bedtime',
-      'sleep_post_fajr_wake',
-      'sleep_nap_wake',
+      'sleep_post_fajr_wake', // core block; no separate nap wake
     ]);
   });
 });

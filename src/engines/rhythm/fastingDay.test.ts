@@ -69,7 +69,7 @@ describe('Today uses today, tomorrow uses tomorrow', () => {
   it('day after the last short night: the make-up nap and post-Fajr sleep stay on the same day', () => {
     const plan = planFor(75, true, false);
     const morning = solve(75, true);
-    expect(morning.postDhuhrNapDurationMin).toBe(90);
+    expect(morning.postDhuhrNapDurationMin).toBe(0); // 270m core floor: one core block, no separate nap
     expect(plan.qailulahDurationMin).toBe(morning.postDhuhrNapDurationMin);
     expect(plan.qailulahStartMin).toBe(morning.postDhuhrNapStartMin);
     expect(plan.postFajrDurationMin).toBe(morning.postFajrDurationMin);
@@ -115,7 +115,7 @@ describe('wake-anchored habit guard', () => {
 
   it('keeps a usual time that is clear of those blocks', () => {
     const { plan } = model(90, true, true);
-    expect(resolveHabitAlarmMin(habit({ fixedTime24: '07:00' }), '2026-06-07', prayers, plan, profile(90))).toBe(420);
+    expect(resolveHabitAlarmMin(habit({ fixedTime24: '12:00' }), '2026-06-07', prayers, plan, profile(90))).toBe(720);
   });
 });
 
