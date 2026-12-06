@@ -76,7 +76,11 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
 
       if (frame.action === SPIRC_ACTION.BATTERY_TELEMETRY || entityId === 'phone_battery') {
         const incoming = sanitizePhoneBattery(payload);
-        if (incoming) p.setPhoneBattery(incoming);
+        if (incoming) {
+          p.setPhoneBattery((prev) =>
+            prev && incoming.updatedAtMs < prev.updatedAtMs ? prev : incoming
+          );
+        }
         return;
       }
 

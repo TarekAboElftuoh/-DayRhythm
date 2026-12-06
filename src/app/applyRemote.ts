@@ -115,12 +115,19 @@ export function applyRemotePayload(
   if (!isMobileDevice() && remote.phoneBattery) {
     const incomingBat = sanitizePhoneBattery(remote.phoneBattery);
     if (incomingBat) {
-      ctx.setPhoneBattery((prev) =>
-        prev && prev.levelPct === incomingBat.levelPct && prev.charging === incomingBat.charging &&
-        prev.chargeLimitPct === incomingBat.chargeLimitPct && prev.chargeTimeRemainingMin === incomingBat.chargeTimeRemainingMin
-          ? prev
-          : incomingBat
-      );
+      ctx.setPhoneBattery((prev) => {
+        if (prev && incomingBat.updatedAtMs < prev.updatedAtMs) return prev;
+        if (
+          prev &&
+          prev.levelPct === incomingBat.levelPct &&
+          prev.charging === incomingBat.charging &&
+          prev.chargeLimitPct === incomingBat.chargeLimitPct &&
+          prev.chargeTimeRemainingMin === incomingBat.chargeTimeRemainingMin
+        ) {
+          return prev;
+        }
+        return incomingBat;
+      });
       ctx.setBatteryGuard((prev) => ({
         ...prev,
         levelPct: incomingBat.levelPct,
