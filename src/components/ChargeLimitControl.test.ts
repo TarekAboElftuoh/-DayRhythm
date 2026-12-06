@@ -60,6 +60,7 @@ describe('phone battery limit controls', () => {
       const html = desktopCard(value, stale);
       const selected = Array.from(html.matchAll(/<button[^>]*aria-pressed="true"[^>]*><bdi dir="ltr">(\d+)%<\/bdi>/g));
       expect(selected.map((match) => match[1])).toEqual([String(percent)]);
+      expect(html).toContain(`حد الشحن <bdi dir="ltr">${percent}%</bdi> · مزامنة`);
       expect(html).not.toContain('الشحن حتى');
     }
   });

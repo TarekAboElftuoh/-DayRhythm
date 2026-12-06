@@ -4,46 +4,52 @@ import {
   requestHardwareChargeLimit, subscribeHardwareChargeLimit,
 } from '../services/androidHardwareChargeLimit';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
+import { haptic } from '../services/hapticBridge';
+import './ChargeLimitControl.css';
 
 const limits = [80, 85, 90, 95, 100];
 const surface = 'border border-[rgba(255,255,255,0.15)] bg-[rgb(24_24_27)] text-[#f4f4f5]';
 const button = `${surface} min-h-[44px] min-w-[44px] rounded-xl text-xs font-bold cursor-pointer hover:border-[rgba(255,255,255,0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]`;
 
-const hardwareLabels = {
-  applied: 'تم ضبط حد الشحن في النظام',
-  available: 'يمكن ضبط حد الشحن من إعدادات البطارية',
-  needs_permission: 'ضبط حد الشحن تلقائيًا يحتاج إلى إذن',
-  unsupported: 'الضبط التلقائي غير متاح',
-};
+type LimitConfirmation = { percent: number; sequence: number };
 
 export function ChargeLimitControl({ value, onChange }: {
   value: number;
   onChange: (pct: number) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [confirmation, setConfirmation] = useState<LimitConfirmation>();
   const confirmationId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const hardware = useSyncExternalStore(subscribeHardwareChargeLimit, getHardwareChargeLimitResult, () => null);
   const canOpenSettings = hasHardwareChargeLimitBridge();
-  const hardwareStatus = hardware?.percent === value ? hardware.status : 'unsupported';
+  const android = Boolean(getAndroidBridge());
+  const hardwareApplied = hardware?.percent === value && hardware.status === 'applied';
+  const mode = hardwareApplied ? 'نظام' : android ? 'تنبيه' : 'مزامنة';
 
   return (
     <div dir="rtl" className="space-y-2">
       <ChargeLimitButtons
         value={value}
         confirming={confirming}
+        confirmation={confirmation}
         setConfirming={setConfirming}
         confirmationId={confirmationId}
         trigger={trigger}
         onChange={(pct) => {
           if (pct !== value) onChange(pct);
           else requestHardwareChargeLimit(pct, true);
+          setConfirmation((prev) => ({ percent: pct, sequence: (prev?.sequence ?? 0) + 1 }));
+          if (android) haptic('tick');
         }}
       />
       <div className="flex flex-wrap items-center gap-x-2 text-xs text-zinc-400">
-        {!limits.includes(value) && <bdi dir="ltr">{value}%</bdi>}
-        <span role="status">{getAndroidBridge() ? hardwareLabels[hardwareStatus] : 'حد تنبيه الشحن متزامن مع الهاتف'}</span>
-        {canOpenSettings && hardwareStatus !== 'applied' && (
+        <span role="status">
+          <span key={`${value}:${mode}`} className="charge-limit-status inline-block">
+            حد الشحن <bdi dir="ltr">{value}%</bdi> · {mode}
+          </span>
+        </span>
+        {canOpenSettings && !hardwareApplied && (
           <button type="button" className={`${button} px-3`} onClick={openAndroidBatterySettings}>
             إعدادات البطارية
           </button>
@@ -53,9 +59,10 @@ export function ChargeLimitControl({ value, onChange }: {
   );
 }
 
-export function ChargeLimitButtons({ value, confirming, setConfirming, confirmationId, trigger, onChange }: {
+export function ChargeLimitButtons({ value, confirming, confirmation, setConfirming, confirmationId, trigger, onChange }: {
   value: number;
   confirming: boolean;
+  confirmation?: LimitConfirmation;
   setConfirming: (open: boolean) => void;
   confirmationId: string;
   trigger: RefObject<HTMLButtonElement | null>;
@@ -86,8 +93,11 @@ export function ChargeLimitButtons({ value, confirming, setConfirming, confirmat
                 onChange(pct);
               }
             }}
-            className={`${button} px-1 font-mono-tabular aria-pressed:border-[#7FFFD4] aria-pressed:bg-[#7FFFD4] aria-pressed:text-[#18181B]`}
+            className={`${button} relative px-1 font-mono-tabular aria-pressed:border-[#7FFFD4] aria-pressed:bg-[#7FFFD4] aria-pressed:text-[#18181B]`}
           >
+            {value === pct && confirmation?.percent === pct && (
+              <span key={confirmation.sequence} aria-hidden="true" className="charge-limit-confirmation pointer-events-none absolute inset-0 rounded-[inherit]" />
+            )}
             <bdi dir="ltr">{pct}%</bdi>
           </button>
         ))}

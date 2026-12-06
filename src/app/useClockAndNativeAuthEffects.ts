@@ -116,9 +116,8 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
         // ignore storage errors
       }
       setPhoneBattery((prev) => prev ? { ...prev, chargeLimitPct: clamped } : prev);
-      showToast(`🔋 تم ضبط حد تنبيه شحن الموبايل على ${clamped}%`);
     },
-    [phoneChargeNotifiedCycleRef, setBatteryGuard, setPhoneBattery, setPhoneChargeAlertDismissed, showToast, updateAppSettings]
+    [phoneChargeNotifiedCycleRef, setBatteryGuard, setPhoneBattery, setPhoneChargeAlertDismissed, updateAppSettings]
   );
 
   const appendChangelog = useCallback(

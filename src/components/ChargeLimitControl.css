@@ -1,0 +1,26 @@
+.charge-limit-confirmation {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .charge-limit-confirmation {
+    box-shadow: 0 0 0 1px #7fffd4, 0 0 10px rgb(127 255 212 / 45%);
+    animation: charge-limit-confirm 260ms ease-out;
+  }
+
+  .charge-limit-status {
+    animation: charge-limit-status-in 160ms ease-out;
+  }
+}
+
+@keyframes charge-limit-confirm {
+  0% { transform: scale(0.96); opacity: 0; }
+  25% { opacity: 0.85; }
+  45% { transform: scale(1.045); }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@keyframes charge-limit-status-in {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}
