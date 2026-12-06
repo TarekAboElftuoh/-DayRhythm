@@ -1,30 +1,52 @@
 import { wrap1440 } from '../constants';
 import { nightTimeline } from './elapsedTime';
-import type { DayAnchors, NightPlan, SleepRules } from './solverTypes';
+import { SLEEP_TIMING, type DayAnchors, type NightPlan, type SleepRules } from './solverTypes';
+import { continuityBed, nightCreditTarget } from './strategyPolicy';
+
+export function wakeWallMin(day: DayAnchors, rules: SleepRules): number {
+  return day.fajrMin - (day.isFasting ? rules.fastingWakeLeadMin : rules.normalWakeLeadMin);
+}
 
 /** Night from `eve`'s Isha to `morning`'s Fajr, measured in real elapsed minutes. */
-export function solveNight(eve: DayAnchors, morning: DayAnchors, rules: SleepRules): NightPlan {
+export function solveNight(
+  eve: DayAnchors,
+  morning: DayAnchors,
+  rules: SleepRules,
+  napCredit = 0,
+  previous?: NightPlan
+): NightPlan {
   const clock = nightTimeline(eve, morning);
-  const lead = morning.isFasting ? rules.fastingWakeLeadMin : rules.normalWakeLeadMin;
-  const wakeReal = clock.morningReal(morning.fajrMin - lead);
-  const delay = morning.isRamadan ? rules.taraweehBedMin : rules.bedAfterIshaMin;
-  const earliestWall = Math.max(
-    eve.ishaMin + delay,
-    eve.ishaEndMin + rules.gapMin,
-    ...eve.eventBusy.map(([, end]) => end + rules.gapMin)
-  );
-  const earliestBedRealMin = clock.eveReal(earliestWall);
+  const wakeReal = clock.morningReal(wakeWallMin(morning, rules));
+  const fajrReal = clock.morningReal(morning.fajrMin);
+  const latency = rules.sleepLatencyMin ?? SLEEP_TIMING.sleepLatencyMin;
+  const buffer = rules.postEventBufferMin ?? SLEEP_TIMING.postEventBufferMin;
+  const windDown = rules.postIshaWindDownMin ?? SLEEP_TIMING.postIshaWindDownMin;
+  const afterIsha = clock.eveReal(eve.ishaEndMin) + Math.max(windDown, rules.gapMin);
+  const afterTaraweeh = morning.isRamadan ? clock.eveReal(eve.ishaMin) + rules.taraweehBedMin : afterIsha;
+  let earliestBedRealMin = Math.max(afterIsha, afterTaraweeh);
+  for (const [day, toReal] of [[eve, clock.eveReal], [morning, clock.morningReal]] as const) {
+    for (const [start, end] of [...day.workBusy, ...day.eventBusy]) {
+      if (toReal(start) < wakeReal) {
+        earliestBedRealMin = Math.max(earliestBedRealMin, toReal(end) + buffer);
+      }
+    }
+  }
   const availableNightMin = Math.max(0, wakeReal - earliestBedRealMin);
-  const nightSleepMin = Math.min(availableNightMin, rules.targetSleepMin);
-  const deficitMin = rules.targetSleepMin - nightSleepMin;
-  const bedRealMin = wakeReal - nightSleepMin;
+  const desiredBed = Math.max(earliestBedRealMin, wakeReal - nightCreditTarget(rules, napCredit) - latency);
+  const earliestContinuousBedRealMin = continuityBed(
+    earliestBedRealMin, wakeReal, fajrReal, latency, rules, previous
+  );
+  const bedRealMin = availableNightMin > latency ? Math.max(desiredBed, earliestContinuousBedRealMin) : wakeReal;
+  const durationMin = wakeReal - bedRealMin;
+  const sleepMin = Math.max(0, durationMin - latency);
+  const deficitMin = Math.max(0, rules.targetSleepMin - sleepMin);
   const bedAbsMin = clock.eveWall(bedRealMin);
   const sleepEndMin = wrap1440(clock.morningWall(wakeReal));
   return {
     mode:
       deficitMin <= rules.shortfallToleranceMin
         ? 'long_night'
-        : availableNightMin >= rules.shortNightMin
+        : sleepMin >= rules.shortNightMin
           ? 'medium_night'
           : 'short_night',
     wakeMin: sleepEndMin,
@@ -34,8 +56,12 @@ export function solveNight(eve: DayAnchors, morning: DayAnchors, rules: SleepRul
     bedAbsMin,
     bedRealMin,
     earliestBedRealMin,
+    earliestContinuousBedRealMin,
+    bedLeadBeforeFajrMin: fajrReal - bedRealMin,
     availableNightMin,
-    nightSleepMin,
+    nightSleepMin: sleepMin,
+    durationMin,
+    sleepMin,
     deficitMin,
     dstShiftMin: clock.dstShift(bedRealMin, wakeReal),
   };

@@ -58,14 +58,14 @@ export function buildDayAnchors(input: BuildDayAnchorsInput): DayAnchors {
 
   const workStart = parseTime24Minutes(profile.workStart24, -1);
   const workEnd = parseTime24Minutes(profile.workEnd24, -1);
-  const isWorkDay =
-    profile.workEnabled && weekday !== undefined && profile.workDays.includes(weekday) &&
-    workStart >= 0 && workEnd >= 0 && workStart !== workEnd;
-  const workBusy: Span[] = !isWorkDay
-    ? []
-    : workStart < workEnd
-      ? [[workStart, workEnd]]
-      : [[0, workEnd], [workStart, 1440]];
+  const hasWork = profile.workEnabled && weekday !== undefined && workStart >= 0 && workEnd >= 0 && workStart !== workEnd;
+  const isWorkDay = hasWork && profile.workDays.includes(weekday);
+  const overnight = workStart > workEnd;
+  const workBusy: Span[] = [];
+  if (hasWork && overnight && workEnd > 0 && profile.workDays.includes((weekday + 6) % 7)) {
+    workBusy.push([0, workEnd]);
+  }
+  if (isWorkDay) workBusy.push([workStart, overnight ? 1440 : workEnd]);
 
   const morningSunEndMin = sunGate?.morningMin ? sunriseMin + 15 + sunGate.morningMin : null;
   const sunBusy: Span[] = [];
@@ -112,6 +112,7 @@ export interface PlanAnchorsInput {
   sunGate?: SunGate;
   /** Today's fixed calendar events. */
   extraBusy?: Array<[number, number]>;
+  yesterdayExtraBusy?: Array<[number, number]>;
   isFastingToday: boolean;
   isFastingTomorrow: boolean;
   isRamadanToday: boolean;
@@ -126,10 +127,10 @@ export function buildPlanAnchors(p: PlanAnchorsInput) {
     ? new Date(Date.parse(`${todayIso}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
     : todayIso;
   return {
-    // Yesterday only supplies its Isha and clock offset.
     yesterday: buildDayAnchors({
       ...shared, prayers: p.yesterdayPrayers ?? prayers, dateIso: yesterdayIso,
       weekday: (p.todayWeekday + 6) % 7, isFasting: false, isRamadan: false,
+      extraBusy: p.yesterdayExtraBusy,
     }),
     today: buildDayAnchors({
       ...shared, prayers, dateIso: todayIso, weekday: p.todayWeekday,

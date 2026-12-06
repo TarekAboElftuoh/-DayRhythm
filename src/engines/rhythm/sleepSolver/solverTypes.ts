@@ -1,5 +1,5 @@
 import type { SeasonalSleepMode } from '../../../types/rhythm/plan';
-import type { WorkDayNapPolicy } from '../../../types/rhythm/profile';
+import type { SleepStrategy, WorkDayNapPolicy } from '../../../types/rhythm/profile';
 
 /** Half-open [start, end) in minutes of one day. */
 export type Span = [number, number];
@@ -35,7 +35,14 @@ export interface SleepRules {
   targetSleepMin: number;
   fastingWakeLeadMin: number;
   normalWakeLeadMin: number;
-  bedAfterIshaMin: number;
+  sleepLatencyMin?: number;
+  postIshaWindDownMin?: number;
+  postEventBufferMin?: number;
+  napLatencyMin?: number;
+  postFajrDelayMin?: number;
+  coreFloorMin?: number;
+  continuityMaxStepMin?: number;
+  sleepStrategy?: SleepStrategy;
   taraweehBedMin: number;
   shortNightMin: number;
   /** A night short by this much or less counts as on target. */
@@ -48,11 +55,22 @@ export interface SleepRules {
   sunnahNapMin: number;
 }
 
+export const SLEEP_TIMING = {
+  sleepLatencyMin: 15,
+  postIshaWindDownMin: 10,
+  postEventBufferMin: 30,
+  napLatencyMin: 5,
+  postFajrDelayMin: 20,
+  coreFloorMin: 270,
+  continuityMaxStepMin: 30,
+  sleepStrategy: 'night_only_strict',
+} satisfies Partial<SleepRules>;
+
 export const DEFAULT_SLEEP_RULES: SleepRules = {
+  ...SLEEP_TIMING,
   targetSleepMin: 450,
   fastingWakeLeadMin: 45,
   normalWakeLeadMin: 15,
-  bedAfterIshaMin: 30,
   taraweehBedMin: 90,
   shortNightMin: 330,
   shortfallToleranceMin: 20,
@@ -67,6 +85,8 @@ export const DEFAULT_SLEEP_RULES: SleepRules = {
 export interface SleepBlock {
   startMin: number;
   durationMin: number;
+  sleepMin: number;
+  isCore?: true;
 }
 
 /** One evening and the wake-up that follows it. Minutes are wall clock, wrapped to 0..1439. */
@@ -80,9 +100,13 @@ export interface NightPlan {
   /** Real elapsed minutes from evening midnight, including the chosen side of a DST fold. */
   bedRealMin: number;
   earliestBedRealMin: number;
+  earliestContinuousBedRealMin: number;
+  bedLeadBeforeFajrMin: number;
   sleepEndMin: number;
   availableNightMin: number;
   nightSleepMin: number;
+  durationMin: number;
+  sleepMin: number;
   deficitMin: number;
   /** Clock change between the two days (DST), in minutes. */
   dstShiftMin: number;
@@ -93,4 +117,7 @@ export interface SleepDayPlan {
   night: NightPlan;
   nap: SleepBlock | null;
   rest: SleepBlock | null;
+  coreFeasible: boolean;
+  coreShortfallMin: number;
+  conflictWarningAr?: string;
 }

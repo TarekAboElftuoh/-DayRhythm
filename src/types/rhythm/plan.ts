@@ -18,13 +18,20 @@ export interface SeasonalSleepPlan {
   bedtimeMin: number;
   availableNightMin: number;
   nightSleepMin: number;
+  nightDurationMin?: number;
   deficitMin: number;
   postFajrStartMin: number | null;
   postFajrEndMin: number | null;
   postFajrDurationMin: number;
+  postFajrSleepMin?: number;
+  postFajrIsCore?: boolean;
   postDhuhrNapStartMin: number | null;
   postDhuhrNapDurationMin: number;
+  postDhuhrNapSleepMin?: number;
   totalSleepMin: number;
+  coreFeasible?: boolean;
+  coreShortfallMin?: number;
+  conflictWarningAr?: string;
 }
 
 export type SeasonalSleepPhase =
@@ -46,6 +53,11 @@ export interface SeasonalSleepGuidance {
   postFajrStartMin?: number | null;
   postFajrEndMin?: number | null;
   postFajrDurationMin?: number;
+  postFajrSleepMin?: number;
+  postFajrIsCore?: boolean;
+  coreFeasible?: boolean;
+  coreShortfallMin?: number;
+  conflictWarningAr?: string;
   summerMinNightMin?: number;
   winterMaxNightMin?: number;
 }
@@ -76,12 +88,18 @@ export interface DailyRhythmPlan {
   /** Today's Suhoor/wake (null when today is not a fast). */
   todaySuhoorStartMin?: number | null;
   coreNightSleepMin: number;
+  nightDurationMin?: number;
+  coreFeasible?: boolean;
+  coreShortfallMin?: number;
   sleepMode?: SeasonalSleepMode;
   postFajrStartMin?: number | null;
   postFajrEndMin?: number | null;
   postFajrDurationMin?: number;
+  postFajrSleepMin?: number;
+  postFajrIsCore?: boolean;
   qailulahStartMin: number | null;
   qailulahDurationMin: number;
+  qailulahSleepMin?: number;
   totalSleepMin: number;
   eveningStudyTrimMin: number;
   sleepDebtMinutes: number;

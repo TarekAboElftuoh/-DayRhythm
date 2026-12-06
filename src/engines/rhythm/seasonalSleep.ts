@@ -7,6 +7,7 @@ import { solveSleepDay } from './sleepSolver/solveSleepDay';
 
 export const SEASONAL_SLEEP_CONSTANTS = {
   NORMAL_WAKE_BEFORE_FAJR_MIN: 15,
+  FASTING_WAKE_FLOOR_MIN: 25,
   FASTING_WAKE_BEFORE_FAJR_MIN: 45,
   NORMAL_BED_AFTER_ISHA_MIN: 30,
   RAMADAN_BED_AFTER_ISHA_MIN: 90,
@@ -15,7 +16,7 @@ export const SEASONAL_SLEEP_CONSTANTS = {
   LIGHT_NAP_MIN: 25,
   FULL_CYCLE_NAP_MIN: 90,
   DEFAULT_TARGET_SLEEP_MIN: 450,
-  POST_FAJR_DELAY_MIN: 25,
+  POST_FAJR_DELAY_MIN: 20,
   POST_DHUHR_DELAY_MIN: 35,
   PRE_ASR_BUFFER_MIN: 15,
   PRE_MAGHRIB_LIGHT_BUFFER_MIN: 45,
@@ -33,26 +34,30 @@ export interface SeasonalSleepSolverInput {
   targetSleepMin?: number;
   /** User's Suhoor lead before Fajr; applies on fasting mornings only. */
   suhoorLeadMinutes?: number;
+  sleepStrategy?: SleepRules['sleepStrategy'];
 }
 
-/** Minutes before Fajr to wake on a fasting day: the saved Suhoor lead, never under 15. */
+/** Minutes before Fajr to wake on a fasting day, with a 25-minute Suhoor floor. */
 export const fastingWakeLeadMin = (suhoorLeadMinutes?: number): number =>
   Math.max(
-    SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN,
+    SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_FLOOR_MIN,
     suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN
   );
 
 /** Solver rules for one night: the user's target, Suhoor lead (fasting only) and nap choices. */
-export function sleepRulesFor(input: {
+export function sleepRulesFor(input: Partial<Pick<SleepRules,
+  'workDayNapPolicy' | 'sunnahNapMin' | 'sleepStrategy' | 'sleepLatencyMin' | 'postIshaWindDownMin' |
+  'postEventBufferMin' | 'napLatencyMin' | 'postFajrDelayMin' | 'coreFloorMin' | 'continuityMaxStepMin'
+>> & {
   targetSleepMin?: number;
   suhoorLeadMinutes?: number;
-  workDayNapPolicy?: SleepRules['workDayNapPolicy'];
-  sunnahNapMin?: number;
 }): SleepRules {
+  const { targetSleepMin, suhoorLeadMinutes, ...overrides } = input;
   return {
     ...DEFAULT_SLEEP_RULES,
-    targetSleepMin: clamp(Math.round(input.targetSleepMin ?? DEFAULT_SLEEP_RULES.targetSleepMin), 180, 720),
-    fastingWakeLeadMin: fastingWakeLeadMin(input.suhoorLeadMinutes),
+    ...overrides,
+    targetSleepMin: clamp(Math.round(targetSleepMin ?? DEFAULT_SLEEP_RULES.targetSleepMin), 180, 720),
+    fastingWakeLeadMin: fastingWakeLeadMin(suhoorLeadMinutes),
     workDayNapPolicy: input.workDayNapPolicy ?? DEFAULT_SLEEP_RULES.workDayNapPolicy,
     sunnahNapMin: input.sunnahNapMin ?? DEFAULT_SLEEP_RULES.sunnahNapMin,
   };
@@ -60,7 +65,7 @@ export function sleepRulesFor(input: {
 
 /** Solver output in the plan's stable shape. */
 export function toSeasonalPlan(
-  { night, nap, rest }: SleepDayPlan,
+  { night, nap, rest, coreFeasible, coreShortfallMin, conflictWarningAr }: SleepDayPlan,
   isFasting: boolean,
   isRamadan: boolean,
   targetSleepMin: number
@@ -75,13 +80,20 @@ export function toSeasonalPlan(
     bedtimeMin: night.bedtimeMin,
     availableNightMin: night.availableNightMin,
     nightSleepMin: night.nightSleepMin,
+    nightDurationMin: night.durationMin,
     deficitMin: night.deficitMin,
     postFajrStartMin: rest ? wrap1440(rest.startMin) : null,
     postFajrEndMin: rest ? wrap1440(rest.startMin + rest.durationMin) : null,
     postFajrDurationMin: rest?.durationMin ?? 0,
+    postFajrSleepMin: rest?.sleepMin ?? 0,
+    postFajrIsCore: rest?.isCore,
     postDhuhrNapStartMin: nap ? wrap1440(nap.startMin) : null,
     postDhuhrNapDurationMin: nap?.durationMin ?? 0,
-    totalSleepMin: night.nightSleepMin + (rest?.durationMin ?? 0) + (nap?.durationMin ?? 0),
+    postDhuhrNapSleepMin: nap?.sleepMin ?? 0,
+    totalSleepMin: night.sleepMin + (rest?.sleepMin ?? 0) + (nap?.sleepMin ?? 0),
+    coreFeasible,
+    coreShortfallMin,
+    conflictWarningAr,
   };
 }
 

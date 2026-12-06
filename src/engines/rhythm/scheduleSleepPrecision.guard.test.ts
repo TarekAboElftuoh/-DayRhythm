@@ -116,7 +116,7 @@ describe('12-hour formatting & 5-minute timeline precision', () => {
 });
 
 describe('sleep solver, dawn guard, and free windows invariants', () => {
-  it('computes seasonal sleep total as night + postFajr + postDhuhr nap', () => {
+  it('adds physiological sleep credit across the night, rest and nap', () => {
     const shortNight = computeSeasonalSleepPlan({
       fajrMin: 200,
       sunriseMin: 290,
@@ -130,9 +130,11 @@ describe('sleep solver, dawn guard, and free windows invariants', () => {
     });
     expect(shortNight.mode).toBe('short_night');
     expect(shortNight.totalSleepMin).toBe(
-      shortNight.nightSleepMin + shortNight.postFajrDurationMin + shortNight.postDhuhrNapDurationMin
+      shortNight.nightSleepMin + (shortNight.postFajrSleepMin ?? 0) + (shortNight.postDhuhrNapSleepMin ?? 0)
     );
+    expect(shortNight.nightDurationMin).toBe(shortNight.nightSleepMin + 15);
     expect(shortNight.postDhuhrNapDurationMin).toBeGreaterThan(0);
+    expect(shortNight.postDhuhrNapDurationMin).toBe((shortNight.postDhuhrNapSleepMin ?? 0) + 5);
   });
 
   it('adjusts solveNight for DST shift and Ramadan tarawih delay', () => {

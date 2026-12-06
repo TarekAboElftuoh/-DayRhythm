@@ -15,6 +15,11 @@ export function buildSeasonalSleepGuidance(params: {
   postFajrStartMin: number | null;
   postFajrEndMin: number | null;
   postFajrDurationMin: number;
+  postFajrSleepMin?: number;
+  postFajrIsCore?: boolean;
+  coreFeasible?: boolean;
+  coreShortfallMin?: number;
+  conflictWarningAr?: string;
 }): SeasonalSleepGuidance {
   const {
     coreNightSleepMin,
@@ -29,9 +34,14 @@ export function buildSeasonalSleepGuidance(params: {
     postFajrStartMin,
     postFajrEndMin,
     postFajrDurationMin,
+    postFajrSleepMin,
+    postFajrIsCore,
+    coreFeasible,
+    coreShortfallMin,
+    conflictWarningAr,
   } = params;
 
-  const completedCycles = Math.max(2, Math.floor(coreNightSleepMin / 90));
+  const completedCycles = Math.floor(coreNightSleepMin / 90);
   const caffeineCutoffMin = wrap1440(bedtimeMin - 8 * 60);
   const maxNightWindowMin = availableNightMin;
   const seasonalPhase: SeasonalSleepPhase =
@@ -58,20 +68,23 @@ export function buildSeasonalSleepGuidance(params: {
   const nsdrWindowAr =
     qailulahStartMin !== null
       ? `قيلولة تعويضية ${qailulahDurationMin} د الساعة ${formatMinutes12h(qailulahStartMin)} (بعد الظهر وبعيداً عن الشروق والغروب)`
-      : solvedMode === 'long_night'
+      : solvedMode === 'long_night' && postFajrDurationMin === 0
         ? 'صفر نوم نهاري — نوم ليلي كامل مع ضوء الشروق الصباحي'
         : 'بدون قيلولة';
 
   const napText = qailulahStartMin !== null ? ` + قيلولة ${qailulahDurationMin} د الساعة ${formatMinutes12h(qailulahStartMin)}` : '';
   const noNapText = napText || ' بدون قيلولة';
+  const restLabel = postFajrIsCore ? 'نوم أساسي نهاري' : 'تعويض بعد الفجر';
+  const restText = postFajrDurationMin > 0 ? ` + ${restLabel} (${postFajrSleepMin ?? postFajrDurationMin} د)` : '';
+  const nightText = coreNightSleepMin > 0
+    ? `نوم ليلي (${formatMinutes12h(bedtimeMin)} – ${formatMinutes12h(wakeMin)} · ${formatDurationAr(coreNightSleepMin)})`
+    : 'تعذّر النوم الليلي المتصل';
   const protocolSummaryAr =
-    solvedMode === 'short_night'
-      ? `نوم ليلي (${formatMinutes12h(bedtimeMin)} – ${formatMinutes12h(wakeMin)})${postFajrDurationMin > 0 ? ` + تعويض بعد الفجر (${postFajrDurationMin} د)` : ''}${napText}.`
-      : solvedMode === 'medium_night'
-        ? `نوم ليلي (${formatMinutes12h(bedtimeMin)} – ${formatMinutes12h(wakeMin)} · ${formatDurationAr(coreNightSleepMin)})${napText}.`
-        : seasonalPhase === 'abundant_winter'
-          ? `متّسع ليلي مريح (${formatDurationAr(maxNightWindowMin)} متاح) يكفي ${completedCycles} دورات نوم كاملة (${formatDurationAr(coreNightSleepMin)})${noNapText}.`
-          : `إيقاع متوازن (${completedCycles} دورات · ${formatDurationAr(coreNightSleepMin)}) من ${formatMinutes12h(bedtimeMin)} حتى ${formatMinutes12h(wakeMin)}${noNapText}.`;
+    solvedMode !== 'long_night' || restText
+      ? `${nightText}${restText}${napText}.`
+      : seasonalPhase === 'abundant_winter'
+        ? `متّسع ليلي مريح (${formatDurationAr(maxNightWindowMin)} متاح) يكفي ${completedCycles} دورات نوم كاملة (${formatDurationAr(coreNightSleepMin)})${noNapText}.`
+        : `إيقاع متوازن (${completedCycles} دورات · ${formatDurationAr(coreNightSleepMin)}) من ${formatMinutes12h(bedtimeMin)} حتى ${formatMinutes12h(wakeMin)}${noNapText}.`;
 
   return {
     phase: seasonalPhase,
@@ -86,5 +99,10 @@ export function buildSeasonalSleepGuidance(params: {
     postFajrStartMin,
     postFajrEndMin,
     postFajrDurationMin,
+    postFajrSleepMin,
+    postFajrIsCore,
+    coreFeasible,
+    coreShortfallMin,
+    conflictWarningAr,
   };
 }
