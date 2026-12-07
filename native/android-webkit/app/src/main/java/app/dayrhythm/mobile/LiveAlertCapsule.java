@@ -87,7 +87,7 @@ final class LiveAlertCapsule {
         if (explicitTagSec == null) {
             explicitTagSec = parseLeadTagSeconds(s.liveStatusLabel);
         }
-        boolean hasUpcoming = s.liveTargetEpochMs > nowMs + 1000L;
+        boolean hasUpcoming = remainingMs > 0L;
         long leadWindowMs = s.getEffectiveLeadWindowMs();
         boolean inLeadWindow = s.liveAlertsEnabled && hasUpcoming && (
                 s.liveAlertsAlwaysOn ||
@@ -110,17 +110,17 @@ final class LiveAlertCapsule {
         String compactPill;
         int accentColor;
         String iconKind;
-        long bucketSec = 0L;
+        long bucketMinutes = 0L;
+        long countdownTargetMs = 0L;
 
         if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            compactPill = formatChipText(capsuleEmoji, remainingMs);
+            compactPill = "\u200F" + capsuleEmoji;
             accentColor = resolveEmojiAccentColor(capsuleEmoji);
             iconKind = s.liveKind;
-            bucketSec = (remainingMs <= 60_000L)
-                    ? ((remainingMs + 999L) / 1000L)
-                    : (1000L + ((remainingMs + 59_999L) / 60_000L));
+            bucketMinutes = 1L + (remainingMs - 1L) / 60_000L;
+            countdownTargetMs = s.liveTargetEpochMs;
         } else {
             capsuleEmoji = b.lastBroadcastBatteryLevel >= b.lastBroadcastLimit ? "🔋" : "⚡";
             compactPill = "\u200F" + capsuleEmoji + " " + b.lastBroadcastBatteryLevel + "%";
@@ -128,7 +128,8 @@ final class LiveAlertCapsule {
             iconKind = "charge";
         }
 
-        String nextKey = inLeadWindow + "|" + chargePromote + "|" + bucketSec + "|" + compactPill + "|" + accentColor + "|" + iconKind;
+        String nextKey = countdownTargetMs + "|" + chargePromote + "|" + bucketMinutes
+                + "|" + compactPill + "|" + accentColor + "|" + iconKind;
         if (nextKey.equals(lastLiveAlertStateKey) && liveIslandCurrentlyShown) {
             return;
         }
@@ -154,22 +155,14 @@ final class LiveAlertCapsule {
                 .setContentText(null)
                 .setSubText(null)
                 .setStyle(null)
-                .setShowWhen(inLeadWindow && remainingMs > 0L)
+                .setShowWhen(inLeadWindow)
                 .setColor(accentColor)
                 .setCategory(inLeadWindow ? Notification.CATEGORY_EVENT : Notification.CATEGORY_PROGRESS);
 
-        if (inLeadWindow && remainingMs > 0L) {
-            boolean showSecChrono = remainingMs <= 60_000L;
-            builder.setWhen(s.liveTargetEpochMs)
-                    .setUsesChronometer(showSecChrono)
-                    .setChronometerCountDown(showSecChrono);
-            if (showSecChrono) {
-                liveExtras.putBoolean("android.showChronometer", true);
-                liveExtras.putBoolean("android.chronometerCountdown", true);
-            }
-        } else {
-            builder.setShowWhen(false)
-                    .setUsesChronometer(false);
+        if (inLeadWindow) {
+            builder.setWhen(countdownTargetMs)
+                    .setUsesChronometer(true)
+                    .setChronometerCountDown(true);
         }
 
         applyPlatformLiveAlertFlags(builder, liveExtras, true, compactPill, accentColor);

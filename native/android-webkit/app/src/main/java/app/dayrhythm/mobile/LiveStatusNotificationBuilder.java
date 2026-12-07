@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -65,21 +66,8 @@ final class LiveStatusNotificationBuilder {
         LiveState s = service.state;
         BatteryChargeMonitor b = service.battery;
         long nowMs = System.currentTimeMillis();
-        long remainingMs = s.liveTargetEpochMs - nowMs;
-        boolean hasUpcoming = s.liveTargetEpochMs > nowMs + 1000L;
-        long bucketSec = 0L;
-        if (hasUpcoming) {
-            bucketSec = (remainingMs <= 60_000L)
-                    ? ((remainingMs + 999L) / 1000L)
-                    : (1000L + ((remainingMs + 59_999L) / 60_000L));
-        }
-        long schedRemainingMs = s.schedTargetEpochMs - nowMs;
-        long schedBucketSec = (s.schedTargetEpochMs > nowMs + 1000L)
-                ? ((schedRemainingMs <= 60_000L)
-                ? ((schedRemainingMs + 999L) / 1000L)
-                : (1000L + ((schedRemainingMs + 59_999L) / 60_000L)))
-                : 0L;
-        return bucketSec + "|" + schedBucketSec + "|" + s.liveEmoji + "|" + s.liveTitle + "|" + s.liveStatusLabel + "|" + s.liveKind
+        long schedMinutes = remainingMinutes(s.schedTargetEpochMs - nowMs);
+        return schedMinutes + "|" + s.liveEmoji + "|" + s.liveTitle + "|" + s.liveStatusLabel + "|" + s.liveKind
                 + "|" + s.liveTargetEpochMs + "|" + s.liveAlertsEnabled + "|" + s.liveAlertsLeadMinutes
                 + "|" + s.liveAlertsAlwaysOn + "|" + s.liveAlertsShowCharging + "|" + s.liveDescription
                 + "|" + s.liveClockLabel + "|" + s.liveNextUpSummary
@@ -87,6 +75,10 @@ final class LiveStatusNotificationBuilder {
                 + "|" + s.schedClockLabel + "|" + s.schedTargetEpochMs + "|" + s.schedNextUpSummary
                 + "|" + s.persistentCountdownEnabled + "|" + b.lastBroadcastCharging + "|" + b.lastBroadcastBatteryLevel
                 + "|" + b.lastBroadcastLimit + "|" + b.lastBroadcastEtaMinutes + "|" + s.syncSubtitle;
+    }
+
+    private static long remainingMinutes(long remainingMs) {
+        return remainingMs > 0L ? 1L + (remainingMs - 1L) / 60_000L : 0L;
     }
 
     /** Records the state being posted through startForeground, so refresh() can skip repeats. */
@@ -134,7 +126,7 @@ final class LiveStatusNotificationBuilder {
         int accentColor = resolveEmojiAccentColor(capsuleEmoji);
 
         int smallIcon = getSmallIconForKind(
-                chargePromote && s.schedTargetEpochMs <= nowMs + 1000L ? "charge" : s.liveKind
+                chargePromote && s.schedTargetEpochMs <= nowMs ? "charge" : s.liveKind
         );
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(service, DayRhythmSyncService.CHANNEL_LIVE_ALERTS)
@@ -154,7 +146,7 @@ final class LiveStatusNotificationBuilder {
         }
 
         // Fixed Schedule Notification (ID 1001) — never carries Live Alert / Promoted Ongoing flags
-        boolean hasUpcomingSchedule = s.schedTargetEpochMs > nowMs + 1000L;
+        boolean hasUpcomingSchedule = s.schedTargetEpochMs > nowMs;
         if (hasUpcomingSchedule && s.persistentCountdownEnabled) {
             long schedRemMs = s.schedTargetEpochMs - nowMs;
             String cleanSched = cleanDisplayTitle(s.schedTitle.isEmpty() ? s.schedStatusLabel : s.schedTitle);
@@ -165,7 +157,7 @@ final class LiveStatusNotificationBuilder {
             String targetClock = !s.schedClockLabel.isEmpty()
                     ? s.schedClockLabel
                     : new SimpleDateFormat("hh:mm a", new Locale("ar")).format(new Date(s.schedTargetEpochMs));
-            String countdownText = formatArabicCountdown(schedRemMs);
+            String countdownText = String.format(new Locale("ar"), "%d د", remainingMinutes(schedRemMs));
             String contentLine = sanitizeEmojis(
                     targetClock.isEmpty() ? countdownText : (targetClock + " · " + countdownText),
                     1
@@ -180,10 +172,10 @@ final class LiveStatusNotificationBuilder {
             String nextUp = buildNextUpLine(s.schedNextUpSummary, cleanSched, titleLine);
 
             RemoteViews collapsed = new RemoteViews(service.getPackageName(), R.layout.notif_countdown);
-            bindHeroRow(collapsed, titleLine, countdownText, progressPct);
+            bindHeroRow(collapsed, titleLine, s.schedTargetEpochMs, progressPct);
 
             RemoteViews expanded = new RemoteViews(service.getPackageName(), R.layout.notif_schedule_expanded);
-            bindHeroRow(expanded, titleLine, countdownText, progressPct);
+            bindHeroRow(expanded, titleLine, s.schedTargetEpochMs, progressPct);
 
             boolean hasNote = !cleanNote.isEmpty();
             expanded.setViewVisibility(R.id.notifNoteText, hasNote ? View.VISIBLE : View.GONE);
@@ -265,9 +257,11 @@ final class LiveStatusNotificationBuilder {
         return builder.build();
     }
 
-    private static void bindHeroRow(RemoteViews rv, String title, String countdown, int progressPct) {
+    private static void bindHeroRow(RemoteViews rv, String title, long targetMs, int progressPct) {
         rv.setTextViewText(R.id.notifNextTitle, title);
-        rv.setTextViewText(R.id.notifCountdownText, countdown);
+        long base = SystemClock.elapsedRealtime() + (targetMs - System.currentTimeMillis());
+        rv.setChronometerCountDown(R.id.notifCountdownText, true);
+        rv.setChronometer(R.id.notifCountdownText, base, null, true);
         rv.setProgressBar(R.id.notifProgress, 100, progressPct, false);
     }
 

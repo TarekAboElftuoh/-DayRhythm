@@ -1,6 +1,6 @@
 package app.dayrhythm.mobile;
 
-/** Self-rescheduling tick that redraws the countdown notification and the live capsule. */
+/** Refreshes countdown notifications on minute boundaries and state transitions. */
 final class LiveCountdownTicker implements Runnable {
     private final DayRhythmSyncService service;
 
@@ -20,23 +20,34 @@ final class LiveCountdownTicker implements Runnable {
     @Override
     public void run() {
         if (service.isDestroyed) return;
+        LiveState state = service.state;
+        long nowMs = System.currentTimeMillis();
+        if ((state.liveTargetEpochMs > 0L && state.liveTargetEpochMs <= nowMs)
+                || (state.schedTargetEpochMs > 0L && state.schedTargetEpochMs <= nowMs)) {
+            service.schedule.advanceToNextScheduledEvent();
+            // Schedule advancement may have queued an immediate restart.
+            stop();
+            nowMs = System.currentTimeMillis();
+        }
+
         service.notifications.refresh();
         service.capsule.refresh();
-
-        LiveState state = service.state;
-        if (state.liveTargetEpochMs <= 0L) return;
-
-        long remainingMs = state.liveTargetEpochMs - System.currentTimeMillis();
-        if (remainingMs <= 0L) {
-            service.schedule.advanceToNextScheduledEvent();
-            return;
-        }
         if (!state.liveAlertsEnabled && !state.persistentCountdownEnabled) return;
 
-        // Refresh displayed seconds on whole-second boundaries.
-        long modMs = remainingMs % 1000L;
-        long nextWake = (modMs >= 140L) ? modMs + 25L : (modMs + 1025L);
-        nextWake = Math.min(nextWake, remainingMs + 40L);
-        service.handler.postDelayed(this, Math.max(250L, nextWake));
+        long liveRemainingMs = state.liveTargetEpochMs - nowMs;
+        long schedRemainingMs = state.schedTargetEpochMs - nowMs;
+        long nextWake = Math.min(nextMinuteOrTarget(liveRemainingMs), nextMinuteOrTarget(schedRemainingMs));
+        if (state.liveAlertsEnabled && !state.liveAlertsAlwaysOn) {
+            long untilLeadWindow = liveRemainingMs - state.getEffectiveLeadWindowMs();
+            if (untilLeadWindow > 0L) nextWake = Math.min(nextWake, untilLeadWindow);
+        }
+        if (nextWake != Long.MAX_VALUE) {
+            service.handler.postDelayed(this, Math.max(250L, nowMs + nextWake - System.currentTimeMillis()));
+        }
+    }
+
+    private static long nextMinuteOrTarget(long remainingMs) {
+        if (remainingMs <= 0L) return Long.MAX_VALUE;
+        return 1L + (remainingMs - 1L) % 60_000L;
     }
 }
