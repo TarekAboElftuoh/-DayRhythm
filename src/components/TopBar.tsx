@@ -78,7 +78,6 @@ export const TopBar: React.FC<TopBarProps> = ({
       <button
         type="button"
         onClick={() => onSelectTab('dashboard')}
-        dir={hasBorderlessWindow && language === 'ar' ? 'rtl' : undefined}
         className={
           hasBorderlessWindow
             ? 'text-[14px] font-semibold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer h-8 inline-flex items-center gap-2'
