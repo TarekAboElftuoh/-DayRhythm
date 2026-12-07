@@ -39,21 +39,17 @@ export const MedicationItemFooter: React.FC<MedicationItemFooterProps> = ({
   const doseKeyCount = medDoseKeys(med).length;
   return (
     <>
-                      {/* Compact 7-Day Adherence Strip + Stock Action */}
-                      <div className="mt-2 flex items-center justify-between gap-1.5">
-                        <div className="flex items-center gap-1">
+                      {/* 7-day dot strip + quiet stock row */}
+                      <div className="mt-1 flex items-center justify-between gap-2 ps-1">
+                        <div className="flex items-center">
                           {last7CairoDays.map((day) => {
                             const skipped = skippedDoseKeys(med, day.ctx);
                             const scheduled = isMedActiveOn(med, day.dateIso) && skipped.length < doseKeyCount;
                             const wasTaken = isDayComplete(med, day.dateIso, skipped) || (day.isToday && takenToday);
                             if (!scheduled && !wasTaken) {
                               return (
-                                <span
-                                  key={day.dateIso}
-                                  className="w-6 h-5 rounded border border-white/[0.05] text-xs text-zinc-500 flex items-center justify-center"
-                                  title={`${day.dateIso} — راحة`}
-                                >
-                                  –
+                                <span key={day.dateIso} className="w-5 h-6 flex items-center justify-center" title={`${day.dateIso} — راحة`}>
+                                  <span className="w-1 h-1 rounded-full bg-white/10 [html.theme-sun_&]:bg-black/10" />
                                 </span>
                               );
                             }
@@ -62,13 +58,7 @@ export const MedicationItemFooter: React.FC<MedicationItemFooterProps> = ({
                                 key={day.dateIso}
                                 type="button"
                                 onClick={() => onToggleMedicationDate(med.id, day.dateIso)}
-                                className={`h-5 min-w-[22px] px-1 rounded border text-xs font-bold flex items-center justify-center cursor-pointer transition-colors ${
-                                  wasTaken
-                                    ? 'border-[var(--dr-success)]/40 bg-[var(--dr-success)]/15 text-[var(--dr-success)]'
-                                    : day.isToday
-                                      ? 'border-amber-400/40 bg-amber-400/12 text-amber-200'
-                                      : 'border-rose-500/30 bg-rose-500/[0.08] text-rose-300/85 hover:border-rose-400'
-                                }`}
+                                className="w-5 min-h-[44px] sm:min-h-[24px] flex items-center justify-center cursor-pointer"
                                 title={
                                   wasTaken
                                     ? `${day.dateIso}: تم ✓`
@@ -76,14 +66,17 @@ export const MedicationItemFooter: React.FC<MedicationItemFooterProps> = ({
                                       ? 'اليوم: لم يؤخذ بعد'
                                       : `${day.dateIso}: فائت`
                                 }
+                                aria-label={`${day.shortAr} ${wasTaken ? 'تم' : day.isToday ? 'لم يؤخذ بعد' : 'فائت'}`}
                               >
-                                {day.isToday
-                                  ? wasTaken
-                                    ? '✓'
-                                    : '○'
-                                  : wasTaken
-                                    ? `${day.shortAr}✓`
-                                    : `${day.shortAr}×`}
+                                <span
+                                  className={`rounded-full transition-colors ${
+                                    wasTaken
+                                      ? 'w-2 h-2 bg-[var(--dr-aqua)]'
+                                      : day.isToday
+                                        ? 'w-2 h-2 border border-amber-400/70'
+                                        : 'w-2 h-2 bg-rose-400/60'
+                                  }`}
+                                />
                               </button>
                             );
                           })}
@@ -104,58 +97,30 @@ export const MedicationItemFooter: React.FC<MedicationItemFooterProps> = ({
                               setEditStockAlertDays(med.refillAlertDays ?? 3);
                             }
                           }}
-                          className="text-xs text-zinc-500 hover:text-[var(--dr-aqua)] cursor-pointer shrink-0 transition-colors"
+                          className="min-h-[44px] sm:min-h-[28px] flex items-center gap-1.5 text-xs font-mono-tabular tabular-nums text-zinc-500 hover:text-[var(--dr-aqua)] cursor-pointer min-w-0 transition-colors"
                         >
-                          {typeof med.remainingDoses === 'number' && med.remainingDoses >= 0
-                            ? 'المخزون'
-                            : '+ مخزون'}
+                          {typeof med.remainingDoses === 'number' && med.remainingDoses >= 0 ? (() => {
+                            const daysLeft = computeMedicationDaysLeft(med.remainingDoses, doseTimes.length || 1, med.daysOfWeek);
+                            const low = daysLeft <= (med.refillAlertDays ?? 3);
+                            return (
+                              <span className={med.remainingDoses === 0 ? 'text-rose-400' : low ? 'text-amber-300' : ''}>
+                                {med.remainingDoses === 0
+                                  ? 'المخزون: نفدت العبوة'
+                                  : `المخزون: ${med.remainingDoses} جرعة · ~${Math.ceil(daysLeft)} ي`}
+                              </span>
+                            );
+                          })() : <span>+ مخزون</span>}
+                          {courseEnd && (
+                            <span className={courseEnd < todayCairoIso ? 'text-amber-300' : ''}>
+                              · {courseEnd < todayCairoIso ? `انتهى ${courseEnd}` : `حتى ${courseEnd}`}
+                            </span>
+                          )}
                         </button>
                       </div>
 
-                      {((typeof med.remainingDoses === 'number' && med.remainingDoses >= 0) ||
-                        Boolean(courseEnd)) && (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono-tabular text-zinc-500">
-                          {typeof med.remainingDoses === 'number' && med.remainingDoses >= 0 && (() => {
-                            const daysLeft = computeMedicationDaysLeft(
-                              med.remainingDoses,
-                              doseTimes.length || 1,
-                              med.daysOfWeek
-                            );
-                            const alertDays = med.refillAlertDays ?? 3;
-                            const isLowStock = daysLeft <= alertDays;
-                            return (
-                              <span
-                                className={
-                                  med.remainingDoses === 0
-                                    ? 'text-rose-400 font-semibold'
-                                    : isLowStock
-                                      ? 'text-amber-300 font-semibold'
-                                      : 'text-zinc-500'
-                                }
-                              >
-                                {med.remainingDoses === 0
-                                  ? 'نفدت العبوة'
-                                  : `متبقٍ ${med.remainingDoses} جرعة (~${Math.ceil(daysLeft)} ي)`}
-                              </span>
-                            );
-                          })()}
-                          {courseEnd && (
-                            <span
-                              className={
-                                courseEnd < todayCairoIso ? 'text-amber-300' : 'text-zinc-500'
-                              }
-                            >
-                              {typeof med.remainingDoses === 'number' && med.remainingDoses >= 0
-                                ? '· '
-                                : ''}
-                              {courseEnd < todayCairoIso ? `انتهى ${courseEnd}` : `حتى ${courseEnd}`}
-                            </span>
-                          )}
-                        </div>
-                      )}
 
                       {editingStockMedId === med.id && (
-                        <div className="mt-2 rounded-xl border border-[var(--dr-aqua)]/25 bg-black/75 p-2.5 space-y-2 text-xs">
+                        <div className="mt-2 rounded-xl border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] p-2.5 space-y-2 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
                             <label className="text-zinc-400">المتبقي:</label>
                             <input

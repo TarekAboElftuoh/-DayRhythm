@@ -2,7 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Plus, ChevronDown, ChevronUp, BarChart3, Pill } from 'lucide-react';
-import { SCRUB_BORDER, SCRUB_SPRING } from '../ui/scrub/tokens';
+import { SCRUB_SPRING } from '../ui/scrub/tokens';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { ChartLoadingFallback } from './DashboardShared';
 import { MedicationAddForm } from './MedicationAddForm';
@@ -20,49 +20,32 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
           {/* 2. Medications & Supplements (Clean Dedicated Card right below Water) */}
           <ErrorBoundary sectionTitle="العلاجات والمكملات" compact>
           <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.07]">
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <Pill strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-                  <span>العلاجات والمكملات</span>
-                </h2>
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 [html.theme-sun_&]:border-black/10">
+              <div className="flex items-center gap-2 min-w-0">
+                <Pill strokeWidth={1.5} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
+                <h2 className="text-base font-bold text-white truncate">العلاجات والمكملات</h2>
                 {medications.length > 0 && (
-                  <span className="font-mono-tabular text-xs text-zinc-400">
-                    <span
-                      className={
-                        medAdherenceSummary.takenTodayCount >= medAdherenceSummary.dueTodayCount &&
-                        medAdherenceSummary.dueTodayCount > 0
-                          ? 'text-[var(--dr-success)] font-bold'
-                          : 'text-amber-300 font-semibold'
-                      }
-                    >
-                      {medAdherenceSummary.takenTodayCount}/{medAdherenceSummary.dueTodayCount}
-                    </span>
-                    <span> · التزام {medAdherenceSummary.adherencePct}%</span>
+                  <span className="font-mono-tabular tabular-nums text-xs text-zinc-500 shrink-0">
+                    {medAdherenceSummary.takenTodayCount}/{medAdherenceSummary.dueTodayCount} · {medAdherenceSummary.adherencePct}%
                   </span>
                 )}
               </div>
-
-              <div className="flex items-center gap-2">
-                <m.button
-                  layout
-                  transition={SCRUB_SPRING}
-                  type="button"
-                  aria-expanded={showAddMedForm}
-                  onClick={() => {
-                    setShowAddMedForm((v) => !v);
-                    setShowMedAdvanced(false);
-                  }}
-                  className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-full ${SCRUB_BORDER} bg-black text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors ${
-                    showAddMedForm ? 'text-[var(--dr-aqua)] border-[var(--dr-aqua)]/40' : 'text-zinc-200 hover:text-[var(--dr-aqua)]'
-                  }`}
-                >
-                  <m.span animate={{ rotate: showAddMedForm ? 45 : 0 }} transition={SCRUB_SPRING} className="flex">
-                    <Plus strokeWidth={1.75} className="w-4 h-4" />
-                  </m.span>
-                  <m.span layout="position">{showAddMedForm ? 'إغلاق' : 'إضافة'}</m.span>
-                </m.button>
-              </div>
+              <m.button
+                layout
+                transition={SCRUB_SPRING}
+                type="button"
+                aria-expanded={showAddMedForm}
+                onClick={() => {
+                  setShowAddMedForm((v) => !v);
+                  setShowMedAdvanced(false);
+                }}
+                className="min-h-[44px] sm:min-h-[32px] px-3 rounded-full bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-medium flex items-center gap-1 cursor-pointer shrink-0 transition-colors hover:bg-[var(--dr-aqua)]/20"
+              >
+                <m.span animate={{ rotate: showAddMedForm ? 45 : 0 }} transition={SCRUB_SPRING} className="flex">
+                  <Plus strokeWidth={2} className="w-4 h-4" />
+                </m.span>
+                <m.span layout="position">{showAddMedForm ? 'إغلاق' : 'إضافة'}</m.span>
+              </m.button>
             </div>
 
 {showAddMedForm && <MedicationAddForm d={d} />}
@@ -74,7 +57,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
                 onAction={() => setShowAddMedForm(true)}
               />
             ) : (
-              <div className="divide-y divide-white/[0.06]">
+              <div className="divide-y divide-white/10 [html.theme-sun_&]:divide-black/10">
                 <MedicationItemCard
                   language={d.language}
                   medications={d.medications}
@@ -129,7 +112,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
             )}
             {/* On-Demand 14-Day Consumption & Refill Forecast Analytics */}
             {medications.length > 0 && (
-              <div className="pt-2 border-t border-white/[0.06]">
+              <div className="pt-2 border-t border-white/10 [html.theme-sun_&]:border-black/10">
                 <button
                   type="button"
                   onClick={() => setShowMedChart((v) => !v)}

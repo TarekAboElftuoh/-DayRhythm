@@ -1,9 +1,10 @@
 import React, { useRef } from 'react';
 import { PillSegment } from '../../ui/scrub/PillSegment';
-import { SCRUB_BORDER } from '../../ui/scrub/tokens';
 import { haptic } from '../../../services/hapticBridge';
 import { ARABIC_WEEKDAYS } from '../../../engines/lifeRhythmEngine';
 import type { MedicationFastingPolicy } from '../../../types/dayrhythm';
+
+const SHORT_DAY_CHAR: Record<number, string> = { 6: 'س', 0: 'ح', 1: 'ن', 2: 'ث', 3: 'ر', 4: 'خ', 5: 'ج' };
 
 export const DayPaintRow: React.FC<{
   days: number[];
@@ -20,12 +21,19 @@ export const DayPaintRow: React.FC<{
     setDays((prev) => (on ? [...prev, id].sort((a, b) => a - b) : prev.filter((x) => x !== id)));
     haptic('tick');
   };
+
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between text-[11px] text-zinc-400 [html.theme-sun_&]:text-zinc-600">
+        <span>أيام التكرار</span>
+        <span className="font-mono-tabular text-zinc-500">
+          {days.length === 0 ? 'يومياً' : `${days.length} أيام`}
+        </span>
+      </div>
       <div
         role="group"
         aria-label="أيام الأسبوع"
-        className="flex items-center gap-1 touch-none select-none"
+        className="grid grid-cols-7 gap-1 touch-none select-none"
         onPointerDown={(e) => {
           const id = cellAt(e.clientX, e.clientY);
           if (id === null) return;
@@ -39,12 +47,8 @@ export const DayPaintRow: React.FC<{
           const id = cellAt(e.clientX, e.clientY);
           if (id !== null) paint(id, paintMode.current);
         }}
-        onPointerUp={() => {
-          paintMode.current = null;
-        }}
-        onPointerCancel={() => {
-          paintMode.current = null;
-        }}
+        onPointerUp={() => { paintMode.current = null; }}
+        onPointerCancel={() => { paintMode.current = null; }}
       >
         {ARABIC_WEEKDAYS.map((day) => {
           const on = days.includes(day.id);
@@ -54,35 +58,38 @@ export const DayPaintRow: React.FC<{
               data-day={day.id}
               role="checkbox"
               aria-checked={on}
-              className={`w-8 h-8 rounded-full border text-xs font-bold flex items-center justify-center ${
-                on ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-black' : 'border-white/12 text-zinc-400'
+              aria-label={day.fullAr}
+              title={day.fullAr}
+              className={`min-h-[44px] rounded-xl border text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
+                on
+                  ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61] [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a7a61]'
+                  : 'border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.03] text-zinc-400 [html.theme-sun_&]:text-zinc-600 hover:border-white/20 [html.theme-sun_&]:hover:border-black/20'
               }`}
             >
-              {day.shortAr}
+              {SHORT_DAY_CHAR[day.id] ?? day.shortAr}
             </span>
           );
         })}
       </div>
-      <span className="text-xs text-zinc-500 shrink-0">{days.length === 0 ? 'كل يوم' : ''}</span>
     </div>
   );
 };
 
-const FASTING_SEGMENTS: ReadonlyArray<{ value: MedicationFastingPolicy; icon: string; labelAr: string }> = [
-  { value: 'auto-nearest', icon: '✨', labelAr: 'تلقائي' },
-  { value: 'before-fajr', icon: '🌌', labelAr: 'سحور' },
-  { value: 'after-maghrib', icon: '🌇', labelAr: 'إفطار' },
-  { value: 'skip', icon: '⏭️', labelAr: 'تخطي' },
-  { value: 'unchanged', icon: '📌', labelAr: 'ثابت' },
+const FASTING_SEGMENTS: ReadonlyArray<{ value: MedicationFastingPolicy; labelAr: string }> = [
+  { value: 'auto-nearest', labelAr: 'تلقائي' },
+  { value: 'before-fajr', labelAr: 'سحور' },
+  { value: 'after-maghrib', labelAr: 'إفطار' },
+  { value: 'skip', labelAr: 'تخطي' },
+  { value: 'unchanged', labelAr: 'ثابت' },
 ];
 
 export const FastingPolicyBar: React.FC<{
   value: MedicationFastingPolicy;
   onChange: (v: MedicationFastingPolicy) => void;
 }> = ({ value, onChange }) => (
-  <div className={`relative flex h-9 overflow-hidden rounded-full ${SCRUB_BORDER} bg-black`} role="radiogroup" aria-label="سياسة الصيام">
+  <div className="relative flex h-11 overflow-hidden rounded-xl border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#000000] [html.theme-sun_&]:bg-black/[0.04]" role="radiogroup" aria-label="سياسة الصيام">
     <PillSegment
-      labels={FASTING_SEGMENTS.map((s) => `${s.icon} ${s.labelAr}`)}
+      labels={FASTING_SEGMENTS.map((s) => s.labelAr)}
       index={FASTING_SEGMENTS.findIndex((s) => s.value === value)}
       layoutId="med-fasting-pill"
     />

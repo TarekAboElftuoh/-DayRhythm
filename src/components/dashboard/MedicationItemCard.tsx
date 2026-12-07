@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { m, useDragControls } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
-import { Trash2, CheckCircle2, Circle, Pencil } from 'lucide-react';
+import { Trash2, Check, Pencil } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { ARABIC_WEEKDAYS, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
 import type { MedicationItem } from '../../types/dayrhythm';
@@ -21,7 +21,6 @@ const SwipeTakeRow: React.FC<{
   ) => React.ReactNode;
 }> = ({ enabled, onSwipeTake, children }) => {
   const controls = useDragControls();
-  // A swipe ends with a click on the name button under the finger; that click must not also toggle.
   const suppressTapUntilRef = useRef(0);
   const guardTap = <T extends unknown[]>(fn: (...args: T) => void) =>
     (...args: T) => {
@@ -46,7 +45,6 @@ const SwipeTakeRow: React.FC<{
         className="flex items-center justify-between gap-2"
       >
         {children((e) => {
-          // 28px edge zone belongs to the system back gesture.
           if (e.clientX >= 28 && e.clientX <= window.innerWidth - 28) controls.start(e);
         }, guardTap)}
       </m.div>
@@ -107,6 +105,19 @@ export const MedicationItemCard = React.memo(function MedicationItemCard(props: 
                           .join('، ')
                       : '';
 
+                  const dose0 = doseTimes.length === 1 ? resolvedMed.doses[0] : undefined;
+                  const subtitle = [
+                    doseTimes.length === 1 && resolvedMed.doses.length === 0 && resolvedMed.skippedCount > 0
+                      ? 'متخطى (صيام)'
+                      : dose0
+                        ? formatTime24To12h(dose0.effectiveTime24, language)
+                        : doseTimes.length > 1
+                          ? `${doseTimes.length} جرعات`
+                          : '',
+                    dose0?.wasShifted ? 'صيام' : '',
+                    daysLabel,
+                  ].filter(Boolean).join(' · ');
+
                   return (
                     <div
                       key={med.id}
@@ -119,64 +130,42 @@ export const MedicationItemCard = React.memo(function MedicationItemCard(props: 
                           <>
                         <button
                           type="button"
-                          onPointerDown={startDrag}
-                          onClick={guardTap(() => onToggleMedication(med.id))}
-                          className="flex items-center gap-2 cursor-pointer text-end min-w-0 flex-1"
-                          title={med.doseNote || undefined}
+                          onClick={() => onToggleMedication(med.id)}
+                          aria-pressed={takenToday}
+                          aria-label={takenToday ? `تم أخذ ${med.name}` : `تسجيل أخذ ${med.name}`}
+                          className="min-w-[44px] min-h-[44px] -me-1 flex items-center justify-center cursor-pointer shrink-0 select-none active:scale-90 transition-transform"
                         >
-                          <span className={`font-semibold truncate ${takenToday ? 'text-[var(--dr-success)]' : 'text-zinc-100'}`}>
-                            {med.name}
-                          </span>
-                          {doseTimes.length === 1 && resolvedMed.doses.length === 0 && resolvedMed.skippedCount > 0 && (
-                            <span className="text-xs text-amber-300/80 shrink-0">
-                              · متخطى (صيام)
-                            </span>
-                          )}
-                          {doseTimes.length === 1 && resolvedMed.doses[0] && (
-                            <span
-                              className={`font-mono-tabular text-xs shrink-0 ${
-                                resolvedMed.doses[0].wasShifted ? 'text-[var(--dr-aqua)]' : 'text-zinc-400'
-                              }`}
-                              title={
-                                resolvedMed.doses[0].wasShifted
-                                  ? `الموعد الأصلي: ${formatTime24To12h(resolvedMed.doses[0].originalTime24, language)}`
-                                  : undefined
-                              }
-                            >
-                              · {formatTime24To12h(resolvedMed.doses[0].effectiveTime24, language)}
-                              {resolvedMed.doses[0].wasShifted ? ' (صيام)' : ''}
-                            </span>
-                          )}
-                          {daysLabel && (
-                            <span className="text-xs text-zinc-500 shrink-0">
-                              ({daysLabel})
-                            </span>
-                          )}
-                        </button>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => onToggleMedication(med.id)}
-                            aria-pressed={takenToday}
-                            className={`min-h-[44px] sm:min-h-[34px] px-3 sm:px-2.5 py-1 rounded-xl border text-xs font-bold flex items-center gap-1 transition-[transform,background-color,border-color,color] active:scale-95 cursor-pointer select-none ${
+                          <span
+                            className={`w-7 h-7 rounded-full border flex items-center justify-center text-[10px] font-bold font-mono-tabular transition-colors ${
                               takenToday
-                                ? 'border-[var(--dr-success)] bg-[var(--dr-success)] text-black'
-                                : 'border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)] hover:text-black'
+                                ? 'bg-[var(--dr-aqua)] border-[var(--dr-aqua)] text-black'
+                                : 'border-white/20 [html.theme-sun_&]:border-black/20 text-[var(--dr-aqua)] hover:border-[var(--dr-aqua)]'
                             }`}
                           >
                             {takenToday ? (
-                              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
-                            ) : (
-                              <Circle strokeWidth={1.75} className="w-4 h-4 shrink-0" />
-                            )}
-                            <span>
-                              {takenToday
-                                ? 'تم'
-                                : doseTimes.length > 1 && takenDoses.length > 0
-                                  ? `${takenDoses.length}/${doseTimes.length}`
-                                  : 'تم اليوم'}
+                              <Check strokeWidth={2.5} className="w-4 h-4" />
+                            ) : doseTimes.length > 1 && takenDoses.length > 0 ? (
+                              `${takenDoses.length}/${doseTimes.length}`
+                            ) : null}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onPointerDown={startDrag}
+                          onClick={guardTap(() => onToggleMedication(med.id))}
+                          className="flex flex-col items-start gap-0.5 cursor-pointer text-start min-w-0 flex-1 py-1"
+                          title={med.doseNote || undefined}
+                        >
+                          <span className={`text-sm font-semibold break-words leading-snug ${takenToday ? 'text-zinc-400 line-through decoration-white/20' : 'text-zinc-100'}`}>
+                            {med.name}
+                          </span>
+                          {subtitle && (
+                            <span className="font-mono-tabular tabular-nums text-xs text-zinc-500 leading-none">
+                              {subtitle}
                             </span>
-                          </button>
+                          )}
+                        </button>
+                        <div className="flex items-center shrink-0">
                           <button
                             type="button"
                             onClick={() => {
@@ -206,15 +195,15 @@ export const MedicationItemCard = React.memo(function MedicationItemCard(props: 
                               );
                               setEditMedRefillAlertDays(med.refillAlertDays ?? 3);
                             }}
-                            className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-xl flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
+                            className={`min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
                               editingMedId === med.id
-                                ? 'text-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
-                                : 'text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10'
+                                ? 'text-[var(--dr-aqua)]'
+                                : 'text-zinc-600 hover:text-[var(--dr-aqua)]'
                             }`}
                             title={`تعديل ${med.name}`}
                             aria-label={`تعديل ${med.name}`}
                           >
-                            <Pencil strokeWidth={1.75} className="w-4 h-4" />
+                            <Pencil strokeWidth={1.5} className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
@@ -223,17 +212,16 @@ export const MedicationItemCard = React.memo(function MedicationItemCard(props: 
                               setDeleteMedStep(1);
                               setDeleteMedConfirmed(false);
                             }}
-                            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                            className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-full text-zinc-600 hover:text-rose-400 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
                             title={`حذف ${med.name}`}
                             aria-label={`حذف ${med.name}`}
                           >
-                            <Trash2 strokeWidth={1.75} className="w-4 h-4" />
+                            <Trash2 strokeWidth={1.5} className="w-4 h-4" />
                           </button>
                         </div>
                           </>
                         )}
                       </SwipeTakeRow>
-
 <MedicationEditForm
   language={language}
   onUpdateMedication={onUpdateMedication}
