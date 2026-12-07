@@ -20,7 +20,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Configure, build, and test C++20 core
         run: |
           cmake -S core -B core/build-linux -DCMAKE_BUILD_TYPE=Release
@@ -33,12 +32,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-
       - name: Install dependencies cleanly, test, and build web bundle
         env:
           VITE_APP_VERSION: v2.0.${{ github.run_number }}
@@ -50,12 +47,10 @@ jobs:
           npm run lint
           npm test
           npm run build:native
-
       - name: Package lightweight Web OTA bundle (dayrhythm-web-ota.zip)
         run: |
           mkdir -p release-ota
           (cd dist && zip -qr ../release-ota/dayrhythm-web-ota.zip .)
-
       - name: Create GitHub Release with Web OTA bundle
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -172,11 +167,18 @@ jobs:
       - name: Verify APK signing certificate
         run: |
           APK="native/android-webkit/app/build/outputs/apk/release/app-release.apk"
-          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner | sort -V | tail -n1)
+          test -f "$APK" || { echo "ERROR: APK not found at $APK" >&2; exit 1; }
+          APKSIGNER=$(printf '%s\n' "${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK path is unset}}"/build-tools/*/apksigner | sort -V | tail -n1)
           [ -x "$APKSIGNER" ] || { echo "ERROR: apksigner not found"; exit 1; }
-          ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | awk '/Signer #1 certificate SHA-256 digest:/ {print tolower($NF)}')
-          PINNED=$(echo "${{ vars.ANDROID_CERT_SHA256 || '67983781e2f9b0caabba0688059ca784dd86a788ecdea16409656161fae8ad58' }}" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          [ -n "$ACTUAL" ] && [ "$ACTUAL" = "$PINNED" ] || { echo "ERROR: APK signer mismatch (got '$ACTUAL', expected '$PINNED')"; exit 1; }
+          CERTS=$("$APKSIGNER" verify --print-certs "$APK" 2>&1) || { printf 'ERROR: APK signature verification failed\n%s\n' "$CERTS" >&2; exit 1; }
+          ACTUAL=$(sed -nE 's/^[[:space:]]*Signer[[:space:]]+#1[[:space:]]+certificate[[:space:]]+SHA-256[[:space:]]+digest[[:space:]]*://Ip' <<< "$CERTS" |
+            tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          PINNED=$(echo "${{ vars.ANDROID_CERT_SHA256 || '67983781e2f9b0caabba0688059ca784dd86a788ecdea16409656161fae8ad58' }}" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$PINNED" ]; then
+            echo "ERROR: APK signer mismatch (got '$ACTUAL', expected '$PINNED')" >&2
+            printf '%s\n' "$CERTS" >&2
+            exit 1
+          fi
       - name: Upload Android APK & publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
