@@ -40,94 +40,66 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
     Boolean(phoneBattery.thermalGuard) || (typeof temperatureC === 'number' && temperatureC > 41);
 
   const etaLabel = formatRemainingTime(phoneBattery.chargeTimeRemainingMin);
-  const statusPillText =
-    levelPct >= limitPct ? 'اكتمل للحد' : etaLabel ? `متبقي ${etaLabel}` : 'جاري الحساب...';
+  const etaText = etaLabel ? `متبقي ${etaLabel}` : 'جاري الحساب...';
+  const accent = 'text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61]';
+  const muted = 'text-[#eef1f4]/55 [html.theme-sun_&]:text-[#0b0d10]/55';
 
   return (
     <section
       aria-label="حالة شحن الهاتف"
-      className="w-full md:w-fit md:min-w-[290px] md:max-w-sm shrink-0 rounded-2xl border border-[rgba(255,255,255,0.12)] border-s-2 border-s-[#7FFFD4]/80 bg-transparent px-4 py-3 text-xs text-[var(--text-primary)] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:border-s-[#0a7a61] [html.theme-sun_&]:bg-transparent"
+      className="w-full md:w-fit md:min-w-[280px] md:max-w-sm shrink-0 rounded-xl border border-white/10 bg-transparent px-4 py-3 text-xs text-[var(--text-primary)] [html.theme-sun_&]:border-black/10"
     >
-      {/* Header row: pulse dot + icon + device badge + status pill */}
-      <div className="flex items-center justify-between gap-2.5 min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* Meta row: quiet icon + device label, optional inline flags */}
+      <div className={`flex items-center gap-1.5 min-w-0 text-[11px] ${muted}`}>
+        <BatteryCharging strokeWidth={1.75} aria-hidden="true" className={`w-3.5 h-3.5 shrink-0 animate-pulse ${accent}`} />
+        <span className="truncate">{phoneBattery.deviceLabel || 'الهاتف'}</span>
+        {fastCharging && (
+          <span className={`ms-auto inline-flex items-center gap-0.5 font-mono-tabular tabular-nums ${accent}`}>
+            <Zap strokeWidth={2} className="w-3 h-3 shrink-0" />
+            <span>100W</span>
+          </span>
+        )}
+        {thermalGuard && (
           <span
-            aria-hidden="true"
-            className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[#7FFFD4]/25 bg-transparent text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/25 [html.theme-sun_&]:bg-transparent [html.theme-sun_&]:text-[#0a7a61]"
+            dir="ltr"
+            title={typeof temperatureC === 'number' ? `${temperatureC}°C` : '> 41°C'}
+            className={`inline-flex items-center gap-0.5 font-mono-tabular tabular-nums ${fastCharging ? '' : 'ms-auto'}`}
           >
-            <BatteryCharging strokeWidth={1.75} className="w-3.5 h-3.5" />
+            <Thermometer strokeWidth={1.75} className="w-3 h-3 shrink-0" />
+            {typeof temperatureC === 'number' ? `${Math.round(temperatureC)}°C` : '> 41°C'}
           </span>
-
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.12)] bg-transparent px-2 py-0.5 text-[11px] font-semibold text-[#eef1f4] truncate [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-transparent [html.theme-sun_&]:text-[#0b0d10]">
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#7FFFD4] animate-pulse [html.theme-sun_&]:bg-[#0a7a61]"
-            />
-            <span className="truncate">{phoneBattery.deviceLabel || 'الهاتف'}</span>
-          </span>
-
-          {fastCharging && (
-            <span className="inline-flex items-center gap-0.5 rounded-lg border border-[#7FFFD4]/35 bg-transparent px-1.5 py-0.5 text-[10px] font-mono-tabular tabular-nums font-semibold text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/35 [html.theme-sun_&]:bg-transparent [html.theme-sun_&]:text-[#0a7a61]">
-              <Zap strokeWidth={2} className="w-2.5 h-2.5 shrink-0" />
-              <span>100W</span>
-            </span>
-          )}
-
-          {thermalGuard && (
-            <span
-              className="inline-flex items-center gap-0.5 rounded-lg border border-[rgba(255,255,255,0.12)] bg-transparent px-1.5 py-0.5 text-[10px] font-mono-tabular tabular-nums font-medium text-[#eef1f4]/90 [html.theme-sun_&]:border-black/15 [html.theme-sun_&]:bg-transparent [html.theme-sun_&]:text-[#0b0d10]"
-              title={typeof temperatureC === 'number' ? `${temperatureC}°C` : '> 41°C'}
-            >
-              <Thermometer
-                strokeWidth={1.75}
-                className="w-2.5 h-2.5 shrink-0 text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61]"
-              />
-              <span dir="ltr">
-                {typeof temperatureC === 'number' ? `${Math.round(temperatureC)}°C` : '> 41°C'}
-              </span>
-            </span>
-          )}
-        </div>
-
-        <span className="shrink-0 rounded-full border border-[#7FFFD4]/25 bg-transparent px-2.5 py-0.5 text-[11px] font-mono-tabular tabular-nums font-medium text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/25 [html.theme-sun_&]:bg-transparent [html.theme-sun_&]:text-[#0a7a61]">
-          {statusPillText}
-        </span>
+        )}
       </div>
 
-      {/* Hero metric hierarchy: large tabular % -> target limit + remaining hint */}
-      <div className="mt-2.5 flex items-baseline justify-between gap-3">
-        <div className="flex items-baseline gap-2" dir="ltr">
-          <span className="font-mono-tabular tabular-nums text-2xl font-bold leading-none tracking-tight text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61]">
+      {/* Hero: dominant % + subtle target, single-line ETA */}
+      <div className="mt-2 flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline gap-1.5" dir="ltr">
+          <span className={`font-mono-tabular tabular-nums text-2xl font-semibold leading-none tracking-tight ${accent}`}>
             {levelPct}%
           </span>
-          <span className="font-mono-tabular tabular-nums text-xs font-medium text-[#eef1f4]/60 [html.theme-sun_&]:text-[#52525b]">
-            → {limitPct}%
-          </span>
+          <span className={`font-mono-tabular tabular-nums text-xs ${muted}`}>→ {limitPct}%</span>
         </div>
-
-        <span className="text-[11px] text-[#eef1f4]/65 [html.theme-sun_&]:text-[#52525b]">
-          {etaLabel ? 'وقت الاكتمال التقديري' : 'قيد الشحن الآن'}
-        </span>
+        <span className={`text-[11px] ${muted}`}>{etaText}</span>
       </div>
 
-      {/* Precision progress bar with chargeLimitPct tick marker */}
+      {/* Hairline progress with limit tick */}
       <div
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={levelPct}
         aria-label={`نسبة شحن الهاتف ${levelPct}% من حد ${limitPct}%`}
-        className="relative mt-2.5 h-2 w-full rounded-full border border-[rgba(255,255,255,0.12)] bg-white/[0.06] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.05]"
+        className="relative mt-3 h-1 w-full rounded-full bg-white/10 [html.theme-sun_&]:bg-black/10"
       >
         <div
-          className="h-full rounded-full transition-all duration-500 bg-gradient-to-l from-[#7FFFD4] to-[#2dd4bf] [html.theme-sun_&]:from-[#0a7a61] [html.theme-sun_&]:to-[#14b8a6]"
+          className="h-full rounded-full bg-[#7FFFD4] transition-all duration-500 [html.theme-sun_&]:bg-[#0a7a61]"
           style={{ width: `${levelPct}%` }}
         />
         {limitPct < 100 && (
           <span
             aria-hidden="true"
             title={`الحد المستهدف ${limitPct}%`}
-            className="absolute -top-0.5 -bottom-0.5 w-0.5 rounded-full bg-[#eef1f4]/85 [html.theme-sun_&]:bg-[#0b0d10]/70"
+            className="absolute -top-1 -bottom-1 w-px bg-[#eef1f4]/70 [html.theme-sun_&]:bg-[#0b0d10]/60"
             style={{ insetInlineStart: `${limitPct}%` }}
           />
         )}
