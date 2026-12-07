@@ -171,8 +171,7 @@ jobs:
           APKSIGNER=$(printf '%s\n' "${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK path is unset}}"/build-tools/*/apksigner | sort -V | tail -n1)
           [ -x "$APKSIGNER" ] || { echo "ERROR: apksigner not found"; exit 1; }
           CERTS=$("$APKSIGNER" verify --print-certs "$APK" 2>&1) || { printf 'ERROR: APK signature verification failed\n%s\n' "$CERTS" >&2; exit 1; }
-          ACTUAL=$(sed -nE 's/^[[:space:]]*Signer[[:space:]]+#1[[:space:]]+certificate[[:space:]]+SHA-256[[:space:]]+digest[[:space:]]*://Ip' <<< "$CERTS" |
-            tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          ACTUAL=$(awk 'BEGIN{IGNORECASE=1} /certificate[[:space:]]+SHA-256[[:space:]]+digest:/ {sub(/.*certificate[[:space:]]+SHA-256[[:space:]]+digest:[[:space:]]*/, ""); gsub(/[[:space:]:]/, ""); print tolower($0); exit}' <<< "$CERTS")
           PINNED=$(echo "${{ vars.ANDROID_CERT_SHA256 || '67983781e2f9b0caabba0688059ca784dd86a788ecdea16409656161fae8ad58' }}" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
           if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$PINNED" ]; then
             echo "ERROR: APK signer mismatch (got '$ACTUAL', expected '$PINNED')" >&2
