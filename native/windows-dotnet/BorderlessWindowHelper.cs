@@ -48,11 +48,11 @@ namespace DayRhythm
         {
             switch (message.Msg)
             {
-                case WM_NCCALCSIZE when message.WParam != IntPtr.Zero:
+                case WM_NCCALCSIZE when message.WParam != IntPtr.Zero && !IsIconic(message.HWnd):
                     if (IsZoomed(message.HWnd)) InsetMaximizedClientArea(message.HWnd, message.LParam);
                     message.Result = IntPtr.Zero;
                     return true;
-                case WM_NCHITTEST:
+                case WM_NCHITTEST when !IsIconic(message.HWnd):
                     message.Result = new IntPtr(HitTest(message.HWnd, message.LParam));
                     return true;
                 default:
@@ -118,6 +118,9 @@ namespace DayRhythm
 
         [DllImport("user32.dll")]
         private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hwnd);
 
         [DllImport("user32.dll")]
         private static extern bool IsZoomed(IntPtr hwnd);

@@ -124,15 +124,26 @@ namespace DayRhythm
             };
         }
 
+        private bool _isRestoring;
+
         private void ShowAndFocusWindow()
         {
-            if (_isQuitting || Disposing || IsDisposed || !IsHandleCreated) return;
-            if (WindowState == FormWindowState.Minimized)
+            if (_isRestoring || _isQuitting || Disposing || IsDisposed || !IsHandleCreated) return;
+            _isRestoring = true;
+            try
             {
-                WindowState = FormWindowState.Normal;
+                if (WindowState == FormWindowState.Minimized)
+                {
+                    WindowState = FormWindowState.Normal;
+                }
+                Show();
+                Activate();
+                BringToFront();
             }
-            Show();
-            Activate();
+            finally
+            {
+                _isRestoring = false;
+            }
         }
 
         private void UpdateWsStatus(string status)
@@ -197,7 +208,7 @@ namespace DayRhythm
 
         private void OnMainFormResize(object sender, EventArgs e)
         {
-            if (!_isQuitting && WindowState == FormWindowState.Minimized)
+            if (!_isQuitting && !_isRestoring && WindowState == FormWindowState.Minimized)
             {
                 Hide();
             }

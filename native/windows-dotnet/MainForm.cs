@@ -99,7 +99,8 @@ namespace DayRhythm
             if (!BorderlessWindowHelper.TryHandleMessage(ref m)) base.WndProc(ref m);
         }
 
-        internal void MinimizeWindow() => WindowState = FormWindowState.Minimized;
+        // The bridge queues this command. Hiding preserves the current window state.
+        internal void MinimizeWindow() => Hide();
 
         internal void ToggleMaximizeWindow() => WindowState = WindowState == FormWindowState.Maximized
             ? FormWindowState.Normal : FormWindowState.Maximized;
