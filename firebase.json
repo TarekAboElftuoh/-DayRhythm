@@ -1,0 +1,6 @@
+{
+  "firestore": {
+    "database": "ai-studio-dayrhythm-1f2dd321-5d9e-4566-bb4c-87a3962fa6f7",
+    "rules": "firestore.rules"
+  }
+}
