@@ -149,6 +149,54 @@ html.theme-sun .glass-btn--primary {
   background: #0a7a61;
   color: #ffffff;
 }
+html.theme-sun .glass-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: #52525b;
+}
+@media (hover: hover) {
+  html.theme-sun .glass-btn--ghost:hover {
+    background: rgba(15, 23, 42, 0.05);
+    border-color: rgba(15, 23, 42, 0.1);
+    color: #0b0d10;
+  }
+}
+html.theme-sun .glass-btn--danger {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.28);
+  color: #dc2626;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  html.theme-sun .glass-btn--danger:hover {
+    background: rgba(220, 38, 38, 0.14);
+    border-color: rgba(220, 38, 38, 0.45);
+    color: #b91c1c;
+  }
+}
+html.theme-sun .glass-btn:focus-visible,
+html.theme-sun .glass-pill:focus-visible,
+html.theme-sun .glass-switch:focus-visible {
+  outline-color: #0a7a61;
+}
+html.theme-sun .glass-switch {
+  background: rgba(15, 23, 42, 0.1);
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+html.theme-sun .glass-switch__thumb {
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+}
+html.theme-sun .glass-switch[aria-checked="true"] {
+  background: rgba(10, 122, 97, 0.22);
+  border-color: rgba(10, 122, 97, 0.55);
+  box-shadow: 0 0 12px -4px rgba(10, 122, 97, 0.35);
+}
+html.theme-sun .glass-switch[aria-checked="true"] .glass-switch__thumb {
+  background: #0a7a61;
+}
 html.theme-sun .glass-pill-active {
   background: rgba(10, 122, 97, 0.1);
   border-color: rgba(10, 122, 97, 0.25);

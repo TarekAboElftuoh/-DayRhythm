@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sun, Volume2 } from 'lucide-react';
 import { playSunlightChime } from '../engines/audioEngine';
+import { GlassSwitch } from './ui/GlassSwitch';
 
 export const SunlightHeaderControls: React.FC<{
   enabled: boolean;
@@ -23,19 +24,12 @@ export const SunlightHeaderControls: React.FC<{
         <span>نغمة الانتهاء</span>
       </button>
 
-      <button
-        type="button"
-        role="switch"
-        aria-checked={enabled}
-        onClick={onToggle}
-        className={`px-3 py-1 rounded-full border font-mono-tabular text-xs font-semibold cursor-pointer transition-colors ${
-          enabled
-            ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]'
-            : 'border-white/15 bg-white/[0.03] text-zinc-400 hover:text-zinc-200'
-        }`}
-      >
-        {enabled ? 'مفعّل' : 'متوقف'}
-      </button>
+      <GlassSwitch
+        checked={enabled}
+        onChange={onToggle}
+        size="sm"
+        ariaLabel="تفعيل الأشعة المفيدة"
+      />
     </div>
   </div>
 );

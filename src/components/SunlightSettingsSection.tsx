@@ -10,6 +10,7 @@ import { NumberScrub } from './ui/scrub/NumberScrub';
 import { ScrubTrack } from './ui/scrub/ScrubTrack';
 import { haptic } from '../services/hapticBridge';
 import { SunlightHeaderControls } from './SunlightHeaderControls';
+import { GlassSwitch } from './ui/GlassSwitch';
 import type { SunlightZoneBounds } from '../engines/sunlightEngine';
 import {
   buildZoneGradient,
@@ -186,19 +187,12 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         تلقائي ذكي (Auto)
                       </button>
 
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={cfg.enabled}
-                        onClick={() => updateSession(id, { enabled: !cfg.enabled })}
-                        className={`px-2.5 py-1 rounded-xl border font-mono-tabular text-xs font-semibold cursor-pointer transition-colors ${
-                          cfg.enabled
-                            ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]'
-                            : 'border-white/10 bg-white/[0.02] text-zinc-500 hover:text-zinc-300'
-                        }`}
-                      >
-                        {cfg.enabled ? 'مفعّل' : 'مطفأ'}
-                      </button>
+                      <GlassSwitch
+                        checked={cfg.enabled}
+                        onChange={(next) => updateSession(id, { enabled: next })}
+                        size="sm"
+                        ariaLabel={cfg.labelAr}
+                      />
                     </div>
                   </div>
 
