@@ -33,7 +33,7 @@ export const TopBarDesktopNav: React.FC<TopBarDesktopNavProps> = ({
   const sizeCls = borderless ? 'h-8 px-3 text-[13px] rounded-lg flex items-center' : 'min-h-[38px] px-4 py-1.5 rounded-xl';
 
   return (
-    <nav className={navCls} aria-label="Desktop navigation">
+    <nav className={navCls} dir="rtl" aria-label="Desktop navigation">
       {items.map((item) => {
         const active = activeTab === item.id;
         return (
