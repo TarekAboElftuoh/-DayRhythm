@@ -54,7 +54,7 @@ export const WindowControls: React.FC<{ sunMode?: boolean }> = ({ sunMode = fals
   const MaxIcon = maximized ? Copy : Square;
 
   return (
-    <div className="flex h-12 items-stretch self-stretch shrink-0">
+    <div dir="ltr" className="flex h-12 items-stretch self-stretch shrink-0">
       <button
         type="button"
         aria-label="Minimize"

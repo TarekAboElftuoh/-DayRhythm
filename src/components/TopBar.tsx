@@ -71,7 +71,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   ];
 
   const brandLockup = (
-    <div className={hasBorderlessWindow ? 'flex items-center justify-start gap-2 ps-4 min-w-0' : 'flex items-center gap-2 shrink-0 min-w-0'}>
+    <div className={hasBorderlessWindow ? 'flex items-center justify-start gap-2 pl-4 min-w-0' : 'flex items-center gap-2 shrink-0 min-w-0'}
+      dir={hasBorderlessWindow && language === 'ar' ? 'rtl' : undefined}
+    >
       <button
         type="button"
         onClick={() => onSelectTab('dashboard')}
@@ -125,12 +127,13 @@ export const TopBar: React.FC<TopBarProps> = ({
         <header
           onMouseDown={onDragDown}
           onDoubleClick={onDragDouble}
+          dir="ltr"
           className="relative z-40 shrink-0 h-12 w-full bg-[var(--chrome-bg)] border-b border-[var(--chrome-line)] grid grid-cols-[1fr_auto_1fr] items-stretch select-none cursor-default"
         >
           {brandLockup}
           <div className="flex items-center justify-center">{desktopNav}</div>
           <div className="flex items-stretch justify-end min-w-0">
-            <div className="flex items-center me-2">{actions}</div>
+            <div className="flex items-center mr-2">{actions}</div>
             <WindowControls sunMode={sunMode} />
           </div>
         </header>

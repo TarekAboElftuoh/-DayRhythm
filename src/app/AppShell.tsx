@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { TopBar } from '../components/TopBar';
 import { supportsBorderlessWindow } from '../components/WindowControls';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -43,6 +43,14 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const handleToggleLanguage = () => setLanguage((l: 'ar' | 'en') => (l === 'ar' ? 'en' : 'ar'));
   const borderless = supportsBorderlessWindow();
   const mainPadClass = activeTab === 'assistant' ? 'md:pb-8' : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8';
+
+  const scrollTimer = useRef<number>(0);
+  useEffect(() => () => window.clearTimeout(scrollTimer.current), []);
+  const onMainScroll = ({ currentTarget: el }: React.UIEvent<HTMLElement>) => {
+    el.classList.add('is-scrolling');
+    window.clearTimeout(scrollTimer.current);
+    scrollTimer.current = window.setTimeout(() => el.classList.remove('is-scrolling'), 900);
+  };
 
   useEffect(() => {
     document.documentElement.classList.toggle('win-borderless', borderless);
@@ -90,7 +98,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       {toastMessage && <Toast message={toastMessage} tone={toastTone} />}
       <SpecialFastPrompt todayCairoIso={todayCairoIso} activeTimeZone={activeTimeZone} />
 
-      <main className={borderless ? `flex-1 min-h-0 overflow-y-auto ${mainPadClass}` : mainPadClass}>
+      <main className={borderless ? `flex-1 min-h-0 overflow-y-auto ${mainPadClass}` : mainPadClass} onScroll={borderless ? onMainScroll : undefined}>
         {authUser && !needsAuth && (workspaceTokenExpired || (!permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed)) && (
           <div className="max-w-[1380px] mx-auto px-3 sm:px-6 pt-3">
             <div

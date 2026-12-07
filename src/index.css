@@ -125,6 +125,13 @@
     background-color: rgba(10, 122, 97, 0.45);
   }
 
+  /* Borderless Windows: hidden at rest, aqua thumb only while scrolling/hovering */
+  html.win-borderless *::-webkit-scrollbar-thumb { background-color: transparent; }
+  html.win-borderless .is-scrolling::-webkit-scrollbar-thumb { background-color: rgba(127, 255, 212, 0.30); }
+  html.win-borderless *::-webkit-scrollbar-thumb:hover { background-color: rgba(127, 255, 212, 0.55); }
+  html.win-borderless.theme-sun .is-scrolling::-webkit-scrollbar-thumb { background-color: rgba(10, 122, 97, 0.28); }
+  html.win-borderless.theme-sun *::-webkit-scrollbar-thumb:hover { background-color: rgba(10, 122, 97, 0.50); }
+
   /* Keep scroll chaining inside lists/panels so a long drag can't pull the whole page */
   [class*="overflow-y-auto"],
   [class*="overflow-auto"] {
