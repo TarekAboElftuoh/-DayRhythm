@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Play, Pause, RotateCcw, FastForward, X } from 'lucide-react';
 import { Drawer } from 'vaul';
-import { m } from 'framer-motion';
 import { MotionMaxScope } from './ui/MotionMaxScope';
 import { PcModalFrame } from './ui/PcModalFrame';
+import { GlassButton } from './ui/GlassButton';
 import { PomodoroState } from '../types/dayrhythm';
 import { usePomodoroRemainingSeconds } from '../app/pomodoroTickStore';
 
@@ -68,14 +68,9 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
               : 'استراحة هادئة · تحول لوني تلقائي للأخضر'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer shrink-0"
-          aria-label="إغلاق"
-        >
+        <GlassButton variant="ghost" size="icon" onClick={onClose} className="shrink-0" aria-label="إغلاق">
           <X className="w-5 h-5" />
-        </button>
+        </GlassButton>
       </div>
 
       {/* Circular Timer */}
@@ -131,35 +126,24 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         ).map((p) => {
           const active = state.presetMinutes === p.min && isFocus;
           return (
-            <button
+            <GlassButton
               key={p.min}
-              type="button"
+              variant={active ? 'pill-active' : 'pill'}
+              size="sm"
               onClick={() => onSelectPreset(p.min)}
-              className={`relative min-h-[44px] py-2 px-2 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
-                active
-                  ? 'text-[var(--dr-aqua)] font-semibold'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
             >
-              {active && (
-                <m.span
-                  layoutId="pomodoro-preset-pill"
-                  transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                  className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
-                />
-              )}
-              <span className="relative z-10 font-mono-tabular">{p.label}</span>
-            </button>
+              <span className="font-mono-tabular">{p.label}</span>
+            </GlassButton>
           );
         })}
       </div>
 
       {/* Controls */}
       <div className="flex items-center justify-center gap-3">
-        <button
-          type="button"
+        <GlassButton
+          variant="primary"
+          className="flex-1 !text-black active:scale-[0.98]"
           onClick={onToggleRun}
-          className="flex-1 min-h-[44px] flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-xs text-black cursor-pointer transition-all active:scale-[0.98]"
           style={{ backgroundColor: accentHex }}
         >
           {state.isRunning ? (
@@ -171,27 +155,21 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
               <Play className="w-4 h-4" /> {isFocus ? 'بدء التركيز' : 'بدء الاستراحة'}
             </>
           )}
-        </button>
+        </GlassButton>
 
-        <button
-          type="button"
-          onClick={onReset}
-          className="min-h-[44px] min-w-[44px] px-4 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:bg-white/[0.06] cursor-pointer transition-colors"
-          title="إعادة ضبط"
-          aria-label="إعادة ضبط"
-        >
+        <GlassButton size="icon" onClick={onReset} title="إعادة ضبط" aria-label="إعادة ضبط">
           <RotateCcw className="w-4 h-4" />
-        </button>
+        </GlassButton>
 
-        <button
-          type="button"
+        <GlassButton
+          size="sm"
           onClick={onFastForwardTest}
-          className="min-h-[44px] px-3.5 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:text-[var(--dr-success)] hover:border-[#4ADE80]/40 text-xs font-mono-tabular flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="font-mono-tabular"
           title="اختبار الانتقال التلقائي للاستراحة خلال 3 ثوانٍ"
         >
           <FastForward className="w-3.5 h-3.5" />
           <span>3ث</span>
-        </button>
+        </GlassButton>
       </div>
     </>
   );

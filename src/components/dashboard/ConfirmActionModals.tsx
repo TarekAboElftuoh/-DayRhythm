@@ -6,6 +6,7 @@ import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
 import { PcModalFrame } from '../ui/PcModalFrame';
+import { GlassButton } from '../ui/GlassButton';
 
 export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -43,8 +44,10 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <GlassButton
+                variant="primary"
+                size="sm"
+                className="flex-1"
                 onClick={() => {
                   const id = confirmHeroCompleteId;
                   if (!id) return;
@@ -52,17 +55,12 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                   if (id.startsWith('habit_')) d.onToggleHabitToday?.(id.slice('habit_'.length));
                   else onToggleComplete(id, true);
                 }}
-                className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs md:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer transition-colors"
               >
                 نعم، تم الإنجاز ✓
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmHeroCompleteId(null)}
-                className="min-h-[44px] py-2.5 px-4 rounded-xl border border-white/15 text-xs md:text-sm text-zinc-300 hover:bg-white/10 cursor-pointer"
-              >
+              </GlassButton>
+              <GlassButton size="sm" onClick={() => setConfirmHeroCompleteId(null)}>
                 إلغاء
-              </button>
+              </GlassButton>
             </div>
           </>
         )}
@@ -84,21 +82,18 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               هل أنت متأكد من حذف «{confirmDeleteGoogleEv.summary}» نهائياً من Google Calendar؟
             </p>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <GlassButton
+                variant="danger"
+                size="sm"
+                className="flex-1"
                 disabled={syncLoading}
                 onClick={handleConfirmDeleteGoogleEvent}
-                className="flex-1 py-2 px-4 rounded-xl bg-rose-500 text-[#ffffff] text-xs font-bold hover:bg-rose-600 cursor-pointer disabled:opacity-50"
               >
                 {syncLoading ? 'جارٍ الحذف...' : 'تأكيد الحذف'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteGoogleEv(null)}
-                className="py-2 px-4 rounded-xl border border-white/15 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer"
-              >
+              </GlassButton>
+              <GlassButton size="sm" onClick={() => setConfirmDeleteGoogleEv(null)}>
                 إلغاء
-              </button>
+              </GlassButton>
             </div>
           </>
         )}
@@ -133,28 +128,21 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <GlassButton
+                variant={pendingTaskConfirmation.operation === 'delete' ? 'danger' : 'primary'}
+                size="sm"
+                className="flex-1"
                 disabled={syncLoading}
                 onClick={() => {
                   if (pendingTaskConfirmation.operation === 'complete') triggerHapticWaveform('water_cup');
                   void handleConfirmTaskMutation();
                 }}
-                className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${
-                  pendingTaskConfirmation.operation === 'delete'
-                    ? 'bg-rose-500 text-[#ffffff] hover:bg-rose-600'
-                    : 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
-                }`}
               >
                 {syncLoading ? 'جارٍ التنفيذ...' : 'تأكيد وتنفيذ في Google Tasks'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPendingTaskConfirmation(null)}
-                className="py-2 px-4 rounded-xl border border-white/15 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer"
-              >
+              </GlassButton>
+              <GlassButton size="sm" onClick={() => setPendingTaskConfirmation(null)}>
                 إلغاء
-              </button>
+              </GlassButton>
             </div>
           </>
         )}
@@ -187,21 +175,18 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <GlassButton
+                variant="primary"
+                size="sm"
+                className="flex-1"
                 disabled={syncLoading}
                 onClick={handleConfirmAddGmailEvent}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer disabled:opacity-50"
               >
                 {syncLoading ? 'جارٍ الإضافة...' : 'تأكيد الإضافة إلى التقويم'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPendingGmailEventConfirm(null)}
-                className="py-2.5 px-4 rounded-xl border border-white/15 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer"
-              >
+              </GlassButton>
+              <GlassButton size="sm" onClick={() => setPendingGmailEventConfirm(null)}>
                 إلغاء
-              </button>
+              </GlassButton>
             </div>
           </>
         )}
@@ -236,21 +221,18 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <GlassButton
+                variant="primary"
+                size="sm"
+                className="flex-1"
                 disabled={syncLoading}
                 onClick={() => void handleConfirmScheduleCreative()}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer disabled:opacity-50"
               >
                 {syncLoading ? 'جارٍ التثبيت...' : 'تأكيد التثبيت في التقويم'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPendingCreativeCalendarConfirm(null)}
-                className="py-2.5 px-4 rounded-xl border border-white/15 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer"
-              >
+              </GlassButton>
+              <GlassButton size="sm" onClick={() => setPendingCreativeCalendarConfirm(null)}>
                 إلغاء
-              </button>
+              </GlassButton>
             </div>
           </>
         )}

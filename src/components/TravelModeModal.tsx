@@ -11,6 +11,7 @@ import { HOME_LOCATION } from '../engines/prayerEngine';
 import { addDaysIso, normalizeDurationMode, useIsMobileViewport, type TravelModeModalProps } from './travel/constants';
 import { TravelSections } from './travel/TravelSections';
 import { PcModalFrame } from './ui/PcModalFrame';
+import { GlassButton } from './ui/GlassButton';
 
 export const TravelModeModal: React.FC<TravelModeModalProps> = ({
   isOpen,
@@ -127,14 +128,9 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer shrink-0"
-          aria-label="إغلاق"
-        >
+        <GlassButton variant="ghost" size="icon" onClick={onClose} className="shrink-0" aria-label="إغلاق">
           <X strokeWidth={1.75} className="w-5 h-5" />
-        </button>
+        </GlassButton>
       </div>
 
       {/* One-Tap Return Banner when active */}
@@ -148,14 +144,10 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
                 : 'مفتوح حتى تضغط رجعت من السفر'}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleReturnNow}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--dr-success)] text-black text-xs font-bold hover:bg-[#3ccf71] transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
+          <GlassButton variant="primary" size="sm" onClick={handleReturnNow}>
             <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
             <span>رجعت من السفر</span>
-          </button>
+          </GlassButton>
         </div>
       )}
 
@@ -192,20 +184,12 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       />
       {/* Footer CTA */}
       <div className="mt-6 pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-end gap-2.5">
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-[44px] px-4 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-xs font-medium text-zinc-300 hover:bg-white/[0.06] cursor-pointer transition-colors"
-        >
+        <GlassButton size="sm" onClick={onClose}>
           إلغاء
-        </button>
-        <button
-          type="button"
-          onClick={handleConfirm}
-          className="min-h-[44px] px-6 py-2 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors cursor-pointer"
-        >
+        </GlassButton>
+        <GlassButton variant="primary" size="sm" className="px-6" onClick={handleConfirm}>
           {travelState.active ? 'حفظ التعديلات' : 'تفعيل وضع السفر'}
-        </button>
+        </GlassButton>
       </div>
     </>
   );
