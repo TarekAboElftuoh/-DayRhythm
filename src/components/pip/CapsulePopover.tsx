@@ -10,6 +10,7 @@ import {
   Pill,
   Rows2,
 } from 'lucide-react';
+import { GlassButton } from '../ui/GlassButton';
 import { resolveDigitalClock, type CapsulePrefs, type CapsuleTrackInfo } from './types';
 
 export const CapsuleShapeControls: React.FC<{
@@ -20,30 +21,22 @@ export const CapsuleShapeControls: React.FC<{
     <div className="space-y-1.5">
       <div className="px-0.5 text-xs font-semibold text-zinc-400">اتجاه الكبسولة</div>
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/[0.03] border border-white/[0.06] p-1">
-        <button
-          type="button"
+        <GlassButton
+          variant={prefs.orientation === 'horizontal' ? 'pill-active' : 'pill'} size="sm"
           onClick={() => onUpdatePrefs({ orientation: 'horizontal' })}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-            prefs.orientation === 'horizontal'
-              ? 'bg-[var(--dr-aqua)] text-black'
-              : 'text-zinc-300 hover:bg-white/[0.06]'
-          }`}
+          className="font-semibold"
         >
           <Columns2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
           <span>عرضي</span>
-        </button>
-        <button
-          type="button"
+        </GlassButton>
+        <GlassButton
+          variant={prefs.orientation === 'vertical' ? 'pill-active' : 'pill'} size="sm"
           onClick={() => onUpdatePrefs({ orientation: 'vertical' })}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-            prefs.orientation === 'vertical'
-              ? 'bg-[var(--dr-aqua)] text-black'
-              : 'text-zinc-300 hover:bg-white/[0.06]'
-          }`}
+          className="font-semibold"
         >
           <Rows2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
           <span>طولي</span>
-        </button>
+        </GlassButton>
       </div>
     </div>
 
@@ -57,18 +50,14 @@ export const CapsuleShapeControls: React.FC<{
             { id: 'lg', label: 'كبير' },
           ] as const
         ).map((opt) => (
-          <button
+          <GlassButton
             key={opt.id}
-            type="button"
+            variant={prefs.size === opt.id ? 'pill-active' : 'pill'} size="sm"
             onClick={() => onUpdatePrefs({ size: opt.id })}
-            className={`rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              prefs.size === opt.id
-                ? 'bg-[var(--dr-aqua)] text-black'
-                : 'text-zinc-300 hover:bg-white/[0.06]'
-            }`}
+            className="font-semibold"
           >
             {opt.label}
-          </button>
+          </GlassButton>
         ))}
       </div>
     </div>
@@ -129,29 +118,29 @@ export const CapsulePopover: React.FC<{
         )}
         <div className="space-y-1.5">
           {onQuickLogWater && (
-            <button
-              type="button"
+            <GlassButton
+              variant="default" size="sm"
               onClick={() => {
                 onQuickLogWater();
                 onFlashQuickDone('تم تسجيل كوب ماء ✓');
               }}
-              className="w-full flex items-center justify-between gap-2 rounded-xl border border-sky-400/25 bg-sky-500/10 px-2.5 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/20 cursor-pointer transition-colors"
+              className="w-full !justify-between text-start"
             >
               <span className="flex items-center gap-1.5">
                 <Droplets strokeWidth={1.75} className="w-3.5 h-3.5 text-sky-300 shrink-0" />
                 <span>سجّل كوب ماء</span>
               </span>
               <span className="font-digits text-xs text-sky-300">+1</span>
-            </button>
+            </GlassButton>
           )}
           {nextMedicationQuick && onQuickTakeMedication && (
-            <button
-              type="button"
+            <GlassButton
+              variant="default" size="sm"
               onClick={() => {
                 onQuickTakeMedication(nextMedicationQuick.id, nextMedicationQuick.doseTime24);
                 onFlashQuickDone(`تم تسجيل ${nextMedicationQuick.name} ✓`);
               }}
-              className="w-full flex items-center justify-between gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 cursor-pointer transition-colors"
+              className="w-full min-w-0 !justify-between text-start"
             >
               <span className="flex items-center gap-1.5 min-w-0">
                 <Pill strokeWidth={1.75} className="w-3.5 h-3.5 text-rose-300 shrink-0" />
@@ -162,7 +151,7 @@ export const CapsulePopover: React.FC<{
                   {nextMedicationQuick.timeLabel}
                 </span>
               )}
-            </button>
+            </GlassButton>
           )}
         </div>
       </div>
@@ -208,34 +197,34 @@ export const CapsulePopover: React.FC<{
 
     <div className="space-y-1">
       {supportsDesktopPopout && (
-        <button
-          type="button"
+        <GlassButton
+          variant="primary" size="sm"
           onClick={onOpenPopout}
-          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/12 transition-colors cursor-pointer"
+          className="w-full !justify-start text-start"
         >
           <PictureInPicture2 strokeWidth={1.75} className="w-3.5 h-3.5" />
           <span>فصلها خارج المتصفح</span>
-        </button>
+        </GlassButton>
       )}
-      <button
-        type="button"
+      <GlassButton
+        variant="default" size="sm"
         onClick={() => {
           onOpenDashboard();
           onCloseMenu();
         }}
-        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-zinc-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+        className="w-full !justify-start text-start"
       >
         <LayoutDashboard strokeWidth={1.75} className="w-3.5 h-3.5" />
         <span>فتح لوحة التحكم</span>
-      </button>
-      <button
-        type="button"
+      </GlassButton>
+      <GlassButton
+        variant="ghost" size="sm"
         onClick={onHideCapsule}
-        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
+        className="w-full !justify-start text-start"
       >
         <EyeOff strokeWidth={1.75} className="w-3.5 h-3.5" />
         <span>إخفاء الكبسولة</span>
-      </button>
+      </GlassButton>
     </div>
       </m.div>
     )}

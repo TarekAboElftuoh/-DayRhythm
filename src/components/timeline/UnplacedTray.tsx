@@ -5,6 +5,7 @@ import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
+import { GlassButton } from '../ui/GlassButton';
 import { SPRING_SNAPPY } from './types';
 
 const POSTPONE_DAYS = 14;
@@ -29,17 +30,8 @@ function formatWeekdayShort(iso: string, language: AppLanguage): string {
 
 type Pane = 'auto' | 'postpone' | 'cancel';
 
-const ACTION_BASE =
-  'min-h-[52px] rounded-xl border px-1 py-2 flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
-const ACTION_TONE = {
-  accent: 'border-transparent bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98]',
-  accentActive: 'border-transparent bg-[var(--dr-aqua-strong)] text-black font-bold',
-  neutral: 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-zinc-200 hover:border-[var(--border-active)] hover:text-white',
-  neutralActive: 'border-[var(--border-active)] bg-white/[0.06] text-white',
-  danger: 'border-rose-400/20 bg-rose-400/[0.06] text-rose-300 hover:bg-rose-400/12',
-  dangerActive: 'border-rose-400/55 bg-rose-400/15 text-rose-200',
-  locked: 'border-white/5 bg-white/[0.02] text-zinc-500',
-} as const;
+const ACTION_LAYOUT =
+  '!min-h-[52px] min-w-0 flex-col !gap-1 !px-1 !py-2 font-semibold aria-pressed:ring-1 aria-pressed:ring-current';
 
 const UnplacedRow: React.FC<{
   item: DayTimelineUnplacedItem;
@@ -78,16 +70,15 @@ const UnplacedRow: React.FC<{
     <div className="flex items-center justify-between gap-2.5">
       <span className="text-xs text-zinc-100 font-medium min-w-0 truncate">{text}</span>
       <div className="flex items-center gap-2 shrink-0">
-        <button type="button" onClick={closePane} className="min-h-[44px] px-3 rounded-xl border border-[var(--border-subtle)] text-xs text-zinc-300 hover:text-white cursor-pointer">
+        <GlassButton variant="ghost" size="sm" onClick={closePane}>
           تراجع
-        </button>
-        <button
-          type="button" disabled={isSyncingAutoPlace}
+        </GlassButton>
+        <GlassButton
+          variant={pane === 'cancel' ? 'danger' : 'primary'} size="sm" disabled={isSyncingAutoPlace}
           onClick={() => { haptic('click'); onConfirm(); setPane(null); }}
-          className="min-h-[44px] px-3.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98] transition-[transform,background-color,opacity] cursor-pointer disabled:opacity-50"
         >
           {confirmLabel}
-        </button>
+        </GlassButton>
       </div>
     </div>
   );
@@ -104,28 +95,28 @@ const UnplacedRow: React.FC<{
       <div className="space-y-2.5">
         {postponeMode === 'choose' && !postponeIso && (
           <div className={`grid gap-2 ${item.kind === 'habit' ? 'grid-cols-1' : 'grid-cols-2'}`}>
-            <button type="button" onClick={() => { haptic('tick'); setPostponeIso(addDaysIso(todayIso, 1)); }} className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] !flex-row`}>
+            <GlassButton variant="default" size="sm" onClick={() => { haptic('tick'); setPostponeIso(addDaysIso(todayIso, 1)); }}>
               <span>بكرة</span>
-            </button>
+            </GlassButton>
             {item.kind !== 'habit' && (
-              <button type="button" onClick={() => { haptic('tick'); setPostponeMode('date'); }} className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] !flex-row`}>
+              <GlassButton variant="default" size="sm" onClick={() => { haptic('tick'); setPostponeMode('date'); }}>
                 <CalendarClock strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                 <span>اختيار تاريخ</span>
-              </button>
+              </GlassButton>
             )}
           </div>
         )}
         {postponeMode === 'date' && !postponeIso && (
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1.5">
             {dateOptions.map((iso) => (
-              <button
-                key={iso} type="button" aria-label={formatDayLabel(iso, language)}
+              <GlassButton
+                key={iso} variant="pill" size="sm" aria-label={formatDayLabel(iso, language)}
                 onClick={() => { haptic('tick'); setPostponeIso(iso); }}
-                className={`${ACTION_BASE} ${ACTION_TONE.neutral} min-h-[44px] px-0.5 py-1.5`}
+                className="min-w-0 flex-col !gap-1 !px-0.5"
               >
                 <span className="font-mono-tabular text-xs text-white">{Number(iso.slice(8, 10))}</span>
                 <span className="text-xs text-zinc-400">{formatWeekdayShort(iso, language)}</span>
-              </button>
+              </GlassButton>
             ))}
           </div>
         )}
@@ -144,18 +135,18 @@ const UnplacedRow: React.FC<{
       >
         <div className="flex items-start gap-2 min-w-0">
           {onStartItemDrag && (
-            <button
-              type="button"
+            <GlassButton
+              variant="default" size="icon"
               aria-label={language === 'en' ? `Drag ${item.title} to time grid` : `اسحب ${item.title} للشبكة`}
               onPointerDown={(e) => {
                 e.stopPropagation();
                 onStartItemDrag(item, e);
               }}
               style={{ touchAction: 'none' }}
-              className="mt-0.5 flex h-11 w-11 sm:h-8 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-400 hover:border-[#7FFFD4]/40 hover:text-[var(--dr-aqua)] cursor-grab active:cursor-grabbing touch-none"
+              className="mt-0.5 shrink-0 !cursor-grab active:!cursor-grabbing touch-none"
             >
               <GripVertical strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-            </button>
+            </GlassButton>
           )}
           <span className="text-base leading-none mt-0.5 shrink-0" aria-hidden="true">{item.emoji}</span>
           <div className="min-w-0">
@@ -176,30 +167,30 @@ const UnplacedRow: React.FC<{
       </div>
 
       <div className="grid grid-cols-4 gap-2">
-        <button
-          type="button" onClick={() => openPane('auto')} disabled={autoLocked || isSyncingAutoPlace}
+        <GlassButton
+          variant="primary" size="sm" onClick={() => openPane('auto')} disabled={autoLocked || isSyncingAutoPlace}
           aria-pressed={pane === 'auto'} title={autoLocked ? 'لا توجد نافذة تتسع للمدة اليوم' : undefined}
-          className={`${ACTION_BASE} ${autoLocked ? ACTION_TONE.locked : pane === 'auto' ? ACTION_TONE.accentActive : ACTION_TONE.accent}`}
+          className={ACTION_LAYOUT}
         >
           {autoLocked ? <Lock strokeWidth={1.75} className="w-4 h-4" /> : <Sparkles strokeWidth={1.75} className="w-4 h-4" />}
           <span>وزّعها تلقائي</span>
-        </button>
-        <button
-          type="button" onClick={() => openPane('postpone')} disabled={postponeLocked || isSyncingAutoPlace}
+        </GlassButton>
+        <GlassButton
+          variant="default" size="sm" onClick={() => openPane('postpone')} disabled={postponeLocked || isSyncingAutoPlace}
           aria-pressed={pane === 'postpone'} title={postponeLocked ? 'ترحيل الأحداث غير متاح: وقتها الأصلي غير محفوظ' : undefined}
-          className={`${ACTION_BASE} ${postponeLocked ? ACTION_TONE.locked : pane === 'postpone' ? ACTION_TONE.neutralActive : ACTION_TONE.neutral}`}
+          className={ACTION_LAYOUT}
         >
           {postponeLocked ? <Lock strokeWidth={1.75} className="w-4 h-4" /> : <CalendarClock strokeWidth={1.75} className="w-4 h-4" />}
           <span>ترحيل</span>
-        </button>
-        <button type="button" onClick={() => { haptic('tick'); onEditItem(item); }} disabled={isSyncingAutoPlace} className={`${ACTION_BASE} ${ACTION_TONE.neutral}`}>
+        </GlassButton>
+        <GlassButton variant="default" size="sm" onClick={() => { haptic('tick'); onEditItem(item); }} disabled={isSyncingAutoPlace} className={ACTION_LAYOUT}>
           <Pencil strokeWidth={1.75} className="w-4 h-4" />
           <span>تعديل</span>
-        </button>
-        <button type="button" onClick={() => openPane('cancel')} disabled={isSyncingAutoPlace} aria-pressed={pane === 'cancel'} className={`${ACTION_BASE} ${pane === 'cancel' ? ACTION_TONE.dangerActive : ACTION_TONE.danger}`}>
+        </GlassButton>
+        <GlassButton variant="danger" size="sm" onClick={() => openPane('cancel')} disabled={isSyncingAutoPlace} aria-pressed={pane === 'cancel'} className={ACTION_LAYOUT}>
           <X strokeWidth={1.75} className="w-4 h-4" />
           <span>إلغاء</span>
-        </button>
+        </GlassButton>
       </div>
 
       <AnimatePresence initial={false}>

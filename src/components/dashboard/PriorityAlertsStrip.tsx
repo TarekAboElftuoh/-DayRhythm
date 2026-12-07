@@ -2,6 +2,7 @@ import React from 'react';
 import { RotateCcw, VolumeX, X, BatteryCharging, BellOff } from 'lucide-react';
 import { TASK_SOUND_META } from '../../engines/audioEngine';
 import { formatMinutes12h } from '../../engines/prayerEngine';
+import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
 
@@ -33,36 +34,32 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
           <div className="flex items-center gap-2">
             {activeAudioAlert.category === 'water' ? (
               <>
-                <button
-                  type="button"
+                <GlassButton
+                  variant="primary" size="sm"
                   onClick={() => {
                     onLogWaterCup();
                     onAcknowledgeAudioAlert();
                   }}
-                  className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-95 transition-transform cursor-pointer"
+                  className="active:scale-95"
                 >
                   💧 شربت فعلاً ✓
-                </button>
-                <button
-                  type="button"
+                </GlassButton>
+                <GlassButton
+                  variant="ghost" size="sm"
                   onClick={onAcknowledgeAudioAlert}
-                  className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border border-white/15 text-zinc-300 text-xs hover:text-white active:scale-95 transition-transform cursor-pointer"
+                  className="active:scale-95"
                 >
                   لاحقاً
-                </button>
+                </GlassButton>
               </>
             ) : (
-              <button
-                type="button"
+              <GlassButton
+                variant={activeAudioAlert.isContinuous ? 'danger' : 'ghost'} size="sm"
                 onClick={onAcknowledgeAudioAlert}
-                className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-transform cursor-pointer ${
-                  activeAudioAlert.isContinuous
-                    ? 'bg-amber-400 text-black hover:bg-amber-300'
-                    : 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
-                }`}
+                className="active:scale-95"
               >
                 {activeAudioAlert.isContinuous ? 'إيقاف ✓' : '✓ تم'}
-              </button>
+              </GlassButton>
             )}
           </div>
         </div>
@@ -81,14 +78,14 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
               {phoneBattery?.deviceLabel || 'الهاتف'}
             </span>
           </div>
-          <button
-            type="button"
+          <GlassButton
+            variant="ghost" size="sm"
             onClick={onDismissPhoneChargeAlert}
-            className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-[var(--dr-success)] text-black font-bold text-xs hover:bg-emerald-300 flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="shrink-0"
           >
             <BellOff strokeWidth={1.75} className="w-4 h-4" />
             <span>إيقاف التنبيه</span>
-          </button>
+          </GlassButton>
         </div>
       )}
 
@@ -109,21 +106,19 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
+            <GlassButton
+              variant="primary" size="sm"
               onClick={() => void onUndoWorkspaceDelete()}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
             >
               استعادة
-            </button>
-            <button
-              type="button"
+            </GlassButton>
+            <GlassButton
+              variant="ghost" size="icon"
               onClick={onDismissWorkspaceUndo}
-              className="flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] p-1 text-zinc-400 hover:text-white cursor-pointer"
               aria-label="إغلاق"
             >
               <X strokeWidth={1.75} className="w-4 h-4" />
-            </button>
+            </GlassButton>
           </div>
         </div>
       )}
@@ -136,13 +131,12 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
               تم حذف <FluentEmoji emoji={lastDeletedBlock.emojiPair} size={14} className="inline-block align-[-2px] mx-0.5" /> ({shakeUndoSecondsLeft} ث)
             </span>
           </div>
-          <button
-            type="button"
+          <GlassButton
+            variant="primary" size="sm"
             onClick={onTriggerShakeUndo}
-            className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
           >
             تراجع
-          </button>
+          </GlassButton>
         </div>
       )}
 
@@ -158,46 +152,44 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             </span>
           </div>
           {activeSanctuary.type === 'meeting' && (
-            <button
-              type="button"
+            <GlassButton
+              variant="ghost" size="sm"
               onClick={() => onSetQuietMode('normal', 0)}
-              className="shrink-0 min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-400 text-black font-bold text-[11px] leading-none cursor-pointer"
+              className="shrink-0"
             >
               إنهاء
-            </button>
+            </GlassButton>
           )}
           {(activeSanctuary.type === 'prayer' || activeSanctuary.type === 'sleep') && (
             <div dir="rtl" className="shrink-0 flex items-center gap-1.5">
               {!confirmCancelSanctuary ? (
-                <button
-                  type="button"
+                <GlassButton
+                  variant="danger" size="sm"
                   onClick={() => setConfirmCancelSanctuary(true)}
-                  className="shrink-0 min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-950 dark:text-amber-100 font-semibold text-[11px] leading-none cursor-pointer transition-colors"
+                  className="shrink-0"
                 >
                   إنهاء الصمت
-                </button>
+                </GlassButton>
               ) : (
                 <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/40 bg-black/40 px-2.5 py-1.5">
                   <span className="text-xs text-amber-100">
                     هل أنت متأكد أنك تريد إلغاء الصمت المؤقت الآن؟
                   </span>
-                  <button
-                    type="button"
+                  <GlassButton
+                    variant="danger" size="sm"
                     onClick={() => {
                       setConfirmCancelSanctuary(false);
                       onCancelActiveSanctuaryEarly?.();
                     }}
-                    className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl bg-amber-400 text-black font-bold text-xs cursor-pointer"
                   >
                     نعم، إلغاء الصمت
-                  </button>
-                  <button
-                    type="button"
+                  </GlassButton>
+                  <GlassButton
+                    variant="ghost" size="sm"
                     onClick={() => setConfirmCancelSanctuary(false)}
-                    className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/15 text-zinc-200 text-xs cursor-pointer"
                   >
                     تراجع
-                  </button>
+                  </GlassButton>
                 </div>
               )}
             </div>
@@ -211,16 +203,15 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             <span className="font-semibold text-white">
               الإشعارات الصامتة ({silentNotifications.length})
             </span>
-            <button
-              type="button"
+            <GlassButton
+              variant="danger" size="sm"
               onClick={() => {
                 onClearSilentNotifications();
                 setShowSilentInbox(false);
               }}
-              className="min-h-[44px] sm:min-h-[34px] px-2 text-xs text-[var(--dr-aqua)] hover:underline cursor-pointer"
             >
               مسح الكل
-            </button>
+            </GlassButton>
           </div>
           <div className="divide-y divide-white/[0.07] max-h-48 overflow-y-auto">
             {silentNotifications.map((sn) => {

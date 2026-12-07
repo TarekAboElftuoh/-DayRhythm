@@ -1,6 +1,7 @@
 import React from 'react';
 import { Leaf, AlertCircle, ShoppingBag } from 'lucide-react';
 import { t } from '../../engines/i18n';
+import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
 
 export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d }) => {
@@ -44,25 +45,23 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
+                      <GlassButton
+                        variant="default" size="sm"
                         onClick={() => {
                           onRefillMedication(med.id, defaultPackSize, med.refillAlertDays ?? 3, 'add');
                           if (purchaseMedId === med.id) setPurchaseMedId(null);
                         }}
-                        className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl border border-[var(--dr-success)]/40 bg-[var(--dr-success)]/10 text-[var(--dr-success)] text-xs font-semibold hover:bg-[var(--dr-success)]/20 cursor-pointer"
                         title={`تعبئة عبوة جديدة (${defaultPackSize} جرعة)`}
                       >
                         عبوة جديدة ({defaultPackSize})
-                      </button>
-                      <button
-                        type="button"
+                      </GlassButton>
+                      <GlassButton
+                        variant="primary" size="sm"
                         onClick={() => openPurchaseRestockForm(med)}
-                        className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center gap-1 cursor-pointer"
                       >
                         <ShoppingBag strokeWidth={1.75} className="w-4 h-4" />
                         <span>شراء</span>
-                      </button>
+                      </GlassButton>
                     </div>
                   </div>
 
@@ -71,18 +70,14 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-zinc-400">الكمية:</span>
                         {[14, 20, 30, 60].map((qty) => (
-                          <button
+                          <GlassButton
                             key={qty}
-                            type="button"
+                            variant={purchaseAddDoses === String(qty) ? 'pill-active' : 'pill'} size="sm"
                             onClick={() => setPurchaseAddDoses(String(qty))}
-                            className={`px-2 py-0.5 rounded-xl border font-mono-tabular text-xs cursor-pointer ${
-                              purchaseAddDoses === String(qty)
-                                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)] font-bold'
-                                : 'border-white/10 text-zinc-400 hover:text-white'
-                            }`}
+                            className="min-w-[44px] font-mono-tabular"
                           >
                             +{qty}
-                          </button>
+                          </GlassButton>
                         ))}
                         <input
                           type="number"
@@ -97,28 +92,18 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
+                          <GlassButton
+                            variant={purchaseMode === 'add' ? 'pill-active' : 'pill'} size="sm"
                             onClick={() => setPurchaseMode('add')}
-                            className={`px-2 py-0.5 rounded-xl border text-xs cursor-pointer ${
-                              purchaseMode === 'add'
-                                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
-                                : 'border-white/10 text-zinc-400'
-                            }`}
                           >
                             إضافة ({remainingDoses} + {enteredQty})
-                          </button>
-                          <button
-                            type="button"
+                          </GlassButton>
+                          <GlassButton
+                            variant={purchaseMode === 'set' ? 'pill-active' : 'pill'} size="sm"
                             onClick={() => setPurchaseMode('set')}
-                            className={`px-2 py-0.5 rounded-xl border text-xs cursor-pointer ${
-                              purchaseMode === 'set'
-                                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
-                                : 'border-white/10 text-zinc-400'
-                            }`}
                           >
                             تعيين إجمالي
-                          </button>
+                          </GlassButton>
                         </div>
                         <span className="font-mono-tabular text-xs text-[var(--dr-success)]">
                           الرصيد: {previewTotal} (~{previewDays} ي)
@@ -129,39 +114,33 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                         <div className="flex items-center gap-1.5 text-xs text-zinc-400">
                           <span>تنبيه قبل:</span>
                           {[2, 3, 5].map((d) => (
-                            <button
+                            <GlassButton
                               key={d}
-                              type="button"
+                              variant={purchaseAlertDays === d ? 'pill-active' : 'pill'} size="sm"
                               onClick={() => setPurchaseAlertDays(d)}
-                              className={`px-1.5 py-0.5 rounded border cursor-pointer ${
-                                purchaseAlertDays === d
-                                  ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)] font-bold'
-                                  : 'border-white/10 text-zinc-400'
-                              }`}
+                              className="min-w-[44px] sm:min-w-0"
                             >
                               {d} ي
-                            </button>
+                            </GlassButton>
                           ))}
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
+                          <GlassButton
+                            variant="ghost" size="sm"
                             onClick={() => setPurchaseMedId(null)}
-                            className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl text-zinc-400 hover:text-white cursor-pointer"
                           >
                             إلغاء
-                          </button>
-                          <button
-                            type="button"
+                          </GlassButton>
+                          <GlassButton
+                            variant="primary" size="sm"
                             disabled={previewTotal <= 0}
                             onClick={() => {
                               onRefillMedication(med.id, enteredQty, purchaseAlertDays, purchaseMode);
                               setPurchaseMedId(null);
                             }}
-                            className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-[var(--dr-success)] text-black font-bold hover:bg-emerald-300 disabled:opacity-40 cursor-pointer"
                           >
                             حفظ ✓
-                          </button>
+                          </GlassButton>
                         </div>
                       </div>
                     </div>
@@ -180,24 +159,22 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
             <span>وضع اليوم الهادئ مفعّل — الأولوية للصلاة والنوم فقط.</span>
           </div>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <GlassButton
+              variant="primary" size="sm"
               onClick={() =>
                 onOpenAssistantWithPrompt(
                   'أنا في وضع اليوم الهادئ (طاقتي منخفضة النهاردة) — راجع جدولي ومهامي واقترح عليّ إيه يتأجل لبكرة بهدوء مع حماية الصلاة والنوم.'
                 )
               }
-              className="min-h-[44px] sm:min-h-[34px] px-2 text-[var(--dr-aqua)] hover:underline font-medium cursor-pointer"
             >
               تخفيف مع Gemini
-            </button>
-            <button
-              type="button"
+            </GlassButton>
+            <GlassButton
+              variant="ghost" size="sm"
               onClick={onToggleLowEnergyToday}
-              className="min-h-[44px] sm:min-h-[34px] px-2 text-zinc-400 hover:text-white cursor-pointer"
             >
               إنهاء
-            </button>
+            </GlassButton>
           </div>
         </div>
       )}
@@ -211,17 +188,17 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
               <span className="text-zinc-400"> · {tomorrowAlert.detailAr}</span>
             </div>
           </div>
-          <button
-            type="button"
+          <GlassButton
+            variant="primary" size="sm"
             onClick={() =>
               onOpenAssistantWithPrompt(
                 `غداً ${tomorrowAlert.weekdayAr} (${tomorrowAlert.tomorrowIso}) عندي: ${tomorrowAlert.detailAr} — ساعدني أرتّب جدول غداً مسبقاً بدون ما يضغط على الصلاة أو النوم.`
               )
             }
-            className="min-h-[44px] sm:min-h-[34px] px-2 text-[var(--dr-aqua)] font-semibold hover:underline cursor-pointer shrink-0 whitespace-nowrap"
+            className="shrink-0 whitespace-nowrap"
           >
             رتّب غداً ←
-          </button>
+          </GlassButton>
         </div>
       )}
     </>
