@@ -9,6 +9,7 @@ import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { PillSegment } from '../ui/scrub/PillSegment';
 import type { DashboardController } from './useDashboardController';
 import { PcModalFrame } from '../ui/PcModalFrame';
+import { GlassButton } from '../ui/GlassButton';
 
 const EMOJI_WAIT_MS = 1000;
 
@@ -81,32 +82,33 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
               <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
               <span>إضافة موعد سريع</span>
             </h3>
-            <button
-              type="button"
+            <GlassButton
+              variant="ghost"
+              size="icon"
               onClick={() => {
                 setNewEventModalOpen(false);
                 setNewEvConfirmStep(false);
               }}
-              className="flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
               aria-label="إغلاق"
             >
               <X strokeWidth={1.75} className="w-4 h-4" />
-            </button>
+            </GlassButton>
           </div>
 
           {!newEvConfirmStep ? (
             <div className="space-y-3.5 text-xs">
               <div className="flex min-h-[44px] items-center gap-2 rounded-xl border border-white/[0.07] bg-black px-2 focus-within:border-[var(--dr-aqua)]">
                 {evEmoji && (
-                  <button
-                    type="button"
+                  <GlassButton
+                    variant="ghost"
+                    size="icon"
                     aria-label="إزالة الإيموجي"
                     title="إزالة الإيموجي"
                     onClick={dismiss}
-                    className="shrink-0 rounded-xl px-1 py-0.5 text-lg leading-none hover:bg-white/10 cursor-pointer"
+                    className="shrink-0 text-lg leading-none"
                   >
                     {evEmoji}
-                  </button>
+                  </GlassButton>
                 )}
                 <input
                   type="text"
@@ -149,8 +151,9 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {newEventConflict.suggestedTime24 && newEventConflict.suggestedTime12Ar && (
-                        <button
-                          type="button"
+                        <GlassButton
+                          variant="primary"
+                          size="sm"
                           onClick={() =>
                             applyTime24To12hPicker(
                               newEventConflict.suggestedTime24!,
@@ -159,13 +162,12 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                               setNewEvPeriod
                             )
                           }
-                          className="px-2.5 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer"
                         >
                           تطبيق {newEventConflict.suggestedTime12Ar}
-                        </button>
+                        </GlassButton>
                       )}
-                      <button
-                        type="button"
+                      <GlassButton
+                        size="sm"
                         onClick={() => {
                           const titleLabel = newEvTitle.trim() || 'حدث جديد';
                           const pickedLabel = formatTime24To12h(newEventTime24, 'ar');
@@ -175,18 +177,17 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                             `عاوز أضيف حدث «${titleLabel}» يوم ${newEvDate} الساعة ${pickedLabel}${newEvDuration === 0 ? ' بدون مدة' : ` لمدة ${newEvDuration} دقيقة`}، بس النظام نبّهني إن فيه تعارض: ${conflictList}. اقترح عليّ أنسب وقت فاضي بدون تضارب مع الصلاة والنوم وأحداثي.`
                           );
                         }}
-                        className="px-2.5 py-1 rounded-xl border border-white/[0.07] bg-black text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer"
                       >
                         💬 رتّبه بـ Gemini
-                      </button>
+                      </GlassButton>
                     </div>
                   </div>
                 )}
               </div>
 
               <div className="flex items-center gap-2 pt-1">
-                <button
-                  type="button"
+                <GlassButton
+                  variant="primary"
                   disabled={!newEvTitle.trim() || busy}
                   onClick={() => {
                     if (newEventConflict.hasConflict) {
@@ -195,21 +196,17 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                       void createEvent();
                     }
                   }}
-                  className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 cursor-pointer"
+                  className="flex-1"
                 >
                   {busy
                     ? 'جارٍ الإضافة...'
                     : newEventConflict.hasConflict
                       ? 'تجاوز التعارض ومراجعة'
                       : `إضافة (${formatTime24To12h(newEventTime24, language)})`}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNewEventModalOpen(false)}
-                  className="min-h-[44px] py-2.5 px-4 rounded-xl border border-white/[0.07] text-zinc-300 cursor-pointer"
-                >
+                </GlassButton>
+                <GlassButton onClick={() => setNewEventModalOpen(false)}>
                   إلغاء
-                </button>
+                </GlassButton>
               </div>
             </div>
           ) : (
@@ -221,21 +218,17 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
+                <GlassButton
+                  variant="primary"
                   disabled={busy}
                   onClick={() => void createEvent()}
-                  className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-50 cursor-pointer"
+                  className="flex-1"
                 >
                   {busy ? 'جارٍ الإضافة...' : 'تأكيد الإضافة'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNewEvConfirmStep(false)}
-                  className="min-h-[44px] py-2.5 px-4 rounded-xl border border-white/[0.07] text-zinc-300 cursor-pointer"
-                >
+                </GlassButton>
+                <GlassButton onClick={() => setNewEvConfirmStep(false)}>
                   تعديل
-                </button>
+                </GlassButton>
               </div>
             </div>
           )}

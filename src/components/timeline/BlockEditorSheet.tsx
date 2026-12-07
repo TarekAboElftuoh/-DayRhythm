@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m, useDragControls } from 'framer-motion';
+import { GlassButton } from '../ui/GlassButton';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, FastForward, Pencil, Repeat, Sparkles, X } from 'lucide-react';
 import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
@@ -21,6 +22,8 @@ import { DurationBar } from './DurationBar';
 import { EventDeleteRow } from './EventDeleteRow';
 import { LockMergeToggle } from '../dashboard/habitForm/LockMergeToggle';
 import { rippleShiftFollowingBlocks, type RippleShiftChange } from './timelineRipple';
+
+const MotionGlassButton = m.create(GlassButton);
 
 export const BlockEditorSheet: React.FC<{
   item: DayTimelinePlacedItem | null;
@@ -150,28 +153,25 @@ export const BlockEditorSheet: React.FC<{
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {onToggleComplete && (
-                  <button
-                    type="button" onClick={() => { onToggleComplete(item); onClose(); }}
-                    className={`min-h-[40px] px-2.5 rounded-xl border text-xs font-medium flex items-center gap-1 cursor-pointer ${
-                      item.completed ? 'border-[#4ADE80]/40 bg-[#4ADE80]/15 text-[var(--dr-success)]' : 'border-white/[0.07] text-zinc-300 hover:border-[var(--dr-aqua)]/40'
-                    }`}
+                  <GlassButton
+                    variant={item.completed ? 'pill-active' : 'pill'} size="sm"
+                    onClick={() => { onToggleComplete(item); onClose(); }}
                   >
-                    <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
+                    <CheckCircle2 strokeWidth={1.75} className={`w-4 h-4 ${item.completed ? 'text-[var(--dr-success)]' : ''}`} />
                     <span>{item.completed ? 'مكتمل' : 'إتمام'}</span>
-                  </button>
+                  </GlassButton>
                 )}
                 {item.habit && (
-                  <button
-                    type="button" disabled={isSaving} aria-label="تعديل الاسم والتفاصيل"
+                  <GlassButton
+                    variant="ghost" size="icon" disabled={isSaving} aria-label="تعديل الاسم والتفاصيل"
                     onClick={() => { window.dispatchEvent(new CustomEvent(HABIT_EDIT_EVENT, { detail: { habitId: item.habit!.id } })); onClose(); }}
-                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white cursor-pointer"
                   >
                     <Pencil strokeWidth={1.75} className="w-4 h-4" />
-                  </button>
+                  </GlassButton>
                 )}
-                <button type="button" onClick={onClose} disabled={isSaving} aria-label="إغلاق" className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white cursor-pointer">
+                <GlassButton variant="ghost" size="icon" onClick={onClose} disabled={isSaving} aria-label="إغلاق">
                   <X strokeWidth={1.75} className="w-4 h-4" />
-                </button>
+                </GlassButton>
               </div>
             </div>
 
@@ -217,15 +217,15 @@ export const BlockEditorSheet: React.FC<{
                     </span>
                   </div>
                   {conflict.suggestedTime24 && (
-                    <m.button
-                      type="button"
+                    <MotionGlassButton
+                      variant="pill" size="sm"
                       whileTap={{ scale: 0.94 }}
                       onClick={applySuggestedTime}
-                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 px-3 py-1.5 text-xs font-bold text-[var(--dr-aqua)] cursor-pointer"
+                      className="shrink-0"
                     >
                       <Sparkles strokeWidth={1.75} className="w-4 h-4" />
                       <span>تطبيق المقترح ({formatTime24To12h(conflict.suggestedTime24, language)})</span>
-                    </m.button>
+                    </MotionGlassButton>
                   )}
                 </>
               ) : (
@@ -238,39 +238,39 @@ export const BlockEditorSheet: React.FC<{
 
             {item.kind === 'habit' && item.habit ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button
-                  type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'today' })}
-                  className="min-h-[46px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                <GlassButton
+                  variant="primary" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'today' })}
+                  className="min-h-[46px]!"
                 >
                   <CalendarClock strokeWidth={1.75} className="w-4 h-4" />
                   <span>{isSaving ? 'جارٍ الحفظ...' : futureDay ? 'تطبيق لغدٍ فقط' : 'تطبيق لليوم فقط'}</span>
-                </button>
-                <button
-                  type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'permanent' })}
-                  className="min-h-[46px] rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua)]/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                </GlassButton>
+                <GlassButton
+                  disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'permanent' })}
+                  className="min-h-[46px]!"
                 >
                   <Repeat strokeWidth={1.75} className="w-4 h-4" />
                   <span>تعديل دائم</span>
-                </button>
+                </GlassButton>
               </div>
             ) : (
-              <button
-                type="button" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'today' })}
-                className="w-full min-h-[46px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer disabled:opacity-50"
+              <GlassButton
+                variant="primary" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'today' })}
+                className="w-full min-h-[46px]!"
               >
                 {isSaving ? 'جارٍ الحفظ...' : 'حفظ ومزامنة'}
-              </button>
+              </GlassButton>
             )}
 
             {onRippleShiftFollowing && !reminder && (
-              <button
-                type="button"
+              <GlassButton
+                size="sm"
                 disabled={isSaving || rippleChanges.length === 0}
                 onClick={() => {
                   haptic('click');
                   void onRippleShiftFollowing(item, rippleChanges);
                 }}
-                className="w-full min-h-[44px] rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 text-xs font-semibold text-zinc-200 hover:border-[#7FFFD4]/40 hover:text-[var(--dr-aqua)] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="w-full min-h-[44px]! font-semibold"
               >
                 <FastForward strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
                 <span>إزاحة ما بعده +15د</span>
@@ -279,7 +279,7 @@ export const BlockEditorSheet: React.FC<{
                     {rippleChanges.length}
                   </span>
                 )}
-              </button>
+              </GlassButton>
             )}
 
             {onDeleteEvent && item.kind === 'event' && (item.googleEventId || item.scheduleBlockId) && (

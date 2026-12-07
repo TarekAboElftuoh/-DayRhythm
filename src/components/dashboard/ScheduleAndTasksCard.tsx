@@ -1,5 +1,6 @@
 import React from 'react';
 import { AnimatePresence, m } from 'framer-motion';
+import { GlassButton } from '../ui/GlassButton';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Trash2, RotateCcw, Calendar, Plus, CheckSquare } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
@@ -49,8 +50,9 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                       transition={SCRUB_SPRING}
                       className="flex"
                     >
-                      <button
-                        type="button"
+                      <GlassButton
+                        variant="primary"
+                        size="sm"
                         aria-label="إضافة حدث"
                         title="إضافة حدث"
                         onClick={() => {
@@ -59,11 +61,11 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                           setNewEvDate(timelineFilter === 'tomorrow' ? tomorrowCairoIso : todayCairoIso);
                           setNewEventModalOpen(true);
                         }}
-                        className="min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:min-w-[36px] px-2 sm:px-3 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+                        className="min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] whitespace-nowrap"
                       >
                         <Plus strokeWidth={2} className="w-4 h-4" />
                         <span className="hidden sm:inline">حدث</span>
-                      </button>
+                      </GlassButton>
                     </m.div>
                   )}
                 </AnimatePresence>
@@ -143,19 +145,18 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
               ).map((tab) => {
                 const active = timelineFilter === tab.id;
                 return (
-                  <button
+                  <GlassButton
                     key={tab.id}
-                    type="button"
+                    variant={active ? 'pill-active' : 'pill'}
+                    size="sm"
                     onClick={() => setTimelineFilter(tab.id)}
-                    className={`relative min-h-[40px] sm:min-h-[36px] min-w-0 px-1 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-sm cursor-pointer transition-colors whitespace-nowrap flex items-center justify-center gap-1 select-none ${
-                      active ? 'text-[var(--dr-aqua)] font-semibold' : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
+                    className={`relative overflow-visible min-w-0 sm:min-h-[36px] px-1! sm:px-3! gap-1! whitespace-nowrap ${active ? 'font-semibold' : ''}`}
                   >
                     {active && (
                       <m.span
                         layoutId="schedule-filter-pill"
                         transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                        className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/10 border border-[var(--dr-aqua)]/20"
+                        className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/10 border border-[var(--dr-aqua)]/20"
                       />
                     )}
                     <span className="relative z-10">{tab.label}</span>
@@ -172,23 +173,23 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                         {dayTimelineModel.unplacedBlocks.length}
                       </span>
                     )}
-                  </button>
+                  </GlassButton>
                 );
               })}
               </div>
               {deletedBlocks.length > 0 && (
-                <button
-                  type="button"
+                <GlassButton
+                  size="icon"
                   aria-label={`المحذوفات (${deletedBlocks.length})`}
                   title="المحذوفات"
                   onClick={() => setShowTrash((v) => !v)}
-                  className="relative shrink-0 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl border border-[var(--border-subtle)] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+                  className="relative shrink-0 overflow-visible"
                 >
                   <Trash2 strokeWidth={1.75} className="w-4 h-4" />
                   <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-zinc-800 border border-white/10 text-[10px] leading-4 text-center font-mono-tabular text-zinc-200">
                     {deletedBlocks.length}
                   </span>
-                </button>
+                </GlassButton>
               )}
             </div>
 
@@ -197,28 +198,23 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
               <div className="mt-3 rounded-xl border border-white/[0.08] bg-black/50 p-3.5">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-semibold text-zinc-200">محذوفات اليوم</span>
-                  <button
-                    type="button"
-                    onClick={onRestoreAllDeleted}
-                    className="min-h-[44px] sm:min-h-0 px-2 text-xs text-[var(--dr-aqua)] hover:underline cursor-pointer"
-                  >
+                  <GlassButton variant="ghost" size="sm" onClick={onRestoreAllDeleted}>
                     استعادة الكل
-                  </button>
+                  </GlassButton>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {deletedBlocks.map((b) => (
-                    <button
+                    <GlassButton
                       key={b.id}
-                      type="button"
+                      size="sm"
                       onClick={() => onRestoreBlock(b.id)}
-                      className="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] text-xs text-zinc-200 hover:border-[var(--dr-aqua)]/50 cursor-pointer"
                     >
                       <FluentEmoji emoji={b.emojiPair} size={16} />
                       <span className="font-mono-tabular text-zinc-400">
                         {formatMinutes12h(b.startMin, language)}
                       </span>
                       <RotateCcw strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-                    </button>
+                    </GlassButton>
                   ))}
                 </div>
               </div>
@@ -230,13 +226,9 @@ export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }
                 <div className="text-xs text-zinc-300">
                   سجّل الدخول بحساب Google لعرض جدولك ومهامك الفعلية.
                 </div>
-                <button
-                  type="button"
-                  onClick={onToggleOfflineDemo}
-                  className="min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-xl border border-white/15 text-xs text-zinc-400 hover:text-white cursor-pointer"
-                >
+                <GlassButton size="sm" onClick={onToggleOfflineDemo}>
                   عرض نموذج مؤقت
-                </button>
+                </GlassButton>
               </div>
             )}
 

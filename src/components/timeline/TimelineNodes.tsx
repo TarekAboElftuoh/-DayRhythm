@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
+import { GlassButton } from '../ui/GlassButton';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { CheckCircle2, Circle, ExternalLink, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
@@ -52,18 +53,19 @@ const PlacedRow = React.memo<{
           <m.div layoutId="timeline-now-highlight" transition={SPRING_SNAPPY} className="absolute -inset-px -z-10 rounded-2xl glass-pill-active pointer-events-none" />
         )}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
-          {onToggleMovable && <button
-            type="button"
+          {onToggleMovable && <GlassButton
+            variant="ghost"
+            size="icon"
             onClick={() => onToggleMovable(item)}
             aria-label={item.completed ? `إعادة فتح ${item.title}` : `إتمام ${item.title}`}
-            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -ms-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
+            className="-ms-1 shrink-0 sm:min-h-[40px]! sm:min-w-[40px]!"
           >
             {item.completed ? (
               <CheckCircle2 strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-success)]" />
             ) : (
               <Circle strokeWidth={1.75} className="w-5 h-5" />
             )}
-          </button>}
+          </GlassButton>}
 
           <span className="text-lg leading-none shrink-0" aria-hidden="true">
             {item.emoji}
@@ -95,57 +97,61 @@ const PlacedRow = React.memo<{
         {onRestore && confirmingDelete && (
           <div className="flex items-center gap-1.5 min-h-[40px] -me-1 shrink-0 whitespace-nowrap">
             <span className="text-xs text-zinc-300">حذف؟</span>
-            <button
-              type="button"
+            <GlassButton
+              variant="danger"
+              size="sm"
               onClick={() => { haptic('click'); setConfirmingDelete(false); onDelete?.(item); }}
-              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl border border-rose-400/45 bg-rose-400/15 text-xs font-bold text-rose-200 cursor-pointer"
+              className="sm:min-h-[36px] font-bold"
             >
               تأكيد
-            </button>
-            <button
-              type="button"
+            </GlassButton>
+            <GlassButton
+              size="sm"
               onClick={() => { haptic('tick'); setConfirmingDelete(false); }}
-              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl border border-[var(--border-subtle)] text-xs text-zinc-300 cursor-pointer"
+              className="sm:min-h-[36px]"
             >
               إلغاء
-            </button>
+            </GlassButton>
           </div>
         )}
         {onRestore && !confirmingDelete && (
           <div className="flex items-center gap-1 -me-1 shrink-0">
             {canDelete && (
-              <button
-                type="button"
+              <GlassButton
+                variant="danger"
+                size="icon"
                 onClick={() => { haptic('tick'); setConfirmingDelete(true); }}
                 aria-label={`حذف ${item.title}`}
                 title="حذف نهائي"
-                className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-rose-300 hover:bg-rose-400/[0.08] cursor-pointer shrink-0 transition-colors"
+                className="shrink-0 sm:min-h-[40px]! sm:min-w-[40px]!"
               >
                 <Trash2 strokeWidth={1.75} className="w-4 h-4" />
-              </button>
+              </GlassButton>
             )}
-            <button
-              type="button"
+            <GlassButton
+              variant="ghost"
+              size="icon"
               onClick={() => onRestore(item)}
               aria-label={`إعادة ${item.title} إلى جدول اليوم`}
               title="إعادة إلى جدول اليوم"
-              className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
+              className="shrink-0 sm:min-h-[40px]! sm:min-w-[40px]!"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
-            </button>
+            </GlassButton>
           </div>
         )}
 
         {onEdit && !confirmingDelete && (
-          <button
-            type="button"
+          <GlassButton
+            variant="ghost"
+            size="icon"
             onClick={() => { haptic('tick'); onEdit(item); }}
             aria-label={`تعديل وقت ومدة ${item.title}`}
             title="تعديل الوقت والمدة"
-            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/[0.06] cursor-pointer shrink-0 transition-colors"
+            className="-me-1 shrink-0 sm:min-h-[40px]! sm:min-w-[40px]!"
           >
             <Pencil strokeWidth={1.75} className="w-4 h-4" />
-          </button>
+          </GlassButton>
         )}
 
         {item.googleHtmlLink && (

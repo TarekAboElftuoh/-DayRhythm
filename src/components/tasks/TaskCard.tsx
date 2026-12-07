@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { AnimatePresence, m, useDragControls } from 'framer-motion';
+import { GlassButton } from '../ui/GlassButton';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { CalendarClock, CheckCircle2, Circle, Trash2 } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayer/formatting';
@@ -99,8 +100,9 @@ export const TaskCard: React.FC<{
       >
         <div className="flex items-stretch">
           {/* thin priority edge strip */}
-          <button
-            type="button"
+          <GlassButton
+            variant="ghost"
+            size="icon"
             aria-label={`الأولوية: ${PRIORITY_LABEL[task.priority]}`}
             onPointerDown={(e) => {
               e.stopPropagation();
@@ -121,45 +123,48 @@ export const TaskCard: React.FC<{
               if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
             }}
             onPointerCancel={() => { prio.current = null; }}
-            className="flex min-h-[44px] w-4 shrink-0 touch-none cursor-ns-resize items-stretch justify-center py-2"
+            className="shrink-0 touch-none cursor-ns-resize! items-stretch! sm:min-w-4! sm:w-4 sm:px-0!"
           >
             <span className="w-[3px] rounded-full" style={{ background: PRIORITY_HEX[task.priority] }} />
-          </button>
+          </GlassButton>
 
-          <button
-            type="button"
+          <GlassButton
+            variant="ghost"
             onClick={() => setOpen((v) => !v)}
-            className="min-h-[48px] min-w-0 flex-1 cursor-pointer px-1 py-1.5 text-start"
+            className="min-h-[48px]! min-w-0 flex-1 px-1! py-1.5! text-start"
           >
-            <div className={`text-sm font-medium ${open ? '[overflow-wrap:anywhere]' : 'truncate'} ${task.completed ? 'text-zinc-400 line-through' : 'text-zinc-100'}`}>
-              {task.emoji ? `${task.emoji} ` : ''}{task.title}
-            </div>
-            <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-zinc-500">
-              {showList && <span className="truncate rounded-full bg-white/[0.06] px-1.5">{task.listId}</span>}
-              {task.dueDate && (
-                <span className="shrink-0 font-mono-tabular text-[var(--dr-aqua)]">
-                  {task.dueDate === todayIso ? 'اليوم' : task.dueDate.slice(5)}{task.dueTime ? ` ${formatTime24To12h(task.dueTime, 'ar')}` : ''}
-                </span>
-              )}
-              {task.rolledOver && !task.completed && (
-                <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 text-amber-300">مُرحّلة</span>
-              )}
-              {task.subtasks.length > 0 && (
-                <span className="shrink-0 font-mono-tabular text-zinc-400">{doneSubs}/{task.subtasks.length}</span>
-              )}
-            </div>
-          </button>
+            <span className="block w-full min-w-0">
+              <span className={`block text-sm font-medium ${open ? '[overflow-wrap:anywhere]' : 'truncate'} ${task.completed ? 'text-zinc-400 line-through' : 'text-zinc-100'}`}>
+                {task.emoji ? `${task.emoji} ` : ''}{task.title}
+              </span>
+              <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-zinc-500">
+                {showList && <span className="truncate rounded-full bg-white/[0.06] px-1.5">{task.listId}</span>}
+                {task.dueDate && (
+                  <span className="shrink-0 font-mono-tabular text-[var(--dr-aqua)]">
+                    {task.dueDate === todayIso ? 'اليوم' : task.dueDate.slice(5)}{task.dueTime ? ` ${formatTime24To12h(task.dueTime, 'ar')}` : ''}
+                  </span>
+                )}
+                {task.rolledOver && !task.completed && (
+                  <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 text-amber-300">مُرحّلة</span>
+                )}
+                {task.subtasks.length > 0 && (
+                  <span className="shrink-0 font-mono-tabular text-zinc-400">{doneSubs}/{task.subtasks.length}</span>
+                )}
+              </span>
+            </span>
+          </GlassButton>
 
-          <button
-            type="button"
+          <GlassButton
+            variant="ghost"
+            size="icon"
             onClick={toggleDone}
-            className="flex min-h-[48px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center text-zinc-500 hover:text-[var(--dr-success)]"
+            className="min-h-[48px]! min-w-[44px]! shrink-0"
             aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}
           >
             {task.completed
               ? <CheckCircle2 strokeWidth={1.75} className="h-5 w-5 text-[var(--dr-success)]" />
               : <Circle strokeWidth={1.75} className="h-5 w-5" />}
-          </button>
+          </GlassButton>
         </div>
 
         <AnimatePresence initial={false}>
@@ -175,24 +180,25 @@ export const TaskCard: React.FC<{
               <div className="space-y-2 px-3 pb-3">
                 {task.subtasks.map((s) => (
                   <div key={s.id} className="flex items-center gap-1">
-                    <button
-                      type="button"
+                    <GlassButton
+                      variant="ghost"
+                      size="icon"
                       onClick={() => onPatch(task.id, { subtasks: task.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })}
-                      className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center text-zinc-500"
+                      aria-label={s.done ? `إعادة فتح ${s.title}` : `إتمام ${s.title}`}
                     >
                       {s.done
                         ? <CheckCircle2 strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-success)]" />
                         : <Circle strokeWidth={1.75} className="h-4 w-4" />}
-                    </button>
+                    </GlassButton>
                     <span className={`min-w-0 flex-1 truncate text-xs ${s.done ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>{s.title}</span>
-                    <button
-                      type="button"
+                    <GlassButton
+                      variant="danger"
+                      size="icon"
                       onClick={() => onPatch(task.id, { subtasks: task.subtasks.filter((x) => x.id !== s.id) })}
-                      className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center text-zinc-600 hover:text-rose-400"
                       aria-label="حذف"
                     >
                       <Trash2 strokeWidth={1.75} className="h-3.5 w-3.5" />
-                    </button>
+                    </GlassButton>
                   </div>
                 ))}
                 <input
@@ -214,13 +220,14 @@ export const TaskCard: React.FC<{
                   value={task.dueTime ?? ''}
                   onChange={(t) => onPatch(task.id, { dueTime: t || undefined, dueDate: t && !task.dueDate ? todayIso : task.dueDate })}
                 />
-                <button
-                  type="button"
+                <GlassButton
+                  variant="pill"
+                  size="sm"
                   onClick={() => { onPatch(task.id, { listId: lists[(lists.indexOf(task.listId) + 1) % lists.length] }); haptic('tick'); }}
-                  className="min-h-[44px] cursor-pointer rounded-full border border-white/[0.07] px-4 text-xs text-zinc-300"
+                  className="min-h-[44px]! rounded-full!"
                 >
                   القائمة: <span className="text-[var(--dr-aqua)]">{task.listId}</span>
-                </button>
+                </GlassButton>
               </div>
             </m.div>
           )}
