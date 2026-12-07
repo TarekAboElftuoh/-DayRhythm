@@ -76,7 +76,7 @@ export interface AppModalsProps {
   handleExportBackupJson: () => void;
   handleGoogleSignOut: () => Promise<void>;
   handleImportBackupJson: (rawText: string) => Promise<{ ok: boolean; summaryAr: string }>;
-  handleLogWaterCup: () => void;
+  handleLogWaterCup: (opts?: { alertKey?: string; slotIndex?: number }) => void;
   handleResetBrandLogo: () => void;
   handleSelectBrandLogo: (id: string) => void;
   handleSelectTab: (tab: ActiveTab) => void;

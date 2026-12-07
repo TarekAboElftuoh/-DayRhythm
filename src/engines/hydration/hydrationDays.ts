@@ -37,6 +37,14 @@ export function resizeDayToTarget(day: HydrationDayLog, target: number): Hydrati
   return withCupIds(day, dayCupIds(day), target);
 }
 
+export function waterSlotFromKey(key?: string | null): number | undefined {
+  if (!key) return undefined;
+  const modern = /^water_(\d+)_\d{4}-\d{2}-\d{2}_\d+$/.exec(key);
+  const legacy = /^water_\d{4}-\d{2}-\d{2}_(\d+)$/.exec(key);
+  const cup = Number(modern?.[1] ?? legacy?.[1]);
+  return Number.isSafeInteger(cup) && cup >= 1 ? cup - 1 : undefined;
+}
+
 /** Logs one cup, at `slotIndex` when that cup is free; a repeated (or removed) id returns the same day. */
 export function addCupToDay(day: HydrationDayLog, opId: string, slotIndex?: number): HydrationDayLog {
   if (day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId)) return day;

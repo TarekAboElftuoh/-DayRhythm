@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { LogWaterCupOptions } from './useHydrationHandlers';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { SoundRepeatMap, TaskSoundCategory } from '../types/dayrhythm';
@@ -50,7 +51,7 @@ export interface UseAndroidQuickActionsEffectParams {
   nextMedicationQuick: { id: string; name: string; doseTime24?: string; timeLabel?: string } | null;
   clientIdRef: React.MutableRefObject<string>;
   persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
-  handleLogWaterCup: (opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; requirePersistence?: boolean }) => boolean | void;
+  handleLogWaterCup: (opts?: LogWaterCupOptions) => boolean | void;
   handleToggleMedication: (medId: string, doseTime?: string, opts?: { fromRemote?: boolean; ensureTaken?: boolean; dateIso?: string; atMs?: number }) => void;
   onCompleteDayTask?: (dayTaskId: string) => void;
   onCompleteGoogleTask?: (taskId: string, taskListId: string, title: string) => void;
@@ -82,7 +83,10 @@ async function persistAction(item: QuickAction, p: UseAndroidQuickActionsEffectP
     apply = () => window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: habit, atMs: at.getTime() } }));
   } else if (item.kind === 'water') {
     const dateKey = item.zoneKnown || !item.timestampMs ? item.hydrationDateKey ?? date : date;
-    return p.handleLogWaterCup({ waterOpId: item.waterOpId || item.actionId, dateKey, requirePersistence: true }) === true;
+    return p.handleLogWaterCup({
+      waterOpId: item.waterOpId || item.actionId, dateKey, requirePersistence: true,
+      alertKey: item.occurrenceKey || item.alarmId,
+    }) === true;
   } else if (item.kind === 'medication' && item.medicationId) {
     const id = item.medicationId;
     const med = loadSavedMedications().find(m => m.id === id);

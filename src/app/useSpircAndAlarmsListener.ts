@@ -1,4 +1,5 @@
 import { accountCacheId, type AccountHydrationRef } from './accountHydration';
+import type { LogWaterCupOptions } from './useHydrationHandlers';
 import { isExtendedRemotePayload } from './syncBoundaryGuards';
 import { useEffect, useSyncExternalStore } from 'react';
 import type React from 'react';
@@ -36,7 +37,7 @@ export interface UseSpircAndAlarmsListenerParams {
   isLoadingSettingsRef: React.MutableRefObject<boolean>;
   applyOrDeferRef: React.MutableRefObject<(remote: SyncedRhythmPayload) => void>;
   applyEntityDeltaRef: React.MutableRefObject<(entityId: string, payload: Record<string, unknown>, deleted: boolean) => boolean>;
-  handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; slotIndex?: number }) => void>;
+  handleLogWaterCupRef: React.MutableRefObject<(opts?: LogWaterCupOptions) => void>;
   handleToggleMedicationRef: React.MutableRefObject<(medId: string, doseTime?: string, opts?: { fromRemote?: boolean; dateIso?: string }) => void>;
   showToastRef: React.MutableRefObject<(msg: string) => void>;
   setPhoneBattery: React.Dispatch<React.SetStateAction<PhoneBatteryTelemetry | null>>;
@@ -86,9 +87,11 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
         if (!p.seenSyncOpIdsRef.current.has(spOpId)) {
           p.seenSyncOpIdsRef.current.add(spOpId);
           if (p.seenSyncOpIdsRef.current.size > 200) p.seenSyncOpIdsRef.current.clear();
+          const occurrenceKey = typeof payload.occurrenceKey === 'string' ? payload.occurrenceKey : undefined;
+          const alertId = typeof payload.alertId === 'string' ? payload.alertId : undefined;
           const matches = shouldCloseActive(p.persistentAlertRef.current, {
-            occurrenceKey: typeof payload.occurrenceKey === 'string' ? payload.occurrenceKey : undefined,
-            alertId: typeof payload.alertId === 'string' ? payload.alertId : undefined,
+            occurrenceKey,
+            alertId,
             action: typeof payload.action === 'string' ? payload.action : undefined,
             timestampMs: frame.timestampMs,
             doseTime24: typeof payload.doseTime24 === 'string' ? payload.doseTime24 : undefined,
@@ -102,15 +105,16 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
             p.setPersistentAlert(null);
             p.setAlarmRinging(false);
           }
-          if (typeof payload.occurrenceKey === 'string' && payload.occurrenceKey) {
-            addDismissedKeys([payload.occurrenceKey]);
+          if (occurrenceKey) {
+            addDismissedKeys([occurrenceKey]);
           }
           const remoteAction = typeof payload.action === 'string' ? payload.action : '';
           if (remoteAction === 'water_confirmed') {
             const waterOpId = (typeof payload.waterOpId === 'string' && payload.waterOpId) || spOpId;
             const dateKey = typeof payload.hydrationDateKey === 'string' ? payload.hydrationDateKey : undefined;
-            const slotIndex = Number.isInteger(payload.slotIndex) ? (payload.slotIndex as number) : undefined;
-            p.handleLogWaterCupRef.current({ fromRemote: true, waterOpId, dateKey, slotIndex });
+            const slot = payload.slotIndex;
+            const slotIndex = typeof slot === 'number' && Number.isInteger(slot) ? slot : undefined;
+            p.handleLogWaterCupRef.current({ fromRemote: true, waterOpId, dateKey, slotIndex, alertKey: occurrenceKey || alertId });
           } else if (remoteAction === 'medication_confirmed' || remoteAction === 'med_confirmed') {
             const medId = (payload.medicationId as string) || (payload.medId as string);
             const doseTime = (payload.doseTime24 as string) || (payload.doseTime as string);

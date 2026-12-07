@@ -87,7 +87,7 @@ export function AppModals(props: AppModalsProps) {
   } = props;
 
   const completeDeps = {
-    logWater: () => handleLogWaterCup(),
+    logWater: (occurrenceKey?: string) => handleLogWaterCup({ alertKey: occurrenceKey }),
     confirmMedication: (medId: string, doseTime24?: string, dateIso?: string) =>
       handleToggleMedication(medId, doseTime24, { ensureTaken: true, dateIso }),
     completeHabit: (habitId: string) =>

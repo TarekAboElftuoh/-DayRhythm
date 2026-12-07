@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyAppSettingsPatch, type ApplyAppSettingsCtx } from './applyAppSettingsHelper';
 import { useAppMiscHandlers, type UseAppMiscHandlersParams } from './useAppMiscHandlers';
-import { useHydrationHandlers, type UseHydrationHandlersParams } from './useHydrationHandlers';
+import { useHydrationHandlers } from './useHydrationHandlers';
 import { useScheduleAndTravelHandlers } from './useScheduleAndTravelHandlers';
+import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
+import { DEFAULT_DEVICE_SETTINGS } from '../firebase/typesAndDefaults';
 import type { HydrationDayLog } from '../types/dayrhythm';
 
 // The hooks under test only define callbacks, so React can be a pass-through.
@@ -54,6 +56,42 @@ describe('adhan override setter', () => {
   });
 });
 
+function setupWater(cupsLogged = 0) {
+  const today = new Date().toISOString().slice(0, 10);
+  const historyRef = {
+    current: Array.from({ length: 7 }, (_, i): HydrationDayLog => ({
+      dateKey: i === 6 ? today : `day-${i}`,
+      labelAr: 'x',
+      cupsLogged: i === 6 ? cupsLogged : 0,
+      targetCups: 8,
+      slots: Array.from({ length: 8 }, (_, slot) => i === 6 && slot < cupsLogged),
+    })),
+  };
+  const push = vi.fn(async () => undefined);
+  const driveBackup = vi.fn(async () => true);
+  const emitCrossDeviceSync = vi.fn();
+  const { handleLogWaterCup } = useHydrationHandlers({
+    activeTimeZone: 'UTC',
+    targetCups: 8,
+    deviceSettings: DEFAULT_DEVICE_SETTINGS,
+    lifeProfile: DEFAULT_LIFE_PROFILE,
+    hydrationHistoryRef: historyRef,
+    localWriteLockUntilRef: { current: 0 },
+    lastServerFieldsRef: { current: {} },
+    clientIdRef: { current: 'client-abcd' },
+    persistentAlertRef: { current: null },
+    handleLogWaterCupRef: { current: () => undefined },
+    setHydrationHistory: vi.fn(),
+    setActiveAudioAlert: vi.fn(),
+    setPersistentAlert: vi.fn(),
+    setAlarmRinging: vi.fn(),
+    pushToTasksVaultImmediately: push,
+    pushFullCloudBackupImmediately: driveBackup,
+    emitCrossDeviceSync,
+  });
+  return { today, historyRef, push, driveBackup, emitCrossDeviceSync, handleLogWaterCup };
+}
+
 describe('?action=water shortcut', () => {
   it('adds one cup with an id, pushes it to the cloud and writes no water streak', () => {
     vi.stubGlobal('window', {
@@ -62,35 +100,8 @@ describe('?action=water shortcut', () => {
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     });
-    const today = new Date().toISOString().slice(0, 10);
-    const historyRef = {
-      current: Array.from({ length: 7 }, (_, i): HydrationDayLog => ({
-        dateKey: i === 6 ? today : `day-${i}`,
-        labelAr: 'x',
-        cupsLogged: 0,
-        targetCups: 8,
-        slots: Array.from({ length: 8 }, () => false),
-      })),
-    };
-    const push = vi.fn(async () => undefined);
-    const driveBackup = vi.fn(async () => true);
+    const { historyRef, push, driveBackup, handleLogWaterCup } = setupWater();
     const setStreaks = vi.fn();
-    const { handleLogWaterCup } = useHydrationHandlers({
-      activeTimeZone: 'UTC',
-      targetCups: 8,
-      hydrationHistoryRef: historyRef,
-      lastServerFieldsRef: { current: {} },
-      clientIdRef: { current: 'client-abcd' },
-      persistentAlertRef: { current: null },
-      handleLogWaterCupRef: { current: () => undefined },
-      setHydrationHistory: vi.fn(),
-      setActiveAudioAlert: vi.fn(),
-      setPersistentAlert: vi.fn(),
-      setAlarmRinging: vi.fn(),
-      pushToTasksVaultImmediately: push,
-      pushFullCloudBackupImmediately: driveBackup,
-      emitCrossDeviceSync: vi.fn(),
-    } as unknown as UseHydrationHandlersParams);
 
     useAppMiscHandlers({
       shortcutHandledRef: { current: false },
@@ -107,5 +118,21 @@ describe('?action=water shortcut', () => {
     expect(Object.keys((push.mock.calls[0] as unknown[])[0] as object).filter((k) => k.startsWith('waterTarget'))).toEqual([]);
     expect(setStreaks).not.toHaveBeenCalled();
     expect(driveBackup).not.toHaveBeenCalled(); // Drive isn't read yet at launch
+  });
+});
+
+describe('water reminder Done', () => {
+  it.each(['water_4_DATE_720', 'water_DATE_4'])('fills cup 4 with key %s and leaves cup 3 empty', (key) => {
+    const { today, historyRef, emitCrossDeviceSync, handleLogWaterCup } = setupWater(2);
+    const alertKey = key.replace('DATE', today);
+
+    expect(handleLogWaterCup({ alertKey, waterOpId: 'cup-four' })).toBe(true);
+
+    const logged = historyRef.current[6];
+    expect(logged.cupsLogged).toBe(3);
+    expect(logged.slots.slice(0, 4)).toEqual([true, true, false, true]);
+    expect(logged.slotOpIds?.[3]).toBe('cup-four');
+    expect(emitCrossDeviceSync).toHaveBeenCalledWith('alarm_dismiss', 'water_confirmed', undefined,
+      expect.objectContaining({ occurrenceKey: alertKey, slotIndex: 3 }));
   });
 });

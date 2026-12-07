@@ -12,7 +12,17 @@ import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { sendEntity } from '../services/spircClient';
 import { alertRef } from './nativeCard';
 import { isActiveWaterAlert, type ActiveAlertRef } from './alertMatch';
-import { addCupToDay, dayCupIds, sameHydrationDay, toggleCupInDay } from '../engines/hydration/hydrationDays';
+import { addCupToDay, dayCupIds, sameHydrationDay, toggleCupInDay, waterSlotFromKey } from '../engines/hydration/hydrationDays';
+
+export interface LogWaterCupOptions {
+  fromRemote?: boolean;
+  waterOpId?: string;
+  dateKey?: string;
+  slotIndex?: number;
+  alertKey?: string;
+  deferDriveBackup?: boolean;
+  requirePersistence?: boolean;
+}
 
 export interface UseHydrationHandlersParams {
   activeTimeZone: string;
@@ -24,7 +34,7 @@ export interface UseHydrationHandlersParams {
   lastServerFieldsRef: React.MutableRefObject<Record<string, string>>;
   clientIdRef: React.MutableRefObject<string>;
   persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
-  handleLogWaterCupRef: React.MutableRefObject<(opts?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; slotIndex?: number }) => void>;
+  handleLogWaterCupRef: React.MutableRefObject<(opts?: LogWaterCupOptions) => void>;
   setHydrationHistory: React.Dispatch<React.SetStateAction<HydrationDayLog[]>>;
   setActiveAudioAlert: React.Dispatch<React.SetStateAction<{ id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null>>;
   setPersistentAlert: React.Dispatch<React.SetStateAction<PersistentAlertItem | null>>;
@@ -144,8 +154,9 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
   };
 
   const handleLogWaterCup = useCallback(
-    (options?: { fromRemote?: boolean; waterOpId?: string; dateKey?: string; slotIndex?: number; deferDriveBackup?: boolean; requirePersistence?: boolean }) => {
+    (options?: LogWaterCupOptions) => {
       const todayIso = options?.dateKey ?? waterDayKey();
+      const slotIndex = options?.slotIndex ?? waterSlotFromKey(options?.alertKey);
 
       const opId =
         options?.waterOpId ||
@@ -154,7 +165,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
       const known = p.hydrationHistoryRef.current.some((day) =>
         day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId));
       const persisted = updateTodayHydration(
-        (day) => known ? day : addCupToDay(day, opId, options?.slotIndex),
+        (day) => known ? day : addCupToDay(day, opId, slotIndex),
         options?.fromRemote ? undefined : { scope: 'alarm_dismiss', action: 'water_confirmed' },
         options?.deferDriveBackup, todayIso, options?.requirePersistence
       );
@@ -162,7 +173,8 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
       if (persisted && !known && !options?.fromRemote) {
         p.emitCrossDeviceSync('alarm_dismiss', 'water_confirmed', undefined, {
           alertId: 'water', waterOpId: opId, hydrationDateKey: todayIso,
-          ...(options?.slotIndex !== undefined ? { slotIndex: options.slotIndex } : {}),
+          ...(options?.alertKey ? { occurrenceKey: options.alertKey } : {}),
+          ...(slotIndex !== undefined ? { slotIndex } : {}),
         });
       }
       return persisted && p.hydrationHistoryRef.current.some((day) =>
