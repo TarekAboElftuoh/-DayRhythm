@@ -162,15 +162,18 @@ final class LiveStatusText {
     }
 
     static String formatArabicCountdown(long remainingMs) {
-        if (remainingMs <= 0L) return "00:00";
-        if (remainingMs <= 60_000L) {
-            long secs = Math.max(1L, Math.min(59L, (remainingMs + 999L) / 1000L));
-            return String.format(Locale.US, "00:%02d", secs);
+        if (remainingMs <= 0L) return "00";
+        long totalSeconds = (remainingMs + 999L) / 1000L;
+        long hrs = totalSeconds / 3600L;
+        long mins = (totalSeconds % 3600L) / 60L;
+        long secs = totalSeconds % 60L;
+        if (hrs > 0L) {
+            return String.format(Locale.US, "%d:%02d:%02d", hrs, mins, secs);
         }
-        long totalMins = (remainingMs + 59_999L) / 60_000L;
-        long hrs = totalMins / 60L;
-        long remMins = totalMins % 60L;
-        return String.format(Locale.US, "%02d:%02d", hrs, remMins);
+        if (mins > 0L) {
+            return String.format(Locale.US, "%02d:%02d", mins, secs);
+        }
+        return String.format(Locale.US, "%02d", secs);
     }
 
     static String formatChipText(String emoji, long remainingMs) {
