@@ -2,6 +2,7 @@ import React from 'react';
 import { Clock, PauseCircle, Pill, PlayCircle, Repeat } from 'lucide-react';
 import type { DynamicHabit, MedicationItem, TravelDeferrableCategory, TravelDurationMode } from '../../types/dayrhythm';
 import { CATEGORY_ITEMS, DURATION_CHIPS } from './constants';
+import { GlassButton } from '../ui/GlassButton';
 
 export const TravelSections: React.FC<{
   durationMode: TravelDurationMode;
@@ -41,19 +42,16 @@ export const TravelSections: React.FC<{
           {DURATION_CHIPS.map((chip) => {
             const selected = durationMode === chip.id;
             return (
-              <button
+              <GlassButton
                 key={chip.id}
-                type="button"
+                variant={selected ? 'pill-active' : 'pill'}
+                size="md"
                 aria-pressed={selected}
                 onClick={() => setDurationMode(chip.id)}
-                className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
-                  selected
-                    ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/12 text-[var(--dr-aqua)]'
-                    : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:border-white/20 hover:text-white'
-                }`}
+                className="px-3.5 text-xs font-medium"
               >
                 {chip.label}
-              </button>
+              </GlassButton>
             );
           })}
         </div>
@@ -93,11 +91,12 @@ export const TravelSections: React.FC<{
           </div>
 
           {activeCategories.map(({ id, labelAr, descAr, Icon }) => (
-            <button
+            <GlassButton
               key={id}
-              type="button"
+              variant="default"
+              size="md"
               onClick={() => toggleCategory(id)}
-              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] hover:border-amber-400/40 hover:bg-amber-400/[0.05] text-end transition-colors cursor-pointer"
+              className="w-full justify-between gap-3 px-3 text-end hover:border-amber-400/40 hover:bg-amber-400/[0.05]"
             >
               <span className="flex items-center gap-2.5">
                 <Icon className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
@@ -107,15 +106,16 @@ export const TravelSections: React.FC<{
                 </span>
               </span>
               <span className="text-xs text-amber-300 shrink-0">تأجيل مؤقت</span>
-            </button>
+            </GlassButton>
           ))}
 
           {activeMeds.map((med) => (
-            <button
+            <GlassButton
               key={med.id}
-              type="button"
+              variant="default"
+              size="md"
               onClick={() => toggleMed(med.id)}
-              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] hover:border-amber-400/40 hover:bg-amber-400/[0.05] text-end transition-colors cursor-pointer"
+              className="w-full justify-between gap-3 px-3 text-end hover:border-amber-400/40 hover:bg-amber-400/[0.05]"
             >
               <span className="flex items-center gap-2.5">
                 <Pill strokeWidth={1.75} className="w-4 h-4 text-sky-300 shrink-0" />
@@ -127,22 +127,23 @@ export const TravelSections: React.FC<{
                 </span>
               </span>
               <span className="text-xs text-amber-300 shrink-0">تأجيل مؤقت</span>
-            </button>
+            </GlassButton>
           ))}
 
           {activeHabits.map((habit) => (
-            <button
+            <GlassButton
               key={habit.id}
-              type="button"
+              variant="default"
+              size="md"
               onClick={() => toggleHabit(habit.id)}
-              className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-card)] hover:border-amber-400/40 hover:bg-amber-400/[0.05] text-end transition-colors cursor-pointer"
+              className="w-full justify-between gap-3 px-3 text-end hover:border-amber-400/40 hover:bg-amber-400/[0.05]"
             >
               <span className="flex items-center gap-2.5">
                 <Repeat strokeWidth={1.75} className="w-4 h-4 text-violet-300 shrink-0" />
                 <span className="block text-xs font-medium text-white">{habit.title}</span>
               </span>
               <span className="text-xs text-amber-300 shrink-0">تأجيل مؤقت</span>
-            </button>
+            </GlassButton>
           ))}
 
           {activeCategories.length === 0 && activeMeds.length === 0 && activeHabits.length === 0 && (
@@ -176,48 +177,51 @@ export const TravelSections: React.FC<{
           ) : (
             <>
               {pausedCategories.map(({ id, labelAr, Icon }) => (
-                <button
+                <GlassButton
                   key={id}
-                  type="button"
+                  variant="default"
+                  size="md"
                   onClick={() => toggleCategory(id)}
-                  className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40 text-end transition-colors cursor-pointer"
+                  className="w-full justify-between gap-3 px-3 text-end border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40"
                 >
                   <span className="flex items-center gap-2.5">
                     <Icon className="w-4 h-4 text-amber-300 shrink-0" />
                     <span className="text-xs font-medium text-amber-100">{labelAr}</span>
                   </span>
                   <span className="text-xs text-emerald-300 shrink-0">استعادة</span>
-                </button>
+                </GlassButton>
               ))}
 
               {pausedMeds.map((med) => (
-                <button
+                <GlassButton
                   key={med.id}
-                  type="button"
+                  variant="default"
+                  size="md"
                   onClick={() => toggleMed(med.id)}
-                  className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40 text-end transition-colors cursor-pointer"
+                  className="w-full justify-between gap-3 px-3 text-end border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40"
                 >
                   <span className="flex items-center gap-2.5">
                     <Pill strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />
                     <span className="text-xs font-medium text-amber-100">{med.name}</span>
                   </span>
                   <span className="text-xs text-emerald-300 shrink-0">استعادة</span>
-                </button>
+                </GlassButton>
               ))}
 
               {pausedHabits.map((habit) => (
-                <button
+                <GlassButton
                   key={habit.id}
-                  type="button"
+                  variant="default"
+                  size="md"
                   onClick={() => toggleHabit(habit.id)}
-                  className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40 text-end transition-colors cursor-pointer"
+                  className="w-full justify-between gap-3 px-3 text-end border-amber-400/30 bg-amber-400/10 hover:bg-emerald-400/10 hover:border-emerald-400/40"
                 >
                   <span className="flex items-center gap-2.5">
                     <Repeat strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />
                     <span className="text-xs font-medium text-amber-100">{habit.title}</span>
                   </span>
                   <span className="text-xs text-emerald-300 shrink-0">استعادة</span>
-                </button>
+                </GlassButton>
               ))}
             </>
           )}

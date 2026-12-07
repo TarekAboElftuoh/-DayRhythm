@@ -26,6 +26,7 @@ import { MEMORY_CATEGORY_LABELS } from '../../engines/lifeRhythmEngine';
 import { formatIsoTo12h } from '../../engines/prayerEngine';
 import { cleanCalendarText } from '../../services/apiClient';
 import { MEMORY_CATEGORIES, type SidebarTab } from './types';
+import { GlassButton } from '../ui/GlassButton';
 
 export const WorkspaceSidebar: React.FC<{
   sidebarTab: SidebarTab;
@@ -98,13 +99,12 @@ export const WorkspaceSidebar: React.FC<{
         ).map(({ id, label, Icon }) => {
           const active = sidebarTab === id;
           return (
-            <button
+            <GlassButton
               key={id}
-              type="button"
+              variant={active ? 'pill-active' : 'pill'}
+              size="sm"
               onClick={() => setSidebarTab(id)}
-              className={`relative min-h-[44px] sm:min-h-[36px] px-2 py-1.5 rounded-xl flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap select-none ${
-                active ? 'text-[var(--dr-aqua)] font-bold' : 'text-zinc-400 hover:text-white'
-              }`}
+              className={`relative px-2 ${active ? 'font-bold' : ''}`}
             >
               {active && (
                 <m.span
@@ -115,7 +115,7 @@ export const WorkspaceSidebar: React.FC<{
               )}
               <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
               <span className="relative z-10 truncate font-mono-tabular">{label}</span>
-            </button>
+            </GlassButton>
           );
         })}
       </div>
@@ -125,14 +125,15 @@ export const WorkspaceSidebar: React.FC<{
           <div className="pb-3.5 border-b border-white/[0.06] space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-white">الدستور الشخصي النشط</span>
-              <button
-                type="button"
+              <GlassButton
+                variant="ghost"
+                size="sm"
                 onClick={onOpenLifeProfile}
-                className="min-h-[44px] sm:min-h-[32px] px-2 -mx-2 rounded-xl text-xs text-[var(--dr-aqua)] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="text-[var(--dr-aqua)] whitespace-nowrap"
               >
                 <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4" />
                 <span>تعديل الدستور</span>
-              </button>
+              </GlassButton>
             </div>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400 font-mono-tabular">
               <span>الوزن {lifeProfile.weightKg} كجم</span>
@@ -176,15 +177,17 @@ export const WorkspaceSidebar: React.FC<{
                 maxLength={280}
                 className="flex-1 min-w-0 min-h-[44px] sm:min-h-[38px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
               />
-              <button
+              <GlassButton
                 type="submit"
+                variant="primary"
+                size="sm"
                 disabled={!newMemoryRule.trim()}
                 aria-label="حفظ في الذاكرة"
-                className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+                className="shrink-0 whitespace-nowrap"
               >
                 <Plus strokeWidth={1.75} className="w-4 h-4" />
                 <span>حفظ</span>
-              </button>
+              </GlassButton>
             </div>
           </form>
 
@@ -197,26 +200,27 @@ export const WorkspaceSidebar: React.FC<{
           {needsAuth ? (
             <div className="space-y-3 text-xs text-zinc-400">
               <p className="leading-relaxed">سجّل الدخول بحساب Google ليقرأ الشات أحداثك الفعلية ومهامك ويعدّلها بعد تأكيدك.</p>
-              <button
-                type="button"
+              <GlassButton
+                variant="default"
+                size="md"
                 onClick={onSignInClick}
                 disabled={isLoggingIn}
-                className="w-full min-h-[42px] flex items-center justify-center gap-3 rounded-xl border border-[#747775] bg-white px-4 py-2 text-sm font-medium text-[#1F1F1F] hover:bg-zinc-100 transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full"
               >
                 <span>{isLoggingIn ? 'جارٍ الاتصال...' : 'تسجيل الدخول بحساب Google'}</span>
-              </button>
+              </GlassButton>
             </div>
           ) : (
             <>
               <div className="flex items-center justify-between gap-2 text-xs pb-2 border-b border-white/[0.06]">
                 <span className="text-[var(--dr-success)] truncate">{authUser?.email ?? 'حساب Google متصل'}</span>
                 <div className="flex items-center gap-1 shrink-0">
-                  <button type="button" onClick={() => void onRefreshWorkspace()} className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer" title="تحديث التقويم والمهام" aria-label="تحديث التقويم والمهام">
+                  <GlassButton variant="ghost" size="icon" onClick={() => void onRefreshWorkspace()} title="تحديث التقويم والمهام" aria-label="تحديث التقويم والمهام">
                     <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${loadingEvents || loadingTasks ? 'animate-spin' : ''}`} />
-                  </button>
-                  <button type="button" onClick={() => void onGoogleSignOut()} className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-white/[0.06] cursor-pointer" title="تسجيل الخروج" aria-label="تسجيل الخروج">
+                  </GlassButton>
+                  <GlassButton variant="ghost" size="icon" onClick={() => void onGoogleSignOut()} className="hover:text-rose-400" title="تسجيل الخروج" aria-label="تسجيل الخروج">
                     <LogOut strokeWidth={1.75} className="w-4 h-4" />
-                  </button>
+                  </GlassButton>
                 </div>
               </div>
 

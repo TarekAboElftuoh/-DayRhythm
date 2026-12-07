@@ -40,6 +40,7 @@ import {
   openLiveAlertSettings,
 } from '../../services/androidPermissions';
 import type { MobilePreviewViewProps } from './types';
+import { GlassButton } from '../ui/GlassButton';
 
 export const GpsAndHardwareSection: React.FC<{
   activeLocation: MobilePreviewViewProps['activeLocation'];
@@ -102,17 +103,18 @@ export const GpsAndHardwareSection: React.FC<{
           </div>
 
           {onRefreshGps && (
-            <button
-              type="button"
+            <GlassButton
+              variant="primary"
+              size="md"
               onClick={onRefreshGps}
               disabled={gpsSyncing}
-              className="w-full min-h-[44px] rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/12 px-4 py-2 text-xs font-bold text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/20 disabled:opacity-50 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full"
             >
               <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${gpsSyncing ? 'animate-spin' : ''}`} />
               <span>
                 {gpsSyncing ? 'جاري قراءة GPS...' : 'تحديث موقع GPS الآن ومزامنته للكمبيوتر'}
               </span>
-            </button>
+            </GlassButton>
           )}
         </section>
 
@@ -141,28 +143,26 @@ export const GpsAndHardwareSection: React.FC<{
             </p>
           </div>
           {hasShakeUndoActive && (
-            <button
-              type="button"
+            <GlassButton
+              variant="default"
+              size="md"
               onClick={onTriggerShakeUndo}
-              className="min-h-[44px] px-3.5 rounded-xl bg-amber-400 text-black text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 text-xs font-bold"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
               <span>تراجع عن آخر حذف</span>
-            </button>
+            </GlassButton>
           )}
         </div>
 
         <div className="space-y-3">
           {onToggleSmartChargeAlertEnabled && (
-            <button
-              type="button"
+            <GlassButton
+              variant={smartChargeAlertEnabled ? 'pill-active' : 'pill'}
+              size="md"
               onClick={onToggleSmartChargeAlertEnabled}
               aria-pressed={smartChargeAlertEnabled}
-              className={`w-full min-h-[44px] px-3.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                smartChargeAlertEnabled
-                  ? 'border-[#4ADE80]/45 bg-[#4ADE80]/12 text-[var(--dr-success)]'
-                  : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-400 hover:border-white/20'
-              }`}
+              className="w-full px-3.5 text-xs font-bold"
             >
               {smartChargeAlertEnabled ? (
                 <Volume2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
@@ -170,7 +170,7 @@ export const GpsAndHardwareSection: React.FC<{
                 <VolumeX strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               )}
               <span>{smartChargeAlertEnabled ? 'التنبيه الذكي للشحن مفعّل' : 'التنبيه الذكي للشحن متوقف'}</span>
-            </button>
+            </GlassButton>
           )}
           {onUpdatePhoneChargeLimit && (
             <div dir="rtl" className="space-y-2">
@@ -179,22 +179,19 @@ export const GpsAndHardwareSection: React.FC<{
                   حد تنبيه الشحن
                 </span>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
+                  <GlassButton
+                    variant={batteryGuard.bypassChargingLimitPct !== null ? 'pill-active' : 'pill'}
+                    size="sm"
                     onClick={() =>
                       onToggleBypassCharging(
                         batteryGuard.bypassChargingLimitPct === null ? phoneChargeLimitPct : null
                       )
                     }
                     aria-pressed={batteryGuard.bypassChargingLimitPct !== null}
-                    className={`min-h-[44px] sm:min-h-[34px] px-2.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
-                      batteryGuard.bypassChargingLimitPct !== null
-                        ? 'border-[#4ADE80]/50 bg-[#4ADE80]/15 text-[var(--dr-success)]'
-                        : 'border-white/[0.06] bg-[var(--bg-card)] text-zinc-400 hover:border-white/20'
-                    }`}
+                    className="px-2.5 font-bold"
                   >
                     {batteryGuard.bypassChargingLimitPct !== null ? 'تجاوزي نشط' : 'عادي'}
-                  </button>
+                  </GlassButton>
                 </div>
               </div>
 
@@ -206,23 +203,25 @@ export const GpsAndHardwareSection: React.FC<{
         {(onTriggerRing || alarmRinging) && (
           <div className="pt-3 border-t border-white/[0.06] flex flex-wrap gap-2">
             {onTriggerRing && (
-              <button
-                type="button"
+              <GlassButton
+                variant="default"
+                size="md"
                 onClick={onTriggerRing}
-                className="flex-1 min-h-[48px] px-4 rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/12 text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/20 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="flex-1 min-h-[48px] text-xs font-bold"
               >
                 <BellRing strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                 <span>اختبار التنبيه المتزامن</span>
-              </button>
+              </GlassButton>
             )}
             {alarmRinging && (
-              <button
-                type="button"
+              <GlassButton
+                variant="primary"
+                size="md"
                 onClick={onDismissTwoWay}
-                className="flex-1 min-h-[48px] px-4 rounded-xl bg-[var(--dr-success)] text-black hover:bg-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                className="flex-1 min-h-[48px] text-xs font-bold"
               >
                 إيقاف على الجهازين الآن
-              </button>
+              </GlassButton>
             )}
           </div>
         )}
