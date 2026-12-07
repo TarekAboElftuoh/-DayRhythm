@@ -110,10 +110,11 @@ namespace DayRhythm
 
         private void PushWindowStateToWeb()
         {
-            if (_webView?.CoreWebView2 is not CoreWebView2 core) return;
-            bool maximized = WindowState == FormWindowState.Maximized;
+            if (Disposing || IsDisposed) return;
             try
             {
+                if (_webView?.CoreWebView2 is not CoreWebView2 core) return;
+                bool maximized = WindowState == FormWindowState.Maximized;
                 core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "window-maximized-state", maximized }));
                 _lastPublishedMaximized = maximized;
             }
@@ -176,7 +177,6 @@ namespace DayRhythm
             if (_startHidden)
             {
                 WindowState = FormWindowState.Minimized;
-                ShowInTaskbar = false;
                 Hide();
             }
 

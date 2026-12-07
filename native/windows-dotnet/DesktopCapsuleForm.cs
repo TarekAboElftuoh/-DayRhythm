@@ -164,7 +164,11 @@ namespace DayRhythm
                     _menuDismissTimer.Start();
                     break;
                 case "capsule-open":
-                    _onOpenMainWindow?.Invoke();
+                    BeginInvoke(new Action(() =>
+                    {
+                        if (Disposing || IsDisposed || !IsHandleCreated) return;
+                        _onOpenMainWindow?.Invoke();
+                    }));
                     break;
             }
         }

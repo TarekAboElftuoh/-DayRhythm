@@ -126,12 +126,12 @@ namespace DayRhythm
 
         private void ShowAndFocusWindow()
         {
-            ShowInTaskbar = true;
-            Show();
+            if (_isQuitting || Disposing || IsDisposed || !IsHandleCreated) return;
             if (WindowState == FormWindowState.Minimized)
             {
                 WindowState = FormWindowState.Normal;
             }
+            Show();
             Activate();
         }
 
@@ -157,7 +157,7 @@ namespace DayRhythm
         {
             _capsuleForm = new DesktopCapsuleForm(
                 _settings,
-                onOpenMainWindow: () => RunOnUi(ShowAndFocusWindow),
+                onOpenMainWindow: ShowAndFocusWindow,
                 onVisibilityChanged: isVisible => RunOnUi(() =>
                 {
                     if (_capsuleMenuItem != null && _capsuleMenuItem.Checked != isVisible)
@@ -200,7 +200,6 @@ namespace DayRhythm
             if (!_isQuitting && WindowState == FormWindowState.Minimized)
             {
                 Hide();
-                ShowInTaskbar = false;
             }
         }
 
@@ -210,10 +209,10 @@ namespace DayRhythm
             {
                 e.Cancel = true;
                 Hide();
-                ShowInTaskbar = false;
                 return;
             }
 
+            _isQuitting = true;
             CloseActiveScreenAlert();
 
             if (_capsuleForm != null)
