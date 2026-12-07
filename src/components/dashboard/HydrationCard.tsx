@@ -57,7 +57,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
   }, [waterPct]);
   return (
     <ErrorBoundary sectionTitle="الماء والترطيب" compact>
-      <section className={`relative rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
+      <section className={`relative rounded-2xl border p-3.5 sm:p-4 space-y-2.5 ${cardSurface}`}>
         <Celebrate active={celebrateWater} />
         <HydrationHeader
           language={language}
@@ -85,7 +85,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
         />
 
         {/* Clean Next-Cup Reminder Line */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.07] text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] text-xs">
           <div className="flex items-center gap-1.5 text-zinc-300 min-w-0">
             <Bell strokeWidth={1.75}
               className={`w-4 h-4 shrink-0 ${
@@ -140,12 +140,12 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
         />
 
         {/* Read-only cup times */}
-        <div className="pt-2 border-t border-white/[0.06] text-xs">
+        <div className="pt-1.5 border-t border-white/[0.06] text-xs">
           <button
             type="button"
             aria-expanded={showHydrationSchedule}
             onClick={() => setShowHydrationSchedule((v) => !v)}
-            className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
           >
             <span>مواعيد الأكواب</span>
             {showHydrationSchedule ? (

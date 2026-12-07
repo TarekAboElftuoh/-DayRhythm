@@ -24,7 +24,7 @@ export const HydrationCupGrid: React.FC<{
           onClick={() => onToggleWaterSlot(idx)}
           aria-pressed={filled}
           title={`كوب ${idx + 1} · ${plan ? formatMinutes12h(plan.timeMinutes, language) : 'إضافي'}${late ? ' · متأخر' : ''}`}
-          className={`flex-1 min-w-9 min-h-9 max-sm:min-w-11 max-sm:min-h-11 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-xl font-mono-tabular text-xs font-bold flex items-center justify-center cursor-pointer select-none ${
+          className={`flex-1 min-w-9 min-h-8 max-sm:min-w-10 max-sm:min-h-10 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-xl font-mono-tabular text-xs font-bold flex items-center justify-center cursor-pointer select-none ${
             filled
               ? 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
               : late

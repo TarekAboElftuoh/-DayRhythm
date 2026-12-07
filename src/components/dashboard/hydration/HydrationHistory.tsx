@@ -16,12 +16,12 @@ export const HydrationHistory: React.FC<{
 }> = ({ language, hydrationHistory, weatherInfo, cupSizeMl, showChart, setShowChart }) => {
   if (hydrationHistory.length === 0) return null;
   return (
-    <div className="pt-2.5 border-t border-white/[0.06] space-y-1.5">
+    <div className="pt-2 border-t border-white/[0.06] space-y-1">
       <button
         type="button"
         aria-expanded={showChart}
         onClick={() => setShowChart((v) => !v)}
-        className="w-full min-h-[44px] sm:min-h-[36px] flex items-center justify-between gap-2 text-xs text-zinc-400 hover:text-[var(--dr-aqua)] cursor-pointer"
+        className="w-full min-h-[40px] sm:min-h-[32px] flex items-center justify-between gap-2 text-xs text-zinc-400 hover:text-[var(--dr-aqua)] cursor-pointer"
       >
         <span className="flex items-center gap-1">
           {showChart ? <ChevronUp strokeWidth={1.75} className="w-4 h-4" /> : <BarChart3 strokeWidth={1.75} className="w-4 h-4" />}
@@ -53,7 +53,7 @@ export const HydrationHistory: React.FC<{
                 <span
                   key={day.dateKey || `${day.labelAr}-${idx}`}
                   title={`${day.labelAr}: ${day.cupsLogged} من ${day.targetCups} كوب`}
-                  className={`block min-w-0 rounded-xl border px-0.5 sm:px-1 py-1.5 text-center transition-colors ${
+                  className={`block min-w-0 rounded-xl border px-0.5 sm:px-1 py-1 text-center transition-colors ${
                     hitGoal
                       ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10'
                       : isTodayCell
@@ -68,7 +68,7 @@ export const HydrationHistory: React.FC<{
                   >
                     {isTodayCell ? 'اليوم' : day.labelAr}
                   </span>
-                  <span className="block h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden my-1">
+                  <span className="block h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden my-0.5">
                     <span
                       className={`block h-full w-full rounded-full transition-transform duration-300 ${
                         language === 'ar' ? 'origin-right' : 'origin-left'
