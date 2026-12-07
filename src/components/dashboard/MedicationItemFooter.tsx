@@ -3,6 +3,7 @@ import type { MedicationItem } from '../../types/dayrhythm';
 import { computeMedicationDaysLeft } from '../../engines/lifeRhythmEngine';
 import { isMedActiveOn, medDoseKeys, realCourseEnd, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
 import { isDayComplete } from '../../hooks/medications/doseMath';
+import { GlassButton } from '../ui/GlassButton';
 
 export interface MedicationItemFooterProps {
   onToggleMedicationDate: (id: string, dateIso: string) => void;
@@ -133,30 +134,27 @@ export const MedicationItemFooter: React.FC<MedicationItemFooterProps> = ({
                             />
                             <span className="text-zinc-400">تنبيه:</span>
                             {[2, 3, 5].map((d) => (
-                              <button
+                              <GlassButton
                                 key={d}
-                                type="button"
+                                variant={editStockAlertDays === d ? 'pill-active' : 'pill'}
+                                size="sm"
                                 onClick={() => setEditStockAlertDays(d)}
-                                className={`px-1.5 py-0.5 rounded border text-xs cursor-pointer ${
-                                  editStockAlertDays === d
-                                    ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)] font-bold'
-                                    : 'border-white/10 text-zinc-400'
-                                }`}
                               >
                                 {d} ي
-                              </button>
+                              </GlassButton>
                             ))}
                           </div>
                           <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
+                            <GlassButton
+                              variant="ghost"
+                              size="sm"
                               onClick={() => setEditingStockMedId(null)}
-                              className="px-2 py-0.5 text-zinc-400 hover:text-white cursor-pointer"
                             >
                               إلغاء
-                            </button>
-                            <button
-                              type="button"
+                            </GlassButton>
+                            <GlassButton
+                              variant="primary"
+                              size="sm"
                               onClick={() => {
                                 const parsed = Math.max(
                                   0,
@@ -165,10 +163,9 @@ export const MedicationItemFooter: React.FC<MedicationItemFooterProps> = ({
                                 onRefillMedication(med.id, parsed, editStockAlertDays);
                                 setEditingStockMedId(null);
                               }}
-                              className="px-2.5 py-0.5 rounded-xl bg-[var(--dr-aqua)] text-black font-bold cursor-pointer"
                             >
                               حفظ ✓
-                            </button>
+                            </GlassButton>
                           </div>
                         </div>
                       )}

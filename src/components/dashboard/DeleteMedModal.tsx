@@ -4,6 +4,7 @@ import { formatTime24To12h } from '../../engines/prayerEngine';
 import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
 import { PcModalFrame } from '../ui/PcModalFrame';
+import { GlassButton } from '../ui/GlassButton';
 
 export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -32,18 +33,19 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                   حماية ضد الحذف بالخطأ من قائمتك اليومية والسحابة.
                 </p>
               </div>
-              <button
-                type="button"
+              <GlassButton
+                variant="ghost"
+                size="icon"
                 onClick={() => {
                   setPendingDeleteMed(null);
                   setDeleteMedStep(1);
                   setDeleteMedConfirmed(false);
                 }}
-                className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                className="shrink-0"
                 aria-label="إغلاق"
               >
                 <X strokeWidth={1.75} className="w-4 h-4" />
-              </button>
+              </GlassButton>
             </div>
 
             <div className="rounded-xl border border-white/10 bg-black/60 p-3.5 text-xs space-y-1.5">
@@ -78,18 +80,18 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                   هل تريد حذف هذا العلاج نهائياً وإيقاف جميع تنبيهاته اليومية؟ يمكنك أيضاً ترك شات Gemini يراجع الحذف ويزيل حدثه من التقويم معك.
                 </p>
                 <div className="flex flex-col gap-2">
-                  <button
-                    type="button"
+                  <GlassButton
+                    variant="danger"
                     onClick={() => {
                       setDeleteMedStep(2);
                       setDeleteMedConfirmed(false);
                     }}
-                    className="w-full py-2.5 px-4 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-bold hover:bg-rose-500/30 cursor-pointer transition-colors"
+                    className="w-full text-xs font-bold"
                   >
                     متابعة للحذف (المرحلة 1 من 2) ←
-                  </button>
-                  <button
-                    type="button"
+                  </GlassButton>
+                  <GlassButton
+                    variant="primary"
                     onClick={() => {
                       const medName = pendingDeleteMed.name;
                       setPendingDeleteMed(null);
@@ -99,21 +101,21 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                         `احذف علاج «${medName}» من قائمة العلاجات والمكملات نهائياً واحذف حدثه المرتبط في Google Calendar لو موجود`
                       );
                     }}
-                    className="w-full py-2.5 px-4 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer transition-colors"
+                    className="w-full text-xs"
                   >
                     اطلب من شات Gemini الحذف والمراجعة
-                  </button>
-                  <button
-                    type="button"
+                  </GlassButton>
+                  <GlassButton
+                    variant="default"
                     onClick={() => {
                       setPendingDeleteMed(null);
                       setDeleteMedStep(1);
                       setDeleteMedConfirmed(false);
                     }}
-                    className="w-full py-2 px-4 rounded-xl border border-white/15 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer"
+                    className="w-full text-xs"
                   >
                     إلغاء — الاحتفاظ بالعلاج
-                  </button>
+                  </GlassButton>
                 </div>
               </div>
             ) : (
@@ -131,8 +133,8 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                 </label>
 
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
+                  <GlassButton
+                    variant="danger"
                     disabled={!deleteMedConfirmed}
                     onClick={() => {
                       const targetId = pendingDeleteMed.id;
@@ -141,20 +143,20 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                       setDeleteMedConfirmed(false);
                       onDeleteMedication(targetId);
                     }}
-                    className="flex-1 py-2.5 px-4 rounded-xl bg-rose-500 text-[#ffffff] text-xs font-bold hover:bg-rose-600 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    className="flex-1 text-xs font-bold"
                   >
                     تأكيد الحذف النهائي
-                  </button>
-                  <button
-                    type="button"
+                  </GlassButton>
+                  <GlassButton
+                    variant="default"
                     onClick={() => {
                       setDeleteMedStep(1);
                       setDeleteMedConfirmed(false);
                     }}
-                    className="py-2.5 px-4 rounded-xl border border-white/15 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer"
+                    className="text-xs"
                   >
                     رجوع
-                  </button>
+                  </GlassButton>
                 </div>
               </div>
             )}

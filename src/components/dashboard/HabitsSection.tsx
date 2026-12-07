@@ -12,6 +12,7 @@ import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
 import { FluentEmoji } from '../FluentEmoji';
 import { haptic } from '../../services/hapticBridge';
 import { EmptyState } from '../ui/EmptyState';
+import { GlassButton } from '../ui/GlassButton';
 
 const EMPTY_HABITS: DynamicHabit[] = [];
 const EMPTY_RESOLVED_HABITS: ResolvedHabitPlacement[] = [];
@@ -70,23 +71,20 @@ export const HabitsSection = React.memo(function HabitsSection({
               </h2>
               <div className="flex items-center gap-2">
                 {plannedHabits.length > 0 && (
-                  <button
-                    type="button"
+                  <GlassButton
+                    variant={showPlannedHabits ? 'pill-active' : 'pill'}
+                    size="sm"
                     onClick={() => setShowPlannedHabits((v) => !v)}
-                    className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-2.5 py-1 rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] text-xs font-medium text-zinc-300 hover:border-[var(--dr-aqua)]/40 hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
+                    aria-pressed={showPlannedHabits}
                   >
                     مستقبلية ({plannedHabits.length})
-                  </button>
+                  </GlassButton>
                 )}
                 {canAddHabit && (
-                  <button
-                    type="button"
-                    onClick={onOpenNewHabitModal}
-                    className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-2.5 py-1 rounded-xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold flex items-center gap-1 hover:bg-[var(--dr-aqua)]/20 cursor-pointer transition-colors"
-                  >
+                  <GlassButton variant="primary" size="sm" onClick={onOpenNewHabitModal}>
                     <Plus strokeWidth={1.75} className="w-4 h-4" />
                     <span>إضافة</span>
-                  </button>
+                  </GlassButton>
                 )}
               </div>
             </div>
@@ -110,18 +108,19 @@ export const HabitsSection = React.memo(function HabitsSection({
                       className="py-2.5 flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <button
-                          type="button"
+                        <GlassButton
+                          variant="ghost"
+                          size="icon"
                           onClick={() => { haptic('click'); onToggleHabitToday?.(habit.id); }}
                           aria-label={completedToday ? `إلغاء إنجاز ${habit.title}` : `إنجاز ${habit.title}`}
-                          className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] -ms-1 flex items-center justify-center rounded-xl cursor-pointer shrink-0 transition-colors hover:bg-white/[0.04]"
+                          className="-ms-1 shrink-0"
                         >
                           {completedToday ? (
                             <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)]" />
                           ) : (
                             <Circle strokeWidth={1.75} className="w-4 h-4 text-zinc-500 hover:text-[var(--dr-aqua)]" />
                           )}
-                        </button>
+                        </GlassButton>
                         <div className="min-w-0 flex-1">
                           <div
                             className={`font-medium truncate ${
@@ -151,14 +150,16 @@ export const HabitsSection = React.memo(function HabitsSection({
 
 
                       {canUpdateHabit && (
-                        <button
-                          type="button"
+                        <GlassButton
+                          variant="ghost"
+                          size="icon"
                           onClick={() => onOpenEditHabitModal(habit)}
-                          className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] cursor-pointer shrink-0"
+                          className="shrink-0"
                           title={`تعديل ${habit.title}`}
+                          aria-label={`تعديل ${habit.title}`}
                         >
                           <Pencil strokeWidth={1.75} className="w-4 h-4" />
-                        </button>
+                        </GlassButton>
                       )}
                     </m.div>
                   );
@@ -185,23 +186,20 @@ export const HabitsSection = React.memo(function HabitsSection({
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {canToggleHabitStatus && (
-                            <button
-                              type="button"
-                              onClick={() => onToggleHabitStatus?.(ph.id)}
-                              className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2.5 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
-                            >
+                            <GlassButton variant="primary" size="sm" onClick={() => onToggleHabitStatus?.(ph.id)}>
                               تفعيل
-                            </button>
+                            </GlassButton>
                           )}
                           {canUpdateHabit && (
-                            <button
-                              type="button"
+                            <GlassButton
+                              variant="ghost"
+                              size="icon"
                               onClick={() => onOpenEditHabitModal(ph)}
-                              className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 p-1.5 rounded-xl text-zinc-500 hover:text-zinc-200 flex items-center justify-center cursor-pointer"
                               title={`تعديل ${ph.title}`}
+                              aria-label={`تعديل ${ph.title}`}
                             >
                               <Pencil strokeWidth={1.75} className="w-4 h-4" />
-                            </button>
+                            </GlassButton>
                           )}
                         </div>
                       </div>

@@ -4,6 +4,7 @@ import type { AppLanguage, MedicationActionProposal, MedicationFastingPolicy, Me
 import { resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
+import { GlassButton } from '../ui/GlassButton';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { findLockedAt, minToT24, resolveDragTarget, resolveRelease, t24ToMin, type MedLockedInterval } from './medLockedAnchors';
 import { MedicationEditAdvanced } from './MedicationEditAdvanced';
@@ -111,13 +112,7 @@ export const MedicationEditForm: React.FC<MedicationEditFormProps> = ({
           placeholder="اسم العلاج أو المكمل"
           className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.03] px-3 text-white [html.theme-sun_&]:text-black placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#7FFFD4]/40 focus:border-[#7FFFD4]/60 [html.theme-sun_&]:focus:ring-[#0a7a61]/40 [html.theme-sun_&]:focus:border-[#0a7a61]/60"
         />
-        <button
-          type="button" onClick={() => setNoteOpen((v) => !v)} aria-expanded={showNote} aria-label="ملاحظة" title="ملاحظة"
-          className={`shrink-0 min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
-            showNote ? 'border-[#7FFFD4]/60 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/60 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a7a61]'
-              : 'border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.03] text-zinc-400 hover:text-white [html.theme-sun_&]:hover:text-black'
-          }`}
-        ><FileText strokeWidth={1.75} className="w-4 h-4" /></button>
+        <GlassButton variant={showNote ? 'pill-active' : 'pill'} size="icon" onClick={() => setNoteOpen((v) => !v)} aria-expanded={showNote} aria-label="ملاحظة" title="ملاحظة" className="shrink-0"><FileText strokeWidth={1.75} className="w-4 h-4" /></GlassButton>
       </div>
       {showNote && (
         <input
@@ -133,18 +128,15 @@ export const MedicationEditForm: React.FC<MedicationEditFormProps> = ({
             const t = pillTime(time24);
             const on = editMedTimes24.includes(t);
             return (
-              <button
-                key={id} type="button" aria-pressed={on}
+              <GlassButton
+                key={id} variant={on ? 'pill-active' : 'pill'} size="sm" aria-pressed={on}
                 onClick={() => {
                   haptic('tick');
                   if (on) setEditMedTimes24((prev) => prev.filter((x) => x !== t));
                   else { setTime(t); setEditMedTimes24((prev) => (prev.includes(t) ? prev : [...prev, t].slice(0, 6))); }
                 }}
-                className={`min-h-[44px] inline-flex items-center justify-center gap-1 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-                  on ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61] [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a7a61]'
-                    : 'border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.03] text-zinc-300 [html.theme-sun_&]:text-zinc-700 hover:border-white/20 [html.theme-sun_&]:hover:border-black/20'
-                }`}
-              ><Icon strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" /><span>{labelAr}</span></button>
+                className="min-h-[44px] gap-1 text-xs font-medium"
+              ><Icon strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" /><span>{labelAr}</span></GlassButton>
             );
           })}
         </div>
@@ -173,9 +165,9 @@ export const MedicationEditForm: React.FC<MedicationEditFormProps> = ({
             {editMedTimes24.map((t24) => (
               <span key={t24} className="inline-flex items-center gap-1 rounded-lg border border-[#7FFFD4]/35 bg-[#7FFFD4]/10 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/35 [html.theme-sun_&]:bg-[#0a7a61]/10 [html.theme-sun_&]:text-[#0a7a61] px-2 py-0.5 text-xs font-mono-tabular">
                 {formatTime24To12h(t24, language)}
-                <button type="button" onClick={() => { haptic('tick'); setEditMedTimes24((prev) => prev.filter((x) => x !== t24)); }} className="opacity-70 hover:opacity-100 cursor-pointer" aria-label="إزالة الجرعة">
+                <GlassButton variant="ghost" size="icon" onClick={() => { haptic('tick'); setEditMedTimes24((prev) => prev.filter((x) => x !== t24)); }} className="!min-h-[44px] !min-w-[44px] sm:!min-h-[24px] sm:!min-w-[24px] !p-0 opacity-70 hover:opacity-100" aria-label="إزالة الجرعة">
                   <X strokeWidth={2} className="w-3 h-3" />
-                </button>
+                </GlassButton>
               </span>
             ))}
           </div>
@@ -189,10 +181,10 @@ export const MedicationEditForm: React.FC<MedicationEditFormProps> = ({
             <span>مخزون</span>
           </div>
           <div className="flex items-center gap-1">
-            <button type="button" aria-label="إنقاص المخزون" onClick={() => { haptic('tick'); setEditMedRemainingDoses(String(Math.max(0, (stockNum ?? 1) - 1))); }} className="min-h-[36px] min-w-[36px] rounded-lg border border-white/10 [html.theme-sun_&]:border-black/10 flex items-center justify-center text-zinc-400 hover:text-white [html.theme-sun_&]:hover:text-black cursor-pointer"><Minus strokeWidth={1.75} className="w-3.5 h-3.5" /></button>
+            <GlassButton variant="ghost" size="icon" aria-label="إنقاص المخزون" onClick={() => { haptic('tick'); setEditMedRemainingDoses(String(Math.max(0, (stockNum ?? 1) - 1))); }}><Minus strokeWidth={1.75} className="w-3.5 h-3.5" /></GlassButton>
             <span className="min-w-[3.25rem] text-center font-mono-tabular font-semibold text-white [html.theme-sun_&]:text-black">{stockNum === null ? '—' : `${stockNum} جرعة`}</span>
-            <button type="button" aria-label="زيادة المخزون" onClick={() => { haptic('tick'); setEditMedRemainingDoses(String(Math.min(500, (stockNum ?? 0) + 1))); }} className="min-h-[36px] min-w-[36px] rounded-lg border border-white/10 [html.theme-sun_&]:border-black/10 flex items-center justify-center text-zinc-400 hover:text-white [html.theme-sun_&]:hover:text-black cursor-pointer"><Plus strokeWidth={1.75} className="w-3.5 h-3.5" /></button>
-            <button type="button" onClick={() => { haptic('click'); setEditMedRemainingDoses(String(Math.min(500, (stockNum ?? 0) + 30))); }} className="min-h-[36px] px-2.5 rounded-lg border border-white/10 [html.theme-sun_&]:border-black/10 font-mono-tabular font-semibold text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61] hover:border-[#7FFFD4]/50 cursor-pointer">+30</button>
+            <GlassButton variant="ghost" size="icon" aria-label="زيادة المخزون" onClick={() => { haptic('tick'); setEditMedRemainingDoses(String(Math.min(500, (stockNum ?? 0) + 1))); }}><Plus strokeWidth={1.75} className="w-3.5 h-3.5" /></GlassButton>
+            <GlassButton variant="ghost" size="sm" onClick={() => { haptic('click'); setEditMedRemainingDoses(String(Math.min(500, (stockNum ?? 0) + 30))); }} className="font-mono-tabular font-semibold">+30</GlassButton>
           </div>
         </div>
         {courseEnd && <p className="text-center text-[11px] font-mono-tabular text-zinc-500">ينتهي تقريباً {courseEnd}</p>}
