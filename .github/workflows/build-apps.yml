@@ -1,5 +1,4 @@
 name: Build DayRhythm APK & Windows EXE (Native v2)
-
 on:
   workflow_dispatch:
     inputs:
@@ -9,10 +8,8 @@ on:
         default: ''
   push:
     branches: [main, master]
-
 permissions:
   contents: write
-
 jobs:
   test-cpp-core:
     name: Build & Test C++20 DayRhythmCore
@@ -64,7 +61,6 @@ jobs:
           - **OnePlus 12R (أندرويد):** `DayRhythm-OnePlus12R.apk`
           - **الكمبيوتر (Windows 64-bit):** `DayRhythm-Setup.exe` و `DayRhythm-Portable.zip`
           EOF
-
           gh release delete "$TAG" --repo "${{ github.repository }}" --cleanup-tag --yes 2>/dev/null || true
           for attempt in 1 2 3; do
             echo "Creating release $TAG (attempt $attempt/3)..."
@@ -188,6 +184,11 @@ jobs:
           printf '{"nativeRev":"%s","versionCode":%s}\n' "$NATIVE_REV" "$NEXT_VC" > release-android/android-native.json
           gh release upload "$TAG" release-android/DayRhythm-OnePlus12R.apk release-android/android-native.json --repo "${{ github.repository }}" --clobber
           gh release edit "$TAG" --repo "${{ github.repository }}" --draft=false --latest
+      - name: Publish web OTA release after Android failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "v2.0.${{ github.run_number }}" --repo "${{ github.repository }}" --draft=false --latest
 
   build-windows-exe:
     name: Build & Upload Windows EXE
