@@ -110,7 +110,6 @@ final class LiveAlertCapsule {
         String compactPill;
         int accentColor;
         String iconKind;
-        long bucketMinutes = 0L;
         long countdownTargetMs = 0L;
 
         if (inLeadWindow) {
@@ -119,7 +118,6 @@ final class LiveAlertCapsule {
             compactPill = "\u200F" + capsuleEmoji;
             accentColor = resolveEmojiAccentColor(capsuleEmoji);
             iconKind = s.liveKind;
-            bucketMinutes = 1L + (remainingMs - 1L) / 60_000L;
             countdownTargetMs = s.liveTargetEpochMs;
         } else {
             capsuleEmoji = b.lastBroadcastBatteryLevel >= b.lastBroadcastLimit ? "🔋" : "⚡";
@@ -128,7 +126,7 @@ final class LiveAlertCapsule {
             iconKind = "charge";
         }
 
-        String nextKey = countdownTargetMs + "|" + chargePromote + "|" + bucketMinutes
+        String nextKey = countdownTargetMs + "|" + chargePromote
                 + "|" + compactPill + "|" + accentColor + "|" + iconKind;
         if (nextKey.equals(lastLiveAlertStateKey) && liveIslandCurrentlyShown) {
             return;

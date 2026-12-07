@@ -27,6 +27,7 @@ final class LiveStatusNotificationBuilder {
     private final DayRhythmSyncService service;
     private String lastNotifStateKey = "";
     private long lastNotifPostMs = 0L;
+    private long cachedTargetMs = -1, cachedBase;
 
     LiveStatusNotificationBuilder(DayRhythmSyncService service) {
         this.service = service;
@@ -257,11 +258,15 @@ final class LiveStatusNotificationBuilder {
         return builder.build();
     }
 
-    private static void bindHeroRow(RemoteViews rv, String title, long targetMs, int progressPct) {
+    private void bindHeroRow(RemoteViews rv, String title, long targetMs, int progressPct) {
         rv.setTextViewText(R.id.notifNextTitle, title);
-        long base = SystemClock.elapsedRealtime() + (targetMs - System.currentTimeMillis());
+        // Cache the base per target so reposts don't shift it by ±1 ms (Chronometer tick phase).
+        if (targetMs != cachedTargetMs) {
+            cachedTargetMs = targetMs;
+            cachedBase = SystemClock.elapsedRealtime() + (targetMs - System.currentTimeMillis());
+        }
         rv.setChronometerCountDown(R.id.notifCountdownText, true);
-        rv.setChronometer(R.id.notifCountdownText, base, null, true);
+        rv.setChronometer(R.id.notifCountdownText, cachedBase, null, true);
         rv.setProgressBar(R.id.notifProgress, 100, progressPct, false);
     }
 
