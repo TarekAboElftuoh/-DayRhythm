@@ -12,6 +12,8 @@
 
     /* Smoked-aquamarine AMOLED: #000 canvas, smoked glass cards, aqua hairlines, cool text */
     --bg-canvas: #000000;
+    --chrome-bg: #000000;
+    --chrome-line: rgba(255, 255, 255, 0.06);
     --bg-surface: rgba(0, 0, 0, 0.75);
     --bg-card: rgba(5, 20, 20, 0.65);
     --bg-card-elevated: rgba(5, 20, 20, 0.82);
@@ -51,6 +53,16 @@
     max-width: 100%;
     overscroll-behavior-y: contain;
     -webkit-text-size-adjust: 100%;
+  }
+
+  html.theme-sun {
+    --chrome-bg: #eef1f4;
+    --chrome-line: rgba(15, 23, 42, 0.08);
+  }
+
+  html.win-borderless {
+    scrollbar-gutter: auto;
+    overflow: hidden;
   }
 
   body {

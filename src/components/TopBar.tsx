@@ -11,6 +11,7 @@ import { SyncPulseDot } from './ui/SyncPulseDot';
 import { resolveNavPlatform } from '../services/platform';
 import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen';
 import { WindowControls, postWindowMessage, supportsBorderlessWindow } from './WindowControls';
+import { TopBarDesktopNav } from './TopBarDesktopNav';
 
 const NO_DRAG = 'button, a, input, [role="button"]';
 
@@ -61,124 +62,87 @@ export const TopBar: React.FC<TopBarProps> = ({
     label: string;
     mobileLabel: string;
     Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  }> = isMobileEnv
-    ? [
-        {
-          id: 'dashboard',
-          label: t(language, 'navDashboard'),
-          mobileLabel: language === 'ar' ? 'اليوم' : 'Today',
-          Icon: LayoutDashboard,
-        },
-        {
-          id: 'assistant',
-          label: t(language, 'navAssistant'),
-          mobileLabel: 'Gemini',
-          Icon: MessageSquare,
-        },
-        {
-          id: 'mobile',
-          label: language === 'ar' ? 'الهاتف' : 'Phone',
-          mobileLabel: language === 'ar' ? 'الهاتف' : 'Phone',
-          Icon: Smartphone,
-        },
-      ]
-    : [
-        {
-          id: 'dashboard',
-          label: t(language, 'navDashboard'),
-          mobileLabel: language === 'ar' ? 'اليوم' : 'Today',
-          Icon: LayoutDashboard,
-        },
-        {
-          id: 'assistant',
-          label: t(language, 'navAssistant'),
-          mobileLabel: 'Gemini',
-          Icon: MessageSquare,
-        },
-        {
-          id: 'overlay',
-          label: language === 'ar' ? 'وضع الكمبيوتر' : 'Desktop',
-          mobileLabel: language === 'ar' ? 'ويندوز' : 'Desktop',
-          Icon: Monitor,
-        },
-      ];
+  }> = [
+    { id: 'dashboard', label: t(language, 'navDashboard'), mobileLabel: language === 'ar' ? 'اليوم' : 'Today', Icon: LayoutDashboard },
+    { id: 'assistant', label: t(language, 'navAssistant'), mobileLabel: 'Gemini', Icon: MessageSquare },
+    isMobileEnv
+      ? { id: 'mobile', label: language === 'ar' ? 'الهاتف' : 'Phone', mobileLabel: language === 'ar' ? 'الهاتف' : 'Phone', Icon: Smartphone }
+      : { id: 'overlay', label: language === 'ar' ? 'وضع الكمبيوتر' : 'Desktop', mobileLabel: language === 'ar' ? 'ويندوز' : 'Desktop', Icon: Monitor },
+  ];
+
+  const brandLockup = (
+    <div className={hasBorderlessWindow ? 'flex items-center justify-start gap-2 ps-4 min-w-0' : 'flex items-center gap-2 shrink-0 min-w-0'}>
+      <button
+        type="button"
+        onClick={() => onSelectTab('dashboard')}
+        className={
+          hasBorderlessWindow
+            ? 'text-[14px] font-semibold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer h-8 flex items-center gap-2'
+            : 'text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer min-h-[44px] sm:min-h-[40px] flex items-center gap-2'
+        }
+      >
+        {brandLogoSrc && (
+          <img
+            src={brandLogoSrc}
+            alt="شعار إيقاع اليوم"
+            referrerPolicy="no-referrer"
+            className={hasBorderlessWindow ? 'w-6 h-6 rounded-[6px] object-cover ring-1 ring-white/10 shrink-0' : 'w-7 h-7 rounded-xl object-cover ring-1 ring-white/10 shrink-0'}
+          />
+        )}
+        <span className="sm:hidden">{language === 'ar' ? 'إيقاع اليوم' : 'DayRhythm'}</span>
+        <span className="hidden sm:inline">{t(language, 'brand')}</span>
+      </button>
+      <SyncPulseDot pulseSeq={syncPulseSeq} sunMode={sunMode} />
+    </div>
+  );
+
+  const desktopNav = (
+    <TopBarDesktopNav
+      items={navItems}
+      activeTab={activeTab}
+      onSelectTab={onSelectTab}
+      borderless={hasBorderlessWindow}
+      sunMode={sunMode}
+    />
+  );
+
+  const actions = (
+    <TopBarActions
+      language={language}
+      quietMode={quietMode}
+      onSetQuietMode={onSetQuietMode}
+      onOpenSettings={onOpenSettings}
+      hasUpdate={Boolean(availableUpdate?.hasUpdate)}
+      sunMode={sunMode}
+      onToggleSunMode={onToggleSunMode}
+      borderless={hasBorderlessWindow}
+    />
+  );
 
   return (
     <MotionMaxScope>
-      <header
-        onMouseDown={hasBorderlessWindow ? onDragDown : undefined}
-        onDoubleClick={hasBorderlessWindow ? onDragDouble : undefined}
-        className="sticky top-0 z-40 isolate flex items-stretch border-b glass-elevated glass-bar pt-[env(safe-area-inset-top)]"
-      >
-        <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6 h-[60px]">
-          {/* Zone 1: Brand Lockup */}
-          <div className="flex items-center gap-2 shrink-0 min-w-0">
-            <button
-              type="button"
-              onClick={() => onSelectTab('dashboard')}
-              className="text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer min-h-[44px] sm:min-h-[40px] flex items-center gap-2"
-            >
-              {brandLogoSrc && (
-                <img
-                  src={brandLogoSrc}
-                  alt="شعار إيقاع اليوم"
-                  referrerPolicy="no-referrer"
-                  className="w-7 h-7 rounded-xl object-cover ring-1 ring-white/10 shrink-0"
-                />
-              )}
-              <span className="sm:hidden">
-                {language === 'ar' ? 'إيقاع اليوم' : 'DayRhythm'}
-              </span>
-              <span className="hidden sm:inline">{t(language, 'brand')}</span>
-            </button>
-            <SyncPulseDot pulseSeq={syncPulseSeq} sunMode={sunMode} />
+      {hasBorderlessWindow ? (
+        <header
+          onMouseDown={onDragDown}
+          onDoubleClick={onDragDouble}
+          className="relative z-40 shrink-0 h-12 w-full bg-[var(--chrome-bg)] border-b border-[var(--chrome-line)] grid grid-cols-[1fr_auto_1fr] items-stretch select-none cursor-default"
+        >
+          {brandLockup}
+          <div className="flex items-center justify-center">{desktopNav}</div>
+          <div className="flex items-stretch justify-end min-w-0">
+            <div className="flex items-center me-2">{actions}</div>
+            <WindowControls sunMode={sunMode} />
           </div>
-
-          {/* Zone 2: Clean Single-Line Navigation (Desktop) with Motion Layout Pill */}
-          <nav
-            className="hidden md:flex items-center gap-1 p-1 rounded-2xl border border-[var(--border-subtle)] bg-white/[0.02] text-sm font-medium"
-            aria-label="Desktop navigation"
-          >
-            {navItems.map((item) => {
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onSelectTab(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`relative min-h-[38px] px-4 py-1.5 rounded-xl whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none ${
-                    active
-                      ? 'text-[var(--dr-aqua)] font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-100'
-                  }`}
-                >
-                  {active && (
-                    <m.div
-                      layoutId="topbar-desktop-active-pill"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 rounded-xl glass-pill-active"
-                    />
-                  )}
-                  <span className="relative z-10">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Zone 3: Primary Action & Compact Utilities */}
-          <TopBarActions
-            language={language}
-            quietMode={quietMode}
-            onSetQuietMode={onSetQuietMode}
-            onOpenSettings={onOpenSettings}
-            hasUpdate={Boolean(availableUpdate?.hasUpdate)}
-            sunMode={sunMode}
-            onToggleSunMode={onToggleSunMode}
-          />
-        </div>
-        {hasBorderlessWindow && <WindowControls sunMode={sunMode} />}
-      </header>
+        </header>
+      ) : (
+        <header className="sticky top-0 z-40 isolate flex items-stretch border-b glass-elevated glass-bar pt-[env(safe-area-inset-top)]">
+          <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6 h-[60px]">
+            {brandLockup}
+            {desktopNav}
+            {actions}
+          </div>
+        </header>
+      )}
 
       {availableUpdate?.hasUpdate && (
         <TopBarUpdateBanner

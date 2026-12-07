@@ -14,22 +14,53 @@ export const TopBarActions: React.FC<{
   hasUpdate: boolean;
   sunMode?: boolean;
   onToggleSunMode?: () => void;
-}> = ({ language, quietMode, onSetQuietMode, onOpenSettings, hasUpdate, sunMode = false, onToggleSunMode }) => {
+  borderless?: boolean;
+}> = ({
+  language,
+  quietMode,
+  onSetQuietMode,
+  onOpenSettings,
+  hasUpdate,
+  sunMode = false,
+  onToggleSunMode,
+  borderless = false,
+}) => {
   const settingsLabel = language === 'ar' ? 'الإعدادات والثوابت' : 'Settings';
   const withUpdate = hasUpdate
     ? `${settingsLabel} · ${language === 'ar' ? 'يتوفر تحديث' : 'update available'}`
     : settingsLabel;
+  const stroke = borderless ? 1.5 : 1.75;
+  const iconBtnClass = borderless
+    ? `relative w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+        sunMode
+          ? 'text-[#4b4b55] hover:text-[#18181b] hover:bg-[rgba(0,0,0,0.05)]'
+          : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06]'
+      }`
+    : topBarIconClass();
+  const meetingWrapClass = borderless
+    ? `contents [&>div>button]:min-w-8 [&>div>button]:min-h-8 [&>div>button]:w-8 [&>div>button]:h-8 [&>div>button]:rounded-lg sm:[&>div>button]:min-w-8 sm:[&>div>button]:min-h-8 sm:[&>div>button]:w-8 sm:[&>div>button]:h-8 [&>div>button>svg]:[stroke-width:1.5] ${
+        quietMode === 'normal'
+          ? sunMode
+            ? '[&>div>button]:text-[#4b4b55] [&>div>button:hover]:text-[#18181b] [&>div>button:hover]:bg-[rgba(0,0,0,0.05)]'
+            : '[&>div>button:hover]:text-zinc-100 [&>div>button:hover]:bg-white/[0.06]'
+          : ''
+      }`
+    : 'contents';
 
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+    <div className={borderless ? 'flex items-center gap-1 shrink-0' : 'flex items-center gap-1.5 sm:gap-2 shrink-0'}>
       <PWAInstallButton language={language} />
-      <MeetingModeButton quietMode={quietMode} onSetQuietMode={onSetQuietMode} />
-      <button type="button" onClick={onOpenSettings} className={topBarIconClass()} title={withUpdate} aria-label={withUpdate}>
-        <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4" />
+      <div className={meetingWrapClass}>
+        <MeetingModeButton quietMode={quietMode} onSetQuietMode={onSetQuietMode} />
+      </div>
+      <button type="button" onClick={onOpenSettings} className={iconBtnClass} title={withUpdate} aria-label={withUpdate}>
+        <SlidersHorizontal strokeWidth={stroke} className="w-4 h-4" />
         {hasUpdate && (
           <span
             aria-hidden="true"
-            className="absolute top-2 end-2 w-2 h-2 rounded-full bg-[var(--dr-aqua)] ring-2 ring-[var(--bg-surface)]"
+            className={`absolute w-2 h-2 rounded-full bg-[var(--dr-aqua)] ring-2 ${
+              borderless ? 'top-1.5 end-1.5 ring-[var(--chrome-bg)]' : 'top-2 end-2 ring-[var(--bg-surface)]'
+            }`}
           />
         )}
       </button>
@@ -37,12 +68,12 @@ export const TopBarActions: React.FC<{
         <button
           type="button"
           onClick={onToggleSunMode}
-          className={topBarIconClass()}
+          className={iconBtnClass}
           title={sunMode ? 'الرجوع للوضع الليلي' : 'الوضع النهاري (للقراءة في النور)'}
           aria-label={sunMode ? 'الوضع الليلي' : 'الوضع النهاري'}
           aria-pressed={sunMode}
         >
-          {sunMode ? <Moon strokeWidth={1.75} className="w-4 h-4" /> : <Sun strokeWidth={1.75} className="w-4 h-4" />}
+          {sunMode ? <Moon strokeWidth={stroke} className="w-4 h-4" /> : <Sun strokeWidth={stroke} className="w-4 h-4" />}
         </button>
       )}
     </div>

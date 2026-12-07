@@ -45,42 +45,44 @@ export const WindowControls: React.FC<{ sunMode?: boolean }> = ({ sunMode = fals
   if (!webView) return null;
 
   const base =
-    'h-full w-11 flex items-center justify-center transition-colors cursor-pointer select-none';
-  const hover = sunMode
-    ? 'text-zinc-600 hover:bg-black/[0.06] hover:text-zinc-900'
-    : 'text-zinc-400 hover:bg-white/[0.08] hover:text-zinc-100';
-  const close = 'text-inherit hover:bg-rose-500/20 hover:text-rose-400';
-  const divider = sunMode ? 'border-black/10' : 'border-white/10';
+    'w-[46px] h-12 flex items-center justify-center transition-colors duration-100 cursor-pointer select-none';
+  const idle = sunMode ? 'text-[#4b4b55]' : 'text-zinc-400';
+  const minMax = sunMode
+    ? `${idle} hover:text-[#18181b] hover:bg-[rgba(0,0,0,0.05)] active:bg-[rgba(0,0,0,0.03)]`
+    : `${idle} hover:text-zinc-100 hover:bg-white/[0.06] active:bg-white/[0.04]`;
+  const close = `${idle} hover:bg-[#C42B1C] hover:text-[#ffffff] active:bg-[#C42B1C]/90 active:text-[#ffffff]`;
   const MaxIcon = maximized ? Copy : Square;
 
   return (
-    <div
-      dir="ltr"
-      className={`flex h-full items-stretch self-stretch shrink-0 border-s ${divider}`}
-    >
+    <div className="flex h-12 items-stretch self-stretch shrink-0">
       <button
         type="button"
         aria-label="Minimize"
         onClick={() => postWindowMessage('window-minimize')}
-        className={`${base} ${hover}`}
+        className={`${base} ${minMax}`}
       >
-        <Minus className="w-4 h-4" strokeWidth={1.75} />
+        <Minus size={10} strokeWidth={1} absoluteStrokeWidth />
       </button>
       <button
         type="button"
         aria-label={maximized ? 'Restore' : 'Maximize'}
         onClick={() => postWindowMessage('window-toggle-maximize')}
-        className={`${base} ${hover}`}
+        className={`${base} ${minMax}`}
       >
-        <MaxIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+        <MaxIcon
+          size={10}
+          strokeWidth={1}
+          absoluteStrokeWidth
+          className={maximized ? 'rtl:-scale-x-100' : undefined}
+        />
       </button>
       <button
         type="button"
         aria-label="Close"
         onClick={() => postWindowMessage('window-close')}
-        className={`${base} ${hover} ${close}`}
+        className={`${base} ${close}`}
       >
-        <X className="w-4 h-4" strokeWidth={1.75} />
+        <X size={10} strokeWidth={1} absoluteStrokeWidth />
       </button>
     </div>
   );

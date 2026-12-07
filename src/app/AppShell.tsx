@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { TopBar } from '../components/TopBar';
+import { supportsBorderlessWindow } from '../components/WindowControls';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Toast } from '../components/ui/Toast';
 import { SpecialFastPrompt } from '../components/SpecialFastPrompt';
@@ -40,11 +41,24 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   } = a;
   const { pullPx, refreshing } = usePullToRefresh(a.activeTab === 'dashboard', () => a.refreshWorkspace());
   const handleToggleLanguage = () => setLanguage((l: 'ar' | 'en') => (l === 'ar' ? 'en' : 'ar'));
+  const borderless = supportsBorderlessWindow();
+  const mainPadClass = activeTab === 'assistant' ? 'md:pb-8' : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8';
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('win-borderless', borderless);
+    return () => {
+      document.documentElement.classList.remove('win-borderless');
+    };
+  }, [borderless]);
 
   return (
     <ErrorBoundary>
     <div
-      className="app-root min-h-[100dvh] overflow-x-clip bg-black text-zinc-100"
+      className={
+        borderless
+          ? 'app-root h-[100dvh] flex flex-col overflow-hidden bg-[var(--bg-canvas)] text-zinc-100'
+          : 'app-root min-h-[100dvh] overflow-x-clip bg-black text-zinc-100'
+      }
     >
       {themeWaveDirection && (
         <div
@@ -76,7 +90,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       {toastMessage && <Toast message={toastMessage} tone={toastTone} />}
       <SpecialFastPrompt todayCairoIso={todayCairoIso} activeTimeZone={activeTimeZone} />
 
-      <main className={activeTab === 'assistant' ? 'md:pb-8' : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8'}>
+      <main className={borderless ? `flex-1 min-h-0 overflow-y-auto ${mainPadClass}` : mainPadClass}>
         {authUser && !needsAuth && (workspaceTokenExpired || (!permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed)) && (
           <div className="max-w-[1380px] mx-auto px-3 sm:px-6 pt-3">
             <div
