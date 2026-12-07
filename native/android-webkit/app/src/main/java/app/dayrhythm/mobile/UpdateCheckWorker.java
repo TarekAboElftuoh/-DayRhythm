@@ -54,9 +54,9 @@ public class UpdateCheckWorker extends Worker {
     public Result doWork() {
         Context ctx = getApplicationContext();
         GitHubUpdater.UpdateInfo info = GitHubUpdater.checkLatestRelease(ctx);
-        if (info != null && info.hasUpdate) {
+        if (info != null && (info.hasUpdate || info.apkNeeded)) {
             ensureUpdateChannel(ctx);
-            String bestUrl = (info.webOtaZipUrl != null && !info.webOtaZipUrl.isEmpty())
+            String bestUrl = (!info.apkNeeded && info.webOtaZipUrl != null && !info.webOtaZipUrl.isEmpty())
                     ? info.webOtaZipUrl
                     : info.apkDownloadUrl;
 
@@ -94,7 +94,7 @@ public class UpdateCheckWorker extends Worker {
         return Result.success();
     }
 
-    private static void ensureUpdateChannel(Context context) {
+    static void ensureUpdateChannel(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;

@@ -2,7 +2,6 @@ package app.dayrhythm.mobile;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -49,9 +48,7 @@ public class MainActivity extends Activity {
             if (intent == null || intent.getAction() == null) return;
             String action = intent.getAction();
 
-            if (DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(action)) {
-                updates.onDownloadComplete(context, intent);
-            } else if (DayRhythmSyncService.ACTION_UPDATE_AVAILABLE.equals(action)) {
+            if (DayRhythmSyncService.ACTION_UPDATE_AVAILABLE.equals(action)) {
                 String tag = intent.getStringExtra(DayRhythmSyncService.EXTRA_UPDATE_TAG);
                 String url = intent.getStringExtra(DayRhythmSyncService.EXTRA_UPDATE_URL);
                 if (tag != null && url != null && !url.isEmpty()) {
@@ -125,18 +122,15 @@ public class MainActivity extends Activity {
         permissions.promptFullScreenAlertsOnce();
 
         IntentFilter filter = new IntentFilter();
-        filter.addAction(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         filter.addAction(DayRhythmSyncService.ACTION_UPDATE_AVAILABLE);
         filter.addAction(DayRhythmSyncService.ACTION_WS_SYNC_MESSAGE);
         filter.addAction(DayRhythmSyncService.ACTION_NETWORK_RECOVERED);
         filter.addAction(ReminderAlarmReceiver.ACTION_PENDING_QUEUE_UPDATED);
         filter.addAction(Intent.ACTION_BATTERY_CHANGED);
         filter.addAction(AudioManager.RINGER_MODE_CHANGED_ACTION);
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(nativeEventsReceiver, filter, Context.RECEIVER_EXPORTED);
-        } else {
-            registerReceiver(nativeEventsReceiver, filter);
-        }
+        // Not exported: only this app and system broadcasts (battery/ringer) may reach it.
+        androidx.core.content.ContextCompat.registerReceiver(this, nativeEventsReceiver, filter,
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
 
         updates.purgeStaleOtaIfApkUpdated();
         buildWebViewUi();
@@ -208,6 +202,7 @@ public class MainActivity extends Activity {
             unregisterReceiver(nativeEventsReceiver);
         } catch (Exception ignored) {
         }
+        updates.detach();
         executor.shutdownNow();
         super.onDestroy();
     }

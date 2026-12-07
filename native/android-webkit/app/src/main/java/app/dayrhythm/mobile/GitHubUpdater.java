@@ -1,13 +1,7 @@
 package app.dayrhythm.mobile;
 
-import android.app.DownloadManager;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
-import android.os.Environment;
-
-import androidx.core.content.FileProvider;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -30,8 +24,12 @@ public class GitHubUpdater {
         public final String latestTag;
         public final String apkDownloadUrl;
         public final String webOtaZipUrl;
+        /** A newer native APK exists; independent of the web OTA version. */
+        public final boolean apkNeeded;
 
-        public UpdateInfo(boolean hasUpdate, String latestTag, String apkDownloadUrl, String webOtaZipUrl) {
+        public UpdateInfo(boolean hasUpdate, String latestTag, String apkDownloadUrl, String webOtaZipUrl,
+                          boolean apkNeeded) {
+            this.apkNeeded = apkNeeded;
             this.hasUpdate = hasUpdate;
             this.latestTag = latestTag;
             this.apkDownloadUrl = apkDownloadUrl;
@@ -143,6 +141,7 @@ public class GitHubUpdater {
             JSONArray assets = json.optJSONArray("assets");
             String apkUrl = "";
             String webZipUrl = "";
+            String nativeJsonUrl = "";
             if (assets != null) {
                 for (int i = 0; i < assets.length(); i++) {
                     JSONObject asset = assets.optJSONObject(i);
@@ -151,6 +150,8 @@ public class GitHubUpdater {
                     String dl = asset.optString("browser_download_url", "");
                     if ("dayrhythm-web-ota.zip".equalsIgnoreCase(name)) {
                         webZipUrl = dl;
+                    } else if ("android-native.json".equalsIgnoreCase(name)) {
+                        nativeJsonUrl = dl;
                     } else if (name.toLowerCase().endsWith(".apk")) {
                         apkUrl = dl;
                     }
@@ -163,11 +164,43 @@ public class GitHubUpdater {
 
             String localVer = getEffectiveLocalVersion(context);
             boolean newer = isVersionNewer(tag, "v" + localVer);
-            return new UpdateInfo(newer, tag, apkUrl, webZipUrl);
+            boolean apkNeeded = !apkUrl.isEmpty() && isApkNewer(tag, nativeJsonUrl);
+            return new UpdateInfo(newer, tag, apkUrl, webZipUrl, apkNeeded);
         } catch (Exception ignored) {
             return null;
         } finally {
             if (conn != null) conn.disconnect();
+        }
+    }
+
+    /**
+     * Native APK check against the installed build (BuildConfig), never the web OTA version.
+     * Uses the release's android-native.json versionCode when present, else the tag vs VERSION_NAME.
+     */
+    private static boolean isApkNewer(String tag, String nativeJsonUrl) {
+        long remoteCode = readNativeVersionCode(nativeJsonUrl);
+        if (remoteCode > 0L) return remoteCode > BuildConfig.VERSION_CODE;
+        return isVersionNewer(tag, "v" + BuildConfig.VERSION_NAME);
+    }
+
+    private static long readNativeVersionCode(String url) {
+        if (url == null || url.isEmpty()) return 0L;
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(10000);
+            if (c.getResponseCode() != 200) return 0L;
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+            return new JSONObject(sb.toString()).optLong("versionCode", 0L);
+        } catch (Exception e) {
+            return 0L;
+        } finally {
+            if (c != null) c.disconnect();
         }
     }
 
@@ -201,44 +234,5 @@ public class GitHubUpdater {
         } catch (Exception e) {
             return 0;
         }
-    }
-
-    public static long enqueueApkDownload(Context context, String apkUrl, String tagName) {
-        File dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-        if (dir != null) {
-            File oldFile = new File(dir, "DayRhythm-Update.apk");
-            if (oldFile.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                oldFile.delete();
-            }
-        }
-
-        DownloadManager dm = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
-        if (dm == null) return -1L;
-
-        DownloadManager.Request req = new DownloadManager.Request(Uri.parse(apkUrl));
-        req.setTitle("تحديث إيقاع اليوم " + tagName);
-        req.setDescription("جاري تنزيل أحدث إصدار تلقائياً من GitHub...");
-        req.setMimeType("application/vnd.android.package-archive");
-        req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-        req.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, "DayRhythm-Update.apk");
-        return dm.enqueue(req);
-    }
-
-    public static void installDownloadedApk(Context context) {
-        File dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-        if (dir == null) return;
-        File apkFile = new File(dir, "DayRhythm-Update.apk");
-        if (!apkFile.exists()) return;
-
-        Uri apkUri = FileProvider.getUriForFile(
-                context,
-                context.getPackageName() + ".fileprovider",
-                apkFile
-        );
-        Intent install = new Intent(Intent.ACTION_VIEW);
-        install.setDataAndType(apkUri, "application/vnd.android.package-archive");
-        install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-        context.startActivity(install);
     }
 }

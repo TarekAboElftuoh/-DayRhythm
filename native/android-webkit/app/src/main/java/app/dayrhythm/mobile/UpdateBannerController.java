@@ -1,6 +1,5 @@
 package app.dayrhythm.mobile;
 
-import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -30,7 +29,6 @@ final class UpdateBannerController {
     private String pendingUpdateTag = "";
     private String pendingUpdateUrl = "";
     private String pendingOtaZipUrl = "";
-    private long activeDownloadId = -1L;
 
     UpdateBannerController(MainActivity activity, ExecutorService executor) {
         this.activity = activity;
@@ -77,6 +75,35 @@ final class UpdateBannerController {
         );
         barLp.setMargins(activity.dp(12), activity.dp(42), activity.dp(12), 0);
         root.addView(updateBar, barLp);
+
+        // The download outlives the Activity; re-attach to it after recreation.
+        ApkSelfUpdater.setListener(new ApkSelfUpdater.Listener() {
+            @Override
+            public void onProgress(int percent) {
+                showApkProgress(percent);
+            }
+
+            @Override
+            public void onFinished(boolean ok, String message) {
+                if (ok) {
+                    if (updateBarText != null) updateBarText.setText("جاري تثبيت التحديث...");
+                } else {
+                    hideBanner();
+                    Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+        if (ApkSelfUpdater.isRunning()) showApkProgress(ApkSelfUpdater.lastPercent());
+    }
+
+    void detach() {
+        ApkSelfUpdater.setListener(null);
+    }
+
+    private void showApkProgress(int percent) {
+        if (updateBar == null || updateBarText == null) return;
+        updateBarText.setText(percent >= 0 ? "جاري تنزيل التحديث... " + percent + "%" : "جاري تنزيل التحديث...");
+        updateBar.setVisibility(View.VISIBLE);
     }
 
     void hideBanner() {
@@ -89,14 +116,6 @@ final class UpdateBannerController {
         if (webView != null) {
             webView.clearCache(true);
             webView.loadUrl(MainActivity.APP_ORIGIN + query + System.currentTimeMillis());
-        }
-    }
-
-    void onDownloadComplete(Context context, Intent intent) {
-        long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L);
-        if (id != -1L && id == activeDownloadId) {
-            Toast.makeText(context, "اكتمل تنزيل التحديث — جاري فتح المثبّت", Toast.LENGTH_LONG).show();
-            GitHubUpdater.installDownloadedApk(context);
         }
     }
 
@@ -126,7 +145,8 @@ final class UpdateBannerController {
     void checkUpdatesOnLaunch() {
         executor.execute(() -> {
             GitHubUpdater.UpdateInfo info = GitHubUpdater.checkLatestRelease(activity);
-            if (info != null && info.hasUpdate) {
+            if (info == null) return;
+            if (info.hasUpdate) {
                 // Automatic Silent Hot Update on launch when lightweight Web OTA zip is available!
                 if (info.webOtaZipUrl != null && !info.webOtaZipUrl.isEmpty()) {
                     boolean hotOk = GitHubUpdater.downloadAndApplyWebOta(
@@ -145,10 +165,18 @@ final class UpdateBannerController {
                             ).show();
                             reloadFreshBundle("?hot=");
                         });
+                        // A native APK may still be newer than the installed build; offer it below.
+                        if (info.apkNeeded) {
+                            activity.runOnUiThread(() -> showUpdateBanner(info.latestTag, info.apkDownloadUrl, ""));
+                        }
                         return;
                     }
                 }
-                activity.runOnUiThread(() -> showUpdateBanner(info.latestTag, info.apkDownloadUrl, info.webOtaZipUrl));
+            }
+            if (info.hasUpdate || info.apkNeeded) {
+                // Web zip failed (or none): fall back to the APK when one is needed, else the zip banner.
+                String apk = info.apkNeeded ? info.apkDownloadUrl : "";
+                activity.runOnUiThread(() -> showUpdateBanner(info.latestTag, apk, info.apkNeeded ? "" : info.webOtaZipUrl));
             }
         });
     }
@@ -218,7 +246,7 @@ final class UpdateBannerController {
             activity.startActivity(permIntent);
             return;
         }
-        activeDownloadId = GitHubUpdater.enqueueApkDownload(activity, pendingUpdateUrl, pendingUpdateTag);
-        Toast.makeText(activity, "جاري تنزيل التحديث " + pendingUpdateTag + "...", Toast.LENGTH_LONG).show();
+        ApkSelfUpdater.start(activity, pendingUpdateUrl);
+        showApkProgress(0);
     }
 }
