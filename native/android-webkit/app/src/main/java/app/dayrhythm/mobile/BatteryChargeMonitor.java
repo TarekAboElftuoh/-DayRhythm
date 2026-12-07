@@ -7,7 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.os.BatteryManager;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
@@ -29,8 +28,6 @@ final class BatteryChargeMonitor {
     private final DayRhythmSyncService service;
     private BroadcastReceiver chargeLimitReceiver;
     private boolean chargeAlertFiredThisSession = false;
-    private long chargeSessionStartMs = 0L;
-    private int chargeSessionStartLevel = -1;
     int lastBroadcastBatteryLevel = -1;
     boolean lastBroadcastCharging = false;
     int lastBroadcastEtaMinutes = -1;
@@ -53,13 +50,10 @@ final class BatteryChargeMonitor {
             try {
                 Intent sticky = service.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
                 if (sticky == null) return;
-                int status = sticky.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-                int plugged = sticky.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
-                boolean charging = plugged != 0 && (status == BatteryManager.BATTERY_STATUS_CHARGING
-                        || status == BatteryManager.BATTERY_STATUS_FULL);
+                boolean charging = BatteryTelemetry.isCharging(sticky);
                 int pct = BatteryTelemetry.readCapacityPercent(service, sticky);
                 if (pct < 0) pct = lastBroadcastBatteryLevel;
-                SharedPreferences sp = chargePrefs();
+                SharedPreferences sp = chargePrefs(service);
                 int limit = sp.getInt(KEY_CHARGE_LIMIT, 90);
                 boolean enabled = sp.getBoolean(KEY_CHARGE_ALERT_ENABLED, true);
 
@@ -82,13 +76,17 @@ final class BatteryChargeMonitor {
         this.service = service;
     }
 
-    private SharedPreferences chargePrefs() {
-        return service.getSharedPreferences(PREFS_CHARGE, Context.MODE_PRIVATE);
+    private static SharedPreferences chargePrefs(Context context) {
+        return context.getSharedPreferences(PREFS_CHARGE, Context.MODE_PRIVATE);
+    }
+
+    static int readChargeLimitPct(Context context) {
+        return chargePrefs(context).getInt(KEY_CHARGE_LIMIT, 90);
     }
 
     static void saveSettings(Context context, int limitPct, boolean enabled) {
         int safe = Math.max(60, Math.min(100, limitPct));
-        context.getSharedPreferences(PREFS_CHARGE, Context.MODE_PRIVATE).edit()
+        chargePrefs(context).edit()
                 .putInt(KEY_CHARGE_LIMIT, safe)
                 .putBoolean(KEY_CHARGE_ALERT_ENABLED, enabled)
                 .apply();
@@ -161,29 +159,24 @@ final class BatteryChargeMonitor {
         if (intent == null) return;
         int pct = BatteryTelemetry.readCapacityPercent(service, intent);
         if (pct < 0) return;
-        int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-        int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
-
         String action = intent.getAction();
-        boolean charging = plugged != 0 && (status == BatteryManager.BATTERY_STATUS_CHARGING
-                || status == BatteryManager.BATTERY_STATUS_FULL);
+        boolean charging = BatteryTelemetry.isCharging(intent);
         if (Intent.ACTION_POWER_DISCONNECTED.equals(action)) {
             charging = false;
         } else if (Intent.ACTION_POWER_CONNECTED.equals(action)) {
             charging = true;
         }
 
-        SharedPreferences sp = chargePrefs();
+        SharedPreferences sp = chargePrefs(service);
         int limit = sp.getInt(KEY_CHARGE_LIMIT, 90);
         boolean enabled = sp.getBoolean(KEY_CHARGE_ALERT_ENABLED, true);
-        long nowMs = System.currentTimeMillis();
+        Integer eta = BatteryTelemetry.readChargeEtaMinutes(service, pct, charging, limit);
+        // The broadcaster uses a negative value for an unknown ETA.
+        int etaMinutes = eta != null ? eta : -1;
 
-        // 1. When disconnected / unplugged:
         if (!charging) {
             service.handler.removeCallbacks(chargeLoopRunnable);
             cancelChargeLoopAlarm();
-            chargeSessionStartMs = 0L;
-            chargeSessionStartLevel = -1;
             if (chargeAlertFiredThisSession) {
                 chargeAlertFiredThisSession = false; // re-arm for next charge
                 // Instantly silence the charge alert and close its lockscreen card!
@@ -193,13 +186,7 @@ final class BatteryChargeMonitor {
                 CloudSignalClient.sendAlarmDismiss(service, "unplugged",
                         new AlertIdentity("", "charge", "charge", ""), null, null);
             }
-            if (lastBroadcastCharging || lastBroadcastBatteryLevel != pct) {
-                lastBroadcastCharging = false;
-                lastBroadcastBatteryLevel = pct;
-                lastBroadcastEtaMinutes = -1;
-                ChargeTelemetryBroadcaster.broadcast(service, pct, false, 0, limit);
-                service.notifications.refresh();
-            }
+            publishTelemetry(pct, false, etaMinutes, limit, false);
             return;
         }
 
@@ -211,50 +198,26 @@ final class BatteryChargeMonitor {
         if (enabled && !chargeAlertFiredThisSession && pct < limit) scheduleChargeLoopAlarm(limit - pct <= 3 ? 60_000L : 180_000L);
         else if (!enabled) cancelChargeLoopAlarm();
 
-        // 2. When charging: only recompute & notify when %, charging state, or limit actually changed
         boolean crossing = enabled && pct >= limit && !chargeAlertFiredThisSession;
-        if (!crossing && pct == lastBroadcastBatteryLevel && lastBroadcastCharging && limit == lastBroadcastLimit) {
-            return;
-        }
-
-        if (chargeSessionStartMs == 0L || chargeSessionStartLevel < 0 || pct < chargeSessionStartLevel) {
-            chargeSessionStartMs = nowMs;
-            chargeSessionStartLevel = pct;
-        }
-
-        int etaMinutes = -1;
-        if (pct < limit) {
-            double rate = 3.5; // default estimate for OnePlus 12R SuperVOOC (%/min)
-            long elapsedMs = nowMs - chargeSessionStartMs;
-            int deltaPct = pct - chargeSessionStartLevel;
-            if (deltaPct >= 2 && elapsedMs >= 30_000L) {
-                double observed = (double) deltaPct / (elapsedMs / 60_000.0);
-                if (observed >= 0.5 && observed <= 15.0) {
-                    rate = observed;
-                }
-            }
-            etaMinutes = Math.max(1, Math.min(240, (int) Math.ceil((limit - pct) / rate)));
-        }
-
-        lastBroadcastEtaMinutes = etaMinutes;
-        lastBroadcastLimit = limit;
-        lastBroadcastBatteryLevel = pct;
-        lastBroadcastCharging = true;
-
-        // 3. Broadcast live battery telemetry to PC and refresh charging capsule
-        ChargeTelemetryBroadcaster.broadcast(service, pct, true, etaMinutes, limit);
-        service.notifications.refresh();
-
-        // 4. Trigger alert when reaching limit (default 90%) — 1m ring / 5m wait loop until unplugged
         if (crossing) {
             chargeAlertFiredThisSession = true;
             service.handler.removeCallbacks(chargeLoopRunnable);
             ringChargeLimitAlarm(pct);
             service.handler.postDelayed(chargeLoopRunnable, CHARGE_LOOP_CYCLE_MS);
             scheduleChargeLoopAlarm(CHARGE_LOOP_CYCLE_MS);
-            // Broadcast trigger to PC so desktop card pops up simultaneously
-            ChargeTelemetryBroadcaster.broadcast(service, pct, true, 0, limit);
         }
+        publishTelemetry(pct, true, etaMinutes, limit, crossing);
+    }
+
+    private void publishTelemetry(int pct, boolean charging, int etaMinutes, int limit, boolean force) {
+        if (!force && pct == lastBroadcastBatteryLevel && charging == lastBroadcastCharging
+                && limit == lastBroadcastLimit && etaMinutes == lastBroadcastEtaMinutes) return;
+        lastBroadcastBatteryLevel = pct;
+        lastBroadcastCharging = charging;
+        lastBroadcastEtaMinutes = etaMinutes;
+        lastBroadcastLimit = limit;
+        ChargeTelemetryBroadcaster.broadcast(service, pct, charging, etaMinutes, limit);
+        service.notifications.refresh();
     }
 
     void register() {
@@ -285,9 +248,9 @@ final class BatteryChargeMonitor {
 
     /** Re-sends the last known battery state once the WebSocket (re)opens. */
     void rebroadcastLastTelemetry() {
-        int limit = chargePrefs().getInt(KEY_CHARGE_LIMIT, 90);
         if (lastBroadcastBatteryLevel >= 0) {
-            ChargeTelemetryBroadcaster.broadcast(service, lastBroadcastBatteryLevel, lastBroadcastCharging, -1, limit);
+            ChargeTelemetryBroadcaster.broadcast(service, lastBroadcastBatteryLevel, lastBroadcastCharging,
+                    lastBroadcastEtaMinutes, lastBroadcastLimit);
         }
     }
 }

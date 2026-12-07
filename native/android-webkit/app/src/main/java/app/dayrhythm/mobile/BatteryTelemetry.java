@@ -12,6 +12,13 @@ import android.webkit.WebView;
 final class BatteryTelemetry {
     // Net battery current is a high-current heuristic, independent of charger branding.
     private static final int FAST_CHARGING_CURRENT_MA = 3_000;
+    private static long chargeStartMs;
+    private static int chargeStartPct;
+    private static int lastEtaLevel = -1;
+    private static int lastEtaLimit;
+    private static boolean lastEtaCharging;
+    private static Integer lastEtaMinutes;
+
     private final MainActivity activity;
     private String lastDispatchedBatteryKey = "";
     private long lastBatteryDispatchMs = 0L;
@@ -20,26 +27,59 @@ final class BatteryTelemetry {
         this.activity = activity;
     }
 
-    private int computeChargeTimeRemainingMinutes(boolean charging, int pct) {
-        if (!charging) return -1;
-        if (pct >= 100) return 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            try {
-                BatteryManager bm = (BatteryManager) activity.getSystemService(Context.BATTERY_SERVICE);
-                if (bm != null) {
-                    long ms = bm.computeChargeTimeRemaining();
-                    if (ms >= 0L) {
-                        return (int) Math.max(1L, Math.min(1440L, Math.round(ms / 60_000.0)));
-                    }
-                }
-            } catch (Exception ignored) {
-            }
+    private static long readOsRemainingMs(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return -1L;
+        try {
+            BatteryManager manager = context.getSystemService(BatteryManager.class);
+            return manager != null ? manager.computeChargeTimeRemaining() : -1L;
+        } catch (RuntimeException ignored) {
+            return -1L;
         }
-        return -1;
+    }
+
+    static Integer estimateChargeEtaMinutes(int levelPct, int chargeLimitPct, long osRemainingMs,
+                                            double observedPctPerMinute) {
+        if (levelPct >= chargeLimitPct) return 0;
+        if (osRemainingMs > 0L) {
+            double remainingMin = osRemainingMs / 60_000.0;
+            if (chargeLimitPct < 100) {
+                remainingMin = remainingMin * (chargeLimitPct - levelPct) / (100.0 - levelPct);
+            }
+            return Math.max(1, (int) Math.round(remainingMin));
+        }
+        if (observedPctPerMinute <= 0.0) return null;
+        return Math.max(1, (int) Math.ceil((chargeLimitPct - levelPct) / observedPctPerMinute));
+    }
+
+    // Share the charging session and the displayed ETA with the background monitor.
+    static synchronized Integer readChargeEtaMinutes(Context context, int pct, boolean charging, int limit) {
+        long nowMs = SystemClock.elapsedRealtime();
+        if (charging && (!lastEtaCharging || pct < lastEtaLevel)) {
+            chargeStartMs = nowMs;
+            chargeStartPct = pct;
+        }
+        long elapsedMs = nowMs - chargeStartMs;
+        double observed = charging && pct > chargeStartPct && elapsedMs >= 30_000L
+                ? (pct - chargeStartPct) / (elapsedMs / 60_000.0) : 0.0;
+        long osRemainingMs = charging && pct < limit ? readOsRemainingMs(context) : -1L;
+        Integer eta = charging || pct >= limit ? estimateChargeEtaMinutes(pct, limit, osRemainingMs, observed) : null;
+
+        if (pct != lastEtaLevel || limit != lastEtaLimit || charging != lastEtaCharging
+                || etaChangedByAtLeastTwoMinutes(lastEtaMinutes, eta)) {
+            lastEtaLevel = pct;
+            lastEtaLimit = limit;
+            lastEtaCharging = charging;
+            lastEtaMinutes = eta;
+        }
+        return lastEtaMinutes;
+    }
+
+    private static boolean etaChangedByAtLeastTwoMinutes(Integer previous, Integer current) {
+        if (previous == null || current == null) return previous != current;
+        return Math.abs(previous - current) >= 2;
     }
 
     private String buildBatterySnapshotJson(Reading reading) {
-        int etaMin = computeChargeTimeRemainingMinutes(reading.charging, reading.pct);
         String model = (Build.MODEL != null && !Build.MODEL.trim().isEmpty())
                 ? Build.MODEL.replace("\\", "").replace("'", "").replace("\"", "")
                 : "OnePlus 12R";
@@ -49,7 +89,7 @@ final class BatteryTelemetry {
                 + ",\"currentMa\":" + reading.currentMa
                 + ",\"fastCharging\":" + reading.fastCharging
                 + ",\"thermalGuard\":" + reading.thermalGuard
-                + ",\"chargeTimeRemainingMin\":" + etaMin
+                + ",\"chargeTimeRemainingMin\":" + reading.etaMinutes
                 + ",\"deviceLabel\":\"" + model + "\"}";
     }
 
@@ -68,16 +108,22 @@ final class BatteryTelemetry {
         return Math.max(0, Math.min(100, Math.round(level * 100f / scale)));
     }
 
+    static boolean isCharging(Intent intent) {
+        int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        return intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+                && (status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL);
+    }
+
     private Reading readBattery(Intent intent) {
         if (intent == null) return null;
         int pct = readCapacityPercent(activity, intent);
         if (pct < 0) return null;
-        int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-        boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
-                || status == BatteryManager.BATTERY_STATUS_FULL;
+        boolean charging = isCharging(intent);
+        int limit = BatteryChargeMonitor.readChargeLimitPct(activity);
         int temperature = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
         Double temperatureC = temperature == Integer.MIN_VALUE ? null : temperature / 10.0;
-        return new Reading(pct, charging, temperatureC, readCurrentMa());
+        Integer eta = readChargeEtaMinutes(activity, pct, charging, limit);
+        return new Reading(pct, charging, temperatureC, readCurrentMa(), eta);
     }
 
     private Double readCurrentMa() {
@@ -117,7 +163,8 @@ final class BatteryTelemetry {
         if (reading == null) return;
 
         long nowMs = SystemClock.elapsedRealtime();
-        String fastKey = reading.pct + ":" + reading.charging + ":" + reading.thermalGuard + ":" + reading.fastCharging;
+        String fastKey = reading.pct + ":" + reading.charging + ":" + reading.thermalGuard + ":"
+                + reading.fastCharging + ":" + reading.etaMinutes;
         if (batteryIntent != null && fastKey.equals(lastDispatchedBatteryKey)
                 && (!reading.charging || nowMs - lastBatteryDispatchMs < 30_000L)) {
             return;
@@ -137,14 +184,16 @@ final class BatteryTelemetry {
         final boolean charging;
         final Double temperatureC;
         final Double currentMa;
+        final Integer etaMinutes;
         final boolean fastCharging;
         final boolean thermalGuard;
 
-        Reading(int pct, boolean charging, Double temperatureC, Double currentMa) {
+        Reading(int pct, boolean charging, Double temperatureC, Double currentMa, Integer etaMinutes) {
             this.pct = pct;
             this.charging = charging;
             this.temperatureC = temperatureC;
             this.currentMa = currentMa;
+            this.etaMinutes = etaMinutes;
             fastCharging = charging && currentMa != null && currentMa >= FAST_CHARGING_CURRENT_MA;
             thermalGuard = charging && temperatureC != null && temperatureC > 41.0;
         }
