@@ -18,15 +18,6 @@ namespace DayRhythm
         private const string VirtualAppOrigin = "https://gen-lang-client-0625331922.web.app";
         private const string VirtualAppUrl = "https://gen-lang-client-0625331922.web.app/index.html";
 
-        // Win32 DWM attributes to unify the Windows title bar color (#070A0F) with the app header
-        private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
-        private const int DWMWA_BORDER_COLOR = 34;
-        private const int DWMWA_CAPTION_COLOR = 35;
-        private const int DWMWA_TEXT_COLOR = 36;
-
-        [DllImport("dwmapi.dll", PreserveSig = true)]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
-
         private readonly bool _startHidden;
         private readonly UserSettings _settings;
         private readonly BackgroundServices _bgServices;
@@ -49,6 +40,7 @@ namespace DayRhythm
         private string _wsStatusText = "متصل 24/7 (Firestore لحظي)";
         private ReleaseUpdateInfo _pendingUpdate;
         private long _clockOffsetMs;
+        private bool? _lastPublishedMaximized;
 
         public MainForm(bool startHidden)
         {
@@ -63,6 +55,8 @@ namespace DayRhythm
             Height = 860;
             MinimumSize = new Size(420, 700);
             StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.Sizable;
+            Padding = new Padding(BorderlessWindowHelper.ResizeBorder);
 
             Icon appIcon = LoadAppIcon();
             if (appIcon != null)
@@ -81,35 +75,46 @@ namespace DayRhythm
             InitializeDesktopCapsule();
             InitializeWebViewControl();
 
-            HandleCreated += (_, __) => ApplyDarkObsidianTitleBar(Handle);
+            HandleCreated += (_, __) => BorderlessWindowHelper.ApplyBorderlessFrame(Handle);
             Load += async (_, __) => await OnFormLoadedAsync();
             Resize += OnMainFormResize;
+            Resize += (_, __) =>
+            {
+                // Leave a hit-test strip outside the WebView2 child window.
+                Padding = WindowState == FormWindowState.Maximized
+                    ? Padding.Empty : new Padding(BorderlessWindowHelper.ResizeBorder);
+                if (_lastPublishedMaximized != (WindowState == FormWindowState.Maximized))
+                    PushWindowStateToWeb();
+            };
             FormClosing += OnMainFormClosing;
         }
 
-        internal static void ApplyDarkObsidianTitleBar(IntPtr hwnd)
+        protected override void WndProc(ref Message m)
         {
-            if (hwnd == IntPtr.Zero) return;
+            if (!BorderlessWindowHelper.TryHandleMessage(ref m)) base.WndProc(ref m);
+        }
+
+        internal void MinimizeWindow() => WindowState = FormWindowState.Minimized;
+
+        internal void ToggleMaximizeWindow() => WindowState = WindowState == FormWindowState.Maximized
+            ? FormWindowState.Normal : FormWindowState.Maximized;
+
+        internal void CloseWindow() => Close();
+
+        internal void StartWindowDrag() => BorderlessWindowHelper.StartDrag(Handle);
+
+        private void PushWindowStateToWeb()
+        {
+            if (_webView?.CoreWebView2 is not CoreWebView2 core) return;
+            bool maximized = WindowState == FormWindowState.Maximized;
             try
             {
-                int darkMode = 1;
-                DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref darkMode, sizeof(int));
-
-                // COLORREF format is 0x00BBGGRR -> #070A0F => R=0x07, G=0x0A, B=0x0F => 0x000F0A07
-                int captionColor = 0x000F0A07;
-                DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref captionColor, sizeof(int));
-
-                // Subtle title text #F4F4F5 => 0x00F5F4F4
-                int textColor = 0x00F5F4F4;
-                DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, ref textColor, sizeof(int));
-
-                // Subtle obsidian border #141B24 => 0x00241B14
-                int borderColor = 0x00241B14;
-                DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref borderColor, sizeof(int));
+                core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "window-maximized-state", maximized }));
+                _lastPublishedMaximized = maximized;
             }
-            catch
+            catch (Exception ex) when (ex is InvalidOperationException or COMException)
             {
-                // Safe no-op on older Windows versions
+                Debug.WriteLine("[MainForm] Window state delivery failed: " + ex.Message);
             }
         }
 
@@ -163,8 +168,6 @@ namespace DayRhythm
 
         private async Task OnFormLoadedAsync()
         {
-            ApplyDarkObsidianTitleBar(Handle);
-
             if (_startHidden)
             {
                 WindowState = FormWindowState.Minimized;
@@ -235,6 +238,7 @@ namespace DayRhythm
             {
                 PushClockOffsetToWeb();
                 PushWindowsPrefsToWeb();
+                PushWindowStateToWeb();
             };
             _webView.CoreWebView2.Navigate(VirtualAppUrl);
         }

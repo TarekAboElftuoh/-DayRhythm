@@ -17,8 +17,10 @@ namespace DayRhythm
         {
             try
             {
-                string msg = args.TryGetWebMessageAsString();
+                string json = args.WebMessageAsJson;
+                string msg = json.StartsWith("{", StringComparison.Ordinal) ? json : args.TryGetWebMessageAsString();
                 if (string.IsNullOrWhiteSpace(msg)) return;
+                if (TryRouteWindowCommand(msg, args.Source)) return;
                 if (string.Equals(msg, "check-updates", StringComparison.OrdinalIgnoreCase))
                 {
                     RunOnUi(() => _ = RunInteractiveUpdateCheckAsync());
@@ -36,6 +38,7 @@ namespace DayRhythm
                         if (doc.RootElement.TryGetProperty("type", out JsonElement typeEl))
                         {
                             string msgType = typeEl.GetString() ?? "";
+                            if (TryRouteWindowCommand(msgType, args.Source)) return;
                             if (string.Equals(msgType, "capsule-state", StringComparison.OrdinalIgnoreCase))
                             {
                                 CapsuleStatePayload payload = JsonSerializer.Deserialize<CapsuleStatePayload>(msg);
@@ -117,6 +120,33 @@ namespace DayRhythm
             catch (Exception ex) { Debug.WriteLine("[MainForm] web message handling failed: " + ex.Message); }
         }
 
+        private bool TryRouteWindowCommand(string type, string source)
+        {
+            Action command = type switch
+            {
+                "window-minimize" => MinimizeWindow,
+                "window-toggle-maximize" => ToggleMaximizeWindow,
+                "window-close" => CloseWindow,
+                "window-start-drag" => StartWindowDrag,
+                "get-window-state" => PushWindowStateToWeb,
+                _ => null,
+            };
+            if (command == null) return false;
+            if (!Uri.TryCreate(source, UriKind.Absolute, out var uri)
+                || !string.Equals(uri.GetLeftPart(UriPartial.Authority), VirtualAppOrigin, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            // The native move loop must start after WebView2's message callback returns.
+            if (IsHandleCreated && !Disposing && !IsDisposed)
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    if (IsHandleCreated && !Disposing && !IsDisposed) command();
+                }));
+            }
+            return true;
+        }
+
         private async void OnNewWindowRequested(object sender, CoreWebView2NewWindowRequestedEventArgs e)
         {
             string uri = e.Uri ?? "";
@@ -139,7 +169,7 @@ namespace DayRhythm
                     StartPosition = FormStartPosition.CenterParent,
                     Icon = Icon,
                 };
-                popupForm.HandleCreated += (_, __) => ApplyDarkObsidianTitleBar(popupForm.Handle);
+                popupForm.HandleCreated += (_, __) => BorderlessWindowHelper.ApplyDarkObsidianTitleBar(popupForm.Handle);
 
                 WebView2 popupWeb = new WebView2
                 {

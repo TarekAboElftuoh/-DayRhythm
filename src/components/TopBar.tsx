@@ -10,6 +10,9 @@ import { MotionMaxScope } from './ui/MotionMaxScope';
 import { SyncPulseDot } from './ui/SyncPulseDot';
 import { resolveNavPlatform } from '../services/platform';
 import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen';
+import { WindowControls, isWebView2, postWindowMessage } from './WindowControls';
+
+const NO_DRAG = 'button, a, input, [role="button"]';
 
 interface TopBarProps {
   activeTab: ActiveTab;
@@ -41,6 +44,15 @@ export const TopBar: React.FC<TopBarProps> = ({
   syncPulseSeq = 0,
 }) => {
   const isMobileEnv = resolveNavPlatform() === 'mobile';
+  const isWin = isWebView2();
+  const onDragDown = (e: React.MouseEvent) => {
+    if (!isWin || e.button !== 0 || (e.target as HTMLElement).closest(NO_DRAG)) return;
+    postWindowMessage('window-start-drag');
+  };
+  const onDragDouble = (e: React.MouseEvent) => {
+    if (!isWin || (e.target as HTMLElement).closest(NO_DRAG)) return;
+    postWindowMessage('window-toggle-maximize');
+  };
   const isMobileKeyboardOpen = useMobileKeyboardOpen();
 
   // Platform-aware navigation: zero cross-platform clutter, zero technical architecture tab
@@ -93,8 +105,12 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <MotionMaxScope>
-      <header className="sticky top-0 z-40 isolate border-b glass-elevated glass-bar pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6 h-[60px]">
+      <header
+        onMouseDown={onDragDown}
+        onDoubleClick={onDragDouble}
+        className="sticky top-0 z-40 isolate flex items-stretch border-b glass-elevated glass-bar pt-[env(safe-area-inset-top)]"
+      >
+        <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6 h-[60px]">
           {/* Zone 1: Brand Lockup */}
           <div className="flex items-center gap-2 shrink-0 min-w-0">
             <button
@@ -161,6 +177,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             onToggleSunMode={onToggleSunMode}
           />
         </div>
+        {isWin && <WindowControls sunMode={sunMode} />}
       </header>
 
       {availableUpdate?.hasUpdate && (
