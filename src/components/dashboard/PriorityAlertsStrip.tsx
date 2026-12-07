@@ -147,11 +147,11 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
       )}
 
       {activeSanctuary.type !== 'none' && (
-        <div className="rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-4 py-2.5 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <VolumeX strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />
-            <span>
-              <strong>{activeSanctuary.labelAr}</strong>
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-950 dark:text-amber-100 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <VolumeX strokeWidth={1.75} className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
+            <span className="truncate font-medium">
+              {activeSanctuary.type === 'sleep' ? 'وقت النوم' : activeSanctuary.labelAr}
               {activeSanctuary.endsAtMin !== undefined
                 ? ` · حتى ${formatMinutes12h(activeSanctuary.endsAtMin, language)}`
                 : ''}
@@ -161,20 +161,20 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             <button
               type="button"
               onClick={() => onSetQuietMode('normal', 0)}
-              className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-amber-400 text-black font-bold text-xs cursor-pointer"
+              className="shrink-0 min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-400 text-black font-bold text-[11px] leading-none cursor-pointer"
             >
               إنهاء
             </button>
           )}
           {(activeSanctuary.type === 'prayer' || activeSanctuary.type === 'sleep') && (
-            <div dir="rtl" className="flex flex-wrap items-center gap-2">
+            <div dir="rtl" className="shrink-0 flex items-center gap-1.5">
               {!confirmCancelSanctuary ? (
                 <button
                   type="button"
                   onClick={() => setConfirmCancelSanctuary(true)}
-                  className="min-h-[44px] sm:min-h-[34px] px-3 py-1 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-100 font-semibold text-xs cursor-pointer transition-colors"
+                  className="shrink-0 min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-950 dark:text-amber-100 font-semibold text-[11px] leading-none cursor-pointer transition-colors"
                 >
-                  إنهاء الصمت مبكراً
+                  إنهاء الصمت
                 </button>
               ) : (
                 <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/40 bg-black/40 px-2.5 py-1.5">
