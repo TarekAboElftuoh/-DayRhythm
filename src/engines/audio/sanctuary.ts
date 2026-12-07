@@ -132,6 +132,7 @@ export function evaluateAudioSanctuary(params: {
   prayers: PrayerTimeItem[];
   bedtimeMin: number;
   wakeMin: number;
+  todaySuhoorStartMin?: number | null;
   prayerProfile: PrayerWindowProfile;
   oneTimeSilenceMinutes?: number;
   meetingActive: boolean;
@@ -145,6 +146,7 @@ export function evaluateAudioSanctuary(params: {
     prayers,
     bedtimeMin,
     wakeMin,
+    todaySuhoorStartMin,
     prayerProfile,
     oneTimeSilenceMinutes = 0,
     meetingActive,
@@ -180,13 +182,18 @@ export function evaluateAudioSanctuary(params: {
     };
   }
 
-  // 3. Automatic Sleep Silence Sanctuary (bedtime -> wake)
+  // 3. The morning uses today's Suhoor. The evening uses tonight's planned wake.
   const sleepDur = (wakeMin - bedtimeMin + 1440) % 1440;
-  if (sleepDur > 0 && sleepDur < 900 && isMinuteWithinCircularWindow(nowMin, bedtimeMin, sleepDur)) {
+  const morningWakeMin = Math.min(wakeMin, todaySuhoorStartMin ?? wakeMin);
+  const isPastMorningWake = nowMin >= morningWakeMin && nowMin < wakeMin;
+  if (
+    sleepDur > 0 && sleepDur < 900 && !isPastMorningWake &&
+    isMinuteWithinCircularWindow(nowMin, bedtimeMin, sleepDur)
+  ) {
     return {
       type: 'sleep',
       labelAr: 'وقت النوم · كتم تام للصوت مع حفظ الإشعارات',
-      endsAtMin: wakeMin,
+      endsAtMin: nowMin < wakeMin ? morningWakeMin : wakeMin,
       vibrateOnly: false,
     };
   }

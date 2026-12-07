@@ -231,6 +231,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     prayers,
     bedtimeMin: dailyRhythmPlan.bedtimeMin,
     wakeMin: dailyRhythmPlan.wakeMin,
+    todaySuhoorStartMin: dailyRhythmPlan.todaySuhoorStartMin,
     lifeProfile: p.lifeProfile,
     oneTimeSilenceMinutes: activeOneTimeSilenceMinutes,
     quietMode: p.quietMode,

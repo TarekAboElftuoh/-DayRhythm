@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type React from 'react';
 import type { ActiveSanctuaryState, PhoneBatteryTelemetry, QuietModeType } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
@@ -27,6 +27,8 @@ export interface UseSmartChargeAlertEffectParams {
 }
 
 export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): void {
+  const showedSuppressedToastRef = useRef(false);
+
   useEffect(() => {
     if (!p.phoneBattery) return;
     const activeLimitPct = p.phoneChargeLimitPct ?? p.phoneBattery.chargeLimitPct;
@@ -39,12 +41,14 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
         p.setPersistentAlert((prev) => (prev?.id.startsWith('charge_') ? null : prev));
       }
       p.phoneChargeNotifiedCycleRef.current = false;
+      showedSuppressedToastRef.current = false;
       p.setPhoneChargeAlertDismissed(false);
       return;
     }
 
+    const silenced = p.quietMode === 'silent_all' || p.activeSanctuary.type !== 'none';
     // Silence starting mid-loop stops the ringing and any queued charge card.
-    if (p.activeSanctuary.type !== 'none' && p.smartChargeAudioActive) {
+    if (silenced && p.smartChargeAudioActive) {
       stopSmartChargeCompleteAlert();
       p.setSmartChargeAudioActive(false);
       removeQueuedAlerts((i) => i.id.startsWith('charge_'));
@@ -56,17 +60,20 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
       p.phoneBattery.levelPct >= activeLimitPct &&
       !p.phoneChargeNotifiedCycleRef.current
     ) {
+      const battery = p.phoneBattery;
+      if (silenced) {
+        if (!showedSuppressedToastRef.current) {
+          showedSuppressedToastRef.current = true;
+          p.showToast(`🔋 اكتمل شحن ${battery.deviceLabel || 'الموبايل'} (${battery.levelPct}%)`);
+        }
+        return;
+      }
       p.phoneChargeNotifiedCycleRef.current = true;
       p.setPhoneChargeAlertDismissed(false);
 
       const isAndroidNative = Boolean(getAndroidBridge());
-      const battery = p.phoneBattery;
       const showChargePopupAndNotify = () => {
         const currentTime12 = formatNow12hInTimeZone(p.activeTimeZone, 'ar');
-        if (p.quietMode === 'silent_all' || p.activeSanctuary.type !== 'none') {
-          p.showToast(`🔋 اكتمل شحن ${battery.deviceLabel || 'الموبايل'} (${battery.levelPct}%)`);
-          return;
-        }
         const item: PersistentAlertItem = {
           id: `charge_${Date.now().toString(36)}`,
           emoji: '🔋',
@@ -109,7 +116,6 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
       }
 
       showChargePopupAndNotify();
-      if (p.quietMode === 'silent_all' || p.activeSanctuary.type !== 'none') return;
 
       p.showToast(
         `🔋 التنبيه الذكي: وصل شحن ${battery.deviceLabel || 'الموبايل'} إلى ${battery.levelPct}% (الحد ${battery.chargeLimitPct}%)`
@@ -119,9 +125,11 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
   }, [
     p.activeTimeZone,
     p.phoneBattery,
+    p.phoneChargeLimitPct,
     p.smartChargeAlertEnabled,
     p.smartChargeKeepUntilUnplugged,
     p.smartChargeAudioActive,
+    p.quietMode,
     p.activeSanctuary,
     p.showToast,
   ]);

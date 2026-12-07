@@ -21,7 +21,7 @@ export function resolveActiveSanctuary(
     prayers: [],
     bedtimeMin: 0,
     wakeMin: 0,
-    prayerProfile: {} as LifeProfile,
+    prayerProfile: {},
     meetingActive: true,
     meetingMuteFully: quietMode === 'mute_audio' || quietMode === 'silent_all',
   });
@@ -32,6 +32,7 @@ export interface UseActiveSanctuaryParams {
   prayers: PrayerTimeItem[];
   bedtimeMin: number;
   wakeMin: number;
+  todaySuhoorStartMin?: number | null;
   lifeProfile: LifeProfile;
   oneTimeSilenceMinutes: number;
   quietMode: QuietModeType;
@@ -65,6 +66,7 @@ export function useActiveSanctuary(p: UseActiveSanctuaryParams) {
         prayers: p.prayers,
         bedtimeMin: p.bedtimeMin,
         wakeMin: p.wakeMin,
+        todaySuhoorStartMin: p.todaySuhoorStartMin,
         prayerProfile: p.lifeProfile,
         oneTimeSilenceMinutes: p.oneTimeSilenceMinutes,
         meetingActive: p.quietMode !== 'normal',
@@ -72,7 +74,7 @@ export function useActiveSanctuary(p: UseActiveSanctuaryParams) {
         weekday: p.weekday,
       }),
     [
-      p.nowTickMin, p.prayers, p.bedtimeMin, p.wakeMin, p.lifeProfile, p.weekday,
+      p.nowTickMin, p.prayers, p.bedtimeMin, p.wakeMin, p.todaySuhoorStartMin, p.lifeProfile, p.weekday,
       p.oneTimeSilenceMinutes, p.quietMode,
     ]
   );
