@@ -80,7 +80,7 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
           levelPct: clampBatteryLevel(b.levelPct ?? 0),
           charging: Boolean(b.charging),
           chargeLimitPct: b.chargeLimitPct || p.phoneChargeLimitRef.current,
-          chargeTimeRemainingMin: b.charging ? (b.chargeTimeRemainingMin ?? -1) : -1,
+          chargeTimeRemainingMin: b.charging ? clampChargeEtaMin(b.chargeTimeRemainingMin ?? -1) : -1,
           ...(typeof b.temperatureC === 'number' && Number.isFinite(b.temperatureC)
             ? { temperatureC: b.temperatureC }
             : {}),

@@ -29,9 +29,10 @@ function formatRemainingTime(minutes: number | null | undefined): string | null 
 /** Minimalist AMOLED live phone charging card (slotted into ContextBar on desktop, full-width on mobile). */
 export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const { phoneBattery, phoneChargeLimitPct } = d;
-  if (!shouldShowChargingCard(phoneBattery, phoneChargeLimitPct) || !phoneBattery) return null;
+  const effectiveLimitPct = phoneBattery?.chargeLimitPct ?? phoneChargeLimitPct;
+  if (!shouldShowChargingCard(phoneBattery, effectiveLimitPct) || !phoneBattery) return null;
 
-  const limitPct = Math.min(100, Math.max(50, Math.round(phoneChargeLimitPct)));
+  const limitPct = Math.min(100, Math.max(50, Math.round(effectiveLimitPct)));
   const levelPct = Math.min(100, Math.max(0, Math.round(phoneBattery.levelPct)));
   const temperatureC = phoneBattery.temperatureC;
   const fastCharging = Boolean(phoneBattery.fastCharging);
@@ -45,19 +46,19 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
   return (
     <section
       aria-label="حالة شحن الهاتف"
-      className="w-full md:w-fit md:min-w-[290px] md:max-w-sm shrink-0 rounded-2xl border border-white/15 border-s-2 border-s-[#7FFFD4]/80 bg-[#18181B] px-4 py-3 text-xs text-[var(--text-primary)] shadow-[inset_0_1px_0_rgba(127,255,212,0.14)] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:border-s-[#0a7a61] [html.theme-sun_&]:bg-[#ffffff] [html.theme-sun_&]:shadow-sm"
+      className="w-full md:w-fit md:min-w-[290px] md:max-w-sm shrink-0 rounded-2xl border border-[rgba(255,255,255,0.12)] border-s-2 border-s-[#7FFFD4]/80 bg-transparent px-4 py-3 text-xs text-[var(--text-primary)] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:border-s-[#0a7a61] [html.theme-sun_&]:bg-transparent"
     >
       {/* Header row: pulse dot + icon + device badge + status pill */}
       <div className="flex items-center justify-between gap-2.5 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
           <span
             aria-hidden="true"
-            className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[#7FFFD4]/25 bg-[#000000] text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/25 [html.theme-sun_&]:bg-[#eef1f4] [html.theme-sun_&]:text-[#0a7a61]"
+            className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[#7FFFD4]/25 bg-transparent text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/25 [html.theme-sun_&]:bg-transparent [html.theme-sun_&]:text-[#0a7a61]"
           >
             <BatteryCharging strokeWidth={1.75} className="w-3.5 h-3.5" />
           </span>
 
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#000000]/75 px-2 py-0.5 text-[11px] font-semibold text-[#eef1f4] truncate [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-[#eef1f4] [html.theme-sun_&]:text-[#0b0d10]">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.12)] bg-transparent px-2 py-0.5 text-[11px] font-semibold text-[#eef1f4] truncate [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-transparent [html.theme-sun_&]:text-[#0b0d10]">
             <span
               aria-hidden="true"
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#7FFFD4] animate-pulse [html.theme-sun_&]:bg-[#0a7a61]"
@@ -66,7 +67,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
           </span>
 
           {fastCharging && (
-            <span className="inline-flex items-center gap-0.5 rounded-lg border border-[#7FFFD4]/35 bg-[#000000] px-1.5 py-0.5 text-[10px] font-mono-tabular font-semibold text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/35 [html.theme-sun_&]:bg-[#eef1f4] [html.theme-sun_&]:text-[#0a7a61]">
+            <span className="inline-flex items-center gap-0.5 rounded-lg border border-[#7FFFD4]/35 bg-transparent px-1.5 py-0.5 text-[10px] font-mono-tabular tabular-nums font-semibold text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/35 [html.theme-sun_&]:bg-transparent [html.theme-sun_&]:text-[#0a7a61]">
               <Zap strokeWidth={2} className="w-2.5 h-2.5 shrink-0" />
               <span>100W</span>
             </span>
@@ -74,7 +75,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
 
           {thermalGuard && (
             <span
-              className="inline-flex items-center gap-0.5 rounded-lg border border-white/15 bg-[#000000] px-1.5 py-0.5 text-[10px] font-mono-tabular font-medium text-[#eef1f4]/90 [html.theme-sun_&]:border-black/15 [html.theme-sun_&]:bg-[#eef1f4] [html.theme-sun_&]:text-[#0b0d10]"
+              className="inline-flex items-center gap-0.5 rounded-lg border border-[rgba(255,255,255,0.12)] bg-transparent px-1.5 py-0.5 text-[10px] font-mono-tabular tabular-nums font-medium text-[#eef1f4]/90 [html.theme-sun_&]:border-black/15 [html.theme-sun_&]:bg-transparent [html.theme-sun_&]:text-[#0b0d10]"
               title={typeof temperatureC === 'number' ? `${temperatureC}°C` : '> 41°C'}
             >
               <Thermometer
@@ -88,7 +89,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
           )}
         </div>
 
-        <span className="shrink-0 rounded-full border border-[#7FFFD4]/25 bg-[#000000]/90 px-2.5 py-0.5 text-[11px] font-mono-tabular font-medium text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/25 [html.theme-sun_&]:bg-[#eef1f4] [html.theme-sun_&]:text-[#0a7a61]">
+        <span className="shrink-0 rounded-full border border-[#7FFFD4]/25 bg-transparent px-2.5 py-0.5 text-[11px] font-mono-tabular tabular-nums font-medium text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/25 [html.theme-sun_&]:bg-transparent [html.theme-sun_&]:text-[#0a7a61]">
           {statusPillText}
         </span>
       </div>
@@ -96,10 +97,10 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
       {/* Hero metric hierarchy: large tabular % -> target limit + remaining hint */}
       <div className="mt-2.5 flex items-baseline justify-between gap-3">
         <div className="flex items-baseline gap-2" dir="ltr">
-          <span className="font-mono-tabular text-2xl font-bold leading-none tracking-tight text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61]">
+          <span className="font-mono-tabular tabular-nums text-2xl font-bold leading-none tracking-tight text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61]">
             {levelPct}%
           </span>
-          <span className="font-mono-tabular text-xs font-medium text-[#eef1f4]/60 [html.theme-sun_&]:text-[#52525b]">
+          <span className="font-mono-tabular tabular-nums text-xs font-medium text-[#eef1f4]/60 [html.theme-sun_&]:text-[#52525b]">
             → {limitPct}%
           </span>
         </div>
@@ -116,7 +117,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
         aria-valuemax={100}
         aria-valuenow={levelPct}
         aria-label={`نسبة شحن الهاتف ${levelPct}% من حد ${limitPct}%`}
-        className="relative mt-2.5 h-2 w-full rounded-full border border-white/10 bg-[#000000] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-[#eef1f4]"
+        className="relative mt-2.5 h-2 w-full rounded-full border border-[rgba(255,255,255,0.12)] bg-white/[0.06] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.05]"
       >
         <div
           className="h-full rounded-full transition-all duration-500 bg-gradient-to-l from-[#7FFFD4] to-[#2dd4bf] [html.theme-sun_&]:from-[#0a7a61] [html.theme-sun_&]:to-[#14b8a6]"
