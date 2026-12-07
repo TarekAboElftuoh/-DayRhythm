@@ -1,5 +1,5 @@
 /* ───────────────────────────────────────────────────────────────────────────
-   🌅 Smooth Sunrise / Sunset Day-Night Theme Sweep (850ms cohesive curtain)
+   🌅 Smooth Sunrise / Sunset Day-Night Theme Sweep (550ms curtain)
    ─────────────────────────────────────────────────────────────────────────── */
 html.theme-sweeping *,
 html.theme-sweeping *::before,
@@ -7,20 +7,20 @@ html.theme-sweeping *::after {
   transition-property: none !important;
 }
 
-/* CSS fallback (no View Transitions / reduced motion / hidden tab): colours fade
-   on every element for one short window instead of snapping. */
-html.theme-anim *,
-html.theme-anim *::before,
-html.theme-anim *::after {
-  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
-  transition-duration: 280ms !important;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+/* Fade the page background during the CSS fallback. */
+html.theme-anim,
+html.theme-anim body {
+  transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+html.theme-sweeping::view-transition-new(root) {
+  will-change: clip-path;
 }
 
 html.theme-sweep-to-sun::view-transition-new(root) {
@@ -94,6 +94,10 @@ html.theme-sweep-to-night::view-transition-old(root) {
   pointer-events: none;
 }
 
+html.theme-sweeping .theme-wave-overlay {
+  will-change: transform, opacity;
+}
+
 .theme-wave-overlay--sun {
   background: linear-gradient(
     180deg,
@@ -114,26 +118,6 @@ html.theme-sweep-to-night::view-transition-old(root) {
     rgba(15, 23, 42, 0) 100%
   );
   animation: dayrhythm-wave-up 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@media (hover: none) and (pointer: coarse), (max-width: 767px) {
-  html.theme-sweep-to-sun::view-transition-new(root),
-  html.theme-sweep-to-night::view-transition-new(root) {
-    animation: dayrhythm-fade-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .theme-wave-overlay {
-    display: none;
-  }
-}
-
-@keyframes dayrhythm-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -5,9 +5,9 @@ import { getAndroidBridge } from '../services/nativeBridgeTypes';
  * Single implementation of the Night ↔ Sun theme switch, shared by the local
  * toggle and the remote-sync path so both behave identically.
  *
- * - VT path (desktop browsers with View Transitions): captures a snapshot and
- *   crossfades opacity without per-frame clip-path repaints.
- * - Fast CSS path (Android WebView / fallback / reduced motion / hidden tab):
+ * - VT path (browsers with View Transitions): reveals the new theme with a
+ *   curtain sweep over the previous snapshot.
+ * - Fast CSS path (fallback / reduced motion / hidden tab):
  *   flips `theme-sun` immediately for a 1-frame CSS variable swap and defers
  *   React commit + native bridge sync until after paint.
  *
@@ -73,7 +73,6 @@ export function applyThemeSwitch(
 ): boolean {
   const rootEl = document.documentElement;
   const id = ++sequence;
-  const isAndroidNative = Boolean(getAndroidBridge());
 
   if (cancelPendingCommit) {
     cancelPendingCommit();
