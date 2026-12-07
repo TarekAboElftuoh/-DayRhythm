@@ -75,7 +75,6 @@ namespace DayRhythm
             InitializeDesktopCapsule();
             InitializeWebViewControl();
 
-            HandleCreated += (_, __) => BorderlessWindowHelper.ApplyBorderlessFrame(Handle);
             Load += async (_, __) => await OnFormLoadedAsync();
             Resize += OnMainFormResize;
             Resize += (_, __) =>
@@ -87,6 +86,12 @@ namespace DayRhythm
                     PushWindowStateToWeb();
             };
             FormClosing += OnMainFormClosing;
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            BorderlessWindowHelper.ApplyBorderlessFrame(Handle);
         }
 
         protected override void WndProc(ref Message m)
@@ -240,6 +245,7 @@ namespace DayRhythm
                 PushWindowsPrefsToWeb();
                 PushWindowStateToWeb();
             };
+            await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.__DAYRHYTHM_BORDERLESS__ = true;");
             _webView.CoreWebView2.Navigate(VirtualAppUrl);
         }
 

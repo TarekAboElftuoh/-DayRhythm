@@ -1,30 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { Minus, Square, Copy, X } from 'lucide-react';
+import { getBridgeWindow } from '../services/nativeBridgeTypes';
 
-type WebView = {
-  postMessage: (msg: unknown) => void;
-  addEventListener: (type: 'message', cb: (e: MessageEvent) => void) => void;
-  removeEventListener: (type: 'message', cb: (e: MessageEvent) => void) => void;
-};
+declare global {
+  interface Window {
+    __DAYRHYTHM_BORDERLESS__?: boolean;
+  }
+}
 
-export const getWebView = (): WebView | null =>
-  typeof window !== 'undefined'
-    ? ((window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview ?? null)
-    : null;
+function getBorderlessWebView() {
+  const win = getBridgeWindow();
+  return win?.__DAYRHYTHM_BORDERLESS__ ? win.chrome?.webview : undefined;
+}
 
-export const isWebView2 = (): boolean => Boolean(getWebView());
+export const supportsBorderlessWindow = (): boolean => Boolean(getBorderlessWebView());
 
 export const postWindowMessage = (type: string): void => {
-  getWebView()?.postMessage({ type });
+  getBorderlessWebView()?.postMessage?.(type);
 };
 
 export const WindowControls: React.FC<{ sunMode?: boolean }> = ({ sunMode = false }) => {
   const [maximized, setMaximized] = useState(false);
+  const webView = getBorderlessWebView();
 
   useEffect(() => {
-    const wv = getWebView();
-    if (!wv) return;
-    const onMessage = (e: MessageEvent) => {
+    if (!webView) return;
+    const onMessage = (e: { data: unknown }) => {
       let data = e.data;
       if (typeof data === 'string') {
         try {
@@ -33,11 +34,15 @@ export const WindowControls: React.FC<{ sunMode?: boolean }> = ({ sunMode = fals
           return;
         }
       }
-      if (data?.type === 'window-maximized-state') setMaximized(Boolean(data.maximized));
+      if (data && typeof data === 'object' && 'type' in data && data.type === 'window-maximized-state') {
+        setMaximized('maximized' in data && Boolean(data.maximized));
+      }
     };
-    wv.addEventListener('message', onMessage);
-    return () => wv.removeEventListener('message', onMessage);
-  }, []);
+    webView.addEventListener?.('message', onMessage);
+    return () => webView.removeEventListener?.('message', onMessage);
+  }, [webView]);
+
+  if (!webView) return null;
 
   const base =
     'h-full w-11 flex items-center justify-center transition-colors cursor-pointer select-none';

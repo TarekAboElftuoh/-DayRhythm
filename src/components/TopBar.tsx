@@ -10,7 +10,7 @@ import { MotionMaxScope } from './ui/MotionMaxScope';
 import { SyncPulseDot } from './ui/SyncPulseDot';
 import { resolveNavPlatform } from '../services/platform';
 import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen';
-import { WindowControls, isWebView2, postWindowMessage } from './WindowControls';
+import { WindowControls, postWindowMessage, supportsBorderlessWindow } from './WindowControls';
 
 const NO_DRAG = 'button, a, input, [role="button"]';
 
@@ -44,13 +44,13 @@ export const TopBar: React.FC<TopBarProps> = ({
   syncPulseSeq = 0,
 }) => {
   const isMobileEnv = resolveNavPlatform() === 'mobile';
-  const isWin = isWebView2();
+  const hasBorderlessWindow = supportsBorderlessWindow();
   const onDragDown = (e: React.MouseEvent) => {
-    if (!isWin || e.button !== 0 || (e.target as HTMLElement).closest(NO_DRAG)) return;
+    if (e.button !== 0 || !(e.target instanceof Element) || e.target.closest(NO_DRAG)) return;
     postWindowMessage('window-start-drag');
   };
   const onDragDouble = (e: React.MouseEvent) => {
-    if (!isWin || (e.target as HTMLElement).closest(NO_DRAG)) return;
+    if (!(e.target instanceof Element) || e.target.closest(NO_DRAG)) return;
     postWindowMessage('window-toggle-maximize');
   };
   const isMobileKeyboardOpen = useMobileKeyboardOpen();
@@ -106,8 +106,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <MotionMaxScope>
       <header
-        onMouseDown={onDragDown}
-        onDoubleClick={onDragDouble}
+        onMouseDown={hasBorderlessWindow ? onDragDown : undefined}
+        onDoubleClick={hasBorderlessWindow ? onDragDouble : undefined}
         className="sticky top-0 z-40 isolate flex items-stretch border-b glass-elevated glass-bar pt-[env(safe-area-inset-top)]"
       >
         <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6 h-[60px]">
@@ -177,7 +177,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             onToggleSunMode={onToggleSunMode}
           />
         </div>
-        {isWin && <WindowControls sunMode={sunMode} />}
+        {hasBorderlessWindow && <WindowControls sunMode={sunMode} />}
       </header>
 
       {availableUpdate?.hasUpdate && (
