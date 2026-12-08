@@ -10,6 +10,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 
+import java.util.Locale;
+
 import static app.dayrhythm.mobile.LiveStatusText.*;
 
 /** OxygenOS Live Alerts capsule (promoted ongoing notification, ID 1002). */
@@ -87,7 +89,8 @@ final class LiveAlertCapsule {
         if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            compactPill = null;
+            long totalSec = Math.max(0L, (remainingMs + 999L) / 1000L);
+            compactPill = String.format(Locale.US, "%d:%02d", totalSec / 60L, totalSec % 60L);
             String cleanTitle = cleanDisplayTitle(s.liveTitle);
             if (cleanTitle.isEmpty()) cleanTitle = cleanDisplayTitle(s.liveStatusLabel);
             if (cleanTitle.isEmpty()) cleanTitle = "المهمة القادمة";
@@ -147,10 +150,7 @@ final class LiveAlertCapsule {
                 .setCategory(Notification.CATEGORY_PROGRESS);
 
         if (inLeadWindow) {
-            builder.setWhen(countdownTargetMs)
-                    .setShowWhen(true)
-                    .setUsesChronometer(true)
-                    .setChronometerCountDown(true);
+            builder.setWhen(countdownTargetMs);
         }
 
         applyPlatformLiveAlertFlags(builder, liveExtras, true, compactPill);
