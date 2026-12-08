@@ -89,7 +89,8 @@ final class LiveAlertCapsule {
         if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            compactPill = null;
+            long remainingMin = remainingMs / 60_000L;
+            compactPill = remainingMin >= 1L ? String.valueOf(remainingMin) : "<1";
             String cleanTitle = cleanDisplayTitle(s.liveTitle);
             if (cleanTitle.isEmpty()) cleanTitle = cleanDisplayTitle(s.liveStatusLabel);
             if (cleanTitle.isEmpty()) cleanTitle = "المهمة القادمة";
@@ -148,9 +149,8 @@ final class LiveAlertCapsule {
 
         if (inLeadWindow) {
             builder.setWhen(countdownTargetMs)
-                    .setShowWhen(true)
-                    .setUsesChronometer(true)
-                    .setChronometerCountDown(true);
+                    .setShowWhen(false)
+                    .setUsesChronometer(false);
             if (Build.VERSION.SDK_INT >= 36) {
                 long progressWindowMs = Math.max(60 * 60_000L, leadWindowMs);
                 long clampedRemMs = Math.max(0L, Math.min(progressWindowMs, remainingMs));
