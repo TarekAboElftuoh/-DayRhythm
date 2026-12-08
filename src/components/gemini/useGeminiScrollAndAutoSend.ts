@@ -105,13 +105,14 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
 
   useEffect(() => {
     if (!isActive) return;
+    const isTouchOrMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
     const rafId = window.requestAnimationFrame(() => {
       scrollThreadToBottom();
-      focusComposerInput();
+      if (!isTouchOrMobile) focusComposerInput();
     });
     const timerId = window.setTimeout(() => {
       scrollThreadToBottom();
-      focusComposerInput();
+      if (!isTouchOrMobile) focusComposerInput();
     }, 80);
     const lateId = window.setTimeout(scrollThreadToBottom, 600);
     return () => {

@@ -32,7 +32,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   } = d;
   useHabitEditRequest(habitList, openEditHabitModal);
   const isEditing = Boolean(editingHabitId);
-  const emoji = useHabitEmoji(habitTitle, habitModalOpen, isEditing);
+  const saved = habitList.find((h) => h.id === editingHabitId);
+  const emoji = useHabitEmoji(habitTitle, habitModalOpen, saved?.title);
   const holdTimer = useRef<number | null>(null);
   const holdFired = useRef(false);
   const holdProgress = useMotionValue(0);
@@ -55,7 +56,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     skipOnFasting: habitSkipOnFasting, cadence: habitCadence, dayOfMonth: habitDayOfMonth,
     biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24, reminderOnly: habitReminderOnly, lockMerge: habitLockMerge,
   });
-  const saved = habitList.find((h) => h.id === editingHabitId);
   const draft: DynamicHabit = {
     ...scheduleFields, id: draftHabitId(editingHabitId), title: habitTitle, status: 'active', completedDates: [],
     suhoorPolicy: habitSuhoorPolicy, allowOverlapWith: saved?.allowOverlapWith,
@@ -77,8 +77,12 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
       setSuhoorFor(status);
       return;
     }
+    const savedLead = saved ? splitLeadingEmoji(saved.title, '').emoji : '';
+    const cleanBody = savedLead && clean.startsWith(savedLead)
+      ? clean.slice(savedLead.length).trim()
+      : clean;
     const payload = {
-      title: isEditing || !emoji ? clean : `${emoji} ${clean}`,
+      title: emoji && cleanBody ? `${emoji} ${cleanBody}` : clean,
       status,
       ...scheduleFields,
       suhoorPolicy,
@@ -159,7 +163,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         {/* a) Top input: emoji (start) · name · crescent fasting toggle (end) */}
         <div className="relative lg:col-start-2 lg:row-start-1">
           <span aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2 text-base">
-            {isEditing ? splitLeadingEmoji(habitTitle).emoji : emoji || '📌'}
+            {emoji || (isEditing ? splitLeadingEmoji(habitTitle).emoji : '📌')}
           </span>
           <input
             type="text"
@@ -189,7 +193,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
         {/* b) Unified 24h smart clock: time + period + duration */}
         <HabitRadialDial
-          habitName={habitTitle.trim() || 'العادة'} habitEmoji={emoji || saved?.title.split(' ')[0] || '📌'}
+          habitName={habitTitle.trim() || 'العادة'} habitEmoji={emoji || (isEditing ? splitLeadingEmoji(habitTitle).emoji : saved?.title.split(' ')[0] || '📌')}
           reminderOnly={habitReminderOnly} onToggleReminder={() => setHabitReminderOnly(!habitReminderOnly)}
           habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor}
           habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
