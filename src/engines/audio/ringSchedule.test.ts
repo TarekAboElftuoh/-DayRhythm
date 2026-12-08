@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nativeRingPrefs } from '../../app/alertAudioPolicy';
-import { audioState, stopContinuousAlert } from './state';
-import { planRings, playTaskSignature } from './tones';
+import { audioState, getCtx, stopContinuousAlert } from './state';
+import { planRings, playFamilyBurst, playTaskSignature } from './tones';
 
 const CLIP_MS = 1000;
 let started: { stopped: boolean }[] = [];
@@ -10,8 +10,7 @@ let holdDecode: Promise<void> | null = null;
 const node = () => {
   const param = () => ({ value: 0 });
   return {
-    gain: param(), frequency: param(), Q: param(), threshold: param(), knee: param(),
-    ratio: param(), attack: param(), release: param(), connect: () => {},
+    gain: param(), connect: () => {},
   };
 };
 
@@ -21,13 +20,10 @@ class FakeCtx {
   sampleRate = 10;
   destination = {};
   createGain = node;
-  createBiquadFilter = node;
-  createConvolver = node;
-  createDynamicsCompressor = node;
   createWaveShaper = node;
-  createBuffer = () => ({ getChannelData: () => new Float32Array(9) });
-  decodeAudioData = async () => {
+  decodeAudioData = async (buffer: ArrayBuffer) => {
     await holdDecode;
+    if (buffer.byteLength === 1) throw new Error('Unsupported audio format');
     return { duration: CLIP_MS / 1000 };
   };
   createBufferSource = () => {
@@ -143,6 +139,21 @@ describe('repeat scheduling and cancellation', () => {
     await advance(20_000);
     expect(started).toHaveLength(0);
   });
+});
+
+it('shares the canonical load across aliases and falls back after an OGG decode failure', async () => {
+  const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('/dr_sunlight.wav')) return { ok: false };
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(url.endsWith('.ogg') ? 1 : 0) };
+  });
+  vi.stubGlobal('fetch', fetch);
+  const ctx = getCtx();
+  if (!ctx) throw new Error('Expected an audio context');
+  await expect(Promise.all([playFamilyBurst(ctx, 'noon_sun'), playFamilyBurst(ctx, 'general')]))
+    .resolves.toEqual([CLIP_MS, CLIP_MS]);
+  expect(fetch.mock.calls).toEqual([
+    ['/sounds/dr_sunlight.ogg'], ['/sounds/dr_sunlight.wav'], ['/sounds/dr_general.wav'],
+  ]);
 });
 
 describe('nativeRingPrefs', () => {

@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { SOUND_FAMILIES } from './soundRegistry';
 
 const RAW_DIR = resolve(__dirname, '../../../native/android-webkit/app/src/main/res/raw');
+const wavFamilies = SOUND_FAMILIES.filter((family) => !existsSync(resolve(RAW_DIR, `dr_${family}.ogg`)));
 
 describe('Android res/raw sound parity', () => {
-  it.each([...SOUND_FAMILIES])('dr_%s.wav is 48 kHz mono 16-bit PCM, peak <= -1 dBFS, no clipping', (family) => {
+  it.each(wavFamilies)('dr_%s.wav is 48 kHz mono 16-bit PCM, peak <= -1 dBFS, no clipping', (family) => {
     const path = resolve(RAW_DIR, `dr_${family}.wav`);
     expect(existsSync(path)).toBe(true);
     const buf = readFileSync(path);

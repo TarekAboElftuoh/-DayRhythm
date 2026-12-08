@@ -1,149 +1,144 @@
 /**
- * Sound normalization pipeline.
- * assets/sounds/src/<palette>/<clip>  ->  mono / 48 kHz / 16-bit WAV
- *   public/sounds/dr_<family>.wav  +  native/android-webkit/app/src/main/res/raw/dr_<family>.wav (byte-identical)
- *
- * Nine-clip palette (SOUND_PALETTE): trim silence -> pad 0.6 s / cap 2.4 s -> two-pass loudnorm
- * (-16 LUFS, -1 dBTP) -> 48 kHz -> 5 ms fades. dr_water / dr_focus are approved and never rebuilt.
- * assets/sounds/LICENSES.md is regenerated from per-clip sources.json.
- * Run: npm run build:sounds   (system ffmpeg or ffmpeg-static)
+ * Master the nine canonical clips as 48 kHz mono Vorbis (q6).
+ * Run npm run build:sounds, or npm run build:sounds -- --check for a temporary export.
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SOUND_FAMILIES, SOUND_PALETTE, type SoundFamily } from '../src/engines/audio/soundRegistry';
+import { SOUND_PALETTE, type SoundAsset } from '../src/engines/audio/soundRegistry';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC_DIR = join(ROOT, 'assets', 'sounds', 'src');
 const OUT_WEB = join(ROOT, 'public', 'sounds');
 const OUT_ANDROID = join(ROOT, 'native', 'android-webkit', 'app', 'src', 'main', 'res', 'raw');
-/** Approved as shipped: never re-encoded. */
-const FROZEN = new Set<SoundFamily>(['water', 'focus']);
-
-interface SrcInfo { file: string; title: string; page: string; author: string; license: string }
-
-const readManifest = (family: SoundFamily): SrcInfo[] => {
-  const path = join(SRC_DIR, family, 'sources.json');
-  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as SrcInfo[]) : [];
+const SAMPLE_RATE = 48_000;
+const PEAK_RATE = 192_000;
+const TRUE_PEAK = -1.5;
+const ATTACK_S = 0.012;
+const TARGET_LUFS: Readonly<Record<SoundAsset, number>> = {
+  water: -18,
+  habit_done: -18,
+  medication: -18,
+  prayer: -20,
+  sunlight: -18,
+  wake: -20,
+  urgent: -18,
+  sleep: -22,
+  focus: -18,
 };
 
-function writeLicenses(): void {
-  const rows = SOUND_FAMILIES.flatMap((f) =>
-    readManifest(SOUND_PALETTE[f]).map((m) => `| ${f} | ${m.title} | ${m.author} | ${m.page} | ${m.license} |`));
-  const md = [
-    '# Sound asset licences', '',
-    'Nine-clip palette, normalized by `npm run build:sounds`. Licences differ per clip; most require attribution',
-    '(this file). Entries marked "unverified" or "package level" still need checking against upstream.', '',
-    '| Family | Title | Author | Source | License |', '|---|---|---|---|---|', ...rows, '',
-  ].join('\n');
-  writeFileSync(join(ROOT, 'assets', 'sounds', 'LICENSES.md'), md);
-}
-
-const SAMPLE_RATE = 48000;
-const BYTES_PER_SEC = SAMPLE_RATE * 2; // mono, 16-bit
-const MIN_S = 0.6;
-const MAX_S = 2.4;
-const FADE_S = 0.005;
-const TARGET_LUFS = -16;
-const TRUE_PEAK = -1;
 function resolveFfmpeg(): string {
   try {
-    const p = createRequire(import.meta.url)('ffmpeg-static') as string | null;
-    if (p && existsSync(p)) return p;
-  } catch { /* fall through to system ffmpeg */ }
+    const path: unknown = createRequire(import.meta.url)('ffmpeg-static');
+    if (typeof path === 'string' && existsSync(path)) return path;
+  } catch {
+    // Use system FFmpeg when the optional binary is unavailable.
+  }
   return 'ffmpeg';
 }
 const FFMPEG = resolveFfmpeg();
 
 function ff(args: string[]): string {
-  const r = spawnSync(FFMPEG, ['-hide_banner', '-nostdin', '-y', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  if (r.status !== 0) throw new Error(`ffmpeg failed: ${args.join(' ')}\n${r.stderr}`);
-  return r.stderr;
+  const result = spawnSync(FFMPEG, ['-hide_banner', '-nostdin', '-y', ...args], {
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`ffmpeg failed: ${args.join(' ')}\n${result.stderr}`);
+  return result.stderr;
 }
 
-const SIL = 'start_periods=1:start_threshold=-50dB:start_silence=0.02:detection=peak';
-const TRIM_BOTH = `silenceremove=${SIL},areverse,silenceremove=${SIL},areverse`;
+function prepareSource(asset: SoundAsset, work: string): string {
+  const dir = join(SRC_DIR, asset === 'sunlight' ? 'general' : asset);
+  const files = readdirSync(dir).filter((file) => /\.(wav|ogg|oga|opus|mp3|flac)$/i.test(file)).sort();
+  if (!files.length) throw new Error(`No source clips in ${dir}`);
 
-function listSources(family: string): string[] {
-  const dir = join(SRC_DIR, family);
-  if (!existsSync(dir)) throw new Error(`missing source dir: ${dir}`);
-  const files = readdirSync(dir).filter((f) => /\.(wav|ogg|oga|opus|mp3|flac)$/i.test(f)).sort();
-  if (!files.length) throw new Error(`no source clips in ${dir}`);
-  return files.map((f) => join(dir, f));
-}
-
-function readWavSeconds(file: string): number {
-  const b = readFileSync(file);
-  let p = 12;
-  while (p + 8 <= b.length) {
-    const id = b.toString('ascii', p, p + 4);
-    const size = b.readUInt32LE(p + 4);
-    if (id === 'data') return size / BYTES_PER_SEC;
-    p += 8 + size + (size & 1);
-  }
-  throw new Error(`no data chunk: ${file}`);
-}
-
-function buildFamily(family: SoundFamily, tmp: string): string {
-  const srcs = listSources(family);
-  const inputs = srcs.flatMap((s) => ['-i', s]);
-  const n = srcs.length;
-  const chains = srcs.map((_, i) => `[${i}:a]aresample=${SAMPLE_RATE},pan=mono|c0=0.5*c0+0.5*c1,${TRIM_BOTH}[a${i}]`);
-  const mixIn = srcs.map((_, i) => `[a${i}]`).join('');
-  const head = n > 1
-    ? `${chains.join(';')};${mixIn}amix=inputs=${n}:normalize=0:duration=longest,apad=whole_dur=${MIN_S},atrim=0:${MAX_S}`
-    : `${chains[0].replace('[a0]', '')},apad=whole_dur=${MIN_S},atrim=0:${MAX_S}`;
-  const graph = (tail: string) => `${head},${tail}`;
-  const loud = `loudnorm=I=${TARGET_LUFS}:TP=${TRUE_PEAK}:LRA=11`;
-
-  // pass 1: measure
-  const log = ff([...inputs, '-filter_complex', `${graph(`${loud}:print_format=json`)}[o]`, '-map', '[o]', '-f', 'null', '-']);
-  const m = /\{[^{}]*"input_i"[^{}]*\}/s.exec(log);
-  if (!m) throw new Error(`${family}: loudnorm measure parse failed`);
-  const j = JSON.parse(m[0]) as Record<string, string>;
-  const pass2 =
-    `${loud}:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}` +
-    `:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
-
-  // pass 2: normalize -> 48 kHz -> 5 ms fades (fade-out via reverse, so no duration probe is needed)
-  const fades = `afade=t=in:d=${FADE_S},areverse,afade=t=in:d=${FADE_S},areverse`;
-  const out = join(tmp, `dr_${family}.wav`);
-  ff([
-    ...inputs, '-filter_complex', `${graph(`${pass2},aresample=${SAMPLE_RATE},${fades}`)}[o]`, '-map', '[o]',
-    '-ac', '1', '-ar', String(SAMPLE_RATE), '-c:a', 'pcm_s16le', '-map_metadata', '-1',
-    '-fflags', '+bitexact', '-flags:a', '+bitexact', out,
-  ]);
-
-  const dur = readWavSeconds(out);
-  if (dur < MIN_S || dur > MAX_S + 0.01) {
-    throw new Error(`${family}: duration ${dur.toFixed(3)}s outside ${MIN_S}-${MAX_S}s (add/replace source clip)`);
-  }
+  const inputs = files.flatMap((file) => ['-i', join(dir, file)]);
+  const mono = `aformat=sample_rates=${SAMPLE_RATE}:channel_layouts=mono`;
+  const start = 'silenceremove=start_periods=1:start_threshold=-60dB:start_silence=0.005:detection=peak';
+  const tracks = files.map((_, index) => `[${index}:a]${mono},${start}[a${index}]`);
+  const mix = files.map((_, index) => `[a${index}]`).join('');
+  const source = files.length > 1
+    ? `${tracks.join(';')};${mix}amix=inputs=${files.length}:normalize=0:duration=longest`
+    : `[0:a]${mono},${start}`;
+  // Keep the full decay. A short fade at EOF prevents a discontinuity in the source.
+  const fades = `afade=d=${ATTACK_S}:curve=hsin,areverse,afade=d=0.02:curve=hsin,areverse`;
+  const out = join(work, `${asset}.wav`);
+  ff([...inputs, '-filter_complex', `${source},${fades}[out]`, '-map', '[out]', '-c:a', 'pcm_f32le', out]);
   return out;
 }
 
-function main(): void {
-  const tmp = mkdtempSync(join(tmpdir(), 'dr-sounds-'));
-  const publish = (from: string, family: SoundFamily) => {
-    copyFileSync(from, join(OUT_WEB, `dr_${family}.wav`));
-    copyFileSync(from, join(OUT_ANDROID, `dr_${family}.wav`));
-  };
-  try {
-    // Palette clips first, then every aliased family copies its palette output.
-    for (const family of new Set(Object.values(SOUND_PALETTE))) {
-      if (!FROZEN.has(family)) publish(buildFamily(family, tmp), family);
+function measure(file: string): { lufs: number; truePeak: number; shortTerm: boolean } {
+  const log = ff(['-loglevel', 'info', '-i', file, '-af', 'ebur128=peak=true:framelog=info', '-f', 'null', '-']);
+  let shortTermLufs = -Infinity;
+  for (const frame of log.matchAll(/\bt:\s*([\d.]+)\s+TARGET:.*?\bS:\s*(-?[\d.]+)/g)) {
+    if (Number(frame[1]) >= 2.99) shortTermLufs = Math.max(shortTermLufs, Number(frame[2]));
+  }
+  const integrated = Number(/Integrated loudness:\s*I:\s*(-?[\d.]+) LUFS/.exec(log)?.[1]);
+  const truePeak = Number(/True peak:\s*Peak:\s*(-?[\d.]+) dBFS/.exec(log)?.[1]);
+  const shortTerm = shortTermLufs > -120;
+  // The short-term window needs three seconds. Use gated integrated LUFS for shorter clips.
+  const lufs = shortTerm ? shortTermLufs : integrated;
+  if (!Number.isFinite(lufs) || lufs <= -70 || !Number.isFinite(truePeak)) {
+    throw new Error(`Could not measure audible signal in ${file}`);
+  }
+  return { lufs, truePeak, shortTerm };
+}
+
+function buildAsset(asset: SoundAsset, work: string): string {
+  const source = prepareSource(asset, work);
+  const out = join(work, `dr_${asset}.ogg`);
+  const target = TARGET_LUFS[asset];
+  let measured = measure(source);
+  let gain = target - measured.lufs;
+  let ceiling = TRUE_PEAK - 0.2;
+  const safePeak = TRUE_PEAK - 0.1; // EBU R128 peak readout rounds to one decimal place.
+  for (let attempt = 0; attempt < 14; attempt++) {
+    const limit = Math.pow(10, ceiling / 20);
+    const filters = [
+      `volume=${gain}dB`,
+      `aresample=${PEAK_RATE}`,
+      `alimiter=limit=${limit}:attack=2:release=10:level=0:latency=1`,
+      `aresample=${SAMPLE_RATE}`,
+    ];
+    ff(['-i', source, '-af', filters.join(','), '-c:a', 'libvorbis', '-q:a', '6', '-map_metadata', '-1', out]);
+
+    // Vorbis can raise peaks. Measure the decoded output before publishing.
+    measured = measure(out);
+    const { lufs, truePeak, shortTerm } = measured;
+    const error = target - lufs;
+    if (truePeak <= safePeak && Math.abs(error) <= 0.21) {
+      console.log(`ok  dr_${asset}.ogg  ${lufs} LUFS (${shortTerm ? 'short-term' : 'integrated'}), ${truePeak} dBTP`);
+      return out;
     }
-    for (const family of SOUND_FAMILIES) {
-      const palette = SOUND_PALETTE[family];
-      if (palette !== family) publish(join(OUT_WEB, `dr_${palette}.wav`), family);
-      console.log(`ok  dr_${family}.wav <- ${palette}`);
+    if (truePeak > safePeak) ceiling -= truePeak - safePeak;
+    // When the limiter is active, each dB of input gain yields less than 1 LU.
+    gain += truePeak >= ceiling && Math.abs(error) > 1 ? error * 2 : error;
+  }
+  throw new Error(`dr_${asset}.ogg missed ${target} LUFS / ${TRUE_PEAK} dBTP: ${measured.lufs} LUFS, ${measured.truePeak} dBTP`);
+}
+
+function main(): void {
+  const work = mkdtempSync(join(tmpdir(), 'dr-sounds-'));
+  try {
+    const clips = [...new Set(Object.values(SOUND_PALETTE))].map((asset) => ({
+      asset,
+      path: buildAsset(asset, work),
+    }));
+    if (process.argv.includes('--check')) return;
+
+    for (const { asset, path } of clips) {
+      copyFileSync(path, join(OUT_WEB, `dr_${asset}.ogg`));
+      copyFileSync(path, join(OUT_ANDROID, `dr_${asset}.ogg`));
+      // Android resource IDs are extensionless. Keep legacy alias IDs for native callers.
+      rmSync(join(OUT_ANDROID, `dr_${asset}.wav`), { force: true });
     }
   } finally {
-    rmSync(tmp, { recursive: true, force: true });
+    rmSync(work, { recursive: true, force: true });
   }
-  writeLicenses();
 }
 
 main();

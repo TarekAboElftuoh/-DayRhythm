@@ -1,13 +1,11 @@
 import { ActiveSanctuaryState } from '../../types/dayrhythm';
 import { SoundRepeatSetting, TaskSoundCategory } from '../../types/dayrhythm';
-import { DEFAULT_SOUND_REPEATS, audioState, getCtx, stopContinuousAlert } from './state';
+import { audioState, getCtx, stopContinuousAlert } from './state';
 import { vibrateAlertCue, vibratePattern } from '../../services/hapticBridge';
-import { SoundFamily, resolveSoundFamily } from './soundRegistry';
+import { SOUND_PALETTE, type SoundAsset, type SoundFamily, resolveSoundFamily } from './soundRegistry';
 import { getAndroidBridge } from '../../services/nativeBridgeTypes';
 
 const DESKTOP_VOLUME_KEY = 'dayrhythm_desktop_volume_v1';
-/** Master gain is volume only; loudness is normalized in the WAV clips (build-sounds). */
-const BASE_OUTPUT_GAIN = 1.0;
 const DESKTOP_VOLUME_MAX = 1.5;
 
 /** Desktop/web volume multiplier (0..1.5). Not used on the Android APK. */
@@ -36,95 +34,39 @@ export function isNativeAndroidRuntime(): boolean {
 }
 
 const SOFT_CEILING = Math.pow(10, -1 / 20); // -1 dBFS
+const SOFT_KNEE = Math.pow(10, -1.5 / 20); // leave mastered clips at unity
+const KNEE_WIDTH = SOFT_CEILING - SOFT_KNEE;
 
-interface OutputChain {
-  /** Dry voice-sum bus (shelf -> lowpass -> master). */
-  dryIn: GainNode;
-  /** Reverb send (convolver -> 4 kHz lowpass -> master). */
-  wetIn: ConvolverNode;
-  master: GainNode;
-}
+const outputChains = new WeakMap<AudioContext, GainNode>();
 
-const outputChains = new WeakMap<AudioContext, OutputChain>();
-
-function makeReverbIR(ctx: AudioContext): AudioBuffer {
-  const len = Math.floor(ctx.sampleRate * 0.9);
-  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-  let seed = 12345;
-  for (let c = 0; c < 2; c++) {
-    const d = buf.getChannelData(c);
-    let lp = 0;
-    for (let i = 0; i < len; i++) {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      const noise = (seed / 4294967296) * 2 - 1;
-      lp += 0.35 * (noise - lp);
-      d[i] = lp * Math.pow(1 - i / len, 3);
-    }
-  }
-  return buf;
-}
-
-function makeSoftCeilingCurve(): Float32Array {
+function makeSoftCeilingCurve(): Float32Array<ArrayBuffer> {
   const n = 2048;
   const curve = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const x = (i / (n - 1)) * 2 - 1;
-    curve[i] = SOFT_CEILING * Math.tanh(x / SOFT_CEILING);
+    const excess = Math.abs(x) - SOFT_KNEE;
+    curve[i] = excess <= 0
+      ? x
+      : Math.sign(x) * (SOFT_KNEE + KNEE_WIDTH * Math.tanh(excess / KNEE_WIDTH));
   }
   return curve;
 }
 
-/**
- * clip source -> highshelf(-3 dB @ 6 kHz) -> lowpass(7.5 kHz) -> [dry + reverb send] -> master gain (volume only)
- * -> one compressor -> tanh soft ceiling (-1 dBFS) -> destination. One chain per context.
- */
-function getOutputChain(ctx: AudioContext): OutputChain {
-  let chain = outputChains.get(ctx);
-  if (!chain) {
-    const dryIn = ctx.createGain();
-    const shelf = ctx.createBiquadFilter();
-    shelf.type = 'highshelf';
-    shelf.frequency.value = 6000;
-    shelf.gain.value = -3;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 7500;
-    lp.Q.value = 0.5;
-    const wetIn = ctx.createConvolver();
-    wetIn.buffer = makeReverbIR(ctx);
-    const wetLp = ctx.createBiquadFilter();
-    wetLp.type = 'lowpass';
-    wetLp.frequency.value = 4000;
-    const master = ctx.createGain();
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14;
-    comp.knee.value = 12;
-    comp.ratio.value = 2.5;
-    comp.attack.value = 0.01;
-    comp.release.value = 0.25;
+function getOutputChain(ctx: AudioContext): GainNode {
+  let master = outputChains.get(ctx);
+  if (!master) {
+    master = ctx.createGain();
     const ceiling = ctx.createWaveShaper();
-    ceiling.curve = makeSoftCeilingCurve() as Float32Array<ArrayBuffer>;
-    ceiling.oversample = '2x';
-    dryIn.connect(shelf);
-    shelf.connect(lp);
-    lp.connect(master);
-    wetIn.connect(wetLp);
-    wetLp.connect(master);
-    master.connect(comp);
-    comp.connect(ceiling);
+    ceiling.curve = makeSoftCeilingCurve();
+    master.connect(ceiling);
     ceiling.connect(ctx.destination);
-    chain = { dryIn, wetIn, master };
-    outputChains.set(ctx, chain);
+    outputChains.set(ctx, master);
   }
-  chain.master.gain.value = BASE_OUTPUT_GAIN * (isNativeAndroidRuntime() ? 1 : getDesktopVolume());
-  return chain;
+  master.gain.value = isNativeAndroidRuntime() ? 1 : getDesktopVolume();
+  return master;
 }
 
-
-/**
- * Preview for the settings card. Reuses the shared alert context synchronously inside the
- * click handler so it never leaks an extra AudioContext or ConvolverNode.
- */
+/** Reuse the shared alert context inside the settings click handler. */
 export function previewFamilyBurst(family: SoundFamily): void {
   if (typeof window === 'undefined') return;
   const ctx = getCtx();
@@ -140,28 +82,37 @@ export function previewFamilyBurst(family: SoundFamily): void {
 const SOUND_BASE_URL = '/sounds';
 /** Used for repeat spacing only when a clip failed to load (offline / missing file). */
 const FALLBACK_BURST_MS = 1200;
-const bufferCache = new WeakMap<AudioContext, Map<SoundFamily, Promise<AudioBuffer | null>>>();
+const bufferCache = new WeakMap<AudioContext, Map<SoundAsset, Promise<AudioBuffer | null>>>();
 
-/** fetch + decode `dr_<family>.wav` once per family per context; failures are not cached so a later call retries. */
+async function decodeAsset(ctx: AudioContext, asset: SoundAsset): Promise<AudioBuffer | null> {
+  const wav = asset === 'sunlight' ? 'dr_general.wav' : `dr_${asset}.wav`;
+  for (const file of new Set([`dr_${asset}.ogg`, `dr_${asset}.wav`, wav])) {
+    try {
+      const response = await fetch(`${SOUND_BASE_URL}/${file}`);
+      if (response.ok) return await ctx.decodeAudioData(await response.arrayBuffer());
+    } catch {
+      // Try the next format after a network or decoder failure.
+    }
+  }
+  return null;
+}
+
+/** Share in-flight loads across aliases and retry when all formats fail. */
 function loadFamilyBuffer(ctx: AudioContext, family: SoundFamily): Promise<AudioBuffer | null> {
+  const asset = SOUND_PALETTE[family];
   let ctxCache = bufferCache.get(ctx);
   if (!ctxCache) {
     ctxCache = new Map();
     bufferCache.set(ctx, ctxCache);
   }
-  let p = ctxCache.get(family);
+  let p = ctxCache.get(asset);
   if (!p) {
-    p = fetch(`${SOUND_BASE_URL}/dr_${family}.wav`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.arrayBuffer();
-      })
-      .then((ab) => ctx.decodeAudioData(ab))
-      .catch(() => {
-        ctxCache.delete(family);
-        return null;
-      });
-    ctxCache.set(family, p);
+    const cache = ctxCache;
+    p = decodeAsset(ctx, asset).then((buffer) => {
+      if (!buffer) cache.delete(asset);
+      return buffer;
+    });
+    cache.set(asset, p);
   }
   return p;
 }
@@ -173,10 +124,9 @@ function loadFamilyBuffer(ctx: AudioContext, family: SoundFamily): Promise<Audio
 export async function playFamilyBurst(ctx: AudioContext, family: SoundFamily): Promise<number> {
   const buf = await loadFamilyBuffer(ctx, family);
   if (!buf) return 0;
-  const chain = getOutputChain(ctx);
   const src = ctx.createBufferSource();
   src.buffer = buf;
-  src.connect(chain.dryIn);
+  src.connect(getOutputChain(ctx));
   audioState.activeSources.add(src);
   src.onended = () => {
     audioState.activeSources.delete(src);
@@ -200,8 +150,8 @@ async function playBurstWhenReady(ctx: AudioContext, family: SoundFamily, gen: n
     if (gen !== audioState.alertPlayGeneration) return 0;
   }
   // A slow first fetch/decode must not let a dismissed or superseded alert sound afterwards.
-  await loadFamilyBuffer(ctx, family);
-  if (gen !== audioState.alertPlayGeneration) return 0;
+  const buffer = await loadFamilyBuffer(ctx, family);
+  if (!buffer || gen !== audioState.alertPlayGeneration) return 0;
   return ctx.state === 'running' ? playFamilyBurst(ctx, family) : 0;
 }
 

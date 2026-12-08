@@ -36,13 +36,14 @@ describe('sound manifest', () => {
     expect(SOUND_FAMILIES).toHaveLength(19);
   });
 
-  it.each([...SOUND_FAMILIES])('dr_%s.wav: web == android, 0.6-2.4 s, attributed', (family) => {
+  it.each([...SOUND_FAMILIES])('dr_%s.wav: fallback parity, 0.6-2.4 s, attributed', (family) => {
     const web = resolve(WEB_DIR, `dr_${family}.wav`);
     const android = resolve(RAW_DIR, `dr_${family}.wav`);
     expect(existsSync(web)).toBe(true);
-    expect(existsSync(android)).toBe(true);
     const a = readFileSync(web);
-    expect(a.equals(readFileSync(android))).toBe(true);
+    if (!existsSync(resolve(RAW_DIR, `dr_${family}.ogg`))) {
+      expect(a.equals(readFileSync(android))).toBe(true);
+    }
     const sec = wavSeconds(a);
     expect(sec).toBeGreaterThanOrEqual(0.6 - EPS);
     expect(sec).toBeLessThanOrEqual(2.4 + EPS);
