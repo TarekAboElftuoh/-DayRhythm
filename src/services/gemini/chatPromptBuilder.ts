@@ -30,13 +30,8 @@ import { validateGeminiScheduleProposal } from '../geminiSanitizer/validateSched
 import type { ChatRequestPayload } from './config';
 
 import { buildProtectedAndFreeWindowsBlock } from './chatPromptWindows';
-
-const ACTION_INTENT_PATTERN =
-  /(أضف|اضف|ضيف|ضيّف|أنشئ|انشئ|اعمل|أنشأ|جدول|جدوللي|عدّل|عدل|غيّر|غير|خلّي|خلي|اجعل|اضبط|ضبط|فعّل|فعل|شغّل|شغل|اقفل|أوقف|وقف|عطّل|عطل|احذف|امسح|ألغ|الغ|ذكرني|فكّرني|فكرني|مهمة|مهمه|مهام|تاسك|موعد|حدث|أحداث|دواء|علاج|جرعة|مكمل|فيتامين|نشاط|عادة|هدف|ذاكرة|قاعدة|احفظ|سجل|سجّل|أجل|انقل|رحّل|رتب|نظم|فاضي|فراغ|متاح|مؤجل|مؤجلة|إعداد|اعداد|صيام|صوم|سحور|إفطار|افطار|شحن|بطارية|نوم|استيقاظ|ماء|مية|مياه|كوب|وزن|طول|صمت|كتم|هدوء|اجتماع|سفر|حرم|أذان|لغة|كبسولة|ثيم|مظهر|نهاري|ليلي|plan|schedule|remind|create|add|edit|update|set|change|enable|disable|turn|mute|quiet|meeting|travel|fasting|sleep|bedtime|wake|suhoor|water|hydration|charge|battery|sanctuary|silence|language|theme|delete|cancel|task|event|memory|setting|reorganize|free)/i;
-
-export function shouldAttachChatTools(message?: string): boolean {
-  return ACTION_INTENT_PATTERN.test(message ?? '');
-}
+import '../../ai/snapshotSlices';
+import { getLiveSnapshot } from '../../ai/liveSnapshot';
 
 export function buildChatSystemInstruction(
   payload: ChatRequestPayload,
@@ -187,8 +182,13 @@ export function buildChatSystemInstruction(
 
   const seasonalAndFreeWindowsBlock = buildProtectedAndFreeWindowsBlock(payload, todayCairo);
 
+  const liveSnapshotBlock = `
+
+=== LIVE_STATE (JSON) ===
+${getLiveSnapshot(payload, { todayIso: todayCairo })}`;
+
   const contextText = (payload.contextSummary ?? '').slice(0, lean ? 600 : 1800);
-  const systemInstruction = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\nالتاريخ: ${todayCairo} | الوقت الآن: ${nowCairo12} | التزم حرفياً بالدستور والذاكرة أدناه وأجب باختصار مباشر وسريع.${memoriesBlock}${longTermArchiveBlock}\n\n=== الدستور والسياق ===\n${contextText}${seasonalAndFreeWindowsBlock}${habitsBlockText}${settingsSchemaBlock}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;
+  const systemInstruction = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\nالتاريخ: ${todayCairo} | الوقت الآن: ${nowCairo12} | التزم حرفياً بالدستور والذاكرة أدناه وأجب باختصار مباشر وسريع.${memoriesBlock}${longTermArchiveBlock}\n\n=== الدستور والسياق ===\n${contextText}${seasonalAndFreeWindowsBlock}${habitsBlockText}${settingsSchemaBlock}${liveSnapshotBlock}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;
 
   return { systemInstruction, memoriesAppliedCount: memoriesArr.length };
 }

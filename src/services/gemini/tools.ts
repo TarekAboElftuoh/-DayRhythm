@@ -1,8 +1,4 @@
-import { GEMINI_CORE_TOOLS } from './toolsCore';
-import { GEMINI_SETTINGS_TOOLS } from './toolsSettings';
+import { buildChatTools } from '../../ai/registry';
 
-export const GEMINI_CHAT_TOOLS = [
-  {
-    functionDeclarations: [...GEMINI_CORE_TOOLS, ...GEMINI_SETTINGS_TOOLS],
-  },
-];
+/** Always attached (AUTO mode); generated from the action registry on each call. */
+export const getGeminiChatTools = buildChatTools;

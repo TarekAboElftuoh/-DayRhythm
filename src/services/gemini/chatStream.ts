@@ -28,8 +28,8 @@ import { validateGeminiScheduleProposal } from '../geminiSanitizer/validateSched
 
 import { GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS, GEMINI_CHAT_TOTAL_BUDGET_MS, getGeminiApiKey, markModelUnavailable, rememberWorkingModel, resolveGeminiModelOrder, withModelConfig, type ChatRequestPayload, type ChatStreamHandlers } from './config';
 import { finalizeChatStreamResult } from './chatStreamFinalize';
-import { buildChatSystemInstruction, normalizeGeminiHistory, shouldAttachChatTools } from './chatPromptBuilder';
-import { GEMINI_CHAT_TOOLS } from './tools';
+import { buildChatSystemInstruction, normalizeGeminiHistory } from './chatPromptBuilder';
+import { getGeminiChatTools } from './tools';
 import { formatFriendlyGeminiErrorAr } from './errorsAndStatus';
 import { fetchGeminiChatNonStream } from './chatShared';
 
@@ -50,10 +50,7 @@ export async function apiStreamGeminiChatClient(
 
   handlers.onStatus?.('جارٍ الرد المباشر من Google Gemini...');
 
-  const needsTools = shouldAttachChatTools(userMessage);
-  const { systemInstruction, memoriesAppliedCount } = buildChatSystemInstruction(payload, {
-    lean: !needsTools,
-  });
+  const { systemInstruction, memoriesAppliedCount } = buildChatSystemInstruction(payload);
   const normalizedHistory = normalizeGeminiHistory(payload.history);
   const contents = [
     ...normalizedHistory,
@@ -74,14 +71,13 @@ export async function apiStreamGeminiChatClient(
     },
   };
 
-  if (needsTools) {
-    requestBody.tools = GEMINI_CHAT_TOOLS;
-  }
+  // Tools are always attached; Gemini decides in AUTO mode whether to call one.
+  requestBody.tools = getGeminiChatTools();
 
   let fullText = '';
   const collectedFnCalls: GeminiFunctionCall[] = [];
   let succeeded = false;
-  const route: GeminiRoute = needsTools ? 'action' : 'fast';
+  const route: GeminiRoute = 'action';
   const modelOrder = resolveGeminiModelOrder(route);
   let activeModelUsed: string = modelOrder[0];
   let lastErr: unknown = null;

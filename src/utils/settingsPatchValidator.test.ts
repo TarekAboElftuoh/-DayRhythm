@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
-import { shouldAttachChatTools } from '../services/geminiClient';
 import { extractPendingProposalFromFunctionCalls } from '../services/geminiSanitizer';
 import type { SettingsSnapshotContext } from '../types/dayrhythm';
 import {
@@ -218,11 +217,6 @@ describe('settingsPatchValidator', () => {
     expect(proposal?.settingsPatchProposal?.patch.fastingDays).toEqual([1, 4, 6]);
     expect(proposal?.settingsPatchProposal?.blockedKeys).toEqual(['geminiApiKey']);
     expect(proposal?.settingsPatchProposal?.diffs?.length).toBe(3);
-
-    expect(shouldAttachChatTools('خلّي حد الشحن 85% وصيام السبت شغال وانقل فيتامين د لبعد المغرب')).toBe(
-      true
-    );
-    expect(shouldAttachChatTools('set sleep hours to 8')).toBe(true);
 
     const schemaText = formatSettingsSchemaForGemini(
       BASE_CONTEXT.lifeProfile!,

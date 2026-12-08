@@ -28,7 +28,7 @@ import { extractPendingProposalFromFunctionCalls } from '../geminiSanitizer/prop
 import { validateGeminiScheduleProposal } from '../geminiSanitizer/validateScheduleProposal';
 
 import { GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, getGeminiApiKey, markModelUnavailable, rememberWorkingModel, resolveGeminiModelOrder, withModelConfig, type ChatRequestPayload, type ChatStreamHandlers } from './config';
-import { buildChatSystemInstruction, normalizeGeminiHistory, shouldAttachChatTools } from './chatPromptBuilder';
+import { buildChatSystemInstruction, normalizeGeminiHistory } from './chatPromptBuilder';
 import { formatFriendlyGeminiErrorAr } from './errorsAndStatus';
 
 // fetchGeminiChatNonStream lives in chatShared.ts so chatStream.ts can use it without importing this file (breaks the cycle).

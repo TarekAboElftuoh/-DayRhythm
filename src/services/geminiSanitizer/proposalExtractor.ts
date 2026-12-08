@@ -35,6 +35,7 @@ import {
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 
 import type { GeminiFunctionCall } from './callParser';
+import { collectProposalFragments, hasRegisteredCall } from '../../ai/registry';
 
 export function extractPendingProposalFromFunctionCalls(
   fnCalls?: GeminiFunctionCall[],
@@ -46,67 +47,18 @@ export function extractPendingProposalFromFunctionCalls(
 ): PendingProposal | undefined {
   if (!fnCalls || fnCalls.length === 0) return undefined;
 
-  const calCalls = fnCalls.filter((f) => f.name === 'propose_calendar_actions');
-  const taskCalls = fnCalls.filter((f) => f.name === 'propose_task_actions');
-  const medCalls = fnCalls.filter((f) => f.name === 'propose_medication_actions');
-  const creativeCalls = fnCalls.filter((f) => f.name === 'propose_creative_actions');
-  const habitCalls = fnCalls.filter((f) => f.name === 'propose_habit_actions');
+  if (!hasRegisteredCall(fnCalls)) return undefined;
+
   const profileCall = fnCalls.find((f) => f.name === 'propose_profile_updates');
-  const memoryCalls = fnCalls.filter((f) => f.name === 'propose_memory_actions');
   const settingsCall = fnCalls.find((f) => f.name === 'propose_app_settings');
   const unifiedSettingsCall = fnCalls.find((f) => f.name === 'update_app_settings');
-
-  const calCall = calCalls[0];
-  const taskCall = taskCalls[0];
-  const medCall = medCalls[0];
-  const creativeCall = creativeCalls[0];
-  const habitCall = habitCalls[0];
-  const memoryCall = memoryCalls[0];
-
-  if (
-    calCalls.length === 0 &&
-    taskCalls.length === 0 &&
-    medCalls.length === 0 &&
-    creativeCalls.length === 0 &&
-    habitCalls.length === 0 &&
-    !profileCall &&
-    memoryCalls.length === 0 &&
-    !settingsCall &&
-    !unifiedSettingsCall
-  ) {
-    return undefined;
-  }
 
   const isFromFallback = Boolean(
     fnCalls.some((f) => f.fromTextFallback)
   );
 
-  const calArgs = (calCall?.args ?? {}) as {
-    summaryAr?: string;
-    actions?: CalendarActionProposal[];
-  };
-  const taskArgs = (taskCall?.args ?? {}) as {
-    summaryAr?: string;
-    taskActions?: TaskActionProposal[];
-  };
-  const medArgs = (medCall?.args ?? {}) as {
-    summaryAr?: string;
-    medicationActions?: MedicationActionProposal[];
-  };
-  const creativeArgs = (creativeCall?.args ?? {}) as {
-    summaryAr?: string;
-    creativeActions?: CreativeActivityActionProposal[];
-  };
-  const habitArgs = (habitCall?.args ?? {}) as {
-    summaryAr?: string;
-    habitActions?: HabitActionProposal[];
-  };
   const profileArgs = (profileCall?.args ?? {}) as Record<string, unknown>;
   const { summaryAr: profileSummaryAr, ...rawProfilePatch } = profileArgs;
-  const memoryArgs = (memoryCall?.args ?? {}) as {
-    summaryAr?: string;
-    memoryActions?: MemoryActionProposal[];
-  };
   const settingsArgs = (settingsCall?.args ?? {}) as Record<string, unknown>;
   const unifiedArgs = (unifiedSettingsCall?.args ?? {}) as Record<string, unknown>;
 
@@ -161,48 +113,12 @@ export function extractPendingProposalFromFunctionCalls(
   }
 
   const fallbackDateIso = options?.guardContext?.todayIso ?? getCairoTodayIso();
-  const actions = calCalls
-    .flatMap((c) => (Array.isArray(c.args?.actions) ? (c.args.actions as CalendarActionProposal[]) : []))
-    .map((act) =>
-      act.operation === 'create' && !act.dateIso && typeof act.startInMinutes !== 'number'
-        ? { ...act, dateIso: fallbackDateIso }
-        : act
-    );
-  const taskActions = taskCalls.flatMap((c) =>
-    Array.isArray(c.args?.taskActions) ? (c.args.taskActions as TaskActionProposal[]) : []
-  );
-  const medicationActions = medCalls.flatMap((c) =>
-    Array.isArray(c.args?.medicationActions) ? (c.args.medicationActions as MedicationActionProposal[]) : []
-  );
-  const creativeActions = creativeCalls.flatMap((c) =>
-    Array.isArray(c.args?.creativeActions) ? (c.args.creativeActions as CreativeActivityActionProposal[]) : []
-  );
-  const habitActions = habitCalls.flatMap((c) =>
-    Array.isArray(c.args?.habitActions) ? (c.args.habitActions as HabitActionProposal[]) : []
-  );
-  const memoryActions = memoryCalls.flatMap((c) =>
-    Array.isArray(c.args?.memoryActions) ? (c.args.memoryActions as MemoryActionProposal[]) : []
-  );
-
-  const summary =
-    calArgs.summaryAr ||
-    taskArgs.summaryAr ||
-    medArgs.summaryAr ||
-    creativeArgs.summaryAr ||
-    habitArgs.summaryAr ||
-    settingsPatchProposal?.summaryAr ||
-    memoryArgs.summaryAr ||
-    'اقتراح تعديل على التقويم والمهام';
-
+  const frag = collectProposalFragments(fnCalls, { fallbackDateIso });
   const rawProposal: PendingProposal = {
-    summaryAr: summary,
-    actions,
-    taskActions: taskActions.length > 0 ? taskActions : undefined,
-    medicationActions: medicationActions.length > 0 ? medicationActions : undefined,
-    creativeActions: creativeActions.length > 0 ? creativeActions : undefined,
-    habitActions: habitActions.length > 0 ? habitActions : undefined,
+    summaryAr: frag.summaryAr || settingsPatchProposal?.summaryAr || 'اقتراح تعديل على التقويم والمهام',
+    actions: [],
+    ...frag,
     profileUpdates,
-    memoryActions: memoryActions.length > 0 ? memoryActions : undefined,
     appSettings,
     settingsPatchProposal,
     status: 'pending',
