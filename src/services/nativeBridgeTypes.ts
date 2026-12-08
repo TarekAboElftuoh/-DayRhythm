@@ -65,6 +65,8 @@ export interface AndroidNativeBridge {
     json: string
   ) => boolean;
   sqliteLoadAll?: () => string;
+  requestPreciseLocation?: () => void;
+  reverseGeocodeNative?: (lat: number, lng: number) => void;
 }
 
 export interface WindowsWebViewBridge {
@@ -77,6 +79,8 @@ export interface DayRhythmBridgeWindow extends Window {
   DayRhythmNative?: AndroidNativeBridge;
   DayRhythmAndroid?: AndroidNativeBridge;
   __dayRhythmNativeBattery?: NativeBatterySnapshot;
+  __onNativeLocationResult?: (json: string) => void;
+  __onNativeGeocodeResult?: (json: string) => void;
   chrome?: {
     webview?: WindowsWebViewBridge;
   };

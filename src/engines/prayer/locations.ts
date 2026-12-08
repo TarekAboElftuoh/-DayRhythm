@@ -200,43 +200,4 @@ export function resolveOfflineCityName(
   return `${tzTail} (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
 }
 
-export async function reverseGeocodeCityName(
-  lat: number,
-  lng: number,
-  fallbackName: string
-): Promise<string> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return fallbackName;
-  }
-  const controller = new AbortController();
-  const timeoutId =
-    typeof window !== 'undefined' ? window.setTimeout(() => controller.abort(), 3500) : null;
-  try {
-    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(
-      lat.toFixed(4)
-    )}&longitude=${encodeURIComponent(lng.toFixed(4))}&localityLanguage=ar`;
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) return fallbackName;
-    const data = (await res.json()) as {
-      city?: string;
-      locality?: string;
-      principalSubdivision?: string;
-      countryName?: string;
-    };
-    const city = (data.city || data.locality || '').trim();
-    const region = (data.principalSubdivision || data.countryName || '').trim();
-    if (city && region && city !== region) {
-      return `${city} · ${region}`.slice(0, 95);
-    }
-    if (city) return city.slice(0, 95);
-    if (region) return region.slice(0, 95);
-    return fallbackName;
-  } catch {
-    return fallbackName;
-  } finally {
-    if (timeoutId !== null && typeof window !== 'undefined') {
-      window.clearTimeout(timeoutId);
-    }
-  }
-}
-
+export { reverseGeocodeCityName } from './reverseGeocode';
