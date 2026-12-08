@@ -24,42 +24,42 @@ final class AlarmSoundCatalog {
         }
     }
 
-    /** Resolved soundFamily first (dr_<family>); legacy kind map only for old alarms that carry no family. */
+    /** Aliased names map straight to their canonical res/raw asset name (dr_<name>). */
+    static String canonical(String name) {
+        if (name == null || name.isEmpty()) return "general";
+        switch (name) {
+            case "event":
+            case "calendar":
+            case "meeting_event":
+                return "meeting";
+            case "task":
+                return "general";
+            case "habit":
+            case "walk_health":
+                return "movement";
+            case "focus_work":
+                return "focus";
+            case "sleep_suhoor":
+                return "sleep";
+            default:
+                return name; // prayer, water, medication, pomodoro, charge, wake, ...
+        }
+    }
+
+    /** Canonical family: resolved soundFamily first, legacy kind for old alarms that carry none. */
+    static String familyFor(String kind, String soundFamily) {
+        return canonical(soundFamily != null && !soundFamily.isEmpty() ? soundFamily : kind);
+    }
+
     static int soundResForKind(Context context, String kind, String soundFamily) {
         int id = 0;
-        if (soundFamily != null && !soundFamily.isEmpty()) {
-            id = context.getResources().getIdentifier("dr_" + soundFamily, "raw", context.getPackageName());
-        }
-        if (id == 0) {
-            String name;
-            if (kind == null) {
-                name = "general";
-            } else {
-                switch (kind) {
-                    case "event":
-                    case "calendar":
-                    case "meeting_event":
-                        name = "meeting";
-                        break;
-                    case "task":
-                        name = "general";
-                        break;
-                    case "habit":
-                    case "walk_health":
-                        name = "movement";
-                        break;
-                    case "focus_work":
-                        name = "focus";
-                        break;
-                    case "sleep_suhoor":
-                        name = "sleep";
-                        break;
-                    default:
-                        name = kind; // prayer, water, medication, pomodoro, charge, ...
-                }
-            }
-            id = context.getResources().getIdentifier("dr_" + name, "raw", context.getPackageName());
-        }
+        if (soundFamily != null && !soundFamily.isEmpty()) id = rawId(context, canonical(soundFamily));
+        if (id == 0) id = rawId(context, canonical(kind));
         return id != 0 ? id : R.raw.dr_general;
+    }
+
+    /** getIdentifier ignores the file extension, so dr_x.ogg and dr_x.wav resolve alike. */
+    private static int rawId(Context context, String name) {
+        return context.getResources().getIdentifier("dr_" + name, "raw", context.getPackageName());
     }
 }
