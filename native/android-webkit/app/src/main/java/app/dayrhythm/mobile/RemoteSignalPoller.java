@@ -39,6 +39,8 @@ final class RemoteSignalPoller {
         // Keyless relayed alerts cannot be deduped: only explicit test rings pass.
         if (occurrenceKey.isEmpty() && !getFirestoreBool(payload, "bypassSanctuary")
                 && !"test_ring".equals(getFirestoreString(payload, "action", ""))) return;
+        // The phone's own habit alarm is authoritative; a PC ring may come from a stale slot.
+        if (("habit".equals(kind) || occurrenceKey.startsWith("habit_")) && PcScheduleGate.phoneOwnsHabits(app)) return;
         CloudSignalClient.MAIN.post(() -> {
             if (MainActivity.isInForeground && MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) {
                 try {

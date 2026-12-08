@@ -47,6 +47,11 @@ final class PcScheduleGate {
         return true;
     }
 
+    /** True once the phone's own page sent a batch today: its habit alarms then outrank the PC's. */
+    static boolean phoneOwnsHabits(Context context) {
+        return prefs(context).getLong(KEY_LOCAL, 0L) >= startOfTodayMs();
+    }
+
     static JSONArray mergePhonePrayers(Context context, JSONArray incoming, String cachedJson,
             long nowMs, int maxItems) throws JSONException {
         if (prefs(context).getLong(KEY_LOCAL, 0L) == 0L) return incoming;
@@ -54,19 +59,21 @@ final class PcScheduleGate {
         // A local batch without prayers is authoritative too, including when anchors are disabled.
         Map<String, JSONObject> selected = new LinkedHashMap<>();
         JSONArray cached = new JSONArray(cachedJson);
-        appendUpcoming(selected, cached, true, nowMs, maxItems);
-        appendUpcoming(selected, incoming, false, nowMs, maxItems);
+        boolean habits = phoneOwnsHabits(context);
+        appendUpcoming(selected, cached, true, habits, nowMs, maxItems);
+        appendUpcoming(selected, incoming, false, habits, nowMs, maxItems);
         List<JSONObject> merged = new ArrayList<>(selected.values());
         merged.sort(Comparator.comparingLong(item -> item.optLong("triggerAtMs")));
         return new JSONArray(merged);
     }
 
-    private static void appendUpcoming(Map<String, JSONObject> output, JSONArray alarms, boolean prayers,
-            long nowMs, int maxItems) {
+    private static void appendUpcoming(Map<String, JSONObject> output, JSONArray alarms, boolean phone,
+            boolean habits, long nowMs, int maxItems) {
         for (int i = 0; i < alarms.length() && output.size() < maxItems; i++) {
             JSONObject item = alarms.optJSONObject(i);
-            if (item != null && item.optLong("triggerAtMs") > nowMs
-                    && prayers == "prayer".equals(item.optString("kind"))) {
+            if (item == null || item.optLong("triggerAtMs") <= nowMs) continue;
+            String kind = item.optString("kind");
+            if (phone == ("prayer".equals(kind) || (habits && "habit".equals(kind)))) {
                 output.putIfAbsent(item.optString("id", "alarm_" + i), item);
             }
         }

@@ -65,7 +65,7 @@ final class ExactAlarmScheduler {
 
     static void schedulePcBatchFromJson(Context context, String alarmsJson, long updatedAtMs, String habitScheduleJson) {
         try {
-            if (!habitScheduleJson.isEmpty()) {
+            if (!habitScheduleJson.isEmpty() && !PcScheduleGate.phoneOwnsHabits(context)) {
                 alarmsJson = new JSONObject(habitScheduleJson).put("alarms", new JSONArray(alarmsJson)).toString();
             }
         } catch (JSONException ignored) {
