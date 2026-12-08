@@ -38,7 +38,6 @@ export const HydrationCupGrid: React.FC<{
                   : 'bg-white/[0.04] border border-[var(--border-subtle)] text-zinc-400 hover:bg-white/[0.1] hover:text-white'
           }`}
         >
-          {isWakeElectrolyte && <span className="text-[10px] leading-none" aria-hidden="true">⚡</span>}
           <span>{idx + 1}</span>
         </Pressable>
       );

@@ -100,7 +100,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
               nextCup.slot.kind === 'wake_electrolyte' ? (
                 <div className="min-w-0">
                   <div className="truncate font-mono-tabular">
-                    <span className="text-[#FBBF24] font-semibold">⚡ كوب الاستيقاظ · إلكترولايت</span> ·{' '}
+                    <span className="text-[#FBBF24] font-semibold">كوب الاستيقاظ · إلكترولايت</span> ·{' '}
                     <strong className="text-[#FBBF24]">
                       {formatMinutes12h(nextCup.slot.timeMinutes, language)}
                     </strong>
@@ -195,7 +195,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
                   <div className="flex items-center justify-between gap-1 font-mono-tabular">
                     <span className="font-bold truncate">
                       {done ? '✓ ' : ''}
-                      {isWake ? '⚡ كوب الاستيقاظ · إلكترولايت' : `كوب ${slot.cupIndex}`}
+                      {isWake ? 'كوب الاستيقاظ · إلكترولايت' : `كوب ${slot.cupIndex}`}
                     </span>
                     <span className="shrink-0">{formatMinutes12h(slot.timeMinutes, language)}</span>
                   </div>

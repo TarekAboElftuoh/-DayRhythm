@@ -79,7 +79,7 @@ export function buildSystemBackgroundBlocks(
       id: `water_cup_${slot.cupIndex}`,
       kind: 'system',
       titleAr: isWakeElectrolyte ? 'كوب الاستيقاظ #1' : `كوب ماء ${slot.cupIndex}`,
-      emoji: isWakeElectrolyte ? '⚡💧' : '💧',
+      emoji: '💧',
       startMin: slot.timeMinutes,
       endMin: slot.timeMinutes,
       durationMin: 0,

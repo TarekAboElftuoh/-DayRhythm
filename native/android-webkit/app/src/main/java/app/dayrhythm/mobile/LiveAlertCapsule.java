@@ -115,7 +115,8 @@ final class LiveAlertCapsule {
         if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            compactPill = "\u200F" + capsuleEmoji;
+            long remainingMinutes = 1L + (remainingMs - 1L) / 60_000L;
+            compactPill = "\u200F" + remainingMinutes + "د " + capsuleEmoji;
             accentColor = resolveEmojiAccentColor(capsuleEmoji);
             iconKind = s.liveKind;
             countdownTargetMs = s.liveTargetEpochMs;
