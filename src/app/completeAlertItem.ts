@@ -22,8 +22,10 @@ export function completeAlertItem(alert: PersistentAlertItem, d: CompleteAlertDe
     alert.habitId || (alert.blockId?.startsWith('habit_') ? alert.blockId.slice(6) : undefined);
   const dayTaskId = alert.dayTaskId || parseDayTaskAlarmId(alert.occurrenceKey);
   if (habitId) d.completeHabit(habitId);
-  else if (alert.category === 'water' || alert.isHydration) d.logWater(alert.occurrenceKey);
-  else if (alert.medicationId) {
+  else if (alert.category === 'water' || alert.isHydration) {
+    if (alert.occurrenceKey !== undefined) d.logWater(alert.occurrenceKey);
+    else d.logWater();
+  } else if (alert.medicationId) {
     const dateIso = medDateFromAlert({ occurrenceKey: alert.occurrenceKey, alarmId: alert.id });
     if (dateIso) d.confirmMedication(alert.medicationId, alert.medicationDoseTime24, dateIso);
     else d.confirmMedication(alert.medicationId, alert.medicationDoseTime24);
