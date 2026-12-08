@@ -104,7 +104,7 @@ export function useTimeGridSlices({
 
   const bgSlices = useMemo(
     // Suhoor / wake anchors stay visible even while system items are hidden.
-    () => yMap.mapSlices(bgItems.filter((b) => showBackgroundEvents || isDawnAnchorTitle(b.title)).map((b) => ({ startMin: b.startMin, endMin: b.endMin, key: `bg-${b.id}`, data: b }))),
+    () => yMap.mapSlices(bgItems.filter((b) => showBackgroundEvents || (!isSystemBlockId(b.id) && isDawnAnchorTitle(b.title))).map((b) => ({ startMin: b.startMin, endMin: b.endMin, key: `bg-${b.id}`, data: b }))),
     [showBackgroundEvents, bgItems, yMap]
   );
 

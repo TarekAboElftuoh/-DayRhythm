@@ -195,7 +195,7 @@ export interface BackgroundGridItem {
   med?: TimelineMedSlot;
 }
 
-const BG_TITLE_RE = /(كوب\s*ماء|شرب\s*(ال)?ماء|تذكير\s*المياه|ترطيب|hydration|water\s*cup|دواء|جرعة|فيتامين|مكمل|علاج|medication|vitamin|supplement|أشعة\s*الشمس|جلسة\s*شمس|شروق|الشروق|sunrise|sunlight|\buv\b|تذكير\s*النظام|system\s*reminder)/i;
+const BG_TITLE_RE = /(كوب\s*(ماء|الاستيقاظ)|شرب\s*(ال)?ماء|تذكير\s*المياه|ترطيب|hydration|water\s*cup|wake\s*cup|دواء|جرعة|فيتامين|مكمل|علاج|medication|vitamin|supplement|أشعة\s*الشمس|جلسة\s*شمس|شروق|الشروق|sunrise|sunlight|\buv\b|تذكير\s*النظام|system\s*reminder)/i;
 
 export function isBackgroundTimelineItem(item: DayTimelinePlacedItem): boolean {
   // A habit stays editable whatever its title says.

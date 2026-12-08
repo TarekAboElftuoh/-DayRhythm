@@ -6,6 +6,9 @@ import { computeScientificHydration, DEFAULT_LIFE_PROFILE } from './constants';
 import { computeDailyRhythmPlan } from './dailyPlan';
 import { buildDailyHydrationSlots } from './dailyHydration';
 import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
+import { isBlockingAnchor, isSystemBlockId } from './timelineTypes';
+import { isDawnAnchorTitle } from '../../components/timeline/timeGridLayout';
+import { isBackgroundTimelineItem } from '../../components/timeline/types';
 import { resizeDayToTarget } from '../hydration/hydrationDays';
 
 const prayersAt = (times: Record<string, number>): PrayerTimeItem[] =>
@@ -190,5 +193,27 @@ describe('water schedule', () => {
     expect(resized.cupsLogged).toBe(11);
     expect(resized.slots).toHaveLength(11);
     expect(resized.slots.every(Boolean)).toBe(true);
+  });
+
+  it('treats wake-up water cup (water_cup_1) identically to other water cups as a hidden system item', () => {
+    const plan = computeDailyRhythmPlan(DEFAULT_LIFE_PROFILE, WINTER, {
+      todayWeekday: 2,
+      tomorrowWeekday: 3,
+      fastingOverride: 'normal',
+    });
+    const waterBlocks = buildSystemBackgroundBlocks([], plan, [], [], null).filter((b) => b.id.startsWith('water_cup_'));
+    const [cup1, cup2] = waterBlocks;
+    expect(cup1).toMatchObject({ id: 'water_cup_1', kind: 'system', titleAr: 'كوب الاستيقاظ #1', emoji: '💧' });
+    expect(cup2).toMatchObject({ id: 'water_cup_2', kind: 'system' });
+    for (const cup of [cup1, cup2]) {
+      expect(isBlockingAnchor(cup)).toBe(false);
+      expect(isSystemBlockId(cup.id)).toBe(true);
+      expect(isDawnAnchorTitle(cup.titleAr)).toBe(false);
+      expect(isBackgroundTimelineItem({
+        id: cup.id, kind: 'event', title: cup.titleAr, emoji: '', startMin: cup.startMin, endMin: cup.endMin, durationMin: 0,
+      } as never)).toBe(true);
+    }
+    expect(isDawnAnchorTitle('الاستيقاظ')).toBe(true);
+    expect(isDawnAnchorTitle('السحور')).toBe(true);
   });
 });

@@ -33,7 +33,7 @@ export const WAKE_BLOCK_ID = 'wakeup_daily';
 const ABSORBED_PX_PER_MIN = 0.001;
 
 const DAWN_RE = /سحور|استيقاظ|suhoor|wake/i;
-const NOT_DAWN_RE = /ماء|مياه|المية|دواء|جرعة|فيتامين|مكمل|water|medication/i;
+const NOT_DAWN_RE = /ماء|مياه|المية|كوب|دواء|جرعة|فيتامين|مكمل|water|cup|hydration|electrolyte|medication/i;
 /** Suhoor / wake anchor titles (water and medication reminders that merely mention them don't count). */
 export const isDawnAnchorTitle = (title: string): boolean => DAWN_RE.test(title) && !NOT_DAWN_RE.test(title);
 
