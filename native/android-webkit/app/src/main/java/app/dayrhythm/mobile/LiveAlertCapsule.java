@@ -5,6 +5,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.drawable.Icon;
 import android.os.Bundle;
 import android.util.Log;
 
@@ -40,8 +41,8 @@ final class LiveAlertCapsule {
             extras.putBoolean("oplus.livealert.enable", true);
             extras.putInt("oplus.live_alert_state", 1);
             extras.putInt("oplus.live_alert.color", accentColor);
-            extras.putInt("oplus.live_alert.bg_color", accentColor);
             extras.putInt("oplus.live_alert.accent_color", accentColor);
+            extras.putInt("oplus.live_alert.text_color", accentColor);
             if (!safeChip.isEmpty()) {
                 extras.putString("android.shortCriticalText", safeChip);
                 extras.putCharSequence("android.shortCriticalText", safeChip);
@@ -117,14 +118,10 @@ final class LiveAlertCapsule {
         if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            // Omit shortCriticalText in countdown mode so Android 16 / OxygenOS 16 renders the native Chronometer without 1 Hz wipe animations.
+            // Omit shortCriticalText/title/text so Android 16 / OxygenOS 16 renders only left emoji + right smooth native Chronometer.
             compactPill = "";
-            String cleanTitle = cleanDisplayTitle(s.liveTitle);
-            if (cleanTitle.isEmpty()) cleanTitle = cleanDisplayTitle(s.liveStatusLabel);
-            if (cleanTitle.isEmpty()) cleanTitle = "المهمة القادمة";
-            expandedTitle = sanitizeEmojis(capsuleEmoji + " " + cleanTitle, 1);
-            String clock = s.liveClockLabel != null ? s.liveClockLabel.trim() : "";
-            expandedText = clock.isEmpty() ? null : clock;
+            expandedTitle = capsuleEmoji;
+            expandedText = null;
             accentColor = LiveAlertStyleHelper.resolveEmojiAccentColor(capsuleEmoji);
             iconKind = s.liveKind;
             countdownTargetMs = s.liveTargetEpochMs;
@@ -142,7 +139,7 @@ final class LiveAlertCapsule {
         }
 
         String nextKey = inLeadWindow + "|" + countdownTargetMs + "|" + chargePromote
-                + "|" + compactPill + "|" + expandedTitle + "|" + (expandedText != null ? expandedText : "")
+                + "|" + capsuleEmoji + "|" + compactPill + "|" + expandedTitle + "|" + (expandedText != null ? expandedText : "")
                 + "|" + accentColor + "|" + iconKind;
         if (nextKey.equals(lastLiveAlertStateKey) && liveIslandCurrentlyShown) {
             return;
@@ -157,9 +154,13 @@ final class LiveAlertCapsule {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
+        Icon smallIcon = inLeadWindow
+                ? LiveAlertStyleHelper.createEmojiSmallIcon(service, capsuleEmoji)
+                : Icon.createWithResource(service, LiveAlertStyleHelper.getSmallIconForKind(iconKind));
+
         Bundle liveExtras = new Bundle();
         Notification.Builder builder = new Notification.Builder(service, DayRhythmSyncService.CHANNEL_LIVE_ALERTS)
-                .setSmallIcon(LiveAlertStyleHelper.getSmallIconForKind(iconKind))
+                .setSmallIcon(smallIcon)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)

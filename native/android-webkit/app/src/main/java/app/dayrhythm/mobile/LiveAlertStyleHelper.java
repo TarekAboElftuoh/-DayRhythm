@@ -1,6 +1,12 @@
 package app.dayrhythm.mobile;
 
-/** Emoji accent color palette and notification icon mapping for Live Alerts and status cards. */
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.drawable.Icon;
+
+/** Emoji accent color palette, bitmap smallIcon rendering, and icon mapping for Live Alerts. */
 final class LiveAlertStyleHelper {
     private LiveAlertStyleHelper() {
     }
@@ -115,6 +121,32 @@ final class LiveAlertStyleHelper {
                 return R.drawable.ic_notif_charge;
             default:
                 return R.drawable.ic_notif_default;
+        }
+    }
+
+    static Icon createEmojiSmallIcon(Context context, String emoji) {
+        String single = LiveStatusText.sanitizeEmojis(emoji, 1);
+        if (single.isEmpty()) {
+            return Icon.createWithResource(context, R.drawable.ic_notif_default);
+        }
+        try {
+            final int size = 72;
+            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            paint.setTextAlign(Paint.Align.CENTER);
+            float textSize = 54f;
+            paint.setTextSize(textSize);
+            float measured = paint.measureText(single);
+            if (measured > 62f && measured > 0f) {
+                paint.setTextSize(textSize * (62f / measured));
+            }
+            Paint.FontMetrics fm = paint.getFontMetrics();
+            float centerY = (size / 2f) - ((fm.ascent + fm.descent) / 2f);
+            canvas.drawText(single, size / 2f, centerY, paint);
+            return Icon.createWithBitmap(bmp);
+        } catch (Throwable t) {
+            return Icon.createWithResource(context, R.drawable.ic_notif_default);
         }
     }
 }
