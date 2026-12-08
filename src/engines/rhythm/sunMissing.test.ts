@@ -25,7 +25,7 @@ function everywhere(h: DynamicHabit, sunSessions: ComputedSunlightSession[]) {
   const alarms = buildHabitAlarms(
     { habits: [h], resolvedHabits: resolved, todayCairoIso: ISO, prayers, dailyRhythmPlan: plan, lifeProfile: profile, sunlightSessions: sunSessions, lowEnergyActive: false } as unknown as BuildExactAlarmsInput,
     { nowMs: 0, todayW: 2, snoozeMinutes: 5, msForMinuteToday: (m) => (m + 1) * 60_000, isSilencedAt: () => false }
-  );
+  ).alarms;
   const model = buildDayTimelineModel(args);
   return {
     pinned: resolvePinnedSlots(args).get(h.id),

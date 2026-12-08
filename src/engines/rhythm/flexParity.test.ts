@@ -27,7 +27,7 @@ function both(habits: DynamicHabit[], blocks: ScheduleBlock[] = [], googleTasks:
   const alarms = buildHabitAlarms(
     { habits, resolvedHabits: list, todayCairoIso: ISO, prayers, dailyRhythmPlan: plan, lifeProfile: profile, sunlightSessions: sunSessions, lowEnergyActive: false } as unknown as BuildExactAlarmsInput,
     { nowMs: 0, todayW: 2, snoozeMinutes: 5, msForMinuteToday: (m) => (m + 1) * 60_000, isSilencedAt: () => false }
-  );
+  ).alarms;
   return habits.map((h) => {
     const alarm = alarms.find((a) => a.id.startsWith(`habit_${ISO}_${h.id}_`));
     return {

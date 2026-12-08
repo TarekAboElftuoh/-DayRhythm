@@ -41,7 +41,7 @@ describe('placement parity', () => {
     const alarms = buildHabitAlarms(
       { habits, resolvedHabits: list, todayCairoIso: ISO, prayers, dailyRhythmPlan: plan, lifeProfile: profile, sunlightSessions: sunSessions, lowEnergyActive: false } as unknown as BuildExactAlarmsInput,
       { nowMs: 0, todayW: 2, snoozeMinutes: 5, msForMinuteToday: (m) => (m + 1) * 60_000, isSilencedAt: () => false }
-    );
+    ).alarms;
     for (const h of habits) {
       const slot = pinned.get(h.id)!;
       const at = slot.blocked ? null : slot.startMin;
