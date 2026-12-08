@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { PreviewAlertOptions } from './AlertExtraPreviews';
 import type {
   AppLanguage,
   LifeProfile,
@@ -59,7 +60,7 @@ export interface LifeProfileModalProps {
   onTriggerTaskAlert?: (
     title: string,
     category: TaskSoundCategory,
-    options?: { bypassSanctuary?: boolean; privacyEmoji?: string }
+    options?: PreviewAlertOptions
   ) => void;
   onCheckAppUpdates?: () => void;
   isCheckingUpdates?: boolean;

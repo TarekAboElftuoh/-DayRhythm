@@ -70,7 +70,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
     isContinuous: Boolean(playRes.isContinuous || isContinuous),
   });
 
-  if (firebaseUser?.uid && !firebaseUser.isAnonymous) {
+  if (firebaseUser?.uid && !firebaseUser.isAnonymous && !item.isTest) {
     void registerActiveAlarm(firebaseUser.uid, {
       id: item.id,
       title: item.title,
@@ -154,7 +154,8 @@ export function presentAudioAlert(p: PresentAlertParams): void {
     }));
   } catch { /* ignore */ }
 
-  if (!p.isRemoteSignal) {
+  // Previews stay on this device: never emitted or broadcast.
+  if (!p.isRemoteSignal && !item.isTest) {
     p.emitCrossDeviceSync('alarm_trigger', p.bypassSanctuary ? 'test_ring' : 'trigger', undefined, {
       title: item.title,
       body: item.description || '',

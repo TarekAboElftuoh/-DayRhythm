@@ -11,6 +11,7 @@ import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { haptic } from '../../services/hapticBridge';
 import { TASK_SOUND_META } from '../../engines/audioEngine';
 import { SettingsCard } from './SettingsCard';
+import { AlertExtraPreviews, type PreviewAlertOptions } from './AlertExtraPreviews';
 
 export const AlertsSoundSection: React.FC<{
   draft: LifeProfile;
@@ -20,7 +21,7 @@ export const AlertsSoundSection: React.FC<{
   onTriggerTaskAlert?: (
     title: string,
     category: TaskSoundCategory,
-    options?: { bypassSanctuary?: boolean; privacyEmoji?: string }
+    options?: PreviewAlertOptions
   ) => void;
   /** Android only: permissions live on the Phone tab. */
   onOpenAndroidPermissions?: () => void;
@@ -96,7 +97,7 @@ export const AlertsSoundSection: React.FC<{
                   <div key={cat} className="py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <button
                       type="button"
-                      onClick={() => onTriggerTaskAlert?.(meta.labelAr, cat, { bypassSanctuary: true })}
+                      onClick={() => onTriggerTaskAlert?.(meta.labelAr, cat, { isTest: true, bypassSanctuary: true })}
                       className="min-h-[44px] sm:min-h-0 flex items-center gap-1.5 text-zinc-200 hover:text-[var(--dr-aqua)] cursor-pointer"
                       title="تجربة النغمة الآن"
                     >
@@ -125,6 +126,7 @@ export const AlertsSoundSection: React.FC<{
                 );
               })}
             </div>
+            <AlertExtraPreviews onTrigger={onTriggerTaskAlert} />
           </div>
         )}
       </div>

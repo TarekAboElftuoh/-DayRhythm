@@ -28,6 +28,7 @@ import { resolveKeyedSoundFamily, type SoundFamily } from '../engines/audio/soun
 import { enqueueAlert, queuedAlertCount, removeQueuedAlerts, type QueuedAlertEntry } from './alertQueue';
 import { useAlertQueuePromotion } from './useAlertQueuePromotion';
 import { alertRef, useNativeCardSync } from './nativeCard';
+import { closeTestAlert } from './testAlertClose';
 
 declare module '../components/PersistentAlertOverlay' {
   interface PersistentAlertItem {
@@ -94,6 +95,11 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
     // Exact key from the source (native event / card) wins; refs are only a fallback.
     const explicitKey = typeof opts?.occurrenceKey === 'string' && opts.occurrenceKey ? opts.occurrenceKey : undefined;
     const completeLocal = typeof opts?.completeLocal === 'function' ? opts.completeLocal : undefined;
+    // Preview card: close locally, never commit/sync/toast. The queue effect promotes the next one.
+    if (current?.isTest && (!explicitKey || current.occurrenceKey === explicitKey)) {
+      closeTestAlert(current, { setActiveAudioAlert, setPersistentAlert, setAlarmRinging, persistentAlertRef, activeOccurrenceKeyRef });
+      return;
+    }
     const effectiveUid = getEffectiveUid();
     const clientId = clientIdRef.current;
 
@@ -182,6 +188,8 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         occurrenceKey?: string;
         soundFamily?: SoundFamily;
         soundRule?: SoundRule;
+        /** Preview only: audio + card, zero state/cloud/sync side effects. */
+        isTest?: boolean;
       }
     ): boolean => {
       if (options?.occurrenceKey && isOccurrenceDismissed(options.occurrenceKey)) return false;
@@ -195,8 +203,8 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
       const durationMs = Math.min(options?.durationMs ?? 60_000, 60_000);
       const visibleDescription = cleanCalendarText(options?.description || '').slice(0, 220);
       const repeatCount = resolveAlertRepeatCount(lifeProfile, category, options);
-      // Test buttons bypass the sanctuary with no scheduled identity.
-      const isTest = Boolean(options?.bypassSanctuary && !options.occurrenceKey && !options.blockId);
+      // Test buttons pass isTest explicitly; it is never inferred.
+      const isTest = Boolean(options?.isTest);
 
       const isAndroidNative = Boolean(getAndroidBridge());
 

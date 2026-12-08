@@ -31,7 +31,7 @@ export const TASK_SOUND_META: Record<
     descAr: 'تكتكة مؤقت مطبخ عند انتهاء الجلسة',
   },
   walk_health: {
-    labelAr: 'مشي وحركة',
+    labelAr: 'مشي وحركة وعادات',
     icon: '🚶',
     descAr: 'وقع خطوات على الحصى',
   },

@@ -17,6 +17,7 @@ export interface CompleteAlertDeps {
 
 /** "تم": route one alert to the single engine that owns it. */
 export function completeAlertItem(alert: PersistentAlertItem, d: CompleteAlertDeps): void {
+  if (alert.isTest) return;
   // Synced / snoozed cards may only carry the blockId or occurrenceKey, so ids are derived from those too.
   const habitId =
     alert.habitId || (alert.blockId?.startsWith('habit_') ? alert.blockId.slice(6) : undefined);

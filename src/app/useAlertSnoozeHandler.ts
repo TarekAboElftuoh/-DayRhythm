@@ -67,6 +67,8 @@ export function useAlertSnoozeHandler(p: {
         setPersistentAlert(null);
         setAlarmRinging(false);
       }
+      // Preview card: closed locally above; no timer, emit, or re-trigger.
+      if (alertItem.isTest) return;
       // Unanswered sunlight card: just close it, no 5-minute repeat. A tapped snooze still works.
       if (options?.localOnly && isSunlightAlert(alertItem)) return;
       if (!options?.localOnly) emitCrossDeviceSync('alarm_dismiss', 'snooze', undefined, { alertId: alertItem.id });
