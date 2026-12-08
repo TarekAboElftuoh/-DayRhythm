@@ -79,14 +79,18 @@ export function computeSunlightSessionsWithCloud(
     const nextSleep = Math.min(...recoveryBlocks.map(([start]) => start).filter((start) => start >= startMinutes));
     const canSnooze = Math.max(nowTickMin, startMinutes) + 5 + s.durationMinutes <= Math.min(s.windowEndMinutes, nextSleep - 5);
 
-    const targetHour = Math.max(0, Math.min(23, Math.floor(startMinutes / 60)));
+    const startH = Math.max(0, Math.min(23, Math.floor(startMinutes / 60)));
+    const lastH = Math.max(startH, Math.min(23, Math.floor((s.windowEndMinutes - s.durationMinutes) / 60)));
+    let isCloudBlocked = hourlyList.length > 0;
+    for (let hour = startH; isCloudBlocked && hour <= lastH; hour++) {
+      const pt = hourlyList.find((h) => h.hour === hour);
+      isCloudBlocked = pt !== undefined && isSunBlockedByCloud(pt.cloudCover, pt.uvIndex, s.id);
+    }
+
     const matchedHourly =
-      hourlyList.find((h) => h.hour === targetHour) ??
-      hourlyList.find((h) => Math.abs(h.hour - targetHour) <= 1) ??
+      hourlyList.find((h) => h.hour === startH) ??
+      hourlyList.find((h) => Math.abs(h.hour - startH) <= 1) ??
       null;
-    const isCloudBlocked = matchedHourly
-      ? isSunBlockedByCloud(matchedHourly.cloudCover, matchedHourly.uvIndex, s.id)
-      : false;
     const cloudNoteAr = isCloudBlocked
       ? nowTickMin >= startMinutes && nowTickMin < endMinutes
         ? '☁️ غيوم كثيفة — لا توجد أشعة الآن'
