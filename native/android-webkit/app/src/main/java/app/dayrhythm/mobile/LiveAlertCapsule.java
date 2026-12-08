@@ -118,9 +118,9 @@ final class LiveAlertCapsule {
         if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            // Omit shortCriticalText/title/text so Android 16 / OxygenOS 16 renders only left emoji + right smooth native Chronometer.
-            compactPill = "";
-            expandedTitle = capsuleEmoji;
+            long remainingMin = remainingMs / 60_000L;
+            compactPill = remainingMin >= 1L ? String.valueOf(remainingMin) : "<1";
+            expandedTitle = compactPill;
             expandedText = null;
             accentColor = LiveAlertStyleHelper.resolveEmojiAccentColor(capsuleEmoji);
             iconKind = s.liveKind;
@@ -169,15 +169,10 @@ final class LiveAlertCapsule {
                 .setContentText(expandedText)
                 .setSubText(null)
                 .setStyle(null)
-                .setShowWhen(inLeadWindow)
+                .setShowWhen(false)
+                .setUsesChronometer(false)
                 .setColor(accentColor)
                 .setCategory(inLeadWindow ? Notification.CATEGORY_EVENT : Notification.CATEGORY_PROGRESS);
-
-        if (inLeadWindow) {
-            builder.setWhen(countdownTargetMs)
-                    .setUsesChronometer(true)
-                    .setChronometerCountDown(true);
-        }
 
         applyPlatformLiveAlertFlags(builder, liveExtras, true, compactPill, accentColor);
         builder.addExtras(liveExtras);
