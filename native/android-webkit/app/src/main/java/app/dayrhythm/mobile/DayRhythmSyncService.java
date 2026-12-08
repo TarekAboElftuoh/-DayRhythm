@@ -46,6 +46,7 @@ public class DayRhythmSyncService extends Service {
 
     final Handler handler = new Handler(Looper.getMainLooper());
     volatile boolean isDestroyed = false;
+    private boolean foregroundPromoted = false;
 
     // Helpers only store the service reference here; none touches the Context before onCreate.
     final LiveState state = new LiveState(this);
@@ -167,7 +168,13 @@ public class DayRhythmSyncService extends Service {
         if (svc != null) svc.handler.post(svc.battery::reevaluate);
     }
 
+    /** Cold-start only: promote once so startForegroundService never times out; warm starts skip. */
+    private void ensureForeground() {
+        if (!foregroundPromoted) startForegroundCompat(notifications.build());
+    }
+
     private void startForegroundCompat(Notification notif) {
+        foregroundPromoted = true;
         notifications.markPosted();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIF_KEEPALIVE_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -210,12 +217,14 @@ public class DayRhythmSyncService extends Service {
         }
 
         if (intent != null && ACTION_RECONNECT_WS.equals(intent.getAction())) {
+            ensureForeground();
             spirc.reconnectIfStale();
             return START_STICKY;
         }
 
         if (intent != null && (ACTION_SCHEDULE_UPDATED.equals(intent.getAction()) || ACTION_ADVANCE_SCHEDULE.equals(intent.getAction()))) {
             schedule.advanceToNextScheduledEvent();
+            ensureForeground();
             return START_STICKY;
         }
 
@@ -225,6 +234,7 @@ public class DayRhythmSyncService extends Service {
             if (state.liveTargetEpochMs <= System.currentTimeMillis() + 1000L
                     && !"none".equals(state.liveKind) && !"done".equals(state.liveKind)) {
                 schedule.advanceToNextScheduledEvent();
+                ensureForeground();
             } else {
                 state.persist();
                 startForegroundCompat(notifications.build());
