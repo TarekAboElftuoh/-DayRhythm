@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.util.Log;
 
 import java.util.Collections;
+import java.util.Locale;
 
 import static app.dayrhythm.mobile.LiveStatusText.*;
 
@@ -89,8 +90,8 @@ final class LiveAlertCapsule {
         if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            long remainingMin = remainingMs / 60_000L;
-            compactPill = remainingMin >= 1L ? String.valueOf(remainingMin) : "<1";
+            long totalSec = Math.max(0L, (remainingMs + 999L) / 1000L);
+            compactPill = String.format(Locale.US, "%d:%02d", totalSec / 60L, totalSec % 60L);
             String cleanTitle = cleanDisplayTitle(s.liveTitle);
             if (cleanTitle.isEmpty()) cleanTitle = cleanDisplayTitle(s.liveStatusLabel);
             if (cleanTitle.isEmpty()) cleanTitle = "المهمة القادمة";
