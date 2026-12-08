@@ -1,14 +1,14 @@
 /**
  * Habit-vs-habit priority: moved today → fixed time → linked to an anchor → general period → any free time
  * (tie → older habit). The first three have an exact time and are resolved here, once, for the list, grid,
- * alarms, reminders, Tomorrow and the form. A loser stays unplaced and silent with its reason; never moved.
+ * alarms, reminders, Tomorrow and the form. Range links take a free gap between their anchors.
  */
 import type { DynamicHabit, DynamicHabitDailyOverride } from '../../types/dayrhythm';
 import { DEFAULT_LIFE_PROFILE } from './constants';
 import { habitHardIntervals, resolveAnchorEdge, type MagnetDayContext } from './anchorMatrix';
 import { fitAtAnchor, OUT_OF_DAY } from './anchorSpace';
 import { pushPastDawnBlocks } from './dawnGuard';
-import { findHabitClash, habitClashReasonAr, type TakenHabitSlot } from './habitOverlap';
+import { barredHabitIntervals, findHabitClash, habitClashReasonAr, type TakenHabitSlot } from './habitOverlap';
 import { resolveWeekdayFromIso } from './habitAnchors';
 import { clampHabitDuration } from './habitLimits';
 import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
@@ -112,6 +112,11 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
         endMin,
         blocked: endMin > 1440 ? OUT_OF_DAY : findLockedCollision(startMin, endMin, allowed) ?? habitClash(habit, startMin, endMin),
       };
+    } else if (isRangeMagnet(habit.magnet, habit.reminderOnly)) {
+      const resized = keptLink(habit, ov);
+      const resize = resized ? { durationMin: dur, preferStartMin: ov!.startMin! } : undefined;
+      const span = resolveRangeSlot(habit.magnet, ctx, allowed, barredHabitIntervals(habit, taken), resize);
+      slot = { tier: 'linked', ...span };
     } else if (keptLink(habit, ov)) {
       // Resized today: this start and length, still linked, and still the next one's neighbour.
       const startMin = ov!.startMin!;
@@ -120,9 +125,6 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
       slot = { tier: 'linked', startMin, endMin, blocked };
       const magnet = habit.magnet!;
       if (!blocked && !habit.reminderOnly) stackAt.set(`${magnet.period}:${magnet.edge}`, magnet.edge === 'after' ? endMin : startMin);
-    } else if (isRangeMagnet(habit.magnet, habit.reminderOnly)) {
-      const span = resolveRangeSlot(habit.magnet, ctx, allowed);
-      slot = { tier: 'linked', ...span, blocked: span.blocked ?? habitClash(habit, span.startMin, span.endMin) };
     } else {
       const magnet = habit.magnet!;
       const edge = resolveAnchorEdge(magnet, ctx);

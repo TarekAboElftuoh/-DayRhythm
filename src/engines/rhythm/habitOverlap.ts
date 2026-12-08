@@ -3,6 +3,7 @@
  * `lockMerge` makes a habit exclusive in both directions. Prayer and sleep are not habits.
  */
 import type { DynamicHabit } from '../../types/dayrhythm';
+import type { LockedInterval } from './timelineTypes';
 
 export const MAX_MERGED_HABITS = 3;
 
@@ -53,6 +54,20 @@ export function findHabitClash<T extends TakenHabitSlot>(
 
 export const habitClashReasonAr = (title: string, full: boolean): string =>
   `يتداخل مع «${title}» ${full ? `(الحد ${MAX_MERGED_HABITS} عادات معاً)` : '(دمج مقفل)'}`;
+
+export function barredHabitIntervals(
+  habit: Mergeable, taken: readonly TakenHabitSlot<{ id: string; title: string; lockMerge?: boolean }>[]
+): LockedInterval[] {
+  const barred: LockedInterval[] = [];
+  for (const { habit: other, startMin, endMin } of taken) {
+    if (!canOverlap(habit, other)) barred.push({ kind: 'habit', startMin, endMin, reasonAr: habitClashReasonAr(other.title, false) });
+  }
+  for (const span of crowdedSpans(taken, MAX_MERGED_HABITS)) {
+    const covering = taken.find((t) => t.startMin <= span.startMin && t.endMin >= span.endMin)!;
+    barred.push({ kind: 'habit', ...span, reasonAr: habitClashReasonAr(covering.habit.title, true) });
+  }
+  return barred;
+}
 
 /** After a delete: no habit keeps the removed id in its legacy `allowOverlapWith` list. */
 export const dropFromOverlapPairs = <H extends Pick<DynamicHabit, 'allowOverlapWith'>>(habits: H[], deletedId: string): H[] =>

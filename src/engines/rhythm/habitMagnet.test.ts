@@ -127,7 +127,8 @@ describe('range habits (between two anchors)', () => {
 
   it('spans Maghrib end to the pre-adhan guard of Isha', () => {
     expect(slot(range('r', 'maghrib', 'isha'))).toMatchObject({ startMin: 1100, endMin: 1165, blocked: null });
-    expect(slot(range('w', 'wake', 'sleep'))?.endMin).toBe(1380);
+    expect(slot(range('w', 'isha', 'sleep'))).toMatchObject({ endMin: 1380, blocked: null });
+    expect(slot(range('w', 'wake', 'sleep'))).toMatchObject({ startMin: 310, endMin: 715, blocked: null });
   });
 
   it('follows Friday Dhuhr and names both anchors', () => {
@@ -137,11 +138,55 @@ describe('range habits (between two anchors)', () => {
     expect(magnetLabelAr(h.magnet!, true)).toBe('بين الجمعة والعصر');
   });
 
-  it('leaves B before A, a tiny gap and an Asr inside the window unplaced', () => {
+  it('rejects reversed and tiny windows, and trims around Asr', () => {
     expect(slot(range('x', 'maghrib', 'fajr'))?.blocked).not.toBeNull();
     expect(slot(range('t', 'maghrib', 'isha', { offsetMin: 58, untilOffsetMin: 5 }))?.blocked).not.toBeNull();
     expect(slot(range('t5', 'maghrib', 'isha', { offsetMin: 55, untilOffsetMin: 5 }))?.blocked).toBeNull();
-    expect(slot(range('c', 'dhuhr', 'maghrib'))?.blocked?.kind).toBe('prayer');
+    expect(slot(range('c', 'dhuhr', 'maghrib'))).toMatchObject({ startMin: 740, endMin: 910, blocked: null });
+  });
+
+  it('expands or shrinks as either magnet shifts', () => {
+    const evening = range('e', 'sun-evening', 'sleep');
+    const eveningSun = (endMinutes: number): HabitSunSessions =>
+      [{ id: 'evening', startMinutes: 1200, windowEndMinutes: 1260, endMinutes }];
+    expect(slot(evening, { sunSessions: eveningSun(1220) })).toMatchObject({ startMin: 1220, endMin: 1380, blocked: null });
+    expect(slot(evening, { sunSessions: eveningSun(1210), plan: { ...plan, bedtimeMin: 1390 } }))
+      .toMatchObject({ startMin: 1210, endMin: 1390, blocked: null });
+    expect(slot(evening, { sunSessions: eveningSun(1230), plan: { ...plan, bedtimeMin: 1370 } }))
+      .toMatchObject({ startMin: 1230, endMin: 1370, blocked: null });
+  });
+
+  it('ends at midnight when sleep starts the next day', () => {
+    const lateSleep = { ...plan, bedtimeMin: 60 };
+    expect(slot(range('r', 'isha', 'sleep'), { plan: lateSleep }))
+      .toMatchObject({ endMin: 1440, blocked: null });
+  });
+
+  it('uses the earliest largest gap around a nap and an exclusive habit', () => {
+    const h = range('r', 'dhuhr', 'asr');
+    const nap = { ...plan, qailulahStartMin: 790, qailulahDurationMin: 30 };
+    const exclusive = linked('x', 'dhuhr', 'after', { fixedTime24: '14:30', durationMin: 10, lockMerge: true });
+    expect(resolve([h, exclusive], { plan: nap }).get(h.id)).toMatchObject({ startMin: 740, endMin: 790, blocked: null });
+  });
+
+  it('trims where three pinned habits already overlap', () => {
+    const h = range('r', 'maghrib', 'isha');
+    const fixed = ['a', 'b', 'c'].map((id) => linked(id, 'maghrib', 'after', { fixedTime24: '18:20', durationMin: 30 }));
+    expect(resolve([h, ...fixed]).get(h.id)).toMatchObject({ startMin: 1130, endMin: 1165, blocked: null });
+  });
+
+  it('reports the blocking nap or Suhoor when no gap remains', () => {
+    const nap = { ...plan, qailulahStartMin: 740, qailulahDurationMin: 170 };
+    expect(slot(range('n', 'dhuhr', 'asr'), { plan: nap })?.blocked?.kind).toBe('nap');
+    const fasting = { ...plan, dayStartMin: 225, todaySuhoorStartMin: 225, isFastingToday: true };
+    expect(slot(range('s', 'wake', 'fajr'), { plan: fasting })?.blocked?.kind).toBe('suhoor');
+  });
+
+  it('reports the exclusive habit when it fills the gap left by a nap', () => {
+    const h = range('r', 'dhuhr', 'asr');
+    const nap = { ...plan, qailulahStartMin: 740, qailulahDurationMin: 80 };
+    const exclusive = linked('x', 'dhuhr', 'after', { fixedTime24: '13:40', durationMin: 90, lockMerge: true });
+    expect(resolve([h, exclusive], { plan: nap }).get(h.id)?.blocked?.kind).toBe('habit');
   });
 
   it('leaves a range on a switched-off sun session unplaced', () => {
