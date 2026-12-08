@@ -37,9 +37,6 @@ final class LiveCountdownTicker implements Runnable {
         long liveRemainingMs = state.liveTargetEpochMs - nowMs;
         long schedRemainingMs = state.schedTargetEpochMs - nowMs;
         long nextWake = Math.min(nextMinuteOrTarget(liveRemainingMs), nextMinuteOrTarget(schedRemainingMs));
-        if (service.capsule.isShowingCountdown() && liveRemainingMs > 0L) {
-            nextWake = Math.min(nextWake, 1L + (liveRemainingMs - 1L) % 1_000L);
-        }
         if (state.liveAlertsEnabled && !state.liveAlertsAlwaysOn) {
             long untilLeadWindow = liveRemainingMs - state.getEffectiveLeadWindowMs();
             if (untilLeadWindow > 0L) nextWake = Math.min(nextWake, untilLeadWindow);

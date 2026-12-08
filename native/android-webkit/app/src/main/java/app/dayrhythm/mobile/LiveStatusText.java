@@ -116,15 +116,34 @@ final class LiveStatusText {
             case "🌅":
             case "🌄":
             case "🌞":
+            case "🌤":
+            case "⛅":
+            case "☕":
+            case "🌻":
                 return 0xFFF59E0B;
             case "🌇":
             case "🌆":
                 return 0xFFF97316;
+            case "🔴":
+            case "🚨":
+            case "🔥":
+            case "❗":
+            case "⏰":
+            case "🔔":
+                return 0xFFEF4444;
+            case "🍅":
+            case "⏱":
+            case "⏲":
+                return 0xFFFB7185;
             case "🕌":
             case "📿":
             case "🕋":
             case "🌙":
             case "🤲":
+            case "🌿":
+            case "🌱":
+            case "🧘":
+            case "📖":
                 return 0xFF10B981;
             case "🏃":
             case "💪":
@@ -135,6 +154,18 @@ final class LiveStatusText {
             case "🩺":
             case "💉":
                 return 0xFFEC4899;
+            case "🎯":
+            case "💻":
+            case "📚":
+            case "🧠":
+            case "🎧":
+            case "⏳":
+                return 0xFF3B82F6;
+            case "😴":
+            case "🛌":
+            case "🛏":
+            case "🌌":
+            case "⭐":
             case "📅":
             case "📆":
             case "🗓":
@@ -176,10 +207,16 @@ final class LiveStatusText {
         return String.format(Locale.US, "%02d", secs);
     }
 
-    static String formatChipText(String emoji, long remainingMs) {
+    static String formatRtlChip(String emoji, String value) {
         String safeEmoji = sanitizeEmojis(emoji, 1);
         if (safeEmoji.isEmpty()) safeEmoji = "📅";
-        return "\u200F" + safeEmoji + " " + formatArabicCountdown(remainingMs);
+        String safeValue = value == null ? "" : value.trim();
+        if (safeValue.isEmpty()) return "\u2067" + safeEmoji + "\u2069";
+        return "\u2067" + safeEmoji + " \u2066" + safeValue + "\u2069\u2069";
+    }
+
+    static String formatChipText(String emoji, long remainingMs) {
+        return formatRtlChip(emoji, formatArabicCountdown(remainingMs));
     }
 
     static String cleanDisplayTitle(String title) {
