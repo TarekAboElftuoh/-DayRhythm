@@ -176,10 +176,11 @@ final class RemoteSignalPoller {
                         JSONObject fields = doc.optJSONObject("fields");
                         if (fields != null) {
                             String alarmsJson = getFirestoreString(fields, "alarmsJson", "");
+                            String habitScheduleJson = getFirestoreString(fields, "habitScheduleJson", "");
                             String originClientId = getFirestoreString(fields, "originClientId", "");
                             long updatedAt = getFirestoreLong(fields, "updatedAtMs", 0L);
                             if (!alarmsJson.isEmpty() && !CLIENT_ID.equals(originClientId)) {
-                                ExactAlarmScheduler.schedulePcBatchFromJson(app, alarmsJson, updatedAt);
+                                ExactAlarmScheduler.schedulePcBatchFromJson(app, alarmsJson, updatedAt, habitScheduleJson);
                             }
                         }
                     }

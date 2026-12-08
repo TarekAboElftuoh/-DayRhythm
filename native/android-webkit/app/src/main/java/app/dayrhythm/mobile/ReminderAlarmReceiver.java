@@ -34,6 +34,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     public static final String EXTRA_WATER_OP_ID = "water_op_id";
     /** Optional JSON carried with an alarm: soundFamily, occurrenceKey, muted, sourceLabel, meetingUntilMs, habitId and COMPLETION_IDS. */
     public static final String EXTRA_FUSION = "fusion_json";
+    static final String EXTRA_TRIGGER_AT_MS = "trigger_at_ms";
 
     public static final String PREFS_ALARMS = "dayrhythm_exact_alarms_prefs";
     public static final String KEY_SCHEDULED_IDS = "scheduled_request_codes";
@@ -70,6 +71,17 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         } else if (ACTION_MARK_DONE.equals(action)) {
             QuickActionProcessor.onMarkDone(context, intent, notifId, alarmId, kind, medId, doseTime, fusionJson, identity);
         } else if (ACTION_FIRE_ALARM.equals(action)) {
+            if ("habit".equals(kind)) {
+                // A broadcast already queued when the old PendingIntent was canceled can still arrive.
+                synchronized (ExactAlarmScheduler.class) {
+                    if (StaleAlarmCleaner.isCurrentHabitFire(context, notifId, alarmId,
+                            intent.getLongExtra(EXTRA_TRIGGER_AT_MS, 0L))) {
+                        AlarmFirePipeline.onFire(context, notifId, alarmId, kind, title, body, medId, doseTime,
+                                snoozeMin, fusionJson, identity);
+                    }
+                }
+                return;
+            }
             AlarmFirePipeline.onFire(context, notifId, alarmId, kind, title, body, medId, doseTime,
                     snoozeMin, fusionJson, identity);
         }

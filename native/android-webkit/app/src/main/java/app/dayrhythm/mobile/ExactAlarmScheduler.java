@@ -10,6 +10,7 @@ import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_MED_ID;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_DOSE_TIME;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_SNOOZE_MIN;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_FUSION;
+import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_TRIGGER_AT_MS;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.PREFS_ALARMS;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.KEY_SCHEDULED_IDS;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.KEY_CACHED_SCHEDULE;
@@ -26,8 +27,11 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /** setAlarmClock scheduling: web batch, focus phase and reboot reschedule. */
 final class ExactAlarmScheduler {
@@ -59,8 +63,14 @@ final class ExactAlarmScheduler {
         scheduleBatchInternal(context, jsonArrayStr, false, null);
     }
 
-    static void schedulePcBatchFromJson(Context context, String jsonArrayStr, long updatedAtMs) {
-        scheduleBatchInternal(context, jsonArrayStr, false, updatedAtMs);
+    static void schedulePcBatchFromJson(Context context, String alarmsJson, long updatedAtMs, String habitScheduleJson) {
+        try {
+            if (!habitScheduleJson.isEmpty()) {
+                alarmsJson = new JSONObject(habitScheduleJson).put("alarms", new JSONArray(alarmsJson)).toString();
+            }
+        } catch (JSONException ignored) {
+        }
+        scheduleBatchInternal(context, alarmsJson, false, updatedAtMs);
     }
 
     private static synchronized void scheduleBatchInternal(Context context, String jsonArrayStr,
@@ -80,34 +90,35 @@ final class ExactAlarmScheduler {
         boolean anyAlarmChanged = false;
 
         String alarmsArrayStr;
-        String zoneId = "";
         try {
             String trimmed = jsonArrayStr.trim();
-            JSONArray arr;
+            JSONObject wrapper = trimmed.startsWith("{") ? new JSONObject(trimmed) : null;
+            JSONArray arr = wrapper == null ? new JSONArray(trimmed) : wrapper.optJSONArray("alarms");
+            if (arr == null) return;
+            JSONObject habitSlots = wrapper == null ? null : wrapper.optJSONObject("habitSlots");
+            String habitDate = wrapper == null ? "" : wrapper.optString("habitDate");
+            String zoneId = wrapper == null ? "" : wrapper.optString("timeZone");
             if (pcUpdatedAtMs != null) {
-                JSONArray incoming = new JSONArray(trimmed);
                 if (!PcScheduleGate.accept(context, pcUpdatedAtMs)) return;
-                arr = PcScheduleGate.mergePhonePrayers(context, incoming, prevCached, nowMs, MAX_BATCH_ITEMS);
-                jsonArrayStr = arr.toString();
+                JSONArray merged = PcScheduleGate.mergePhonePrayers(context, arr, prevCached, nowMs, MAX_BATCH_ITEMS);
+                jsonArrayStr = wrapper == null ? merged.toString() : wrapper.put("alarms", merged).toString();
                 if (jsonArrayStr.equals(prevBatch)) return;
-                SilencePolicy.reconcile(context, incoming);
-            } else if (trimmed.startsWith("{")) {
-                JSONObject wrapper = new JSONObject(trimmed);
+                SilencePolicy.reconcile(context, arr);
+                arr = merged;
+            } else if (wrapper != null) {
                 SilencePolicy.save(context, wrapper);
-                zoneId = wrapper.optString("timeZone", "");
-                arr = wrapper.optJSONArray("alarms");
-                if (arr == null) return;
-            } else {
-                arr = new JSONArray(trimmed);
+            } else if (!forceReschedule) {
                 // A boot reschedule replays an old cache, which says nothing about the meeting now.
-                if (!forceReschedule) SilencePolicy.reconcile(context, arr);
+                SilencePolicy.reconcile(context, arr);
             }
             alarmsArrayStr = arr.toString();
             int maxItems = Math.min(arr.length(), MAX_BATCH_ITEMS);
+            Predicate<String> staleHabits = StaleAlarmCleaner.staleHabits(arr, maxItems, habitSlots, habitDate);
             JSONArray allocation = forceReschedule ? arr
-                    : StaleAlarmCleaner.reserveDueAlarms(arr, maxItems, prevMap, nextMap, nowMs);
+                    : StaleAlarmCleaner.reserveDueAlarms(arr, maxItems, prevMap, nextMap, nowMs, staleHabits);
             Map<String, Integer> codes = AlarmIds.allocate(context, allocation,
                     allocation == arr ? maxItems : allocation.length());
+            List<Runnable> replacements = new ArrayList<>();
             for (int i = 0; i < maxItems; i++) {
                 JSONObject item = arr.optJSONObject(i);
                 if (item == null) continue;
@@ -129,7 +140,7 @@ final class ExactAlarmScheduler {
                 String oldSig = prevMap.get(reqCode);
                 if (forceReschedule || !sig.equals(oldSig)) {
                     anyAlarmChanged = true;
-                    scheduleSingleExactAlarm(
+                    replacements.add(() -> scheduleSingleExactAlarm(
                             context,
                             reqCode,
                             alarmId,
@@ -141,14 +152,15 @@ final class ExactAlarmScheduler {
                             triggerAtMs,
                             snoozeMin,
                             fusionJson
-                    );
+                    ));
                 }
             }
+            anyAlarmChanged |= StaleAlarmCleaner.cancelStale(context, am, prevMap, nextMap, nowMs, zoneId);
+            StaleAlarmCleaner.closeStaleHabits(context, staleHabits);
+            replacements.forEach(Runnable::run);
         } catch (JSONException ignored) {
             return;
         }
-
-        anyAlarmChanged |= StaleAlarmCleaner.cancelStale(context, am, prevMap.keySet(), nextMap.keySet(), nowMs, zoneId);
 
         Map<String, String> savedSignatures = new HashMap<>();
         nextMap.forEach((code, signature) -> savedSignatures.put(code.toString(), signature));
@@ -229,6 +241,7 @@ final class ExactAlarmScheduler {
         Intent fireIntent = new Intent(context, ReminderAlarmReceiver.class);
         fireIntent.setAction(ACTION_FIRE_ALARM);
         fireIntent.putExtra(EXTRA_NOTIF_ID, requestCode);
+        fireIntent.putExtra(EXTRA_TRIGGER_AT_MS, triggerAtMs);
         fireIntent.putExtra(EXTRA_ALARM_ID, alarmId);
         fireIntent.putExtra(EXTRA_KIND, kind);
         fireIntent.putExtra(EXTRA_TITLE, title);

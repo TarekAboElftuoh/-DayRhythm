@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { GeoLocation } from '../types/dayrhythm';
 import { syncScheduledAlarmsToCloud } from '../services/cloudState/liveSignals';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
-import { buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
+import { cancelSnoozeTimersForTarget } from './alertSnoozeTimers';
+import { buildExactAlarmBatch, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { buildTomorrowAlarmDay } from './exactAlarms/nextDayAlarms';
 import { buildPrayerSilenceWindows, buildSleepSilenceWindows } from './exactAlarms/prayerSilenceWindows';
 
@@ -15,12 +16,14 @@ export interface UseAlarmSchedulerEffectParams extends BuildExactAlarmsInput {
   needsAuth: boolean;
   settingsAlarmEpoch: number;
   clientIdRef: React.MutableRefObject<string>;
+  snoozeTimersRef: React.MutableRefObject<number[]>;
   lastScheduledAlarmsJsonRef: React.MutableRefObject<string>;
   lastSyncedCloudAlarmsJsonRef: React.MutableRefObject<string>;
 }
 
 export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void {
   const [resumeEpoch, setResumeEpoch] = useState(0);
+  const previousHabitSlots = useRef<{ habitDate: string; habitSlots: Record<string, string> } | null>(null);
   const { lastScheduledAlarmsJsonRef } = p;
 
   // A synced PC batch may have replaced the phone's alarms while hidden: re-send on return.
@@ -39,33 +42,40 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
   useEffect(() => {
     const androidBridge = getAndroidBridge();
 
-    const timerId = window.setTimeout(() => {
-      const slicedAlarms = buildExactAlarms({ ...p, tomorrow: buildTomorrowAlarmDay(p) });
-      const alarmsJson = JSON.stringify(slicedAlarms);
-      const nativeBatchPayload = JSON.stringify({
-        isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
-        activeTargetCups: p.targetCups,
-        timeZone: p.activeTimeZone,
-        alarms: slicedAlarms,
-        prayerSilence: buildPrayerSilenceWindows(p),
-        sleepSilence: buildSleepSilenceWindows(p),
-        quiet: { mode: p.quietMode, untilTs: p.quietUntilTs ?? 0 },
-      });
+    const batch = buildExactAlarmBatch({ ...p, tomorrow: buildTomorrowAlarmDay(p) });
+    const { alarms, ...habitSchedule } = batch;
+    const previous = previousHabitSlots.current;
+    if (previous?.habitDate === batch.habitDate) {
+      const prefix = `habit_${batch.habitDate}_`;
+      for (const [key, oldSlot] of Object.entries(previous.habitSlots)) {
+        if (batch.habitSlots[key] !== oldSlot) {
+          cancelSnoozeTimersForTarget({ habitId: key.slice(prefix.length) }, p.snoozeTimersRef);
+        }
+      }
+    }
+    previousHabitSlots.current = habitSchedule;
+    const nativeBatchPayload = JSON.stringify({
+      ...batch,
+      isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
+      activeTargetCups: p.targetCups,
+      timeZone: p.activeTimeZone,
+      prayerSilence: buildPrayerSilenceWindows(p),
+      sleepSilence: buildSleepSilenceWindows(p),
+      quiet: { mode: p.quietMode, untilTs: p.quietUntilTs ?? 0 },
+    });
 
-      if (androidBridge?.scheduleExactAlarms && nativeBatchPayload !== p.lastScheduledAlarmsJsonRef.current) {
+    if (androidBridge?.scheduleExactAlarms && nativeBatchPayload !== p.lastScheduledAlarmsJsonRef.current) {
+      try {
+        androidBridge.scheduleExactAlarms(nativeBatchPayload);
         p.lastScheduledAlarmsJsonRef.current = nativeBatchPayload;
-        try {
-          androidBridge.scheduleExactAlarms(nativeBatchPayload);
-        } catch { /* ignore */ }
-      }
+      } catch { /* ignore */ }
+    }
 
-      if (p.firebaseUser?.uid && !p.firebaseUser.isAnonymous && alarmsJson !== p.lastSyncedCloudAlarmsJsonRef.current) {
-        p.lastSyncedCloudAlarmsJsonRef.current = alarmsJson;
-        void syncScheduledAlarmsToCloud(p.firebaseUser.uid, alarmsJson, p.clientIdRef.current);
-      }
-    }, 50);
-
-    return () => window.clearTimeout(timerId);
+    const cloudBatchJson = JSON.stringify(batch);
+    if (p.firebaseUser?.uid && !p.firebaseUser.isAnonymous && cloudBatchJson !== p.lastSyncedCloudAlarmsJsonRef.current) {
+      p.lastSyncedCloudAlarmsJsonRef.current = cloudBatchJson;
+      void syncScheduledAlarmsToCloud(p.firebaseUser.uid, JSON.stringify(alarms), p.clientIdRef.current, JSON.stringify(habitSchedule));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     p.location, p.lifeProfile, p.dailyRhythmPlan.isFastingTomorrow,

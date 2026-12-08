@@ -2,12 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DailyRhythmPlan, DynamicHabit, MedicationItem, PrayerTimeItem, ScheduleBlock } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
+import { buildHabitMovePatch } from '../engines/rhythm/habitMovePatch';
+import { resolveHabitsForDay } from '../engines/rhythm/resolveHabits';
+import { trueNowMs } from '../engines/trueClock';
 
-vi.mock('../engines/trueClock', () => ({ trueNowMs: () => Date.UTC(2026, 0, 1, 0, 0, 0) }));
+vi.mock('../engines/trueClock', () => ({ trueNowMs: vi.fn(() => Date.UTC(2026, 0, 1, 0, 0, 0)) }));
 vi.mock('../services/apiClient', () => ({ cleanCalendarText: (t: string) => t }));
 vi.mock('../utils/appHelpers', () => ({ extractTaskTimeMinutesForToday: () => null }));
 
-import { buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
+import { buildExactAlarmBatch, buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { EMOJI_TO_SOUND_FAMILY } from '../engines/audio/soundRegistry';
 
 const prayer = (id: string, adhanMinutes: number) =>
@@ -62,6 +65,46 @@ const input = (over: Partial<BuildExactAlarmsInput> = {}): BuildExactAlarmsInput
 
 describe('buildExactAlarms — sun habits and habit ids', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('replaces the old habit occurrence after a timeline drag, even at its delivery time', () => {
+    const date = '2026-01-01';
+    const original: DynamicHabit = { ...habit, fixedTime24: '09:00' };
+    const oldTime = Date.UTC(2026, 0, 1, 9);
+    const slotKey = `habit_${date}_${habit.id}`;
+    const oldId = `${slotKey}_540`;
+    const newId = `${slotKey}_555`;
+    const batchFor = (selected: DynamicHabit) => {
+      const habits = [selected];
+      const resolvedHabits = resolveHabitsForDay({ habits, prayers, plan, todayIso: date, timeZone: 'UTC' });
+      return buildExactAlarmBatch(input({ habits, resolvedHabits }));
+    };
+    const moveTo = (startMin: number): DynamicHabit => ({
+      ...original,
+      ...buildHabitMovePatch(original, 'today', {
+        startMin, durationMin: 15, suggestedAnchor: 'duha', mode: 'move',
+      }, date, oldTime),
+    });
+    expect(batchFor(original).alarms.filter((alarm) => alarm.kind === 'habit')).toMatchObject([
+      { id: oldId, triggerAtMs: oldTime },
+    ]);
+
+    vi.mocked(trueNowMs).mockReturnValueOnce(oldTime);
+    const due = batchFor(original);
+    expect(due.alarms.some((alarm) => alarm.id === oldId)).toBe(false);
+    expect(due.habitSlots).toEqual({ [slotKey]: oldId });
+
+    vi.mocked(trueNowMs).mockReturnValueOnce(oldTime);
+    const moved = batchFor(moveTo(555));
+    expect(moved.alarms.filter((alarm) => alarm.kind === 'habit')).toMatchObject([
+      { id: newId, triggerAtMs: oldTime + 15 * 60_000 },
+    ]);
+    expect(moved.habitSlots).toEqual({ [slotKey]: newId });
+
+    vi.mocked(trueNowMs).mockReturnValueOnce(oldTime);
+    const movedIntoPast = batchFor(moveTo(525));
+    expect(movedIntoPast.alarms.filter((alarm) => alarm.kind === 'habit')).toEqual([]);
+    expect(movedIntoPast.habitSlots).toEqual({ [slotKey]: `${slotKey}_525` });
+  });
 
   it.each([0, 5])('keeps the sun start and end alarms and their sounds (lead %i) beside the habit alarm', (lead) => {
     const alarms = buildExactAlarms(input({ sunlightSessions: [session(lead)] }));

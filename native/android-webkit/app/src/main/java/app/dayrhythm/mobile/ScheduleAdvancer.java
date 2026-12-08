@@ -202,7 +202,7 @@ final class ScheduleAdvancer {
             if (!statusPush) {
                 state.persist();
                 service.notifications.refresh();
-                if (nextItem != null) service.ticker.restart();
+                service.ticker.restart();
             }
             return nextItem != null;
         } catch (Exception e) {

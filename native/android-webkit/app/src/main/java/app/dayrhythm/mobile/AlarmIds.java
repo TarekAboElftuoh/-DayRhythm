@@ -34,6 +34,10 @@ final class AlarmIds {
         return BASE + Math.abs(alarmId.hashCode() % SPAN);
     }
 
+    static boolean isBatchCode(int code) {
+        return code >= BASE && code < BASE + SPAN && !reserved(code);
+    }
+
     /** 7100-8099 belongs to the live-alert notification ids. */
     private static boolean reserved(int code) {
         return code >= 7100 && code < 8100;

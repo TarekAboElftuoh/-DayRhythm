@@ -90,9 +90,10 @@ export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: Al
 }
 
 /** Builds due habit alarms. */
-export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx): ExactAlarmEntry[] {
-  if (input.lowEnergyActive) return [];
+export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx) {
   const alarms: ExactAlarmEntry[] = [];
+  const slots: Record<string, string> = {};
+  if (input.lowEnergyActive) return { alarms, slots };
   const { nowMs, todayW, snoozeMinutes, msForMinuteToday, isSilencedAt } = ctx;
 
   const pinned = resolvePinnedSlots({
@@ -113,6 +114,9 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
       resolveHabitFallbackStartMin(input.resolvedHabits, habit.id) ??
       resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile, input.sunlightSessions, pinned);
     if (startMin === null) continue;
+    const slotKey = `habit_${input.todayCairoIso}_${habit.id}`;
+    const alarmId = `${slotKey}_${startMin}`;
+    slots[slotKey] = alarmId;
     const triggerAtMs = msForMinuteToday(startMin);
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(startMin, triggerAtMs)) {
       const isMagnet = pinned.get(habit.id)?.tier === 'linked';
@@ -126,7 +130,7 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
       }
       const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
       alarms.push({
-        id: `habit_${input.todayCairoIso}_${habit.id}_${startMin}`,
+        id: alarmId,
         occurrenceKey,
         habitId: habit.id,
         soundFamily: resolveHabitSoundFamily(habitEmoji, habit.title),
@@ -138,5 +142,5 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
       });
     }
   }
-  return alarms;
+  return { alarms, slots };
 }

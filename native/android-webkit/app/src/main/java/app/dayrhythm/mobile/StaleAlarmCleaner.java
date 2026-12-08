@@ -15,7 +15,7 @@ import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.Set;
+import java.util.function.Predicate;
 
 /** Cancels scheduled fire alarms that no longer belong to the schedule. */
 final class StaleAlarmCleaner {
@@ -37,16 +37,14 @@ final class StaleAlarmCleaner {
             }
         } catch (JSONException ignored) {
         }
-        if (!signatures.isEmpty()) return signatures;
-
         String legacy = prefs.getString(ReminderAlarmReceiver.KEY_SCHEDULED_IDS, "");
         for (String token : legacy.split(",")) {
             try {
-                signatures.put(Integer.parseInt(token.trim()), "");
+                signatures.putIfAbsent(Integer.parseInt(token.trim()), "");
             } catch (NumberFormatException ignored) {
             }
         }
-        if (signatures.isEmpty()) return signatures;
+        if (!signatures.containsValue("")) return signatures;
 
         // Older installs stored only request codes. Recover delivery times from their cached batch.
         try {
@@ -56,7 +54,7 @@ final class StaleAlarmCleaner {
                 if (item == null) continue;
                 String id = item.optString("id", "alarm_" + i);
                 int code = AlarmIds.baseCode(id);
-                if (signatures.containsKey(code)) {
+                if ("".equals(signatures.get(code))) {
                     signatures.put(code, id + "|" + item.optLong("triggerAtMs") + "|" + item.optString("kind"));
                 }
             }
@@ -65,13 +63,72 @@ final class StaleAlarmCleaner {
         return signatures;
     }
 
+    private static String slotKey(String alarmId) {
+        if (alarmId == null || !alarmId.startsWith("habit_")) return "";
+        int end = alarmId.lastIndexOf('_');
+        if (end <= 17 || alarmId.charAt(16) != '_') return "";
+        return alarmId.substring(0, end);
+    }
+
+    /** The web batch includes today's slots even after their alarms have become due. */
+    static Predicate<String> staleHabits(JSONArray alarms, int maxItems, JSONObject slots, String date) {
+        Map<String, String> upcoming = new HashMap<>();
+        for (int i = 0; i < maxItems; i++) {
+            JSONObject item = alarms.optJSONObject(i);
+            if (item == null || !"habit".equals(item.optString("kind"))) continue;
+            String id = item.optString("id");
+            String key = slotKey(id);
+            if (!key.isEmpty()) upcoming.put(key, id);
+        }
+        String dayPrefix = "habit_" + date + "_";
+        return id -> {
+            String key = slotKey(id);
+            if (key.isEmpty()) return false;
+            String replacement = upcoming.get(key);
+            if (replacement != null) return !replacement.equals(id);
+            return slots != null && key.startsWith(dayPrefix) && !id.equals(slots.optString(key));
+        };
+    }
+
+    private static String alarmId(String signature) {
+        int end = signature.indexOf('|');
+        return end < 0 ? "" : signature.substring(0, end);
+    }
+
+    private static String alarmTiming(String signature) {
+        int first = signature.indexOf('|');
+        int second = signature.indexOf('|', first + 1);
+        return second < 0 ? signature : signature.substring(0, second);
+    }
+
+    static void closeStaleHabits(Context context, Predicate<String> stale) {
+        SnoozeStore.cancelStaleHabits(context, stale);
+        for (ActiveAlertStore.Entry alert : ActiveAlertStore.all(context)) {
+            if ("habit".equals(alert.identity.kind) && stale.test(alert.identity.alertId)) {
+                ActiveAlertCloser.closeAlert(context, alert.notifId);
+                QuickActionProcessor.notifyWebDismissed("", alert.identity.signalAlertId(), "reschedule");
+            }
+        }
+    }
+
+    static boolean isCurrentHabitFire(Context context, int code, String id, long triggerAtMs) {
+        if (slotKey(id).isEmpty()) return true;
+        if (SnoozeStore.isSnoozeCode(code)) return SnoozeStore.matchesPendingHabit(context, code, id, triggerAtMs);
+        if (!AlarmIds.isBatchCode(code)) return true;
+        SharedPreferences prefs = context.getSharedPreferences(ReminderAlarmReceiver.PREFS_ALARMS, Context.MODE_PRIVATE);
+        String cached = prefs.getString(ReminderAlarmReceiver.KEY_CACHED_SCHEDULE, "[]");
+        String signature = readSignatures(prefs, cached).get(code);
+        return signature != null && (triggerAtMs == 0L ? id.equals(alarmId(signature))
+                : signature.startsWith(id + "|" + triggerAtMs + "|"));
+    }
+
     /** Keep due request codes allocated even when the refreshed batch has already dropped their ids. */
     static JSONArray reserveDueAlarms(JSONArray alarms, int maxItems, Map<Integer, String> previous,
-            Map<Integer, String> retained, long nowMs) throws JSONException {
+            Map<Integer, String> retained, long nowMs, Predicate<String> staleHabits) throws JSONException {
         JSONArray allocation = alarms;
         for (Map.Entry<Integer, String> entry : previous.entrySet()) {
             String[] fields = entry.getValue().split("\\|", 4);
-            if (fields.length < 3) continue;
+            if (fields.length < 3 || staleHabits.test(fields[0])) continue;
             long at;
             try {
                 at = Long.parseLong(fields[1]);
@@ -90,12 +147,15 @@ final class StaleAlarmCleaner {
     }
 
     /** Cancels alarms dropped by the new schedule; true when anything changed. */
-    static boolean cancelStale(Context context, AlarmManager am, Set<Integer> prevCodes,
-            Set<Integer> nextCodes, long nowMs, String zoneId) {
+    static boolean cancelStale(Context context, AlarmManager am, Map<Integer, String> previous,
+            Map<Integer, String> next, long nowMs, String zoneId) {
         boolean anyAlarmChanged = false;
         // Cancel only alarms removed from the new schedule (instead of wiping all 60 every time)
-        for (Integer oldReqCode : prevCodes) {
-            if (!nextCodes.contains(oldReqCode)) {
+        for (Map.Entry<Integer, String> entry : previous.entrySet()) {
+            int oldReqCode = entry.getKey();
+            String nextSignature = next.get(oldReqCode);
+            String oldSignature = entry.getValue();
+            if (nextSignature == null || !alarmTiming(oldSignature).equals(alarmTiming(nextSignature))) {
                 anyAlarmChanged = true;
                 try {
                     cancelPending(context, am, oldReqCode);
@@ -108,7 +168,7 @@ final class StaleAlarmCleaner {
         try {
             for (String waterId : AlarmIds.waterIds(nowMs, zoneId)) {
                 int wReqCode = AlarmIds.baseCode(waterId);
-                if (!nextCodes.contains(wReqCode) && cancelPending(context, am, wReqCode)) {
+                if (!next.containsKey(wReqCode) && cancelPending(context, am, wReqCode)) {
                     anyAlarmChanged = true;
                 }
             }

@@ -99,7 +99,7 @@ export function useAlertSnoozeHandler(p: {
             (alertItem.blockId === 'sleep_alarm' && !options?.localOnly),
         });
       }, safeMin * 60_000);
-      snoozeTargetMap.set(timerId, { blockId: alertItem.blockId, taskId: alertItem.taskId });
+      snoozeTargetMap.set(timerId, { blockId: alertItem.blockId, taskId: alertItem.taskId, habitId: alertItem.habitId });
       snoozeTimersRef.current.push(timerId);
       if (!options?.localOnly) {
         triggerHapticWaveform('water_cup');

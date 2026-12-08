@@ -12,6 +12,7 @@ import org.json.JSONObject;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Snooze persistence and unanswered-alert timers. A snooze lives under its own request code, so a schedule
@@ -27,11 +28,24 @@ final class SnoozeStore {
     }
 
     static int codeFor(int notifId) {
-        return notifId >= CODE_BASE ? notifId : CODE_BASE + notifId;
+        return isSnoozeCode(notifId) ? notifId : CODE_BASE + notifId;
+    }
+
+    static boolean isSnoozeCode(int code) {
+        return code >= CODE_BASE;
     }
 
     private static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    static boolean matchesPendingHabit(Context context, int code, String id, long triggerAtMs) {
+        try {
+            JSONObject alarm = new JSONObject(prefs(context).getString(String.valueOf(code), "{}"));
+            return id.equals(alarm.optString("alarmId")) && (triggerAtMs == 0L || triggerAtMs == alarm.optLong("at"));
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     static synchronized void schedule(
@@ -103,6 +117,18 @@ final class SnoozeStore {
         }
     }
 
+    static synchronized void cancelStaleHabits(Context context, Predicate<String> stale) {
+        for (Map.Entry<String, ?> entry : prefs(context).getAll().entrySet()) {
+            try {
+                JSONObject alarm = new JSONObject(String.valueOf(entry.getValue()));
+                if ("habit".equals(alarm.optString("kind")) && stale.test(alarm.optString("alarmId"))) {
+                    cancel(context, Integer.parseInt(entry.getKey()));
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     /** AlarmManager forgets everything on reboot / update: re-arm the snoozes still ahead. */
     static synchronized void restore(Context context) {
         long now = System.currentTimeMillis();
@@ -127,10 +153,12 @@ final class SnoozeStore {
     static synchronized void arm(int notifId, long delayMs, Runnable task) {
         disarm(notifId);
         Runnable timer = () -> {
-            synchronized (SnoozeStore.class) {
-                TIMERS.remove(notifId);
+            synchronized (ExactAlarmScheduler.class) {
+                synchronized (SnoozeStore.class) {
+                    if (TIMERS.remove(notifId) == null) return;
+                }
+                task.run();
             }
-            task.run();
         };
         TIMERS.put(notifId, timer);
         HANDLER.postDelayed(timer, delayMs);

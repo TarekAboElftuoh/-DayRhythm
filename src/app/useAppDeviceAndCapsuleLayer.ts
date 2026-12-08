@@ -263,6 +263,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     needsAuth,
     settingsAlarmEpoch,
     clientIdRef,
+    snoozeTimersRef: b.snoozeTimersRef,
     lastScheduledAlarmsJsonRef,
     lastSyncedCloudAlarmsJsonRef,
   });

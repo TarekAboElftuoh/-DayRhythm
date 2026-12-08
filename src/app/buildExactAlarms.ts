@@ -38,6 +38,10 @@ function resolveAlarmFamily(a: ExactAlarmEntry): SoundFamily {
 }
 
 export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[] {
+  return buildExactAlarmBatch(input).alarms;
+}
+
+export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
   const nowMs = trueNowMs();
   // Real date + wall clock, so a DST change between now and the alarm never shifts it.
   const msForMinuteToday = (targetMin: number) => zonedMinuteToEpochMs(input.todayCairoIso, targetMin, input.activeTimeZone);
@@ -75,6 +79,7 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
 
   const sunlightDeferred = input.travelState.active && (input.travelState.deferredCategories?.includes('sunlight') ?? false);
   const habits = filterTravelPausedHabits(input.habits ?? [], input.travelState, input.todayCairoIso);
+  const habitBatch = buildHabitAlarms({ ...input, habits }, ctx);
   const wakeAlarms = buildWakeAndSuhoorAlarms(input, ctx);
   const nextDayAlarms = buildNextDayAlarms(input, ctx, wakeAlarms);
   const nextDayIds = new Set(nextDayAlarms.map((a) => a.id));
@@ -85,7 +90,7 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     ...buildWaterAlarms(input, ctx),
     ...buildMedAlarms(input, ctx),
     ...buildCalendarAndTaskAlarms(input, ctx),
-    ...buildHabitAlarms({ ...input, habits }, ctx),
+    ...habitBatch.alarms,
     ...buildSunlightAlarms(input, ctx, sunlightDeferred),
     ...wakeAlarms,
     ...nextDayAlarms,
@@ -102,7 +107,7 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     .sort((a, b) => capRank(a, nextDayIds) - capRank(b, nextDayIds) || a.triggerAtMs - b.triggerAtMs)
     .slice(0, ALARM_CAP)
     .sort((a, b) => a.triggerAtMs - b.triggerAtMs);
-  return kept.map((alarm) => ({
+  const decorated = kept.map((alarm) => ({
     ...alarm,
     ...(sourceLabelForAlarmId(alarm.id) ? { sourceLabel: sourceLabelForAlarmId(alarm.id) } : {}),
     ...(isVibrateOnlyAt(alarm) ? { muted: true } : {}),
@@ -114,4 +119,5 @@ export function buildExactAlarms(input: BuildExactAlarmsInput): ExactAlarmEntry[
     title: sanitizeEmojis(alarm.title, 2),
     body: sanitizeEmojis(alarm.body, 2),
   }));
+  return { alarms: decorated, habitSlots: habitBatch.slots, habitDate: input.todayCairoIso };
 }
