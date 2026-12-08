@@ -28,6 +28,18 @@ const RULES: ReadonlyArray<readonly [string, string]> = [
   ['✈️', 'سفر طيران مطار رحلة flight travel airport trip'],
   ['🛒', 'تسوق شراء ماركت shopping groceries'],
   ['🎉', 'حفلة عيد مناسبة صديق party birthday eid'],
+  ['💧', 'ماء مياه شرب water drink hydrate'],
+  ['😴', 'نوم نام قيلولة راحة sleep nap rest'],
+  ['🧘', 'تأمل يوجا استرخاء meditation yoga relax'],
+  ['🚶', 'مشي مشي walk walking'],
+  ['📖', 'قراءة اقرا كتاب كتب read reading book'],
+  ['🧹', 'تنظيف نظافة غسيل كنس clean cleaning laundry chores'],
+  ['🍳', 'طبخ طبيخ تحضير cook cooking'],
+  ['💊', 'دواء علاج حبوب فيتامين medicine pills vitamin'],
+  ['🚗', 'سواقة مواصلات توصيل drive commute'],
+  ['👨‍👩‍👧', 'اسرة عائلة اهل زيارة family visit'],
+  ['💻', 'برمجة كود مشروع تصميم code coding project design'],
+  ['🧾', 'فواتير فاتورة دفع سداد bills invoice payment'],
 ];
 
 const WORD_EMOJI = new Map<string, number>();

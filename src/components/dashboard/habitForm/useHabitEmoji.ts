@@ -4,12 +4,8 @@ import { splitLeadingEmoji } from '../../../services/api/blockDisplay';
 function buildEmojiQuery(title: string, savedTitle?: string): string {
   if (savedTitle === undefined) return title;
   if (title === savedTitle) return '';
-  const savedLead = splitLeadingEmoji(savedTitle, '').emoji;
-  const trimmed = title.trimStart();
-  if (savedLead && trimmed.startsWith(savedLead)) {
-    return trimmed.slice(savedLead.length).trimStart();
-  }
-  return title;
+  // Renamed: drop any leading emoji so the new text is always re-evaluated.
+  return splitLeadingEmoji(title, '').cleanTitle;
 }
 
 /** Auto emoji for a habit; active while open, stripping the original leading emoji when renaming. */

@@ -124,6 +124,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       } & HabitScheduleFields
     ) => {
       let refused: string | null = null;
+      const oldTitle = p.habitsRef.current.find((h) => h.id === id)?.title;
       persistHabitsNext((prev) =>
         prev.map((h) => {
           if (h.id !== id) return h;
@@ -154,9 +155,18 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         p.showToast(refused, 'error');
         return;
       }
+      // Renamed: swap in the refined emoji if the habit is still as saved.
+      if (oldTitle !== undefined && patch.title !== oldTitle) {
+        const { emoji, cleanTitle } = splitLeadingEmoji(patch.title, '');
+        void refineSavedEmoji(cleanTitle, emoji, (nextEmoji) =>
+          persistHabitsNext((prev) =>
+            prev.map((h) => (h.id === id && h.title === patch.title ? { ...h, title: `${nextEmoji} ${cleanTitle}` } : h))
+          )
+        );
+      }
       p.showToast('✓ تم تحديث العادة', 'success');
     },
-    [persistHabitsNext, p.showToast, p.activeTimeZone]
+    [persistHabitsNext, p.habitsRef, p.showToast, p.activeTimeZone]
   );
 
   const handleToggleHabitToday = useCallback(
