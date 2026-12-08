@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
     private android.window.OnBackInvokedCallback backInvokedCallback;
     private WebViewAssetLoader assetLoader;
     private final BatteryTelemetry battery = new BatteryTelemetry(this);
-    private final DayRhythmJsBridge.AmbientLight ambientLight = new DayRhythmJsBridge.AmbientLight(this);
+    private final AmbientLight ambientLight = new AmbientLight(this);
     private final AndroidPermissionsHelper permissions = new AndroidPermissionsHelper(this);
     private final UpdateBannerController updates = new UpdateBannerController(this, executor);
     private final VoiceAndWidgetHandler voice = new VoiceAndWidgetHandler(this, executor, updates);

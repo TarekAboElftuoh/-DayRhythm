@@ -1,13 +1,7 @@
 package app.dayrhythm.mobile;
 
 import android.graphics.Color;
-import android.hardware.Sensor;
-import android.hardware.SensorEvent;
-import android.hardware.SensorEventListener;
-import android.hardware.SensorManager;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -24,6 +18,7 @@ final class DayRhythmJsBridge {
     private final VoiceAndWidgetHandler voice;
     private final BatteryTelemetry battery;
     private final HapticPlayer haptics;
+    private final PreciseLocationHelper location;
 
     DayRhythmJsBridge(MainActivity activity, ExecutorService executor, AndroidPermissionsHelper permissions,
                       VoiceAndWidgetHandler voice, BatteryTelemetry battery) {
@@ -33,6 +28,24 @@ final class DayRhythmJsBridge {
         this.voice = voice;
         this.battery = battery;
         this.haptics = new HapticPlayer(activity);
+        this.location = new PreciseLocationHelper(activity.getApplicationContext(), executor);
+    }
+
+    @JavascriptInterface
+    public void requestPreciseLocation() {
+        location.requestPreciseLocation(json -> deliverLocationResult("__onNativeLocationResult", json));
+    }
+
+    @JavascriptInterface
+    public void reverseGeocodeNative(double lat, double lng) {
+        location.reverseGeocode(lat, lng, json -> deliverLocationResult("__onNativeGeocodeResult", json));
+    }
+
+    private void deliverLocationResult(String callback, String json) {
+        activity.runOnUiThread(() -> activity.evaluateJavascriptInWebView("if (window.location.origin === "
+                + JSONObject.quote("https://" + MainActivity.APP_HOST)
+                + " && typeof window." + callback + " === 'function') window." + callback
+                + "(" + JSONObject.quote(json) + ");"));
     }
 
     @JavascriptInterface
@@ -257,44 +270,5 @@ final class DayRhythmJsBridge {
     @JavascriptInterface
     public void openAppSystemSettings() {
         permissions.openAppSystemSettings();
-    }
-    static final class AmbientLight implements SensorEventListener {
-        private final MainActivity activity;
-        private final Handler handler = new Handler(Looper.getMainLooper());
-        private SensorManager sensors;
-        private String pendingTheme, emittedTheme;
-        private final Runnable publish;
-        AmbientLight(MainActivity activity) {
-            this.activity = activity;
-            publish = () -> {
-                emittedTheme = pendingTheme;
-                activity.webView().evaluateJavascript(
-                        "window.dispatchEvent(new CustomEvent('dayrhythm:ambient-theme',{detail:"
-                                + JSONObject.quote(emittedTheme) + "}));", null);
-            };
-        }
-        void start() {
-            sensors = activity.getSystemService(SensorManager.class);
-            Sensor light = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_LIGHT);
-            if (light != null) sensors.registerListener(this, light, SensorManager.SENSOR_DELAY_NORMAL, handler);
-        }
-
-        void stop() {
-            if (sensors != null) sensors.unregisterListener(this);
-            sensors = null;
-            pendingTheme = null;
-            handler.removeCallbacks(publish);
-        }
-
-        @Override public void onSensorChanged(SensorEvent event) {
-            if (sensors == null) return;
-            float lux = event.values[0];
-            String theme = lux > 12_000f ? "sun" : lux < 800f ? "dark" : null;
-            if (java.util.Objects.equals(theme, pendingTheme)) return;
-            handler.removeCallbacks(publish);
-            pendingTheme = theme;
-            if (theme != null && !theme.equals(emittedTheme)) handler.postDelayed(publish, 3_000L);
-        }
-        @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
     }
 }
