@@ -29,6 +29,12 @@ import { enqueueAlert, queuedAlertCount, removeQueuedAlerts, type QueuedAlertEnt
 import { useAlertQueuePromotion } from './useAlertQueuePromotion';
 import { alertRef, useNativeCardSync } from './nativeCard';
 
+declare module '../components/PersistentAlertOverlay' {
+  interface PersistentAlertItem {
+    isWakeElectrolyte?: boolean;
+  }
+}
+
 export interface UseAudioAlertsParams {
   activeAudioAlert: { id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null;
   persistentAlert: PersistentAlertItem | null;
@@ -161,6 +167,7 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         bypassSanctuary?: boolean;
         privacyEmoji?: string;
         displayTitle?: string;
+        isWakeElectrolyte?: boolean;
         sourceLabel?: string;
         medicationId?: string;
         medicationDoseTime24?: string;
@@ -212,6 +219,7 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         id: alertId, emoji: privacyBadge, title: visibleTitle, description: visibleDescription,
         sourceLabel: visibleSource, time12h: nowTime12, category, createdAtMs: Date.now(), durationMs,
         isContinuous: repeatCount === 'continuous', repeatCount, isHydration: category === 'water',
+        ...(options?.isWakeElectrolyte && { isWakeElectrolyte: true }),
         medicationId: options?.medicationId, medicationDoseTime24: options?.medicationDoseTime24,
         taskId: options?.taskId, taskListId: options?.taskListId, blockId: options?.blockId, occurrenceKey: options?.occurrenceKey,
         dayTaskId: options?.dayTaskId, habitId: options?.habitId,

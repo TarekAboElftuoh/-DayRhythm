@@ -1,6 +1,7 @@
 import { computeMedicationDaysLeft, DOSE_COLLISION_NOTE_AR, medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
 import { buildMedDayContext, isDoseTakenOn, isMedActiveOn, medDoseKeys } from '../../engines/rhythm/medDayContext';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
+import { wakeHydrationAlertCopy } from '../wakeHydrationAlertCopy';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
 /** Checks unlogged hydration slots (skipping odd slots in low-energy mode and deferred travel). */
@@ -15,9 +16,13 @@ export function checkWaterReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     const key = `${ctx.todayIso}:water:${slot.cupIndex}`;
     if (p.firedReminderKeysRef.current.has(key)) return;
     if (!ctx.canFireScheduled(occurrenceKey, slot.timeMinutes, 4)) return;
+    const wakeCopy = slot.kind === 'wake_electrolyte'
+      ? wakeHydrationAlertCopy(p.dailyRhythmPlan.isFastingToday)
+      : undefined;
     const fired = p.triggerTaskAlert('💧', 'water', {
       privacyEmoji: '💧',
-      displayTitle: `موعد شرب كوب ماء (${p.dailyRhythmPlan.cupSizeMl} مل)`,
+      displayTitle: wakeCopy?.title ?? `موعد شرب كوب ماء (${p.dailyRhythmPlan.cupSizeMl} مل)`,
+      ...(wakeCopy && { description: wakeCopy.body, isWakeElectrolyte: true }),
       sourceLabel: 'ترطيب يومي',
       occurrenceKey,
     });

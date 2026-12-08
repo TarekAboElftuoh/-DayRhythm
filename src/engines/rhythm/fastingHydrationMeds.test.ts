@@ -114,7 +114,7 @@ describe('Unified Fasting Detection, Hydration Decoupling & Smart Medication Shi
         const insideFast = slot.timeMinutes >= fajrMin && slot.timeMinutes < maghribMin;
         expect(insideFast).toBe(false);
       }
-      expect(plan.hydrationSlots[0].windowAr).toBe('السحور');
+      expect(plan.hydrationSlots[0]).toMatchObject({ cupIndex: 1, windowAr: 'السحور', kind: 'wake_electrolyte' });
       expect(plan.hydrationSlots.some((s) => s.windowAr === 'عند الإفطار')).toBe(true);
     }
   });

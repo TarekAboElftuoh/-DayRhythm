@@ -120,6 +120,7 @@ export interface LifeProfile {
 
 export interface HydrationScheduleSlot {
   cupIndex: number;
+  kind?: 'wake_electrolyte' | 'standard';
   timeMinutes: number;
   windowAr: string;
   noteAr: string;

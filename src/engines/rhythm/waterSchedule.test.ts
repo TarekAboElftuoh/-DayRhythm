@@ -4,6 +4,8 @@ import { buildWaterAlarms } from '../../app/exactAlarms/medWaterAlarms';
 import { buildPrayerBlockedWindows, isMinuteInBlockedWindows } from '../hydration/prayerAwareScheduler';
 import { computeScientificHydration, DEFAULT_LIFE_PROFILE } from './constants';
 import { computeDailyRhythmPlan } from './dailyPlan';
+import { buildDailyHydrationSlots } from './dailyHydration';
+import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
 import { resizeDayToTarget } from '../hydration/hydrationDays';
 
 const prayersAt = (times: Record<string, number>): PrayerTimeItem[] =>
@@ -40,6 +42,55 @@ const asleep = (plan: DailyRhythmPlan, m: number) => {
 };
 
 describe('water schedule', () => {
+  it('pins the wake cup, then front-loads the remaining cups with a two-hour bedtime cutoff', () => {
+    const wakeMin = 360;
+    const bedtimeMin = 1320;
+    const slots = buildDailyHydrationSlots({
+      isFastingToday: false, activeTargetCups: 9, fajr: 330, maghrib: 1080, wakeMin, bedtimeMin,
+      sleepWindows: [{ startMin: wakeMin + 5, endMin: wakeMin + 9 }],
+    });
+    const [first, second, ...rest] = slots;
+    expect(slots).toHaveLength(9);
+    expect(first).toMatchObject({
+      cupIndex: 1, timeMinutes: wakeMin + 10, kind: 'wake_electrolyte', windowAr: 'عند الاستيقاظ',
+      noteAr: 'تعويض سوائل النوم · ماء + إلكترولايت اختياري',
+    });
+    expect(second.timeMinutes - first.timeMinutes).toBeGreaterThanOrEqual(45);
+    const remaining = [second, ...rest];
+    const midAfternoon = wakeMin + (bedtimeMin - wakeMin) * 0.575;
+    expect(remaining.filter((slot) => slot.timeMinutes <= midAfternoon)).toHaveLength(5);
+    expect(remaining.every((slot) => slot.kind === 'standard' && slot.timeMinutes <= bedtimeMin - 120)).toBe(true);
+  });
+
+  it('paces both Suhoor cups and tapers the evening schedule before sleep', () => {
+    const wakeMin = 225;
+    const fajr = 270;
+    const maghrib = 1080;
+    const bedtimeMin = 1360;
+    const slots = buildDailyHydrationSlots({
+      isFastingToday: true, activeTargetCups: 7, wakeMin, fajr, maghrib, bedtimeMin,
+      prayerBlockedWindows: [{ prayerId: 'maghrib', startMin: maghrib - 3, endMin: maghrib + 20 }],
+    });
+    const [first, second, iftar, ...evening] = slots;
+    expect(slots).toHaveLength(7);
+    expect(first).toMatchObject({
+      cupIndex: 1, kind: 'wake_electrolyte', windowAr: 'السحور', timeMinutes: wakeMin + 5,
+      noteAr: 'كوب الاستيقاظ · تعويض سوائل النوم (ماء + إلكترولايت خفيف)',
+    });
+    expect(second).toMatchObject({ cupIndex: 2, kind: 'standard', windowAr: 'السحور', timeMinutes: fajr - 5 });
+    expect(second.timeMinutes - first.timeMinutes).toBeGreaterThanOrEqual(25);
+    expect(second.timeMinutes - first.timeMinutes).toBeLessThanOrEqual(45);
+    expect(iftar).toMatchObject({ cupIndex: 3, windowAr: 'عند الإفطار', timeMinutes: maghrib, silent: true });
+    const preceding = [iftar, ...evening];
+    evening.forEach((cup, index) => {
+      const gap = cup.timeMinutes - preceding[index].timeMinutes;
+      expect(gap).toBeGreaterThanOrEqual(45);
+      expect(gap).toBeLessThanOrEqual(60);
+    });
+    expect(evening[3].timeMinutes).toBeLessThanOrEqual(bedtimeMin - 60);
+    expect(evening[3].timeMinutes).toBeGreaterThanOrEqual(bedtimeMin - 90);
+  });
+
   it('uses 5-minute steps, ends by 11:55 PM and skips sleep, nap and prayers', () => {
     for (const { prayers, profile, plan } of cases) {
       const blocked = buildPrayerBlockedWindows(prayers, profile, 2);
@@ -68,6 +119,16 @@ describe('water schedule', () => {
         { nowMs: 0, todayW: 2, snoozeMinutes: 5, msForMinuteToday: (m) => (m + 1) * 60_000, isSilencedAt: () => false }
       );
       expect(alarms).toHaveLength(plan.hydrationSlots.length - 1);
+      const first = plan.hydrationSlots[0];
+      expect(buildSystemBackgroundBlocks([], plan, [], [], null)).toContainEqual(expect.objectContaining({
+        id: 'water_cup_1', titleAr: 'كوب الاستيقاظ #1', emoji: '⚡💧', startMin: first.timeMinutes,
+      }));
+      expect(alarms[0]).toMatchObject({
+        kind: 'water',
+        occurrenceKey: `water_1_2026-01-06_${first.timeMinutes}`,
+        title: '⚡💧 كوب الاستيقاظ #1',
+        body: 'تعويض سوائل النوم قبل الصيام (ماء + إلكترولايت خفيف)',
+      });
     }
   });
 

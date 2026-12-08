@@ -74,16 +74,17 @@ export function buildSystemBackgroundBlocks(
   }
   items.push(...sunlightLockedBlocks(blocks));
   for (const slot of plan.hydrationSlots ?? []) {
+    const isWakeElectrolyte = slot.kind === 'wake_electrolyte';
     items.push({
       id: `water_cup_${slot.cupIndex}`,
       kind: 'system',
-      titleAr: `كوب ماء ${slot.cupIndex}`,
-      emoji: '💧',
+      titleAr: isWakeElectrolyte ? 'كوب الاستيقاظ #1' : `كوب ماء ${slot.cupIndex}`,
+      emoji: isWakeElectrolyte ? '⚡💧' : '💧',
       startMin: slot.timeMinutes,
       endMin: slot.timeMinutes,
       durationMin: 0,
       isLocked: true,
-      subtitleAr: slot.windowAr || slot.noteAr,
+      subtitleAr: isWakeElectrolyte ? `${slot.windowAr} · ${slot.noteAr}` : slot.windowAr || slot.noteAr,
     });
   }
   const dateIso = day.dateIso ?? '';

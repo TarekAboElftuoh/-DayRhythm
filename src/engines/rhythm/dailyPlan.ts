@@ -176,7 +176,7 @@ export function computeDailyRhythmPlan(
     maghrib,
     bedtimeMin,
     prayerBlockedWindows,
-    suhoorLeadMin: durationForward(dayStartMin, fajr),
+    wakeMin: dayStartMin,
     postFajrEndMin: morningSleep.postFajrEndMin,
     sleepWindows: [
       [morningSleep.postFajrStartMin, morningSleep.postFajrDurationMin],
