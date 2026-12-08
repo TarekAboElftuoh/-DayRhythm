@@ -6,10 +6,11 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 
-import java.lang.reflect.Method;
+import java.util.Collections;
 
 import static app.dayrhythm.mobile.LiveStatusText.*;
 
@@ -30,48 +31,24 @@ final class LiveAlertCapsule {
             Notification.Builder nb,
             Bundle extras,
             boolean shouldPromote,
-            String shortPillText,
-            int accentColor
+            String shortPillText
     ) {
         if (shouldPromote) {
             String safeChip = shortPillText != null ? shortPillText.trim() : "";
             extras.putBoolean("android.requestPromotedOngoing", true);
-            extras.putBoolean("android.promotedOngoing", true);
-            extras.putBoolean("oplus.live_alert.enable", true);
-            extras.putBoolean("oplus.livealert.enable", true);
-            extras.putInt("oplus.live_alert_state", 1);
-            extras.putInt("oplus.live_alert.color", accentColor);
-            extras.putInt("oplus.live_alert.accent_color", accentColor);
-            extras.putInt("oplus.live_alert.text_color", accentColor);
             if (!safeChip.isEmpty()) {
                 extras.putString("android.shortCriticalText", safeChip);
-                extras.putCharSequence("android.shortCriticalText", safeChip);
-                extras.putString("oplus.live_alert.text", safeChip);
-                extras.putString("oplus.live_alert.title", safeChip);
             }
-            try {
-                Method mReq = Notification.Builder.class.getMethod("setRequestPromotedOngoing", boolean.class);
-                mReq.invoke(nb, true);
-            } catch (Throwable t) {
-                Log.w(TAG, "setRequestPromotedOngoing(true) unavailable", t);
-            }
-            if (!safeChip.isEmpty()) {
-                try {
-                    Method mShort = Notification.Builder.class.getMethod("setShortCriticalText", CharSequence.class);
-                    mShort.invoke(nb, safeChip);
-                } catch (Throwable t) {
-                    Log.w(TAG, "setShortCriticalText unavailable", t);
+            if (Build.VERSION.SDK_INT >= 36) {
+                nb.setRequestPromotedOngoing(true);
+                if (!safeChip.isEmpty()) {
+                    nb.setShortCriticalText(safeChip);
                 }
             }
         } else {
             extras.putBoolean("android.requestPromotedOngoing", false);
-            extras.putBoolean("oplus.live_alert.enable", false);
-            extras.putBoolean("oplus.livealert.enable", false);
-            try {
-                Method mReq = Notification.Builder.class.getMethod("setRequestPromotedOngoing", boolean.class);
-                mReq.invoke(nb, false);
-            } catch (Throwable t) {
-                Log.w(TAG, "setRequestPromotedOngoing(false) unavailable", t);
+            if (Build.VERSION.SDK_INT >= 36) {
+                nb.setRequestPromotedOngoing(false);
             }
         }
     }
@@ -118,9 +95,12 @@ final class LiveAlertCapsule {
         if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            long remainingMin = remainingMs / 60_000L;
-            compactPill = remainingMin >= 1L ? String.valueOf(remainingMin) : "<1";
-            expandedTitle = compactPill;
+            compactPill = null;
+            String cleanTitle = cleanDisplayTitle(s.liveTitle);
+            if (cleanTitle.isEmpty()) cleanTitle = cleanDisplayTitle(s.liveStatusLabel);
+            if (cleanTitle.isEmpty()) cleanTitle = "المهمة القادمة";
+            expandedTitle = sanitizeEmojis(cleanTitle, 1);
+            if (expandedTitle.isEmpty()) expandedTitle = "المهمة القادمة";
             expandedText = null;
             accentColor = LiveAlertStyleHelper.resolveEmojiAccentColor(capsuleEmoji);
             iconKind = s.liveKind;
@@ -139,7 +119,8 @@ final class LiveAlertCapsule {
         }
 
         String nextKey = inLeadWindow + "|" + countdownTargetMs + "|" + chargePromote
-                + "|" + capsuleEmoji + "|" + compactPill + "|" + expandedTitle + "|" + (expandedText != null ? expandedText : "")
+                + "|" + capsuleEmoji + "|" + (compactPill != null ? compactPill : "")
+                + "|" + expandedTitle + "|" + (expandedText != null ? expandedText : "")
                 + "|" + accentColor + "|" + iconKind;
         if (nextKey.equals(lastLiveAlertStateKey) && liveIslandCurrentlyShown) {
             return;
@@ -168,13 +149,36 @@ final class LiveAlertCapsule {
                 .setContentTitle(expandedTitle)
                 .setContentText(expandedText)
                 .setSubText(null)
-                .setStyle(null)
-                .setShowWhen(false)
-                .setUsesChronometer(false)
                 .setColor(accentColor)
-                .setCategory(inLeadWindow ? Notification.CATEGORY_EVENT : Notification.CATEGORY_PROGRESS);
+                .setCategory(Notification.CATEGORY_PROGRESS);
 
-        applyPlatformLiveAlertFlags(builder, liveExtras, true, compactPill, accentColor);
+        if (inLeadWindow) {
+            builder.setWhen(countdownTargetMs)
+                    .setShowWhen(true)
+                    .setUsesChronometer(true)
+                    .setChronometerCountDown(true);
+            if (Build.VERSION.SDK_INT >= 36) {
+                long progressWindowMs = Math.max(60 * 60_000L, leadWindowMs);
+                long clampedRemMs = Math.max(0L, Math.min(progressWindowMs, remainingMs));
+                int progressPct = Math.max(0, Math.min(100,
+                        (int) Math.round(((progressWindowMs - clampedRemMs) * 100.0) / progressWindowMs)));
+                Notification.ProgressStyle progressStyle = new Notification.ProgressStyle()
+                        .setStyledByProgress(true)
+                        .setProgress(progressPct)
+                        .setProgressSegments(Collections.singletonList(
+                                new Notification.ProgressStyle.Segment(100).setColor(accentColor)
+                        ));
+                builder.setStyle(progressStyle);
+            } else {
+                builder.setStyle(null);
+            }
+        } else {
+            builder.setStyle(null)
+                    .setShowWhen(false)
+                    .setUsesChronometer(false);
+        }
+
+        applyPlatformLiveAlertFlags(builder, liveExtras, true, compactPill);
         builder.addExtras(liveExtras);
 
         try {

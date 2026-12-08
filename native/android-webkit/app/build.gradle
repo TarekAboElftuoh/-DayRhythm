@@ -10,7 +10,7 @@ def resolvedNativeRev = (project.findProperty('NATIVE_REV') ?: 'dev').toString()
 
 android {
     namespace 'app.dayrhythm.mobile'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'app.dayrhythm.mobile'
