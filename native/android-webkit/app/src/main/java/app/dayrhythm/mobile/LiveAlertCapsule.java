@@ -8,8 +8,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 
-import androidx.core.graphics.ColorUtils;
-
 import java.lang.reflect.Method;
 
 import static app.dayrhythm.mobile.LiveStatusText.*;
@@ -42,7 +40,7 @@ final class LiveAlertCapsule {
             extras.putBoolean("oplus.livealert.enable", true);
             extras.putInt("oplus.live_alert_state", 1);
             extras.putInt("oplus.live_alert.color", accentColor);
-            extras.putInt("oplus.live_alert.bg_color", ColorUtils.blendARGB(accentColor, 0xFF0B0F14, 0.82f));
+            extras.putInt("oplus.live_alert.bg_color", accentColor);
             extras.putInt("oplus.live_alert.accent_color", accentColor);
             if (!safeChip.isEmpty()) {
                 extras.putString("android.shortCriticalText", safeChip);
@@ -110,6 +108,8 @@ final class LiveAlertCapsule {
 
         String capsuleEmoji;
         String compactPill;
+        String expandedTitle;
+        String expandedText;
         int accentColor;
         String iconKind;
         long countdownTargetMs = 0L;
@@ -117,20 +117,33 @@ final class LiveAlertCapsule {
         if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            // Static RTL-isolated emoji; native Chronometer ticks countdown in SystemUI without 1 Hz notify() churn.
-            compactPill = formatRtlChip(capsuleEmoji, "");
-            accentColor = resolveEmojiAccentColor(capsuleEmoji);
+            // Omit shortCriticalText in countdown mode so Android 16 / OxygenOS 16 renders the native Chronometer without 1 Hz wipe animations.
+            compactPill = "";
+            String cleanTitle = cleanDisplayTitle(s.liveTitle);
+            if (cleanTitle.isEmpty()) cleanTitle = cleanDisplayTitle(s.liveStatusLabel);
+            if (cleanTitle.isEmpty()) cleanTitle = "المهمة القادمة";
+            expandedTitle = sanitizeEmojis(capsuleEmoji + " " + cleanTitle, 1);
+            String clock = s.liveClockLabel != null ? s.liveClockLabel.trim() : "";
+            expandedText = clock.isEmpty() ? null : clock;
+            accentColor = LiveAlertStyleHelper.resolveEmojiAccentColor(capsuleEmoji);
             iconKind = s.liveKind;
             countdownTargetMs = s.liveTargetEpochMs;
         } else {
             capsuleEmoji = b.lastBroadcastBatteryLevel >= b.lastBroadcastLimit ? "🔋" : "⚡";
             compactPill = formatRtlChip(capsuleEmoji, b.lastBroadcastBatteryLevel + "%");
-            accentColor = resolveEmojiAccentColor(capsuleEmoji);
+            expandedTitle = b.lastBroadcastBatteryLevel >= b.lastBroadcastLimit
+                    ? sanitizeEmojis("🔋 وصل للحد (" + b.lastBroadcastLimit + "%) — افصل الشاحن", 1)
+                    : sanitizeEmojis("⚡ الشحن " + b.lastBroadcastBatteryLevel + "% / " + b.lastBroadcastLimit + "%", 1);
+            expandedText = b.lastBroadcastEtaMinutes > 0
+                    ? ("متبقي ~" + b.lastBroadcastEtaMinutes + " د")
+                    : null;
+            accentColor = LiveAlertStyleHelper.resolveEmojiAccentColor(capsuleEmoji);
             iconKind = "charge";
         }
 
         String nextKey = inLeadWindow + "|" + countdownTargetMs + "|" + chargePromote
-                + "|" + compactPill + "|" + accentColor + "|" + iconKind;
+                + "|" + compactPill + "|" + expandedTitle + "|" + (expandedText != null ? expandedText : "")
+                + "|" + accentColor + "|" + iconKind;
         if (nextKey.equals(lastLiveAlertStateKey) && liveIslandCurrentlyShown) {
             return;
         }
@@ -146,14 +159,13 @@ final class LiveAlertCapsule {
 
         Bundle liveExtras = new Bundle();
         Notification.Builder builder = new Notification.Builder(service, DayRhythmSyncService.CHANNEL_LIVE_ALERTS)
-                .setSmallIcon(getSmallIconForKind(iconKind))
+                .setSmallIcon(LiveAlertStyleHelper.getSmallIconForKind(iconKind))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setContentIntent(pi)
-                // Emoji + countdown only: no text/subtext/style/actions/progress → nothing to expand.
-                .setContentTitle(compactPill)
-                .setContentText(null)
+                .setContentTitle(expandedTitle)
+                .setContentText(expandedText)
                 .setSubText(null)
                 .setStyle(null)
                 .setShowWhen(inLeadWindow)
