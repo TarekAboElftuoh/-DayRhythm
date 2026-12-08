@@ -113,8 +113,10 @@ export function buildCapsuleTimerState(args: {
 
   // The two tracks are "nearest of each kind", so they go by time, not by the "القادم" order.
   const byTime = [...activeCandidates].sort((a, b) => a.targetSec - b.targetSec);
-  const nearestCalendar = byTime.find((c) => c.sourceKind === 'calendar') ?? null;
-  const nearestRhythmOrTask = byTime.find((c) => c.sourceKind !== 'calendar') ?? null;
+  // Habits are schedule items: they share the main track with prayers, sun and events.
+  const isScheduleKind = (c: UnifiedCapsuleCandidate) => c.sourceKind === 'calendar' || c.sourceKind === 'habit';
+  const nearestCalendar = byTime.find(isScheduleKind) ?? null;
+  const nearestRhythmOrTask = byTime.find((c) => !isScheduleKind(c)) ?? null;
 
   const calendarTrack: CapsuleTrackInfo | null = nearestCalendar
     ? buildTrack(nearestCalendar)

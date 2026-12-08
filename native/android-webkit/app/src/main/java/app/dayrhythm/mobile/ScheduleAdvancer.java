@@ -71,12 +71,13 @@ final class ScheduleAdvancer {
         if ("medication".equals(kind)) return "موعد جرعة الدواء";
         if ("task".equals(kind)) return "مهمة مجدولة";
         if ("event".equals(kind) || "calendar".equals(kind)) return "موعد في التقويم";
+        if ("habit".equals(kind)) return "عادة · ";
         if (body != null && !body.isEmpty()) return body;
         return "المهمة القادمة";
     }
 
     private static boolean isScheduleKind(String kind) {
-        return "prayer".equals(kind) || "event".equals(kind) || "calendar".equals(kind);
+        return "prayer".equals(kind) || "event".equals(kind) || "calendar".equals(kind) || "habit".equals(kind);
     }
 
     synchronized boolean advanceToNextScheduledEvent() {

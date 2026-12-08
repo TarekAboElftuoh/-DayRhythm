@@ -29,6 +29,7 @@ export interface UseNativeLiveStatusEffectParams {
   nextActiveBlock: ScheduleBlock | null;
   activeTimeZone: string;
   liveBlocks: ScheduleBlock[];
+  habitBlocks?: ScheduleBlock[];
   sunlightSessions: ComputedSunlightSession[];
   lifeProfile: LifeProfile;
   acknowledgedBlockIdsRef: React.MutableRefObject<Set<string>>;
@@ -85,7 +86,7 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     const nowSecOfDay = nowHh * 3600 + nowMm * 60 + nowSs;
 
     const nextUpcomingSchedBlock = findNextScheduleBlock({
-      liveBlocks: p.liveBlocks, nowSecOfDay, calmDay,
+      liveBlocks: [...p.liveBlocks, ...(p.habitBlocks ?? [])], nowSecOfDay, calmDay,
       acknowledgedBlockIds: p.acknowledgedBlockIdsRef.current, sunlightSessions: p.sunlightSessions,
       prayers: p.prayers, lifeProfile: p.lifeProfile, todayCairoIso: getDateIsoInTimeZone(p.activeTimeZone),
     });
@@ -109,7 +110,8 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
           scheduleTitle || nextUpcomingSchedBlock.categoryAr
         )
       : '📅';
-    const scheduleStatusLabel = nextUpcomingSchedBlock ? sanitizeEmojis(`موعد · ${upcomingSchedStartClock}`, 2) : 'لا مواعيد مجدولة متبقية';
+    const scheduleStatusLabel = nextUpcomingSchedBlock
+      ? sanitizeEmojis(`${nextUpcomingSchedBlock.id.startsWith('habit_') ? 'عادة' : 'موعد'} · ${upcomingSchedStartClock}`, 2) : 'لا مواعيد مجدولة متبقية';
     const scheduleClockLabel = formatCompactTimeRange(upcomingSchedStartClock, upcomingSchedDurationSec);
     const scheduleTargetEpochMs =
       upcomingSchedRemSec > 0 ? nowMs - (nowMs % 1000) + upcomingSchedRemSec * 1000 : 0;
@@ -154,6 +156,6 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     p.deviceSettings.liveAlertsShowCharging, p.deviceSettings.persistentCountdownNotif,
     p.hydrationToday?.cupsLogged, p.targetCups, p.dailyRhythmPlan.cupSizeMl, p.medications,
     p.nextActiveBlock?.description, p.nextActiveBlock?.emojiPair, p.nextActiveBlock?.deleted,
-    p.nextActiveBlock?.completed, p.lifeProfile.lowEnergyDateKey, p.prayers,
+    p.nextActiveBlock?.completed, p.lifeProfile.lowEnergyDateKey, p.prayers, p.habitBlocks,
   ]);
 }

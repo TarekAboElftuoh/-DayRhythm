@@ -191,6 +191,7 @@ ${lifeConstitution}
     nextMedicationQuick,
     hasDailyWirdHabit,
     nextActiveBlock,
+    habitBlocks,
     capsuleTimerState,
     assistantContextSummary,
   };

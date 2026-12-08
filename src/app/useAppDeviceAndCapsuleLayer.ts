@@ -112,6 +112,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     nextMedicationQuick,
     hasDailyWirdHabit,
     nextActiveBlock,
+    habitBlocks,
     capsuleTimerState,
     assistantContextSummary,
   } = useAppCapsuleAndContext({
@@ -226,6 +227,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     nextActiveBlock,
     activeTimeZone,
     liveBlocks,
+    habitBlocks,
     sunlightSessions,
     lifeProfile,
     acknowledgedBlockIdsRef,
