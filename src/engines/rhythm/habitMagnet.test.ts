@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { DailyRhythmPlan, DynamicHabit, HabitSunSessions, LifeProfile } from '../../types/dayrhythm';
+import type { DailyRhythmPlan, DynamicHabit, HabitMagnet, HabitSunSessions, LifeProfile } from '../../types/dayrhythm';
 import { computeSunlightSessionsWithCloud } from '../../app/sunlightHelpers';
 import { DEFAULT_SUNLIGHT_SETTINGS } from '../../types/dayrhythm';
 import { detachTime24, magnetBackupAnchor, magnetLabelAr, resolveMagnetSlots, type ResolveMagnetSlotsInput } from './habitMagnet';
+import { sanitizeDynamicHabit } from '../../firebase/sanitizeHabit';
 import { resolveHabitAlarmMin } from './habitSchedule';
 import { ISO, linked, plan, prayers, profile } from './magnetFixtures.test-helpers';
 
@@ -116,5 +117,50 @@ describe('resolveMagnetSlots', () => {
     expect(magnetBackupAnchor({ period: 'sun-noon', edge: 'after' })).toBe('sun-noon-end');
     expect(detachTime24(beforeDhuhr.magnet!, 698)).toBe('11:35');
     expect(detachTime24(afterDhuhr.magnet!, 733)).toBe('12:15');
+  });
+});
+
+describe('range habits (between two anchors)', () => {
+  const range = (id: string, period: HabitMagnet['period'], until: HabitMagnet['period'], extra: Partial<HabitMagnet> = {}) =>
+    linked(id, period, 'after', { magnet: { period, edge: 'after', untilPeriod: until, ...extra } });
+  const slot = (h: DynamicHabit, patch: Partial<ResolveMagnetSlotsInput> = {}) => resolve([h], patch).get(h.id);
+
+  it('spans Maghrib end to the pre-adhan guard of Isha', () => {
+    expect(slot(range('r', 'maghrib', 'isha'))).toMatchObject({ startMin: 1100, endMin: 1165, blocked: null });
+    expect(slot(range('w', 'wake', 'sleep'))?.endMin).toBe(1380);
+  });
+
+  it('follows Friday Dhuhr and names both anchors', () => {
+    const h = range('f', 'dhuhr', 'asr');
+    expect(slot(h, { weekday: 5, todayIso: '2026-12-04' })).toMatchObject({ startMin: 770, endMin: 910 });
+    expect(magnetLabelAr(range('m', 'maghrib', 'isha').magnet!)).toBe('بين المغرب والعشاء');
+    expect(magnetLabelAr(h.magnet!, true)).toBe('بين الجمعة والعصر');
+  });
+
+  it('leaves B before A, a tiny gap and an Asr inside the window unplaced', () => {
+    expect(slot(range('x', 'maghrib', 'fajr'))?.blocked).not.toBeNull();
+    expect(slot(range('t', 'maghrib', 'isha', { offsetMin: 58, untilOffsetMin: 5 }))?.blocked).not.toBeNull();
+    expect(slot(range('t5', 'maghrib', 'isha', { offsetMin: 55, untilOffsetMin: 5 }))?.blocked).toBeNull();
+    expect(slot(range('c', 'dhuhr', 'maghrib'))?.blocked?.kind).toBe('prayer');
+  });
+
+  it('leaves a range on a switched-off sun session unplaced', () => {
+    expect(slot(range('s', 'sun-morning', 'dhuhr'), { sunSessions: sun(387) })?.blocked).toBeNull();
+    expect(slot(range('s', 'sun-morning', 'dhuhr'), { sunSessions: sun(387, { enabled: false }) })?.blocked).not.toBeNull();
+  });
+
+  it('keeps single-magnet habits on identical minutes', () => {
+    const singles = [afterDhuhr, beforeDhuhr, linked('d', 'dhuhr', 'after')];
+    const alone = resolve(singles);
+    const withRange = resolve([range('r', 'maghrib', 'isha'), ...singles]);
+    for (const h of singles) expect(withRange.get(h.id)).toEqual(alone.get(h.id));
+  });
+
+  it('sanitizes only valid ranges', () => {
+    const clean = (m: HabitMagnet) => sanitizeDynamicHabit({ id: 'hab_x', title: 't', magnet: m }).magnet;
+    expect(clean({ period: 'maghrib', edge: 'after', untilPeriod: 'isha', untilOffsetMin: 5 })).toMatchObject({ untilPeriod: 'isha', untilOffsetMin: 5 });
+    expect(clean({ period: 'maghrib', edge: 'after', untilPeriod: 'maghrib' })?.untilPeriod).toBeUndefined();
+    expect(clean({ period: 'maghrib', edge: 'after', untilPeriod: 'wake' })?.untilPeriod).toBeUndefined();
+    expect(clean({ period: 'maghrib', edge: 'before', untilPeriod: 'isha' })?.untilPeriod).toBeUndefined();
   });
 });

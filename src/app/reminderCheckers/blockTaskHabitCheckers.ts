@@ -1,4 +1,5 @@
 import { classifyTaskSound } from '../../engines/audioEngine';
+import { slotLengthMin } from '../../engines/rhythm/magnetRange';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { isSkippedOnFasting, resolvePinnedSlots } from '../../engines/rhythm/habitPriority';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
@@ -119,7 +120,7 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
       privacyEmoji: habitEmoji,
       displayTitle: habitTitle || habit.title,
       sourceLabel: 'عادات اليوم',
-      description: `حان وقت عادتك (${formatMinutes12h(startMin, 'ar')})${habit.reminderOnly ? '' : ` · ${habit.durationMin} د`}`,
+      description: `حان وقت عادتك (${formatMinutes12h(startMin, 'ar')})${habit.reminderOnly ? '' : ` · ${slotLengthMin(pinned.get(habit.id), habit.durationMin)} د`}`,
       blockId: `habit_${habit.id}`,
       habitId: habit.id,
       occurrenceKey: occurrenceKeyHabit,

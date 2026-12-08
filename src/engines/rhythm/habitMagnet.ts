@@ -47,7 +47,9 @@ export const magnetPeriodLabelAr = (period: HabitMagnetPeriod, isFriday = false)
   period === 'dhuhr' && isFriday ? 'الجمعة' : PERIOD_LABELS_AR[period];
 
 export const magnetLabelAr = (magnet: HabitMagnet, isFriday = false): string =>
-  `${magnet.edge === 'before' ? 'قبل' : 'بعد'} ${magnetPeriodLabelAr(magnet.period, isFriday)}`;
+  magnet.untilPeriod && magnet.edge === 'after'
+    ? `بين ${magnetPeriodLabelAr(magnet.period, isFriday)} و${magnetPeriodLabelAr(magnet.untilPeriod, isFriday)}`
+    : `${magnet.edge === 'before' ? 'قبل' : 'بعد'} ${magnetPeriodLabelAr(magnet.period, isFriday)}`;
 
 const BACKUP_ANCHORS: Record<HabitMagnetPeriod, Record<HabitMagnet['edge'], DynamicHabitAnchor>> = {
   fajr: { before: 'after-wake', after: 'after-fajr' },

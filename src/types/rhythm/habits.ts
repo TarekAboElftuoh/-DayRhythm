@@ -55,6 +55,10 @@ export interface HabitMagnet {
   edge: 'before' | 'after';
   /** 0–60 whole minutes, always away from the period. Omitted when 0. */
   offsetMin?: number;
+  /** Range mode (edge 'after' only): the habit spans from this link to the "before" side of `untilPeriod`. */
+  untilPeriod?: HabitMagnetPeriod;
+  /** 0–60 whole minutes before `untilPeriod`. Omitted when 0. */
+  untilOffsetMin?: number;
 }
 
 /** Cadence + fixed-time fields shared by DynamicHabit and add/update payloads. */

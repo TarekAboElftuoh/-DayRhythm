@@ -6,6 +6,7 @@ import type {
   HabitMagnet,
 } from '../../types/dayrhythm';
 import { clampMagnetGap } from './habitLimits';
+import { keepRange } from './magnetRange';
 import type { DragMode } from './resizeClamp';
 
 export interface HabitMovePatch {
@@ -104,7 +105,7 @@ export function buildHabitMovePatch(
       anchor: habit.anchor,
       durationMin,
       dailyOverrides,
-      magnet: { period: magnet.period, edge: magnet.edge, ...(gap > 0 ? { offsetMin: gap } : {}) },
+      magnet: { period: magnet.period, edge: magnet.edge, ...(gap > 0 ? { offsetMin: gap } : {}), ...keepRange(magnet, magnet.edge) },
     };
   }
   return {

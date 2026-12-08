@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import type { HabitMagnet } from '../../types/dayrhythm';
 import type { AnchorSide } from '../../engines/rhythm/anchorMatrix';
 import { clampMagnetGap, MAGNET_GAP_MAX } from '../../engines/rhythm/habitLimits';
+import { keepRange } from '../../engines/rhythm/magnetRange';
 import { haptic } from '../../services/hapticBridge';
 import { FluentEmoji } from '../FluentEmoji';
 
@@ -50,7 +51,7 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
 
   const apply = (next: GapPosition) => {
     if (next.edge === magnet.edge && next.gap === gap) return;
-    onChange({ period: magnet.period, edge: next.edge, ...(next.gap > 0 ? { offsetMin: next.gap } : {}) });
+    onChange({ period: magnet.period, edge: next.edge, ...(next.gap > 0 ? { offsetMin: next.gap } : {}), ...keepRange(magnet, next.edge) });
     haptic(next.edge === magnet.edge ? 'tick' : 'click');
   };
   const commitTyped = () => {

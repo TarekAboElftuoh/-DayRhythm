@@ -8,6 +8,7 @@ import { haptic } from '../../../services/hapticBridge';
 import { FluentEmoji } from '../../FluentEmoji';
 import { HabitGapStrip } from '../../habits/HabitGapStrip';
 import { edgeChoice } from './habitChoiceConflict';
+import { MagnetRangePicker } from './MagnetRangePicker';
 import type { MagnetPeriodOption } from './useHabitMagnets';
 
 const CHIP = 'shrink-0 snap-start min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border cursor-pointer text-xs font-bold transition-[transform,opacity] duration-[190ms] active:scale-95';
@@ -98,6 +99,8 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
           {DYNAMIC_HABIT_ANCHOR_LABELS['any-free-slot'].labelAr}
         </button>
       </div>
+
+      {magnet && !anyFree && <MagnetRangePicker magnet={magnet} periods={periods} slot={slot} onChange={onLink} />}
 
       <div className="h-[124px] flex flex-col items-center justify-center">
         {magnet ? (

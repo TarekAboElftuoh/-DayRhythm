@@ -30,11 +30,18 @@ const VALID_MAGNET_PERIODS: ReadonlyArray<HabitMagnetPeriod> = [
 
 function sanitizeHabitMagnet(raw: unknown): HabitMagnet | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const { period, edge, offsetMin } = raw as Partial<HabitMagnet>;
+  const { period, edge, offsetMin, untilPeriod, untilOffsetMin } = raw as Partial<HabitMagnet>;
   if (!period || !VALID_MAGNET_PERIODS.includes(period) || (edge !== 'before' && edge !== 'after')) return undefined;
   if (!anchorSides(period).includes(edge)) return undefined;
   const offset = typeof offsetMin === 'number' ? clampMagnetGap(offsetMin) : 0;
-  return { period, edge, ...(offset > 0 ? { offsetMin: offset } : {}) };
+  // Range mode: only after A, up to the "before" side of a different, valid anchor.
+  const rangeOk = edge === 'after' && untilPeriod && untilPeriod !== period
+    && VALID_MAGNET_PERIODS.includes(untilPeriod) && anchorSides(untilPeriod).includes('before');
+  const untilOffset = typeof untilOffsetMin === 'number' ? clampMagnetGap(untilOffsetMin) : 0;
+  return {
+    period, edge, ...(offset > 0 ? { offsetMin: offset } : {}),
+    ...(rangeOk ? { untilPeriod, ...(untilOffset > 0 ? { untilOffsetMin: untilOffset } : {}) } : {}),
+  };
 }
 
 export function sanitizeHabitId(rawId: string): string {

@@ -1,4 +1,5 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
+import { slotLengthMin } from '../../engines/rhythm/magnetRange';
 import { isSkippedOnFasting, resolvePinnedSlots } from '../../engines/rhythm/habitPriority';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
@@ -131,7 +132,7 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
         soundFamily: resolveHabitSoundFamily(habitEmoji, habit.title),
         kind: 'habit',
         title: `${habitEmoji} ${habitTitle || habit.title}`,
-        body: `حان وقت عادتك · ${formatMinutes12h(startMin, 'ar')}${habit.reminderOnly ? '' : ` (${habit.durationMin} د)`}`,
+        body: `حان وقت عادتك · ${formatMinutes12h(startMin, 'ar')}${habit.reminderOnly ? '' : ` (${slotLengthMin(pinned.get(habit.id), habit.durationMin)} د)`}`,
         triggerAtMs,
         snoozeMinutes,
       });

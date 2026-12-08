@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m, animate, useMotionValue } from 'framer-motion';
 import { CheckCircle2, X } from 'lucide-react';
 import { useHabitEmoji } from './habitForm/useHabitEmoji';
+import { isRangeMagnet } from '../../engines/rhythm/magnetRange';
 import { buildHabitPayload } from './habitForm/habitPayload';
 import { SCRUB_BORDER } from '../ui/scrub/tokens';
 import { haptic } from '../../services/hapticBridge';
@@ -51,8 +52,9 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [habitModalOpen, setHabitModalOpen]);
 
+  const rangeSlot = habitMagnet && isRangeMagnet(habitMagnet, habitReminderOnly) ? previewHabitMagnet(habitMagnet) : undefined;
   const scheduleFields = buildHabitPayload({
-    anchor: habitAnchor, magnet: habitMagnet, durationMin: habitDurationMin, daysOfWeek: habitDaysOfWeek,
+    anchor: habitAnchor, magnet: habitMagnet, durationMin: habitDurationMin, rangeMin: rangeSlot && !rangeSlot.blocked ? rangeSlot.endMin - rangeSlot.startMin : undefined, daysOfWeek: habitDaysOfWeek,
     skipOnFasting: habitSkipOnFasting, cadence: habitCadence, dayOfMonth: habitDayOfMonth,
     biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24, reminderOnly: habitReminderOnly, lockMerge: habitLockMerge,
   });

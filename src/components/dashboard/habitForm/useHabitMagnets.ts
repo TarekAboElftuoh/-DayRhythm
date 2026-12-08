@@ -83,7 +83,7 @@ export function useHabitMagnets({
   const edges = habitMagnet && slot && habitMagnet.period !== 'wake' && habitMagnet.period !== 'sleep'
     ? baseEdges.map((e) =>
         edgeKey(e) === edgeKey(habitMagnet) ? { ...e, min: e.edge === 'before' ? slot.endMin : slot.startMin } : e
-      )
+      ).map((e) => (habitMagnet.untilPeriod && !slot.blocked && edgeKey(e) === edgeKey({ period: habitMagnet.untilPeriod, edge: 'before' }) ? { ...e, min: slot.endMin } : e))
     : baseEdges;
 
   /** Why a side has no room today (Suhoor is asked about instead, never disabled). */

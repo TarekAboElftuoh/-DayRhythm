@@ -5,6 +5,7 @@ import type {
 import { anchorWindowStart, getHabitAnchorWindow } from '../../../engines/rhythm/habitAnchors';
 import { magnetLabelAr, type HabitMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { checkSmartScheduleConflict, type SmartScheduleConflictResult } from '../../../engines/rhythm/smartConflicts';
+import { keepRange } from '../../../engines/rhythm/magnetRange';
 import { to24 } from './radialDialMath';
 
 export interface HabitChoice {
@@ -32,8 +33,10 @@ export function checkHabitChoiceConflict(c: HabitChoice): SmartScheduleConflictR
   // A blocked link means "not placed": no suggestion, since moving it would silently unlink it.
   if (linked?.blocked) return { ...NONE, hasConflict: true, warnings: [linked.blocked.reasonAr] };
   if (c.reminderOnly) return NONE;
+  // A range's length is today's gap between its anchors, not the form's duration.
+  const durationMin = linked && c.magnet?.untilPeriod ? linked.endMin - linked.startMin : c.durationMin;
   // The shared check pads short items to 10 min, which would flag a 5-min habit flush against a prayer.
-  if (linked && c.durationMin < 10) return NONE;
+  if (linked && durationMin < 10) return NONE;
 
   let time24 = '';
   if (linked) time24 = to24(linked.startMin);
@@ -46,7 +49,7 @@ export function checkHabitChoiceConflict(c: HabitChoice): SmartScheduleConflictR
 
   return checkSmartScheduleConflict({
     time24,
-    durationMinutes: Math.max(0, Math.min(480, Math.round(c.durationMin))),
+    durationMinutes: Math.max(0, Math.min(480, Math.round(durationMin))),
     dateIso: c.todayIso,
     prayers: c.prayers,
     plan: c.plan,
@@ -68,6 +71,6 @@ export function conflictMessageAr(
 
 /** The magnet after a قبل / بعد tap: the gap survives only when the side stays the same. */
 export function edgeChoice(current: HabitMagnet | null, period: HabitMagnetPeriod, edge: HabitMagnet['edge']): HabitMagnet {
-  const keep = current?.period === period && current.edge === edge ? current.offsetMin : undefined;
-  return { period, edge, ...(keep ? { offsetMin: keep } : {}) };
+  const same = current?.period === period && current.edge === edge ? current : null;
+  return { period, edge, ...(same?.offsetMin ? { offsetMin: same.offsetMin } : {}), ...(same ? keepRange(same, edge) : {}) };
 }

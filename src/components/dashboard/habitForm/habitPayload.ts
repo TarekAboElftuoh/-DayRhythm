@@ -1,4 +1,5 @@
 import type { DynamicHabit, DynamicHabitAnchor, HabitCadence, HabitMagnet, HabitScheduleFields } from '../../../types/dayrhythm';
+import { HABIT_DURATION_MAX } from '../../../engines/rhythm/habitLimits';
 import { magnetBackupAnchor } from '../../../engines/rhythm/habitMagnet';
 
 type ConstraintFields = Pick<HabitScheduleFields, 'reminderOnly' | 'lockMerge' | 'allowOverlapWith' | 'suhoorPolicy'>;
@@ -16,6 +17,8 @@ export interface HabitFormFields extends ConstraintFields {
   anchor: DynamicHabitAnchor;
   magnet: HabitMagnet | null;
   durationMin: number;
+  /** Today's gap of a range habit; saved as the duration for app versions without ranges. */
+  rangeMin?: number;
   daysOfWeek: number[];
   skipOnFasting: boolean;
   cadence: HabitCadence;
@@ -46,7 +49,7 @@ export function buildHabitPayload(f: HabitFormFields) {
   return {
     anchor: f.magnet ? magnetBackupAnchor(f.magnet) : f.anchor,
     magnet: f.magnet ?? undefined,
-    durationMin: f.durationMin,
+    durationMin: f.rangeMin ? Math.min(HABIT_DURATION_MAX, f.rangeMin) : f.durationMin,
     daysOfWeek: usesWeekdays && f.daysOfWeek.length > 0 ? f.daysOfWeek : undefined,
     skipOnFasting: f.skipOnFasting || undefined,
     cadence: f.cadence,
