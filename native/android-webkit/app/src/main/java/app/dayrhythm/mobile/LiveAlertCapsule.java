@@ -10,7 +10,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 
-import java.util.Collections;
 import java.util.Locale;
 
 import static app.dayrhythm.mobile.LiveStatusText.*;
@@ -146,31 +145,12 @@ final class LiveAlertCapsule {
                 .setContentText(expandedText)
                 .setSubText(null)
                 .setColor(accentColor)
+                .setShowWhen(false)
+                .setUsesChronometer(false)
                 .setCategory(Notification.CATEGORY_PROGRESS);
 
         if (inLeadWindow) {
-            builder.setWhen(countdownTargetMs)
-                    .setShowWhen(false)
-                    .setUsesChronometer(false);
-            if (Build.VERSION.SDK_INT >= 36) {
-                long progressWindowMs = Math.max(60 * 60_000L, leadWindowMs);
-                long clampedRemMs = Math.max(0L, Math.min(progressWindowMs, remainingMs));
-                int progressPct = Math.max(0, Math.min(100,
-                        (int) Math.round(((progressWindowMs - clampedRemMs) * 100.0) / progressWindowMs)));
-                Notification.ProgressStyle progressStyle = new Notification.ProgressStyle()
-                        .setStyledByProgress(true)
-                        .setProgress(progressPct)
-                        .setProgressSegments(Collections.singletonList(
-                                new Notification.ProgressStyle.Segment(100).setColor(accentColor)
-                        ));
-                builder.setStyle(progressStyle);
-            } else {
-                builder.setStyle(null);
-            }
-        } else {
-            builder.setStyle(null)
-                    .setShowWhen(false)
-                    .setUsesChronometer(false);
+            builder.setWhen(countdownTargetMs);
         }
 
         applyPlatformLiveAlertFlags(builder, liveExtras, true, compactPill);
