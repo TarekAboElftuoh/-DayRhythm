@@ -108,13 +108,13 @@ export function buildDailyHydrationSlots(params: {
     }
   }
 
-  // Iftar cup right at Maghrib (inside its prayer window on purpose), the rest before bed.
+  // Round up to a cup step when possible. Late Maghrib takes priority over the cutoff.
   const count = activeTargetCups - slots.length - 1;
-  const iftar = Math.min(LAST_CUP_MIN, ceilToCupStep(maghrib));
+  const iftar = Math.max(maghrib, Math.min(LAST_CUP_MIN, ceilToCupStep(maghrib)));
   const windows = [75, 60, 45].map((buffer) => freeCupSteps(iftar + 5, bed - buffer, blocked));
   const after = windows.find((window) => window.length >= count && (window.at(-1) ?? iftar) >= iftar + 45 * count)
     ?? windows[windows.length - 1];
-  // Maghrib already rings at this minute, so the cup itself stays silent.
+  // The Maghrib reminder covers the Iftar cup.
   slots.push({ ...slot(slots.length + 1, iftar, 'عند الإفطار'), silent: true });
   for (const [index, minute] of spreadEveningCups(after, count, iftar).entries()) {
     slots.push(slot(slots.length + 1, minute, index === count - 1 ? 'قبل النوم' : ''));

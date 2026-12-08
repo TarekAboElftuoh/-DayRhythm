@@ -121,7 +121,7 @@ describe('water schedule', () => {
       expect(alarms).toHaveLength(plan.hydrationSlots.length - 1);
       const first = plan.hydrationSlots[0];
       expect(buildSystemBackgroundBlocks([], plan, [], [], null)).toContainEqual(expect.objectContaining({
-        id: 'water_cup_1', titleAr: 'كوب الاستيقاظ #1', emoji: '⚡💧', startMin: first.timeMinutes,
+        id: 'water_cup_1', titleAr: 'كوب الاستيقاظ #1', emoji: '💧', startMin: first.timeMinutes,
       }));
       expect(alarms[0]).toMatchObject({
         kind: 'water',
@@ -130,6 +130,14 @@ describe('water schedule', () => {
         body: 'تعويض سوائل النوم قبل الصيام (ماء + إلكترولايت خفيف)',
       });
     }
+  });
+
+  it('keeps the silent iftar cup at Maghrib when it falls after 11:55 PM', () => {
+    const maghrib = 23 * 60 + 59;
+    const slots = buildDailyHydrationSlots({
+      isFastingToday: true, activeTargetCups: 1, fajr: 330, maghrib, bedtimeMin: 60,
+    });
+    expect(slots).toEqual([expect.objectContaining({ timeMinutes: maghrib, silent: true })]);
   });
 
   it('keeps 100 ml and 1000 ml cup targets within one cup of the formula', () => {
