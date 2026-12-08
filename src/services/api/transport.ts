@@ -172,6 +172,7 @@ export async function apiFetchJson<T = Record<string, unknown>>(
                 memoriesAppliedCount: payload.memoriesAppliedCount,
                 model: payload.model,
                 cached: payload.cached,
+                usedReadTools: payload.usedReadTools,
               },
               guard
             ),

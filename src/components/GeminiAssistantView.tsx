@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { MotionMaxScope } from './ui/MotionMaxScope';
-import { MapPin, MessageSquare, PanelLeftOpen, RefreshCw, RotateCcw, Search, WifiOff, Zap } from 'lucide-react';
+import { MapPin, MessageSquare, PanelLeftOpen, RefreshCw, RotateCcw, Search, WifiOff } from 'lucide-react';
 import { getGeminiApiKey } from '../services/geminiClient';
 import type { GeminiAssistantViewProps, SidebarTab } from './gemini/types';
 import { WorkspaceSidebar } from './gemini/WorkspaceSidebar';
@@ -26,7 +26,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   const isKeyboardOpen = useMobileKeyboardOpen();
 
   const {
-    mode, setMode, input, setInput, loading, autoExecute, setAutoExecute, conn, voice,
+    mode, setMode, input, setInput, loading, conn, voice,
     executingProposalId, handleConfirmProposal, handleCancelProposal, textareaRef, scrollContainerRef,
     threadEndRef, userScrolledUpRef, userCoords, gpsStatus, pendingTasks, visibleMessages,
     streamingMsgIdByMode, streamStatusByMode, stopGeneration, handleSignInClick, requestBrowserGps,
@@ -76,11 +76,6 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
               );
             })}
           </div>
-          {mode === 'chat' && (
-            <GlassButton variant={autoExecute ? 'pill-active' : 'pill'} size="sm" onClick={() => setAutoExecute((v) => !v)} aria-label={autoExecute ? 'التنفيذ الفوري مفعّل' : 'التأكيد اليدوي مفعّل'} className="max-sm:px-2.5 whitespace-nowrap shrink-0 font-semibold">
-              <Zap strokeWidth={1.75} className="w-4 h-4" /><span className="max-sm:hidden">{autoExecute ? 'تنفيذ فوري' : 'تأكيد يدوي'}</span>
-            </GlassButton>
-          )}
           <GlassButton variant={mobilePanelOpen ? 'pill-active' : 'default'} size="sm" onClick={() => setMobilePanelOpen((v) => !v)} aria-label="الذاكرة والتقويم" aria-expanded={mobilePanelOpen} className="lg:hidden max-sm:px-2.5 whitespace-nowrap shrink-0">
             <PanelLeftOpen strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" /><span className="max-sm:hidden">الذاكرة والتقويم</span>
           </GlassButton>

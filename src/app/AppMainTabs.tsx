@@ -157,6 +157,17 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onApplyAppSettings={handleApplyAppSettings}
             onApplySettingsPatch={handleApplySettingsPatch}
             currentSettingsSnapshot={currentSettingsSnapshot}
+            dayState={{
+              dateIso: a.todayCairoIso, location: a.activeLocation, timeZone: a.activeTimeZone,
+              plan: a.dailyRhythmPlan, prayers: a.prayers, sunSessions: a.sunlightSessions,
+              sunlightSettings: a.sunlightSettings, blocks: a.liveBlocks, hydrationHistory: a.hydrationHistory,
+              weather: a.weatherInfo,
+              sync: {
+                status: a.googleLinkState,
+                lastSyncedAt: [a.googleLastSyncedIso, a.gmailLastSyncedIso].sort().pop() || null,
+                pendingQueueCount: a.queuedGoogleOpsCount,
+              },
+            }}
             onExecuteMemoryActions={handleExecuteMemoryActions}
             onOpenLifeProfile={() => setIsLifeProfileModalOpen(true)}
             initialPrompt={pendingAssistantPrompt}

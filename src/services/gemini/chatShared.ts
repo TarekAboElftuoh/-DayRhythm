@@ -1,56 +1,64 @@
-import type { GeminiRoute } from './config';
-import { GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, withModelConfig } from './config';
-import { sanitizeGeminiOutputText } from '../geminiSanitizer/callParser';
-import type { GeminiFunctionCall } from '../geminiSanitizer/callParser';
+import type { GeminiModelPart } from '../../ai/toolLoop';
+import { GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, withModelConfig, type GeminiRoute } from './config';
 
-export async function fetchGeminiChatNonStream(
-  requestBody: Record<string, unknown>,
-  apiKey: string,
-  modelOrder: string[],
-  route: GeminiRoute
-): Promise<{ text: string; fnCalls: GeminiFunctionCall[] } | null> {
-  for (const modelCandidate of modelOrder) {
-    const fallbackCtrl = new AbortController();
-    const fallbackTimeout = setTimeout(
-      () => fallbackCtrl.abort(),
-      GEMINI_CHAT_NON_STREAM_TIMEOUT_MS
-    );
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelCandidate}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        // Plain body (no thinking override) — this is the last-resort path.
-        body: JSON.stringify(withModelConfig(requestBody, modelCandidate, route, false)),
-        signal: fallbackCtrl.signal,
-      });
-      if (!res.ok) continue;
-      const data = (await res.json()) as {
-        candidates?: Array<{
-          content?: {
-            parts?: Array<{
-              text?: string;
-              functionCall?: { name: string; args?: Record<string, unknown> };
-            }>;
-          };
-        }>;
-      };
-      const parts = data.candidates?.[0]?.content?.parts ?? [];
-      let text = '';
-      const fnCalls: GeminiFunctionCall[] = [];
-      for (const p of parts) {
-        if (p.text) text += p.text;
-        if (p.functionCall) fnCalls.push(p.functionCall);
-      }
-      if (text || fnCalls.length > 0) {
-        const sanitized = sanitizeGeminiOutputText(text, fnCalls);
-        return { text: sanitized.cleanText, fnCalls: sanitized.recoveredFnCalls };
-      }
-    } catch {
-      continue;
-    } finally {
-      clearTimeout(fallbackTimeout);
-    }
+export interface GeminiResponse {
+  candidates?: Array<{ content?: { parts?: GeminiModelPart[] } }>;
+  error?: { message?: string };
+}
+
+export interface ChatRoundRequest {
+  body: Record<string, unknown>;
+  apiKey: string;
+  model: string;
+  route: GeminiRoute;
+  deadline: number;
+  signal?: AbortSignal;
+}
+
+export function postChatRound(request: ChatRoundRequest, signal: AbortSignal, stream: boolean, thinking: boolean) {
+  const { model, apiKey, body, route } = request;
+  const method = stream ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
+  return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}key=${encodeURIComponent(apiKey)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(withModelConfig(body, model, route, thinking)),
+    signal,
+  });
+}
+
+export async function withChatRoundTimeout<T>(
+  request: ChatRoundRequest,
+  firstBytesMs: number,
+  receive: (signal: AbortSignal, clearFirstBytesTimeout: () => void) => Promise<T>,
+): Promise<T> {
+  if (request.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  const remaining = request.deadline - Date.now();
+  if (remaining <= 0) throw new Error('Gemini chat deadline exceeded');
+  const ctrl = new AbortController();
+  const abort = () => ctrl.abort();
+  request.signal?.addEventListener('abort', abort, { once: true });
+  const deadline = setTimeout(abort, remaining);
+  const firstBytes = setTimeout(abort, firstBytesMs);
+  try {
+    return await receive(ctrl.signal, () => clearTimeout(firstBytes));
+  } finally {
+    clearTimeout(deadline);
+    clearTimeout(firstBytes);
+    request.signal?.removeEventListener('abort', abort);
   }
-  return null;
+}
+
+export async function fetchGeminiChatNonStream(request: ChatRoundRequest): Promise<GeminiModelPart[]> {
+  return withChatRoundTimeout(request, GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, async (signal) => {
+    const res = await postChatRound(request, signal, false, false);
+    const data: GeminiResponse = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error?.message || `HTTP ${res.status}`);
+    const parts = data.candidates?.[0]?.content?.parts ?? [];
+    if (!hasAnswer(parts)) throw new Error('Empty Gemini response');
+    return parts;
+  });
+}
+
+export function hasAnswer(parts: GeminiModelPart[]): boolean {
+  return parts.some((part) => (!part.thought && Boolean(part.text)) || typeof part.functionCall?.name === 'string');
 }

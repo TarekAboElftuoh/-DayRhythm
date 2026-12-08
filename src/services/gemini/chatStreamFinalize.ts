@@ -10,6 +10,7 @@ export function finalizeChatStreamResult(params: {
   startedAt: number;
   memoriesAppliedCount: number;
   activeModelUsed: string;
+  usedReadTools: boolean;
   handlers: ChatStreamHandlers;
 }): void {
   const { fullText, collectedFnCalls, payload, startedAt, memoriesAppliedCount, activeModelUsed, handlers } = params;
@@ -60,5 +61,6 @@ export function finalizeChatStreamResult(params: {
     memoriesAppliedCount,
     model: activeModelUsed,
     cached: false,
+    usedReadTools: params.usedReadTools,
   });
 }

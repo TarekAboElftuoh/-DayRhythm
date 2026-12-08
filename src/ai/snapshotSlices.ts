@@ -1,6 +1,7 @@
 /** Core live-snapshot slices built from the chat payload. Feature modules may add more via registerSnapshotSlice. */
-import { calculateEgyptianPrayerTimes } from '../engines/prayerEngine';
+import { calculateEgyptianPrayerTimes, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { registerSnapshotSlice, type SnapshotContext } from './liveSnapshot';
+import { currentWater } from './localReadState';
 
 const hhmm = (min: number) =>
   `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min) % 60).padStart(2, '0')}`;
@@ -86,4 +87,26 @@ registerSnapshotSlice('tasks', (c) =>
   (c.payload.tasks ?? []).filter((t) => t.status !== 'completed').slice(0, 10).map((t) => ({ id: t.id, t: t.title.slice(0, 40), due: t.due?.slice(0, 10) }))
 , 8);
 
-registerSnapshotSlice('sync', () => ({ online: typeof navigator === 'undefined' ? true : navigator.onLine }), 9);
+registerSnapshotSlice('weather', ({ payload, now }) => {
+  const day = payload.localReadState?.day;
+  const weather = day?.weather;
+  if (!day || !weather) return undefined;
+  const hour = Math.floor(getNowMinutesInTimeZone(day.timeZone, now) / 60);
+  const point = weather.hourly?.find((item) => item.hour === hour);
+  return { tempC: weather.currentTempC, uvIndex: point?.uvIndex ?? null, cloudCover: point?.cloudCover ?? null };
+}, 5);
+
+registerSnapshotSlice('water', ({ payload, now }) => {
+  const day = payload.localReadState?.day;
+  return day && currentWater(day, now);
+}, 5);
+
+registerSnapshotSlice('sync', ({ payload }) => {
+  const sync = payload.localReadState?.day?.sync;
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  return {
+    status: sync?.status === 'revoked' ? 'revoked' : offline ? 'offline' : sync?.status ?? 'online',
+    lastSyncedAt: sync?.lastSyncedAt ?? null,
+    pendingQueueCount: sync?.pendingQueueCount ?? 0,
+  };
+}, 5);

@@ -24,6 +24,7 @@ import { type GeminiFunctionCall, sanitizeGeminiOutputText, cleanDisplayMessageT
 import type { GeminiScheduleGuardContext, GeminiScheduleGuardResult, GeminiScheduleGuardViolation } from '../geminiSanitizer/guardTypes';
 import { extractPendingProposalFromFunctionCalls } from '../geminiSanitizer/proposalExtractor';
 import { validateGeminiScheduleProposal } from '../geminiSanitizer/validateScheduleProposal';
+import type { GeminiLocalReadState } from '../../ai/localReadState';
 
 
 /**
@@ -200,6 +201,7 @@ export interface GeminiStreamDonePayload {
   memoriesAppliedCount?: number;
   model?: string;
   cached?: boolean;
+  usedReadTools?: boolean;
 }
 
 export interface ChatStreamHandlers {
@@ -211,6 +213,7 @@ export interface ChatStreamHandlers {
 
 export interface ChatRequestPayload {
   message: string;
+  localReadState?: GeminiLocalReadState;
   bypassCache?: boolean;
   history?: Array<{ role: 'user' | 'model'; text: string }>;
   contextSummary?: string;

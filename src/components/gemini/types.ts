@@ -73,6 +73,7 @@ export interface GeminiAssistantViewProps {
   onApplyAppSettings?: (patch: AppSettingsPatch) => void;
   onApplySettingsPatch?: (patch: UnifiedSettingsPatch) => Promise<void> | void;
   currentSettingsSnapshot?: SettingsSnapshotContext;
+  dayState?: import('../../ai/localReadState').GeminiDayState;
   onExecuteMemoryActions: (memoryActions: MemoryActionProposal[]) => void;
   onOpenLifeProfile: () => void;
   initialPrompt?: string | null;

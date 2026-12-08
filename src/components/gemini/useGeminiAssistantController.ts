@@ -7,11 +7,10 @@ import { useProposalActions } from './useProposalActions';
 import { useGeminiConnection } from './useGeminiConnection';
 import { useGeminiScrollAndAutoSend } from './useGeminiScrollAndAutoSend';
 import { useGeminiChatController } from './useGeminiChatController';
-import { persistedSetter, saveFlag } from '../../utils/persistedSetter';
 
 /**
  * Non-UI state and message-handling for the Gemini assistant view:
- * mode, per-mode drafts/loading/streaming, auto-execute flag, voice-result
+ * mode, per-mode drafts/loading/streaming, voice-result
  * routing, offline-queue flushing, scroll/autosend wiring and chat actions.
  * Presentation stays in GeminiAssistantView.
  */
@@ -31,14 +30,6 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const [streamingMsgIdByMode, setStreamingMsgIdByMode] = useState<Record<AssistantMode, string | null>>({ chat: null, maps: null, search: null });
   const [streamStatusByMode, setStreamStatusByMode] = useState<Record<AssistantMode, string>>({ chat: '', maps: '', search: '' });
 
-  const [autoExecute, rawSetAutoExecute] = useState<boolean>(() => {
-    try { const s = localStorage.getItem('dayrhythm_chat_auto_execute'); return s === null ? true : s === '1'; } catch { return true; }
-  });
-  const autoExecuteRef = useRef(autoExecute);
-  const [setAutoExecute] = useState(() => persistedSetter<boolean>(rawSetAutoExecute, (v) => {
-    autoExecuteRef.current = v;
-    saveFlag('dayrhythm_chat_auto_execute')(v);
-  }));
 
   const input = draftsByMode[mode];
   const loading = loadingByMode[mode];
@@ -96,7 +87,6 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     setStreamStatusByMode,
     abortControllersRef,
     userScrolledUpRef,
-    autoExecuteRef,
     onGoogleSignIn,
     onChangeMessages,
     activeLocation,
@@ -115,8 +105,8 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     resolvedHabits,
     creativePlacements,
     currentSettingsSnapshot,
+    dayState: props.dayState,
     setGeminiStatus: conn.setGeminiStatus,
-    handleConfirmProposal,
   });
 
   const sendMessageRef = useRef(sendMessage);
@@ -166,7 +156,7 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const visibleMessages = useMemo(() => sortChatMessagesChronologically(messages.filter((m) => m.mode === mode)), [messages, mode]);
 
   return {
-    mode, setMode, input, setInput, loading, autoExecute, setAutoExecute,
+    mode, setMode, input, setInput, loading,
     conn, voice, executingProposalId, handleConfirmProposal, handleCancelProposal,
     textareaRef, scrollContainerRef, threadEndRef, userScrolledUpRef,
     userCoords, gpsStatus, pendingTasks, visibleMessages,

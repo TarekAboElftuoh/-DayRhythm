@@ -48,11 +48,11 @@ export interface SendChatTurnArgs {
   resolvedHabits: ResolvedHabitPlacement[];
   creativePlacements: CreativeActivityPlacement[];
   currentSettingsSnapshot?: SettingsSnapshotContext;
+  dayState?: import('../../ai/localReadState').GeminiDayState;
   onChangeMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
   setStreamStatus: (s: string) => void;
   setStreamingMsgId: (id: string | null) => void;
   setGeminiStatus: React.Dispatch<React.SetStateAction<GeminiConnectionStatus>>;
-  maybeAutoExecuteProposal: (msgId: string, proposal?: PersistedChatMessage['pendingProposal']) => void;
 }
 
 export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
@@ -61,7 +61,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     messages, activeLocation, lifeProfile, language, contextSummary,
     serializedMemories, memoriesCount, calendarEvents, googleTasks, medications,
     habits, resolvedHabits, creativePlacements, currentSettingsSnapshot,
-    onChangeMessages, setStreamStatus, setStreamingMsgId, setGeminiStatus, maybeAutoExecuteProposal,
+    onChangeMessages, setStreamStatus, setStreamingMsgId, setGeminiStatus,
   } = args;
 
   const chatHistory = buildNormalizedHistory(messages);
@@ -69,9 +69,10 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
   const contextDependent = isContextDependentChatQuery(query);
   const activeTz = activeLocation.timeZone || lifeProfile.currentTimeZone || 'Africa/Cairo';
   const todayLocalIso = getDateIsoInTimeZone(activeTz);
+  const localReadState = { day: args.dayState, calendarEvents, tasks: googleTasks, medications, habits, resolvedHabits };
 
   const clientCacheKey = buildClientGeminiCacheKey([
-    'chat_v2',
+    'chat_v3',
     todayLocalIso,
     timeBucket10m,
     normalizedQueryKey,
@@ -82,6 +83,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     googleTasks.slice(0, 20).map((t) => `${t.id}:${t.status}:${t.title}`),
     medications.map((m) => `${m.id}:${m.takenDateKey}:${m.remainingDoses ?? -1}`),
     habits.map((h) => `${h.id}:${h.status}:${h.anchor}:${h.completedDates.includes(todayLocalIso)}`),
+    args.dayState?.weather?.fetchedAtIso, args.dayState?.sync, args.dayState?.hydrationHistory.at(-1),
   ]);
 
   if (!bypassCache) {
@@ -101,6 +103,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
 
   const requestBody = {
     message: query,
+    localReadState,
     bypassCache,
     history: chatHistory,
     contextSummary,
@@ -163,6 +166,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     memoriesAppliedCount?: number;
     model?: string;
     cached?: boolean;
+    usedReadTools?: boolean;
   }) => {
     const latencyMs = payload.latencyMs ?? Math.max(1, Date.now() - startedAt);
     setGeminiStatus({
@@ -172,7 +176,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     const preparedProposal = payload.pendingProposal ? { ...payload.pendingProposal, status: 'pending' as const } : undefined;
     const finalText = payload.text || 'تم إعداد التعديل.';
     const finalSources = Array.isArray(payload.sources) && payload.sources.length > 0 ? payload.sources : undefined;
-    if (!preparedProposal && finalText.trim()) {
+    if (!preparedProposal && !payload.usedReadTools && finalText.trim()) {
       setCachedGeminiResponse(
         clientCacheKey,
         { text: finalText, sources: finalSources, memoriesAppliedCount: payload.memoriesAppliedCount ?? memoriesCount, model: payload.model },
@@ -191,7 +195,6 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     } else {
       onChangeMessages((prev) => prev.map((m) => (m.id === streamId ? finalMsg : m)));
     }
-    maybeAutoExecuteProposal(streamId, preparedProposal);
   };
 
   const chatStreamHandlers = {
@@ -227,7 +230,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     const { ok, data } = await apiFetchJson<{
       text?: string; error?: string; sources?: Array<{ title: string; uri: string }>;
       pendingProposal?: PersistedChatMessage['pendingProposal']; latencyMs?: number;
-      memoriesAppliedCount?: number; model?: string; cached?: boolean;
+      memoriesAppliedCount?: number; model?: string; cached?: boolean; usedReadTools?: boolean;
     }>('/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody), signal,
     });

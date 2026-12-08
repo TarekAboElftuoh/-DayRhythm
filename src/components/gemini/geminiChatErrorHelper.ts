@@ -1,5 +1,3 @@
-import type { PersistedChatMessage } from '../../types/dayrhythm';
-
 export function formatGeminiChatError(err: unknown, hangTimedOut: boolean): {
   errMsg: string;
   isTransientRate: boolean;
@@ -24,24 +22,4 @@ export function formatGeminiChatError(err: unknown, hangTimedOut: boolean): {
     rawMsg.includes('RESOURCE_EXHAUSTED') ||
     rawMsg.includes('UNAVAILABLE');
   return { errMsg, isTransientRate };
-}
-
-export function canAutoExecuteProposal(
-  proposal: PersistedChatMessage['pendingProposal'] | undefined,
-  autoExecute: boolean
-): boolean {
-  if (!proposal || !autoExecute || proposal.fromTextFallback) return false;
-  const totalItems =
-    proposal.actions.length +
-    (proposal.taskActions?.length ?? 0) +
-    (proposal.medicationActions?.length ?? 0) +
-    (proposal.creativeActions?.length ?? 0) +
-    (proposal.habitActions?.length ?? 0) +
-    (proposal.profileUpdates ? 1 : 0) +
-    (proposal.appSettings ? 1 : 0) +
-    (proposal.settingsPatchProposal ? 1 : 0) +
-    (proposal.memoryActions?.length ?? 0);
-  if (totalItems === 0 || (proposal.settingsPatchProposal?.errors?.length ?? 0) > 0) return false;
-  if (proposal.medicationActions?.some((m) => m.operation === 'remove')) return false;
-  return true;
 }

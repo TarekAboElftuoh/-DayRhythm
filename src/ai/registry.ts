@@ -7,6 +7,7 @@
 import type { PendingProposal } from '../types/dayrhythm';
 import { GEMINI_CORE_TOOLS } from '../services/gemini/toolsCore';
 import { GEMINI_SETTINGS_TOOLS } from '../services/gemini/toolsSettings';
+import { READ_TOOLS, type ReadToolContext } from './readTools';
 
 export type ActionRiskLevel = 'read' | 'auto' | 'confirm';
 
@@ -31,8 +32,8 @@ export interface ActionDefinition {
   kind?: 'proposal' | 'settings';
   /** Proposal mapper: all calls to this action in one response → proposal fragment. */
   toProposal?: (calls: RegistryFunctionCall[], ctx: ProposalMapContext) => Partial<PendingProposal>;
-  /** Executor for `read` / `auto` actions. */
-  handler?: (args: Record<string, unknown>) => unknown | Promise<unknown>;
+  /** Executor for read actions. */
+  handler?: (args: Record<string, unknown>, context: ReadToolContext) => unknown | Promise<unknown>;
 }
 
 type ToolDecl = { name: string; description: string; parameters: Record<string, unknown> };
@@ -52,10 +53,10 @@ export function getAction(id: string): ActionDefinition | undefined {
 }
 
 /** Gemini `tools` payload generated from the registry. */
-export function buildChatTools(): Array<{ functionDeclarations: ToolDecl[] }> {
+export function buildChatTools(includeRead = true): Array<{ functionDeclarations: ToolDecl[] }> {
   return [
     {
-      functionDeclarations: getRegisteredActions().map((a) => ({
+      functionDeclarations: getRegisteredActions().filter((a) => includeRead || a.riskLevel !== 'read').map((a) => ({
         name: a.id,
         description: a.description,
         parameters: a.schema,
@@ -136,10 +137,14 @@ seed('propose_memory_actions', GEMINI_SETTINGS_TOOLS, {
 });
 seed('propose_profile_updates', GEMINI_SETTINGS_TOOLS, { riskLevel: 'confirm', kind: 'settings' });
 seed('update_app_settings', GEMINI_SETTINGS_TOOLS, { riskLevel: 'confirm', kind: 'settings' });
+READ_TOOLS.forEach(registerAction);
 
 /** True when at least one call targets a registered action or the legacy settings alias. */
 export function hasRegisteredCall(calls: RegistryFunctionCall[]): boolean {
-  return calls.some((c) => (c.name && registry.has(c.name)) || c.name === 'propose_app_settings');
+  return calls.some(({ name }) => {
+    const action = name && registry.get(name);
+    return name === 'propose_app_settings' || Boolean(action && action.riskLevel !== 'read');
+  });
 }
 
 /** Dispatch all calls through each action's mapper and merge the fragments. */
@@ -167,9 +172,8 @@ export function collectProposalFragments(
   return merged as Partial<PendingProposal>;
 }
 
-/** Run a read/auto action's handler. Returns undefined for unknown or confirm-level actions. */
-export async function runDirectAction(call: RegistryFunctionCall): Promise<unknown> {
+export async function runDirectAction(call: RegistryFunctionCall, context: ReadToolContext): Promise<unknown> {
   const def = call.name ? registry.get(call.name) : undefined;
-  if (!def?.handler || def.riskLevel === 'confirm') return undefined;
-  return def.handler(call.args ?? {});
+  if (!def?.handler || def.riskLevel !== 'read') return undefined;
+  return def.handler(call.args ?? {}, context);
 }

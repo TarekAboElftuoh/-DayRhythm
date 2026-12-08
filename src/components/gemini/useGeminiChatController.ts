@@ -1,18 +1,16 @@
 import { useEffect, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { migrateLegacyMemories, startAiMemorySync } from '../../ai/memoryStore';
 import type {
-  AppLanguage, AppSettingsPatch, CalendarActionProposal, CreativeActivityActionProposal,
+  AppLanguage,
   CreativeActivityPlacement, DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem,
-  HabitActionProposal, LifeProfile, MedicationActionProposal, MedicationItem,
-  MemoryActionProposal, MemoryItem, PersistedChatMessage, ResolvedHabitPlacement,
-  SettingsPatchProposal, SettingsSnapshotContext, TaskActionProposal,
+  LifeProfile, MedicationItem, MemoryItem, PersistedChatMessage, ResolvedHabitPlacement, SettingsSnapshotContext,
 } from '../../types/dayrhythm';
 import type { AssistantMode } from './types';
 import { readChatOfflineQueue, writeChatOfflineQueue } from './chatHelpers';
 import { sendChatTurn } from './sendChatTurn';
 import { sendGroundedTurn } from './sendGroundedTurn';
 import type { useGeminiConnection } from './useGeminiConnection';
-import { canAutoExecuteProposal, formatGeminiChatError } from './geminiChatErrorHelper';
+import { formatGeminiChatError } from './geminiChatErrorHelper';
 
 export interface UseGeminiChatControllerParams {
   mode: AssistantMode;
@@ -24,7 +22,6 @@ export interface UseGeminiChatControllerParams {
   setStreamStatusByMode: Dispatch<SetStateAction<Record<AssistantMode, string>>>;
   abortControllersRef: MutableRefObject<Record<AssistantMode, AbortController | null>>;
   userScrolledUpRef: MutableRefObject<boolean>;
-  autoExecuteRef: MutableRefObject<boolean>;
   onGoogleSignIn: () => Promise<void>;
   onChangeMessages: Dispatch<SetStateAction<PersistedChatMessage[]>>;
   activeLocation: GeoLocation;
@@ -43,14 +40,8 @@ export interface UseGeminiChatControllerParams {
   resolvedHabits: ResolvedHabitPlacement[];
   creativePlacements: CreativeActivityPlacement[];
   currentSettingsSnapshot?: SettingsSnapshotContext;
+  dayState?: import('../../ai/localReadState').GeminiDayState;
   setGeminiStatus: ReturnType<typeof useGeminiConnection>['setGeminiStatus'];
-  handleConfirmProposal: (
-    msgId: string, actions: CalendarActionProposal[], taskActions?: TaskActionProposal[],
-    medicationActions?: MedicationActionProposal[], creativeActions?: CreativeActivityActionProposal[],
-    profileUpdates?: Partial<LifeProfile>, memoryActions?: MemoryActionProposal[],
-    appSettings?: AppSettingsPatch, settingsPatchProposal?: SettingsPatchProposal,
-    habitActions?: HabitActionProposal[]
-  ) => Promise<void>;
 }
 
 export function useGeminiChatController(p: UseGeminiChatControllerParams) {
@@ -64,7 +55,6 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     setStreamStatusByMode,
     abortControllersRef,
     userScrolledUpRef,
-    autoExecuteRef,
     onGoogleSignIn,
     onChangeMessages,
     activeLocation,
@@ -84,7 +74,6 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     creativePlacements,
     currentSettingsSnapshot,
     setGeminiStatus,
-    handleConfirmProposal,
   } = p;
 
   const stopGeneration = (targetMode: AssistantMode = mode) => {
@@ -211,24 +200,6 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     const startedAt = Date.now();
     const normalizedQueryKey = query.replace(/\s+/g, ' ').toLowerCase();
 
-    const maybeAutoExecuteProposal = (msgId: string, proposal?: PersistedChatMessage['pendingProposal']) => {
-      if (!proposal || !canAutoExecuteProposal(proposal, autoExecuteRef.current)) return;
-      window.setTimeout(() => {
-        void handleConfirmProposal(
-          msgId,
-          proposal.actions,
-          proposal.taskActions ?? [],
-          proposal.medicationActions ?? [],
-          proposal.creativeActions ?? [],
-          proposal.profileUpdates,
-          proposal.memoryActions ?? [],
-          proposal.appSettings,
-          proposal.settingsPatchProposal,
-          proposal.habitActions ?? []
-        );
-      }, 0);
-    };
-
     try {
       const streamId = `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       if (activeMode === 'chat') {
@@ -236,10 +207,10 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
           query, normalizedQueryKey, bypassCache, streamId, startedAt, signal: controller.signal,
           messages, activeLocation, lifeProfile, language, contextSummary, serializedMemories,
           memoriesCount: memories.length, calendarEvents, googleTasks, medications, habits, resolvedHabits,
-          creativePlacements, currentSettingsSnapshot, onChangeMessages,
+          creativePlacements, currentSettingsSnapshot, dayState: p.dayState, onChangeMessages,
           setStreamStatus: (s) => setStreamStatusByMode((prev) => ({ ...prev, chat: s })),
           setStreamingMsgId: (id) => setStreamingMsgIdByMode((prev) => ({ ...prev, chat: id })),
-          setGeminiStatus, maybeAutoExecuteProposal,
+          setGeminiStatus,
         });
       } else {
         const coords = activeMode === 'maps' ? await resolveFreshGpsCoords() : userCoords;
