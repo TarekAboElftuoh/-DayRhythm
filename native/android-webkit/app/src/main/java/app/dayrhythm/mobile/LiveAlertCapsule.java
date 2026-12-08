@@ -38,18 +38,12 @@ final class LiveAlertCapsule {
             extras.putBoolean("android.requestPromotedOngoing", true);
             if (!safeChip.isEmpty()) {
                 extras.putString("android.shortCriticalText", safeChip);
-            }
-            if (Build.VERSION.SDK_INT >= 36) {
-                nb.setRequestPromotedOngoing(true);
-                if (!safeChip.isEmpty()) {
+                if (Build.VERSION.SDK_INT >= 36) {
                     nb.setShortCriticalText(safeChip);
                 }
             }
         } else {
             extras.putBoolean("android.requestPromotedOngoing", false);
-            if (Build.VERSION.SDK_INT >= 36) {
-                nb.setRequestPromotedOngoing(false);
-            }
         }
     }
 
