@@ -18,6 +18,7 @@ import type {
 type PendingProposal = NonNullable<PersistedChatMessage['pendingProposal']>;
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 import { ProposalActionLists } from './ProposalActionLists';
+import { saveCorrectionMemory } from '../../ai/memoryStore';
 
 export const ProposalConfirmBlock: React.FC<{
   msgId: string;
@@ -72,6 +73,7 @@ export const ProposalConfirmBlock: React.FC<{
     proposal.settingsPatchProposal?.warnings ?? settingsValidation?.warnings ?? [];
   const displayedErrors =
     proposal.settingsPatchProposal?.errors ?? settingsValidation?.errors ?? [];
+  const [correctionSaved, setCorrectionSaved] = React.useState(false);
   const totalProposalCount =
     proposal.actions.length +
     (proposal.taskActions?.length ?? 0) +
@@ -192,6 +194,16 @@ export const ProposalConfirmBlock: React.FC<{
             <span>إلغاء</span>
           </button>
         </div>
+      )}
+      {proposal.status === 'cancelled' && (
+        <button
+          type="button"
+          disabled={correctionSaved}
+          onClick={() => setCorrectionSaved(saveCorrectionMemory(proposal.summaryAr) !== null)}
+          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-white/[0.06] cursor-pointer disabled:opacity-60 transition-colors"
+        >
+          {correctionSaved ? 'تم الحفظ ✓' : 'تذكّر هذا التعديل كقاعدة؟'}
+        </button>
       )}
     </div>
   );

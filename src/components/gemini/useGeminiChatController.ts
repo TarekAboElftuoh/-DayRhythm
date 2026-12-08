@@ -1,4 +1,5 @@
-import { useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useEffect, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { migrateLegacyMemories, startAiMemorySync } from '../../ai/memoryStore';
 import type {
   AppLanguage, AppSettingsPatch, CalendarActionProposal, CreativeActivityActionProposal,
   CreativeActivityPlacement, DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem,
@@ -136,6 +137,11 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       return userCoords;
     }
   };
+
+  useEffect(() => {
+    startAiMemorySync();
+    migrateLegacyMemories(memories);
+  }, [memories]);
 
   const serializedMemories = useMemo(
     () => memories.map((m) => ({ id: m.id, category: m.category, ruleText: m.ruleText, source: m.source })),

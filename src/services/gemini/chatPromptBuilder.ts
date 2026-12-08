@@ -31,7 +31,9 @@ import type { ChatRequestPayload } from './config';
 
 import { buildProtectedAndFreeWindowsBlock } from './chatPromptWindows';
 import '../../ai/snapshotSlices';
-import { getLiveSnapshot } from '../../ai/liveSnapshot';
+import { getLiveSnapshotObject } from '../../ai/liveSnapshot';
+import { retrieveRelevantMemories } from '../../ai/memoryStore';
+import { ADVISOR_PROMPT_AR } from '../../ai/advisorPrompt';
 
 export function buildChatSystemInstruction(
   payload: ChatRequestPayload,
@@ -46,15 +48,22 @@ export function buildChatSystemInstruction(
   const nowCairo12 = getCairoNowTime12();
   const dayNamesAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
-  const memoriesArr = Array.isArray(payload.memories)
+  const legacyMemories = Array.isArray(payload.memories)
     ? payload.memories.filter((m) => m && typeof m.ruleText === 'string' && m.ruleText.trim().length > 0)
     : [];
+  const liveSnapshot = getLiveSnapshotObject(payload, { todayIso: todayCairo });
+  // Relevance-ranked (cloud structured + legacy flat) instead of a blind first-20 dump.
+  const memoriesArr = retrieveRelevantMemories(
+    payload.message || '',
+    liveSnapshot,
+    lean ? 6 : 12,
+    legacyMemories as Array<{ id: string; ruleText: string; source: 'user' | 'gemini' | 'system_seed' }>
+  );
 
   const memoriesBlock =
     memoriesArr.length > 0
-      ? `\n\n=== ذاكرة المستخدم الدائمة ===\n${memoriesArr
-          .slice(0, 20)
-          .map((m, idx) => `${idx + 1}. [id=${m.id}|${m.category}] ${m.ruleText.trim().slice(0, 180)}`)
+      ? `\n\n=== ذاكرة المستخدم (الأكثر صلة) ===\n${memoriesArr
+          .map((m, idx) => `${idx + 1}. [id=${m.id.replace(/^legacy_/, '')}|${m.kind}] ${m.text.slice(0, 180)}`)
           .join('\n')}`
       : '';
 
@@ -185,10 +194,12 @@ export function buildChatSystemInstruction(
   const liveSnapshotBlock = `
 
 === LIVE_STATE (JSON) ===
-${getLiveSnapshot(payload, { todayIso: todayCairo })}`;
+${JSON.stringify(liveSnapshot)}`;
 
   const contextText = (payload.contextSummary ?? '').slice(0, lean ? 600 : 1800);
-  const systemInstruction = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\nالتاريخ: ${todayCairo} | الوقت الآن: ${nowCairo12} | التزم حرفياً بالدستور والذاكرة أدناه وأجب باختصار مباشر وسريع.${memoriesBlock}${longTermArchiveBlock}\n\n=== الدستور والسياق ===\n${contextText}${seasonalAndFreeWindowsBlock}${habitsBlockText}${settingsSchemaBlock}${liveSnapshotBlock}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;
+  const systemInstruction = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\nالتاريخ: ${todayCairo} | الوقت الآن: ${nowCairo12} | التزم حرفياً بالدستور والذاكرة أدناه وأجب باختصار مباشر وسريع.
+
+${ADVISOR_PROMPT_AR}${memoriesBlock}${longTermArchiveBlock}\n\n=== الدستور والسياق ===\n${contextText}${seasonalAndFreeWindowsBlock}${habitsBlockText}${settingsSchemaBlock}${liveSnapshotBlock}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;
 
   return { systemInstruction, memoriesAppliedCount: memoriesArr.length };
 }
