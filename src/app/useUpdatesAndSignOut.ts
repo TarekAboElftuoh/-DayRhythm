@@ -24,6 +24,7 @@ import type {
   SilentNotificationItem,
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
+import type { GoogleLinkState } from '../services/googleOfflineAccess';
 import { DEFAULT_CREATIVE_ACTIVITIES, DEFAULT_DEVICE_SETTINGS, DEFAULT_HABITS, DEFAULT_MEDICATIONS, DEFAULT_MEMORIES, type OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
 import { signInWithGoogleCalendar, signOutGoogleCalendar } from '../services/googleCalendarAuth';
@@ -47,7 +48,8 @@ export interface UseUpdatesAndSignOutParams {
   setNeedsAuth: React.Dispatch<React.SetStateAction<boolean>>;
   setUseOfflineDemo: React.Dispatch<React.SetStateAction<boolean>>;
   setLocationResolutionState: React.Dispatch<React.SetStateAction<'idle' | 'resolving_gps' | 'gps_locked' | 'timezone_fallback'>>;
-  setWorkspaceTokenExpired: React.Dispatch<React.SetStateAction<boolean>>;
+  setGoogleLinkState: React.Dispatch<React.SetStateAction<GoogleLinkState>>;
+  setGoogleLastSyncedIso: React.Dispatch<React.SetStateAction<string>>;
   setCalendarList: React.Dispatch<React.SetStateAction<GoogleCalendarInfo[]>>;
   setCalendarEvents: React.Dispatch<React.SetStateAction<GoogleCalendarEventItem[]>>;
   setGoogleTaskLists: React.Dispatch<React.SetStateAction<GoogleTaskList[]>>;
@@ -134,7 +136,8 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
     p.setLocationResolutionState('idle');
     p.setAuthUser(null);
     p.setNeedsAuth(true);
-    p.setWorkspaceTokenExpired(false);
+    p.setGoogleLinkState('online');
+    p.setGoogleLastSyncedIso('');
     p.clearGmailRetryTimers();
     p.gmailRetryAttemptRef.current = 0;
     p.setCalendarList([]);

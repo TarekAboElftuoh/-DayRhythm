@@ -28,7 +28,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
   const {
     language, setLanguage, quietMode, adhanOverrideSilent, setAdhanOverrideSilent, setAlarmRinging, 
     travelState, needsAuth, authUser, firebaseUser, firestoreSynced, deviceSettings, lifeProfile, 
-    setLifeProfile, lifeProfileRef, fastingOverride, workspaceTokenExpired, nowTickMin, 
+    setLifeProfile, lifeProfileRef, fastingOverride, googleLinkState, nowTickMin, 
     setActiveAudioAlert, setPersistentAlert, persistentAlertRef, clientIdRef, wsConnected, restoredOpIdsRef, 
     lastDeletedWorkspaceItem, setLastDeletedWorkspaceItem, localWriteLockUntilRef, 
     lastServerFieldsRef, spircClusterRef, lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef, 
@@ -59,28 +59,13 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
   } = p2;
 
   const {
-    queuedGoogleOpsCount,
-    handleExecuteCalendarActions,
-    handleExecuteTaskActions,
-    handleUndoWorkspaceDelete,
+    queuedGoogleOpsCount, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
+    handleExecuteCalendarActions, handleExecuteTaskActions, handleUndoWorkspaceDelete,
   } = useWorkspaceActions({
-    activeTimeZone,
-    authUser,
-    needsAuth,
-    workspaceTokenExpired,
-    calendarEvents,
-    googleTasks,
-    lastDeletedWorkspaceItem,
-    restoredOpIdsRef,
-    setCalendarEvents,
-    setGoogleTasks,
-    setLastDeletedWorkspaceItem,
-    executeCalendarActionsNow,
-    executeTaskActionsNow,
-    showToast,
+    activeTimeZone, authUser, needsAuth, googleLinkState, calendarEvents, googleTasks,
+    lastDeletedWorkspaceItem, restoredOpIdsRef, setCalendarEvents, setGoogleTasks,
+    setLastDeletedWorkspaceItem, executeCalendarActionsNow, executeTaskActionsNow, showToast,
   });
-
-  // adhan chime & dismissTwoWay moved to useAppMiscHandlers
 
   const hydrationToday = hydrationHistory[hydrationHistory.length - 1];
 
@@ -283,7 +268,8 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
 
 
   return {
-    queuedGoogleOpsCount, handleExecuteCalendarActions, handleExecuteTaskActions, 
+    queuedGoogleOpsCount, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
+    handleExecuteCalendarActions, handleExecuteTaskActions, 
     handleUndoWorkspaceDelete, handleLogWaterCup, handleToggleWaterSlot, 
     handleToggleMedication, handleToggleMedicationDate, handleRefillMedication, 
     handleAddMedication, handleDeleteMedication, handleExecuteMedicationActions, 

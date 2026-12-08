@@ -24,14 +24,14 @@ import {
   observeFirebaseUser,
   refreshGoogleCalendarTokenSilently,
 } from '../services/googleCalendarAuth';
-import { hasPermanentLink } from '../services/googleOfflineAccess';
+import { getLastSilentRefreshOutcome, hasPermanentLink, type GoogleLinkState } from '../services/googleOfflineAccess';
 import { ACTIVE_UID_STORAGE_KEY, clearAllPersonalLocalStorage, loadOfflineWorkspaceCache, OFFLINE_CAL_PREFIX, OFFLINE_GMAIL_PREFIX, OFFLINE_TASKS_PREFIX, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 
 export interface UseAuthAndWorkspaceInitParams {
   setAccountUid: (uid: string | null) => void;
   authUser: User | null;
   needsAuth: boolean;
-  workspaceTokenExpired: boolean;
+  googleLinkState: GoogleLinkState;
   gmailNeedsReauth: boolean;
   hasHydratedGoogleDriveRef: React.MutableRefObject<boolean>;
   gmailRetryAttemptRef: React.MutableRefObject<number>;
@@ -41,7 +41,9 @@ export interface UseAuthAndWorkspaceInitParams {
   syncedChatTextByIdRef: React.MutableRefObject<Map<string, string>>;
   cloudChatIdsRef: React.MutableRefObject<Set<string>>;
   setPermanentLinkActive: React.Dispatch<React.SetStateAction<boolean>>;
-  setWorkspaceTokenExpired: React.Dispatch<React.SetStateAction<boolean>>;
+  setGoogleLinkState: React.Dispatch<React.SetStateAction<GoogleLinkState>>;
+  onWorkspaceOnline: (syncedAtIso?: string) => void;
+  setGoogleLastSyncedIso: React.Dispatch<React.SetStateAction<string>>;
   setGmailNeedsReauth: React.Dispatch<React.SetStateAction<boolean>>;
   setAuthUser: React.Dispatch<React.SetStateAction<User | null>>;
   setNeedsAuth: React.Dispatch<React.SetStateAction<boolean>>;
@@ -78,7 +80,7 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
     delete w.__dayRhythmPermanentLinkResult;
     if (result.ok) {
       p.setPermanentLinkActive(true);
-      p.setWorkspaceTokenExpired(false);
+      p.onWorkspaceOnline();
       p.showToast('🔗 تم الربط الدائم مع Google — مش هتحتاج تجدد الربط تاني على الجهاز ده ✓', 'success');
       void p.hydrateGoogleDriveOnce();
     } else if (result.error) {
@@ -91,31 +93,51 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
     if (!p.authUser || p.needsAuth) return;
     let cancelled = false;
     const renewIfNeeded = async (force: boolean) => {
-      if (!hasPermanentLink(p.authUser!.uid)) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        p.setGoogleLinkState('offline');
+        return;
+      }
+      if (!hasPermanentLink(p.authUser!.uid)) {
+        if (force) p.setGoogleLinkState(getCalendarAccessToken() ? 'online' : 'revoked');
+        return;
+      }
       if (!force && !isCalendarTokenExpiringSoon(5 * 60_000)) return;
       const token = await refreshGoogleCalendarTokenSilently();
       if (cancelled) return;
       if (token) {
-        p.setWorkspaceTokenExpired(false);
+        p.onWorkspaceOnline();
         p.setGmailNeedsReauth(false);
         if (force) void p.refreshWorkspace(token);
         if (!p.hasHydratedGoogleDriveRef.current) void p.hydrateGoogleDriveOnce(token);
       } else {
         p.setPermanentLinkActive(hasPermanentLink(p.authUser!.uid));
+        const outcome = getLastSilentRefreshOutcome();
+        p.setGoogleLinkState(outcome === 'offline' ? 'offline' : 'revoked');
       }
     };
-    if (p.workspaceTokenExpired) void renewIfNeeded(true);
+    if (p.googleLinkState === 'revoked' && hasPermanentLink(p.authUser.uid) && navigator.onLine !== false) {
+      void renewIfNeeded(true);
+    }
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
     const id = isMobile ? window.setInterval(() => void renewIfNeeded(false), 60_000) : undefined;
     const onVisible = () => { if (document.visibilityState === 'visible') void renewIfNeeded(false); };
+    const onOffline = () => p.setGoogleLinkState('offline');
+    const onOnline = () => {
+      if (getCalendarAccessToken()) p.onWorkspaceOnline();
+      else void renewIfNeeded(true);
+    };
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
     return () => {
       cancelled = true;
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.authUser, p.needsAuth, p.workspaceTokenExpired, p.refreshWorkspace]);
+  }, [p.authUser, p.needsAuth, p.googleLinkState, p.refreshWorkspace]);
 
   useEffect(() => {
     if (!p.authUser || p.needsAuth || p.gmailNeedsReauth) return;
@@ -126,9 +148,9 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
     }, 10 * 60_000);
 
     const handleOnlineReconnect = () => {
-      if (!getCalendarAccessToken()) return;
       p.gmailRetryAttemptRef.current = 0;
       p.clearGmailRetryTimers();
+      if (!getCalendarAccessToken() && !hasPermanentLink(p.authUser?.uid)) return;
       void p.refreshWorkspace(undefined, { forceGmail: false });
     };
 
@@ -151,7 +173,7 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
       document.removeEventListener('visibilitychange', handleVisibilityResume);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.authUser, p.needsAuth, p.gmailNeedsReauth, p.workspaceTokenExpired, p.fetchGmailDigest, p.refreshWorkspace, p.clearGmailRetryTimers]);
+  }, [p.authUser, p.needsAuth, p.gmailNeedsReauth, p.googleLinkState, p.fetchGmailDigest, p.refreshWorkspace, p.clearGmailRetryTimers]);
 
   useEffect(() => {
     const unsubFirebase = observeFirebaseUser((user) => {
@@ -192,13 +214,15 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
         p.setAuthUser(user);
         p.setNeedsAuth(false);
         p.setUseOfflineDemo(false);
-        p.setWorkspaceTokenExpired(!token);
-        const cachedCal = loadOfflineWorkspaceCache<{ calendars?: GoogleCalendarInfo[]; events?: GoogleCalendarEventItem[] }>(OFFLINE_CAL_PREFIX, user.uid);
+        const offlineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (offlineNow) p.setGoogleLinkState('offline');
+        else if (token) p.onWorkspaceOnline();
+        const cachedCal = loadOfflineWorkspaceCache<{ calendars?: GoogleCalendarInfo[]; events?: GoogleCalendarEventItem[]; syncedAtIso?: string }>(OFFLINE_CAL_PREFIX, user.uid);
         if (cachedCal) {
           if (Array.isArray(cachedCal.calendars) && cachedCal.calendars.length > 0) p.setCalendarList(cachedCal.calendars);
           if (Array.isArray(cachedCal.events)) p.setCalendarEvents(cachedCal.events);
         }
-        const cachedTasks = loadOfflineWorkspaceCache<{ taskLists?: GoogleTaskList[]; tasks?: GoogleTaskItem[] }>(OFFLINE_TASKS_PREFIX, user.uid);
+        const cachedTasks = loadOfflineWorkspaceCache<{ taskLists?: GoogleTaskList[]; tasks?: GoogleTaskItem[]; syncedAtIso?: string }>(OFFLINE_TASKS_PREFIX, user.uid);
         if (cachedTasks) {
           if (Array.isArray(cachedTasks.taskLists) && cachedTasks.taskLists.length > 0) p.setGoogleTaskLists(cachedTasks.taskLists);
           if (Array.isArray(cachedTasks.tasks)) p.setGoogleTasks(cachedTasks.tasks);
@@ -209,15 +233,25 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
           if (typeof cachedGmail.scannedCount === 'number') p.setGmailScannedCount(cachedGmail.scannedCount);
           if (typeof cachedGmail.syncedIso === 'string') p.setGmailLastSyncedIso(cachedGmail.syncedIso);
         }
-        if (token && navigator.onLine !== false) void p.refreshWorkspace(token, { forceGmail: true });
+        const latestSyncIso = [cachedCal?.syncedAtIso, cachedTasks?.syncedAtIso, cachedGmail?.syncedIso]
+          .filter((s): s is string => typeof s === 'string' && s.length > 0)
+          .sort()
+          .pop();
+        if (latestSyncIso) p.setGoogleLastSyncedIso(latestSyncIso);
+        if (token && !offlineNow) void p.refreshWorkspace(token, { forceGmail: true });
         if (token) {
           void p.hydrateGoogleDriveOnce(token);
+        } else if (offlineNow) {
+          p.hasHydratedGoogleDriveRef.current = true;
         } else {
           void getOrRefreshCalendarAccessToken().then((freshToken) => {
             if (freshToken) {
-              p.setWorkspaceTokenExpired(false);
+              p.onWorkspaceOnline();
+              void p.refreshWorkspace(freshToken, { forceGmail: true });
               void p.hydrateGoogleDriveOnce(freshToken);
             } else {
+              const outcome = hasPermanentLink(user.uid) ? getLastSilentRefreshOutcome() : 'revoked';
+              p.setGoogleLinkState(navigator.onLine === false || outcome === 'offline' ? 'offline' : 'revoked');
               p.hasHydratedGoogleDriveRef.current = true;
             }
           });
@@ -226,7 +260,8 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
       () => {
         p.setAuthUser(null);
         p.setNeedsAuth(true);
-        p.setWorkspaceTokenExpired(false);
+        p.setGoogleLinkState('online');
+        p.setGoogleLastSyncedIso('');
       }
     );
 

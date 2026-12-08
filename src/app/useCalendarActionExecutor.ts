@@ -121,7 +121,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
               p.showToast('انتهت جلسة مزامنة Google — اضغط «تجديد ربط Google الآن» في الأعلى بضغطة واحدة', 'warning');
             }
             await p.fetchCalendarEvents(token);
-            throw new Error(data.error || 'تعذر تنفيذ التعديلات على Google Calendar.');
+            throw Object.assign(new Error(data.error || 'تعذر تنفيذ التعديلات على Google Calendar.'), { status });
           }
           results = Array.isArray(data.results) ? data.results : [];
           serverHandled = true;

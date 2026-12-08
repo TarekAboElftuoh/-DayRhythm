@@ -5,13 +5,49 @@ import {
 } from '../types/dayrhythm';
 
 const WEATHER_CACHE_KEY = 'dayrhythm_weather_v2';
-const CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes
+const FRESH_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const OFFLINE_USABLE_TTL_MS = 8 * 24 * 60 * 60 * 1000; // 8 days
 export const HEAT_EXCEEDANCE_TEMP_C = 32;
 
 interface CachedWeatherRecord {
   latKey: string;
   lngKey: string;
   data: WeatherHydrationInfo;
+  hourlyByDate?: Record<string, HourlyWeatherPoint[]>;
+  dailyByDate?: Record<string, DailyWeatherPoint>;
+}
+
+function currentLocalDateIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function resolveCachedWeather(record: CachedWeatherRecord, todayIso: string): WeatherHydrationInfo {
+  const dailyByDate = record.dailyByDate ?? {};
+  const todayDaily = dailyByDate[todayIso];
+  const fetchedDateIso = record.data.fetchedAtIso.slice(0, 10);
+  const hourly = record.hourlyByDate
+    ? (record.hourlyByDate[todayIso] ?? [])
+    : (fetchedDateIso === todayIso ? (record.data.hourly ?? []) : []);
+  const pastSeven = Object.values(dailyByDate)
+    .filter((d) => d.dateIso <= todayIso)
+    .sort((a, b) => a.dateIso.localeCompare(b.dateIso))
+    .slice(-7);
+  const dailyMaxTemps = pastSeven.length > 0 ? pastSeven : record.data.dailyMaxTemps;
+  const maxTempC = todayDaily ? todayDaily.maxTempC : record.data.maxTempC;
+  const { heatBonusMl, heatNoteAr } = computeHeatHydrationBonusMl(maxTempC);
+  const currentHour = new Date().getHours();
+  const hourPt = hourly.find((h) => h.hour === currentHour);
+  const currentTempC = fetchedDateIso === todayIso ? record.data.currentTempC : (hourPt?.tempC ?? maxTempC);
+  return {
+    ...record.data,
+    currentTempC,
+    maxTempC,
+    heatBonusMl,
+    heatNoteAr,
+    dailyMaxTemps,
+    hourly,
+  };
 }
 
 function weatherCodeToMeta(code: number): { labelAr: string; icon: string } {
@@ -54,15 +90,20 @@ function computeHeatHydrationBonusMl(maxTempC: number): {
   };
 }
 
-export function loadCachedWeather(): WeatherHydrationInfo | null {
+export function loadCachedWeather(
+  todayIso: string = currentLocalDateIso(),
+  latKey?: string,
+  lngKey?: string
+): WeatherHydrationInfo | null {
   try {
     const raw = localStorage.getItem(WEATHER_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedWeatherRecord;
+    if (latKey && lngKey && (parsed?.latKey !== latKey || parsed?.lngKey !== lngKey)) return null;
     if (parsed?.data && typeof parsed.data.maxTempC === 'number' && parsed.data.fetchedAtIso) {
       const ageMs = Date.now() - new Date(parsed.data.fetchedAtIso).getTime();
-      if (ageMs >= 0 && ageMs < CACHE_TTL_MS) {
-        return parsed.data;
+      if (ageMs >= 0 && ageMs < OFFLINE_USABLE_TTL_MS) {
+        return resolveCachedWeather(parsed, todayIso);
       }
     }
   } catch {
@@ -74,10 +115,11 @@ export function loadCachedWeather(): WeatherHydrationInfo | null {
 export async function fetchOpenMeteoWeather(
   lat: number,
   lng: number,
-  options?: { forceRefresh?: boolean }
+  options?: { forceRefresh?: boolean; todayIso?: string }
 ): Promise<WeatherHydrationInfo | null> {
   const latKey = lat.toFixed(2);
   const lngKey = lng.toFixed(2);
+  const targetTodayIso = options?.todayIso || currentLocalDateIso();
 
   try {
     const raw = localStorage.getItem(WEATHER_CACHE_KEY);
@@ -87,13 +129,11 @@ export async function fetchOpenMeteoWeather(
         parsed?.latKey === latKey &&
         parsed?.lngKey === lngKey &&
         parsed?.data?.fetchedAtIso &&
-        Array.isArray(parsed.data.dailyMaxTemps) &&
-        parsed.data.dailyMaxTemps.length >= 7 &&
-        Array.isArray(parsed.data.hourly)
+        parsed.hourlyByDate?.[targetTodayIso]
       ) {
         const ageMs = Date.now() - new Date(parsed.data.fetchedAtIso).getTime();
-        if (ageMs >= 0 && ageMs < CACHE_TTL_MS) {
-          return parsed.data;
+        if (ageMs >= 0 && ageMs < FRESH_CACHE_TTL_MS) {
+          return resolveCachedWeather(parsed, targetTodayIso);
         }
       }
     }
@@ -101,16 +141,20 @@ export async function fetchOpenMeteoWeather(
     // ignore cache parse errors
   }
 
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return loadCachedWeather(targetTodayIso, latKey, lngKey);
+  }
+
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(
       lat.toFixed(4)
     )}&longitude=${encodeURIComponent(
       lng.toFixed(4)
-    )}&current=temperature_2m,weather_code&hourly=cloud_cover,uv_index,temperature_2m&daily=temperature_2m_max&timezone=auto&past_days=6&forecast_days=1`;
+    )}&current=temperature_2m,weather_code&hourly=cloud_cover,uv_index,temperature_2m&daily=temperature_2m_max&timezone=auto&past_days=6&forecast_days=8`;
 
     const res = await fetch(url);
     if (!res.ok) {
-      return loadCachedWeather();
+      return loadCachedWeather(targetTodayIso, latKey, lngKey);
     }
     const json = (await res.json()) as {
       current?: { temperature_2m?: number; weather_code?: number };
@@ -129,45 +173,45 @@ export async function fetchOpenMeteoWeather(
       ? json.daily.temperature_2m_max
       : [];
 
-    const dailyMaxTemps: DailyWeatherPoint[] = dailyTimes
-      .map((dateIso, idx) => {
-        const rawTemp = dailyTemps[idx];
-        const tempC =
-          typeof rawTemp === 'number' && Number.isFinite(rawTemp)
-            ? Math.round(rawTemp)
-            : currentTempC;
-        const bonus = computeHeatHydrationBonusMl(tempC).heatBonusMl;
-        return {
-          dateIso,
-          maxTempC: tempC,
-          heatExceeded: tempC >= HEAT_EXCEEDANCE_TEMP_C,
-          heatBonusMl: bonus,
-        };
-      })
+    const dailyByDate: Record<string, DailyWeatherPoint> = {};
+    dailyTimes.forEach((dateIso, idx) => {
+      if (!dateIso) return;
+      const rawTemp = dailyTemps[idx];
+      const tempC =
+        typeof rawTemp === 'number' && Number.isFinite(rawTemp)
+          ? Math.round(rawTemp)
+          : currentTempC;
+      dailyByDate[dateIso] = {
+        dateIso,
+        maxTempC: tempC,
+        heatExceeded: tempC >= HEAT_EXCEEDANCE_TEMP_C,
+        heatBonusMl: computeHeatHydrationBonusMl(tempC).heatBonusMl,
+      };
+    });
+
+    const todayDateIso = dailyByDate[targetTodayIso]
+      ? targetTodayIso
+      : (dailyTimes[Math.min(6, Math.max(0, dailyTimes.length - 1))] || targetTodayIso);
+    const dailyMaxTemps = Object.values(dailyByDate)
+      .filter((d) => d.dateIso <= todayDateIso)
+      .sort((a, b) => a.dateIso.localeCompare(b.dateIso))
       .slice(-7);
 
-    const todayDateIso =
-      dailyMaxTemps.length > 0
-        ? dailyMaxTemps[dailyMaxTemps.length - 1].dateIso
-        : '';
     const hourlyTimes = Array.isArray(json.hourly?.time) ? json.hourly.time : [];
-    const hourlyClouds = Array.isArray(json.hourly?.cloud_cover)
-      ? json.hourly.cloud_cover
-      : [];
-    const hourlyUvs = Array.isArray(json.hourly?.uv_index)
-      ? json.hourly.uv_index
-      : [];
-    const hourlyTemps = Array.isArray(json.hourly?.temperature_2m)
-      ? json.hourly.temperature_2m
-      : [];
+    const hourlyClouds = Array.isArray(json.hourly?.cloud_cover) ? json.hourly.cloud_cover : [];
+    const hourlyUvs = Array.isArray(json.hourly?.uv_index) ? json.hourly.uv_index : [];
+    const hourlyTemps = Array.isArray(json.hourly?.temperature_2m) ? json.hourly.temperature_2m : [];
 
-    const allHourly: HourlyWeatherPoint[] = hourlyTimes.map((timeIso, idx) => {
+    const hourlyByDate: Record<string, HourlyWeatherPoint[]> = {};
+    hourlyTimes.forEach((timeIso, idx) => {
+      const dateKey = timeIso.slice(0, 10);
+      if (!dateKey) return;
       const parsedHour = Number(timeIso.slice(11, 13));
       const hour = Number.isFinite(parsedHour) ? parsedHour : idx % 24;
       const rawCloud = hourlyClouds[idx];
       const rawUv = hourlyUvs[idx];
       const rawTemp = hourlyTemps[idx];
-      return {
+      const pt: HourlyWeatherPoint = {
         hour,
         cloudCover:
           typeof rawCloud === 'number' && Number.isFinite(rawCloud)
@@ -182,17 +226,11 @@ export async function fetchOpenMeteoWeather(
             ? Math.round(rawTemp)
             : currentTempC,
       };
+      (hourlyByDate[dateKey] ??= []).push(pt);
     });
 
-    const todayHourly = todayDateIso
-      ? allHourly.filter((_, idx) => hourlyTimes[idx]?.startsWith(todayDateIso))
-      : [];
-    const hourly = todayHourly.length > 0 ? todayHourly : allHourly.slice(-24);
-
-    const todayMaxFromDaily =
-      dailyMaxTemps.length > 0
-        ? dailyMaxTemps[dailyMaxTemps.length - 1].maxTempC
-        : currentTempC;
+    const hourly = hourlyByDate[todayDateIso] ?? [];
+    const todayMaxFromDaily = dailyByDate[todayDateIso]?.maxTempC ?? currentTempC;
     const maxTempC = Math.round(todayMaxFromDaily);
     const weatherCode = Number(json.current?.weather_code ?? 0);
     const meta = weatherCodeToMeta(weatherCode);
@@ -212,7 +250,7 @@ export async function fetchOpenMeteoWeather(
     };
 
     try {
-      const record: CachedWeatherRecord = { latKey, lngKey, data: info };
+      const record: CachedWeatherRecord = { latKey, lngKey, data: info, hourlyByDate, dailyByDate };
       localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(record));
     } catch {
       // ignore quota errors
@@ -220,6 +258,6 @@ export async function fetchOpenMeteoWeather(
 
     return info;
   } catch {
-    return loadCachedWeather();
+    return loadCachedWeather(targetTodayIso, latKey, lngKey);
   }
 }

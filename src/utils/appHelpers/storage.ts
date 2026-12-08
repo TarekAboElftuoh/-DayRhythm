@@ -51,6 +51,7 @@ export const CAPSULE_PREFS_STORAGE_KEY = 'dayrhythm_capsule_prefs_v1';
  */
 const OTHER_PERSONAL_KEYS = [
   'dayrhythm_google_offline_queue_v1', // literal: googleActions imports this module
+  'dayrhythm_google_failed_edits_v1',
   'dr.dayTasks.v1',
   'dr.dayTaskLists.v1',
   'dr.dayTasksGuest.v1',

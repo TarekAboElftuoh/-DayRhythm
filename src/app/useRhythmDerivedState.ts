@@ -71,7 +71,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   const recentlyCreatedTaskIdsRef = useRef<Set<string>>(new Set());
   const [loadingTasks, setLoadingTasks] = useState(false);
 
-  const [weatherInfo, setWeatherInfo] = useState<WeatherHydrationInfo | null>(loadCachedWeather);
+  const [weatherInfo, setWeatherInfo] = useState<WeatherHydrationInfo | null>(() => loadCachedWeather());
   const [gmailDigest, setGmailDigest] = useState<GmailDigestItem[]>([]);
   const [gmailScannedCount, setGmailScannedCount] = useState<number>(0);
   const [loadingGmail, setLoadingGmail] = useState(false);
@@ -120,7 +120,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     // A new date must not reuse yesterday's cached max temperature.
     const forceRefresh = weatherDayRef.current !== '' && weatherDayRef.current !== todayCairoIso;
     weatherDayRef.current = todayCairoIso;
-    void fetchOpenMeteoWeather(activeLocation.lat, activeLocation.lng, { forceRefresh }).then((info) => {
+    void fetchOpenMeteoWeather(activeLocation.lat, activeLocation.lng, { forceRefresh, todayIso: todayCairoIso }).then((info) => {
       if (!cancelled && info) setWeatherInfo(info);
     });
     return () => { cancelled = true; };

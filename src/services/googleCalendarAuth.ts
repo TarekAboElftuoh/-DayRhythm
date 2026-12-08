@@ -191,6 +191,7 @@ export async function refreshGoogleCalendarToken(): Promise<{
 export function applyFreshAccessToken(uid: string, token: string, expiresInSec = 3600): void {
   setCachedAccessToken(token);
   persistAccessToken(uid, token, expiresInSec);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('dayrhythm:google-token-refreshed'));
 }
 
 /**

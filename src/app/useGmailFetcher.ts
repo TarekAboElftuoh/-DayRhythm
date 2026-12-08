@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { GmailDigestItem } from '../types/dayrhythm';
-import { getCalendarAccessToken, refreshGoogleCalendarToken } from '../services/googleCalendarAuth';
+import { getCalendarAccessToken, getOrRefreshCalendarAccessToken, refreshGoogleCalendarToken } from '../services/googleCalendarAuth';
+import { getLastSilentRefreshOutcome, hasPermanentLink, type GoogleLinkState } from '../services/googleOfflineAccess';
 import { apiFetchJson, BackendUnavailableError, hasSameOriginBackend } from '../services/api/transport';
 import { ACTIVE_UID_STORAGE_KEY, OFFLINE_GMAIL_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers/storage';
 import { fetchGmailDigestDirectClient } from './gmailDirectClient';
@@ -22,7 +23,8 @@ export interface UseGmailFetcherParams {
   setGmailDigest: React.Dispatch<React.SetStateAction<GmailDigestItem[]>>;
   setAuthUser: React.Dispatch<React.SetStateAction<User | null>>;
   setNeedsAuth: React.Dispatch<React.SetStateAction<boolean>>;
-  setWorkspaceTokenExpired: React.Dispatch<React.SetStateAction<boolean>>;
+  setGoogleLinkState: React.Dispatch<React.SetStateAction<GoogleLinkState>>;
+  onWorkspaceOnline: (syncedAtIso?: string) => void;
   setIsRefreshingWorkspaceToken: React.Dispatch<React.SetStateAction<boolean>>;
   handleWorkspaceUnauthorized: () => void;
   fetchCalendarEvents: (tokenOverride?: string) => Promise<void>;
@@ -42,7 +44,8 @@ export function useGmailAndWorkspace({
   setGmailDigest,
   setAuthUser,
   setNeedsAuth,
-  setWorkspaceTokenExpired,
+  setGoogleLinkState,
+  onWorkspaceOnline,
   setIsRefreshingWorkspaceToken,
   handleWorkspaceUnauthorized,
   fetchCalendarEvents,
@@ -122,6 +125,7 @@ export function useGmailAndWorkspace({
         const syncedIso = new Date().toISOString();
         setGmailError('');
         setGmailLastSyncedIso(syncedIso);
+        onWorkspaceOnline(syncedIso);
         setGmailScannedCount(scannedCount);
         setGmailDigest(digestItems);
         const activeUid = localStorage.getItem(ACTIVE_UID_STORAGE_KEY);
@@ -213,22 +217,23 @@ export function useGmailAndWorkspace({
       }
     },
     [
-      activeTimeZone,
-      clearGmailRetryTimers,
-      handleWorkspaceUnauthorized,
-      setGmailDigest,
-      setGmailError,
-      setGmailNeedsReauth,
-      setGmailScannedCount,
-      setLoadingGmail,
+      activeTimeZone, clearGmailRetryTimers, handleWorkspaceUnauthorized, onWorkspaceOnline,
+      setGmailDigest, setGmailError, setGmailNeedsReauth, setGmailScannedCount, setLoadingGmail,
     ]
   );
 
   const refreshWorkspace = useCallback(
     async (tokenOverride?: string, options?: { forceGmail?: boolean }) => {
-      const effectiveToken = tokenOverride ?? getCalendarAccessToken();
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        if (authUser && !needsAuth) setGoogleLinkState('offline');
+        return;
+      }
+      const effectiveToken = tokenOverride ?? (await getOrRefreshCalendarAccessToken());
       if (!effectiveToken) {
-        if (authUser && !needsAuth) setWorkspaceTokenExpired(true);
+        if (authUser && !needsAuth) {
+          const outcome = hasPermanentLink(authUser.uid) ? getLastSilentRefreshOutcome() : 'revoked';
+          setGoogleLinkState(outcome === 'offline' ? 'offline' : 'revoked');
+        }
         return;
       }
       const tasks: Promise<unknown>[] = [
@@ -244,7 +249,7 @@ export function useGmailAndWorkspace({
       }
       await Promise.all(tasks);
     },
-    [authUser, needsAuth, fetchCalendarEvents, fetchGoogleTasks, fetchGmailDigest, setWorkspaceTokenExpired]
+    [authUser, needsAuth, fetchCalendarEvents, fetchGoogleTasks, fetchGmailDigest, setGoogleLinkState]
   );
 
   const handleRefreshWorkspaceToken = useCallback(async () => {
@@ -254,7 +259,7 @@ export function useGmailAndWorkspace({
       if (res) {
         setAuthUser(res.user);
         setNeedsAuth(false);
-        setWorkspaceTokenExpired(false);
+        onWorkspaceOnline();
         setGmailNeedsReauth(false);
         setGmailError('');
         await refreshWorkspace(res.accessToken, { forceGmail: true });
@@ -266,25 +271,12 @@ export function useGmailAndWorkspace({
       setIsRefreshingWorkspaceToken(false);
     }
   }, [
-    refreshWorkspace,
-    setAuthUser,
-    setGmailError,
-    setGmailNeedsReauth,
-    setIsRefreshingWorkspaceToken,
-    setNeedsAuth,
-    setWorkspaceTokenExpired,
-    showToast,
+    refreshWorkspace, setAuthUser, setGmailError, setGmailNeedsReauth,
+    setIsRefreshingWorkspaceToken, setNeedsAuth, onWorkspaceOnline, showToast,
   ]);
 
   return {
-    lastGmailAutoScanMsRef,
-    gmailRetryAttemptRef,
-    gmailLastSyncedIso,
-    setGmailLastSyncedIso,
-    gmailNextRetryInSec,
-    clearGmailRetryTimers,
-    fetchGmailDigest,
-    refreshWorkspace,
-    handleRefreshWorkspaceToken,
+    lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso, setGmailLastSyncedIso,
+    gmailNextRetryInSec, clearGmailRetryTimers, fetchGmailDigest, refreshWorkspace, handleRefreshWorkspaceToken,
   };
 }

@@ -18,7 +18,7 @@ export async function calendarWriteToken(
   const token = await getToken();
   if (token || !actions.some((a) => isRealGoogleEventId(a.eventId))) return token;
   showToast(GOOGLE_SESSION_EXPIRED_AR, 'error');
-  throw Object.assign(new Error(GOOGLE_SESSION_EXPIRED_AR), { toastShown: true });
+  throw Object.assign(new Error(GOOGLE_SESSION_EXPIRED_AR), { toastShown: true, status: 401 });
 }
 
 /** Surfaces a failed write once: errors that already raised a toast are skipped. */

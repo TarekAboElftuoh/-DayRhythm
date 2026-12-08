@@ -21,7 +21,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     setChangelog, travelState, setTravelState, needsAuth, setNeedsAuth, setAuthUser, firebaseUser, 
     setIsLoggingIn, setDeviceSettings, lifeProfile, setLifeProfile, lifeProfileRef, 
     setFastingOverride, setIsDetectingGps, locationResolutionState, setLocationResolutionState, 
-    setWorkspaceTokenExpired, setIsCheckingUpdates, setAvailableUpdate, nowTickMin, 
+    setIsCheckingUpdates, setAvailableUpdate, nowTickMin, 
     setSilentNotifications, setActiveAudioAlert, setPersistentAlert, clientIdRef, 
     setLastDeletedWorkspaceItem, hasHydratedRemoteRef, localWriteLockUntilRef, pushToTasksVaultRef, 
     updateLifeProfileLocal, setCalendarList, calendarEvents, setCalendarEvents, 

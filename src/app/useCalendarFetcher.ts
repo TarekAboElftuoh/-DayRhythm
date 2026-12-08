@@ -9,7 +9,7 @@ import { ACTIVE_UID_STORAGE_KEY, OFFLINE_CAL_PREFIX, saveOfflineWorkspaceCache }
 export interface UseCalendarFetcherParams {
   recentlyCreatedEventIdsRef: React.MutableRefObject<Set<string>>;
   setLoadingEvents: React.Dispatch<React.SetStateAction<boolean>>;
-  setWorkspaceTokenExpired: React.Dispatch<React.SetStateAction<boolean>>;
+  onWorkspaceOnline: (syncedAtIso?: string) => void;
   setCalendarList: React.Dispatch<React.SetStateAction<GoogleCalendarInfo[]>>;
   setCalendarEvents: React.Dispatch<React.SetStateAction<GoogleCalendarEventItem[]>>;
   handleWorkspaceUnauthorized: () => void;
@@ -18,7 +18,7 @@ export interface UseCalendarFetcherParams {
 export function useCalendarFetcher({
   recentlyCreatedEventIdsRef,
   setLoadingEvents,
-  setWorkspaceTokenExpired,
+  onWorkspaceOnline,
   setCalendarList,
   setCalendarEvents,
   handleWorkspaceUnauthorized,
@@ -55,7 +55,8 @@ export function useCalendarFetcher({
         }
         if (res.ok && contentType.includes('application/json')) {
           setLoadingEvents(false);
-          setWorkspaceTokenExpired(false);
+          const syncedAtIso = new Date().toISOString();
+          onWorkspaceOnline(syncedAtIso);
           const data = await res.json();
           const nextCals = Array.isArray(data.calendars) ? data.calendars : undefined;
           const nextEvs = Array.isArray(data.events) ? data.events : undefined;
@@ -75,6 +76,7 @@ export function useCalendarFetcher({
             saveOfflineWorkspaceCache(OFFLINE_CAL_PREFIX, activeUid, {
               calendars: nextCals ?? [],
               events: nextEvs ?? [],
+              syncedAtIso,
             });
           }
           return;
@@ -93,7 +95,8 @@ export function useCalendarFetcher({
         return;
       }
       if (!calRes.ok) return;
-      setWorkspaceTokenExpired(false);
+      const syncedAtIso = new Date().toISOString();
+      onWorkspaceOnline(syncedAtIso);
       const calJson = (await calRes.json()) as { items?: Array<Record<string, unknown>> };
       const rawCals = Array.isArray(calJson.items) ? calJson.items : [];
       const mappedCals: GoogleCalendarInfo[] = rawCals.map((c) => ({
@@ -175,6 +178,7 @@ export function useCalendarFetcher({
       saveOfflineWorkspaceCache(OFFLINE_CAL_PREFIX, activeUid, {
         calendars: mappedCals,
         events: allEvents,
+        syncedAtIso,
       });
     } catch {
       // ignore offline errors
@@ -187,6 +191,6 @@ export function useCalendarFetcher({
     setCalendarEvents,
     setCalendarList,
     setLoadingEvents,
-    setWorkspaceTokenExpired,
+    onWorkspaceOnline,
   ]);
 }

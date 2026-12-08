@@ -7,6 +7,10 @@ import type {
 import { computeEventRangeInTimeZone } from '../engines/prayerEngine';
 import { GOOGLE_SESSION_EXPIRED_AR } from '../utils/appHelpers/googleActions';
 
+function directError(message: string, status: number): Error {
+  return Object.assign(new Error(message), { status });
+}
+
 export async function executeCalendarDirect(
   actions: CalendarActionProposal[],
   token: string,
@@ -30,10 +34,10 @@ export async function executeCalendarDirect(
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
         showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن» بضغطة واحدة', 'warning');
-        throw new Error(GOOGLE_SESSION_EXPIRED_AR);
+        throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
       }
       if (!r.ok && r.status !== 404 && r.status !== 410) {
-        throw new Error('تعذر حذف الحدث من Google Calendar.');
+        throw directError('تعذر حذف الحدث من Google Calendar.', r.status);
       }
       directResults.push({ operation: 'delete', title: act.title, status: 'deleted', id: act.eventId });
     } else if (act.operation === 'create' && act.dateIso && act.startTime24) {
@@ -63,9 +67,9 @@ export async function executeCalendarDirect(
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
         showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن» بضغطة واحدة', 'warning');
-        throw new Error(GOOGLE_SESSION_EXPIRED_AR);
+        throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
       }
-      if (!r.ok) throw new Error('تعذر إنشاء الحدث في Google Calendar.');
+      if (!r.ok) throw directError('تعذر إنشاء الحدث في Google Calendar.', r.status);
       const created = (await r.json()) as { id?: string; htmlLink?: string };
       directResults.push({ operation: 'create', title: act.title, status: 'created', id: created.id, htmlLink: created.htmlLink });
     } else if (act.operation === 'update' && act.eventId) {
@@ -89,9 +93,9 @@ export async function executeCalendarDirect(
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
         showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن» بضغطة واحدة', 'warning');
-        throw new Error(GOOGLE_SESSION_EXPIRED_AR);
+        throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
       }
-      if (!r.ok) throw new Error('تعذر تحديث الحدث في Google Calendar.');
+      if (!r.ok) throw directError('تعذر تحديث الحدث في Google Calendar.', r.status);
       const updated = (await r.json()) as { id?: string; htmlLink?: string };
       directResults.push({
         operation: 'update', title: act.title, status: 'updated', id: updated.id || act.eventId, htmlLink: updated.htmlLink,
@@ -122,9 +126,9 @@ export async function executeTasksDirect(
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
         showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى', 'warning');
-        throw new Error(GOOGLE_SESSION_EXPIRED_AR);
+        throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
       }
-      if (!r.ok) throw new Error('تعذر إنشاء المهمة في Google Tasks.');
+      if (!r.ok) throw directError('تعذر إنشاء المهمة في Google Tasks.', r.status);
       const created = (await r.json()) as { id?: string };
       directResults.push({
         operation: 'create', title: act.title, status: 'created', id: created.id, taskListId: act.taskListId || '@default',
@@ -137,9 +141,9 @@ export async function executeTasksDirect(
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
         showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى', 'warning');
-        throw new Error(GOOGLE_SESSION_EXPIRED_AR);
+        throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
       }
-      if (!r.ok && r.status !== 404) throw new Error('تعذر حذف المهمة من Google Tasks.');
+      if (!r.ok && r.status !== 404) throw directError('تعذر حذف المهمة من Google Tasks.', r.status);
       directResults.push({
         operation: 'delete', title: act.title, status: 'deleted', id: act.taskId, taskListId: act.taskListId || '@default',
       });
@@ -166,9 +170,9 @@ export async function executeTasksDirect(
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
         showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى', 'warning');
-        throw new Error(GOOGLE_SESSION_EXPIRED_AR);
+        throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
       }
-      if (!r.ok) throw new Error('تعذر تحديث المهمة في Google Tasks.');
+      if (!r.ok) throw directError('تعذر تحديث المهمة في Google Tasks.', r.status);
       directResults.push({
         operation: act.operation, title: act.title, status: act.operation, id: act.taskId, taskListId: act.taskListId || '@default',
       });

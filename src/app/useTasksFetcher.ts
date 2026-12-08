@@ -10,7 +10,7 @@ import { ACTIVE_UID_STORAGE_KEY, OFFLINE_TASKS_PREFIX, saveOfflineWorkspaceCache
 export interface UseTasksFetcherParams {
   recentlyCreatedTaskIdsRef: React.MutableRefObject<Set<string>>;
   setLoadingTasks: React.Dispatch<React.SetStateAction<boolean>>;
-  setWorkspaceTokenExpired: React.Dispatch<React.SetStateAction<boolean>>;
+  onWorkspaceOnline: (syncedAtIso?: string) => void;
   setGoogleTaskLists: React.Dispatch<React.SetStateAction<GoogleTaskList[]>>;
   setGoogleTasks: React.Dispatch<React.SetStateAction<GoogleTaskItem[]>>;
   handleWorkspaceUnauthorized: () => void;
@@ -19,7 +19,7 @@ export interface UseTasksFetcherParams {
 export function useTasksFetcher({
   recentlyCreatedTaskIdsRef,
   setLoadingTasks,
-  setWorkspaceTokenExpired,
+  onWorkspaceOnline,
   setGoogleTaskLists,
   setGoogleTasks,
   handleWorkspaceUnauthorized,
@@ -56,7 +56,8 @@ export function useTasksFetcher({
         }
         if (res.ok && contentType.includes('application/json')) {
           setLoadingTasks(false);
-          setWorkspaceTokenExpired(false);
+          const syncedAtIso = new Date().toISOString();
+          onWorkspaceOnline(syncedAtIso);
           const data = await res.json();
           const nextLists = Array.isArray(data.taskLists)
             ? data.taskLists.filter((l: { title?: string }) => l.title !== VAULT_LIST_TITLE)
@@ -83,6 +84,7 @@ export function useTasksFetcher({
             saveOfflineWorkspaceCache(OFFLINE_TASKS_PREFIX, activeUid, {
               taskLists: nextLists ?? [],
               tasks: nextTasks ?? [],
+              syncedAtIso,
             });
           }
           return;
@@ -101,7 +103,8 @@ export function useTasksFetcher({
         return;
       }
       if (!listsRes.ok) return;
-      setWorkspaceTokenExpired(false);
+      const syncedAtIso = new Date().toISOString();
+      onWorkspaceOnline(syncedAtIso);
       const listsJson = (await listsRes.json()) as { items?: Array<Record<string, unknown>> };
       const mappedLists: GoogleTaskList[] = (listsJson.items || [])
         .filter((l) => String(l.title || '') !== VAULT_LIST_TITLE)
@@ -155,6 +158,7 @@ export function useTasksFetcher({
       saveOfflineWorkspaceCache(OFFLINE_TASKS_PREFIX, activeUid, {
         taskLists: mappedLists,
         tasks: allTasks,
+        syncedAtIso,
       });
     } catch {
       // ignore offline errors
@@ -167,6 +171,6 @@ export function useTasksFetcher({
     setGoogleTaskLists,
     setGoogleTasks,
     setLoadingTasks,
-    setWorkspaceTokenExpired,
+    onWorkspaceOnline,
   ]);
 }

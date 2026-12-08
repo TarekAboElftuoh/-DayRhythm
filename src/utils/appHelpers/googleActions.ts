@@ -107,7 +107,14 @@ export interface QueuedGoogleOp {
   createdAtMs: number;
 }
 
+export interface FailedGoogleOp extends QueuedGoogleOp {
+  status: number;
+  errorMessage: string;
+  failedAtMs: number;
+}
+
 export const GOOGLE_OFFLINE_QUEUE_KEY = 'dayrhythm_google_offline_queue_v1';
+export const GOOGLE_FAILED_EDITS_KEY = 'dayrhythm_google_failed_edits_v1';
 
 export function readGoogleOfflineQueue(): QueuedGoogleOp[] {
   try {
@@ -125,6 +132,35 @@ export function writeGoogleOfflineQueue(queue: QueuedGoogleOp[]): void {
   } catch {
     // ignore storage errors
   }
+}
+
+export function readGoogleFailedEdits(): FailedGoogleOp[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(GOOGLE_FAILED_EDITS_KEY) || '[]');
+    return Array.isArray(parsed) ? (parsed as FailedGoogleOp[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeGoogleFailedEdits(ops: FailedGoogleOp[]): void {
+  try {
+    if (ops.length === 0) localStorage.removeItem(GOOGLE_FAILED_EDITS_KEY);
+    else localStorage.setItem(GOOGLE_FAILED_EDITS_KEY, JSON.stringify(ops));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getErrorHttpStatus(err: unknown): number | undefined {
+  const s = (err as { status?: unknown } | null)?.status;
+  return typeof s === 'number' && Number.isFinite(s) ? s : undefined;
+}
+
+export function isAuthFailure(err: unknown): boolean {
+  if (getErrorHttpStatus(err) === 401) return true;
+  if (!(err instanceof Error)) return false;
+  return err.message === GOOGLE_SESSION_EXPIRED_AR || /تسجيل الدخول بحساب Google/.test(err.message);
 }
 
 /** fetch() rejects with a TypeError ("Failed to fetch" / "Load failed") when there is no network. */

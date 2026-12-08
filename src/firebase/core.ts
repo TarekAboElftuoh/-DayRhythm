@@ -20,6 +20,7 @@ import {
   limit,
   onSnapshot,
   persistentLocalCache,
+  persistentMultipleTabManager,
   query,
   serverTimestamp,
   setDoc,
@@ -113,7 +114,7 @@ function createResilientFirestore() {
     return initializeFirestore(
       app,
       {
-        localCache: persistentLocalCache(),
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
       },
       configuredDbId
     );

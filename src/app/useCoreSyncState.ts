@@ -9,6 +9,7 @@ import type { SpircClusterHandle } from '../services/spircClient';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { resolveMyDeviceId } from '../utils/deviceHelpers';
+import type { GoogleLinkState } from '../services/googleOfflineAccess';
 
 /** Auth, Firebase/Drive sync status, cloud-write bookkeeping and cross-device refs. */
 export function useCoreSyncState() {
@@ -24,7 +25,10 @@ export function useCoreSyncState() {
   const hasHydratedGoogleDriveRef = useRef(false);
   const isSavingGoogleDriveRef = useRef(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
-  const [workspaceTokenExpired, setWorkspaceTokenExpired] = useState(false);
+  const [googleLinkState, setGoogleLinkState] = useState<GoogleLinkState>(() =>
+    typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online'
+  );
+  const [googleLastSyncedIso, setGoogleLastSyncedIso] = useState<string>('');
   const [isRefreshingWorkspaceToken, setIsRefreshingWorkspaceToken] = useState(false);
 
   const clientIdRef = useRef<string>(resolveMyDeviceId());
@@ -94,7 +98,8 @@ export function useCoreSyncState() {
     googleDriveSynced, setGoogleDriveSynced, isSyncingGoogleDrive, setIsSyncingGoogleDrive,
     syncPulseSeq, triggerSyncPulse,
     hasHydratedGoogleDriveRef, isSavingGoogleDriveRef, isLoggingIn, setIsLoggingIn,
-    workspaceTokenExpired, setWorkspaceTokenExpired, isRefreshingWorkspaceToken, setIsRefreshingWorkspaceToken,
+    googleLinkState, setGoogleLinkState, googleLastSyncedIso, setGoogleLastSyncedIso,
+    workspaceTokenExpired: googleLinkState === 'revoked', isRefreshingWorkspaceToken, setIsRefreshingWorkspaceToken,
     clientIdRef, wsRef, wsConnected, seenSyncOpIdsRef, restoredOpIdsRef, wasInPrayerSanctuaryRef,
     lastDeletedWorkspaceItem, setLastDeletedWorkspaceItem, isLoadingSettings, setIsLoadingSettings,
     isLoadingSettingsRef, hasHydratedRemoteRef, localWriteLockUntilRef, lastServerFieldsRef,

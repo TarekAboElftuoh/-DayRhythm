@@ -43,7 +43,7 @@ export function useTaskActionExecutor(p: UseTaskActionExecutorParams) {
         taskActions = resolveTaskActionTargets(taskActions, p.googleTasks);
       }
       const token = await getOrRefreshCalendarAccessToken();
-      if (!token) throw new Error('يرجى تسجيل الدخول بحساب Google لتنفيذ تعديلات Google Tasks.');
+      if (!token) throw Object.assign(new Error('يرجى تسجيل الدخول بحساب Google لتنفيذ تعديلات Google Tasks.'), { status: 401 });
 
       const deleteAct = taskActions.find((a) => a.operation === 'delete' && a.taskId);
       let undoSnap: DeletedWorkspaceSnapshot | undefined;
@@ -89,7 +89,7 @@ export function useTaskActionExecutor(p: UseTaskActionExecutorParams) {
             p.showToast('انتهت جلسة مزامنة Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى', 'warning');
           }
           await p.fetchGoogleTasks(token);
-          throw new Error(data.error || 'تعذر تنفيذ التعديلات على Google Tasks.');
+          throw Object.assign(new Error(data.error || 'تعذر تنفيذ التعديلات على Google Tasks.'), { status });
         }
         results = Array.isArray(data.results) ? data.results : [];
       } catch {
