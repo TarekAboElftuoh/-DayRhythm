@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.util.Log;
 
 import java.lang.reflect.Method;
+import java.util.Locale;
 
 import static app.dayrhythm.mobile.LiveStatusText.*;
 
@@ -19,6 +20,7 @@ final class LiveAlertCapsule {
 
     private final DayRhythmSyncService service;
     private boolean liveIslandCurrentlyShown = false;
+    private boolean showingCountdown = false;
     private String lastLiveAlertStateKey = "";
 
     LiveAlertCapsule(DayRhythmSyncService service) {
@@ -115,17 +117,17 @@ final class LiveAlertCapsule {
         if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            long remainingMinutes = 1L + (remainingMs - 1L) / 60_000L;
-            compactPill = "\u200F" + remainingMinutes + "د " + capsuleEmoji;
+            compactPill = capsuleEmoji + " " + formatNumericCountdown(remainingMs);
             accentColor = resolveEmojiAccentColor(capsuleEmoji);
             iconKind = s.liveKind;
             countdownTargetMs = s.liveTargetEpochMs;
         } else {
             capsuleEmoji = b.lastBroadcastBatteryLevel >= b.lastBroadcastLimit ? "🔋" : "⚡";
-            compactPill = "\u200F" + capsuleEmoji + " " + b.lastBroadcastBatteryLevel + "%";
+            compactPill = capsuleEmoji + " " + b.lastBroadcastBatteryLevel + "%";
             accentColor = resolveEmojiAccentColor(capsuleEmoji);
             iconKind = "charge";
         }
+        showingCountdown = inLeadWindow;
 
         String nextKey = countdownTargetMs + "|" + chargePromote
                 + "|" + compactPill + "|" + accentColor + "|" + iconKind;
@@ -176,12 +178,33 @@ final class LiveAlertCapsule {
         }
     }
 
+    boolean isShowingCountdown() {
+        return showingCountdown;
+    }
+
+    private static String formatNumericCountdown(long remainingMs) {
+        long totalSeconds = remainingMs > 0L ? 1L + (remainingMs - 1L) / 1_000L : 0L;
+        if (totalSeconds >= 3600L) {
+            long hours = totalSeconds / 3600L;
+            long minutes = (totalSeconds % 3600L) / 60L;
+            long seconds = totalSeconds % 60L;
+            return String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds);
+        }
+        if (totalSeconds >= 60L) {
+            long minutes = totalSeconds / 60L;
+            long seconds = totalSeconds % 60L;
+            return String.format(Locale.US, "%d:%02d", minutes, seconds);
+        }
+        return String.format(Locale.US, "%d", totalSeconds);
+    }
+
     void cancel() {
         NotificationManager nm = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) {
             nm.cancel(NOTIF_LIVE_ALERT_ID);
         }
         liveIslandCurrentlyShown = false;
+        showingCountdown = false;
         lastLiveAlertStateKey = "";
     }
 }
