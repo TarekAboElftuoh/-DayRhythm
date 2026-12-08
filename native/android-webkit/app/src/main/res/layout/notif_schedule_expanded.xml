@@ -47,20 +47,11 @@
         android:max="100"
         android:progressDrawable="@drawable/notif_progress_drawable" />
 
-    <ImageView
-        android:id="@+id/notifDivider"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="6dp"
-        android:background="@color/notif_divider"
-        android:visibility="gone" />
-
     <TextView
         android:id="@+id/notifNoteText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
+        android:layout_marginTop="8dp"
         android:ellipsize="end"
         android:gravity="start"
         android:maxLines="2"
@@ -72,6 +63,7 @@
         android:id="@+id/notifFooterRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:visibility="gone">

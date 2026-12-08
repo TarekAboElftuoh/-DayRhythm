@@ -191,8 +191,6 @@ final class LiveStatusNotificationBuilder {
             expanded.setViewVisibility(R.id.notifChargeTag, hasCharge ? View.VISIBLE : View.GONE);
             if (hasCharge) expanded.setTextViewText(R.id.notifChargeTag, chargeTag);
 
-            expanded.setViewVisibility(R.id.notifDivider, (hasNote || hasFooter) ? View.VISIBLE : View.GONE);
-
             builder.setContentTitle(titleLine)
                     .setContentText(contentLine)
                     .setSubText(targetClock)
