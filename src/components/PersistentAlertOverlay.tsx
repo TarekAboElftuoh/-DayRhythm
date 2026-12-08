@@ -31,6 +31,7 @@ export interface PersistentAlertItem {
   isTest?: boolean;
   queuedCount?: number;
   isHydration?: boolean;
+  isWakeElectrolyte?: boolean;
   medicationId?: string;
   medicationDoseTime24?: string;
   taskId?: string;
@@ -131,6 +132,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   const remFormatted = `${String(Math.floor(remainingSec / 60)).padStart(2, '0')}:${String(remainingSec % 60).padStart(2, '0')}`;
 
   const isWater = Boolean(alert && (alert.category === 'water' || alert.isHydration));
+  const isWakeElectrolyte = Boolean(alert?.isWakeElectrolyte);
   // "تم" completes the underlying item; X only closes. Both carry the exact occurrenceKey.
   const handleDone = () => {
     if (alert) onDismiss({ occurrenceKey: alert.occurrenceKey, done: true });
@@ -138,7 +140,9 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
 
   // One completion button, named after what it completes.
   const done = isWater
-    ? { label: 'شربت كوب ماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-sky-400 text-black hover:bg-sky-300' }
+    ? isWakeElectrolyte
+      ? { label: 'شربت كوب الاستيقاظ', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FBBF24] text-black hover:bg-[#FCD34D]' }
+      : { label: 'شربت كوب ماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-sky-400 text-black hover:bg-sky-300' }
     : alert?.medicationId
       ? { label: 'أخذت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-rose-400 text-black hover:bg-rose-300' }
       : alert?.taskId && alert.taskListId
@@ -168,6 +172,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
               sourceLabel: alert.sourceLabel,
               time12h: alert.time12h,
               isWater,
+              isWakeElectrolyte,
               isMedication: alert.category === 'medication',
               isContinuous: alert.isContinuous,
             }}

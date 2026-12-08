@@ -9,6 +9,7 @@ export interface AlertCardData {
   sourceLabel: string;
   time12h: string;
   isWater?: boolean;
+  isWakeElectrolyte?: boolean;
   isMedication?: boolean;
   isContinuous?: boolean;
 }
@@ -53,6 +54,7 @@ export const defaultAlertEmoji = (emoji: string, size: number) => (
 );
 
 export function alertAccent(data: AlertCardData): { accent: string; accentText: string } {
+  if (data.isWakeElectrolyte) return { accent: '#FBBF24', accentText: 'text-[#FBBF24]' };
   if (data.isWater) return { accent: '#38BDF8', accentText: 'text-sky-300' };
   if (data.isMedication) return { accent: '#FB7185', accentText: 'text-rose-300' };
   return { accent: '#7FFFD4', accentText: 'text-[var(--dr-aqua)]' };
@@ -70,6 +72,11 @@ export const AlertMetaRow: React.FC<{
       {data.isWater ? <Droplets strokeWidth={1.75} className="h-4 w-4" /> : <Bell strokeWidth={1.75} className="h-4 w-4" />}
       <span>{data.sourceLabel}</span>
     </span>
+    {data.isWakeElectrolyte && (
+      <span className="rounded-full border border-[#FBBF24]/45 bg-[#FBBF24]/15 px-1.5 py-0.5 text-xs font-bold text-[#FBBF24]">
+        ⚡ كوب الاستيقاظ
+      </span>
+    )}
     {data.time12h && (
       <>
         <span className="text-zinc-500">·</span>

@@ -89,16 +89,34 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
           <div className="flex items-center gap-1.5 text-zinc-300 min-w-0">
             <Bell strokeWidth={1.75}
               className={`w-4 h-4 shrink-0 ${
-                waterRemindersEnabled ? 'text-[var(--dr-aqua)]' : 'text-zinc-500'
+                waterRemindersEnabled
+                  ? nextCup.kind === 'next' && nextCup.slot.kind === 'wake_electrolyte'
+                    ? 'text-[#FBBF24]'
+                    : 'text-[var(--dr-aqua)]'
+                  : 'text-zinc-500'
               }`}
             />
             {nextCup.kind === 'next' ? (
-              <span className="truncate font-mono-tabular">
-                كوب #{nextCup.slot.cupIndex} ·{' '}
-                <strong className="text-[var(--dr-aqua)]">
-                  {formatMinutes12h(nextCup.slot.timeMinutes, language)}
-                </strong>
-              </span>
+              nextCup.slot.kind === 'wake_electrolyte' ? (
+                <div className="min-w-0">
+                  <div className="truncate font-mono-tabular">
+                    <span className="text-[#FBBF24] font-semibold">⚡ كوب الاستيقاظ · إلكترولايت</span> ·{' '}
+                    <strong className="text-[#FBBF24]">
+                      {formatMinutes12h(nextCup.slot.timeMinutes, language)}
+                    </strong>
+                  </div>
+                  {nextCup.slot.noteAr ? (
+                    <div className="truncate text-[11px] text-zinc-400 mt-0.5">{nextCup.slot.noteAr}</div>
+                  ) : null}
+                </div>
+              ) : (
+                <span className="truncate font-mono-tabular">
+                  كوب #{nextCup.slot.cupIndex} ·{' '}
+                  <strong className="text-[var(--dr-aqua)]">
+                    {formatMinutes12h(nextCup.slot.timeMinutes, language)}
+                  </strong>
+                </span>
+              )
             ) : nextCup.kind === 'remaining' ? (
               <span className="truncate font-mono-tabular text-zinc-400">أكواب لم تُسجَّل: {nextCup.count}</span>
             ) : (
@@ -160,22 +178,31 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
           <ul className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pt-1">
             {hydrationSlots.map((slot, idx) => {
               const done = hydrationToday.slots[idx];
+              const isWake = slot.kind === 'wake_electrolyte';
               return (
                 <li
                   key={slot.cupIndex}
                   className={`rounded-xl border px-2.5 py-2 text-end text-xs ${
                     done
-                      ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
-                      : 'border-white/[0.07] bg-white/[0.02] text-zinc-300'
+                      ? isWake
+                        ? 'border-[#FBBF24]/50 bg-[#FBBF24]/12 text-[#FBBF24]'
+                        : 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
+                      : isWake
+                        ? 'border-[#FBBF24]/45 bg-[#FBBF24]/[0.06] text-amber-200'
+                        : 'border-white/[0.07] bg-white/[0.02] text-zinc-300'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 font-mono-tabular">
-                    <span className="font-bold">
-                      {done ? '✓ ' : ''}كوب {slot.cupIndex}
+                    <span className="font-bold truncate">
+                      {done ? '✓ ' : ''}
+                      {isWake ? '⚡ كوب الاستيقاظ · إلكترولايت' : `كوب ${slot.cupIndex}`}
                     </span>
-                    <span>{formatMinutes12h(slot.timeMinutes, language)}</span>
+                    <span className="shrink-0">{formatMinutes12h(slot.timeMinutes, language)}</span>
                   </div>
                   {slot.windowAr ? <div className="text-xs text-zinc-500 truncate mt-0.5">{slot.windowAr}</div> : null}
+                  {isWake && slot.noteAr ? (
+                    <div className="text-[11px] text-amber-300/80 truncate mt-0.5">{slot.noteAr}</div>
+                  ) : null}
                 </li>
               );
             })}
