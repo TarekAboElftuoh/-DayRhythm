@@ -63,11 +63,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const { year, blocked } = useHabitYearForm(JSON.stringify({ ...draft, title: '' }), editingHabitId, habitList, habitModalOpen);
   /** The status waiting for the Suhoor answer. */
   const [suhoorFor, setSuhoorFor] = useState<SaveStatus | null>(null);
-  const [titleFocused, setTitleFocused] = useState(false);
   useEffect(() => setSuhoorFor(null), [habitModalOpen, habitMagnet, habitFixedTime24, habitDurationMin, habitReminderOnly]);
-  useEffect(() => {
-    if (!habitModalOpen) setTitleFocused(false);
-  }, [habitModalOpen]);
   const skipsFasting = habitSkipOnFasting || habitSuhoorPolicy === 'skip-fasting';
 
   // ---- Save: tap = active, hold = planned ------------------------------------
@@ -169,8 +165,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             type="text"
             value={habitTitle}
             onChange={(e) => setHabitTitle(e.target.value)}
-            onFocus={() => setTitleFocused(true)}
-            onBlur={() => setTitleFocused(false)}
             placeholder="مثال: مشي صباحي أو قراءة 20 صفحة"
             className="w-full rounded-xl border border-white/[0.07] bg-black ps-11 pe-12 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[var(--dr-aqua)]/50"
           />
@@ -197,7 +191,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         <HabitRadialDial
           habitName={habitTitle.trim() || 'العادة'} habitEmoji={emoji || saved?.title.split(' ')[0] || '📌'}
           reminderOnly={habitReminderOnly} onToggleReminder={() => setHabitReminderOnly(!habitReminderOnly)}
-          compactMobile={titleFocused}
           habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor}
           habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
           habitFixedTime24={habitFixedTime24} setHabitFixedTime24={setHabitFixedTime24}

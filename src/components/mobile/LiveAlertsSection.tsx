@@ -1,45 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { PillGroup } from '../ui/scrub/PillGroup';
 import { AnimatePresence, m } from 'framer-motion';
 import {
   BatteryCharging,
-  MapPin,
-  BellRing,
   CheckCircle2,
-  Cloud,
-  SlidersHorizontal,
-  ChevronDown,
-  ChevronUp,
-  Volume2,
-  VolumeX,
-  ShieldCheck,
-  RefreshCw,
   ExternalLink,
   AlertTriangle,
   Clock,
   Sparkles,
-  RotateCcw,
 } from 'lucide-react';
-import {
-  AppLanguage,
-  BatteryGuardState,
-  GeoLocation,
-  HydrationDayLog,
-  PhoneBatteryTelemetry,
-  PrayerTimeItem,
-  QuietModeType,
-  ScheduleBlock,
-  TravelState,
-} from '../../types/dayrhythm';
-import { LiveAlertsLeadMinutes, OnePlusDeviceSettings } from '../../firebase';
-import { QUIET_MODE_LABELS } from '../../engines/i18n';
-import { AndroidPermissionsCard } from '../AndroidPermissionsCard';
-import {
-  type AndroidPermissionsStatus,
-  getAndroidPermissionsStatus,
-  isAndroidNative,
-  openLiveAlertSettings,
-} from '../../services/androidPermissions';
+import { type LiveAlertsLeadMinutes } from '../../firebase';
+import { openLiveAlertSettings } from '../../services/androidPermissions';
 import type { MobilePreviewViewProps } from './types';
 
 import { PersistentCountdownToggleCard } from './PersistentCountdownToggleCard';
@@ -47,8 +18,6 @@ import { PersistentCountdownToggleCard } from './PersistentCountdownToggleCard';
 export const LiveAlertsSection: React.FC<{
   deviceSettings: MobilePreviewViewProps['deviceSettings'];
   onUpdateDeviceSettings: MobilePreviewViewProps['onUpdateDeviceSettings'];
-  upcomingPreview: MobilePreviewViewProps['upcomingPreview'];
-  hydrationToday: HydrationDayLog;
   isAndroid: boolean;
   promotedGranted: boolean | null;
   alwaysOn: boolean;
@@ -57,8 +26,6 @@ export const LiveAlertsSection: React.FC<{
 }> = ({
   deviceSettings,
   onUpdateDeviceSettings,
-  upcomingPreview,
-  hydrationToday,
   isAndroid,
   promotedGranted,
   alwaysOn,
@@ -192,40 +159,6 @@ export const LiveAlertsSection: React.FC<{
                   >
                     {showChargingPill ? 'مفعّل' : 'متوقف'}
                   </button>
-                </div>
-
-                {/* Live factual preview: Status Bar Chip + Rich Expanded Notification Drawer */}
-                <div className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-zinc-400">معاينة شريط الحالة وستارة الإشعارات</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/35 bg-[var(--bg-card)] px-3 py-1 text-xs font-bold font-mono-tabular text-[var(--dr-aqua)]">
-                      <span>{upcomingPreview?.emoji || '💧'}</span>
-                      <span dir="ltr">
-                        {upcomingPreview?.countdownText ||
-                          `${String(deviceSettings.liveAlertsLeadMinutes).padStart(2, '0')}:00`}
-                      </span>
-                    </span>
-                  </div>
-
-                  <div className="rounded-xl border border-white/[0.06] bg-[var(--bg-card)] p-3.5 space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-white truncate">
-                        {upcomingPreview?.emoji || '📅'} {upcomingPreview?.title || 'المهمة القادمة'}
-                        {upcomingPreview?.clockLabel ? ` · ${upcomingPreview.clockLabel}` : ''}
-                      </span>
-                      <span className="font-mono-tabular text-xs text-[var(--dr-aqua)] shrink-0">
-                        {upcomingPreview?.clockLabel || '12h'}
-                      </span>
-                    </div>
-                    <div className="font-mono-tabular text-xs text-zinc-300">
-                      ⏳ {upcomingPreview?.statusLabel || `يبدأ قبل الموعد بـ ${deviceSettings.liveAlertsLeadMinutes} د`} · 💧 {hydrationToday.cupsLogged}/{hydrationToday.targetCups} كوب
-                    </div>
-                    {upcomingPreview?.nextUpText && (
-                      <div className="text-xs text-zinc-400 truncate">
-                        ⏭ التالي: {upcomingPreview.nextUpText}
-                      </div>
-                    )}
-                  </div>
                 </div>
               </div>
             </m.div>

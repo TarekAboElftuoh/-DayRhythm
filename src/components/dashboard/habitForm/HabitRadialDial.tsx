@@ -38,9 +38,9 @@ import { useHabitDialDrag, type RadialDialProps } from './useHabitDialDrag';
  * Renders dial, warning slot and strip as siblings so the modal can place them in its phone / PC layout.
  */
 export const HabitRadialDial: React.FC<RadialDialProps & {
-  habitName: string; habitEmoji: string; reminderOnly: boolean; onToggleReminder: () => void; compactMobile?: boolean;
+  habitName: string; habitEmoji: string; reminderOnly: boolean; onToggleReminder: () => void;
 }> = (props) => {
-  const { habitDurationMin, habitMagnet, habitAnchor, habitFixedTime24, reminderOnly, onToggleReminder, compactMobile = false } = props;
+  const { habitDurationMin, habitMagnet, habitAnchor, habitFixedTime24, reminderOnly, onToggleReminder } = props;
   const {
     magnetState,
     dialRef,
@@ -82,11 +82,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
     <>
       <div
         ref={dialRef}
-        className={`relative shrink-0 self-center transition-[width] duration-200 ease-out ${
-          compactMobile
-            ? 'w-[min(196px,calc(100vw-48px),30dvh)]'
-            : 'w-[min(300px,calc(100vw-48px),46dvh)]'
-        } md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-black lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start`}
+        className="relative shrink-0 self-center w-[min(86vw,340px)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-black lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
         style={{ touchAction: 'none' }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -188,22 +184,22 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
 
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black border border-white/10 flex flex-col items-center justify-center gap-1 md:gap-1.5"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black border border-white/10 flex flex-col items-center justify-center gap-1 md:gap-1.5 px-2 overflow-hidden"
           style={{ width: pct(R_HUB * 2), height: pct(R_HUB * 2) }}
         >
-          <span className={`font-mono-tabular inline-flex items-baseline justify-center gap-[0.3em] whitespace-nowrap text-xl md:text-3xl lg:text-[length:calc(var(--habit-dial)*0.08)] font-bold ${anyFree ? 'text-zinc-500' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
+          <span className={`font-mono-tabular inline-flex items-baseline justify-center gap-[0.3em] whitespace-nowrap text-lg sm:text-xl md:text-3xl lg:text-[length:calc(var(--habit-dial)*0.08)] font-bold ${anyFree ? 'text-zinc-500' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
             {/* Fixed widths: ص / م and 9:55 / 10:00 never shift the text. */}
             <span dir="ltr" className="inline-block w-[5ch] text-center">{clock}</span>
             <span className={`inline-block w-[1.2em] text-center ${anyFree ? 'invisible' : ''}`}>{meridiem}</span>
           </span>
           <span
-            className="inline-flex items-center gap-1 px-2 md:px-3 py-0.5 rounded-full whitespace-nowrap text-[11px] md:text-sm lg:text-base font-bold border"
+            className="inline-flex items-center gap-1 px-2 md:px-3 py-0.5 rounded-full whitespace-nowrap max-w-[92%] truncate text-[10px] sm:text-[11px] md:text-sm lg:text-base font-bold border"
             style={{ borderColor: `${activeKey ? TINTS[activeKey] : '#52525b'}66`, color: activeKey ? TINTS[activeKey] : 'var(--text-muted)' }}
           >
             <FluentEmoji emoji={activeMeta.emoji} size={12} />
             {linkedLabel ?? activeMeta.labelAr}
           </span>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center justify-center gap-1 max-w-[94%]">
           {!reminderOnly && <div
             role="slider"
             tabIndex={0}

@@ -44,7 +44,6 @@ import { LiveAlertsSection } from './mobile/LiveAlertsSection';
 import { GpsAndHardwareSection } from './mobile/GpsAndHardwareSection';
 
 export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
-  hydrationToday,
   quietMode,
   quietRemainingSec,
   batteryGuard,
@@ -68,7 +67,6 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   onUpdatePhoneChargeLimit,
   smartChargeAlertEnabled = true,
   onToggleSmartChargeAlertEnabled,
-  upcomingPreview,
 }) => {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const isAndroid = isAndroidNative();
@@ -149,8 +147,6 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
       <LiveAlertsSection
         deviceSettings={deviceSettings}
         onUpdateDeviceSettings={onUpdateDeviceSettings}
-        upcomingPreview={upcomingPreview}
-        hydrationToday={hydrationToday}
         isAndroid={isAndroid}
         promotedGranted={promotedGranted}
         alwaysOn={alwaysOn}
