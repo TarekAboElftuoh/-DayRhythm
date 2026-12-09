@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { m, type MotionValue } from 'framer-motion';
+import { GlassButton } from '../../ui/GlassButton';
 
 interface HabitFormFooterProps {
   isEditing: boolean;
@@ -55,15 +56,16 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
 
   return (
     <div dir="rtl" className="shrink-0 flex items-center gap-2 pt-1 pb-[max(12px,env(safe-area-inset-bottom))] sm:pb-0">
-      <button
-        type="button"
+      <GlassButton
+        variant="primary"
+        size="md"
         disabled={!canSave}
         onPointerDown={onSaveHoldStart}
         onPointerUp={onSaveHoldEnd}
         onPointerLeave={onSaveHoldEnd}
         onPointerCancel={onSaveHoldEnd}
         onClick={onSaveTap}
-        className="relative flex-1 min-h-[48px] sm:min-h-0 py-2.5 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-sm sm:text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-40 cursor-pointer select-none"
+        className="relative flex-1 min-h-[48px] sm:min-h-0 py-2.5 text-sm sm:text-xs font-bold"
         style={{ touchAction: 'none' }}
       >
         <span className="inline-flex items-center justify-center gap-2">
@@ -83,19 +85,18 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
             />
           </svg>
         </span>
-      </button>
+      </GlassButton>
       {isEditing && onDelete && (
-        <button
-          type="button"
+        <GlassButton
+          variant="danger"
+          size="md"
           onClick={handleDeleteClick}
-          className={`min-h-[48px] sm:min-h-0 py-2.5 px-3 rounded-xl border text-sm sm:text-xs font-medium cursor-pointer transition-colors ${
-            confirmDelete
-              ? 'border-rose-500 bg-rose-500/20 text-rose-300 hover:bg-rose-500/30'
-              : 'border-rose-500/35 text-rose-400 hover:bg-rose-500/10'
+          className={`min-h-[48px] sm:min-h-0 py-2.5 px-3 text-sm sm:text-xs font-medium ${
+            confirmDelete ? 'ring-1 ring-rose-500/60 font-bold' : ''
           }`}
         >
           {confirmDelete ? 'تأكيد الحذف' : 'حذف'}
-        </button>
+        </GlassButton>
       )}
       <button
         type="button"

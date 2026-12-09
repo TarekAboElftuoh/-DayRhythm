@@ -1,5 +1,6 @@
 import React from 'react';
 import { ExternalLink, Loader2, MapPin, RefreshCw } from 'lucide-react';
+import { GlassButton } from '../ui/GlassButton';
 import type {
   AppLanguage,
   AppSettingsPatch,
@@ -140,15 +141,16 @@ export const ChatMessageList: React.FC<{
             {m.error && m.retryPrompt && (
               <div className="mt-2.5 pt-2 border-t border-rose-500/20 flex items-center justify-between gap-2">
                 <span className="text-xs text-rose-300/80">يمكنك إعادة إرسال نفس الرسالة مباشرة</span>
-                <button
-                  type="button"
+                <GlassButton
+                  variant="danger"
+                  size="sm"
                   disabled={loading}
                   onClick={() => onRetryMessage(m.retryPrompt, m.mode)}
-                  className="px-3 py-1 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs text-rose-100 font-semibold hover:bg-rose-500/30 flex items-center gap-1.5 cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                  className="whitespace-nowrap"
                 >
                   <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
                   <span>إعادة المحاولة</span>
-                </button>
+                </GlassButton>
               </div>
             )}
 

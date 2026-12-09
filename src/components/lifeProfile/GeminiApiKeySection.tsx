@@ -6,6 +6,7 @@ import {
   resetGeminiApiKey,
   setGeminiApiKey,
 } from '../../services/geminiClient';
+import { GlassButton } from '../ui/GlassButton';
 
 export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) => {
   const [apiKeyInput, setApiKeyInput] = useState(() => getGeminiApiKey());
@@ -112,14 +113,15 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
             placeholder="AQ... أو AIza..."
             className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular text-xs focus:outline-none focus:border-[var(--dr-aqua)]"
           />
-          <button
-            type="button"
+          <GlassButton
+            variant="primary"
+            size="md"
             onClick={() => void handleSaveGeminiKey()}
             disabled={isTestingKey}
-            className="px-4 py-2 rounded-xl bg-[var(--dr-aqua)] text-black font-bold text-xs hover:bg-[var(--dr-aqua-strong)] cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="text-xs whitespace-nowrap shrink-0"
           >
             {isTestingKey ? 'جارٍ الحفظ...' : 'حفظ المفتاح'}
-          </button>
+          </GlassButton>
         </div>
       </div>
 

@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Pencil, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { MemoryCategory, MemoryItem } from '../types/dayrhythm';
 import { MEMORY_CATEGORY_LABELS } from '../engines/lifeRhythmEngine';
+import { GlassButton } from './ui/GlassButton';
 
 const MEMORY_CATEGORIES: MemoryCategory[] = [
   'priority',
@@ -230,16 +231,17 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
                 <span>تراجع</span>
               </button>
             )}
-            <button
-              type="button"
+            <GlassButton
+              variant="primary"
+              size="sm"
               onMouseDown={(e) => e.preventDefault()}
               disabled={!canSave}
               onClick={handleSave}
-              className="px-2.5 py-1 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-opacity"
+              className="px-2.5 py-1 gap-1"
             >
               <Save strokeWidth={1.75} className="w-4 h-4" />
               <span>حفظ</span>
-            </button>
+            </GlassButton>
           </div>
         </div>
       )}

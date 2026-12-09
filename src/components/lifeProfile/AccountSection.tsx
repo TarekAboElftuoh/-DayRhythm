@@ -4,6 +4,7 @@ import { APP_VERSION } from '../../types/dayrhythm';
 import type { UpdateCheckResult } from '../../services/updateCheckService';
 import { CloudBackupSection } from './CloudBackupSection';
 import { SettingsCard } from './SettingsCard';
+import { GlassButton } from '../ui/GlassButton';
 
 export const AccountSection: React.FC<{
   calendarConnected: boolean;
@@ -34,13 +35,14 @@ export const AccountSection: React.FC<{
 }) => (
   <SettingsCard title="الحساب والنسخ والتحديث" Icon={UserRound}>
     {calendarConnected && onSignOut && (
-      <button
-        type="button"
+      <GlassButton
+        variant="danger"
+        size="sm"
         onClick={onSignOut}
-        className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border border-rose-500/30 text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+        className="sm:min-h-[36px]"
       >
         فصل حساب Google
-      </button>
+      </GlassButton>
     )}
 
     <CloudBackupSection

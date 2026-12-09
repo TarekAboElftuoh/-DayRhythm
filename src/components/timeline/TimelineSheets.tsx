@@ -7,6 +7,7 @@ import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import type { HabitDragToastState } from './types';
 import { SCRUB_SPRING } from '../ui/scrub/tokens';
 import { useModalMotion } from '../ui/modalMotion';
+import { GlassButton } from '../ui/GlassButton';
 
 export const TimelineSheets: React.FC<{
   language: AppLanguage;
@@ -98,14 +99,15 @@ export const TimelineSheets: React.FC<{
             </div>
 
             <div className="flex items-center gap-2.5 pt-1">
-              <button
-                type="button"
+              <GlassButton
+                variant="primary"
+                size="md"
                 onClick={() => void onApplyAutoPlace()}
                 disabled={isSyncingAutoPlace || placeableItems.length === 0}
-                className="flex-1 min-h-[44px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98] transition-[background-color,transform,opacity] cursor-pointer disabled:opacity-50"
+                className="flex-1 text-xs sm:text-sm"
               >
                 {isSyncingAutoPlace ? 'جارٍ التوزيع...' : 'تأكيد التوزيع'}
-              </button>
+              </GlassButton>
               <button
                 type="button"
                 onClick={onCloseAutoPlace}

@@ -14,6 +14,7 @@ import { openLiveAlertSettings } from '../../services/androidPermissions';
 import type { MobilePreviewViewProps } from './types';
 
 import { PersistentCountdownToggleCard } from './PersistentCountdownToggleCard';
+import { GlassButton } from '../ui/GlassButton';
 
 export const LiveAlertsSection: React.FC<{
   deviceSettings: MobilePreviewViewProps['deviceSettings'];
@@ -46,20 +47,17 @@ export const LiveAlertsSection: React.FC<{
               تظهر تلقائياً في شريط حالة OnePlus 12R (بجوار الكاميرا) قبل الموعد بـ {deviceSettings.liveAlertsLeadMinutes} دقائق أو طوال الوقت مع الإيموجي والعدّاد التنازلي وحالة الشحن.
             </p>
           </div>
-          <button
-            type="button"
+          <GlassButton
+            variant={deviceSettings.liveAlertsEnabled ? 'primary' : 'default'}
+            size="sm"
             aria-pressed={deviceSettings.liveAlertsEnabled}
             onClick={() =>
               onUpdateDeviceSettings({ liveAlertsEnabled: !deviceSettings.liveAlertsEnabled })
             }
-            className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
-              deviceSettings.liveAlertsEnabled
-                ? 'bg-[var(--dr-aqua)] text-black'
-                : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]'
-            }`}
+            className="min-h-[44px] px-4 shrink-0"
           >
             {deviceSettings.liveAlertsEnabled ? 'مفعّلة' : 'متوقفة'}
-          </button>
+          </GlassButton>
         </div>
 
         {/* Android 16 / OxygenOS 16 Live Alerts System Permission Diagnostic Banner */}
@@ -145,20 +143,17 @@ export const LiveAlertsSection: React.FC<{
                       تعرض نسبة البطارية والوقت المتبقي للحد المحدد في شريط الحالة عند توصيل الشاحن
                     </div>
                   </div>
-                  <button
-                    type="button"
+                  <GlassButton
+                    variant={showChargingPill ? 'primary' : 'default'}
+                    size="sm"
                     aria-pressed={showChargingPill}
                     onClick={() =>
                       onUpdateDeviceSettings({ liveAlertsShowCharging: !showChargingPill })
                     }
-                    className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
-                      showChargingPill
-                        ? 'bg-[var(--dr-aqua)] text-black'
-                        : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]'
-                    }`}
+                    className="min-h-[44px] px-3.5 shrink-0"
                   >
                     {showChargingPill ? 'مفعّل' : 'متوقف'}
-                  </button>
+                  </GlassButton>
                 </div>
               </div>
             </m.div>

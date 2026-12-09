@@ -112,7 +112,7 @@ export const CreateEventDatePicker: React.FC<{
                     }}
                     className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-sm font-mono-tabular cursor-pointer transition-colors ${
                       selected
-                        ? 'bg-[var(--dr-aqua)] font-bold text-black'
+                        ? 'glass-btn glass-btn--primary font-bold'
                         : isToday
                           ? 'border border-[var(--dr-aqua)]/60 text-[var(--dr-aqua)]'
                           : 'text-zinc-300 hover:bg-white/10'

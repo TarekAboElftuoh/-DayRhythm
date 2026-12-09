@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Eye, EyeOff, Key, Loader2, X } from 'lucide-react';
 import { PcModalFrame } from '../ui/PcModalFrame';
+import { GlassButton } from '../ui/GlassButton';
 
 export const GeminiKeyModal: React.FC<{
   open: boolean;
@@ -106,15 +107,16 @@ export const GeminiKeyModal: React.FC<{
             >
               فحص الاتصال
             </button>
-            <button
-              type="button"
+            <GlassButton
+              variant="primary"
+              size="md"
               onClick={onSaveApiKey}
               disabled={isProbingKey}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--dr-aqua)] text-black font-bold text-xs hover:bg-[var(--dr-aqua-strong)] cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+              className="text-xs"
             >
               {isProbingKey ? <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin" /> : <Check strokeWidth={1.75} className="w-4 h-4" />}
               <span>حفظ في المتصفح</span>
-            </button>
+            </GlassButton>
           </div>
         </div>
     </PcModalFrame>

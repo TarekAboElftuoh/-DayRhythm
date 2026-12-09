@@ -1,5 +1,6 @@
 import React from 'react';
 import { Check, Loader2, X } from 'lucide-react';
+import { GlassButton } from '../ui/GlassButton';
 import type {
   AppLanguage,
   AppSettingsPatch,
@@ -150,8 +151,9 @@ export const ProposalConfirmBlock: React.FC<{
 
       {proposal.status === 'pending' && (
         <div className="flex items-center gap-2 pt-1">
-          <button
-            type="button"
+          <GlassButton
+            variant="primary"
+            size="md"
             disabled={
               executingProposalId === msgId ||
               (hasSettingsInput &&
@@ -178,13 +180,13 @@ export const ProposalConfirmBlock: React.FC<{
                 proposal.habitActions ?? []
               )
             }
-            className="flex-1 min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[var(--dr-aqua-strong)] cursor-pointer disabled:opacity-50 transition-colors"
+            className="flex-1 sm:min-h-[40px] text-xs"
           >
             {executingProposalId === msgId ? <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin" /> : <Check strokeWidth={1.75} className="w-4 h-4" />}
             <span>
               {hasSettingsInput || (proposal.habitActions?.length ?? 0) > 0 ? 'تطبيق التغييرات' : 'تأكيد وتنفيذ'}
             </span>
-          </button>
+          </GlassButton>
           <button
             type="button"
             onClick={() => onCancel(msgId)}

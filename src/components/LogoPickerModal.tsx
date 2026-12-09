@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, Monitor, Smartphone, X } from 'lucide-react';
 import { DEFAULT_LOGO_ID, LOGO_CONCEPTS } from './logoRegistry';
 import { PcModalFrame } from './ui/PcModalFrame';
+import { GlassButton } from './ui/GlassButton';
 
 interface LogoPickerModalProps {
   isOpen: boolean;
@@ -127,21 +128,18 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                   </div>
                 </div>
 
-                <button
-                  type="button"
+                <GlassButton
+                  variant={isSelected ? 'primary' : 'default'}
+                  size="sm"
                   onClick={() => onSelectLogo(logo.id)}
-                  className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-[var(--dr-aqua)] text-black'
-                      : 'border border-[#7FFFD4]/40 bg-[#7FFFD4]/10 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)] hover:text-black'
-                  }`}
+                  className="w-full py-2"
                 >
                   {isSelected
                     ? logo.id === DEFAULT_LOGO_ID
                       ? '✓ الشعار الافتراضي النشط'
                       : `✓ الشعار النشط (#${logo.number})`
                     : `تفعيل التصميم #${logo.number}`}
-                </button>
+                </GlassButton>
               </div>
             );
           })}

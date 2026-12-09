@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, ChevronDown, RefreshCw } from 'lucide-react';
 import { reportError } from '../services/errorTracking';
+import { GlassButton } from './ui/GlassButton';
 
 export interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -80,14 +81,15 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <GlassButton
+            variant="primary"
+            size="md"
             onClick={this.handleReset}
-            className="min-h-11 px-4 py-1.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="text-xs"
           >
             <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
             <span>إعادة المحاولة</span>
-          </button>
+          </GlassButton>
           {!compact && (
             <button
               type="button"

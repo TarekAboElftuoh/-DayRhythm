@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
+import { GlassButton } from './ui/GlassButton';
 import {
   BatteryCharging,
   MapPin,
@@ -224,18 +225,15 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
                           <div className="text-xs font-semibold text-white">{item.title}</div>
                           <div className="text-xs text-zinc-400 mt-0.5">{item.desc}</div>
                         </div>
-                        <button
-                          type="button"
+                        <GlassButton
+                          variant={enabled ? 'primary' : 'default'}
+                          size="sm"
                           aria-pressed={enabled}
                           onClick={() => onUpdateDeviceSettings({ [item.key]: !enabled })}
-                          className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
-                            enabled
-                              ? 'bg-[var(--dr-aqua)] text-black'
-                              : 'bg-white/[0.06] text-zinc-300 hover:text-white'
-                          }`}
+                          className="min-h-[44px] px-3.5 shrink-0"
                         >
                           {enabled ? 'مفعّل' : 'متوقف'}
-                        </button>
+                        </GlassButton>
                       </div>
                     );
                   })}

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { GlassButton } from './ui/GlassButton';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -157,13 +158,14 @@ export const AndroidPermissionsCard: React.FC = () => {
         </div>
 
         {!allGranted && (
-          <button
-            type="button"
+          <GlassButton
+            variant="primary"
+            size="sm"
             onClick={requestEssentialAndroidPermissions}
-            className="px-3 py-1.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer transition shrink-0"
+            className="shrink-0"
           >
             طلب الأساسية
-          </button>
+          </GlassButton>
         )}
       </div>
 

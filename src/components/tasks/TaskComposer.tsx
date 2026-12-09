@@ -9,6 +9,7 @@ import type { TaskPriority } from '../dashboard/useDayTasks';
 import { DateScrubTrack, TimeScrubTrack } from './ScrubTracks';
 import type { AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
 import { DATE_PX, PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, QUICK_DATES, scrubIndex, scrubPriority, type BusySpan } from './taskScrub';
+import { GlassButton } from '../ui/GlassButton';
 
 export interface ComposerValue {
   title: string; listId: string; priority: TaskPriority; dueDate: string; dueTime: string; emoji: string;
@@ -167,17 +168,23 @@ export const TaskComposer: React.FC<{
         </button>
         <AnimatePresence initial={false}>
           {title.trim() && (
-            <m.button
+            <m.div
               key="send"
-              type="submit"
               initial={{ scale: 0.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.5, opacity: 0 }}
-              className="flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-[var(--dr-aqua)] text-black cursor-pointer"
-              aria-label="إضافة"
+              className="shrink-0"
             >
-              <ArrowUp strokeWidth={2.25} className="h-4 w-4" />
-            </m.button>
+              <GlassButton
+                variant="primary"
+                size="icon"
+                type="submit"
+                className="!rounded-full h-11 w-11 sm:h-9 sm:w-9"
+                aria-label="إضافة"
+              >
+                <ArrowUp strokeWidth={2.25} className="h-4 w-4" />
+              </GlassButton>
+            </m.div>
           )}
         </AnimatePresence>
       </div>

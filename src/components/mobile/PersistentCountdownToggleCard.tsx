@@ -1,5 +1,6 @@
 import React from 'react';
 import type { OnePlusDeviceSettings } from '../../firebase';
+import { GlassButton } from '../ui/GlassButton';
 
 export const PersistentCountdownToggleCard: React.FC<{
   persistentEnabled: boolean;
@@ -14,19 +15,16 @@ export const PersistentCountdownToggleCard: React.FC<{
         يبقي الموعد القادم وتفاصيله والعدّاد التنازلي والترطيب والمهمة التالية ظاهرين في ستارة الإشعارات بصمت طوال اليوم.
       </p>
     </div>
-    <button
-      type="button"
+    <GlassButton
+      variant={persistentEnabled ? 'primary' : 'default'}
+      size="sm"
       aria-pressed={persistentEnabled}
       onClick={() =>
         onUpdateDeviceSettings({ persistentCountdownNotif: !persistentEnabled })
       }
-      className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
-        persistentEnabled
-          ? 'bg-[var(--dr-aqua)] text-black'
-          : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12]'
-      }`}
+      className="min-h-[44px] px-4 shrink-0"
     >
       {persistentEnabled ? 'مفعّل' : 'متوقف'}
-    </button>
+    </GlassButton>
   </div>
 );

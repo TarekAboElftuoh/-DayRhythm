@@ -2,6 +2,7 @@ import React from 'react';
 import { BellOff, Clock, X } from 'lucide-react';
 import { AlertCardLarge } from './AlertCardLarge';
 import { alertAccent, AlertMetaRow, defaultAlertEmoji, type AlertCardProps } from './alertCardParts';
+import { GlassButton } from './ui/GlassButton';
 
 export type { AlertCardAction, AlertCardData, AlertCardProps } from './alertCardParts';
 
@@ -100,19 +101,26 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
               <span>تأجيل {snoozeMinutes} د</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={onDone}
-            className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors sm:min-h-[40px] ${
-              doneClassName ??
-              (data.isContinuous
-                ? 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
-                : 'border border-white/15 bg-white/[0.06] text-zinc-100 hover:bg-white/15')
-            }`}
-          >
-            {doneIcon ?? (data.isContinuous && <BellOff strokeWidth={1.75} className="h-4 w-4" />)}
-            <span>{doneLabel}</span>
-          </button>
+          {doneClassName ? (
+            <button
+              type="button"
+              onClick={onDone}
+              className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors sm:min-h-[40px] ${doneClassName}`}
+            >
+              {doneIcon ?? (data.isContinuous && <BellOff strokeWidth={1.75} className="h-4 w-4" />)}
+              <span>{doneLabel}</span>
+            </button>
+          ) : (
+            <GlassButton
+              variant={data.isContinuous ? 'primary' : 'default'}
+              size="sm"
+              onClick={onDone}
+              className="min-h-[46px] px-3.5 py-2 font-bold sm:min-h-[40px]"
+            >
+              {doneIcon ?? (data.isContinuous && <BellOff strokeWidth={1.75} className="h-4 w-4" />)}
+              <span>{doneLabel}</span>
+            </GlassButton>
+          )}
         </div>
       </div>
     </div>

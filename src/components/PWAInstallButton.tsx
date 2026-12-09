@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Download } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { AppLanguage } from '../types/dayrhythm';
+import { GlassButton } from './ui/GlassButton';
 
 interface PWAInstallButtonProps {
   language: AppLanguage;
@@ -56,13 +57,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ language }) 
                   ? '1. اضغط زر المشاركة (Share) أسفل متصفح Safari.\n2. اختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).'
                   : '1. Tap the Share button in Safari.\n2. Tap Add to Home Screen.'}
               </p>
-              <button
-                type="button"
+              <GlassButton
+                variant="primary"
+                size="md"
                 onClick={() => setShowIOSGuide(false)}
-                className="w-full py-2 rounded-xl bg-[var(--dr-aqua)] text-black font-bold cursor-pointer"
+                className="w-full"
               >
                 {language === 'ar' ? 'حسناً' : 'Close'}
-              </button>
+              </GlassButton>
             </div>
           </div>
         )}

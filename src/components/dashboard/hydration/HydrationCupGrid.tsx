@@ -31,7 +31,7 @@ export const HydrationCupGrid: React.FC<{
                 ? 'bg-[#FBBF24] text-black hover:bg-[#FCD34D] shadow-[0_0_12px_rgba(251,191,36,0.28)]'
                 : 'bg-[#FBBF24]/10 border border-[#FBBF24]/75 text-[#FBBF24] shadow-[0_0_12px_rgba(251,191,36,0.2)] hover:bg-[#FBBF24]/18'
               : filled
-                ? 'bg-[var(--dr-aqua)] text-black hover:bg-[var(--dr-aqua-strong)]'
+                ? 'glass-btn glass-btn--primary'
                 : late
                   // amber-300 darkens in Day mode on its own
                   ? 'bg-transparent border border-amber-300/70 text-amber-300 hover:bg-white/[0.06]'

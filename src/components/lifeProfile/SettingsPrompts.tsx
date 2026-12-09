@@ -1,9 +1,9 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
+import { GlassButton } from '../ui/GlassButton';
 
 // Portaled to <body>, outside the drawer's transform; pointer-events-auto because modal drawers disable them.
-const primary = 'flex-1 min-h-[44px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] cursor-pointer';
 const secondary = 'flex-1 min-h-[44px] rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer';
 
 /** Viewport-pinned Save/Cancel, reachable at any scroll position. */
@@ -25,7 +25,7 @@ export const SettingsDirtyBar: React.FC<{
           className="pointer-events-auto fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] mx-auto max-w-md flex items-center gap-2 rounded-2xl border border-[#7FFFD4]/40 bg-black/80 backdrop-blur-xl p-2 shadow-[0_8px_30px_rgba(0,0,0,0.6)]"
         >
           <button type="button" onClick={onCancel} className={secondary}>إلغاء</button>
-          <button type="button" onClick={onSave} className={primary}>حفظ</button>
+          <GlassButton variant="primary" size="md" onClick={onSave} className="flex-1 text-xs">حفظ</GlassButton>
         </m.div>
       )}
     </AnimatePresence>,
@@ -50,7 +50,7 @@ export const SettingsClosePrompt: React.FC<{
       <div className="w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#18181B] p-4 space-y-3">
         <p className="text-sm font-bold text-white">فيه تغييرات لسه ما اتحفظتش</p>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onSave} className={primary}>حفظ</button>
+          <GlassButton variant="primary" size="md" onClick={onSave} className="flex-1 text-xs">حفظ</GlassButton>
           <button type="button" onClick={onDiscard} className={secondary}>تجاهل التغييرات</button>
         </div>
         <button type="button" onClick={onKeepEditing} className="w-full min-h-[36px] text-xs text-zinc-400 hover:text-white cursor-pointer">

@@ -5,6 +5,7 @@ import {
   saveSpecialFastDecision,
   SPECIAL_FAST_DECISION_EVENT,
 } from '../utils/specialFastDecisions';
+import { GlassButton } from './ui/GlassButton';
 
 /** Blocking day-before prompt for Arafah / Ashura. No outside-click or Esc dismiss: user must answer. */
 export const SpecialFastPrompt: React.FC<{ todayCairoIso: string; activeTimeZone: string }> = ({
@@ -42,13 +43,14 @@ export const SpecialFastPrompt: React.FC<{ todayCairoIso: string; activeTimeZone
         <div className="text-4xl mb-2">{target.special.emoji}</div>
         <p className="text-base font-bold text-zinc-100 mb-4">غداً يوم {name} — هل تنوي الصيام؟</p>
         <div className="flex gap-3">
-          <button
-            type="button"
+          <GlassButton
+            variant="primary"
+            size="md"
             onClick={() => saveSpecialFastDecision(target.tomorrowIso, 'fasting')}
-            className="flex-1 min-h-[44px] rounded-xl bg-[var(--dr-aqua)] text-black font-bold cursor-pointer"
+            className="flex-1"
           >
             نعم
-          </button>
+          </GlassButton>
           <button
             type="button"
             onClick={() => saveSpecialFastDecision(target.tomorrowIso, 'normal')}
