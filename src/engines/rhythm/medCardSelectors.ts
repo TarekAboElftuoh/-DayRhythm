@@ -1,0 +1,139 @@
+import type { MedicationItem, TravelState } from '../../types/dayrhythm';
+import { formatMinutes12h, formatTime24To12h } from '../prayer/formatting';
+import { weekdayOfIso } from '../prayer/prayerWindows';
+import { addDaysIso } from '../schedule/travelPause';
+import { ARABIC_WEEKDAYS } from './constants';
+import { isDoseTakenOn, isMedActiveOn, medDoseKeys } from './medDayContext';
+import {
+  computeMedicationDaysLeft,
+  resolveMedicationDosesForDay,
+  type ResolveMedicationDosesOptions,
+  type ResolvedMedicationDaySchedule,
+} from './medicationSchedule';
+
+export interface NextMedicationDose {
+  id: string;
+  name: string;
+  doseTime24?: string;
+  timeLabel?: string;
+  isFastingMoved: boolean;
+}
+
+const UNTIMED_SORT_MIN = 24 * 60 + 1;
+
+export function selectNextDoses(
+  medications: readonly MedicationItem[],
+  medDay: ResolveMedicationDosesOptions & { dateIso: string },
+  nowTickMin: number,
+  travelState?: TravelState
+): NextMedicationDose[] {
+  const candidates: Array<{ sortMin: number; dose: NextMedicationDose }> = [];
+  for (const med of medications) {
+    if (!isMedActiveOn(med, medDay.dateIso, travelState)) continue;
+    const resolved = resolveMedicationDosesForDay(med, medDay);
+    if (resolved.doses.length === 0 && resolved.skippedCount === 0) {
+      if (!isDoseTakenOn(med, medDay.dateIso)) {
+        candidates.push({
+          sortMin: UNTIMED_SORT_MIN,
+          dose: { id: med.id, name: med.name, isFastingMoved: false },
+        });
+      }
+      continue;
+    }
+    for (const dose of resolved.doses) {
+      if (isDoseTakenOn(med, medDay.dateIso, dose.originalTime24)) continue;
+      candidates.push({
+        sortMin: dose.effectiveMin,
+        dose: {
+          id: med.id,
+          name: med.name,
+          doseTime24: dose.originalTime24,
+          timeLabel: formatMinutes12h(dose.effectiveMin, 'ar'),
+          isFastingMoved: dose.wasShifted,
+        },
+      });
+    }
+  }
+
+  candidates.sort((a, b) => a.sortMin - b.sortMin);
+  const next = candidates.find((candidate) => candidate.sortMin >= nowTickMin - 15) ?? candidates[0];
+  if (!next) return [];
+  if (next.dose.doseTime24 === undefined) return [next.dose];
+  return candidates
+    .filter(({ sortMin, dose }) => sortMin === next.sortMin && dose.doseTime24 !== undefined)
+    .map(({ dose }) => dose);
+}
+
+export interface MedicationStockGauge {
+  remaining: number;
+  total: number;
+  ratio: number;
+  tone: 'aqua' | 'amber' | 'rose' | 'untracked';
+  isLow: boolean;
+}
+
+export function stockGauge(med: MedicationItem): MedicationStockGauge {
+  const remaining = med.remainingDoses ?? -1;
+  if (remaining < 0) return { remaining: -1, total: -1, ratio: 0, tone: 'untracked', isLow: false };
+
+  const total = med.totalDoses && med.totalDoses > 0 ? med.totalDoses : med.packSize || remaining;
+  const ratio = total > 0 ? Math.min(1, remaining / total) : 0;
+  const daysLeft = computeMedicationDaysLeft(remaining, medDoseKeys(med).length, med.daysOfWeek);
+  const alertDays = Math.max(1, Math.min(14, med.refillAlertDays ?? 3));
+  const isLow = daysLeft <= alertDays;
+  return { remaining, total, ratio, tone: remaining === 0 ? 'rose' : isLow ? 'amber' : 'aqua', isLow };
+}
+
+export interface MedicationWeekCell {
+  dateIso: string;
+  label: string;
+  status: 'taken' | 'rest' | 'pending' | 'missed';
+}
+
+const WEEKDAY_INITIALS = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+
+export function weekCells(med: MedicationItem, todayIso: string): MedicationWeekCell[] {
+  return Array.from({ length: 7 }, (_, i): MedicationWeekCell => {
+    const dateIso = addDaysIso(todayIso, i - 6);
+    const isToday = i === 6;
+    const label = isToday ? 'اليوم' : WEEKDAY_INITIALS[weekdayOfIso(dateIso) ?? 0];
+    let status: MedicationWeekCell['status'] = isToday ? 'pending' : 'missed';
+    if (isDoseTakenOn(med, dateIso)) status = 'taken';
+    else if (!isMedActiveOn(med, dateIso)) status = 'rest';
+    return { dateIso, label, status };
+  });
+}
+
+export function rowSubtitle(
+  med: MedicationItem,
+  dayDoses: Pick<ResolvedMedicationDaySchedule, 'doses' | 'skippedCount'>
+): string {
+  const doseCount = med.times24?.length || (med.time24 ? 1 : 0);
+  const dose = doseCount === 1 ? dayDoses.doses[0] : undefined;
+  let timing = '';
+  if (dose) timing = formatTime24To12h(dose.effectiveTime24, 'ar');
+  else if (doseCount > 1) timing = `${doseCount} جرعات`;
+  else if (doseCount === 1 && dayDoses.skippedCount > 0) timing = 'متخطى (صيام)';
+  const days = med.daysOfWeek
+    ?.map((id) => ARABIC_WEEKDAYS.find((day) => day.id === id)?.shortAr)
+    .filter(Boolean)
+    .join('، ');
+  return [timing, dose?.wasShifted ? 'صيام' : '', days].filter(Boolean).join(' · ');
+}
+
+export function estimateCourseEnd(
+  remaining: string,
+  plannedDoses: number,
+  days: number[],
+  todayIso: string
+): string {
+  const n = Math.round(Number(remaining));
+  if (!remaining.trim() || !Number.isFinite(n) || n <= 0 || !todayIso) return '';
+  const left = Math.max(
+    1,
+    Math.ceil(computeMedicationDaysLeft(n, Math.max(1, plannedDoses), days.length > 0 ? days : undefined))
+  );
+  const end = new Date(`${todayIso}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + left - 1);
+  return end.toISOString().slice(0, 10);
+}
