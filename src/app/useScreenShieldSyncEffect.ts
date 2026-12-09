@@ -22,7 +22,7 @@ export function pushScreenShieldToNative(
   }
 
   try {
-    winBridge?.postMessage?.(JSON.stringify({ type: 'screen-shield-sync', ...payload }));
+    winBridge?.postMessage?.(JSON.stringify({ type: 'screenShieldSync', payload }));
   } catch {
     // ignore Windows WebView2 postMessage errors
   }
