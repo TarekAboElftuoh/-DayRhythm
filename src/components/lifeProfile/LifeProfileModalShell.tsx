@@ -2,7 +2,7 @@ import React from 'react';
 import { Drawer } from 'vaul';
 import { AnimatePresence, m } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
-import { MODAL_TRANSITION } from '../ui/PcModalFrame';
+import { useModalMotion } from '../ui/modalMotion';
 
 export const LifeProfileModalShell: React.FC<{
   isOpen: boolean;
@@ -12,6 +12,7 @@ export const LifeProfileModalShell: React.FC<{
   onClose: () => void;
   renderFormContent: (headerTitle: React.ReactNode, isSheet: boolean) => React.ReactNode;
 }> = ({ isOpen, isMobileViewport, dismissible, onClose, renderFormContent }) => {
+  const motion = useModalMotion();
   if (isMobileViewport) {
     return (
       <Drawer.Root open={isOpen} dismissible={dismissible} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
@@ -48,10 +49,7 @@ export const LifeProfileModalShell: React.FC<{
         <m.div
           key="life-profile-backdrop"
           dir="rtl"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={MODAL_TRANSITION}
+          {...motion.backdrop}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
           role="dialog"
           aria-modal="true"
@@ -60,10 +58,7 @@ export const LifeProfileModalShell: React.FC<{
         >
           <m.div
             key="life-profile-panel"
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={MODAL_TRANSITION}
+            {...motion.panel}
             className="w-full flex items-center justify-center"
           >
             {renderFormContent(

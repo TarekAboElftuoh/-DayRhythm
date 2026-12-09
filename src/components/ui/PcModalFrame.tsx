@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-
-export const MODAL_TRANSITION = { duration: 0.19, ease: 'easeOut' } as const;
+import { useModalMotion } from './modalMotion';
 
 const FOCUSABLE_SELECTOR =
   'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -103,6 +102,8 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
     }
   };
 
+  const motion = useModalMotion();
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -110,10 +111,7 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
           key="pc-modal-backdrop"
           ref={backdropRef}
           dir={dir}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={MODAL_TRANSITION}
+          {...motion.backdrop}
           className={backdropClassName}
           role="dialog"
           aria-modal="true"
@@ -125,10 +123,7 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
           <m.div
             key="pc-modal-panel"
             ref={panelRef}
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={MODAL_TRANSITION}
+            {...motion.panel}
             className={panelClassName}
           >
             {children}

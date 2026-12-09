@@ -6,6 +6,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import type { HabitDragToastState } from './types';
 import { SCRUB_SPRING } from '../ui/scrub/tokens';
+import { useModalMotion } from '../ui/modalMotion';
 
 export const TimelineSheets: React.FC<{
   language: AppLanguage;
@@ -27,15 +28,14 @@ export const TimelineSheets: React.FC<{
   habitToast,
   onUndoHabitDrag,
   onPinHabitDrag,
-}) => (
+}) => {
+  const motion = useModalMotion();
+  return (
   <>
     <AnimatePresence>
       {confirmSheetOpen && (
         <m.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.16 }}
+          {...motion.backdrop}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-0 sm:p-4"
           onClick={() => !isSyncingAutoPlace && onCloseAutoPlace()}
         >
@@ -44,10 +44,7 @@ export const TimelineSheets: React.FC<{
             aria-modal="true"
             aria-labelledby="auto-place-sheet-title"
             dir="rtl"
-            initial={{ y: 36, opacity: 0, scale: 0.98 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 28, opacity: 0, scale: 0.98 }}
-            transition={SCRUB_SPRING}
+            {...motion.sheet}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/[0.07] bg-black p-4 sm:p-5 space-y-4"
           >
@@ -162,3 +159,4 @@ export const TimelineSheets: React.FC<{
     </AnimatePresence>
   </>
 );
+};
