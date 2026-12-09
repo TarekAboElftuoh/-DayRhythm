@@ -175,30 +175,36 @@ public class GitHubUpdater {
 
     /**
      * Native APK check against the installed build (BuildConfig), never the web OTA version.
-     * Uses the release's android-native.json versionCode when present, else the tag vs VERSION_NAME.
+     * android-native.json: same nativeRev means web-only; a differing one needs a higher versionCode.
+     * Without a versionCode, falls back to the tag vs VERSION_NAME.
      */
     private static boolean isApkNewer(String tag, String nativeJsonUrl) {
-        long remoteCode = readNativeVersionCode(nativeJsonUrl);
-        if (remoteCode > 0L) return remoteCode > BuildConfig.VERSION_CODE;
-        return isVersionNewer(tag, "v" + BuildConfig.VERSION_NAME);
+        JSONObject meta = readNativeJson(nativeJsonUrl);
+        long remoteCode = meta.optLong("versionCode", 0L);
+        if (remoteCode <= 0L) return isVersionNewer(tag, "v" + BuildConfig.VERSION_NAME);
+        // An empty or missing rev on either side never matches, leaving the versionCode check.
+        String remoteRev = meta.optString("nativeRev", "").trim();
+        boolean sameNative = !remoteRev.isEmpty() && remoteRev.equalsIgnoreCase(BuildConfig.NATIVE_REV);
+        return !sameNative && remoteCode > BuildConfig.VERSION_CODE;
     }
 
-    private static long readNativeVersionCode(String url) {
-        if (url == null || url.isEmpty()) return 0L;
+    /** Empty object when the asset is absent or unreadable. */
+    private static JSONObject readNativeJson(String url) {
+        if (url == null || url.isEmpty()) return new JSONObject();
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
             c.setConnectTimeout(10000);
             c.setReadTimeout(10000);
-            if (c.getResponseCode() != 200) return 0L;
+            if (c.getResponseCode() != 200) return new JSONObject();
             StringBuilder sb = new StringBuilder();
             try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = br.readLine()) != null) sb.append(line);
             }
-            return new JSONObject(sb.toString()).optLong("versionCode", 0L);
+            return new JSONObject(sb.toString());
         } catch (Exception e) {
-            return 0L;
+            return new JSONObject();
         } finally {
             if (c != null) c.disconnect();
         }

@@ -89,7 +89,7 @@ final class VoiceAndWidgetHandler {
         executor.execute(() -> {
             GitHubUpdater.UpdateInfo info = GitHubUpdater.checkLatestRelease(activity);
             if (info != null && (info.hasUpdate || info.apkNeeded)) {
-                if (info.hasUpdate && info.webOtaZipUrl != null && !info.webOtaZipUrl.isEmpty()) {
+                if (!info.apkNeeded && info.hasUpdate && info.webOtaZipUrl != null && !info.webOtaZipUrl.isEmpty()) {
                     dispatchUpdateStatusToWebView("downloading", info.latestTag, "");
                     boolean ok = GitHubUpdater.downloadAndApplyWebOta(
                             activity,
@@ -102,7 +102,7 @@ final class VoiceAndWidgetHandler {
                             updates.hideBanner();
                             updates.reloadFreshBundle("?ota=");
                         });
-                        if (!info.apkNeeded) return;
+                        return;
                     }
                 }
                 if (info.apkNeeded && info.apkDownloadUrl != null && !info.apkDownloadUrl.isEmpty()) {

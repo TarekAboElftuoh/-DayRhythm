@@ -6,9 +6,11 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.app.PendingIntent;
 
 import java.io.File;
@@ -27,6 +29,7 @@ import java.util.concurrent.Executors;
 /**
  * In-place APK self-update. Runs on its own process-wide executor with the application context, so it
  * survives Activity recreation: download (with progress) -> signature/version check -> PackageInstaller.
+ * Without the unknown-sources permission the verified APK waits in cache for installPending().
  */
 final class ApkSelfUpdater {
     static final String ACTION_INSTALL_RESULT = "app.dayrhythm.mobile.APK_INSTALL_RESULT";
@@ -35,7 +38,7 @@ final class ApkSelfUpdater {
         /** percent 0-100, or -1 when the size is unknown. */
         void onProgress(int percent);
 
-        /** Download+verify+commit finished; ok=false carries a user-facing reason. */
+        /** Finished; ok=true means committed or isAwaitingPermission(), ok=false carries a user-facing reason. */
         void onFinished(boolean ok, String message);
     }
 
@@ -44,6 +47,7 @@ final class ApkSelfUpdater {
     private static volatile Listener listener;
     private static volatile boolean running = false;
     private static volatile int lastPercent = 0;
+    private static volatile boolean awaitingPermission = false;
 
     private ApkSelfUpdater() {
     }
@@ -60,10 +64,44 @@ final class ApkSelfUpdater {
         return lastPercent;
     }
 
+    static boolean isAwaitingPermission() {
+        return awaitingPermission;
+    }
+
+    private static boolean canInstall(Context context) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                || context.getPackageManager().canRequestPackageInstalls();
+    }
+
+    static void openPermissionSettings(Context context) {
+        context.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + context.getPackageName())));
+    }
+
+    /** Commits the already verified APK once the permission is granted; false while it cannot. */
+    static boolean installPending(Context context) {
+        if (running || !awaitingPermission || !canInstall(context)) return false;
+        awaitingPermission = false;
+        running = true;
+        final Context app = context.getApplicationContext();
+        EXEC.execute(() -> {
+            String error = null;
+            try {
+                commit(app, new File(app.getCacheDir(), "update.apk"));
+            } catch (Exception e) {
+                error = "تعذر تثبيت التحديث — حاول مرة أخرى";
+            }
+            running = false;
+            notifyDone(error == null, error);
+        });
+        return true;
+    }
+
     static void start(Context context, String apkUrl) {
         if (running || apkUrl == null || apkUrl.isEmpty()) return;
         running = true;
         lastPercent = 0;
+        awaitingPermission = false;
         final Context app = context.getApplicationContext();
         EXEC.execute(() -> {
             File apk = new File(app.getCacheDir(), "update.apk");
@@ -71,7 +109,10 @@ final class ApkSelfUpdater {
             try {
                 download(apkUrl, apk);
                 error = verify(app, apk);
-                if (error == null) commit(app, apk);
+                if (error == null) {
+                    if (canInstall(app)) commit(app, apk);
+                    else awaitingPermission = true;
+                }
             } catch (Exception e) {
                 error = "تعذر تنزيل التحديث — حاول مرة أخرى";
             }

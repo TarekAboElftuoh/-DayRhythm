@@ -5,9 +5,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
-import android.os.Build;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,6 +19,8 @@ import java.util.concurrent.ExecutorService;
 
 /** Native auto-update banner plus the Web OTA / APK download flows behind it. */
 final class UpdateBannerController {
+    /** Process-wide: one automatic download per release, so a cancelled install never loops. */
+    private static String autoApkAttemptedTag = "";
     private final MainActivity activity;
     private final ExecutorService executor;
     private LinearLayout updateBar;
@@ -85,7 +84,9 @@ final class UpdateBannerController {
 
             @Override
             public void onFinished(boolean ok, String message) {
-                if (ok) {
+                if (ok && ApkSelfUpdater.isAwaitingPermission()) {
+                    showUpdateBanner(pendingUpdateTag, pendingUpdateUrl, "");
+                } else if (ok) {
                     if (updateBarText != null) updateBarText.setText("جاري تثبيت التحديث...");
                 } else {
                     hideBanner();
@@ -94,6 +95,10 @@ final class UpdateBannerController {
             }
         });
         if (ApkSelfUpdater.isRunning()) showApkProgress(ApkSelfUpdater.lastPercent());
+        // Returning from the unknown-sources screen regains window focus: install without another tap.
+        root.getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
+            if (focused) ApkSelfUpdater.installPending(activity);
+        });
     }
 
     void detach() {
@@ -146,47 +151,39 @@ final class UpdateBannerController {
         executor.execute(() -> {
             GitHubUpdater.UpdateInfo info = GitHubUpdater.checkLatestRelease(activity);
             if (info == null) return;
-            if (info.hasUpdate) {
-                // Automatic Silent Hot Update on launch when lightweight Web OTA zip is available!
-                if (info.webOtaZipUrl != null && !info.webOtaZipUrl.isEmpty()) {
-                    boolean hotOk = GitHubUpdater.downloadAndApplyWebOta(
-                            activity,
-                            info.webOtaZipUrl,
-                            info.latestTag
-                    );
-                    if (hotOk) {
-                        final String appliedTag = info.latestTag;
-                        activity.runOnUiThread(() -> {
-                            hideBanner();
-                            Toast.makeText(
-                                    activity,
-                                    "🚀 تم تطبيق التحديث الفوري تلقائياً (" + appliedTag + ") ✓",
-                                    Toast.LENGTH_LONG
-                            ).show();
-                            reloadFreshBundle("?hot=");
-                        });
-                        // A native APK may still be newer than the installed build; offer it below.
-                        if (info.apkNeeded) {
-                            activity.runOnUiThread(() -> showUpdateBanner(info.latestTag, info.apkDownloadUrl, ""));
-                        }
-                        return;
-                    }
-                }
+            // Native code changed: never put a newer web bundle on top of the stale Java bridge.
+            if (info.apkNeeded) {
+                activity.runOnUiThread(() -> autoDownloadApk(info.latestTag, info.apkDownloadUrl));
+                return;
             }
-            if (info.hasUpdate || info.apkNeeded) {
-                // Web zip failed (or none): fall back to the APK when one is needed, else the zip banner.
-                String apk = info.apkNeeded ? info.apkDownloadUrl : "";
-                activity.runOnUiThread(() -> showUpdateBanner(info.latestTag, apk, info.apkNeeded ? "" : info.webOtaZipUrl));
+            if (!info.hasUpdate) return;
+            // Automatic Silent Hot Update on launch when lightweight Web OTA zip is available!
+            if (info.webOtaZipUrl != null && !info.webOtaZipUrl.isEmpty()
+                    && GitHubUpdater.downloadAndApplyWebOta(activity, info.webOtaZipUrl, info.latestTag)) {
+                activity.runOnUiThread(() -> {
+                    hideBanner();
+                    Toast.makeText(activity, "🚀 تم تطبيق التحديث الفوري تلقائياً (" + info.latestTag + ") ✓",
+                            Toast.LENGTH_LONG).show();
+                    reloadFreshBundle("?hot=");
+                });
+                return;
             }
+            activity.runOnUiThread(() -> showUpdateBanner(info.latestTag, "", info.webOtaZipUrl));
         });
     }
 
-    void showUpdateBanner(String tag, String url) {
-        if (url != null && url.toLowerCase().endsWith(".zip")) {
-            showUpdateBanner(tag, "", url);
-        } else {
-            showUpdateBanner(tag, url, "");
+    private void autoDownloadApk(String tag, String apkUrl) {
+        showUpdateBanner(tag, apkUrl, "");
+        if (!tag.equals(autoApkAttemptedTag)) {
+            autoApkAttemptedTag = tag;
+            ApkSelfUpdater.start(activity, apkUrl);
         }
+        if (ApkSelfUpdater.isRunning()) showApkProgress(ApkSelfUpdater.lastPercent());
+    }
+
+    void showUpdateBanner(String tag, String url) {
+        boolean zip = url != null && url.toLowerCase().endsWith(".zip");
+        showUpdateBanner(tag, zip ? "" : url, zip ? url : "");
     }
 
     private void showUpdateBanner(String tag, String apkUrl, String otaZipUrl) {
@@ -195,7 +192,9 @@ final class UpdateBannerController {
         pendingOtaZipUrl = otaZipUrl != null ? otaZipUrl : "";
         if (updateBarText != null) {
             boolean isInstantOta = !pendingOtaZipUrl.isEmpty();
-            updateBarText.setText(isInstantOta
+            updateBarText.setText(ApkSelfUpdater.isAwaitingPermission()
+                    ? "التحديث جاهز — اضغط «تثبيت» واسمح بتثبيت التطبيقات"
+                    : isInstantOta
                     ? "🚀 تحديث فوري جاهز (" + tag + ") — بدون APK"
                     : "🚀 يتوفر إصدار جديد لإيقاع اليوم (" + tag + ")");
         }
@@ -238,14 +237,11 @@ final class UpdateBannerController {
     }
 
     private void startApkFallbackDownload() {
-        if (pendingUpdateUrl == null || pendingUpdateUrl.isEmpty()) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(activity, "اسمح بتثبيت التحديثات لإيقاع اليوم ثم أعد الضغط", Toast.LENGTH_LONG).show();
-            Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
-            permIntent.setData(Uri.parse("package:" + activity.getPackageName()));
-            activity.startActivity(permIntent);
+        if (ApkSelfUpdater.isAwaitingPermission()) {
+            if (!ApkSelfUpdater.installPending(activity)) ApkSelfUpdater.openPermissionSettings(activity);
             return;
         }
+        if (pendingUpdateUrl == null || pendingUpdateUrl.isEmpty()) return;
         ApkSelfUpdater.start(activity, pendingUpdateUrl);
         showApkProgress(0);
     }
