@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { MedDayContext } from '../../engines/rhythm/medDayContext';
 import type { MedicationItem } from '../../types/dayrhythm';
 import { buildMedRowModel, buildNextDoseModels, type MedDay } from './medCardModel';
 
 const today = '2026-12-02';
-const ctx = { dateIso: today, isFastingToday: false, fajrMin: 300, maghribMin: 1050 };
+const ctx: MedDayContext = {
+  dateIso: today, isFastingToday: false, fajrMin: 300, maghribMin: 1050, suhoorMin: 240, iftarMin: 1080, isAsleepAt: () => false,
+};
 const days: MedDay[] = [
   { dateIso: '2026-12-01', shortAr: 'ث', isToday: false, ctx: { ...ctx, dateIso: '2026-12-01' } },
   { dateIso: today, shortAr: 'اليوم', isToday: true, ctx },
