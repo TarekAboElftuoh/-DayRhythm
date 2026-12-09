@@ -2,6 +2,7 @@
 import { calculateEgyptianPrayerTimes, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { registerSnapshotSlice, type SnapshotContext } from './liveSnapshot';
 import { currentWater } from './localReadState';
+import { pendingMedDoses } from './snapshotMeds';
 
 const hhmm = (min: number) =>
   `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min) % 60).padStart(2, '0')}`;
@@ -45,18 +46,8 @@ registerSnapshotSlice('fasting', (c) => {
 }, 3);
 
 registerSnapshotSlice('meds', (c) => {
-  const wd = localParts(c.now, tzOf(c)).weekday;
-  const nowMin = hmToMin(localParts(c.now, tzOf(c)).hm);
-  return (c.payload.medications ?? [])
-    .filter((m) => !m.takenToday && (!m.daysOfWeek?.length || m.daysOfWeek.includes(wd)))
-    .map((m) => {
-      const times = m.times24?.length ? m.times24 : m.time24 ? [m.time24] : [];
-      const taken = new Set(m.takenDosesToday ?? []);
-      const pending = times.filter((t) => !taken.has(t));
-      return { id: m.id, name: m.name, due: pending, late: pending.some((t) => hmToMin(t) < nowMin) };
-    })
-    .filter((m) => m.due.length > 0)
-    .slice(0, 12);
+  const { weekday, hm } = localParts(c.now, tzOf(c));
+  return pendingMedDoses(c, weekday, hmToMin(hm));
 }, 4);
 
 registerSnapshotSlice('sun', (c) =>
