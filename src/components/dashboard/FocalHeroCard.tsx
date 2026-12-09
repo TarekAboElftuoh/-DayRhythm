@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Pressable } from '../ui/Pressable';
@@ -50,12 +50,25 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
     nextAlarmBlock, upNextSecond, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
     guestNextPrayer, heroProgressPct,
   } = props;
+  // rect cached on enter so pointermove only writes CSS vars (no layout reads per frame)
+  const heroRect = useRef<DOMRect | null>(null);
   return (
     <MotionMaxScope>
       {/* 3. FOCAL HERO COMMAND CENTER — Swiss-Watch Hero + Ultra-Thin Progress + 5 Prayers */}
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
       <section
-        className="glass-card rounded-2xl border p-3.5 sm:p-6 space-y-5"
+        className="glass-card glass-spotlight rounded-2xl border p-3.5 sm:p-6 space-y-5"
+        onPointerEnter={(e) => {
+          if (e.pointerType !== 'mouse') return;
+          heroRect.current = e.currentTarget.getBoundingClientRect();
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType !== 'mouse') return;
+          const r = heroRect.current ?? (heroRect.current = e.currentTarget.getBoundingClientRect());
+          e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+          e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+        }}
+        onPointerLeave={() => { heroRect.current = null; }}
       >
           {/* Primary Focus: Current / Next Event + Oversized Tabular Countdown */}
           <div className="flex flex-col gap-4 min-w-0">
