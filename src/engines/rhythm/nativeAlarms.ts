@@ -67,8 +67,11 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
           : '';
       const fastingSuffix = dose.wasShifted ? ' · (معدّل للصيام)' : '';
       const collisionSuffix = dose.collides ? ` · ${DOSE_COLLISION_NOTE_AR}` : '';
+      const alarmDoseId = med.doseAnchors?.[dose.originalTime24]
+        ? `anchor_${dose.originalTime24}`
+        : `${dose.effectiveTime24}${dose.collides ? `_${dose.originalTime24}` : ''}`;
       alarms.push({
-        id: `med_${params.todayIso}_${med.id}_${dose.effectiveTime24}${dose.collides ? `_${dose.originalTime24}` : ''}`,
+        id: `med_${params.todayIso}_${med.id}_${alarmDoseId}`,
         occurrenceKey: medOccurrenceKey(med.id, dose, params.todayIso),
         kind: 'medication',
         title: `💊 موعد الجرعة: ${med.name}`,

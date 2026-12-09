@@ -30,7 +30,8 @@ export function buildMedDayContext(p: {
   const adhan = (id: string) => p.prayers.find((x) => x.id === id)?.adhanMinutes;
   const fajrMin = adhan('fajr') ?? 4 * 60 + 45;
   const maghribMin = adhan('maghrib') ?? 17 * 60 + 30;
-  const isFriday = weekdayOfIso(p.dateIso) === FRIDAY_WEEKDAY;
+  const weekday = weekdayOfIso(p.dateIso);
+  const isFriday = weekday === FRIDAY_WEEKDAY;
   const maghrib = resolvePrayerWindow({ id: 'maghrib', adhanMinutes: maghribMin }, p.profile, isFriday, adhan('isha'));
 
   // Suhoor: 15 min before Fajr, earlier when the pre-adhan buffer is wide, never before waking.
@@ -50,6 +51,11 @@ export function buildMedDayContext(p: {
     maghribMin,
     suhoorMin: wrap1440(suhoorMin),
     iftarMin: wrap1440(maghrib.endMin + 5),
+    anchorCtx: {
+      prayers: p.prayers,
+      plan: { dayStartMin: rise, bedtimeMin: bed, weekday: weekday ?? p.plan.weekday },
+      profile: p.profile,
+    },
     isAsleepAt: (min) => hasSleep && wrap1440(min - bed) < sleepLen,
   };
 }

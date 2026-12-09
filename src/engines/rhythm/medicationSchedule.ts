@@ -11,6 +11,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
+import { resolveMedAnchorMinutes, type MedAnchorContext } from './medAnchorEdge';
 
 export function computeMedicationDaysLeft(
   remainingDoses: number,
@@ -30,9 +31,11 @@ export interface ResolveMedicationDosesOptions {
   /** From buildMedDayContext; without them the plain Fajr-15 / Maghrib+15 times apply. */
   suhoorMin?: number;
   iftarMin?: number;
+  anchorCtx?: MedAnchorContext;
 }
 
 export interface ResolvedMedicationDose {
+  /** The saved clock string is the stable dose key. */
   originalTime24: string;
   effectiveTime24: string;
   effectiveMin: number;
@@ -72,18 +75,20 @@ export function resolveMedicationDosesForDay(
   const doses: Array<Omit<ResolvedMedicationDose, 'collides'>> = [];
   let skippedCount = 0;
 
-  for (const t24 of rawTimes) {
-    const m = t24.match(/^(\d{1,2}):(\d{2})$/);
+  for (const doseKey of rawTimes) {
+    const m = doseKey.match(/^(\d{1,2}):(\d{2})$/);
     if (!m) continue;
-    const origMin = Number(m[1]) * 60 + Number(m[2]);
+    const anchor = med.doseAnchors?.[doseKey];
+    const anchorMin = anchor && options.anchorCtx ? resolveMedAnchorMinutes(anchor, options.anchorCtx) : null;
+    const scheduledMin = anchorMin ?? (Number(m[1]) * 60 + Number(m[2]));
     const inFastingWindow =
-      options.isFastingToday && origMin >= options.fajrMin && origMin < options.maghribMin;
+      options.isFastingToday && scheduledMin >= options.fajrMin && scheduledMin < options.maghribMin;
 
     if (!inFastingWindow || policy === 'unchanged') {
       doses.push({
-        originalTime24: t24,
-        effectiveTime24: t24,
-        effectiveMin: origMin,
+        originalTime24: doseKey,
+        effectiveTime24: anchorMin === null ? doseKey : formatMinutes24h(scheduledMin),
+        effectiveMin: scheduledMin,
         wasShifted: false,
         shiftTarget: null,
       });
@@ -105,8 +110,8 @@ export function resolveMedicationDosesForDay(
       shiftTarget = 'after-maghrib';
     } else {
       // 'auto-nearest'
-      const distFajr = origMin - options.fajrMin;
-      const distMaghrib = options.maghribMin - origMin;
+      const distFajr = scheduledMin - options.fajrMin;
+      const distMaghrib = options.maghribMin - scheduledMin;
       if (distFajr < distMaghrib) {
         targetMin = suhoorShiftMin;
         shiftTarget = 'before-fajr';
@@ -117,7 +122,7 @@ export function resolveMedicationDosesForDay(
     }
 
     doses.push({
-      originalTime24: t24,
+      originalTime24: doseKey,
       effectiveTime24: formatMinutes24h(targetMin),
       effectiveMin: targetMin,
       wasShifted: true,
