@@ -69,10 +69,10 @@ export const CreateEventDatePicker: React.FC<{
             aria-modal="true"
             aria-label="اختر تاريخ"
             dir="rtl"
-            className="w-full max-w-[340px] max-h-[90vh] overflow-y-auto rounded-2xl border border-white/[0.07] bg-black p-3 shadow-[0_12px_32px_rgba(0,0,0,0.9)]"
+            className="w-full max-w-[352px] max-h-[90vh] overflow-y-auto rounded-2xl border border-white/[0.07] bg-black p-3 shadow-[0_12px_32px_rgba(0,0,0,0.9)]"
           >
             <div className="mb-2 flex items-center gap-1.5">
-              <button type="button" aria-label="الشهر السابق" onClick={() => shift(-1)} className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
+              <button type="button" aria-label="الشهر السابق" onClick={() => shift(-1)} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
                 <ChevronRight strokeWidth={1.75} className="w-4 h-4" />
               </button>
               <ScrubTrack
@@ -87,7 +87,7 @@ export const CreateEventDatePicker: React.FC<{
               >
                 <span className="pointer-events-none">{view.y}</span>
               </ScrubTrack>
-              <button type="button" aria-label="الشهر التالي" onClick={() => shift(1)} className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
+              <button type="button" aria-label="الشهر التالي" onClick={() => shift(1)} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
                 <ChevronLeft strokeWidth={1.75} className="w-4 h-4" />
               </button>
             </div>
@@ -110,7 +110,7 @@ export const CreateEventDatePicker: React.FC<{
                       onPick(iso);
                       setOpen(false);
                     }}
-                    className={`min-h-[36px] rounded-xl text-sm font-mono-tabular cursor-pointer transition-colors ${
+                    className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-sm font-mono-tabular cursor-pointer transition-colors ${
                       selected
                         ? 'bg-[var(--dr-aqua)] font-bold text-black'
                         : isToday

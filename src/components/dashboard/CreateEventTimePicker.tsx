@@ -129,7 +129,7 @@ export const CreateEventTimePicker: React.FC<{
           aria-valuenow={committed}
           aria-valuetext={formatTime24To12h(newEventTime24, 'ar')}
           onKeyDown={onKeyDown}
-          className={`relative h-14 overflow-hidden rounded-xl border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] ${
+          className={`relative h-14 overflow-hidden rounded-xl border bg-black/60 select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]/70 ${
             warnTint ? 'border-amber-400/70' : 'border-white/10'
           }`}
         >

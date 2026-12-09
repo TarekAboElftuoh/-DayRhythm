@@ -105,7 +105,7 @@ export const TimelineSheets: React.FC<{
                 type="button"
                 onClick={() => void onApplyAutoPlace()}
                 disabled={isSyncingAutoPlace || placeableItems.length === 0}
-                className="flex-1 min-h-[44px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+                className="flex-1 min-h-[44px] rounded-xl bg-[var(--dr-aqua)] text-black text-xs sm:text-sm font-bold hover:bg-[var(--dr-aqua-strong)] active:scale-[0.98] transition-[background-color,transform,opacity] cursor-pointer disabled:opacity-50"
               >
                 {isSyncingAutoPlace ? 'جارٍ التوزيع...' : 'تأكيد التوزيع'}
               </button>
