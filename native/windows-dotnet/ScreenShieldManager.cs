@@ -43,6 +43,7 @@ namespace DayRhythm
         public ScreenShieldManager(Action<Action> dispatch)
         {
             _dispatch = dispatch;
+            _brightness.Restore();
             _timer.Tick += (_, _) => Evaluate();
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
             SystemEvents.SessionSwitch += OnSessionSwitch;
@@ -58,6 +59,7 @@ namespace DayRhythm
         {
             if (schedule?.Stages == null || schedule.SnoozeUntilEpochMs < 0 ||
                 schedule.Stages.Any(stage => stage == null || !stage.IsValid)) return;
+            if (schedule.SnoozeUntilEpochMs != (_schedule?.SnoozeUntilEpochMs ?? 0)) _nativeSnoozeUntil = 0;
             _schedule = schedule;
             Evaluate();
         }
@@ -102,22 +104,23 @@ namespace DayRhythm
                 {
                     _magnifier.Reset();
                     _applied = null;
-                    _brightness.Reset();
+                    _brightness.Restore();
                     return;
                 }
 
                 var effect = new Effect(stage.Number, stage.Kelvin,
-                    stage.ExtraDim ? Math.Min(stage.BrightnessPct, 35) : stage.BrightnessPct,
+                    Math.Clamp(stage.BrightnessPct, 15, 100),
                     _schedule.PcGrayscale && stage.Grayscale);
                 bool? advancedColor = _magnifier.IsHdrOrAdvancedColorEnabled();
                 if (!force && _applied == effect && _advancedColor == advancedColor)
                 {
-                    if (effect.Brightness == 100) _brightness.Reset();
+                    if (effect.Brightness == 100) _brightness.Restore();
                     return;
                 }
 
                 bool hardwareSupported = _brightness.Apply(effect.Brightness);
-                float softwareDim = hardwareSupported ? 1f : Math.Clamp(effect.Brightness / 100f, 0.35f, 1f);
+                float softwareDim = (hardwareSupported || _brightness.HasChanges) ? 1f :
+                    Math.Clamp(effect.Brightness / 100f, 0.35f, 1f);
                 _magnifier.Apply(effect.Kelvin, softwareDim, effect.Grayscale);
                 _applied = effect;
                 _advancedColor = advancedColor;
@@ -146,7 +149,7 @@ namespace DayRhythm
             {
                 _stopping = true;
                 _magnifier.Dispose();
-                _brightness.Reset();
+                _brightness.Restore();
             }
         }
 

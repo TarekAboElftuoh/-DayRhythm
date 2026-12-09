@@ -79,12 +79,13 @@ namespace DayRhythm
             float green = kelvin >= 6500 ? dim : Channel(99.4708025861 * Math.Log(temp) - 161.1195681661) * dim;
             float blue = kelvin >= 6500 ? dim : temp <= 19d ? 0f :
                 Channel(138.5177312231 * Math.Log(temp - 10d) - 305.0447927307) * dim;
+            blue = Math.Max(blue, 0.15f * dim);
 
             return grayscale
                 ? new[] {
-                    0.2126f * red, 0.2126f * red, 0.2126f * red, 0f, 0f,
-                    0.7152f * green, 0.7152f * green, 0.7152f * green, 0f, 0f,
-                    0.0722f * blue, 0.0722f * blue, 0.0722f * blue, 0f, 0f,
+                    0.2126f * red, 0.2126f * green, 0.2126f * blue, 0f, 0f,
+                    0.7152f * red, 0.7152f * green, 0.7152f * blue, 0f, 0f,
+                    0.0722f * red, 0.0722f * green, 0.0722f * blue, 0f, 0f,
                     0f, 0f, 0f, 1f, 0f,
                     0f, 0f, 0f, 0f, 1f }
                 : new[] {
