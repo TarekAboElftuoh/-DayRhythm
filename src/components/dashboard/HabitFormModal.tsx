@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m, animate, useMotionValue } from 'framer-motion';
-import { CheckCircle2, X } from 'lucide-react';
+import { CheckCircle2, Moon, Pin, X } from 'lucide-react';
 import { useHabitEmoji } from './habitForm/useHabitEmoji';
 import { isRangeMagnet } from '../../engines/rhythm/magnetRange';
 import { buildHabitPayload } from './habitForm/habitPayload';
@@ -164,8 +164,10 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         <div dir="rtl" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] flex flex-col gap-3 [&>*]:shrink-0 lg:grid lg:grid-cols-[var(--habit-dial)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:content-start lg:gap-x-6 lg:gap-y-2">
         {/* a) Top input: emoji (start) · name · crescent fasting toggle (end) */}
         <div className="relative lg:col-start-2 lg:row-start-1">
-          <span aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2 text-base">
-            {emoji || (isEditing ? splitLeadingEmoji(habitTitle).emoji : '📌')}
+          <span aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center text-base text-zinc-400">
+            {(emoji || (isEditing ? splitLeadingEmoji(habitTitle).emoji : '')) || (
+              <Pin size={16} strokeWidth={1.5} aria-hidden="true" />
+            )}
           </span>
           <input
             type="text"
@@ -189,7 +191,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                 : 'opacity-50 hover:opacity-100'
             }`}
           >
-            🌙
+            <Moon size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
 

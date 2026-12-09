@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2, Calendar, X } from 'lucide-react';
+import { Trash2, Calendar, X, Pill } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
@@ -50,7 +50,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
             <div className="rounded-xl border border-white/10 bg-black/60 p-3.5 text-xs space-y-1.5">
               <div className="font-bold text-white flex items-center gap-1.5">
-                <span>💊</span>
+                <Pill size={16} strokeWidth={1.5} className="shrink-0 text-zinc-300" aria-hidden="true" />
                 <span>{pendingDeleteMed.name}</span>
               </div>
               {(() => {

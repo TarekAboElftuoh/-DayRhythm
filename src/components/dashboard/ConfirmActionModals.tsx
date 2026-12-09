@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Calendar, Mail, Palette } from 'lucide-react';
+import { Check, CheckCircle2, Calendar, Mail, Palette } from 'lucide-react';
 import { formatMinutes12h, formatTime24To12h } from '../../engines/prayerEngine';
 import { triggerHapticWaveform } from '../../engines/hapticsEngine';
 import { t } from '../../engines/i18n';
@@ -56,7 +56,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                   else onToggleComplete(id, true);
                 }}
               >
-                نعم، تم الإنجاز ✓
+                <Check size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
+                <span>نعم، تم الإنجاز</span>
               </GlassButton>
               <GlassButton size="sm" onClick={() => setConfirmHeroCompleteId(null)}>
                 إلغاء
@@ -118,7 +119,12 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 {pendingTaskConfirmation.operation === 'create'
                   ? 'إضافة مهمة جديدة'
                   : pendingTaskConfirmation.operation === 'complete'
-                    ? 'تحديد المهمة كمكتملة ✓'
+                    ? (
+                        <span className="inline-flex items-center gap-1">
+                          <span>تحديد المهمة كمكتملة</span>
+                          <Check size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
+                        </span>
+                      )
                     : pendingTaskConfirmation.operation === 'reopen'
                       ? 'إعادة فتح المهمة'
                       : 'حذف المهمة نهائياً'}

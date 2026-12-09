@@ -139,7 +139,7 @@ export function useTimelineModel({
     const d = new Date(`${dateIso}T12:00:00Z`);
     if (Number.isNaN(d.getTime())) return dateIso;
     return new Intl.DateTimeFormat(language === 'ar' ? 'ar-EG' : 'en-US', {
-      timeZone: activeTimeZone, weekday: 'long', day: 'numeric', month: 'short',
+      timeZone: activeTimeZone, weekday: 'long', day: 'numeric', month: 'short', numberingSystem: 'latn',
     }).format(d);
   };
 

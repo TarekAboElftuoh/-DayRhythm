@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Calendar, X, AlertCircle } from 'lucide-react';
+import { Calendar, X, AlertCircle, MessageSquare } from 'lucide-react';
 import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { settleEmoji } from '../../services/gemini/eventEmoji';
 import { useAutoEmoji } from '../../hooks/useAutoEmoji';
@@ -178,7 +178,8 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                           );
                         }}
                       >
-                        💬 رتّبه بـ Gemini
+                        <MessageSquare size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
+                        <span>رتّبه بـ Gemini</span>
                       </GlassButton>
                     </div>
                   </div>

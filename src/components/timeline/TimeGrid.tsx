@@ -194,7 +194,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
   return (
     <section
-      ref={rootRef} dir="rtl" aria-label={language === 'ar' ? 'الشبكة الزمنية ٢٤ ساعة' : '24h Time Grid'}
+      ref={rootRef} dir="rtl" aria-label={language === 'ar' ? 'الشبكة الزمنية 24 ساعة' : '24h Time Grid'}
       style={{ overflowAnchor: 'none' }}
       onBlurCapture={(e) => {
         if (e.relatedTarget instanceof Node && !rootRef.current?.contains(e.relatedTarget)) onFocusItem?.(null);

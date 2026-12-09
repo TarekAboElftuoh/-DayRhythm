@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2, Palette, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, Trash2, Palette, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
@@ -69,13 +69,20 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                             <button
                               type="button"
                               onClick={() => onToggleCreativeToday(activity.id)}
-                              className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                              className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-xl text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1 ${
                                 doneToday
                                   ? 'border border-[var(--dr-success)]/40 bg-[var(--dr-success)]/12 text-[var(--dr-success)]'
                                   : 'border border-white/10 text-zinc-200 hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)]'
                               }`}
                             >
-                              {doneToday ? 'تم ✓' : 'تسجيل'}
+                              {doneToday ? (
+                                <>
+                                  <span>تم</span>
+                                  <Check size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
+                                </>
+                              ) : (
+                                'تسجيل'
+                              )}
                             </button>
                             {suggestedSlot && !doneToday && (
                               <button

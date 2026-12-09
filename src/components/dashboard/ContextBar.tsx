@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, BatteryCharging, Smartphone } from 'lucide-react';
+import { MapPin, BatteryCharging, Smartphone, Circle, Moon, BellOff } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 import { ChargingStatusCard } from './DashboardStatusStrip';
 
@@ -35,7 +35,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
                   className="text-xs font-semibold text-zinc-200 inline-flex items-center gap-1"
                   title="الأيام البيض"
                 >
-                  <span className="leading-none">🌕</span>
+                  <Circle size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
                   <span>{todayCalendarMeta.hijriDay} {todayCalendarMeta.hijriMonthAr}</span>
                 </span>
               </>
@@ -47,7 +47,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
                   className="text-xs font-semibold text-[var(--dr-aqua)] inline-flex items-center gap-1"
                   title="شهر رمضان"
                 >
-                  <span className="leading-none">🌙</span>
+                  <Moon size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
                   <span>رمضان</span>
                 </span>
               </>
@@ -121,9 +121,10 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
                 <button
                   type="button"
                   onClick={() => setShowSilentInbox((v) => !v)}
-                  className="text-zinc-300 hover:text-[var(--dr-aqua)] font-medium cursor-pointer transition-colors"
+                  className="text-zinc-300 hover:text-[var(--dr-aqua)] font-medium cursor-pointer transition-colors inline-flex items-center gap-1.5"
                 >
-                  🔕 {silentNotifications.length} صامت
+                  <BellOff size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
+                  <span>{silentNotifications.length} صامت</span>
                 </button>
               </>
             )}

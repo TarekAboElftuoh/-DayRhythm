@@ -3,7 +3,7 @@ import { m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Pressable } from '../ui/Pressable';
 import { PomodoroHeroButton } from './PomodoroHeroButton';
-import { MessageSquare } from 'lucide-react';
+import { Check, MessageSquare } from 'lucide-react';
 import { SunlightCard } from '../SunlightCard';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -158,9 +158,10 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                 <Pressable
                   type="button"
                   onClick={() => setConfirmHeroCompleteId(nextAlarmBlock.id)}
-                  className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[38px] px-2 sm:px-4 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm font-bold cursor-pointer whitespace-nowrap flex items-center justify-center"
+                  className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[38px] px-2 sm:px-4 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm font-bold cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5"
                 >
-                  ✓ تم الإنجاز
+                  <Check size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
+                  <span>تم الإنجاز</span>
                 </Pressable>
               )}
 

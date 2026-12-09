@@ -20,6 +20,7 @@ export function formatCairoDayHeading(dateIso: string): string {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
+    numberingSystem: 'latn',
   }).format(dt);
 }
 

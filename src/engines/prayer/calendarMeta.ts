@@ -71,6 +71,7 @@ export function getTodayCalendarMeta(
   const weekdayAr = new Intl.DateTimeFormat('ar-EG', {
     timeZone: safeTz,
     weekday: 'long',
+    numberingSystem: 'latn',
   }).format(date);
   const weekdayEn = new Intl.DateTimeFormat('en-US', {
     timeZone: safeTz,
@@ -81,6 +82,7 @@ export function getTodayCalendarMeta(
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    numberingSystem: 'latn',
   }).format(date);
   const gregorianEn = new Intl.DateTimeFormat('en-US', {
     timeZone: safeTz,

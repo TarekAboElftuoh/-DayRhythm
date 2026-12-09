@@ -2,7 +2,7 @@ import { exactSlot, type DragMode } from '../engines/rhythm/resizeClamp';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { MotionMaxScope } from './ui/MotionMaxScope';
-import { AlertTriangle, LayoutGrid, List, Undo2 } from 'lucide-react';
+import { AlertTriangle, Bell, LayoutGrid, List, Undo2 } from 'lucide-react';
 import { formatMinutes24h } from '../engines/prayerEngine';
 import { formatDurationAr, mapMinutesToHabitAnchor, type DayTimelinePlacedItem } from '../engines/lifeRhythmEngine';
 import { isBlockingAnchor } from '../engines/rhythm/timelineTypes';
@@ -268,7 +268,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           <div style={{ left: `${unplacedDrag.clientX}px`, top: `${unplacedDrag.clientY - 28}px` }} className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/60 bg-[#040B09]/95 px-3 py-1.5 text-xs font-bold text-[var(--dr-aqua)] shadow-xl backdrop-blur-md">
             <span>{unplacedDrag.item.emoji}</span>
             <span className="max-w-[160px] truncate text-white">{unplacedDrag.item.title}</span>
-            <span className="font-mono-tabular text-[var(--dr-aqua)]">{unplacedDrag.item.habit?.reminderOnly ? '🔔' : formatDurationAr(unplacedDrag.item.durationMin)}</span>
+            <span className="font-mono-tabular text-[var(--dr-aqua)] inline-flex items-center">{unplacedDrag.item.habit?.reminderOnly ? <Bell size={16} strokeWidth={1.5} aria-hidden="true" /> : formatDurationAr(unplacedDrag.item.durationMin)}</span>
           </div>
         )}
 

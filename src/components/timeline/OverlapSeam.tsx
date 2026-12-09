@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link2 } from 'lucide-react';
 import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { canOverlap } from '../../engines/rhythm/habitOverlap';
 import type { DayYMapper } from './dayYMapper';
@@ -12,7 +13,7 @@ interface SeamSlice {
 }
 
 /**
- * A 2px seam along only the minutes two merged habits share, with one 🔗 badge. The cards stay as they are:
+ * A 2px seam along only the minutes two merged habits share, with one link badge. The cards stay as they are:
  * the overlay takes no pointer events, so tap, hold and resize reach both halves.
  */
 export const OverlapSeams: React.FC<{
@@ -40,8 +41,8 @@ export const OverlapSeams: React.FC<{
             style={{ ...column, top: `${topPx}px`, height: `${Math.max(2, yMap.minToY(to) - topPx)}px` }}
             className="pointer-events-none absolute z-[34] bg-[#7FFFD4]"
           >
-            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-4 w-4 items-center justify-center rounded-full border border-[#7FFFD4] bg-[#000000] text-[9px] leading-none">
-              🔗
+            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full border border-[#7FFFD4] bg-[#000000] text-[var(--dr-aqua)]">
+              <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />
             </span>
           </div>
         );

@@ -19,13 +19,15 @@ function addDaysIso(iso: string, days: number): string {
 function formatDayLabel(iso: string, language: AppLanguage): string {
   const d = new Date(`${iso}T00:00:00Z`);
   return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'ar-EG', {
-    weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
+    weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC', numberingSystem: 'latn',
   }).format(d);
 }
 
 function formatWeekdayShort(iso: string, language: AppLanguage): string {
   const d = new Date(`${iso}T00:00:00Z`);
-  return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'ar-EG', { weekday: 'short', timeZone: 'UTC' }).format(d);
+  return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'ar-EG', {
+    weekday: 'short', timeZone: 'UTC', numberingSystem: 'latn',
+  }).format(d);
 }
 
 type Pane = 'auto' | 'postpone' | 'cancel';
