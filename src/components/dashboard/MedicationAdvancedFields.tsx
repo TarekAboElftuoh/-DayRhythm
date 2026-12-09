@@ -1,10 +1,10 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
-import type { DashboardController } from './useDashboardController';
+import type { LegacyMedAddState } from './legacyMedAddState';
 import { LockedConflictNotice } from './MedicationFormControls';
 
-export const MedicationAdvancedFields: React.FC<{ d: DashboardController }> = ({ d }) => {
+export const MedicationAdvancedFields: React.FC<{ d: LegacyMedAddState }> = ({ d }) => {
   const {
     onOpenAssistantWithPrompt,
     setShowAddMedForm,

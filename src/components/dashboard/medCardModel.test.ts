@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import type { MedicationItem } from '../../types/dayrhythm';
+import { buildMedRowModel, buildNextDoseModels, type MedDay } from './medCardModel';
+
+const today = '2026-12-02';
+const ctx = { dateIso: today, isFastingToday: false, fajrMin: 300, maghribMin: 1050 };
+const days: MedDay[] = [
+  { dateIso: '2026-12-01', shortAr: 'ث', isToday: false, ctx: { ...ctx, dateIso: '2026-12-01' } },
+  { dateIso: today, shortAr: 'اليوم', isToday: true, ctx },
+];
+
+function med(overrides: Partial<MedicationItem> = {}): MedicationItem {
+  return { id: 'a', name: 'Medicine', time24: '08:00', doseNote: '', takenDateKey: '', calendarEventId: '', ...overrides };
+}
+
+describe('buildMedRowModel', () => {
+  const input = (m: MedicationItem, nowMin: number) => ({ med: m, days, fallbackCtx: ctx, nowMin });
+
+  it('marks an untaken dose past its time as due, before it as upcoming', () => {
+    expect(buildMedRowModel(input(med(), 500)).badgeState).toBe('due');
+    expect(buildMedRowModel(input(med(), 400)).badgeState).toBe('upcoming');
+  });
+
+  it('marks fully taken day as taken and builds per-dose chips', () => {
+    const m = med({ times24: ['08:00', '20:00'], takenDateKey: today, takenDosesToday: ['08:00'] });
+    const row = buildMedRowModel(input(m, 500));
+    expect(row.takenToday).toBe(false);
+    expect(row.todayDoses.map((d) => [d.id, d.taken])).toEqual([['08:00', true], ['20:00', false]]);
+    const done = buildMedRowModel(input({ ...m, takenDosesToday: ['08:00', '20:00'] }, 500));
+    expect(done.takenToday).toBe(true);
+    expect(done.badgeState).toBe('taken');
+  });
+
+  it('maps week cells with off/pending/missed states', () => {
+    const row = buildMedRowModel(input(med({ daysOfWeek: [3] }), 400));
+    expect(row.weekCells.map((c) => c.state)).toEqual(['off', 'pending']);
+    expect(row.weekCells[1]).toMatchObject({ dayLabel: 'اليوم', dayOfMonth: 2, isToday: true });
+    expect(buildMedRowModel(input(med(), 400)).weekCells[0].state).toBe('missed');
+  });
+
+  it('returns null stock when untracked and a stock row when tracked', () => {
+    expect(buildMedRowModel(input(med(), 400)).stock).toBeNull();
+    const row = buildMedRowModel(input(med({ remainingDoses: 10, totalDoses: 30 }), 400));
+    expect(row.stock).toMatchObject({ remaining: 10, total: 30 });
+  });
+});
+
+describe('buildNextDoseModels', () => {
+  it('uses composite ids and counts minutes until the effective time', () => {
+    const [next] = buildNextDoseModels([med({ times24: ['12:00', '08:00'] })], ctx, 450);
+    expect(next).toMatchObject({ id: 'a|08:00', medId: 'a', doseTime24: '08:00', minutesUntil: 30 });
+  });
+
+  it('treats an untimed dose as due now with an empty time label', () => {
+    const [next] = buildNextDoseModels([med({ time24: '' })], ctx, 450);
+    expect(next).toMatchObject({ id: 'a|', medId: 'a', minutesUntil: 0, timeLabel: '' });
+  });
+});

@@ -1,143 +1,136 @@
-import React, { Suspense, lazy } from 'react';
-import { m } from 'framer-motion';
+import React, { Suspense, lazy, useMemo } from 'react';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Plus, ChevronDown, ChevronUp, BarChart3, Pill } from 'lucide-react';
-import { SCRUB_SPRING } from '../ui/scrub/tokens';
+import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
 import { ErrorBoundary } from '../ErrorBoundary';
-import { ChartLoadingFallback } from './DashboardShared';
-import { MedicationAddForm } from './MedicationAddForm';
-import { MedicationItemCard } from './MedicationItemCard';
+import { GlassButton } from '../ui/GlassButton';
 import { EmptyState } from '../ui/EmptyState';
-const MedicationConsumptionChart = lazy(() => import('../MedicationConsumptionChart').then((m) => ({ default: m.MedicationConsumptionChart })));
+import { AdherenceRing } from '../medications/card/AdherenceRing';
+import { NextDoseStrip } from '../medications/card/NextDoseStrip';
+import { ChartLoadingFallback } from './DashboardShared';
+import { MedEditorSheet } from './MedEditorSheet';
+import { MedicationItemCard } from './MedicationItemCard';
+import { buildNextDoseModels } from './medCardModel';
 import type { DashboardController } from './useDashboardController';
+const MedicationConsumptionChart = lazy(() => import('../MedicationConsumptionChart').then((m) => ({ default: m.MedicationConsumptionChart })));
 
 export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    medications, todayCairoIso, cardSurface, showMedChart, setShowMedChart, showAddMedForm, setShowAddMedForm, setShowMedAdvanced, medAdherenceSummary,
+    medications, todayCairoIso, cardSurface, showMedChart, setShowMedChart, medAdherenceSummary, medEditor,
+    openAddMed, openEditMed, closeMedEditor, last7CairoDays, nowMinutes, travelState,
+    prayers, dailyRhythmPlan, lifeProfile, activeBlocks, medFajrMin, medMaghribMin,
+    onToggleMedication, setPendingDeleteMed, setDeleteMedStep, setDeleteMedConfirmed,
   } = d;
+
+  const medDay = useMemo(
+    () => buildMedDayContext({ dateIso: todayCairoIso, prayers, plan: dailyRhythmPlan, profile: lifeProfile }),
+    [todayCairoIso, prayers, dailyRhythmPlan, lifeProfile]
+  );
+  const nextDoses = useMemo(
+    () => buildNextDoseModels(medications, medDay, nowMinutes, travelState),
+    [medications, medDay, nowMinutes, travelState]
+  );
+  const fallbackCtx = useMemo(
+    () => ({ isFastingToday: Boolean(dailyRhythmPlan.isFastingToday), fajrMin: medFajrMin, maghribMin: medMaghribMin }),
+    [dailyRhythmPlan.isFastingToday, medFajrMin, medMaghribMin]
+  );
+
+  const takeNext = (id: string) => {
+    const dose = nextDoses.find((n) => n.id === id);
+    if (dose) onToggleMedication(dose.medId, dose.doseTime24);
+  };
+  const requestDelete = (med: (typeof medications)[number]) => {
+    setPendingDeleteMed(med);
+    setDeleteMedStep(1);
+    setDeleteMedConfirmed(false);
+  };
+
   return (
     <MotionMaxScope>
-          {/* 2. Medications & Supplements (Clean Dedicated Card right below Water) */}
-          <ErrorBoundary sectionTitle="العلاجات والمكملات" compact>
-          <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 [html.theme-sun_&]:border-black/10">
-              <div className="flex items-center gap-2 min-w-0">
-                <Pill strokeWidth={1.5} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-                <h2 className="text-base font-bold text-white truncate">العلاجات والمكملات</h2>
-                {medications.length > 0 && (
-                  <span className="font-mono-tabular tabular-nums text-xs text-zinc-500 shrink-0">
-                    {medAdherenceSummary.takenTodayCount}/{medAdherenceSummary.dueTodayCount} · {medAdherenceSummary.adherencePct}%
+      <ErrorBoundary sectionTitle="العلاجات والمكملات" compact>
+        <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 [html.theme-sun_&]:border-black/10">
+            <div className="flex items-center gap-2 min-w-0">
+              <Pill strokeWidth={1.5} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+              <h2 className="text-base font-bold text-white truncate">العلاجات والمكملات</h2>
+              {medications.length > 0 && (
+                <>
+                  <AdherenceRing pct={medAdherenceSummary.adherencePct} className="shrink-0" />
+                  <span className="text-xs text-zinc-500 shrink-0">
+                    <bdi dir="ltr" className="tabular-nums">
+                      {medAdherenceSummary.takenTodayCount}/{medAdherenceSummary.dueTodayCount}
+                    </bdi>{' '}
+                    اليوم
                   </span>
-                )}
-              </div>
-              <m.button
-                layout
-                transition={SCRUB_SPRING}
-                type="button"
-                aria-expanded={showAddMedForm}
-                onClick={() => {
-                  setShowAddMedForm((v) => !v);
-                  setShowMedAdvanced(false);
-                }}
-                className="min-h-[44px] sm:min-h-[32px] px-3 rounded-full bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-medium flex items-center gap-1 cursor-pointer shrink-0 transition-colors hover:bg-[var(--dr-aqua)]/20"
-              >
-                <m.span animate={{ rotate: showAddMedForm ? 45 : 0 }} transition={SCRUB_SPRING} className="flex">
-                  <Plus strokeWidth={2} className="w-4 h-4" />
-                </m.span>
-                <m.span layout="position">{showAddMedForm ? 'إغلاق' : 'إضافة'}</m.span>
-              </m.button>
+                </>
+              )}
             </div>
+            <GlassButton size="sm" onClick={openAddMed} aria-haspopup="dialog" className="shrink-0 text-[var(--dr-aqua)]">
+              <Plus strokeWidth={2} className="w-4 h-4" aria-hidden="true" />
+              <span>إضافة</span>
+            </GlassButton>
+          </div>
 
-{showAddMedForm && <MedicationAddForm d={d} />}
-            {medications.length === 0 ? (
-              <EmptyState
-                icon={Pill}
-                title="لا توجد علاجات أو مكملات مضافة بعد."
-                actionLabel="أضف أول علاج"
-                onAction={() => setShowAddMedForm(true)}
+          {medications.length === 0 ? (
+            <EmptyState
+              icon={Pill}
+              title="لا توجد علاجات أو مكملات مضافة بعد."
+              actionLabel="أضف أول علاج"
+              onAction={openAddMed}
+            />
+          ) : (
+            <>
+              <NextDoseStrip doses={nextDoses} onTake={takeNext} />
+              <MedicationItemCard
+                medications={medications}
+                days={last7CairoDays}
+                fallbackCtx={fallbackCtx}
+                nowMin={nowMinutes}
+                travelState={travelState}
+                onToggleMedication={onToggleMedication}
+                onToggleMedicationDate={d.onToggleMedicationDate}
+                onEditMedication={openEditMed}
+                onRequestDelete={requestDelete}
               />
-            ) : (
-              <div className="divide-y divide-white/10 [html.theme-sun_&]:divide-black/10">
-                <MedicationItemCard
-                  language={d.language}
-                  medications={d.medications}
-                  onToggleMedication={d.onToggleMedication}
-                  onToggleMedicationDate={d.onToggleMedicationDate}
-                  onRefillMedication={d.onRefillMedication}
-                  onUpdateMedication={d.onUpdateMedication}
-                  onOpenAssistantWithPrompt={d.onOpenAssistantWithPrompt}
-                  isFastingToday={Boolean(d.dailyRhythmPlan.isFastingToday)}
-                  todayCairoIso={d.todayCairoIso}
-                  medFajrMin={d.medFajrMin}
-                  medMaghribMin={d.medMaghribMin}
-                  setPendingDeleteMed={d.setPendingDeleteMed}
-                  setDeleteMedStep={d.setDeleteMedStep}
-                  setDeleteMedConfirmed={d.setDeleteMedConfirmed}
-                  setShowEditMedAdvanced={d.setShowEditMedAdvanced}
-                  editingMedId={d.editingMedId}
-                  setEditingMedId={d.setEditingMedId}
-                  editMedName={d.editMedName}
-                  setEditMedName={d.setEditMedName}
-                  editMedHour12={d.editMedHour12}
-                  setEditMedHour12={d.setEditMedHour12}
-                  editMedMinute={d.editMedMinute}
-                  setEditMedMinute={d.setEditMedMinute}
-                  editMedPeriod={d.editMedPeriod}
-                  setEditMedPeriod={d.setEditMedPeriod}
-                  editMedTimes24={d.editMedTimes24}
-                  setEditMedTimes24={d.setEditMedTimes24}
-                  editMedDaysOfWeek={d.editMedDaysOfWeek}
-                  setEditMedDaysOfWeek={d.setEditMedDaysOfWeek}
-                  editMedFastingPolicy={d.editMedFastingPolicy}
-                  setEditMedFastingPolicy={d.setEditMedFastingPolicy}
-                  editMedNote={d.editMedNote}
-                  setEditMedNote={d.setEditMedNote}
-                  setEditMedCourseEnd={d.setEditMedCourseEnd}
-                  editMedRemainingDoses={d.editMedRemainingDoses}
-                  setEditMedRemainingDoses={d.setEditMedRemainingDoses}
-                  editMedRefillAlertDays={d.editMedRefillAlertDays}
-                  setEditMedRefillAlertDays={d.setEditMedRefillAlertDays}
-                  applyTime24To12hPicker={d.applyTime24To12hPicker}
-                  medLockedIntervals={d.medLockedIntervals}
-                  editMedLockedConflict={d.editMedLockedConflict}
-                  editingStockMedId={d.editingStockMedId}
-                  setEditingStockMedId={d.setEditingStockMedId}
-                  editStockDosesInput={d.editStockDosesInput}
-                  setEditStockDosesInput={d.setEditStockDosesInput}
-                  editStockAlertDays={d.editStockAlertDays}
-                  setEditStockAlertDays={d.setEditStockAlertDays}
-                  last7CairoDays={d.last7CairoDays}
-                />
-              </div>
-            )}
-            {/* On-Demand 14-Day Consumption & Refill Forecast Analytics */}
-            {medications.length > 0 && (
-              <div className="pt-2 border-t border-white/10 [html.theme-sun_&]:border-black/10">
-                <button
-                  type="button"
-                  onClick={() => setShowMedChart((v) => !v)}
-                  className="min-h-[44px] sm:min-h-0 py-1 text-xs text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  <BarChart3 strokeWidth={1.75} className="w-4 h-4" />
-                  <span>تحليل 14 يوم وتوقع الشراء</span>
-                  {showMedChart ? (
-                    <ChevronUp strokeWidth={1.75} className="w-4 h-4" />
-                  ) : (
-                    <ChevronDown strokeWidth={1.75} className="w-4 h-4" />
-                  )}
-                </button>
-                {showMedChart && (
-                  <Suspense fallback={<ChartLoadingFallback />}>
-                    <MedicationConsumptionChart
-                      medications={medications}
-                      todayCairoIso={todayCairoIso}
-                    />
-                  </Suspense>
-                )}
-              </div>
-            )}
-          </section>
-          </ErrorBoundary>
+            </>
+          )}
+
+          {medications.length > 0 && (
+            <div className="pt-2 border-t border-white/10 [html.theme-sun_&]:border-black/10">
+              <button
+                type="button"
+                onClick={() => setShowMedChart((v) => !v)}
+                aria-expanded={showMedChart}
+                className="min-h-[44px] sm:min-h-0 py-1 text-xs text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <BarChart3 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
+                <span>تحليل <bdi dir="ltr">14</bdi> يوم وتوقع الشراء</span>
+                {showMedChart ? <ChevronUp strokeWidth={1.75} className="w-4 h-4" /> : <ChevronDown strokeWidth={1.75} className="w-4 h-4" />}
+              </button>
+              {showMedChart && (
+                <Suspense fallback={<ChartLoadingFallback />}>
+                  <MedicationConsumptionChart medications={medications} todayCairoIso={todayCairoIso} />
+                </Suspense>
+              )}
+            </div>
+          )}
+        </section>
+
+        <MedEditorSheet
+          medEditor={medEditor}
+          medications={medications}
+          todayIso={todayCairoIso}
+          prayers={prayers}
+          plan={dailyRhythmPlan}
+          profile={lifeProfile}
+          activeBlocks={activeBlocks}
+          onAddMedication={d.onAddMedication}
+          onUpdateMedication={d.onUpdateMedication}
+          onOpenAssistantWithPrompt={d.onOpenAssistantWithPrompt}
+          showToast={d.showToast}
+          onClose={closeMedEditor}
+        />
+      </ErrorBoundary>
     </MotionMaxScope>
   );
 };

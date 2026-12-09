@@ -7,7 +7,7 @@ import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { MedicationAdvancedFields } from './MedicationAdvancedFields';
 import { DayPaintRow, FastingPolicyBar, estimateCourseEnd } from './MedicationFormControls';
 import { findLockedAt, minToT24, resolveDragTarget, resolveRelease, t24ToMin } from './medLockedAnchors';
-import type { DashboardController } from './useDashboardController';
+import type { LegacyMedAddState } from './legacyMedAddState';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const MEAL_PRESETS = [
@@ -17,7 +17,7 @@ const MEAL_PRESETS = [
   { id: 'sleep', Icon: BedDouble, labelAr: 'نوم', time24: '22:30' },
 ] as const;
 
-export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) => {
+export const MedicationAddForm: React.FC<{ d: LegacyMedAddState }> = ({ d }) => {
   const {
     language, onAddMedication, onOpenAssistantWithPrompt, todayCairoIso, setShowAddMedForm,
     showMedAdvanced, setShowMedAdvanced, newMedName, setNewMedName, newMedHour12, setNewMedHour12,

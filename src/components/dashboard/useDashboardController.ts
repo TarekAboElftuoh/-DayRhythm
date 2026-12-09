@@ -150,6 +150,9 @@ export function useDashboardController(props: DashboardViewProps) {
     (id: string, newDoses: number, refillAlertDays?: number, mode?: 'set' | 'add') => propsRef.current.onRefillMedication(id, newDoses, refillAlertDays, mode),
     []
   );
+  const onAddMedication = useCallback(
+    (input: Parameters<DashboardViewProps['onAddMedication']>[0]) => propsRef.current.onAddMedication(input), []
+  );
   // The edit form's unsourced date is only a guess from the stock: never saved as a course end.
   const onUpdateMedication = useCallback((p: MedicationActionProposal) =>
     propsRef.current.onUpdateMedication?.(p.courseEndSource ? p : { ...p, courseEndDate: undefined }), []);
@@ -180,7 +183,7 @@ export function useDashboardController(props: DashboardViewProps) {
   });
   const medForm = useMedicationFormState({
     prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan, lifeProfile: props.lifeProfile,
-    activeBlocks: timelineModelData.activeBlocks, language: props.language,
+    activeBlocks: timelineModelData.activeBlocks,
   });
 
   const handleConfirmCreateGoogleEvent = async (titleOverride?: string) => {
@@ -237,7 +240,7 @@ export function useDashboardController(props: DashboardViewProps) {
     ...props,
     onToggleWaterSlot, onToggleWaterReminders, onRequestNotificationPermission, onTriggerTaskAlert,
     onToggleHabitToday, onToggleHabitStatus, onToggleHabitLockMerge,
-    onToggleMedication, onToggleMedicationDate, onRefillMedication, onUpdateMedication, onOpenAssistantWithPrompt,
+    onToggleMedication, onToggleMedicationDate, onRefillMedication, onAddMedication, onUpdateMedication, onOpenAssistantWithPrompt,
     onOpenPomodoro, onOpenAssistant,
     
     activeTimeZone, todayCairoIso, cardSurface,

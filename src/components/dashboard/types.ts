@@ -74,6 +74,7 @@ export interface DashboardViewProps {
     refillAlertDays?: number;
   }) => void;
   onUpdateMedication?: (input: MedicationActionProposal) => void;
+  showToast?: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
   onDeleteMedication: (id: string) => void;
   pomodoro: PomodoroState;
   onOpenPomodoro: () => void;
