@@ -185,14 +185,14 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
 
   return (
     <MotionMaxScope>
-      <div className="mt-3.5 space-y-4" dir="rtl">
+      <div className="mt-4 space-y-4" dir="rtl">
         <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-xl border glass-card px-2.5 sm:px-3.5 py-2 text-xs">
           {!listOnly && (
             <div role="group" className="glass-pill inline-flex items-center p-0.5 text-[11px] sm:text-xs font-semibold shrink-0">
               {([['list', List, language === 'ar' ? 'عرض القائمة' : 'Today List'], ['grid', LayoutGrid, language === 'ar' ? 'الشبكة' : 'Edit in Grid']] as const).map(([viewKey, Icon, label]) => (
                 <button
                   key={viewKey} type="button" aria-pressed={viewMode === viewKey} onClick={() => setViewMode(viewKey)}
-                  className={`relative inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-3 py-1 max-sm:min-h-[40px] whitespace-nowrap cursor-pointer transition-colors ${viewMode === viewKey ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)] hover:text-white'}`}
+                  className={`relative inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-3 py-1 max-sm:min-h-11 whitespace-nowrap cursor-pointer transition-colors ${viewMode === viewKey ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)] hover:text-white'}`}
                 >
                   {viewMode === viewKey && <m.span layoutId="timeline-view-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full glass-pill-active" />}
                   <Icon className="relative w-3.5 h-3.5 shrink-0" />
@@ -203,7 +203,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           )}
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {!listOnly && (
-              <button type="button" aria-pressed={showBackgroundEvents} onClick={handleToggleShowBackground} className={`glass-pill inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 max-sm:min-h-[40px] whitespace-nowrap text-[11px] sm:text-xs font-medium cursor-pointer ${showBackgroundEvents ? 'text-[var(--dr-aqua)]' : ''}`}>
+              <button type="button" aria-pressed={showBackgroundEvents} onClick={handleToggleShowBackground} className={`glass-pill inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 max-sm:min-h-11 whitespace-nowrap text-[11px] sm:text-xs font-medium cursor-pointer ${showBackgroundEvents ? 'text-[var(--dr-aqua)]' : ''}`}>
                 <span>{language === 'ar' ? 'مواعيد النظام' : 'System items'}</span>
               </button>
             )}
@@ -211,7 +211,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
               <button
                 type="button"
                 onClick={() => setConfirmSheetOpen(true)}
-                className="inline-flex max-sm:min-h-[40px] whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-amber-300"
+                className="inline-flex max-sm:min-h-11 whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-amber-300"
               >
                 <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0" /><span>تحتاج توظيف</span><span className="font-mono-tabular">· {model.unplacedBlocks.length}</span>
               </button>
@@ -280,7 +280,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
               transition={SPRING_SNAPPY}
               className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] sm:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-[#7FFFD4]/45 bg-[#040B09]/95 px-3.5 py-2 text-xs shadow-lg backdrop-blur-md"
             >
-              <span className="font-medium text-zinc-100">تمت إزاحة {rippleToastCount} مواعيد +15د</span>
+              <span className="font-medium text-zinc-100">تمت إزاحة {rippleToastCount} مواعيد <bdi dir="ltr">+15د</bdi></span>
               <button type="button" onClick={() => { haptic('click'); void handleUndo(); }} className="inline-flex items-center gap-1 rounded-full bg-[#7FFFD4]/15 px-2.5 py-1 font-bold text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/25 cursor-pointer">
                 <Undo2 className="w-3.5 h-3.5" aria-hidden="true" /><span>تراجع</span>
               </button>

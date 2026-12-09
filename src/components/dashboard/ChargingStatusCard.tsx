@@ -92,8 +92,8 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
         className="relative mt-3 h-1 w-full rounded-full bg-white/10 [html.theme-sun_&]:bg-black/10"
       >
         <div
-          className="h-full rounded-full bg-[#7FFFD4] transition-all duration-500 [html.theme-sun_&]:bg-[#0a7a61]"
-          style={{ width: `${levelPct}%` }}
+          className="h-full origin-left rounded-full bg-[#7FFFD4] motion-safe:transition-transform motion-safe:duration-500 rtl:origin-right [html.theme-sun_&]:bg-[#0a7a61]"
+          style={{ transform: `scaleX(${levelPct / 100})` }}
         />
         {limitPct < 100 && (
           <span

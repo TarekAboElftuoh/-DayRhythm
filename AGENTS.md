@@ -20,3 +20,10 @@
 - Output: `caveman` concise English, facts only, zero fluff.
 - Reads: No overlapping reads; read only targeted line ranges or explicitly named files.
 - Verification: Targeted `vitest` runs only (plus `npx tsc --noEmit` when needed).
+
+## Arabic RTL & UI Polish Checklist
+- Use zero `letter-spacing` on Arabic text.
+- Wrap Latin text and signed numbers in Arabic copy with `<bdi dir="ltr">`.
+- Use logical CSS properties and start/end alignment.
+- Use 4px spacing steps and mobile touch targets of at least 44×44px.
+- Name transition properties. Avoid `transition-all`, decorative glow, and decorative emoji.

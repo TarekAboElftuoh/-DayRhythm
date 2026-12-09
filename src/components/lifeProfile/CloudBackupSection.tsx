@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Cloud, Download, ExternalLink, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
+import { AlertTriangle, Cloud, Download, ExternalLink, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
 import { getDriveApiStatus } from '../../services/googleDriveStorage';
 import { SyncDiagnosticsButton } from './SyncDiagnosticsButton';
 
@@ -97,10 +97,10 @@ export const CloudBackupSection: React.FC<{
                     if (!ok) {
                       const statusInfo = getDriveApiStatus();
                       if (statusInfo.status === 'service_disabled') {
-                        setDriveSyncNotice('⚠️ خدمة Google Drive API معطلة في مشروع Google Cloud الخاص بك. اضغط على الزر بالأسفل لتفعيلها بضغطة زر واحدة (Enable):');
+                        setDriveSyncNotice('خدمة Google Drive API معطلة. فعّلها في مشروعك على Google Cloud.');
                         setDriveEnableUrl(statusInfo.enableUrl);
                       } else {
-                        setDriveSyncNotice('⚠️ تعذر رفع النسخة السحابية الآن — تأكد من الاتصال وجدد ربط Google إذا تطلب الأمر.');
+                        setDriveSyncNotice('تعذر رفع النسخة السحابية الآن — تأكد من الاتصال وجدد ربط Google إذا تطلب الأمر.');
                       }
                     }
                   } finally { setIsSyncingDriveLocal(false); }
@@ -117,7 +117,7 @@ export const CloudBackupSection: React.FC<{
         </div>
         {driveSyncNotice && (
           <div className="text-xs text-zinc-200 bg-black/40 border border-[#7FFFD4]/30 rounded-xl p-3 space-y-2">
-            <p>{driveSyncNotice}</p>
+            <p className="flex items-start gap-2"><AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />{driveSyncNotice}</p>
             {driveEnableUrl && (
               <div>
                 <a href={driveEnableUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-500/30 transition-colors">

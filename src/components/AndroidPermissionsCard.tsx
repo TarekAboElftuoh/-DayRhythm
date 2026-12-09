@@ -216,7 +216,7 @@ export const AndroidPermissionsCard: React.FC = () => {
                 <button
                   type="button"
                   onClick={item.action}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-xs font-medium cursor-pointer transition shrink-0 flex items-center gap-1 max-w-full"
+                  className="min-h-11 px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-xs font-medium cursor-pointer transition shrink-0 flex items-center gap-1 max-w-full"
                 >
                   <span>{item.actionLabel}</span>
                   <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
@@ -234,7 +234,7 @@ export const AndroidPermissionsCard: React.FC = () => {
         <button
           type="button"
           onClick={openAppSystemSettings}
-          className="min-h-[38px] px-3 py-1.5 rounded-xl border border-white/15 bg-white/5 text-zinc-300 hover:text-white hover:bg-white/10 text-xs font-medium cursor-pointer transition shrink-0 flex items-center gap-1.5"
+          className="min-h-11 px-3 py-1.5 rounded-xl border border-white/15 bg-white/5 text-zinc-300 hover:text-white hover:bg-white/10 text-xs font-medium cursor-pointer transition shrink-0 flex items-center gap-1.5"
         >
           <Settings strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
           <span>إعدادات التطبيق</span>

@@ -95,7 +95,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={dashOffset}
-              className="transition-all duration-500"
+              className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-500"
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">

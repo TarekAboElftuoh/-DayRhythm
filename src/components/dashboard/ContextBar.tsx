@@ -13,7 +13,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
       <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-x-4 gap-y-3 pb-1">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-white">
               {language === 'ar' ? todayCalendarMeta.weekdayAr : todayCalendarMeta.weekdayEn}
             </h1>
             <span className="text-xs sm:text-sm text-zinc-400 font-medium">
