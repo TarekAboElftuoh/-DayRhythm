@@ -12,6 +12,7 @@ namespace DayRhythm
         private const uint AdvancedColorInfo2 = 15;
         private const uint AdvancedColorActive = 1 << 1;
         private const uint WideColorEnforced = 1 << 2;
+        private const uint HdrColorMode = 2;
         private static readonly float[] Identity = BuildColorMatrix(6500, 1f, false);
         private bool _initialized;
         private bool _hasEffect;
@@ -121,7 +122,7 @@ namespace DayRhythm
                     };
                     if (DisplayConfigGetDeviceInfo(ref info) == 0)
                     {
-                        if ((info.Flags & AdvancedColorActive) != 0 || info.ActiveColorMode != 0)
+                        if (info.ActiveColorMode == HdrColorMode)
                             return true;
                         continue;
                     }
