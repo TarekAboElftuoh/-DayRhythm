@@ -4,8 +4,6 @@ import { haptic } from '../../../services/hapticBridge';
 import { ARABIC_WEEKDAYS } from '../../../engines/lifeRhythmEngine';
 import type { MedicationFastingPolicy } from '../../../types/dayrhythm';
 
-const SHORT_DAY_CHAR: Record<number, string> = { 6: 'س', 0: 'ح', 1: 'ن', 2: 'ث', 3: 'ر', 4: 'خ', 5: 'ج' };
-
 export const DayPaintRow: React.FC<{
   days: number[];
   setDays: React.Dispatch<React.SetStateAction<number[]>>;
@@ -66,7 +64,7 @@ export const DayPaintRow: React.FC<{
                   : 'border-white/10 [html.theme-sun_&]:border-black/10 bg-[var(--bg-surface)] text-zinc-400 [html.theme-sun_&]:text-zinc-600 hover:border-white/20 [html.theme-sun_&]:hover:border-black/20'
               }`}
             >
-              {SHORT_DAY_CHAR[day.id] ?? day.shortAr}
+              {day.shortAr}
             </span>
           );
         })}

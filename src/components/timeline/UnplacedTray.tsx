@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { AlertTriangle, CalendarClock, GripVertical, Lock, Pencil, Sparkles, X } from 'lucide-react';
+import { CalendarClock, GripVertical, Lock, Pencil, Sparkles, X } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { GlassButton } from '../ui/GlassButton';
+import { UnplacedTraySummary } from './UnplacedTraySummary';
 import { SPRING_SNAPPY } from './types';
 
 const POSTPONE_DAYS = 14;
@@ -223,46 +224,46 @@ export const UnplacedTray: React.FC<{
   onCancelItem: (item: DayTimelineUnplacedItem) => void;
   onPostponeItem: (item: DayTimelineUnplacedItem, targetIso: string) => void;
 }> = ({
-  unplacedBlocks, language, todayIso, isSyncingAutoPlace, draggingItemId = null,
-  onStartItemDrag, onAutoPlaceItem, onEditItem, onCancelItem, onPostponeItem,
-}) => (
-  <AnimatePresence initial={false}>
-    {unplacedBlocks.length > 0 && (
-      <m.section
-        initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-        transition={SPRING_SNAPPY} aria-label="مهام وعادات تحتاج توظيف"
-        className="glass-card rounded-2xl border border-amber-400/25 p-3.5 sm:p-4 space-y-3"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-300 shrink-0">
-              <AlertTriangle strokeWidth={1.75} className="w-4 h-4" />
-            </span>
-            <div>
-              <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-                <span>تحتاج توظيف</span>
-                <span className="rounded-full bg-amber-400/15 px-1.5 py-0.5 text-xs font-mono-tabular text-amber-300">
-                  {unplacedBlocks.length}
-                </span>
-              </h3>
-              <p className="text-xs text-zinc-400">
-                {onStartItemDrag ? 'اسحب للشبكة مباشرة أو اختر إجراءً لكل عنصر.' : 'اختر إجراءً لكل عنصر.'}
-              </p>
-            </div>
-          </div>
-        </div>
+  unplacedBlocks, placeableCount = 0, language, todayIso, isSyncingAutoPlace, draggingItemId = null,
+  onStartItemDrag, onOpenAutoPlaceSheet, onAutoPlaceItem, onEditItem, onCancelItem, onPostponeItem,
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
 
-        <div className="divide-y divide-[var(--border-subtle)]">
-          {unplacedBlocks.map((item) => (
-            <UnplacedRow
-              key={item.id} item={item} language={language} todayIso={todayIso}
-              isSyncingAutoPlace={isSyncingAutoPlace} isDragging={draggingItemId === item.id}
-              onStartItemDrag={onStartItemDrag} onAutoPlaceItem={onAutoPlaceItem}
-              onEditItem={onEditItem} onCancelItem={onCancelItem} onPostponeItem={onPostponeItem}
-            />
-          ))}
-        </div>
-      </m.section>
-    )}
-  </AnimatePresence>
-);
+  return (
+    <AnimatePresence initial={false}>
+      {unplacedBlocks.length > 0 && (
+        <m.section
+          initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+          transition={SPRING_SNAPPY} aria-label="عناصر تحتاج توظيف"
+          className="glass-card rounded-2xl border border-amber-400/25 p-3 sm:p-4"
+        >
+          <UnplacedTraySummary
+            totalCount={unplacedBlocks.length} placeableCount={placeableCount}
+            expanded={expanded} listId={listId} onToggle={() => setExpanded((value) => !value)}
+            onOpenAutoPlaceSheet={onOpenAutoPlaceSheet} isSyncingAutoPlace={isSyncingAutoPlace}
+          />
+          <div id={listId} hidden={!expanded}>
+            {expanded && (
+              <>
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
+                  {onStartItemDrag ? 'اسحب للشبكة مباشرة أو اختر إجراءً لكل عنصر.' : 'اختر إجراءً لكل عنصر.'}
+                </p>
+                <div className="divide-y divide-[var(--border-subtle)]">
+                  {unplacedBlocks.map((item) => (
+                    <UnplacedRow
+                      key={item.id} item={item} language={language} todayIso={todayIso}
+                      isSyncingAutoPlace={isSyncingAutoPlace} isDragging={draggingItemId === item.id}
+                      onStartItemDrag={onStartItemDrag} onAutoPlaceItem={onAutoPlaceItem}
+                      onEditItem={onEditItem} onCancelItem={onCancelItem} onPostponeItem={onPostponeItem}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </m.section>
+      )}
+    </AnimatePresence>
+  );
+};
