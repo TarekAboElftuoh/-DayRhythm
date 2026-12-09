@@ -50,7 +50,7 @@ final class BridgeAlarmCalls {
             String scheduleClockLabel = obj.optString("scheduleClockLabel", "");
             long scheduleTargetEpochMs = obj.optLong("scheduleTargetEpochMs", 0L);
             String scheduleNextUpSummary = obj.optString("scheduleNextUpSummary", "");
-            DayRhythmSyncService.pushLiveStatus(
+            SyncServiceIntents.pushLiveStatus(
                     context,
                     emoji,
                     title,
@@ -79,7 +79,7 @@ final class BridgeAlarmCalls {
     }
 
     static void pushLegacyCapsule(Context context, String emoji, String title, String statusLabel) {
-        DayRhythmSyncService.pushLiveStatus(
+        SyncServiceIntents.pushLiveStatus(
                 context,
                 emoji,
                 title,

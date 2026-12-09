@@ -1,13 +1,16 @@
 package app.dayrhythm.mobile;
 
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.SystemClock;
 import android.util.Log;
 
 import static app.dayrhythm.mobile.LiveState.*;
 
-/** Builds and starts the intents behind DayRhythmSyncService's static facade methods. */
+/** Builds and starts the intents that target DayRhythmSyncService. */
 final class SyncServiceIntents {
     private static final String TAG = DayRhythmSyncService.TAG;
 
@@ -35,6 +38,37 @@ final class SyncServiceIntents {
         } catch (Exception e) {
             Log.w(TAG, "start action failed: " + action, e);
         }
+    }
+
+    static void scheduleSelfRestart(Context service) {
+        try {
+            Intent restart = new Intent(service.getApplicationContext(), DayRhythmSyncService.class);
+            PendingIntent pi = PendingIntent.getService(
+                    service.getApplicationContext(),
+                    9901,
+                    restart,
+                    PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
+            );
+            AlarmManager am = (AlarmManager) service.getSystemService(Context.ALARM_SERVICE);
+            if (am != null) {
+                am.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 2000L, pi);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "schedule self-restart failed", e);
+        }
+    }
+
+    /** Immediate status without a separate schedule fallback. */
+    static void pushLiveStatus(
+            Context context, String emoji, String title, String statusLabel, String kind,
+            long targetEpochMs, boolean liveAlertsEnabled, int leadMinutes,
+            boolean liveAlertsAlwaysOn, boolean liveAlertsShowCharging, boolean persistentNotifEnabled,
+            String description, String clockLabel, String nextUpSummary, String hydrationSummary
+    ) {
+        pushLiveStatus(context, emoji, title, statusLabel, kind, targetEpochMs, liveAlertsEnabled,
+                leadMinutes, liveAlertsAlwaysOn, liveAlertsShowCharging, persistentNotifEnabled,
+                description, clockLabel, nextUpSummary, hydrationSummary,
+                "", "", "", "", "", 0L, "");
     }
 
     static void pushLiveStatus(

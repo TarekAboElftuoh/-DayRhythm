@@ -5,6 +5,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Resources;
 import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.os.Looper;
@@ -23,10 +24,10 @@ final class ScreenShieldController {
     static final String PREFS = "dayrhythm_screen_shield";
     private static final String KEY_ACTIVE_STAGE = "active_stage";
     private static final String KEY_SIGNATURE = "applied_signature";
-    private static final String KEY_COMPOSITOR_DIRTY = "compositor_dirty";
     private static final String KEY_SAVED_BRIGHTNESS = "saved_brightness";
     private static final String KEY_SAVED_BRIGHTNESS_MODE = "saved_brightness_mode";
-    private static final String OPLUS_EYE_PROTECT = "oplus_customize_eye_protect_enable";
+    private static final int MIN_BRIGHTNESS_PCT = 15;
+    private static final int EXTRA_DIM_BRIGHTNESS_PCT = 25;
 
     /** Touched on the main thread only. */
     private static View overlay;
@@ -58,23 +59,18 @@ final class ScreenShieldController {
                 + "|" + secure + "|" + write;
         if (!signature.equals(prefs.getString(KEY_SIGNATURE, ""))) {
             if (secure) {
-                if (stage > 0) {
-                    prefs.edit().putBoolean(KEY_COMPOSITOR_DIRTY, true).apply();
-                    applyCompositor(app, kelvin, grayscale, extraDim);
-                } else if (prefs.getBoolean(KEY_COMPOSITOR_DIRTY, false)) {
-                    // Reset only what the shield turned on, never the user's own night light in daytime.
-                    resetCompositor(app);
-                    prefs.edit().remove(KEY_COMPOSITOR_DIRTY).apply();
-                }
+                if (stage > 0) ScreenShieldCompositor.apply(app, prefs, kelvin, grayscale, extraDim);
+                else ScreenShieldCompositor.restore(app, prefs);
             }
             if (write) {
-                if (stage > 0) dim(app, prefs, brightnessPct);
+                // Extra Dim already darkens the picture, so the backlight stays higher under it.
+                if (stage > 0) dim(app, prefs, extraDim ? Math.max(brightnessPct, EXTRA_DIM_BRIGHTNESS_PCT) : brightnessPct);
                 else restoreBrightness(app, prefs);
             }
             prefs.edit().putString(KEY_SIGNATURE, signature).putInt(KEY_ACTIVE_STAGE, stage).apply();
         }
         // The overlay dies with the process, so it is re-checked even when the signature is unchanged.
-        syncOverlay(app, secure ? 0 : stage, extraDim);
+        syncOverlay(app, secure || write ? 0 : stage, extraDim);
     }
 
     static String buildStatusJson(Context context) {
@@ -90,53 +86,6 @@ final class ScreenShieldController {
         return status.toString();
     }
 
-    private static void applyCompositor(Context context, int kelvin, boolean grayscale, boolean extraDim) {
-        putSecure(context, "night_display_auto_mode", "0");
-        putSecure(context, "night_display_color_temperature", String.valueOf(kelvin));
-        putSecure(context, "night_display_activated", "1");
-        setOplusEyeProtect(context, 1);
-        putSecure(context, "accessibility_display_daltonizer", "0"); // 0 = monochromacy
-        putSecure(context, "accessibility_display_daltonizer_enabled", grayscale ? "1" : "0");
-        putSecure(context, "reduce_bright_colors_level", "70");
-        putSecure(context, "reduce_bright_colors_activated", extraDim ? "1" : "0");
-    }
-
-    private static void resetCompositor(Context context) {
-        putSecure(context, "night_display_activated", "0");
-        putSecure(context, "night_display_auto_mode", "0");
-        setOplusEyeProtect(context, 0);
-        putSecure(context, "accessibility_display_daltonizer_enabled", "0");
-        putSecure(context, "reduce_bright_colors_activated", "0");
-        // Value keys go back to "unset": a literal 0 means warmest tint, grayscale and no dimming strength.
-        putSecure(context, "night_display_color_temperature", null);
-        putSecure(context, "accessibility_display_daltonizer", null);
-        putSecure(context, "reduce_bright_colors_level", null);
-    }
-
-    private static void putSecure(Context context, String key, String value) {
-        try {
-            Settings.Secure.putString(context.getContentResolver(), key, value);
-        } catch (SecurityException | IllegalArgumentException ignored) {
-        }
-    }
-
-    /** OxygenOS 16 Eye Comfort switch; written only where the ROM already has the key. */
-    private static void setOplusEyeProtect(Context context, int value) {
-        ContentResolver resolver = context.getContentResolver();
-        try {
-            if (Settings.System.getString(resolver, OPLUS_EYE_PROTECT) != null) {
-                Settings.System.putInt(resolver, OPLUS_EYE_PROTECT, value);
-            }
-        } catch (SecurityException | IllegalArgumentException ignored) {
-        }
-        try {
-            if (Settings.Secure.getString(resolver, OPLUS_EYE_PROTECT) != null) {
-                Settings.Secure.putInt(resolver, OPLUS_EYE_PROTECT, value);
-            }
-        } catch (SecurityException | IllegalArgumentException ignored) {
-        }
-    }
-
     private static void dim(Context context, SharedPreferences prefs, int brightnessPct) {
         ContentResolver resolver = context.getContentResolver();
         try {
@@ -148,13 +97,32 @@ final class ScreenShieldController {
                                 Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE))
                         .commit();
             }
-            // shortcut: assumes the 0..255 scale, check on the 12R that 10% is not too dark or too bright.
-            int level = Math.max(1, Math.min(255, Math.round(brightnessPct * 255 / 100f)));
+            int saved = prefs.getInt(KEY_SAVED_BRIGHTNESS, 128);
+            int max = maxBrightness(saved);
+            int floor = Math.max(1, max * MIN_BRIGHTNESS_PCT / 100);
+            // Never brighter than the user's own level, never under the floor unless they already were.
+            int level = Math.min(saved, Math.max(floor, Math.round(max * brightnessPct / 100f)));
             Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
                     Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
             Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, level);
         } catch (Settings.SettingNotFoundException | SecurityException | IllegalArgumentException ignored) {
         }
+    }
+
+    // shortcut: a larger scale only shows once the saved level exceeds the declared max, check on the 12R.
+    private static int maxBrightness(int saved) {
+        int max = 255;
+        Resources system = Resources.getSystem();
+        int id = system.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android");
+        try {
+            if (id != 0) max = system.getInteger(id);
+        } catch (Resources.NotFoundException ignored) {
+        }
+        if (saved <= max) return max;
+        for (int ceiling : new int[] {1023, 4095, 8191}) {
+            if (saved <= ceiling) return ceiling;
+        }
+        return saved;
     }
 
     private static void restoreBrightness(Context context, SharedPreferences prefs) {

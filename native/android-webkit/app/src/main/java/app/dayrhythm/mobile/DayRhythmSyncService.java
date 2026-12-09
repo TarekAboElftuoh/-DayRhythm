@@ -1,8 +1,6 @@
 package app.dayrhythm.mobile;
 
-import android.app.AlarmManager;
 import android.app.Notification;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -12,8 +10,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.SystemClock;
-import android.util.Log;
 
 /**
  * 24/7 Special-Use Foreground Service for OnePlus 12R (immune to Android 14/15 6-hour dataSync timeout):
@@ -58,6 +54,7 @@ public class DayRhythmSyncService extends Service {
     final SpircOutboundFrames outbound = new SpircOutboundFrames(this);
     final NetworkRecoveryWatcher network = new NetworkRecoveryWatcher(this);
     final BatteryChargeMonitor battery = new BatteryChargeMonitor(this);
+    private final ShieldWakeWatchdog shieldWatchdog = new ShieldWakeWatchdog();
 
     public static boolean isRunning() {
         DayRhythmSyncService svc = instance;
@@ -91,42 +88,6 @@ public class DayRhythmSyncService extends Service {
 
     public static void startServiceCompat(Context context) {
         SyncServiceIntents.start(context, new Intent(context, DayRhythmSyncService.class));
-    }
-
-    public static void pushLiveStatus(
-            Context context, String emoji, String title, String statusLabel,
-            long targetEpochMs, boolean liveAlertsEnabled, int leadMinutes, boolean persistentNotifEnabled
-    ) {
-        pushLiveStatus(context, emoji, title, statusLabel, "general", targetEpochMs, liveAlertsEnabled,
-                leadMinutes, false, true, persistentNotifEnabled, "", "", "", "");
-    }
-
-    public static void pushLiveStatus(
-            Context context, String emoji, String title, String statusLabel, String kind,
-            long targetEpochMs, boolean liveAlertsEnabled, int leadMinutes,
-            boolean liveAlertsAlwaysOn, boolean liveAlertsShowCharging, boolean persistentNotifEnabled,
-            String description, String clockLabel, String nextUpSummary, String hydrationSummary
-    ) {
-        pushLiveStatus(context, emoji, title, statusLabel, kind, targetEpochMs, liveAlertsEnabled,
-                leadMinutes, liveAlertsAlwaysOn, liveAlertsShowCharging, persistentNotifEnabled,
-                description, clockLabel, nextUpSummary, hydrationSummary,
-                "", "", "", "", "", 0L, "");
-    }
-
-    public static void pushLiveStatus(
-            Context context, String emoji, String title, String statusLabel, String kind,
-            long targetEpochMs, boolean liveAlertsEnabled, int leadMinutes,
-            boolean liveAlertsAlwaysOn, boolean liveAlertsShowCharging, boolean persistentNotifEnabled,
-            String description, String clockLabel, String nextUpSummary, String hydrationSummary,
-            String scheduleEmoji, String scheduleTitle, String scheduleStatusLabel,
-            String scheduleDescription, String scheduleClockLabel, long scheduleTargetEpochMs,
-            String scheduleNextUpSummary
-    ) {
-        SyncServiceIntents.pushLiveStatus(context, emoji, title, statusLabel, kind, targetEpochMs,
-                liveAlertsEnabled, leadMinutes, liveAlertsAlwaysOn, liveAlertsShowCharging,
-                persistentNotifEnabled, description, clockLabel, nextUpSummary, hydrationSummary,
-                scheduleEmoji, scheduleTitle, scheduleStatusLabel, scheduleDescription,
-                scheduleClockLabel, scheduleTargetEpochMs, scheduleNextUpSummary);
     }
 
     public static void reconnectWebSocketIfNeeded(Context context) {
@@ -200,6 +161,7 @@ public class DayRhythmSyncService extends Service {
         spirc.initClient();
         network.register();
         battery.register();
+        shieldWatchdog.register(this);
         handler.postDelayed(network.cloudSignalPollRunnable, 3000L);
     }
 
@@ -252,21 +214,7 @@ public class DayRhythmSyncService extends Service {
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         // Keep background countdown & alarms alive even if the user swipes the app away from recents
-        try {
-            Intent restart = new Intent(getApplicationContext(), DayRhythmSyncService.class);
-            PendingIntent pi = PendingIntent.getService(
-                    getApplicationContext(),
-                    9901,
-                    restart,
-                    PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
-            );
-            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
-            if (am != null) {
-                am.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 2000L, pi);
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "schedule self-restart failed", e);
-        }
+        SyncServiceIntents.scheduleSelfRestart(this);
         super.onTaskRemoved(rootIntent);
     }
 
@@ -279,6 +227,7 @@ public class DayRhythmSyncService extends Service {
         capsule.cancel();
         network.unregister();
         battery.unregister();
+        shieldWatchdog.unregister(this);
         spirc.clearTimers();
         spirc.teardown("service_stopped");
         super.onDestroy();

@@ -18,6 +18,7 @@ final class ScreenShieldScheduler {
     // Overlaps AlarmIds' numeric span; the distinct intent action is what keeps the PendingIntents apart.
     private static final int FIRST_CODE = 9400;
     private static final int SNOOZE_CODE = 9409;
+    private static final long DAY_MS = 86_400_000L;
 
     private ScreenShieldScheduler() {
     }
@@ -60,6 +61,7 @@ final class ScreenShieldScheduler {
         JSONArray stages = payload.optJSONArray("stages");
         if (stages == null) stages = new JSONArray();
         long now = System.currentTimeMillis();
+        rollForward(context, payload, stages, now);
         boolean enabled = payload.optBoolean("enabled", false);
         long snoozeUntil = Math.max(payload.optLong("snoozeUntilEpochMs"),
                 prefs(context).getLong(KEY_NATIVE_SNOOZE, 0L));
@@ -97,6 +99,26 @@ final class ScreenShieldScheduler {
             if (start > now) schedule(context, alarms, FIRST_CODE + i, start);
         }
         if (snoozeUntil > now) schedule(context, alarms, SNOOZE_CODE, snoozeUntil);
+    }
+
+    /** Once wake has passed, moves the cached night ahead by whole days so it arms without an app open. */
+    private static void rollForward(Context context, JSONObject payload, JSONArray stages, long now) {
+        long wake = 0L;
+        for (int i = 0; i < stages.length(); i++) {
+            JSONObject item = stages.optJSONObject(i);
+            if (item != null && item.optInt("stage") == 0) wake = item.optLong("startEpochMs");
+        }
+        if (wake <= 0L || now < wake) return;
+        long shift = ((now - wake) / DAY_MS + 1) * DAY_MS;
+        try {
+            for (int i = 0; i < stages.length(); i++) {
+                JSONObject item = stages.optJSONObject(i);
+                if (item != null) item.put("startEpochMs", item.optLong("startEpochMs") + shift);
+            }
+        } catch (JSONException ignored) {
+            return;
+        }
+        prefs(context).edit().putString(KEY_PAYLOAD, payload.toString()).apply();
     }
 
     private static void cancelAll(Context context, AlarmManager alarms) {
