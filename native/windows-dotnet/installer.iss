@@ -18,7 +18,7 @@ PrivilegesRequired=lowest
 WizardStyle=modern
 DisableProgramGroupPage=yes
 CloseApplications=force
-RestartApplications=no
+RestartApplications=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a Desktop shortcut"; GroupDescription: "Shortcuts:"
@@ -33,6 +33,7 @@ Name: "{autodesktop}\DayRhythm"; Filename: "{app}\DayRhythm.exe"; IconFilename: 
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "DayRhythm"; ValueData: """{app}\DayRhythm.exe"" --background"; Flags: uninsdeletevalue; Tasks: autostart
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "app.dayrhythm.desktop"; Flags: deletevalue
 
 [Run]
 Filename: "{app}\DayRhythm.exe"; Description: "Launch DayRhythm"; Flags: nowait postinstall skipifsilent

@@ -13,6 +13,14 @@ namespace DayRhythm
 {
     internal sealed partial class MainForm
     {
+        private string _lastAttemptedNativeTag = "";
+
+        private static bool HasSetupExeUrl(ReleaseUpdateInfo info)
+        {
+            return info != null && !string.IsNullOrWhiteSpace(info.DownloadUrl)
+                && info.DownloadUrl.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+        }
+
         private void DispatchUpdateStatusToWebView(string status, string version = "", string message = "")
         {
             if (_webView?.CoreWebView2 == null) return;
@@ -57,10 +65,21 @@ namespace DayRhythm
         private void HandleUpdateAvailable(ReleaseUpdateInfo info)
         {
             _pendingUpdate = info;
-            if (info != null && !string.IsNullOrWhiteSpace(info.WebOtaZipUrl) && !_isDownloadingUpdate)
+            if (info != null && !_isDownloadingUpdate)
             {
-                _ = InstallPendingUpdateAsync();
-                return;
+                if (info.RequiresNativeUpdate && HasSetupExeUrl(info))
+                {
+                    if (!string.Equals(_lastAttemptedNativeTag, info.Tag, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _ = InstallPendingUpdateAsync();
+                        return;
+                    }
+                }
+                else if (!info.RequiresNativeUpdate && !string.IsNullOrWhiteSpace(info.WebOtaZipUrl))
+                {
+                    _ = InstallPendingUpdateAsync();
+                    return;
+                }
             }
 
             if (_updateMenuItem != null && info != null)
@@ -76,7 +95,12 @@ namespace DayRhythm
 
             try
             {
-                if (!string.IsNullOrWhiteSpace(_pendingUpdate.WebOtaZipUrl))
+                bool forceNative = _pendingUpdate.RequiresNativeUpdate && HasSetupExeUrl(_pendingUpdate);
+                if (forceNative)
+                {
+                    _lastAttemptedNativeTag = _pendingUpdate.Tag ?? "";
+                }
+                else if (!string.IsNullOrWhiteSpace(_pendingUpdate.WebOtaZipUrl))
                 {
                     DispatchUpdateStatusToWebView("downloading", _pendingUpdate.Tag);
                     string newWwwDir = await _bgServices.ApplyWebOtaUpdateAsync(_pendingUpdate);

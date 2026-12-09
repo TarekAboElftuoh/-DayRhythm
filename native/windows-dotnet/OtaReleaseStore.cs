@@ -163,5 +163,29 @@ namespace DayRhythm
             }
             return int.TryParse(sb.ToString(), out int val) ? val : 0;
         }
+
+        private async Task<(string nativeVer, string nativeRev)> FetchWindowsNativeMetaAsync(string metaUrl, string fallbackVer, CancellationToken token)
+        {
+            if (string.IsNullOrEmpty(metaUrl)) return (fallbackVer, "");
+            try
+            {
+                using (HttpResponseMessage resp = await _http.GetAsync(metaUrl, token).ConfigureAwait(false))
+                {
+                    if (!resp.IsSuccessStatusCode) return (fallbackVer, "");
+                    string json = await resp.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+                    using (JsonDocument doc = JsonDocument.Parse(json))
+                    {
+                        JsonElement root = doc.RootElement;
+                        string rev = root.TryGetProperty("nativeRev", out JsonElement rEl) ? (rEl.GetString() ?? "").Trim() : "";
+                        string ver = root.TryGetProperty("nativeVersion", out JsonElement vEl) ? (vEl.GetString() ?? "").Trim().TrimStart('v', 'V') : "";
+                        return (string.IsNullOrEmpty(ver) ? fallbackVer : ver, rev);
+                    }
+                }
+            }
+            catch
+            {
+                return (fallbackVer, "");
+            }
+        }
     }
 }

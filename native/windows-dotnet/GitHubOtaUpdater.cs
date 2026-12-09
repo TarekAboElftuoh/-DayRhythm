@@ -3,13 +3,10 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
-using System.Net.NetworkInformation;
-using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Win32;
 
 namespace DayRhythm
 {
@@ -20,6 +17,7 @@ namespace DayRhythm
         public string DownloadUrl { get; set; } = "";
         public string WebOtaZipUrl { get; set; } = "";
         public string HtmlUrl { get; set; } = "";
+        public bool RequiresNativeUpdate { get; set; }
     }
 
     internal sealed partial class BackgroundServices
@@ -62,6 +60,7 @@ namespace DayRhythm
                         string htmlUrl = root.TryGetProperty("html_url", out JsonElement hEl) ? (hEl.GetString() ?? "").Trim() : "";
                         string downloadUrl = "";
                         string webOtaZipUrl = "";
+                        string nativeMetaUrl = "";
 
                         if (root.TryGetProperty("assets", out JsonElement assets) && assets.ValueKind == JsonValueKind.Array)
                         {
@@ -70,6 +69,11 @@ namespace DayRhythm
                             {
                                 string name = asset.TryGetProperty("name", out JsonElement nEl) ? (nEl.GetString() ?? "") : "";
                                 string dl = asset.TryGetProperty("browser_download_url", out JsonElement dEl) ? (dEl.GetString() ?? "") : "";
+                                if (name.Equals("windows-native.json", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    nativeMetaUrl = dl;
+                                    continue;
+                                }
                                 if (name.Equals("dayrhythm-web-ota.zip", StringComparison.OrdinalIgnoreCase))
                                 {
                                     webOtaZipUrl = dl;
@@ -89,7 +93,13 @@ namespace DayRhythm
 
                         if (string.IsNullOrEmpty(tag)) return null;
                         string remoteVer = tag.TrimStart('v', 'V');
-                        if (!IsVersionNewer(remoteVer, GetEffectiveLocalVersion()))
+                        (string remoteNativeVer, string remoteNativeRev) = await FetchWindowsNativeMetaAsync(nativeMetaUrl, remoteVer, token).ConfigureAwait(false);
+                        string localRev = AppConfig.GetNativeRev();
+                        string localAssemblyVer = AppConfig.GetVersionString();
+                        bool requiresNativeUpdate = !string.IsNullOrEmpty(remoteNativeRev) && !string.IsNullOrEmpty(localRev)
+                            ? !string.Equals(localRev, remoteNativeRev, StringComparison.OrdinalIgnoreCase) && IsVersionNewer(remoteNativeVer, localAssemblyVer)
+                            : IsVersionNewer(remoteNativeVer, localAssemblyVer);
+                        if (!requiresNativeUpdate && !IsVersionNewer(remoteVer, GetEffectiveLocalVersion()))
                         {
                             return null;
                         }
@@ -101,6 +111,7 @@ namespace DayRhythm
                             DownloadUrl = string.IsNullOrEmpty(downloadUrl) ? htmlUrl : downloadUrl,
                             WebOtaZipUrl = webOtaZipUrl,
                             HtmlUrl = htmlUrl,
+                            RequiresNativeUpdate = requiresNativeUpdate,
                         };
                         LatestUpdate = info;
                         if (notifyCallback)
@@ -215,6 +226,7 @@ namespace DayRhythm
                 Process.Start(new ProcessStartInfo
                 {
                     FileName = targetFile,
+                    Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
                     UseShellExecute = true,
                 });
                 return true;

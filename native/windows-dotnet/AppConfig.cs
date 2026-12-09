@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Text.Json;
 using Microsoft.Win32;
 
@@ -30,11 +31,28 @@ namespace DayRhythm
 
         public static string GetVersionString()
         {
-            if (string.IsNullOrWhiteSpace(AppVersion) || AppVersion.StartsWith("DAYRHYTHM_", StringComparison.Ordinal))
+            Version v = typeof(AppConfig).Assembly.GetName().Version;
+            if (v != null && (v.Major > 0 || v.Minor > 0 || v.Build > 0))
             {
-                return "2.0.126";
+                return $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
             }
-            return AppVersion.Trim();
+            if (!string.IsNullOrWhiteSpace(AppVersion) && !AppVersion.StartsWith("DAYRHYTHM_", StringComparison.Ordinal))
+            {
+                return AppVersion.Trim();
+            }
+            return "2.0.126";
+        }
+
+        public static string GetNativeRev()
+        {
+            foreach (AssemblyMetadataAttribute attr in typeof(AppConfig).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>())
+            {
+                if (string.Equals(attr.Key, "NativeRev", StringComparison.Ordinal))
+                {
+                    return (attr.Value ?? "").Trim();
+                }
+            }
+            return "";
         }
 
         public static string GetGithubRepo()
