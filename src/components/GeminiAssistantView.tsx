@@ -11,6 +11,7 @@ import { ChatComposer } from './gemini/ChatComposer';
 import { useGeminiAssistantController } from './gemini/useGeminiAssistantController';
 import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen';
 import { GlassButton } from './ui/GlassButton';
+import './GeminiAssistantView.css';
 
 export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) => {
   const {
@@ -47,8 +48,8 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
   return (
     <MotionMaxScope>
-      <div className={`mx-auto max-w-[1380px] px-3 sm:px-6 py-3 sm:py-5 space-y-4 max-lg:flex max-lg:flex-col max-lg:h-[calc(100dvh-61px-env(safe-area-inset-top))] ${isKeyboardOpen ? '' : 'max-md:h-[calc(100dvh-61px-env(safe-area-inset-top)-64px-env(safe-area-inset-bottom))]'} max-lg:overflow-y-auto max-lg:space-y-0 max-lg:gap-2 max-lg:py-2 max-lg:px-2`}>
-      <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3.5 border-b border-white/[0.06] max-lg:gap-2 max-lg:pb-2 max-lg:shrink-0">
+      <div data-gemini-active={props.isActive || undefined} data-keyboard-open={isKeyboardOpen} className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[1380px] gap-2 lg:gap-4 px-2 sm:px-6 py-2 lg:py-4">
+      <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between shrink-0 gap-2 pb-2 lg:gap-3 lg:pb-4 border-b border-white/[0.06]">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="text-base sm:text-lg font-bold text-white whitespace-nowrap">شات Gemini</h1>
@@ -86,17 +87,12 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
       </header>
 
       {conn.geminiStatus.status === 'offline' && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 space-y-2.5 text-xs text-rose-200">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <WifiOff strokeWidth={1.75} className="w-4 h-4 text-rose-400 shrink-0" />
-              <span className="leading-relaxed">{conn.geminiStatus.error || 'تعذر الاتصال بواجهة Google Gemini API حالياً.'}</span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <GlassButton variant="danger" size="sm" onClick={() => void conn.runGeminiProbe(true)} className="font-semibold whitespace-nowrap">إعادة الفحص الآن</GlassButton>
-              <GlassButton variant="primary" size="sm" onClick={() => { conn.setApiKeyDraft(getGeminiApiKey()); conn.setKeySaveMessage(null); conn.setShowApiKeyModal(true); }} className="font-semibold whitespace-nowrap">تغيير مفتاح API</GlassButton>
-            </div>
-          </div>
+        <div className="flex shrink-0 self-start items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] ps-2 text-xs text-[var(--text-primary)]">
+          <WifiOff strokeWidth={1.75} className="size-4 shrink-0" aria-hidden="true" />
+          <span role="status" title={conn.geminiStatus.error || undefined}>الاتصال غير متاح</span>
+          <GlassButton variant="ghost" size="sm" onClick={() => { conn.setApiKeyDraft(getGeminiApiKey()); conn.setKeySaveMessage(null); conn.setShowApiKeyModal(true); }} className="font-semibold whitespace-nowrap">
+            تغيير مفتاح <bdi dir="ltr">API</bdi>
+          </GlassButton>
         </div>
       )}
 
@@ -104,16 +100,16 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
       <AnimatePresence initial={false}>
         {mobilePanelOpen && (
-          <m.section initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }} className="lg:hidden overflow-hidden glass-card rounded-2xl border p-4">
+          <m.section initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }} className="lg:hidden max-h-[35%] overflow-y-auto glass-card rounded-2xl border p-4">
             <WorkspaceSidebar {...sidebarProps} />
           </m.section>
         )}
       </AnimatePresence>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 max-lg:flex-1 max-lg:min-h-24 max-lg:flex max-lg:flex-col">
-        <section className="lg:col-span-8 flex flex-col glass-card rounded-2xl border h-[calc(100dvh-235px)] min-h-[430px] lg:h-[calc(100dvh-185px)] max-h-[780px] overflow-hidden min-w-0 max-lg:h-auto max-lg:max-h-none max-lg:min-h-0 max-lg:flex-1 max-lg:[&>form]:shrink-0">
+      <div className="grid flex-1 min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-12 gap-4">
+        <section className="lg:col-span-8 flex min-h-0 min-w-0 flex-col overflow-hidden glass-card rounded-2xl border">
           {mode === 'maps' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-[var(--bg-card)] px-4 py-2 text-xs">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-[var(--bg-card)] px-4 py-2 text-xs">
               <div className="flex items-center gap-2 text-zinc-300 min-w-0">
                 <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                 <span className="truncate font-mono-tabular">نقطة البحث: {gpsStatus}</span>
@@ -140,7 +136,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           />
         </section>
 
-        <aside className="hidden lg:block lg:col-span-4 glass-card rounded-2xl border p-4 overflow-y-auto lg:h-[calc(100dvh-185px)] max-h-[780px]">
+        <aside className="hidden lg:block lg:col-span-4 min-h-0 glass-card rounded-2xl border p-4 overflow-y-auto">
           <WorkspaceSidebar {...sidebarProps} />
         </aside>
       </div>

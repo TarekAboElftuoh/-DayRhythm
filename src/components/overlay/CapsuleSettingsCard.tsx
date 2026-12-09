@@ -30,6 +30,7 @@ export const CapsuleSettingsCard: React.FC<{
   // Local copy so highlights respond on click even if the parent's prop is stale.
   const [localPrefs, setLocalPrefs] = React.useState<CapsulePrefs>(capsulePrefs);
   const [desktopVolume, setDesktopVolumeState] = React.useState<number>(getDesktopVolume);
+  const volumePercent = Math.min(100, Math.round(desktopVolume * 100));
 
   React.useEffect(() => {
     setLocalPrefs((prev) => ({ ...prev, ...capsulePrefs }));
@@ -124,23 +125,24 @@ export const CapsuleSettingsCard: React.FC<{
             {!isNativeAndroidRuntime() && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="capsule-desktop-volume" className="text-xs text-zinc-400">
+                  <span className="text-xs text-zinc-400">
                     مستوى الصوت (سطح المكتب)
-                  </label>
-                  <span dir="ltr" className="text-xs font-bold text-zinc-300">
-                    {Math.round(desktopVolume * 100)}%
                   </span>
+                  <bdi dir="ltr" className="text-xs font-bold text-zinc-300">{volumePercent}%</bdi>
                 </div>
                 <ScrubTrack
-                  value={Math.round(desktopVolume * 100)} min={0} max={150} step={5}
+                  value={volumePercent} min={0} max={100} step={5} rtl
                   onChange={(pct) => { haptic('tick'); const v = pct / 100; setDesktopVolumeState(v); setDesktopVolume(v); }}
                   aria-label="مستوى الصوت (سطح المكتب)"
-                  className="relative h-8 w-full rounded-full"
+                  aria-valuetext={`${volumePercent}%`}
+                  className="flex h-11 w-full items-center rounded-xl border-0! bg-transparent!"
                 >
-                  <span
-                    className="pointer-events-none absolute inset-y-0 start-0 rounded-full bg-[var(--dr-aqua)]/25"
-                    style={{ width: `${(Math.round(desktopVolume * 100) / 150) * 100}%` }}
-                  />
+                  <span aria-hidden="true" className="pointer-events-none relative h-2 w-full rounded-full bg-[var(--bg-card-elevated)] ring-1 ring-[var(--border-subtle)]">
+                    <span className="absolute inset-y-0 start-0 rounded-full bg-[var(--accent-primary)]" style={{ width: `${volumePercent}%` }} />
+                    <span className="absolute inset-x-2 top-1/2">
+                      <span className="absolute size-4 translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--bg-surface)] bg-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]" style={{ insetInlineStart: `${volumePercent}%` }} />
+                    </span>
+                  </span>
                 </ScrubTrack>
               </div>
             )}

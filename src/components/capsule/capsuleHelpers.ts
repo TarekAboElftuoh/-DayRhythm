@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react';
 import type { PhoneBatteryTelemetry } from '../../types/dayrhythm';
 import { formatChargeEtaShort, type CapsuleSize } from '../pip/types';
 
@@ -42,29 +41,4 @@ export function computePhoneBatteryBadge(phoneBattery: PhoneBatteryTelemetry | n
       : '';
 
   return { phoneBatteryFresh, showPhoneChargingBadge, phoneReachedLimit, phoneEtaShort, phoneBatteryBadge };
-}
-
-export function useCapsuleDrag() {
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const dragStateRef = useRef({ active: false, startX: 0, startY: 0, originX: 0, originY: 0 });
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button') || e.button !== 0) return;
-    dragStateRef.current = { active: true, startX: e.clientX, startY: e.clientY, originX: offset.x, originY: offset.y };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragStateRef.current.active) return;
-    setOffset({
-      x: dragStateRef.current.originX + (e.clientX - dragStateRef.current.startX),
-      y: dragStateRef.current.originY + (e.clientY - dragStateRef.current.startY),
-    });
-  };
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragStateRef.current.active) return;
-    dragStateRef.current.active = false;
-    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
-  };
-
-  return { offset, handlePointerDown, handlePointerMove, handlePointerUp };
 }

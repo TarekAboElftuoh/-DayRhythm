@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, GripHorizontal, SlidersHorizontal, Zap } from 'lucide-react';
+import { Eye, SlidersHorizontal, Zap } from 'lucide-react';
 import { pickActiveCountdownItem } from '../../hooks/useCountdown';
 import type { PhoneBatteryTelemetry } from '../../types/dayrhythm';
 import {
@@ -64,10 +64,6 @@ export interface CapsuleInlineSurfaceProps {
   onHide: () => void;
   menuOpen: boolean;
   setMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  offset: { x: number; y: number };
-  handlePointerDown: React.PointerEventHandler<HTMLDivElement>;
-  handlePointerMove: React.PointerEventHandler<HTMLDivElement>;
-  handlePointerUp: React.PointerEventHandler<HTMLDivElement>;
   isVertical: boolean;
   shapeRoundCls: string;
   sizeTokens: ReturnType<typeof getCapsuleSizeTokens>;
@@ -98,10 +94,6 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
   onHide,
   menuOpen,
   setMenuOpen,
-  offset,
-  handlePointerDown,
-  handlePointerMove,
-  handlePointerUp,
   isVertical,
   shapeRoundCls,
   sizeTokens,
@@ -130,7 +122,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
       <button
         type="button"
         onClick={onShow}
-        className="hidden md:flex glass-pill fixed bottom-4 start-4 z-40 min-h-[44px] px-3.5 py-2 text-xs font-medium items-center gap-1.5 cursor-pointer"
+        className="glass-pill flex min-h-[44px] px-4 py-2 text-xs font-medium items-center gap-2 cursor-pointer"
         title="إظهار كبسولة سطح المكتب العائمة"
       >
         <Eye strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
@@ -143,23 +135,17 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
 
   return (
     <div
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
       onContextMenu={(e) => { e.preventDefault(); setMenuOpen((v) => !v); }}
-      style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
-      className="hidden md:block fixed bottom-5 start-5 z-40 select-none touch-none"
+      className="flex items-end gap-2"
     >
       <div
-        className={`flex ${isVertical ? 'flex-col items-center' : 'flex-row items-center'} ${shapeRoundCls} ${sizeTokens.shellGap} ${sizeTokens.shellPad} glass-card cursor-grab active:cursor-grabbing`}
+        className={`flex ${isVertical ? 'flex-col items-center' : 'flex-row items-center'} ${shapeRoundCls} ${sizeTokens.shellGap} ${sizeTokens.shellPad} glass-card`}
         title={
           hasDualTimers && activeTask
             ? `${activePrimary.title} (${activePrimaryClock}) · ${activeTask.title} (${activeTaskClock})`
             : `${activePrimary.title} · ${activePrimary.statusLabel ?? statusLabel}`
         }
       >
-        <GripHorizontal strokeWidth={1.75} className="w-4 h-4 text-[#94B8B2] shrink-0" />
         <div className="flex items-center gap-1.5" title={`${activePrimary.title}${activePrimary.clockLabel ? ` (${activePrimary.clockLabel})` : ''} · ${activePrimary.statusLabel ?? statusLabel}`}>
           <span className={sizeTokens.emojiCls}>{activePrimary.emoji}</span>
           <span dir="ltr" className={`${sizeTokens.clockCls} ${activePrimaryUrgent ? 'text-[#FF6B6B]' : activePrimary.isNow ? 'text-[var(--dr-success)]' : 'text-[var(--dr-aqua)]'}`}>
@@ -193,7 +179,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
-          className={`rounded-full text-zinc-500 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors cursor-pointer ${isVertical ? 'w-full border-t border-white/[0.08] pt-1 flex items-center justify-center' : 'p-1'}`}
+          className={`flex min-h-11 min-w-11 items-center justify-center rounded-full text-zinc-500 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors cursor-pointer ${isVertical ? 'w-full border-t border-white/[0.08]' : ''}`}
           aria-label="خيارات الكبسولة"
           title="خيارات الكبسولة"
         >

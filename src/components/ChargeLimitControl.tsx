@@ -76,7 +76,7 @@ export function ChargeLimitButtons({ value, confirming, confirmation, setConfirm
                 onChange(pct);
               }
             }}
-            className={`${button} relative px-1 font-mono-tabular aria-pressed:border-[#7FFFD4] aria-pressed:bg-[#7FFFD4] aria-pressed:text-[#18181B]`}
+            className={`${button} relative px-1 font-mono-tabular aria-pressed:border-[#7FFFD4] aria-pressed:bg-[#7FFFD4] aria-pressed:text-[#18181B] [html.theme-sun_&[aria-pressed=false]]:border-[var(--border-subtle)] [html.theme-sun_&[aria-pressed=false]]:bg-[var(--bg-card-elevated)] [html.theme-sun_&[aria-pressed=false]]:text-[color:var(--text-primary)]`}
           >
             {value === pct && confirmation?.percent === pct && (
               <span key={confirmation.sequence} aria-hidden="true" className="charge-limit-confirmation pointer-events-none absolute inset-0 rounded-[inherit]" />

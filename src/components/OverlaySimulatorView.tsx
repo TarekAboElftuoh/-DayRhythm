@@ -83,32 +83,33 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-      <CapsuleSettingsCard
-        isNativeWindowsExe={isNativeWindowsExe}
-        webviewBridge={webviewBridge}
-        capsulePrefs={capsulePrefs}
-        updateCapsule={updateCapsule}
-        capsuleHidden={capsuleHidden}
-      />
-      <BatteryTelemetryCard
-        phoneBattery={phoneBattery}
-        phoneChargeLimitPct={phoneChargeLimitPct}
-        batteryFresh={batteryFresh}
-        batteryAtLimit={batteryAtLimit}
-        batteryEtaLabel={batteryEtaLabel}
-        onChangeChargeLimit={onChangeChargeLimit}
-      />
-      <AlertsSyncCard
-        isNativeWindowsExe={isNativeWindowsExe}
-        webviewBridge={webviewBridge}
-        quietMode={quietMode}
-        stealthAudioOnly={stealthAudioOnly}
-        onToggleStealthAudioOnly={onToggleStealthAudioOnly}
-        alarmRinging={alarmRinging}
-        onTriggerRing={onTriggerRing}
-        onDismissTwoWay={onDismissTwoWay}
-      />
-
+        <CapsuleSettingsCard
+          isNativeWindowsExe={isNativeWindowsExe}
+          webviewBridge={webviewBridge}
+          capsulePrefs={capsulePrefs}
+          updateCapsule={updateCapsule}
+          capsuleHidden={capsuleHidden}
+        />
+        <div className="grid min-w-0 gap-4">
+          <BatteryTelemetryCard
+            phoneBattery={phoneBattery}
+            phoneChargeLimitPct={phoneChargeLimitPct}
+            batteryFresh={batteryFresh}
+            batteryAtLimit={batteryAtLimit}
+            batteryEtaLabel={batteryEtaLabel}
+            onChangeChargeLimit={onChangeChargeLimit}
+          />
+          <AlertsSyncCard
+            isNativeWindowsExe={isNativeWindowsExe}
+            webviewBridge={webviewBridge}
+            quietMode={quietMode}
+            stealthAudioOnly={stealthAudioOnly}
+            onToggleStealthAudioOnly={onToggleStealthAudioOnly}
+            alarmRinging={alarmRinging}
+            onTriggerRing={onTriggerRing}
+            onDismissTwoWay={onDismissTwoWay}
+          />
+        </div>
       </div>
     </div>
   );

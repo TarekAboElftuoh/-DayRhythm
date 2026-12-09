@@ -183,7 +183,7 @@ export const WorkspaceSidebar: React.FC<{
                 size="sm"
                 disabled={!newMemoryRule.trim()}
                 aria-label="حفظ في الذاكرة"
-                className="shrink-0 whitespace-nowrap"
+                className="shrink-0 whitespace-nowrap [html.theme-sun_&]:border-[var(--border-active)] [html.theme-sun_&]:bg-[var(--bg-surface)] [html.theme-sun_&]:text-[color:var(--text-primary)] [html.theme-sun_&]:disabled:bg-[var(--bg-card-elevated)] [html.theme-sun_&]:disabled:opacity-100"
               >
                 <Plus strokeWidth={1.75} className="w-4 h-4" />
                 <span>حفظ</span>

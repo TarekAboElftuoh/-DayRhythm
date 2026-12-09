@@ -14,9 +14,10 @@ import {
 import { useNativeWindowsCapsule } from './pip/useNativeWindowsCapsule';
 import { useDocumentPiP } from './pip/useDocumentPiP';
 import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
-import { computePhoneBatteryBadge, getCapsuleSizeTokens, useCapsuleDrag } from './capsule/capsuleHelpers';
+import { computePhoneBatteryBadge, getCapsuleSizeTokens } from './capsule/capsuleHelpers';
 import { NativeWindowsCapsuleTrigger } from './capsule/NativeWindowsCapsuleTrigger';
 import { CapsuleInlineSurface, computeCapsuleTimers } from './pip/CapsuleInlineSurface';
+import './FloatingPiPCapsule.css';
 
 export type { CapsuleOrientation, CapsuleSize, CapsulePrefs, CapsuleTrackInfo };
 
@@ -69,8 +70,6 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
       setQuickDoneFlash((curr) => (curr === msg ? null : curr));
     }, 1800);
   };
-
-  const { offset, handlePointerDown, handlePointerMove, handlePointerUp } = useCapsuleDrag();
 
   const webviewBridge: WebView2Bridge | undefined = getWindowsWebView();
   const isNativeWindowsExe = Boolean(webviewBridge?.postMessage);
@@ -173,49 +172,49 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
       }
     };
     return (
-      <NativeWindowsCapsuleTrigger
-        menuOpen={menuOpen}
-        setMenuOpen={setMenuOpen}
-        prefs={prefs}
-        updatePrefs={updatePrefs}
-        showNative={showNative}
-      />
+      <div className="desktop-capsule-dock px-4 pb-2 pt-1">
+        <NativeWindowsCapsuleTrigger
+          menuOpen={menuOpen}
+          setMenuOpen={setMenuOpen}
+          prefs={prefs}
+          updatePrefs={updatePrefs}
+          showNative={showNative}
+        />
+      </div>
     );
   }
 
   return (
-    <CapsuleInlineSurface
-      visible={visible}
-      onShow={() => setVisible(true)}
-      onHide={() => { setVisible(false); setMenuOpen(false); }}
-      menuOpen={menuOpen}
-      setMenuOpen={setMenuOpen}
-      offset={offset}
-      handlePointerDown={handlePointerDown}
-      handlePointerMove={handlePointerMove}
-      handlePointerUp={handlePointerUp}
-      isVertical={isVertical}
-      shapeRoundCls="rounded-xl"
-      sizeTokens={sizeTokens}
-      hasDualTimers={hasDualTimers}
-      statusLabel={statusLabel}
-      timers={timers}
-      phoneBatteryFresh={phoneBatteryFresh}
-      phoneBattery={phoneBattery}
-      phoneReachedLimit={phoneReachedLimit}
-      phoneEtaShort={phoneEtaShort}
-      prefs={prefs}
-      onUpdatePrefs={updatePrefs}
-      quickDoneFlash={quickDoneFlash}
-      onFlashQuickDone={flashQuickDone}
-      onQuickLogWater={onQuickLogWater}
-      nextMedicationQuick={nextMedicationQuick}
-      onQuickTakeMedication={onQuickTakeMedication}
-      upcomingQueue={upcomingQueue}
-      nowTickMs={nowTickMs}
-      supportsDesktopPopout={supportsDesktopPopout}
-      onOpenPopout={() => void openBrowserDesktopPopout()}
-      onOpenDashboard={onOpenDashboard}
-    />
+    <div className="desktop-capsule-dock px-4 pb-2 pt-1">
+      <CapsuleInlineSurface
+        visible={visible}
+        onShow={() => setVisible(true)}
+        onHide={() => { setVisible(false); setMenuOpen(false); }}
+        menuOpen={menuOpen}
+        setMenuOpen={setMenuOpen}
+        isVertical={isVertical}
+        shapeRoundCls="rounded-xl"
+        sizeTokens={sizeTokens}
+        hasDualTimers={hasDualTimers}
+        statusLabel={statusLabel}
+        timers={timers}
+        phoneBatteryFresh={phoneBatteryFresh}
+        phoneBattery={phoneBattery}
+        phoneReachedLimit={phoneReachedLimit}
+        phoneEtaShort={phoneEtaShort}
+        prefs={prefs}
+        onUpdatePrefs={updatePrefs}
+        quickDoneFlash={quickDoneFlash}
+        onFlashQuickDone={flashQuickDone}
+        onQuickLogWater={onQuickLogWater}
+        nextMedicationQuick={nextMedicationQuick}
+        onQuickTakeMedication={onQuickTakeMedication}
+        upcomingQueue={upcomingQueue}
+        nowTickMs={nowTickMs}
+        supportsDesktopPopout={supportsDesktopPopout}
+        onOpenPopout={() => void openBrowserDesktopPopout()}
+        onOpenDashboard={onOpenDashboard}
+      />
+    </div>
   );
 };

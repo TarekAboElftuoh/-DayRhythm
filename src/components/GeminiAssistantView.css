@@ -1,0 +1,27 @@
+.app-root:has(> main [data-gemini-active]) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--gemini-nav-clearance, 0px));
+  min-height: 0;
+}
+
+.app-root > main:has([data-gemini-active]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+.app-root > main > :has([data-gemini-active]) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 767px) {
+  .app-root:has(> main [data-gemini-active][data-keyboard-open="false"]) {
+    /* Bottom navigation row, top padding and bottom safe area. */
+    --gemini-nav-clearance: calc(56px + max(8px, env(safe-area-inset-bottom)));
+  }
+}

@@ -10,10 +10,9 @@ export const NativeWindowsCapsuleTrigger: React.FC<{
   updatePrefs: (patch: Partial<CapsulePrefs>) => void;
   showNative: () => void;
 }> = ({ menuOpen, setMenuOpen, prefs, updatePrefs, showNative }) => (
-  <div className="fixed bottom-4 start-4 z-40">
-    <div className="relative inline-block">
+    <div className="flex items-end gap-2">
       {menuOpen && (
-        <div className="absolute bottom-[calc(100%+8px)] start-0 w-64 glass-elevated rounded-2xl p-3 text-xs space-y-2.5">
+        <div className="max-h-[30dvh] w-64 overflow-y-auto glass-elevated rounded-2xl p-3 text-xs space-y-2.5">
           <CapsuleShapeControls prefs={prefs} onUpdatePrefs={updatePrefs} />
           <button
             type="button"
@@ -25,7 +24,7 @@ export const NativeWindowsCapsuleTrigger: React.FC<{
           </button>
         </div>
       )}
-      <div className="flex items-center gap-1 rounded-full border border-white/[0.12] bg-gradient-to-b from-[#10151E] to-[#07080B] p-1 shadow-[0_8px_30px_rgba(0,0,0,0.65)]">
+      <div className="order-first flex items-center gap-1 rounded-full border border-white/[0.12] bg-gradient-to-b from-[#10151E] to-[#07080B] p-1 shadow-[0_8px_30px_rgba(0,0,0,0.65)]">
         <button
           type="button"
           onClick={showNative}
@@ -46,5 +45,4 @@ export const NativeWindowsCapsuleTrigger: React.FC<{
         </button>
       </div>
     </div>
-  </div>
 );
