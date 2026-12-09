@@ -1,0 +1,44 @@
+import React from 'react';
+
+export interface DoseChip {
+  id: string;
+  /** Pre-formatted 12h time. */
+  timeLabel: string;
+  taken: boolean;
+  /** Fasting policy 'skip' removed this dose today. */
+  skipped?: boolean;
+}
+
+export interface DoseChipsTodayProps {
+  doses: ReadonlyArray<DoseChip>;
+  onToggle: (id: string) => void;
+  className?: string;
+}
+
+/** One-tap per-dose toggles for today. Skipped doses render muted + disabled. */
+export function DoseChipsToday({ doses, onToggle, className = '' }: DoseChipsTodayProps): React.ReactElement {
+  return (
+    <div dir="rtl" className={`flex flex-wrap gap-2 ${className}`.trim()}>
+      {doses.map((d) => {
+        const tone = d.skipped
+          ? 'border-white/10 bg-white/5 text-zinc-500'
+          : d.taken
+            ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4]'
+            : 'border-white/15 bg-[var(--bg-surface)] text-zinc-200';
+        return (
+          <button
+            key={d.id}
+            type="button"
+            disabled={d.skipped}
+            aria-pressed={d.taken}
+            onClick={() => onToggle(d.id)}
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full border px-4 text-sm transition-colors duration-150 disabled:cursor-default ${tone}`}
+          >
+            <bdi dir="ltr" className="tabular-nums">{d.timeLabel}</bdi>
+            <span className="text-xs">{d.skipped ? 'متخطى' : d.taken ? 'تم' : ''}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
