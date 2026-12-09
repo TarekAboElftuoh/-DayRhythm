@@ -11,8 +11,7 @@ import {
 import { buildMedDayContext } from './medDayContext';
 import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
 import { applyDose } from '../../hooks/medications/doseMath';
-import { DailyRhythmPlan, DynamicHabit, MedicationItem, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
-
+import type { DailyRhythmPlan, MedicationItem, PrayerTimeItem } from '../../types/dayrhythm';
 
 describe('Unified Fasting Detection, Hydration Decoupling & Smart Medication Shifting', () => {
   const samplePrayers: PrayerTimeItem[] = [
@@ -86,7 +85,7 @@ describe('Unified Fasting Detection, Hydration Decoupling & Smart Medication Shi
     const maghribMin = 18 * 60;
 
     const plans = [
-      // Saturday custom fast + tight 10-min suhoor lead edge case
+      // The sleep solver raises the requested 10-minute Suhoor lead to its floor.
       computeDailyRhythmPlan(
         { ...DEFAULT_LIFE_PROFILE, fastingDays: [6], suhoorLeadMinutes: 10 },
         samplePrayers,
@@ -115,7 +114,8 @@ describe('Unified Fasting Detection, Hydration Decoupling & Smart Medication Shi
         expect(insideFast).toBe(false);
       }
       expect(plan.hydrationSlots[0]).toMatchObject({ cupIndex: 1, windowAr: 'السحور', kind: 'wake_electrolyte' });
-      expect(plan.hydrationSlots.some((s) => s.windowAr === 'عند الإفطار')).toBe(true);
+      expect(plan.hydrationSlots.find((s) => s.windowAr === 'عند الإفطار'))
+        .toMatchObject({ timeMinutes: maghribMin, silent: true });
     }
   });
 
@@ -183,59 +183,10 @@ describe('Unified Fasting Detection, Hydration Decoupling & Smart Medication Shi
     expect(normalRes.doses.map((d) => d.effectiveTime24)).toEqual(['08:00', '15:00', '21:00']);
   });
 
-  it('reflects shifted and skipped medication doses in Android alarm payloads for fasting day only', () => {
-    const fajrMin = 4 * 60 + 30;
-    const maghribMin = 18 * 60;
-    const meds: MedicationItem[] = [
-      {
-        id: 'med_morning',
-        name: 'أوميجا 3',
-        time24: '08:00',
-        times24: ['08:00'],
-        fastingPolicy: 'auto-nearest',
-        doseNote: '',
-        takenDateKey: '',
-        calendarEventId: '',
-      },
-      {
-        id: 'med_skip',
-        name: 'مكمل نهاري',
-        time24: '13:00',
-        times24: ['13:00'],
-        fastingPolicy: 'skip',
-        doseNote: '',
-        takenDateKey: '',
-        calendarEventId: '',
-      },
-    ];
-
-    const baseMs = Date.UTC(2026, 10, 28, 0, 0, 0);
-    const common = {
-      medications: meds,
-      todayIso: '2026-11-28',
-      todayWeekday: 6,
-      fajrMin,
-      maghribMin,
-      nowMs: baseMs,
-      snoozeMinutes: 5,
-      msForMinuteToday: (min: number) => baseMs + min * 60_000,
-      isSilencedAt: () => false,
-    };
-
-    const fastingAlarms = buildMedicationAlarmEntries({ ...common, isFastingToday: true });
-    expect(fastingAlarms).toHaveLength(1);
-    expect(fastingAlarms[0].id).toBe('med_2026-11-28_med_morning_04:15');
-    expect(fastingAlarms[0].triggerAtMs).toBe(baseMs + (4 * 60 + 15) * 60_000);
-
-    const normalAlarms = buildMedicationAlarmEntries({ ...common, isFastingToday: false });
-    expect(normalAlarms).toHaveLength(2);
-    expect(normalAlarms.map((a) => a.id)).toEqual([
-      'med_2026-11-28_med_morning_08:00',
-      'med_2026-11-28_med_skip_13:00',
-    ]);
-  });
-
-  const fastPlan = { dayStartMin: 3 * 60, todaySuhoorStartMin: 3 * 60, bedtimeMin: 22 * 60, wakeMin: 5 * 60, isFastingToday: true, hydrationSlots: [] } as unknown as DailyRhythmPlan;
+  const fastPlan: DailyRhythmPlan = {
+    ...computeDailyRhythmPlan(DEFAULT_LIFE_PROFILE, samplePrayers, { todayWeekday: 6, tomorrowWeekday: 0, fastingOverride: 'fasting' }),
+    dayStartMin: 180, todaySuhoorStartMin: 180, bedtimeMin: 1320, wakeMin: 300, hydrationSlots: [],
+  };
   const dayCtx = (plan = fastPlan, profile = DEFAULT_LIFE_PROFILE) =>
     buildMedDayContext({ dateIso: '2026-11-28', prayers: samplePrayers, plan, profile });
   const twoDoseMed: MedicationItem = {

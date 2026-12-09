@@ -57,7 +57,7 @@ describe('prayerAwareScheduler', () => {
     }
   });
 
-  it('avoids all prayer windows on fasting days too while keeping full target outside fast', () => {
+  it('keeps fasting cups outside prayer windows except for the silent cup at Maghrib', () => {
     const profile = { ...DEFAULT_LIFE_PROFILE, prayerDurations: { fajr: 40, dhuhr: 20, asr: 20, maghrib: 20, isha: 20, jumuah: 50 } };
     const plan = computeDailyRhythmPlan(profile, SAMPLE_PRAYERS, {
       todayWeekday: 1, // Monday (fasting)
@@ -68,8 +68,8 @@ describe('prayerAwareScheduler', () => {
 
     expect(plan.hydrationSlots).toHaveLength(plan.activeTargetCups);
     for (const slot of plan.hydrationSlots) {
-      // Only the silent iftar cup may sit inside the Maghrib window.
-      expect(isMinuteInBlockedWindows(slot.timeMinutes, blocked)).toBe(slot.windowAr === 'عند الإفطار');
+      expect(isMinuteInBlockedWindows(slot.timeMinutes, blocked)).toBe(slot.silent === true);
+      if (slot.silent) expect(slot.timeMinutes).toBe(18 * 60);
       const insideFast = slot.timeMinutes >= 4 * 60 + 30 && slot.timeMinutes < 18 * 60;
       expect(insideFast).toBe(false);
     }

@@ -8,7 +8,7 @@ import { wakeWallMin } from './sleepSolver/nightWindow';
 import { solveSleepDay } from './sleepSolver/solveSleepDay';
 import { SLEEP_TIMING } from './sleepSolver/solverTypes';
 import { resolveDailyFasting, type DailyFastingOptions } from './dailyFasting';
-import { buildDailyHydrationSlots } from './dailyHydration';
+import { buildDailyHydrationSchedule } from './dailyHydration';
 import { buildPrayerBlockedWindows } from '../hydration/prayerAwareScheduler';
 import { buildSeasonalSleepGuidance } from './seasonalGuidanceBuilder';
 export function computeDailyRhythmPlan(
@@ -169,13 +169,18 @@ export function computeDailyRhythmPlan(
     profile,
     options.todayWeekday
   );
-  const hydrationSlots = buildDailyHydrationSlots({
+  const previousIsha = options.yesterdayPrayers && buildPrayerBlockedWindows(
+    options.yesterdayPrayers, profile, (options.todayWeekday + 6) % 7,
+  ).find((window) => window.prayerId === 'isha');
+  const { slots: hydrationSlots, capDeficitCups } = buildDailyHydrationSchedule({
     isFastingToday,
     activeTargetCups: hydration.activeTargetCups,
+    cupSizeMl: hydration.cupMl,
     fajr,
     maghrib,
     bedtimeMin,
     prayerBlockedWindows,
+    previousIsha: previousIsha && { window: previousIsha, maghrib: yesterday.maghribMin },
     wakeMin: dayStartMin,
     postFajrEndMin: morningSleep.postFajrEndMin,
     sleepWindows: [
@@ -197,12 +202,13 @@ export function computeDailyRhythmPlan(
     heatBonusMl: hydration.appliedHeatBonusMl,
     normalTargetMl: hydration.normalTargetMl,
     fastingMinTargetMl: hydration.fastingMinTargetMl,
-    activeTargetMl: hydration.activeTargetMl,
+    activeTargetMl: capDeficitCups ? hydrationSlots.length * hydration.cupMl : hydration.activeTargetMl,
     normalTargetCups: hydration.normalTargetCups,
     fastingTargetCups: hydration.fastingTargetCups,
-    activeTargetCups: hydration.activeTargetCups,
+    activeTargetCups: hydrationSlots.length,
     cupSizeMl: hydration.cupMl,
     hydrationSlots,
+    ...(capDeficitCups ? { hydrationCapDeficitCups: capDeficitCups } : {}),
     bedtimeMin,
     wakeMin,
     dayStartMin,

@@ -77,6 +77,7 @@ export interface DailyRhythmPlan {
   activeTargetCups: number;
   cupSizeMl: number;
   hydrationSlots: HydrationScheduleSlot[];
+  hydrationCapDeficitCups?: number;
   bedtimeMin: number;
   wakeMin: number;
   /** Today's wake-up (active day start); wakeMin is tonight's sleep end. */

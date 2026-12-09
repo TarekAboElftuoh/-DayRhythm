@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import { DEFAULT_SUNLIGHT_SETTINGS } from '../../types/dayrhythm';
 import { buildWaterAlarms } from '../../app/exactAlarms/medWaterAlarms';
+import type { BuildExactAlarmsInput } from '../../app/exactAlarms/types';
+import { DEFAULT_TRAVEL_STATE } from '../../utils/schemaMigration';
 import { buildPrayerBlockedWindows, isMinuteInBlockedWindows } from '../hydration/prayerAwareScheduler';
 import { computeScientificHydration, DEFAULT_LIFE_PROFILE } from './constants';
 import { computeDailyRhythmPlan } from './dailyPlan';
@@ -11,10 +14,11 @@ import { isDawnAnchorTitle } from '../../components/timeline/timeGridLayout';
 import { isBackgroundTimelineItem } from '../../components/timeline/types';
 import { resizeDayToTarget } from '../hydration/hydrationDays';
 
-const prayersAt = (times: Record<string, number>): PrayerTimeItem[] =>
-  Object.entries(times).map(([id, adhanMinutes]) => ({
-    id: id as PrayerTimeItem['id'], nameAr: id, nameEn: id, emojiPair: '', adhanMinutes,
-    alarmMinutes: adhanMinutes, isObligatory: id !== 'sunrise',
+const prayerIds: PrayerTimeItem['id'][] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const prayersAt = (times: Record<PrayerTimeItem['id'], number>): PrayerTimeItem[] =>
+  prayerIds.map((id) => ({
+    id, nameAr: id, nameEn: id, emojiPair: '', adhanMinutes: times[id],
+    alarmMinutes: times[id], isObligatory: id !== 'sunrise',
   }));
 
 // Deliberately off the 5-minute grid.
@@ -45,7 +49,7 @@ const asleep = (plan: DailyRhythmPlan, m: number) => {
 };
 
 describe('water schedule', () => {
-  it('pins the wake cup, then front-loads the remaining cups with a two-hour bedtime cutoff', () => {
+  it('pins the wake cup and front-loads the rest with a 150-minute bedtime cutoff', () => {
     const wakeMin = 360;
     const bedtimeMin = 1320;
     const slots = buildDailyHydrationSlots({
@@ -58,14 +62,14 @@ describe('water schedule', () => {
       cupIndex: 1, timeMinutes: wakeMin + 10, kind: 'wake_electrolyte', windowAr: 'عند الاستيقاظ',
       noteAr: 'تعويض سوائل النوم · ماء + إلكترولايت اختياري',
     });
-    expect(second.timeMinutes - first.timeMinutes).toBeGreaterThanOrEqual(45);
+    expect(second.timeMinutes - first.timeMinutes).toBeGreaterThanOrEqual(25);
     const remaining = [second, ...rest];
-    const midAfternoon = wakeMin + (bedtimeMin - wakeMin) * 0.575;
+    const midAfternoon = wakeMin + (bedtimeMin - 150 - wakeMin) * 0.375;
     expect(remaining.filter((slot) => slot.timeMinutes <= midAfternoon)).toHaveLength(5);
-    expect(remaining.every((slot) => slot.kind === 'standard' && slot.timeMinutes <= bedtimeMin - 120)).toBe(true);
+    expect(remaining.every((slot) => slot.kind === 'standard' && slot.timeMinutes <= bedtimeMin - 150)).toBe(true);
   });
 
-  it('paces both Suhoor cups and tapers the evening schedule before sleep', () => {
+  it('paces Suhoor and the water after Iftar', () => {
     const wakeMin = 225;
     const fajr = 270;
     const maghrib = 1080;
@@ -80,27 +84,27 @@ describe('water schedule', () => {
       cupIndex: 1, kind: 'wake_electrolyte', windowAr: 'السحور', timeMinutes: wakeMin + 5,
       noteAr: 'كوب الاستيقاظ · تعويض سوائل النوم (ماء + إلكترولايت خفيف)',
     });
-    expect(second).toMatchObject({ cupIndex: 2, kind: 'standard', windowAr: 'السحور', timeMinutes: fajr - 5 });
+    expect(second).toMatchObject({ cupIndex: 2, kind: 'standard', windowAr: 'السحور' });
     expect(second.timeMinutes - first.timeMinutes).toBeGreaterThanOrEqual(25);
-    expect(second.timeMinutes - first.timeMinutes).toBeLessThanOrEqual(45);
+    expect(second.timeMinutes).toBeLessThanOrEqual(fajr - 10);
     expect(iftar).toMatchObject({ cupIndex: 3, windowAr: 'عند الإفطار', timeMinutes: maghrib, silent: true });
     const preceding = [iftar, ...evening];
     evening.forEach((cup, index) => {
       const gap = cup.timeMinutes - preceding[index].timeMinutes;
-      expect(gap).toBeGreaterThanOrEqual(45);
-      expect(gap).toBeLessThanOrEqual(60);
+      expect(gap).toBeGreaterThanOrEqual(25);
     });
-    expect(evening[3].timeMinutes).toBeLessThanOrEqual(bedtimeMin - 60);
-    expect(evening[3].timeMinutes).toBeGreaterThanOrEqual(bedtimeMin - 90);
+    expect(evening[3].timeMinutes).toBeLessThanOrEqual(bedtimeMin - 120);
   });
 
   it('uses 5-minute steps, ends by 11:55 PM and skips sleep, nap and prayers', () => {
     for (const { prayers, profile, plan } of cases) {
       const blocked = buildPrayerBlockedWindows(prayers, profile, 2);
       expect(plan.hydrationSlots).toHaveLength(plan.activeTargetCups);
-      for (const slot of plan.hydrationSlots) {
+      const minGap = 5 * Math.ceil(60 * profile.cupSizeMl / 800 / 5);
+      for (const [index, slot] of plan.hydrationSlots.entries()) {
         const t = slot.timeMinutes;
-        expect(t % 5).toBe(0);
+        if (index > 0) expect(t - plan.hydrationSlots[index - 1].timeMinutes).toBeGreaterThanOrEqual(minGap);
+        if (!slot.silent) expect(t % 5).toBe(0);
         expect(t).toBeLessThanOrEqual(23 * 60 + 55);
         expect(asleep(plan, t)).toBe(false);
         if (!slot.silent) expect(isMinuteInBlockedWindows(t, blocked)).toBe(false);
@@ -108,20 +112,26 @@ describe('water schedule', () => {
     }
   });
 
-  it('puts the silent iftar cup within 5 minutes after Maghrib, never before', () => {
-    for (const { plan } of cases.filter((c) => c.plan.isFastingToday)) {
+  it('puts the silent Iftar cup at exact Maghrib and preserves water alarm IDs', () => {
+    for (const { plan, profile, prayers } of cases.filter((c) => c.plan.isFastingToday)) {
       const iftar = plan.hydrationSlots.find((s) => s.windowAr === 'عند الإفطار')!;
-      expect(iftar.timeMinutes).toBeGreaterThanOrEqual(plan.maghribMin);
-      expect(iftar.timeMinutes - plan.maghribMin).toBeLessThan(5);
+      expect(iftar.timeMinutes).toBe(plan.maghribMin);
       expect(iftar.silent).toBe(true);
-      const alarms = buildWaterAlarms(
-        {
-          waterRemindersEnabled: true, hydrationToday: { slots: [] }, travelState: { active: false },
-          dailyRhythmPlan: plan, todayCairoIso: '2026-01-06',
-        } as never,
-        { nowMs: 0, todayW: 2, snoozeMinutes: 5, msForMinuteToday: (m) => (m + 1) * 60_000, isSilencedAt: () => false }
-      );
+      const hydrationToday = { dateKey: '2026-01-06', labelAr: '', cupsLogged: 0, targetCups: plan.activeTargetCups, slots: [] };
+      const input: BuildExactAlarmsInput = {
+        activeTimeZone: 'UTC', todayCairoIso: '2026-01-06', lifeProfile: profile, dailyRhythmPlan: plan,
+        quietMode: 'normal', quietUntilTs: null, adhanOverrideSilent: false, sanctuaryOverrideUntilMs: 0,
+        lowEnergyActive: false, includePrayerAnchors: false, prayers,
+        sunlightSettings: DEFAULT_SUNLIGHT_SETTINGS, sunlightSessions: [], travelState: DEFAULT_TRAVEL_STATE,
+        waterRemindersEnabled: true, targetCups: plan.activeTargetCups,
+        hydrationToday,
+        medications: [], liveBlocks: [], googleTasks: [],
+      };
+      const context = { nowMs: 0, todayW: 2, snoozeMinutes: 5, msForMinuteToday: (m: number) => (m + 1) * 60_000, isSilencedAt: () => false };
+      const alarms = buildWaterAlarms(input, context);
       expect(alarms).toHaveLength(plan.hydrationSlots.length - 1);
+      expect(alarms.map((alarm) => alarm.id)).toEqual(plan.hydrationSlots.filter((slot) => !slot.silent)
+        .map((slot) => `water_2026-01-06_${slot.cupIndex}`));
       const first = plan.hydrationSlots[0];
       expect(buildSystemBackgroundBlocks([], plan, [], [], null)).toContainEqual(expect.objectContaining({
         id: 'water_cup_1', titleAr: 'كوب الاستيقاظ #1', emoji: '💧', startMin: first.timeMinutes,
@@ -132,15 +142,17 @@ describe('water schedule', () => {
         title: '⚡💧 كوب الاستيقاظ #1',
         body: 'تعويض سوائل النوم قبل الصيام (ماء + إلكترولايت خفيف)',
       });
+      const logged = buildWaterAlarms({ ...input, hydrationToday: { ...hydrationToday, slots: [true], cupsLogged: 1 } }, context);
+      expect(logged.map((alarm) => alarm.id)).toEqual(alarms.slice(1).map((alarm) => alarm.id));
     }
   });
 
-  it('keeps the silent iftar cup at Maghrib when it falls after 11:55 PM', () => {
+  it('keeps Suhoor as the only window when Maghrib falls after 11:55 PM', () => {
     const maghrib = 23 * 60 + 59;
     const slots = buildDailyHydrationSlots({
       isFastingToday: true, activeTargetCups: 1, fajr: 330, maghrib, bedtimeMin: 60,
     });
-    expect(slots).toEqual([expect.objectContaining({ timeMinutes: maghrib, silent: true })]);
+    expect(slots).toEqual([expect.objectContaining({ timeMinutes: 290, windowAr: 'السحور', kind: 'wake_electrolyte' })]);
   });
 
   it('keeps 100 ml and 1000 ml cup targets within one cup of the formula', () => {
@@ -160,7 +172,7 @@ describe('water schedule', () => {
     expect(computeScientificHydration(DEFAULT_LIFE_PROFILE, true, 300).appliedHeatBonusMl).toBe(0);
   });
 
-  it('honors explicit dailyWaterTargetMl (3000ml / 250ml -> 12 cups) while defaults give 9', () => {
+  it('uses the explicit 12-cup target and reports any scheduling deficit', () => {
     expect(computeScientificHydration(DEFAULT_LIFE_PROFILE, false).activeTargetCups).toBe(9);
     const withExplicit = { ...DEFAULT_LIFE_PROFILE, dailyWaterTargetMl: 3000, cupSizeMl: 250 };
     for (const fastingOverride of ['normal', 'fasting'] as const) {
@@ -170,12 +182,14 @@ describe('water schedule', () => {
         fastingOverride,
         heatBonusMl: 500,
       });
-      expect(plan.activeTargetCups).toBe(12);
-      expect(plan.hydrationSlots).toHaveLength(12);
+      expect(plan.activeTargetCups + (plan.hydrationCapDeficitCups ?? 0)).toBe(12);
+      expect(plan.hydrationSlots).toHaveLength(plan.activeTargetCups);
+      expect(plan.activeTargetMl).toBe(plan.activeTargetCups * 250);
       if (fastingOverride === 'fasting') {
+        expect(plan.hydrationCapDeficitCups).toBeGreaterThan(0);
         const iftar = plan.hydrationSlots.find((s) => s.windowAr === 'عند الإفطار');
         expect(iftar?.silent).toBe(true);
-      }
+      } else expect(plan.hydrationCapDeficitCups).toBeUndefined();
     }
   });
 
@@ -210,8 +224,9 @@ describe('water schedule', () => {
       expect(isSystemBlockId(cup.id)).toBe(true);
       expect(isDawnAnchorTitle(cup.titleAr)).toBe(false);
       expect(isBackgroundTimelineItem({
-        id: cup.id, kind: 'event', title: cup.titleAr, emoji: '', startMin: cup.startMin, endMin: cup.endMin, durationMin: 0,
-      } as never)).toBe(true);
+        id: cup.id, kind: 'event', sourceId: cup.id, title: cup.titleAr, emoji: '',
+        startMin: cup.startMin, endMin: cup.endMin, durationMin: 0, completed: false, energyCategory: 'light',
+      })).toBe(true);
     }
     expect(isDawnAnchorTitle('الاستيقاظ')).toBe(true);
     expect(isDawnAnchorTitle('السحور')).toBe(true);

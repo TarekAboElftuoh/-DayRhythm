@@ -12,7 +12,7 @@ export interface PrayerBlockedWindow extends MinuteWindow {
   prayerId: PrayerTimeItem['id'];
 }
 
-const PRE_ADHAN_BLOCK_MIN = 3;
+export const PRE_ADHAN_BLOCK_MIN = 3;
 
 /**
  * Builds today's inclusive prayer blocked windows `[adhan - 3m, prayer window end]`.
@@ -34,7 +34,7 @@ export function buildPrayerBlockedWindows(
  */
 export function isMinuteInBlockedWindows(
   minute: number,
-  blockedWindows: MinuteWindow[]
+  blockedWindows: readonly MinuteWindow[]
 ): boolean {
   const m = wrap1440(minute);
   return blockedWindows.some((w) => {
@@ -54,7 +54,7 @@ export function ceilToCupStep(minute: number): number {
 }
 
 /** Every unblocked 5-minute clock step in `[fromMin, toMin]` (minutes from today's 00:00). */
-export function freeCupSteps(fromMin: number, toMin: number, blockedWindows: MinuteWindow[]): number[] {
+export function freeCupSteps(fromMin: number, toMin: number, blockedWindows: readonly MinuteWindow[]): number[] {
   const steps: number[] = [];
   const end = Math.min(toMin, LAST_CUP_MIN);
   for (let m = ceilToCupStep(Math.max(0, fromMin)); m <= end; m += CUP_STEP_MIN) {

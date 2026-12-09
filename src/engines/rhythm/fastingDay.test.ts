@@ -5,8 +5,8 @@ import { buildDayTimelineModel, computeDailyRhythmPlan, computeFreeWindows, comp
 import { resolveHabitAlarmMin } from './habitSchedule';
 import { buildTomorrowTimeline } from './tomorrowTimeline';
 
-const prayer = (id: string, adhanMinutes: number) =>
-  ({ id, nameAr: id, nameEn: id, emojiPair: '🕌', adhanMinutes, alarmMinutes: adhanMinutes, isObligatory: id !== 'sunrise' }) as unknown as PrayerTimeItem;
+const prayer = (id: PrayerTimeItem['id'], adhanMinutes: number): PrayerTimeItem =>
+  ({ id, nameAr: id, nameEn: id, emojiPair: '🕌', adhanMinutes, alarmMinutes: adhanMinutes, isObligatory: id !== 'sunrise' });
 // Summer: Fajr 04:08, sunrise 05:50, Isha 21:35
 const prayers = [prayer('fajr', 248), prayer('sunrise', 350), prayer('dhuhr', 775), prayer('asr', 990), prayer('maghrib', 1200), prayer('isha', 1295)];
 const FAJR = 248;
@@ -48,7 +48,11 @@ describe.each([75, 90])('custom Suhoor lead of %i minutes', (lead) => {
     expect(ribbons[0]).toMatchObject({ titleAr: 'الاستيقاظ والسحور', startMin: FAJR - lead, endMin: FAJR });
     expect(m.freeWindows.every((w) => w.startMin >= FAJR)).toBe(true);
     const water = plan.hydrationSlots.filter((s) => s.windowAr === 'السحور');
-    expect(water.every((s) => s.timeMinutes >= FAJR - lead && s.timeMinutes < FAJR)).toBe(true);
+    expect(water[0]).toMatchObject({ cupIndex: 1, kind: 'wake_electrolyte' });
+    for (const slot of water) {
+      expect(slot.timeMinutes).toBeGreaterThanOrEqual(FAJR - lead + 5);
+      expect(slot.timeMinutes).toBeLessThanOrEqual(FAJR - 10);
+    }
   });
 });
 
@@ -90,7 +94,10 @@ describe('Today uses today, tomorrow uses tomorrow', () => {
   });
 
   it("drops a user wake block that duplicates the unified ribbon", () => {
-    const wake = { id: 'w', categoryAr: 'الاستيقاظ', emojiPair: '⏰', startMin: FAJR - 90, durationMin: 10, source: 'offline' } as unknown as ScheduleBlock;
+    const wake: ScheduleBlock = {
+      id: 'w', categoryAr: 'الاستيقاظ', emojiPair: '⏰', startMin: FAJR - 90, durationMin: 10, source: 'offline',
+      minDurationMin: 10, isAnchor: false, travelGroup: 'C_PORTABLE', canShiftEvening: false, completed: false, deleted: false,
+    };
     const { model: m } = model(90, true, true, [], [wake]);
     expect([...m.placedBlocks, ...m.unplacedBlocks]).toHaveLength(0);
     expect(m.lockedBlocks.find((b) => b.kind === 'suhoor')?.titleAr).toBe('الاستيقاظ والسحور');
