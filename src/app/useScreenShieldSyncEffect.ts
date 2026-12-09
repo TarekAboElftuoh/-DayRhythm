@@ -1,0 +1,62 @@
+import { useEffect, useRef, useState } from 'react';
+import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
+import type { ScreenShieldSyncPayload } from '../engines/screenShieldEngine';
+import { useScreenShield } from '../hooks/useScreenShield';
+
+export function pushScreenShieldToNative(
+  payload: ScreenShieldSyncPayload,
+  lastPushedJsonRef?: { current: string }
+): boolean {
+  const androidBridge = getAndroidBridge();
+  const winBridge = getWindowsWebView();
+  if (!androidBridge?.syncScreenShield && !winBridge?.postMessage) return false;
+
+  const payloadJson = JSON.stringify(payload);
+  if (lastPushedJsonRef && lastPushedJsonRef.current === payloadJson) return false;
+  if (lastPushedJsonRef) lastPushedJsonRef.current = payloadJson;
+
+  try {
+    androidBridge?.syncScreenShield?.(payloadJson);
+  } catch {
+    // ignore Android bridge errors
+  }
+
+  try {
+    winBridge?.postMessage?.(JSON.stringify({ type: 'screen-shield-sync', ...payload }));
+  } catch {
+    // ignore Windows WebView2 postMessage errors
+  }
+
+  return true;
+}
+
+export function useScreenShieldSyncEffect(params: {
+  bedtimeMin: number;
+  wakeMin: number;
+  activeTimeZone: string;
+  nowTickMin: number;
+}): void {
+  const { payload } = useScreenShield({
+    bedtimeMin: params.bedtimeMin,
+    wakeMin: params.wakeMin,
+    timeZone: params.activeTimeZone,
+    nowTickMin: params.nowTickMin,
+  });
+  const lastPushedJsonRef = useRef('');
+  const [resumeEpoch, setResumeEpoch] = useState(0);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      lastPushedJsonRef.current = '';
+      setResumeEpoch((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  useEffect(() => {
+    void resumeEpoch;
+    pushScreenShieldToNative(payload, lastPushedJsonRef);
+  }, [payload, resumeEpoch]);
+}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Thermometer } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 import { ChargingStatusCard, shouldShowChargingCard } from './ChargingStatusCard';
+import { ScreenShieldPill } from './ScreenShieldPill';
 
 export { ChargingStatusCard, shouldShowChargingCard };
 
@@ -9,6 +10,7 @@ export { ChargingStatusCard, shouldShowChargingCard };
 export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     calendarConnected, isLoggingIn, onGoogleSignIn, phoneBattery, phoneChargeLimitPct,
+    dailyRhythmPlan, activeTimeZone,
   } = d;
   const isChargingVisible = shouldShowChargingCard(phoneBattery, phoneChargeLimitPct);
   const temperatureC = phoneBattery?.temperatureC;
@@ -17,6 +19,11 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
 
   return (
     <>
+      <ScreenShieldPill
+        bedtimeMin={dailyRhythmPlan.bedtimeMin}
+        wakeMin={dailyRhythmPlan.wakeMin}
+        timeZone={activeTimeZone}
+      />
       {!calendarConnected && (
         <div className="flex flex-wrap items-center gap-2">
           <button

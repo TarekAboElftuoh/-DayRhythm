@@ -3,6 +3,7 @@ import { useAppCapsuleAndContext } from './useAppCapsuleAndContext';
 import { useAppMiscHandlers } from './useAppMiscHandlers';
 import { useBackupActions } from '../hooks/useBackupActions';
 import { useAlarmSchedulerEffect } from './useAlarmSchedulerEffect';
+import { useScreenShieldSyncEffect } from './useScreenShieldSyncEffect';
 import { useNativeLiveStatusEffect } from './useNativeLiveStatusEffect';
 import { useAndroidQuickActionsEffect } from './useAndroidQuickActionsEffect';
 import { useCreativeHandlers } from './useCreativeHandlers';
@@ -266,6 +267,13 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     snoozeTimersRef: b.snoozeTimersRef,
     lastScheduledAlarmsJsonRef,
     lastSyncedCloudAlarmsJsonRef,
+  });
+
+  useScreenShieldSyncEffect({
+    bedtimeMin: dailyRhythmPlan.bedtimeMin,
+    wakeMin: dailyRhythmPlan.wakeMin,
+    activeTimeZone,
+    nowTickMin,
   });
 
   // assistantContextSummary moved to useAppCapsuleAndContext

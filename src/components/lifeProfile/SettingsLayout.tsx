@@ -8,6 +8,7 @@ import type { LifeProfileModalProps } from './types';
 import { DayModesSection } from './DayModesSection';
 import { PrayerSettingsSection } from './PrayerSettingsSection';
 import { SleepFastingSection } from './SleepFastingSection';
+import { ScreenShieldSettingsCard } from './ScreenShieldSettingsCard';
 import { WaterBodySection } from './WaterBodySection';
 import { AlertsSoundSection } from './AlertsSoundSection';
 import { LocationSection } from './LocationSection';
@@ -53,7 +54,14 @@ export const SettingsLayout: React.FC<{
       />
     ) },
     { id: 'sleep', label: 'النوم والصيام', node: (
-      <SleepFastingSection draft={draft} updateDraft={updateDraft} previewPlan={previewPlan} />
+      <div className="space-y-4">
+        <SleepFastingSection draft={draft} updateDraft={updateDraft} previewPlan={previewPlan} />
+        <ScreenShieldSettingsCard
+          bedtimeMin={previewPlan.bedtimeMin}
+          wakeMin={previewPlan.wakeMin}
+          timeZone={draft.currentTimeZone}
+        />
+      </div>
     ) },
     { id: 'water', label: 'الماء والجسم', node: (
       <WaterBodySection draft={draft} updateDraft={updateDraft} previewPlan={previewPlan} />

@@ -41,6 +41,7 @@ export interface AndroidNativeBridge {
   setCloudAuth?: (json: string) => void;
   setThemeChrome?: (sun: boolean) => void;
   setHighRefreshHint?: (enabled: boolean) => void;
+  syncScreenShield?: (payloadJson: string) => void;
   checkForUpdates?: () => void;
   updateLiveStatus?: (payloadJson: string) => void;
   updateCapsule?: (emoji: string, title: string, countdown: string, sourceLabel: string) => void;
