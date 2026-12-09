@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.graphics.PixelFormat;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -26,6 +27,7 @@ final class ScreenShieldController {
     private static final String KEY_SIGNATURE = "applied_signature";
     private static final String KEY_SAVED_BRIGHTNESS = "saved_brightness";
     private static final String KEY_SAVED_BRIGHTNESS_MODE = "saved_brightness_mode";
+    private static final String KEY_MAX_BRIGHTNESS = "max_brightness";
     private static final int MIN_BRIGHTNESS_PCT = 15;
     private static final int EXTRA_DIM_BRIGHTNESS_PCT = 25;
 
@@ -98,10 +100,11 @@ final class ScreenShieldController {
                         .commit();
             }
             int saved = prefs.getInt(KEY_SAVED_BRIGHTNESS, 128);
-            int max = maxBrightness(saved);
+            int max = resolveMaxBrightness(prefs, saved);
             int floor = Math.max(1, max * MIN_BRIGHTNESS_PCT / 100);
             // Never brighter than the user's own level, never under the floor unless they already were.
-            int level = Math.min(saved, Math.max(floor, Math.round(max * brightnessPct / 100f)));
+            int target = Math.round(max * brightnessPct / 100f);
+            int level = saved <= floor ? saved : Math.min(saved, Math.max(floor, target));
             Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
                     Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
             Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, level);
@@ -109,8 +112,8 @@ final class ScreenShieldController {
         }
     }
 
-    // shortcut: a larger scale only shows once the saved level exceeds the declared max, check on the 12R.
-    private static int maxBrightness(int saved) {
+    private static int resolveMaxBrightness(SharedPreferences prefs, int savedBrightness) {
+        int cachedMax = prefs.getInt(KEY_MAX_BRIGHTNESS, 0);
         int max = 255;
         Resources system = Resources.getSystem();
         int id = system.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android");
@@ -118,11 +121,25 @@ final class ScreenShieldController {
             if (id != 0) max = system.getInteger(id);
         } catch (Resources.NotFoundException ignored) {
         }
-        if (saved <= max) return max;
-        for (int ceiling : new int[] {1023, 4095, 8191}) {
-            if (saved <= ceiling) return ceiling;
+        if (max <= 255 && Build.VERSION.SDK_INT >= 34
+                && ("OnePlus".equalsIgnoreCase(Build.BRAND)
+                        || "OnePlus".equalsIgnoreCase(Build.MANUFACTURER))) {
+            max = Math.max(max, 8191);
         }
-        return saved;
+        if (savedBrightness > max) {
+            max = Math.max(max, savedBrightness);
+            for (int ceiling : new int[] {1023, 4095, 8191}) {
+                if (savedBrightness <= ceiling) {
+                    max = Math.max(max, ceiling);
+                    break;
+                }
+            }
+        }
+        max = Math.max(max, cachedMax);
+        if (max > cachedMax) {
+            prefs.edit().putInt(KEY_MAX_BRIGHTNESS, max).apply();
+        }
+        return max;
     }
 
     private static void restoreBrightness(Context context, SharedPreferences prefs) {
