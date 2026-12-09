@@ -33,10 +33,10 @@ export interface FastingPolicyPickerProps {
 export function FastingPolicyPicker({ value, onChange, layoutId, preview, className = '' }: FastingPolicyPickerProps): React.ReactElement {
   return (
     <div className={`flex flex-col gap-2 ${className}`.trim()}>
-      <span className="text-xs text-zinc-400 [html.theme-sun_&]:text-zinc-600">سياسة الصيام</span>
+      <span className="text-xs text-[var(--text-muted)]">سياسة الصيام</span>
       <PillGroup options={OPTIONS} value={value} onChange={onChange} layoutId={layoutId} label="سياسة الصيام" />
       {preview && (
-        <p className="text-xs text-zinc-300 [html.theme-sun_&]:text-zinc-800" aria-live="polite">
+        <p className="text-xs text-[var(--text-primary)]" aria-live="polite">
           {preview.to
             ? <><bdi dir="ltr">{preview.from}</bdi> ← <bdi dir="ltr">{preview.to}</bdi>{preview.reason ? ` (${preview.reason})` : ''}</>
             : <><bdi dir="ltr">{preview.from}</bdi> · متخطى اليوم</>}

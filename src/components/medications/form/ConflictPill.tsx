@@ -38,7 +38,7 @@ export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }
         {extra > 0 && <bdi dir="ltr" className="shrink-0 text-xs">+{extra}</bdi>}
       </button>
       {open && (
-        <ul className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-[var(--bg-surface)] p-3 text-zinc-200 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:text-zinc-900">
+        <ul className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-[var(--bg-surface)] p-3 text-[var(--text-primary)] [html.theme-sun_&]:border-black/10">
           {conflicts.map((c) => (
             <li key={c.id} className="flex flex-col gap-2">
               <p className="text-sm">{c.message}</p>

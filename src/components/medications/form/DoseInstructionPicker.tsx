@@ -57,8 +57,8 @@ export interface DoseInstructionPickerProps {
 }
 
 const BTN = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border text-sm transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
-const IDLE = 'border-white/15 bg-[var(--bg-surface)] text-zinc-200 [html.theme-sun_&]:border-black/15 [html.theme-sun_&]:bg-white [html.theme-sun_&]:text-zinc-800';
-const ON = 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/10 [html.theme-sun_&]:text-[#0a6650]';
+const IDLE = 'border-white/15 bg-[var(--bg-surface)] text-[var(--text-primary)] [html.theme-sun_&]:border-black/15';
+const ON = 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/10 [html.theme-sun_&]:text-[#0a6650]!';
 
 /** Compact dose picker: amount stepper + unit chip, instruction rail, optional note. Stores `doseNote` string. */
 export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = 'dose-note', className = '' }: DoseInstructionPickerProps): React.ReactElement {
@@ -79,7 +79,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
 
   return (
     <div dir="rtl" className={`flex flex-col gap-2 ${className}`.trim()}>
-      <span className="text-xs text-zinc-400 [html.theme-sun_&]:text-zinc-600">الجرعة</span>
+      <span className="text-xs text-[var(--text-muted)]">الجرعة</span>
       <div className="flex items-center gap-2">
         <div dir="ltr" role="group" aria-label="الكمية" className="flex items-center gap-1">
           <button type="button" aria-label="إنقاص" disabled={atMin} onClick={() => stepAmount(-1)} className={`${BTN} ${IDLE}`}>
@@ -130,10 +130,10 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
           onChange={(e) => onChange(formatDoseNote({ ...p, note: e.target.value }))}
           placeholder="ملاحظة"
           aria-label="ملاحظة الجرعة"
-          className="min-h-[44px] rounded-xl border border-white/15 bg-[var(--bg-surface)] px-3 text-sm text-zinc-100 [html.theme-sun_&]:border-black/15 [html.theme-sun_&]:bg-white [html.theme-sun_&]:text-zinc-900"
+          className="min-h-[44px] rounded-xl border border-white/15 bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] [html.theme-sun_&]:border-black/15"
         />
       ) : (
-        <button type="button" onClick={() => setNoteOpen(true)} className="self-start inline-flex min-h-[44px] items-center px-2 text-xs text-zinc-400 transition-colors duration-150 cursor-pointer [html.theme-sun_&]:text-zinc-600">
+        <button type="button" onClick={() => setNoteOpen(true)} className="self-start inline-flex min-h-[44px] items-center px-2 text-xs text-[var(--text-muted)] transition-colors duration-150 cursor-pointer">
           + ملاحظة
         </button>
       )}

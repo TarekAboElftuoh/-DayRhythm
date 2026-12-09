@@ -65,12 +65,15 @@ export interface DashboardViewProps {
     name: string;
     time24?: string;
     times24?: string[];
+    doseAnchors?: MedicationItem['doseAnchors'];
     daysOfWeek?: number[];
     fastingPolicy?: MedicationFastingPolicy;
     doseNote?: string;
     courseEndDate?: string;
     remainingDoses?: number;
     totalDoses?: number;
+    packSize?: number;
+    stripSize?: number;
     refillAlertDays?: number;
   }) => void;
   onUpdateMedication?: (input: MedicationActionProposal) => void;

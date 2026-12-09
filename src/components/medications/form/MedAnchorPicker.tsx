@@ -2,16 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type {
   AppLanguage,
-  DailyRhythmPlan,
-  LifeProfile,
   MedAnchorRef,
   MedDoseAnchor,
-  PrayerTimeItem,
 } from '../../../types/dayrhythm';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
-import { prayerPreBuffer } from '../../../engines/prayer/prayerGuard';
-import type { PrayerWindowProfile } from '../../../engines/prayer/prayerWindows';
-import { resolveMedAnchorMinutes } from '../../../engines/rhythm/medAnchorEdge';
+import { resolveMedAnchorMinutes, type MedAnchorContext } from '../../../engines/rhythm/medAnchorEdge';
 import { haptic } from '../../../services/hapticBridge';
 import { minToT24 } from '../../dashboard/medLockedAnchors';
 
@@ -46,28 +41,28 @@ const REF_LABEL: Record<MedAnchorRef, string> = {
 };
 
 const ACTIVE_CLS =
-  'border-[#7FFFD4]/60 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/60 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a7a61] font-semibold';
+  'border-[#7FFFD4]/60 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/60 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! font-semibold';
 const IDLE_CLS =
   'border-white/10 bg-black/60 text-[var(--text-primary)] hover:border-[#7FFFD4]/40 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-white [html.theme-sun_&]:hover:border-[#0a7a61]/40';
 
 export interface MedAnchorPickerProps {
-  prayers: ReadonlyArray<Pick<PrayerTimeItem, 'id' | 'adhanMinutes' | 'isObligatory'>>;
-  plan: Pick<DailyRhythmPlan, 'dayStartMin' | 'bedtimeMin' | 'weekday'>;
-  profile?: PrayerWindowProfile & Partial<Pick<LifeProfile, 'adhanLeadMinutes'>>;
+  anchorCtx: MedAnchorContext;
+  prayerPreBuffer: number;
+  mode: MedAnchorMode;
   existingTimes24?: readonly string[];
   maxDoses?: number;
   language?: AppLanguage;
   onAddAnchoredDose: (time24: string, anchor: MedDoseAnchor) => void;
-  onModeChange?: (mode: MedAnchorMode) => void;
+  onModeChange: (mode: MedAnchorMode) => void;
   fixedContent?: React.ReactNode;
   className?: string;
 }
 
 /** Zero-typing GUI for selecting a fixed time or prayer/sleep/wake-anchored medication dose. */
 export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
-  prayers,
-  plan,
-  profile,
+  anchorCtx,
+  prayerPreBuffer,
+  mode,
   existingTimes24 = [],
   maxDoses = 6,
   language = 'ar',
@@ -76,19 +71,15 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
   fixedContent,
   className = '',
 }) => {
-  const [mode, setMode] = useState<MedAnchorMode>('prayer');
   const [prayerRef, setPrayerRef] = useState<PrayerRef>('dhuhr');
   const [prayerEdge, setPrayerEdge] = useState<'before' | 'after'>('after');
   const [offsetMin, setOffsetMin] = useState<number>(15);
 
-  const preBuffer = prayerPreBuffer(
-    profile?.adhanLeadMinutes !== undefined ? { adhanLeadMinutes: profile.adhanLeadMinutes } : undefined
-  );
   const effectiveEdge: 'before' | 'after' =
     mode === 'sleep' ? 'before' : mode === 'wake' ? 'after' : prayerEdge;
   const effectiveRef: MedAnchorRef =
     mode === 'sleep' ? 'sleep' : mode === 'wake' ? 'wake' : prayerRef;
-  const minAllowedOffset = mode === 'prayer' && effectiveEdge === 'before' ? preBuffer : 5;
+  const minAllowedOffset = mode === 'prayer' && effectiveEdge === 'before' ? prayerPreBuffer : 5;
   const effectiveOffset =
     offsetMin >= minAllowedOffset ? offsetMin : (OFFSETS.find((o) => o >= minAllowedOffset) ?? 60);
 
@@ -98,8 +89,8 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
   }, [mode, effectiveRef, effectiveEdge, effectiveOffset]);
 
   const resolvedMin = useMemo(
-    () => (anchor ? resolveMedAnchorMinutes(anchor, { prayers, plan, profile }) : null),
-    [anchor, prayers, plan, profile]
+    () => (anchor ? resolveMedAnchorMinutes(anchor, anchorCtx) : null),
+    [anchor, anchorCtx]
   );
   const resolvedTime24 = resolvedMin !== null ? minToT24(resolvedMin) : null;
   const resolvedTime12 = resolvedTime24 ? formatTime24To12h(resolvedTime24, language) : null;
@@ -110,8 +101,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
 
   const selectMode = (next: MedAnchorMode) => {
     haptic('tick');
-    setMode(next);
-    onModeChange?.(next);
+    onModeChange(next);
   };
 
   return (
@@ -128,10 +118,11 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
               key={m.id}
               type="button"
               role="tab"
+              data-anchor-mode={m.id}
               aria-selected={active}
               onClick={() => selectMode(m.id)}
-              className={`min-h-[44px] rounded-xl border text-xs cursor-pointer transition-colors ${
-                active ? ACTIVE_CLS : 'border-transparent text-zinc-400 hover:text-[var(--text-primary)] [html.theme-sun_&]:text-zinc-600'
+              className={`min-h-[44px] min-w-[44px] rounded-xl border text-xs cursor-pointer transition-colors ${
+                active ? ACTIVE_CLS : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {m.labelAr}
@@ -142,7 +133,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
 
       {mode === 'fixed' ? (
         fixedContent ?? (
-          <p className="rounded-xl border border-white/10 bg-[#18181B]/50 px-3 py-2.5 text-xs text-zinc-400 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03] [html.theme-sun_&]:text-zinc-600">
+          <p className="rounded-xl border border-white/10 bg-[#18181B]/50 px-3 py-2.5 text-xs text-[var(--text-muted)] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03]">
             اختر وقتاً ثابتاً من شريط اليوم بالأسفل
           </p>
         )
@@ -161,7 +152,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
                       haptic('tick');
                       setPrayerRef(p.id);
                     }}
-                    className={`min-h-[44px] px-3 rounded-xl border text-xs cursor-pointer transition-colors ${active ? ACTIVE_CLS : IDLE_CLS}`}
+                    className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-xs cursor-pointer transition-colors ${active ? ACTIVE_CLS : IDLE_CLS}`}
                   >
                     {p.labelAr}
                   </button>
@@ -183,7 +174,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
                       haptic('tick');
                       setPrayerEdge(edge);
                     }}
-                    className={`min-h-[44px] px-3.5 rounded-xl border text-xs cursor-pointer transition-colors ${active ? ACTIVE_CLS : IDLE_CLS}`}
+                    className={`min-h-[44px] min-w-[44px] px-3.5 rounded-xl border text-xs cursor-pointer transition-colors ${active ? ACTIVE_CLS : IDLE_CLS}`}
                   >
                     {edge === 'before' ? 'قبل' : 'بعد'}
                   </button>
@@ -216,23 +207,23 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
                   }`}
                 >
                   <bdi dir="ltr" className="font-mono-tabular">
-                    {off} د
-                  </bdi>
+                    {off}
+                  </bdi> د
                 </button>
               );
             })}
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10 [html.theme-sun_&]:border-black/10">
-            <div className="min-w-0 text-xs text-zinc-300 [html.theme-sun_&]:text-zinc-700 truncate">
+            <div className="min-w-0 text-xs text-[var(--text-muted)] truncate">
               {anchor && resolvedTime12 ? (
                 <>
                   <span>
                     {effectiveEdge === 'before' ? 'قبل' : 'بعد'} {REF_LABEL[effectiveRef]}{' '}
                   </span>
                   <bdi dir="ltr" className="font-mono-tabular">
-                    {effectiveOffset} د
-                  </bdi>
+                    {effectiveOffset}
+                  </bdi> د
                   <span> · </span>
                   <bdi dir="ltr" className="font-mono-tabular font-semibold text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61]">
                     {resolvedTime12}
@@ -240,7 +231,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
                   <span> اليوم</span>
                 </>
               ) : (
-                <span className="text-zinc-500">تعذر حساب الوقت اليوم</span>
+                <span className="text-[var(--text-muted)]">تعذر حساب الوقت اليوم</span>
               )}
             </div>
 
@@ -252,7 +243,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
                 haptic('click');
                 onAddAnchoredDose(resolvedTime24, anchor);
               }}
-              className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a7a61] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <Plus strokeWidth={2} className="w-4 h-4 shrink-0" />
               <span>أضف</span>

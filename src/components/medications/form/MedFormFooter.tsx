@@ -37,7 +37,7 @@ export function MedFormFooter({
       >
         اسأل <bdi dir="ltr">Gemini</bdi>
       </GlassButton>
-      <GlassButton disabled={isSaving} onClick={onCancel} className="min-w-[44px] px-3!">
+      <GlassButton disabled={isSaving} onClick={onCancel} className="min-w-[44px] px-3! [html.theme-sun_&]:text-[var(--text-primary)]">
         إلغاء
       </GlassButton>
       <div className="min-w-0">

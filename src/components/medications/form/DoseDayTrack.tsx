@@ -126,7 +126,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
             width: `${(1 - scale.sleepStartFrac) * 100}%`,
           }}
         >
-          <Moon strokeWidth={1.75} className="w-3.5 h-3.5 text-zinc-500 [html.theme-sun_&]:text-zinc-600" />
+          <Moon strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--text-muted)]" />
         </span>
 
         {lockedList.flatMap((band, idx) =>
@@ -162,11 +162,11 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1 text-xs text-[var(--text-primary)] opacity-75 truncate">
           {lockedHit ? (
-            <span className="text-rose-400 opacity-100 [html.theme-sun_&]:text-rose-600">
+            <span className="text-rose-400 [html.theme-sun_&]:text-rose-800">
               محجوز: {lockedHit.labelAr}
             </span>
           ) : atLimit ? (
-            <span>الحد الأقصى {maxDoses} جرعات</span>
+            <span>الحد الأقصى <bdi dir="ltr">{maxDoses}</bdi> جرعات</span>
           ) : (
             <span>اسحب الشريط لضبط الميعاد</span>
           )}
@@ -197,7 +197,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
               haptic('click');
               onAddDose(currentTime24);
             }}
-            className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a7a61] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             <Plus strokeWidth={2} className="w-4 h-4 shrink-0" />
             <span>أضف</span>

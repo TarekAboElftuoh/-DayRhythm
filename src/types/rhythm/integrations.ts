@@ -129,6 +129,7 @@ export interface MedicationActionProposal {
   name: string;
   time24?: string;
   times24?: string[];
+  doseAnchors?: Record<string, MedDoseAnchor>;
   daysOfWeek?: number[];
   fastingPolicy?: MedicationFastingPolicy;
   doseNote?: string;
@@ -136,6 +137,8 @@ export interface MedicationActionProposal {
   courseEndSource?: 'user' | 'gemini';
   remainingDoses?: number;
   totalDoses?: number;
+  packSize?: number;
+  stripSize?: number;
   refillAlertDays?: number;
 }
 

@@ -1,11 +1,12 @@
 import React from 'react';
-import { X } from 'lucide-react';
-import type { AppLanguage } from '../../../types/dayrhythm';
+import { Link2, X } from 'lucide-react';
+import type { AppLanguage, MedDoseAnchor } from '../../../types/dayrhythm';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
 import { haptic } from '../../../services/hapticBridge';
 
 export interface DoseChipListProps {
   times24: readonly string[];
+  doseAnchors?: Readonly<Record<string, MedDoseAnchor>>;
   onRemove: (time24: string) => void;
   maxDoses?: number;
   language?: AppLanguage;
@@ -18,6 +19,7 @@ export interface DoseChipListProps {
  */
 export const DoseChipList: React.FC<DoseChipListProps> = ({
   times24,
+  doseAnchors,
   onRemove,
   maxDoses = 6,
   language = 'ar',
@@ -28,7 +30,7 @@ export const DoseChipList: React.FC<DoseChipListProps> = ({
 
   if (visible.length === 0) {
     return (
-      <p dir="rtl" className={`text-xs text-zinc-500 [html.theme-sun_&]:text-zinc-600 ${className}`.trim()}>
+      <p dir="rtl" className={`text-xs text-[var(--text-muted)] ${className}`.trim()}>
         {emptyText}
       </p>
     );
@@ -41,8 +43,11 @@ export const DoseChipList: React.FC<DoseChipListProps> = ({
         return (
           <div
             key={t24}
-            className="inline-flex items-center min-h-[44px] ps-3 rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/10 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/40 [html.theme-sun_&]:bg-[#0a7a61]/10 [html.theme-sun_&]:text-[#0a7a61]"
+            className="inline-flex items-center min-h-[44px] ps-3 rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/10 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/40 [html.theme-sun_&]:bg-[#0a7a61]/10 [html.theme-sun_&]:text-[#0a6650]!"
           >
+            {doseAnchors?.[t24] && (
+              <Link2 role="img" aria-label="جرعة مرتبطة" className="me-1 h-3.5 w-3.5 text-[var(--text-muted)]" />
+            )}
             <bdi dir="ltr" className="font-mono-tabular text-xs font-semibold">
               {label12}
             </bdi>
@@ -53,7 +58,7 @@ export const DoseChipList: React.FC<DoseChipListProps> = ({
                 onRemove(t24);
               }}
               aria-label={`إزالة جرعة ${label12}`}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-e-xl text-zinc-400 hover:text-white [html.theme-sun_&]:text-zinc-600 [html.theme-sun_&]:hover:text-black cursor-pointer transition-colors"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-e-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
             >
               <X strokeWidth={1.75} className="w-4 h-4" />
             </button>

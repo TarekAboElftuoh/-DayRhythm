@@ -5,6 +5,7 @@ import {
   sanitizeMedicationId,
   sanitizeMedicationItem,
 } from '../firebase';
+import { sanitizeMedicationSize } from '../firebase/medSanitizers';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { computeMedicationDaysLeft } from '../engines/lifeRhythmEngine';
 import {
@@ -163,6 +164,7 @@ export function useMedicationActions({
       name: string;
       time24?: string;
       times24?: string[];
+      doseAnchors?: MedicationItem['doseAnchors'];
       daysOfWeek?: number[];
       fastingPolicy?: MedicationFastingPolicy;
       doseNote?: string;
@@ -171,6 +173,8 @@ export function useMedicationActions({
       courseEndSource?: 'user' | 'gemini';
       remainingDoses?: number;
       totalDoses?: number;
+      packSize?: number;
+      stripSize?: number;
       refillAlertDays?: number;
     }) => {
       const cleanTimes =
@@ -192,6 +196,7 @@ export function useMedicationActions({
         name: input.name,
         time24: cleanTimes[0] ?? '',
         times24: cleanTimes,
+        doseAnchors: input.doseAnchors,
         daysOfWeek: input.daysOfWeek ?? [],
         fastingPolicy: input.fastingPolicy ?? 'auto-nearest',
         doseNote: input.doseNote ?? '',
@@ -204,7 +209,8 @@ export function useMedicationActions({
         courseEndSource: input.courseEndSource,
         remainingDoses: rem,
         totalDoses: tot,
-        packSize: tot > 0 ? tot : undefined,
+        packSize: sanitizeMedicationSize(input.packSize, 500) ?? (tot > 0 ? tot : undefined),
+        stripSize: sanitizeMedicationSize(input.stripSize, 100),
         createdDate: getDateIsoInTimeZone(activeTimeZone),
         refillAlertDays:
           typeof input.refillAlertDays === 'number'

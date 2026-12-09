@@ -7,6 +7,7 @@
 import type { PendingProposal } from '../types/dayrhythm';
 import { GEMINI_CORE_TOOLS } from '../services/gemini/toolsCore';
 import { GEMINI_SETTINGS_TOOLS } from '../services/gemini/toolsSettings';
+import { sanitizeMedicationProposal } from '../services/geminiSanitizer/medicationProposal';
 import { READ_TOOLS, type ReadToolContext } from './readTools';
 
 export type ActionRiskLevel = 'read' | 'auto' | 'confirm';
@@ -121,7 +122,13 @@ seed('propose_task_actions', GEMINI_CORE_TOOLS, {
 });
 seed('propose_medication_actions', GEMINI_CORE_TOOLS, {
   riskLevel: 'confirm',
-  toProposal: listMapper('medicationActions', 'medicationActions'),
+  toProposal: (calls) => {
+    const medicationActions = calls
+      .flatMap((call) => asArray<unknown>(call.args?.medicationActions))
+      .map(sanitizeMedicationProposal)
+      .filter((action) => action !== null);
+    return { summaryAr: firstSummary(calls), ...(medicationActions.length ? { medicationActions } : {}) };
+  },
 });
 seed('propose_creative_actions', GEMINI_CORE_TOOLS, {
   riskLevel: 'confirm',

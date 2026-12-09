@@ -94,7 +94,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
               exit={{ y: 28, opacity: 0, scale: 0.98 }}
               transition={SCRUB_SPRING}
               onClick={(e) => e.stopPropagation()}
-              className={`flex flex-col w-full lg:max-w-[880px] max-h-[92dvh] rounded-t-3xl lg:rounded-2xl border border-white/[0.08] bg-black text-white [html.theme-sun_&]:bg-[#eef1f4] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:text-black overflow-hidden ${className}`.trim()}
+              className={`flex flex-col w-full lg:max-w-[880px] max-h-[92dvh] rounded-t-3xl lg:rounded-2xl border border-white/[0.08] bg-black text-[var(--text-primary)] [letter-spacing:0] [html.theme-sun_&]:bg-[#eef1f4] [html.theme-sun_&]:border-black/10 overflow-hidden ${className}`.trim()}
             >
               <header className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 lg:px-6 lg:py-4 border-b border-white/[0.08] [html.theme-sun_&]:border-black/10">
                 <div className="min-w-0">
@@ -102,7 +102,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
                     {title}
                   </h2>
                   {subtitle && (
-                    <div className="text-xs text-zinc-400 [html.theme-sun_&]:text-zinc-600 truncate mt-0.5">
+                    <div className="text-xs text-[var(--text-muted)] truncate mt-0.5">
                       {subtitle}
                     </div>
                   )}
@@ -112,13 +112,13 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
                   onClick={() => void attemptClose()}
                   disabled={isSaving}
                   aria-label="إغلاق"
-                  className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.04] text-zinc-300 [html.theme-sun_&]:text-zinc-700 hover:text-white [html.theme-sun_&]:hover:text-black cursor-pointer disabled:opacity-40 transition-colors"
+                  className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.04] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-40 transition-colors"
                 >
                   <X strokeWidth={1.75} className="w-5 h-5" />
                 </button>
               </header>
 
-              <div className="flex-1 overflow-y-auto px-4 py-4 lg:px-6 lg:py-5">
+              <div className="flex-1 overflow-y-auto px-4 py-4 lg:px-6 lg:pt-5 lg:pb-8">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
                   {children}
                 </div>

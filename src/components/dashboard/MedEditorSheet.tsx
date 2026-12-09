@@ -48,7 +48,7 @@ const MedEditorBody: React.FC<MedEditorContext & { med?: MedicationItem }> = ({
     <MedSheetShell
       open
       title={med ? 'تعديل علاج' : 'إضافة علاج'}
-      subtitle={med?.name}
+      subtitle={med && <bdi>{med.name}</bdi>}
       onClose={onClose}
       footer={(
         <MedFormFooter

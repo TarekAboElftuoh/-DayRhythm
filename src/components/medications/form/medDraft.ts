@@ -1,5 +1,8 @@
+import { formatMinutes24h } from '../../../engines/prayerEngine';
+import { resolveMedAnchorMinutes, type MedAnchorContext } from '../../../engines/rhythm/medAnchorEdge';
 import { estimateCourseEnd } from '../../../engines/rhythm/medCardSelectors';
 import type {
+  MedDoseAnchor,
   MedicationActionProposal,
   MedicationFastingPolicy,
   MedicationItem,
@@ -16,10 +19,13 @@ export interface MedDraft {
   name: string;
   doseNote: string;
   times24: string[];
+  doseAnchors: Record<string, MedDoseAnchor>;
   daysOfWeek: number[];
   fastingPolicy: MedicationFastingPolicy;
   /** Raw stock text; '' = untracked. */
   remainingDoses: string;
+  packSize: number;
+  stripSize: number;
   refillAlertDays: number;
   courseEndDate: string;
   courseEndSource?: CourseEndSource;
@@ -30,12 +36,15 @@ export interface MedAddInput {
   name: string;
   time24: string;
   times24: string[];
+  doseAnchors: Record<string, MedDoseAnchor>;
   daysOfWeek: number[];
   fastingPolicy: MedicationFastingPolicy;
   doseNote: string;
   courseEndDate: string;
   remainingDoses: number;
   totalDoses: number;
+  packSize: number;
+  stripSize: number;
   refillAlertDays: number;
 }
 
@@ -51,9 +60,12 @@ export function createEmptyDraft(): MedDraft {
     name: '',
     doseNote: '',
     times24: [],
+    doseAnchors: {},
     daysOfWeek: [],
     fastingPolicy: 'auto-nearest',
     remainingDoses: '',
+    packSize: 30,
+    stripSize: 10,
     refillAlertDays: DEFAULT_REFILL_ALERT_DAYS,
     courseEndDate: '',
   };
@@ -66,9 +78,12 @@ export function draftFromMed(med: MedicationItem): MedDraft {
     name: med.name,
     doseNote: med.doseNote ?? '',
     times24,
+    doseAnchors: { ...med.doseAnchors },
     daysOfWeek: [...(med.daysOfWeek ?? [])],
     fastingPolicy: med.fastingPolicy ?? 'auto-nearest',
     remainingDoses: tracked ? String(med.remainingDoses) : '',
+    packSize: med.packSize ?? 30,
+    stripSize: med.stripSize ?? 10,
     refillAlertDays: med.refillAlertDays ?? DEFAULT_REFILL_ALERT_DAYS,
     courseEndDate: med.courseEndDate ?? '',
     ...(med.courseEndSource ? { courseEndSource: med.courseEndSource } : {}),
@@ -83,9 +98,15 @@ function normalize(d: MedDraft) {
     name: d.name.trim(),
     doseNote: d.doseNote.trim(),
     times24: sortedStrs(d.times24),
+    doseAnchors: sortedStrs(Object.keys(d.doseAnchors)).map((key) => {
+      const { ref, edge, offsetMin } = d.doseAnchors[key];
+      return [key, ref, edge, offsetMin];
+    }),
     daysOfWeek: sortedNums(d.daysOfWeek),
     fastingPolicy: d.fastingPolicy,
     remainingDoses: d.remainingDoses.trim(),
+    packSize: d.packSize,
+    stripSize: d.stripSize,
     refillAlertDays: d.refillAlertDays,
     courseEndDate: d.courseEndDate,
     courseEndSource: d.courseEndSource ?? null,
@@ -95,6 +116,12 @@ function normalize(d: MedDraft) {
 /** True when the user changed anything (trim + order insensitive) — drives the back-press guard. */
 export function isDraftDirty(draft: MedDraft, initial: MedDraft): boolean {
   return JSON.stringify(normalize(draft)) !== JSON.stringify(normalize(initial));
+}
+
+export function draftDoseTime24(doseKey: string, anchors: MedDraft['doseAnchors'], ctx?: MedAnchorContext): string {
+  const anchor = anchors[doseKey];
+  const min = anchor && ctx ? resolveMedAnchorMinutes(anchor, ctx) : null;
+  return min === null ? doseKey : formatMinutes24h(min);
 }
 
 /** Blank → -1 (untracked); else round + clamp 0..500; non-finite → -1. Mirrors the legacy forms. */
@@ -109,6 +136,15 @@ function finalTimes(draft: MedDraft, ctx: MedSaveContext): string[] {
   return times.slice(0, MAX_DOSES);
 }
 
+function doseSettings(draft: MedDraft, times24: string[]) {
+  const doseAnchors: MedDraft['doseAnchors'] = {};
+  for (const time24 of times24) {
+    const anchor = draft.doseAnchors[time24];
+    if (anchor) doseAnchors[time24] = anchor;
+  }
+  return { doseAnchors, packSize: draft.packSize, stripSize: draft.stripSize };
+}
+
 export function toAddInput(draft: MedDraft, ctx: MedSaveContext): MedAddInput {
   const times24 = finalTimes(draft, ctx);
   const stock = parseStock(draft.remainingDoses);
@@ -116,6 +152,7 @@ export function toAddInput(draft: MedDraft, ctx: MedSaveContext): MedAddInput {
     name: draft.name.trim(),
     time24: times24[0],
     times24,
+    ...doseSettings(draft, times24),
     daysOfWeek: draft.daysOfWeek,
     fastingPolicy: draft.fastingPolicy,
     doseNote: draft.doseNote.trim(),
@@ -144,6 +181,7 @@ export function toUpdateProposal(
     name: draft.name.trim(),
     time24: times24[0],
     times24,
+    ...doseSettings(draft, times24),
     daysOfWeek: draft.daysOfWeek,
     fastingPolicy: draft.fastingPolicy,
     doseNote: draft.doseNote.trim(),

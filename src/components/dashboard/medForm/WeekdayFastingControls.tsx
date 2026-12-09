@@ -20,10 +20,10 @@ export const DayPaintRow: React.FC<{
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-[11px] text-zinc-400 [html.theme-sun_&]:text-zinc-600">
+      <div className="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
         <span>أيام التكرار</span>
-        <span className="font-mono-tabular text-zinc-500">
-          {days.length === 0 ? 'يومياً' : `${days.length} أيام`}
+        <span>
+          {days.length === 0 ? 'يومياً' : <><bdi dir="ltr" className="font-mono-tabular">{days.length}</bdi> أيام</>}
         </span>
       </div>
       <div
@@ -58,8 +58,8 @@ export const DayPaintRow: React.FC<{
               title={day.fullAr}
               className={`min-h-[44px] rounded-xl border text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
                 on
-                  ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61] [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a7a61]'
-                  : 'border-white/10 [html.theme-sun_&]:border-black/10 bg-[var(--bg-surface)] text-zinc-400 [html.theme-sun_&]:text-zinc-600 hover:border-white/20 [html.theme-sun_&]:hover:border-black/20'
+                  ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61] [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]!'
+                  : 'border-white/10 [html.theme-sun_&]:border-black/10 bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-white/20 [html.theme-sun_&]:hover:border-black/20'
               }`}
             >
               {day.shortAr}

@@ -3,6 +3,7 @@ import { mergeCourseEnd } from '../../../hooks/medications/doseMath';
 import type { MedicationItem } from '../../../types/dayrhythm';
 import {
   createEmptyDraft,
+  draftDoseTime24,
   draftFromMed,
   isDraftDirty,
   parseStock,
@@ -17,28 +18,37 @@ const med = (over: Partial<MedicationItem> = {}): MedicationItem => ({
   takenDateKey: '', calendarEventId: '', remainingDoses: 10, totalDoses: 30, ...over,
 });
 const draft = (over: Partial<MedDraft> = {}): MedDraft => ({ ...createEmptyDraft(), name: 'X', ...over });
+const doseSettings: Pick<MedDraft, 'doseAnchors' | 'packSize' | 'stripSize'> = {
+  doseAnchors: { '08:00': { ref: 'wake', edge: 'after', offsetMin: 15 } },
+  packSize: 42,
+  stripSize: 14,
+};
 
 describe('createEmptyDraft', () => {
   it('matches add-form defaults', () => {
     expect(createEmptyDraft()).toEqual({
       name: '', doseNote: '', times24: [], daysOfWeek: [], fastingPolicy: 'auto-nearest',
-      remainingDoses: '', refillAlertDays: 3, courseEndDate: '',
+      doseAnchors: {}, remainingDoses: '', packSize: 30, stripSize: 10, refillAlertDays: 3, courseEndDate: '',
     });
   });
 });
 
 describe('draftFromMed', () => {
   it('mirrors edit-open state', () => {
-    expect(draftFromMed(med({ daysOfWeek: [1, 3], fastingPolicy: 'skip', refillAlertDays: 5 }))).toEqual({
+    expect(draftFromMed(med({ daysOfWeek: [1, 3], fastingPolicy: 'skip', refillAlertDays: 5, ...doseSettings }))).toEqual({
       name: 'دواء', doseNote: 'بعد الأكل', times24: ['08:00', '20:00'], daysOfWeek: [1, 3],
       fastingPolicy: 'skip', remainingDoses: '10', refillAlertDays: 5, courseEndDate: '',
+      ...doseSettings,
     });
   });
   it('falls back to time24, empty list, defaults', () => {
     expect(draftFromMed(med({ times24: [] })).times24).toEqual(['08:00']);
     expect(draftFromMed(med({ times24: undefined, time24: '' })).times24).toEqual([]);
     const d = draftFromMed(med({ fastingPolicy: undefined, refillAlertDays: undefined, daysOfWeek: undefined }));
-    expect(d).toMatchObject({ fastingPolicy: 'auto-nearest', refillAlertDays: 3, daysOfWeek: [] });
+    expect(d).toMatchObject({
+      fastingPolicy: 'auto-nearest', refillAlertDays: 3, daysOfWeek: [],
+      doseAnchors: {}, packSize: 30, stripSize: 10,
+    });
   });
   it('untracked stock (-1 / missing) → blank', () => {
     expect(draftFromMed(med({ remainingDoses: -1 })).remainingDoses).toBe('');
@@ -64,8 +74,18 @@ describe('isDraftDirty', () => {
     { name: 'غيره' }, { doseNote: 'x' }, { times24: ['08:00'] }, { daysOfWeek: [] },
     { fastingPolicy: 'skip' }, { remainingDoses: '9' }, { refillAlertDays: 4 },
     { courseEndDate: '2027-01-01' }, { courseEndSource: 'gemini' },
+    { doseAnchors: doseSettings.doseAnchors }, { packSize: 42 }, { stripSize: 14 },
   ])('dirty on %o', (over) => {
     expect(isDraftDirty({ ...base, ...over }, base)).toBe(true);
+  });
+  it('compares anchor fields by dose key regardless of insertion order', () => {
+    const anchors = draftFromMed(med({
+      doseAnchors: { ...doseSettings.doseAnchors, '20:00': { ref: 'sleep', edge: 'before', offsetMin: 30 } },
+    }));
+    expect(isDraftDirty({
+      ...anchors, doseAnchors: { '20:00': anchors.doseAnchors['20:00'], '08:00': anchors.doseAnchors['08:00'] },
+    }, anchors)).toBe(false);
+    expect(isDraftDirty({ ...anchors, doseAnchors: {} }, anchors)).toBe(true);
   });
 });
 
@@ -82,6 +102,7 @@ describe('toAddInput', () => {
       name: 'اسم', time24: '09:00', times24: ['09:00'], daysOfWeek: [], fastingPolicy: 'auto-nearest',
       doseNote: 'ن', courseEndDate: '2026-12-28',
       remainingDoses: 20, totalDoses: 20, refillAlertDays: 3,
+      doseAnchors: {}, packSize: 30, stripSize: 10,
     });
   });
   it('untracked → -1 for both stock fields, empty course end', () => {
@@ -115,6 +136,7 @@ describe('toUpdateProposal', () => {
       operation: 'update', medicationId: 'm1', name: 'ن', time24: '09:00', times24: ['09:00', '21:00'],
       daysOfWeek: [], fastingPolicy: 'auto-nearest', doseNote: '', courseEndDate: undefined,
       remainingDoses: 10, refillAlertDays: 3,
+      doseAnchors: {}, packSize: 30, stripSize: 10,
     });
     expect('totalDoses' in out).toBe(false);
     expect('courseEndSource' in out).toBe(false);
@@ -142,5 +164,27 @@ describe('toUpdateProposal', () => {
   it('round trip: untouched draft keeps fields', () => {
     const out = toUpdateProposal(m, draftFromMed(m), CTX);
     expect(out).toMatchObject({ name: 'دواء', times24: ['08:00', '20:00'], doseNote: 'بعد الأكل', remainingDoses: 10 });
+  });
+});
+
+it('adds and updates the same anchor and stock sizes under the saved dose keys', () => {
+  const input = draftFromMed(med(doseSettings));
+  expect(toAddInput(input, CTX)).toMatchObject(doseSettings);
+  expect(toUpdateProposal(med(), input, CTX)).toMatchObject(doseSettings);
+  const removed = { ...input, times24: ['20:00'] };
+  expect(toAddInput(removed, CTX).doseAnchors).toEqual({});
+  expect(toUpdateProposal(med(), removed, CTX).doseAnchors).toEqual({});
+});
+
+it('resolves anchors across midnight for previews and conflicts while saving their original keys', () => {
+  const input = draft({
+    times24: ['22:00'],
+    doseAnchors: { '22:00': { ref: 'sleep', edge: 'before', offsetMin: 15 } },
+  });
+  const ctx = { prayers: [], plan: { dayStartMin: 300, bedtimeMin: 5, weekday: 3 } };
+  expect(draftDoseTime24('22:00', input.doseAnchors, ctx)).toBe('23:50');
+  expect(draftDoseTime24('22:00', input.doseAnchors)).toBe('22:00');
+  expect(toUpdateProposal(med(), input, CTX)).toMatchObject({
+    times24: ['22:00'], doseAnchors: input.doseAnchors,
   });
 });

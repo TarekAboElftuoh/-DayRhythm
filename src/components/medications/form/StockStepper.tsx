@@ -23,7 +23,7 @@ export interface StockStepperProps {
   className?: string;
 }
 
-const CHIP = 'min-h-[44px] inline-flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-black/60 px-2 text-xs font-semibold text-zinc-200 hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03] [html.theme-sun_&]:text-zinc-800 [html.theme-sun_&]:hover:border-[#0a7a61]/45 [html.theme-sun_&]:hover:text-[#0a7a61] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors';
+const CHIP = 'min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-black/60 px-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03] [html.theme-sun_&]:hover:border-[#0a7a61]/45 [html.theme-sun_&]:hover:text-[#0a6650]! cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors';
 
 /** Stock stepper: `NumberScrub`, one quick-add row (-1, +1, strip, pack), custom sizes via gear, `غير متتبع` switch. */
 export const StockStepper: React.FC<StockStepperProps> = ({
@@ -49,7 +49,7 @@ export const StockStepper: React.FC<StockStepperProps> = ({
   return (
     <div dir="rtl" className={`space-y-3 ${className}`.trim()}>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-medium text-zinc-300 [html.theme-sun_&]:text-zinc-700">
+        <span className="text-xs font-medium text-[var(--text-muted)]">
           غير متتبع
         </span>
         <GlassSwitch
@@ -96,7 +96,7 @@ export const StockStepper: React.FC<StockStepperProps> = ({
                 aria-label="تخصيص أحجام العلبة والشريط"
                 aria-expanded={sizesOpen}
                 onClick={() => setSizesOpen((o) => !o)}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:text-[#7FFFD4] [html.theme-sun_&]:text-zinc-600 [html.theme-sun_&]:hover:text-[#0a7a61] cursor-pointer transition-colors"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
               >
                 <Settings2 aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
               </button>

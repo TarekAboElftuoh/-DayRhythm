@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { sanitizeMedicationId, sanitizeMedicationItem } from '../../firebase';
+import { sanitizeMedicationId, sanitizeMedicationItem, sanitizeMedicationSize } from '../../firebase/medSanitizers';
 import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
 import { medDoseKeys, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
 import type { MedicationActionProposal, MedicationExecutionResult, MedicationItem } from '../../types/dayrhythm';
@@ -87,6 +87,7 @@ export function useMedicationProposalExecutor(params: {
                 name: act.name || target.name,
                 time24: actTimes?.[0] ?? act.time24 ?? target.time24,
                 times24: actTimes ?? target.times24,
+                doseAnchors: act.doseAnchors ?? target.doseAnchors,
                 daysOfWeek: act.daysOfWeek ?? target.daysOfWeek,
                 fastingPolicy: act.fastingPolicy ?? target.fastingPolicy,
                 doseNote: act.doseNote ?? target.doseNote,
@@ -99,7 +100,9 @@ export function useMedicationProposalExecutor(params: {
                   typeof act.totalDoses === 'number'
                     ? act.totalDoses
                     : target.totalDoses,
-                packSize: act.totalDoses && act.totalDoses > 0 ? act.totalDoses : target.packSize,
+                packSize: sanitizeMedicationSize(act.packSize, 500) ?? target.packSize
+                  ?? (act.totalDoses && act.totalDoses > 0 ? act.totalDoses : undefined),
+                stripSize: sanitizeMedicationSize(act.stripSize, 100) ?? target.stripSize,
                 refillAlertDays:
                   typeof act.refillAlertDays === 'number'
                     ? act.refillAlertDays
@@ -115,6 +118,7 @@ export function useMedicationProposalExecutor(params: {
                 ...existing,
                 time24: actTimes?.[0] ?? act.time24 ?? existing.time24,
                 times24: actTimes ?? existing.times24,
+                doseAnchors: act.doseAnchors ?? existing.doseAnchors,
                 daysOfWeek: act.daysOfWeek ?? existing.daysOfWeek,
                 fastingPolicy: act.fastingPolicy ?? existing.fastingPolicy,
                 doseNote: act.doseNote ?? existing.doseNote,
@@ -128,7 +132,9 @@ export function useMedicationProposalExecutor(params: {
                   typeof act.totalDoses === 'number'
                     ? act.totalDoses
                     : existing.totalDoses,
-                packSize: act.totalDoses && act.totalDoses > 0 ? act.totalDoses : existing.packSize,
+                packSize: sanitizeMedicationSize(act.packSize, 500) ?? existing.packSize
+                  ?? (act.totalDoses && act.totalDoses > 0 ? act.totalDoses : undefined),
+                stripSize: sanitizeMedicationSize(act.stripSize, 100) ?? existing.stripSize,
                 refillAlertDays:
                   typeof act.refillAlertDays === 'number'
                     ? act.refillAlertDays
@@ -152,6 +158,7 @@ export function useMedicationProposalExecutor(params: {
                 name: act.name,
                 time24: actTimes?.[0] ?? act.time24 ?? '',
                 times24: actTimes ?? [],
+                doseAnchors: act.doseAnchors,
                 daysOfWeek: act.daysOfWeek ?? [],
                 fastingPolicy: act.fastingPolicy ?? 'auto-nearest',
                 doseNote: act.doseNote ?? '',
@@ -163,7 +170,8 @@ export function useMedicationProposalExecutor(params: {
                 courseEndSource: act.courseEndDate ? act.courseEndSource ?? 'gemini' : undefined,
                 remainingDoses: rem,
                 totalDoses: tot,
-                packSize: tot > 0 ? tot : undefined,
+                packSize: sanitizeMedicationSize(act.packSize, 500) ?? (tot > 0 ? tot : undefined),
+                stripSize: sanitizeMedicationSize(act.stripSize, 100),
                 createdDate: todayIso,
                 refillAlertDays:
                   typeof act.refillAlertDays === 'number' ? act.refillAlertDays : 3,

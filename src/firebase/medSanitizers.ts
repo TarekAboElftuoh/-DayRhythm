@@ -113,12 +113,16 @@ function sanitizeDoseLog(raw: unknown): Record<string, string[]> {
 
 const MED_ANCHOR_REFS: readonly MedAnchorRef[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'wake', 'sleep'];
 
-function sanitizeDoseAnchors(raw: unknown, times24: string[]): Record<string, MedDoseAnchor> | undefined {
+export function sanitizeDoseAnchors(raw: unknown, times24?: readonly string[]): Record<string, MedDoseAnchor> | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const out: Record<string, MedDoseAnchor> = {};
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (!times24.includes(key) || !value || typeof value !== 'object') continue;
-    const { ref, edge, offsetMin } = value as Record<string, unknown>;
+  const entries: [string, unknown][] = Object.entries(raw);
+  for (const [key, value] of entries) {
+    const validKey = TIME_24_RE.test(key) && key < '24:00' && (!times24 || times24.includes(key));
+    if (!validKey || !value || typeof value !== 'object') continue;
+    const ref = 'ref' in value ? value.ref : undefined;
+    const edge = 'edge' in value ? value.edge : undefined;
+    const offsetMin = 'offsetMin' in value ? value.offsetMin : undefined;
     const safeRef = MED_ANCHOR_REFS.find((r) => r === ref);
     if (!safeRef) continue;
     const safeEdge = allowedMedAnchorEdges(safeRef).find((e) => e === edge);
@@ -126,6 +130,10 @@ function sanitizeDoseAnchors(raw: unknown, times24: string[]): Record<string, Me
     out[key] = { ref: safeRef, edge: safeEdge, offsetMin: clampInt(Math.round(offsetMin / 5) * 5, 0, 120, 0) };
   }
   return Object.keys(out).length > 0 ? out : undefined;
+}
+
+export function sanitizeMedicationSize(raw: unknown, max: 100 | 500): number | undefined {
+  return typeof raw === 'number' && Number.isFinite(raw) ? clampInt(raw, 1, max, 1) : undefined;
 }
 
 const VALID_MED_FASTING_POLICIES: readonly MedicationFastingPolicy[] = [

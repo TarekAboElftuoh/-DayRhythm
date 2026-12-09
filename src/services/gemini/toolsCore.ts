@@ -98,6 +98,20 @@ export const GEMINI_CORE_TOOLS = [
                   name: { type: 'STRING', description: 'اسم العلاج أو المكمل.' },
                   time24: { type: 'STRING', description: 'ميعاد الجرعة الرئيسية بصيغة HH:MM.' },
                   times24: { type: 'ARRAY', items: { type: 'STRING' }, description: 'قائمة مواعيد الجرعات باليوم بصيغة HH:MM.' },
+                  doseAnchors: {
+                    type: 'ARRAY',
+                    description: 'ربط الجرعات بأحداث اليوم. استخدم نفس الوقت المخزن في times24 لكل جرعة.',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        time24: { type: 'STRING' },
+                        ref: { type: 'STRING', enum: ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'wake', 'sleep'] },
+                        edge: { type: 'STRING', enum: ['before', 'after'], description: 'بعد الاستيقاظ أو قبل النوم.' },
+                        offsetMin: { type: 'NUMBER' },
+                      },
+                      required: ['time24', 'ref', 'edge', 'offsetMin'],
+                    },
+                  },
                   daysOfWeek: { type: 'ARRAY', items: { type: 'NUMBER' }, description: 'أيام الأسبوع المحددة (0=الأحد .. 6=السبت).' },
                   fastingPolicy: {
                     type: 'STRING',
@@ -108,6 +122,8 @@ export const GEMINI_CORE_TOOLS = [
                   courseEndDate: { type: 'STRING', description: 'تاريخ انتهاء الكورس بصيغة YYYY-MM-DD.' },
                   remainingDoses: { type: 'NUMBER', description: 'عدد الجرعات المتبقية في العبوة.' },
                   totalDoses: { type: 'NUMBER', description: 'إجمالي الجرعات الأصلية في العبوة.' },
+                  packSize: { type: 'NUMBER', description: 'عدد الجرعات في علبة واحدة (1–500).' },
+                  stripSize: { type: 'NUMBER', description: 'عدد الجرعات في شريط واحد (1–100).' },
                   refillAlertDays: { type: 'NUMBER', description: 'أيام التنبيه قبل النفاد (الافتراضي 3).' },
                 },
                 required: ['operation', 'name'],
