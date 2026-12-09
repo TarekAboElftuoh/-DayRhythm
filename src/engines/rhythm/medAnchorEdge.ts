@@ -4,12 +4,14 @@
  * inside the locked prayer band. Pure and read-only: prayer inputs are never mutated.
  */
 import type { DailyRhythmPlan, MedAnchorRef, MedDoseAnchor, PrayerTimeItem } from '../../types/dayrhythm';
-import { resolvePrayerWindows, type PrayerWindowProfile } from '../prayer/prayerWindows';
+import { prayerPreBuffer } from '../prayer/prayerGuard';
+import { resolvePrayerWindows, type PrayerWindow, type PrayerWindowProfile } from '../prayer/prayerWindows';
+import { wrap1440 } from './constants';
 
 export interface MedAnchorContext {
   prayers: ReadonlyArray<Pick<PrayerTimeItem, 'id' | 'adhanMinutes' | 'isObligatory'>>;
   plan: Pick<DailyRhythmPlan, 'dayStartMin' | 'bedtimeMin' | 'weekday'>;
-  profile?: PrayerWindowProfile;
+  profile?: PrayerWindowProfile & Partial<{ adhanLeadMinutes: number }>;
 }
 
 type Edge = MedDoseAnchor['edge'];
@@ -17,6 +19,10 @@ type Edge = MedDoseAnchor['edge'];
 const DAY_MIN = 1440;
 const STEP = 5;
 const BOTH: readonly Edge[] = ['before', 'after'];
+const lastGridBefore = (min: number) => (Math.ceil(min / STEP) - 1) * STEP;
+const firstSafeOffset = (buffer: number) => (Math.floor(buffer / STEP) + 1) * STEP;
+const medPrayerBuffer = (ctx: MedAnchorContext) =>
+  prayerPreBuffer({ adhanLeadMinutes: ctx.profile?.adhanLeadMinutes ?? 0 });
 
 export function allowedMedAnchorEdges(ref: MedAnchorRef): readonly Edge[] {
   if (ref === 'wake') return ['after'];
@@ -38,5 +44,71 @@ export function resolveMedAnchorMinutes(anchor: MedDoseAnchor, ctx: MedAnchorCon
   if (ref === 'sleep') return toGrid(plan.bedtimeMin - offsetMin);
   const window = resolvePrayerWindows([...ctx.prayers], ctx.profile, plan.weekday).find((w) => w.prayer.id === ref);
   if (!window) return null;
-  return toGrid(edge === 'before' ? window.startMin - offsetMin : window.endMin + offsetMin);
+  const buffer = medPrayerBuffer(ctx);
+  const minute = edge === 'before' ? window.startMin - offsetMin : window.endMin + offsetMin;
+  const snapped = Math.round(minute / STEP) * STEP;
+  if (edge === 'after' && offsetMin >= 0 && snapped < window.endMin) {
+    return wrap1440(Math.ceil(minute / STEP) * STEP);
+  }
+  if (edge === 'before' && offsetMin === firstSafeOffset(buffer)) {
+    return wrap1440(lastGridBefore(window.startMin - buffer));
+  }
+  return wrap1440(snapped);
+}
+
+type PrayerId = PrayerTimeItem['id'];
+type CollisionWindow = Readonly<Pick<PrayerWindow, 'startMin' | 'endMin'>> & {
+  readonly prayer: { readonly id: PrayerId };
+};
+interface SleepInterval {
+  readonly startMin: number;
+  readonly endMin: number;
+}
+
+export function resolvePrayerCollisionSmart(
+  minute: number,
+  prayerWindows: readonly CollisionWindow[],
+  sleepInterval?: SleepInterval,
+  preBuffer = STEP,
+) {
+  const minutesIntoWindow = (min: number, window: CollisionWindow) =>
+    wrap1440(min - (window.startMin - preBuffer));
+  const locks = (min: number, window: CollisionWindow) =>
+    minutesIntoWindow(min, window) < window.endMin - window.startMin + preBuffer;
+  const hit = prayerWindows.find((window) => locks(minute, window));
+  if (!hit) return null;
+
+  const beforeMin = wrap1440(lastGridBefore(hit.startMin - preBuffer));
+  const afterMin = wrap1440(Math.ceil(hit.endMin / STEP) * STEP);
+  const distanceFromAdhan = minutesIntoWindow(minute, hit) - preBuffer;
+  let chosenSide: Edge = distanceFromAdhan <= hit.endMin - hit.startMin - distanceFromAdhan ? 'before' : 'after';
+  const inPrayer = (candidate: number) => prayerWindows.some((window) => locks(candidate, window));
+  const asleep = (candidate: number) => sleepInterval !== undefined &&
+    wrap1440(candidate - sleepInterval.startMin) < wrap1440(sleepInterval.endMin - sleepInterval.startMin);
+  const nearest = chosenSide === 'before' ? beforeMin : afterMin;
+  const other = chosenSide === 'before' ? afterMin : beforeMin;
+  if ((inPrayer(nearest) || asleep(nearest)) && !inPrayer(other)) {
+    chosenSide = chosenSide === 'before' ? 'after' : 'before';
+  }
+  return { resolvedMin: chosenSide === 'before' ? beforeMin : afterMin, collidedPrayer: hit.prayer.id,
+    chosenSide, beforeMin, afterMin };
+}
+
+export function resolveMedPrayerCollision(minute: number, ctx: MedAnchorContext) {
+  const { dayStartMin, bedtimeMin, weekday } = ctx.plan;
+  return resolvePrayerCollisionSmart(
+    minute, resolvePrayerWindows([...ctx.prayers], ctx.profile, weekday),
+    { startMin: bedtimeMin, endMin: dayStartMin }, medPrayerBuffer(ctx),
+  );
+}
+
+export function resolveScheduledMedAnchorMinutes(anchor: MedDoseAnchor, ctx: MedAnchorContext): number | null {
+  const minute = resolveMedAnchorMinutes(anchor, ctx);
+  if (minute === null || (anchor.ref !== 'wake' && anchor.ref !== 'sleep')) return minute;
+  return resolveMedPrayerCollision(minute, ctx)?.resolvedMin ?? minute;
+}
+
+/** Encode the adjacent edge using offsets that survive dose anchor storage. */
+export function medPrayerEdgeAnchor(ref: Exclude<PrayerId, 'sunrise'>, edge: Edge, ctx: MedAnchorContext): MedDoseAnchor {
+  return { ref, edge, offsetMin: edge === 'before' ? firstSafeOffset(medPrayerBuffer(ctx)) : 0 };
 }

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
 import { prayerPreBuffer } from '../../../engines/prayer/prayerGuard';
+import { PRAYER_DURATION_LABELS_AR } from '../../../engines/prayer/prayerWindows';
 import { buildMedDayContext } from '../../../engines/rhythm/medDayContext';
+import { medPrayerEdgeAnchor, resolveMedPrayerCollision } from '../../../engines/rhythm/medAnchorEdge';
 import { checkSmartScheduleConflict } from '../../../engines/rhythm/smartConflicts';
 import type { DailyRhythmPlan, LifeProfile, MedDoseAnchor, MedicationActionProposal, MedicationItem, PrayerTimeItem, ScheduleBlock } from '../../../types/dayrhythm';
 import { buildMedLockedIntervals, findLockedAt, minToT24, resolveRelease, t24ToMin } from '../../dashboard/medLockedAnchors';
-import type { MedConflict } from './ConflictPill';
+import type { MedConflict, PrayerSide } from './ConflictPill';
 import { createEmptyDraft, draftDoseTime24, draftFromMed, isDraftDirty, MAX_DOSES, toAddInput, toUpdateProposal, type MedAddInput } from './medDraft';
 
 interface MedDraftContext {
@@ -45,7 +47,6 @@ function withoutAnchor(anchors: Record<string, MedDoseAnchor>, time24: string) {
   delete next[time24];
   return next;
 }
-
 /** Mount per sheet session, or call reset when reopening the same medication. */
 export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activeBlocks }: UseMedDraftOptions) {
   const draftKey = med ? `edit:${med.id}` : mode;
@@ -80,7 +81,7 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
       doseKey, time24: draftDoseTime24(doseKey, doseAnchors, anchorCtx),
     }));
     const conflicts: MedConflict[] = [];
-    const suggestions = new Map<string, { from: string; to: string }>();
+    const suggestions = new Map<string, { from: string; to: string; anchor?: MedDoseAnchor }>();
     const warnings = new Set<string>();
     let lockedConflict: { time24: string; anchorLabel: string } | null = null;
     const check = (time24: string) => checkSmartScheduleConflict({
@@ -105,6 +106,23 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
         return !findLockedAt(candidate, locked) && !occupied
           ? time : null;
       };
+      const prayerHit = anchorCtx && !Object.prototype.hasOwnProperty.call(doseAnchors, doseKey)
+        ? resolveMedPrayerCollision(min, anchorCtx) : null;
+      const prayer = prayerHit ? prayerHit.collidedPrayer : null;
+      if (anchorCtx && prayerHit && prayer && prayer !== 'sunrise') {
+        const id = `locked:${doseKey}`;
+        const option = (side: PrayerSide, minute: number) => {
+          const to = availableTime(minute);
+          if (to) suggestions.set(`${id}:${side}`, { from: doseKey, to, anchor: medPrayerEdgeAnchor(prayer, side, anchorCtx) });
+          return { time: formatTime24To12h(minToT24(minute)), disabled: !to };
+        };
+        const options = { before: option('before', prayerHit.beforeMin), after: option('after', prayerHit.afterMin) };
+        const primary = options[prayerHit.chosenSide].disabled ? (prayerHit.chosenSide === 'before' ? 'after' : 'before') : prayerHit.chosenSide;
+        const anchorLabel = `صلاة ${PRAYER_DURATION_LABELS_AR[prayer]}`;
+        lockedConflict ??= { time24, anchorLabel };
+        conflicts.push({ id, kind: 'locked', message: `الوقت محجوز: ${anchorLabel}`, prayerChoices: { prayer, primary, options } });
+        continue;
+      }
       const smartTime = suggestedMin === null ? null : availableTime(snapMin(suggestedMin));
       const safeTime = smartTime && !check(smartTime).hasConflict ? smartTime : null;
       if (hit) {
@@ -130,11 +148,9 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
     conflicts.sort((a, b) => Number(b.kind === 'locked') - Number(a.kind === 'locked'));
     return { conflicts, lockedConflict, suggestions, warnings: [...warnings] };
   }, [times24, settledFallback, daysOfWeek, doseAnchors, anchorCtx, locked, todayIso, prayers, plan, profile, activeBlocks]);
-
   const updateDraft = (update: (previous: typeof draft) => typeof draft) => {
     setSession((previous) => ({ ...previous, draft: update(previous.draft) }));
   };
-
   const changeField = <K extends keyof typeof draft>(field: K, value: (typeof draft)[K]) => {
     updateDraft((previous) => ({ ...previous, [field]: value }));
   };
@@ -184,18 +200,17 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
     });
   };
 
-  const applySuggestion = (id: string) => {
-    const suggestion = suggestions.get(id);
+  const applySuggestion = (id: string, side?: PrayerSide) => {
+    const suggestion = suggestions.get(side ? `${id}:${side}` : id);
     if (!suggestion) return;
-    const { from, to } = suggestion;
+    const { from, to, anchor } = suggestion;
     const min = t24ToMin(to);
     if (min === null || findLockedAt(min, locked)) return;
     setSession((previous) => {
       const times = previous.draft.times24;
-      if (!times.length) {
-        return minToT24(previous.pickerMin) === from ? { ...previous, pickerMin: min } : previous;
-      }
-      if (!times.includes(from) || times.some((time) => t24ToMin(time) === min)) return previous;
+      if (times.length ? !times.includes(from) : minToT24(previous.pickerMin) !== from) return previous;
+      if (times.some((time) => t24ToMin(time) === min)) return previous;
+      if (!times.length && !anchor) return { ...previous, pickerMin: min };
       clearSettleTimer();
       return {
         ...previous,
@@ -203,8 +218,8 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
         settledPickerMin: min,
         draft: {
           ...previous.draft,
-          times24: times.map((time) => time === from ? to : time),
-          doseAnchors: withoutAnchor(previous.draft.doseAnchors, from),
+          times24: anchor ? (times.length ? times : [from]) : times.map((time) => time === from ? to : time),
+          doseAnchors: anchor ? { ...previous.draft.doseAnchors, [from]: anchor } : withoutAnchor(previous.draft.doseAnchors, from),
         },
       };
     });
@@ -232,5 +247,4 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
     updateDraft, changeField, changePickerMin, addDose, removeDose, applySuggestion, getSavePayload,
   };
 }
-
 export type MedDraftForm = ReturnType<typeof useMedDraft>;

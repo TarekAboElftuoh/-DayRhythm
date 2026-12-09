@@ -12,13 +12,17 @@ const profile = {
   prayerDurations: Object.freeze({ fajr: 40, dhuhr: 30, asr: 20, maghrib: 20, isha: 20, jumuah: 50 }),
 };
 
-function dayContext(isFasting = false, dhuhrMin = 720, date = dateIso) {
+function dayContext(isFasting = false, dhuhrMin = 720, date = dateIso, fajrMin?: number) {
   const prayers: PrayerTimeItem[] = [
     Object.freeze({
       id: 'dhuhr', nameAr: '', nameEn: 'Dhuhr', emojiPair: '',
       adhanMinutes: dhuhrMin, alarmMinutes: dhuhrMin - 10, isObligatory: true,
     }),
   ];
+  if (fajrMin !== undefined) prayers.unshift(Object.freeze({
+    id: 'fajr', nameAr: 'الفجر', nameEn: 'Fajr', emojiPair: '',
+    adhanMinutes: fajrMin, alarmMinutes: fajrMin - 5, isObligatory: true,
+  }));
   const plan = {
     ...computeDailyRhythmPlan(profile, prayers, { todayWeekday: 3, tomorrowWeekday: 4 }),
     dayStartMin: 360,
@@ -72,6 +76,23 @@ describe('resolveMedicationDosesForDay', () => {
     expect(skippedDoseKeys({ ...med, fastingPolicy: 'skip' }, day)).toEqual([nominal]);
     expect(isDoseTakenOn({ ...med, doseLog: { [dateIso]: [nominal] } }, dateIso, doses[0]?.originalTime24)).toBe(true);
     expect(isDoseTakenOn({ ...med, takenDateKey: dateIso, takenDosesToday: [nominal] }, dateIso, doses[0]?.originalTime24)).toBe(true);
+  });
+
+  it('moves wake + 30 before Fajr before evaluating fasting skip, keeping the saved key', () => {
+    const day = dayContext(true, 720, dateIso, 385);
+    const med = { ...anchored({ ref: 'wake', edge: 'after', offsetMin: 30 }), fastingPolicy: 'skip' } satisfies MedicationItem;
+    const { doses, skippedCount } = resolveMedicationDosesForDay(med, day);
+    expect(skippedCount).toBe(0);
+    expect(doses[0]).toMatchObject({ originalTime24: nominal, effectiveMin: 375, effectiveTime24: '06:15' });
+    expect(isDoseTakenOn({ ...med, doseLog: { [dateIso]: [nominal] } }, dateIso, doses[0]?.originalTime24)).toBe(true);
+  });
+
+  it('moves the same wake anchor after Fajr when that is closer and then applies fasting policy', () => {
+    const med = { ...anchored({ ref: 'wake', edge: 'after', offsetMin: 30 }), fastingPolicy: 'skip' } satisfies MedicationItem;
+    const regularDay = dayContext(false, 720, dateIso, 355);
+    expect(resolveMedicationDosesForDay(med, regularDay).doses[0])
+      .toMatchObject({ originalTime24: nominal, effectiveMin: 395, effectiveTime24: '06:35' });
+    expect(skippedDoseKeys(med, { ...regularDay, isFastingToday: true })).toEqual([nominal]);
   });
 
   it('uses the saved time without an anchor, anchor context, or matching prayer', () => {

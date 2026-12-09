@@ -72,6 +72,7 @@ export function MedFormCore({ form, onOpenAssistantWithPrompt }: MedFormCoreProp
         <DoseChipList
           times24={times24}
           doseAnchors={doseAnchors}
+          anchorCtx={form.anchorCtx}
           onRemove={form.removeDose}
           maxDoses={MAX_DOSES}
           emptyText="سيُحفظ الوقت المحدد عند عدم إضافة جرعات"

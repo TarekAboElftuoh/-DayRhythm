@@ -1,5 +1,5 @@
 import { formatMinutes24h } from '../../../engines/prayerEngine';
-import { resolveMedAnchorMinutes, type MedAnchorContext } from '../../../engines/rhythm/medAnchorEdge';
+import { resolveScheduledMedAnchorMinutes, type MedAnchorContext } from '../../../engines/rhythm/medAnchorEdge';
 import { estimateCourseEnd } from '../../../engines/rhythm/medCardSelectors';
 import type {
   MedDoseAnchor,
@@ -120,7 +120,7 @@ export function isDraftDirty(draft: MedDraft, initial: MedDraft): boolean {
 
 export function draftDoseTime24(doseKey: string, anchors: MedDraft['doseAnchors'], ctx?: MedAnchorContext): string {
   const anchor = anchors[doseKey];
-  const min = anchor && ctx ? resolveMedAnchorMinutes(anchor, ctx) : null;
+  const min = anchor && ctx ? resolveScheduledMedAnchorMinutes(anchor, ctx) : null;
   return min === null ? doseKey : formatMinutes24h(min);
 }
 

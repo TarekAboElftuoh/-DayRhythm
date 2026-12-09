@@ -1,17 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
-import type {
-  AppLanguage,
-  MedAnchorRef,
-  MedDoseAnchor,
-} from '../../../types/dayrhythm';
+import type { AppLanguage, MedAnchorRef, MedDoseAnchor } from '../../../types/dayrhythm';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
-import { resolveMedAnchorMinutes, type MedAnchorContext } from '../../../engines/rhythm/medAnchorEdge';
+import { PRAYER_DURATION_LABELS_AR } from '../../../engines/prayer/prayerWindows';
+import { medPrayerEdgeAnchor, resolveMedAnchorMinutes, resolveMedPrayerCollision, type MedAnchorContext } from '../../../engines/rhythm/medAnchorEdge';
 import { haptic } from '../../../services/hapticBridge';
 import { minToT24 } from '../../dashboard/medLockedAnchors';
+import { PrayerEdgeChoices, prayerSideLabel, type PrayerRef, type PrayerSide } from './ConflictPill';
 
 export type MedAnchorMode = 'fixed' | 'prayer' | 'sleep' | 'wake';
-type PrayerRef = Extract<MedAnchorRef, 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'>;
 
 const MODES: ReadonlyArray<{ id: MedAnchorMode; labelAr: string }> = [
   { id: 'fixed', labelAr: 'ثابت' },
@@ -20,25 +17,9 @@ const MODES: ReadonlyArray<{ id: MedAnchorMode; labelAr: string }> = [
   { id: 'wake', labelAr: 'استيقاظ' },
 ];
 
-const PRAYERS: ReadonlyArray<{ id: PrayerRef; labelAr: string }> = [
-  { id: 'fajr', labelAr: 'الفجر' },
-  { id: 'dhuhr', labelAr: 'الظهر' },
-  { id: 'asr', labelAr: 'العصر' },
-  { id: 'maghrib', labelAr: 'المغرب' },
-  { id: 'isha', labelAr: 'العشاء' },
-];
-
+const PRAYERS: readonly PrayerRef[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const OFFSETS = [5, 10, 15, 30, 45, 60] as const;
-
-const REF_LABEL: Record<MedAnchorRef, string> = {
-  fajr: 'الفجر',
-  dhuhr: 'الظهر',
-  asr: 'العصر',
-  maghrib: 'المغرب',
-  isha: 'العشاء',
-  sleep: 'النوم',
-  wake: 'الاستيقاظ',
-};
+const REF_LABEL = { ...PRAYER_DURATION_LABELS_AR, sleep: 'النوم', wake: 'الاستيقاظ' };
 
 const ACTIVE_CLS =
   'border-[#7FFFD4]/60 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/60 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! font-semibold';
@@ -83,21 +64,20 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
   const effectiveOffset =
     offsetMin >= minAllowedOffset ? offsetMin : (OFFSETS.find((o) => o >= minAllowedOffset) ?? 60);
 
-  const anchor: MedDoseAnchor | null = useMemo(() => {
-    if (mode === 'fixed') return null;
-    return { ref: effectiveRef, edge: effectiveEdge, offsetMin: effectiveOffset };
-  }, [mode, effectiveRef, effectiveEdge, effectiveOffset]);
-
-  const resolvedMin = useMemo(
-    () => (anchor ? resolveMedAnchorMinutes(anchor, anchorCtx) : null),
-    [anchor, anchorCtx]
-  );
-  const resolvedTime24 = resolvedMin !== null ? minToT24(resolvedMin) : null;
-  const resolvedTime12 = resolvedTime24 ? formatTime24To12h(resolvedTime24, language) : null;
-
-  const alreadyAdded = resolvedTime24 !== null && existingTimes24.includes(resolvedTime24);
-  const atLimit = existingTimes24.length >= maxDoses;
-  const canAdd = anchor !== null && resolvedTime24 !== null && !alreadyAdded && !atLimit;
+  const anchor: MedDoseAnchor | null = mode === 'fixed' ? null
+    : { ref: effectiveRef, edge: effectiveEdge, offsetMin: effectiveOffset };
+  const rawMin = anchor ? resolveMedAnchorMinutes(anchor, anchorCtx) : null;
+  const collision = rawMin !== null && (mode === 'wake' || mode === 'sleep') ? resolveMedPrayerCollision(rawMin, anchorCtx) : null;
+  const prayer = collision?.collidedPrayer;
+  const time12 = (min: number) => formatTime24To12h(minToT24(min), language);
+  const doseKey = rawMin === null ? null : minToT24(rawMin);
+  const resolvedTime12 = rawMin === null ? null : time12(collision?.resolvedMin ?? rawMin);
+  const canAdd = doseKey !== null && !existingTimes24.includes(doseKey) && existingTimes24.length < maxDoses;
+  const add = (next: MedDoseAnchor | null) => {
+    if (!canAdd || !doseKey || !next) return;
+    haptic('click');
+    onAddAnchoredDose(doseKey, next);
+  };
 
   const selectMode = (next: MedAnchorMode) => {
     haptic('tick');
@@ -141,20 +121,20 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
         <div className="space-y-2.5 rounded-2xl border border-white/10 bg-[#18181B]/60 p-3 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03]">
           {mode === 'prayer' && (
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="اختر الصلاة">
-              {PRAYERS.map((p) => {
-                const active = prayerRef === p.id;
+              {PRAYERS.map((ref) => {
+                const active = prayerRef === ref;
                 return (
                   <button
-                    key={p.id}
+                    key={ref}
                     type="button"
                     aria-pressed={active}
                     onClick={() => {
                       haptic('tick');
-                      setPrayerRef(p.id);
+                      setPrayerRef(ref);
                     }}
                     className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-xs cursor-pointer transition-colors ${active ? ACTIVE_CLS : IDLE_CLS}`}
                   >
-                    {p.labelAr}
+                    {REF_LABEL[ref]}
                   </button>
                 );
               })}
@@ -214,17 +194,24 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
             })}
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10 [html.theme-sun_&]:border-black/10">
+          {collision && prayer && prayer !== 'sunrise' && (
+            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-2 text-sm text-[var(--text-primary)]">
+              <p>
+                يتعارض مع {REF_LABEL[prayer]} ← ترحيل ذكي: {prayerSideLabel(prayer, collision.chosenSide)}{' '}
+                <bdi dir="ltr" className="font-mono-tabular">{resolvedTime12}</bdi>
+              </p>
+              <PrayerEdgeChoices prayer={prayer} primary={collision.chosenSide} options={{
+                before: { time: time12(collision.beforeMin), disabled: !canAdd },
+                after: { time: time12(collision.afterMin), disabled: !canAdd },
+              }} onChoose={(side: PrayerSide) => add(medPrayerEdgeAnchor(prayer, side, anchorCtx))} />
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10 [html.theme-sun_&]:border-black/10">
             <div className="min-w-0 text-xs text-[var(--text-muted)] truncate">
               {anchor && resolvedTime12 ? (
                 <>
-                  <span>
-                    {effectiveEdge === 'before' ? 'قبل' : 'بعد'} {REF_LABEL[effectiveRef]}{' '}
-                  </span>
-                  <bdi dir="ltr" className="font-mono-tabular">
-                    {effectiveOffset}
-                  </bdi> د
-                  <span> · </span>
+                  {effectiveEdge === 'before' ? 'قبل' : 'بعد'} {REF_LABEL[effectiveRef]}{' '}
+                  <bdi dir="ltr" className="font-mono-tabular">{effectiveOffset}</bdi> د ·{' '}
                   <bdi dir="ltr" className="font-mono-tabular font-semibold text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61]">
                     {resolvedTime12}
                   </bdi>
@@ -238,15 +225,11 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
             <button
               type="button"
               disabled={!canAdd}
-              onClick={() => {
-                if (!canAdd || !anchor || !resolvedTime24) return;
-                haptic('click');
-                onAddAnchoredDose(resolvedTime24, anchor);
-              }}
+              onClick={() => add(anchor)}
               className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <Plus strokeWidth={2} className="w-4 h-4 shrink-0" />
-              <span>أضف</span>
+              <span>{collision ? 'أضف مع الترحيل الذكي' : 'أضف'}</span>
             </button>
           </div>
         </div>

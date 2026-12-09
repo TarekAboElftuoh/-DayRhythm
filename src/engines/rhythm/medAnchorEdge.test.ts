@@ -1,11 +1,53 @@
 import { describe, expect, it } from 'vitest';
 import type { MedAnchorRef, MedDoseAnchor } from '../../types/dayrhythm';
-import { allowedMedAnchorEdges, resolveMedAnchorMinutes, type MedAnchorContext } from './medAnchorEdge';
+import { allowedMedAnchorEdges, medPrayerEdgeAnchor, resolveMedAnchorMinutes, resolvePrayerCollisionSmart, type MedAnchorContext } from './medAnchorEdge';
 import { plan, prayers, profile } from './magnetFixtures.test-helpers';
 
 const ctx: MedAnchorContext = { prayers, plan, profile };
 const at = (ref: MedAnchorRef, edge: MedDoseAnchor['edge'], offsetMin: number, c: MedAnchorContext = ctx) =>
   resolveMedAnchorMinutes({ ref, edge, offsetMin }, c);
+
+describe('resolvePrayerCollisionSmart', () => {
+  const windows = [Object.freeze({ prayer: { id: 'fajr' as const }, startMin: 270, endMin: 310 })];
+
+  it.each([
+    [275, 'before', 260],
+    [305, 'after', 310],
+  ])('shifts minute %i to the %s edge', (minute, chosenSide, resolvedMin) => {
+    expect(resolvePrayerCollisionSmart(minute, windows)).toEqual({
+      resolvedMin, collidedPrayer: 'fajr', chosenSide, beforeMin: 260, afterMin: 310,
+    });
+  });
+
+  it('falls back to after when the before slot is inside overnight sleep', () => {
+    expect(resolvePrayerCollisionSmart(275, windows, { startMin: 1380, endMin: 270 }))
+      .toMatchObject({ resolvedMin: 310, chosenSide: 'after' });
+  });
+
+  it('includes the start of the pre-buffer and excludes the end of the window', () => {
+    expect(resolvePrayerCollisionSmart(265, windows)).toMatchObject({ resolvedMin: 260 });
+    expect(resolvePrayerCollisionSmart(310, windows)).toBeNull();
+    expect(resolvePrayerCollisionSmart(264, windows)).toBeNull();
+  });
+
+  it('wraps the pre-buffer across midnight and snaps strictly before it', () => {
+    const midnight = [{ prayer: { id: 'isha' as const }, startMin: 1442, endMin: 1462 }];
+    expect(resolvePrayerCollisionSmart(1438, midnight)).toEqual({
+      resolvedMin: 1435, collidedPrayer: 'isha', chosenSide: 'before', beforeMin: 1435, afterMin: 25,
+    });
+  });
+
+  it('round-trips off-grid edge choices with stored five-minute offsets', () => {
+    const offGrid = { ...ctx, prayers: prayers.map((prayer) => prayer.id === 'fajr'
+      ? { ...prayer, adhanMinutes: 272 } : prayer) };
+    const before = medPrayerEdgeAnchor('fajr', 'before', offGrid);
+    const after = medPrayerEdgeAnchor('fajr', 'after', offGrid);
+    expect(before.offsetMin).toBe(10);
+    expect(after.offsetMin).toBe(0);
+    expect(resolveMedAnchorMinutes(before, offGrid)).toBe(265);
+    expect(resolveMedAnchorMinutes(after, offGrid)).toBe(315);
+  });
+});
 
 describe('allowedMedAnchorEdges', () => {
   it('wake after, sleep before, prayers both', () => {

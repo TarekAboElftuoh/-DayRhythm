@@ -2,11 +2,14 @@ import React from 'react';
 import { Link2, X } from 'lucide-react';
 import type { AppLanguage, MedDoseAnchor } from '../../../types/dayrhythm';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
+import type { MedAnchorContext } from '../../../engines/rhythm/medAnchorEdge';
 import { haptic } from '../../../services/hapticBridge';
+import { draftDoseTime24 } from './medDraft';
 
 export interface DoseChipListProps {
   times24: readonly string[];
   doseAnchors?: Readonly<Record<string, MedDoseAnchor>>;
+  anchorCtx?: MedAnchorContext;
   onRemove: (time24: string) => void;
   maxDoses?: number;
   language?: AppLanguage;
@@ -20,6 +23,7 @@ export interface DoseChipListProps {
 export const DoseChipList: React.FC<DoseChipListProps> = ({
   times24,
   doseAnchors,
+  anchorCtx,
   onRemove,
   maxDoses = 6,
   language = 'ar',
@@ -39,7 +43,8 @@ export const DoseChipList: React.FC<DoseChipListProps> = ({
   return (
     <div dir="rtl" className={`flex flex-wrap gap-2 ${className}`.trim()}>
       {visible.map((t24) => {
-        const label12 = formatTime24To12h(t24, language);
+        const displayTime24 = doseAnchors ? draftDoseTime24(t24, doseAnchors, anchorCtx) : t24;
+        const label12 = formatTime24To12h(displayTime24, language);
         return (
           <div
             key={t24}

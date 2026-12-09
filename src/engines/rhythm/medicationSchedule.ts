@@ -11,7 +11,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
-import { resolveMedAnchorMinutes, type MedAnchorContext } from './medAnchorEdge';
+import { resolveScheduledMedAnchorMinutes, type MedAnchorContext } from './medAnchorEdge';
 
 export function computeMedicationDaysLeft(
   remainingDoses: number,
@@ -79,7 +79,7 @@ export function resolveMedicationDosesForDay(
     const m = doseKey.match(/^(\d{1,2}):(\d{2})$/);
     if (!m) continue;
     const anchor = med.doseAnchors?.[doseKey];
-    const anchorMin = anchor && options.anchorCtx ? resolveMedAnchorMinutes(anchor, options.anchorCtx) : null;
+    const anchorMin = anchor && options.anchorCtx ? resolveScheduledMedAnchorMinutes(anchor, options.anchorCtx) : null;
     const scheduledMin = anchorMin ?? (Number(m[1]) * 60 + Number(m[2]));
     const inFastingWindow =
       options.isFastingToday && scheduledMin >= options.fajrMin && scheduledMin < options.maghribMin;
