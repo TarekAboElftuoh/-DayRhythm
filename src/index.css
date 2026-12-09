@@ -10,19 +10,19 @@
     --font-en: "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-    /* Smoked-aquamarine AMOLED: #000 canvas, smoked glass cards, aqua hairlines, cool text */
+    /* AMOLED: #000 canvas, solid #18181B cards, white hairlines, zinc text */
     --bg-canvas: #000000;
     --chrome-bg: #000000;
     --chrome-line: rgba(255, 255, 255, 0.06);
     --bg-surface: rgba(0, 0, 0, 0.75);
-    --bg-card: rgba(5, 20, 20, 0.65);
-    --bg-card-elevated: rgba(5, 20, 20, 0.82);
-    --bg-locked: rgba(5, 20, 20, 0.5);
-    --border-subtle: rgba(127, 255, 212, 0.18);
+    --bg-card: #18181b;
+    --bg-card-elevated: #1f1f23;
+    --bg-locked: #121214;
+    --border-subtle: rgba(255, 255, 255, 0.15);
     --border-active: rgba(127, 255, 212, 0.38);
-    --border-locked: rgba(127, 255, 212, 0.1);
+    --border-locked: rgba(255, 255, 255, 0.08);
     --text-primary: #ffffff;
-    --text-muted: #94b8b2;
+    --text-muted: #a1a1aa;
     --accent-primary: #7fffd4;
     --accent-secondary: #2dd4bf;
     --status-success: #4ade80;

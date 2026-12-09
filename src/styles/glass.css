@@ -1,30 +1,24 @@
 /* ───────────────────────────────────────────────────────────────────────────
-   💎 Specular aquamarine glass. In @layer components so per-element utilities
+   Flat AMOLED surfaces. In @layer components so per-element utilities
    (e.g. danger borders) still win. L1 = no blur (safe on scrolling rows); L2 = blur.
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
   .glass-card {
-    background: linear-gradient(160deg, rgba(127, 255, 212, 0.045) 0%, rgba(3, 7, 7, 0.96) 28%, #000000 100%);
-    border: 1px solid rgba(127, 255, 212, 0.12);
-    border-top-color: rgba(127, 255, 212, 0.28);
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+    background: #18181b;
+    border: 1px solid rgba(255, 255, 255, 0.15);
   }
 
   .glass-elevated {
-    background: rgba(4, 12, 12, 0.78);
-    backdrop-filter: blur(12px) saturate(1.2);
-    -webkit-backdrop-filter: blur(12px) saturate(1.2);
-    border: 1px solid rgba(127, 255, 212, 0.12);
-    border-top-color: rgba(127, 255, 212, 0.38);
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
-      0 24px 60px -24px rgba(0, 0, 0, 0.95),
-      0 0 40px -18px rgba(127, 255, 212, 0.18);
+    background: rgba(24, 24, 27, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.95);
   }
 
   /* Top/bottom bars: solid opaque background on mobile WebView, high-opacity glass on desktop */
   .glass-bar {
-    background: rgba(2, 6, 6, 0.94);
+    background: rgba(0, 0, 0, 0.94);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
   }
@@ -43,10 +37,6 @@
   }
 
   @media (hover: none) and (pointer: coarse) {
-    .glass-spotlight::after {
-      display: none;
-    }
-
     .glass-elevated,
     .glass-bar {
       background: #000000;
@@ -60,11 +50,9 @@
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    background: linear-gradient(180deg, rgba(127, 255, 212, 0.06), rgba(127, 255, 212, 0.015));
-    border: 1px solid rgba(127, 255, 212, 0.12);
-    border-top-color: rgba(127, 255, 212, 0.24);
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
-    color: #94b8b2;
+    background: #18181b;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #a1a1aa;
     transition: border-color 200ms ease, color 200ms ease;
   }
 
@@ -72,61 +60,40 @@
     border-radius: 999px;
   }
 
-  /* specular sweep: compositor-only transform, primary CTA only */
-  .glass-btn--primary::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.14) 47%, rgba(127, 255, 212, 0.12) 53%, transparent 70%);
-    transform: translateX(-120%);
-    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .glass-btn--primary:active::before {
-    transform: translateX(120%);
-  }
-
   @media (hover: hover) {
     .glass-btn:hover,
     .glass-pill:hover {
       color: #ffffff;
-      border-color: rgba(127, 255, 212, 0.3);
-    }
-
-    .glass-btn--primary:hover::before {
-      transform: translateX(120%);
+      border-color: rgba(255, 255, 255, 0.3);
     }
   }
 
   .glass-btn--primary {
-    background: linear-gradient(180deg, #a6ffe3 0%, #7fffd4 45%, #2dd4bf 100%);
-    border-color: rgba(255, 255, 255, 0.35);
+    background: #7fffd4;
+    border-color: #7fffd4;
     color: #000000;
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.55), 0 8px 24px -12px rgba(127, 255, 212, 0.6);
+    box-shadow: none;
   }
 
   @media (hover: hover) {
     .glass-btn--primary:hover {
       color: #000000;
-      border-color: rgba(255, 255, 255, 0.55);
+      background: #66eec2;
+      border-color: #66eec2;
     }
   }
 
-  .glass-btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: #94b8b2; }
+  .glass-btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: #a1a1aa; }
   .glass-btn--danger {
-    background: linear-gradient(180deg, rgba(244, 63, 94, 0.16), rgba(244, 63, 94, 0.06));
+    background: rgba(244, 63, 94, 0.12);
     border-color: rgba(244, 63, 94, 0.35);
-    border-top-color: rgba(251, 113, 133, 0.45);
     color: #fda4af;
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
   }
 
   @media (hover: hover) {
     .glass-btn--ghost:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.15); color: #ffffff; }
     .glass-btn--danger:hover {
-      background: linear-gradient(180deg, rgba(244, 63, 94, 0.24), rgba(244, 63, 94, 0.1));
+      background: rgba(244, 63, 94, 0.2);
       border-color: rgba(251, 113, 133, 0.65);
       color: #ffe4e6;
     }
@@ -172,7 +139,7 @@
   .glass-switch[aria-checked="true"] {
     background: rgba(127, 255, 212, 0.2);
     border-color: rgba(127, 255, 212, 0.6);
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.15), 0 0 16px -4px rgba(127, 255, 212, 0.45);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
   }
 
   .glass-switch[aria-checked="true"] .glass-switch__thumb { background: #7fffd4; transform: translate3d(var(--switch-shift), 0, 0); }
@@ -187,33 +154,17 @@
 
   /* active glider behind tabs/filters (layoutId) */
   .glass-pill-active {
-    background: linear-gradient(180deg, rgba(127, 255, 212, 0.16), rgba(127, 255, 212, 0.05));
-    border: 1px solid rgba(127, 255, 212, 0.22);
-    border-top-color: rgba(127, 255, 212, 0.45);
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 0 18px -6px rgba(127, 255, 212, 0.35);
-  }
-
-  /* pointer spotlight: --mx/--my set from onPointerMove, paint-only */
-  .glass-spotlight {
-    position: relative;
-  }
-
-  .glass-spotlight::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(127, 255, 212, 0.09), transparent 65%);
+    background: #27272a;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
 
   .text-secondary {
-    color: #94b8b2;
+    color: #a1a1aa;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .glass-btn--primary::before,
   .glass-switch__thumb {
     transition: none;
   }
