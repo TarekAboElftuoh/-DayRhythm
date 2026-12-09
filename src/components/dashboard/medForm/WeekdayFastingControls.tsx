@@ -1,8 +1,6 @@
 import React, { useRef } from 'react';
-import { PillSegment } from '../../ui/scrub/PillSegment';
 import { haptic } from '../../../services/hapticBridge';
 import { ARABIC_WEEKDAYS } from '../../../engines/lifeRhythmEngine';
-import type { MedicationFastingPolicy } from '../../../types/dayrhythm';
 
 export const DayPaintRow: React.FC<{
   days: number[];
@@ -72,42 +70,3 @@ export const DayPaintRow: React.FC<{
     </div>
   );
 };
-
-const FASTING_SEGMENTS: ReadonlyArray<{ value: MedicationFastingPolicy; labelAr: string }> = [
-  { value: 'auto-nearest', labelAr: 'تلقائي' },
-  { value: 'before-fajr', labelAr: 'سحور' },
-  { value: 'after-maghrib', labelAr: 'إفطار' },
-  { value: 'skip', labelAr: 'تخطي' },
-  { value: 'unchanged', labelAr: 'ثابت' },
-];
-
-export const FastingPolicyBar: React.FC<{
-  value: MedicationFastingPolicy;
-  onChange: (v: MedicationFastingPolicy) => void;
-}> = ({ value, onChange }) => (
-  <div className="relative flex h-11 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" role="radiogroup" aria-label="سياسة الصيام">
-    <PillSegment
-      labels={FASTING_SEGMENTS.map((s) => s.labelAr)}
-      index={FASTING_SEGMENTS.findIndex((s) => s.value === value)}
-      layoutId="med-fasting-pill"
-    />
-    <div className="absolute inset-0 flex">
-      {FASTING_SEGMENTS.map((s) => (
-        <button
-          key={s.value}
-          type="button"
-          role="radio"
-          aria-checked={value === s.value}
-          aria-label={`سياسة الصيام: ${s.labelAr}`}
-          title={`سياسة الصيام: ${s.labelAr}`}
-          onClick={() => {
-            if (value === s.value) return;
-            haptic('tick');
-            onChange(s.value);
-          }}
-          className="flex-1 cursor-pointer opacity-0"
-        />
-      ))}
-    </div>
-  </div>
-);
