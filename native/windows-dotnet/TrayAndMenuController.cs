@@ -1,13 +1,7 @@
 using System;
-using System.Diagnostics;
 using System.Drawing;
-using System.IO;
-using System.Runtime.InteropServices;
 using System.Text.Json;
-using System.Threading.Tasks;
 using System.Windows.Forms;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.WinForms;
 
 namespace DayRhythm
 {
@@ -96,6 +90,13 @@ namespace DayRhythm
             menu.Items.Add(_capsuleMenuItem);
             menu.Items.Add(_secondaryScreenMenuItem);
             menu.Items.Add(reloadItem);
+            var shieldMenu = new ToolStripMenuItem("درع الشاشة");
+            shieldMenu.DropDownItems.Add("درع الشاشة: تأجيل 30 د", null, (_, _) => _screenShield.Snooze(30));
+            shieldMenu.DropDownItems.Add("استعادة الألوان", null, (_, _) => _screenShield.RestoreColors());
+            var hdrStatus = new ToolStripMenuItem("HDR / ACM: تأثير الألوان متوقف") { Enabled = false };
+            shieldMenu.DropDownItems.Add(hdrStatus);
+            shieldMenu.DropDownOpening += (_, _) => hdrStatus.Visible = _screenShield.HdrBypassed;
+            menu.Items.Add(shieldMenu);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(_updateMenuItem);
             menu.Items.Add(_autoLaunchMenuItem);
@@ -224,6 +225,7 @@ namespace DayRhythm
             }
 
             _isQuitting = true;
+            _screenShield.Dispose();
             CloseActiveScreenAlert();
 
             if (_capsuleForm != null)

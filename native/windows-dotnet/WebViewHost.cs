@@ -1,0 +1,204 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace DayRhythm
+{
+    internal sealed partial class MainForm
+    {
+        private static string ResolveWwwDirectory()
+        {
+            BackgroundServices.CleanupOldOtaReleases();
+            if (BackgroundServices.HasNewerOtaVersion())
+            {
+                string otaWww = BackgroundServices.GetOtaWwwDir();
+                if (File.Exists(Path.Combine(otaWww, "index.html")))
+                {
+                    return otaWww;
+                }
+            }
+            string baseWww = Path.Combine(AppContext.BaseDirectory, "www");
+            if (File.Exists(Path.Combine(baseWww, "index.html")))
+            {
+                return baseWww;
+            }
+            string devDist = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "dist"));
+            if (File.Exists(Path.Combine(devDist, "index.html")))
+            {
+                return devDist;
+            }
+            return baseWww;
+        }
+
+        private void InitializeWebViewControl()
+        {
+            _webView = new WebView2
+            {
+                Dock = DockStyle.Fill,
+                DefaultBackgroundColor = Color.FromArgb(7, 10, 15),
+            };
+            Controls.Add(_webView);
+        }
+
+        private async Task OnFormLoadedAsync()
+        {
+            if (_startHidden)
+            {
+                WindowState = FormWindowState.Minimized;
+                Hide();
+            }
+
+            try
+            {
+                await BindWebViewAsync();
+                _ = RefreshClockOffsetLoopAsync();
+                _bgServices.Start(_settings.RemoteWsUrl);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "يلزم تثبيت Microsoft Edge WebView2 Runtime لتشغيل إيقاع اليوم.\n\n" + ex.Message,
+                    "إيقاع اليوم | DayRhythm",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+            }
+        }
+
+        private async Task BindWebViewAsync()
+        {
+            string userDataDir = Path.Combine(AppConfig.GetDataDir(), "WebView2Data");
+            // The app lives in the tray most of the time: stop Chromium from throttling timers in a
+            // hidden/minimized window, otherwise alerts could fire up to a minute late.
+            var envOptions = new CoreWebView2EnvironmentOptions(
+                "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --autoplay-policy=no-user-gesture-required"
+            );
+            _webViewEnv = await CoreWebView2Environment.CreateAsync(null, userDataDir, envOptions);
+            await _webView.EnsureCoreWebView2Async(_webViewEnv);
+
+            _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
+
+            string wwwDir = ResolveWwwDirectory();
+            _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                VirtualAppHost,
+                wwwDir,
+                CoreWebView2HostResourceAccessKind.Allow
+            );
+
+            // The desktop capsule renders the app's own capsule page (same theme as the app).
+            if (_capsuleForm != null)
+            {
+                try { await _capsuleForm.AttachWebContentAsync(_webViewEnv, wwwDir); }
+                catch { /* capsule is optional */ }
+            }
+
+            _webView.CoreWebView2.ProcessFailed += OnWebViewProcessFailed;
+            _webView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
+
+            _webView.CoreWebView2.PermissionRequested += (_, args) =>
+            {
+                if (args.Uri != null && args.Uri.StartsWith(VirtualAppOrigin, StringComparison.OrdinalIgnoreCase))
+                {
+                    args.State = CoreWebView2PermissionState.Allow;
+                }
+            };
+
+            _webView.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
+            // Windows' clock drifts (it was ~15 s fast) and only resyncs occasionally, so the PC
+            // rang before the phone. Measure real time and let the page fire on it instead.
+            _webView.CoreWebView2.NavigationCompleted += (_, __) =>
+            {
+                PushClockOffsetToWeb();
+                PushWindowsPrefsToWeb();
+                PushWindowStateToWeb();
+            };
+            await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.__DAYRHYTHM_BORDERLESS__ = true;");
+            _webView.CoreWebView2.Navigate(VirtualAppUrl);
+        }
+
+        private void OnWebViewProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e)
+        {
+            bool browserExited = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
+            if (!browserExited && e.ProcessFailedKind != CoreWebView2ProcessFailedKind.RenderProcessExited) return;
+            if (_isQuitting || Disposing || IsDisposed || !IsHandleCreated) return;
+            var failed = _webView;
+            BeginInvoke(new Action(async () =>
+            {
+                if (_isQuitting || IsDisposed || failed != _webView) return;
+                try
+                {
+                    if (!browserExited)
+                    {
+                        try { failed.CoreWebView2.Reload(); return; }
+                        catch (InvalidOperationException) { /* The browser exited during renderer recovery. */ }
+                    }
+                    _activeScreenAlert?.Close();
+                    _capsuleForm?.Dispose();
+                    InitializeDesktopCapsule();
+                    failed.Dispose();
+                    InitializeWebViewControl();
+                    await BindWebViewAsync();
+                }
+                catch (Exception ex) { Debug.WriteLine("[MainForm] WebView recovery failed: " + ex.Message); }
+            }));
+        }
+
+        private void ForwardWsPayloadToWebView(string payload)
+        {
+            if (_webView?.CoreWebView2 == null) return;
+            string jsonLiteral = JsonSerializer.Serialize(payload);
+            string script = $"window.dispatchEvent(new CustomEvent('dayrhythm:ws-sync', {{ detail: {jsonLiteral} }}));";
+            _ = _webView.CoreWebView2.ExecuteScriptAsync(script);
+        }
+
+        private void DispatchNetworkRecoveredToWebView()
+        {
+            if (_webView?.CoreWebView2 == null) return;
+            _ = _webView.CoreWebView2.ExecuteScriptAsync(
+                "window.dispatchEvent(new Event('dayrhythm:network-recovered'));"
+            );
+        }
+
+        private void PushWindowsPrefsToWeb()
+        {
+            string val = _settings.AutoLaunch ? "true" : "false";
+            string capsule = _settings.ShowDesktopCapsule ? "true" : "false";
+            DispatchToWeb($"window.__drWinAutoLaunch={val};window.dispatchEvent(new CustomEvent('dayrhythm:win-prefs',{{detail:{{autoLaunch:{val},capsuleVisible:{capsule}}}}}));");
+        }
+
+        private void PushClockOffsetToWeb()
+        {
+            long off = _clockOffsetMs;
+            DispatchToWeb($"window.__drClockOffsetMs={off};window.dispatchEvent(new CustomEvent('dayrhythm:clock-offset',{{detail:{off}}}));");
+        }
+
+        private async System.Threading.Tasks.Task RefreshClockOffsetLoopAsync()
+        {
+            while (!_isQuitting)
+            {
+                long? off = await System.Threading.Tasks.Task.Run(NetworkClock.TryGetOffsetMs);
+                if (off.HasValue)
+                {
+                    _clockOffsetMs = off.Value;
+                    PushClockOffsetToWeb();
+                }
+                await System.Threading.Tasks.Task.Delay(off.HasValue ? TimeSpan.FromMinutes(30) : TimeSpan.FromMinutes(2));
+            }
+        }
+
+        private void DispatchToWeb(string script)
+        {
+            RunOnUi(() =>
+            {
+                if (_webView?.CoreWebView2 != null) _ = _webView.CoreWebView2.ExecuteScriptAsync(script);
+            });
+        }
+    }
+}

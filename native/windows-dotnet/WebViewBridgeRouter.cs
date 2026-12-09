@@ -1,10 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.IO;
-using System.Runtime.InteropServices;
 using System.Text.Json;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -39,6 +36,7 @@ namespace DayRhythm
                         {
                             string msgType = typeEl.GetString() ?? "";
                             if (TryRouteWindowCommand(msgType, args.Source)) return;
+                            if (TryRouteScreenShield(msgType, doc.RootElement, args.Source)) return;
                             if (string.Equals(msgType, "capsule-state", StringComparison.OrdinalIgnoreCase))
                             {
                                 CapsuleStatePayload payload = JsonSerializer.Deserialize<CapsuleStatePayload>(msg);
@@ -120,6 +118,23 @@ namespace DayRhythm
             catch (Exception ex) { Debug.WriteLine("[MainForm] web message handling failed: " + ex.Message); }
         }
 
+        private bool TryRouteScreenShield(string type, JsonElement message, string source)
+        {
+            if (type is not ("screenShieldSync" or "screenShieldSnooze")) return false;
+            if (!IsAppMessageSource(source)) return true;
+
+            if (type == "screenShieldSync" && message.TryGetProperty("payload", out var payload))
+                _screenShield.Sync(payload.Deserialize<ScreenShieldManager.Schedule>());
+            else if (type == "screenShieldSnooze" && message.TryGetProperty("minutes", out var minutes) &&
+                minutes.ValueKind == JsonValueKind.Number && minutes.TryGetInt32(out int value))
+                _screenShield.Snooze(value);
+            return true;
+        }
+
+        private static bool IsAppMessageSource(string source) =>
+            Uri.TryCreate(source, UriKind.Absolute, out var uri) &&
+            string.Equals(uri.GetLeftPart(UriPartial.Authority), VirtualAppOrigin, StringComparison.OrdinalIgnoreCase);
+
         private bool TryRouteWindowCommand(string type, string source)
         {
             Action command = type switch
@@ -132,9 +147,7 @@ namespace DayRhythm
                 _ => null,
             };
             if (command == null) return false;
-            if (!Uri.TryCreate(source, UriKind.Absolute, out var uri)
-                || !string.Equals(uri.GetLeftPart(UriPartial.Authority), VirtualAppOrigin, StringComparison.OrdinalIgnoreCase))
-                return true;
+            if (!IsAppMessageSource(source)) return true;
 
             // The native move loop must start after WebView2's message callback returns.
             if (IsHandleCreated && !Disposing && !IsDisposed)
@@ -215,55 +228,5 @@ namespace DayRhythm
                 || host.EndsWith(".gstatic.com");
         }
 
-        private void ForwardWsPayloadToWebView(string payload)
-        {
-            if (_webView?.CoreWebView2 == null) return;
-            string jsonLiteral = JsonSerializer.Serialize(payload);
-            string script = $"window.dispatchEvent(new CustomEvent('dayrhythm:ws-sync', {{ detail: {jsonLiteral} }}));";
-            _ = _webView.CoreWebView2.ExecuteScriptAsync(script);
-        }
-
-        private void DispatchNetworkRecoveredToWebView()
-        {
-            if (_webView?.CoreWebView2 == null) return;
-            _ = _webView.CoreWebView2.ExecuteScriptAsync(
-                "window.dispatchEvent(new Event('dayrhythm:network-recovered'));"
-            );
-        }
-
-        private void PushWindowsPrefsToWeb()
-        {
-            string val = _settings.AutoLaunch ? "true" : "false";
-            string capsule = _settings.ShowDesktopCapsule ? "true" : "false";
-            DispatchToWeb($"window.__drWinAutoLaunch={val};window.dispatchEvent(new CustomEvent('dayrhythm:win-prefs',{{detail:{{autoLaunch:{val},capsuleVisible:{capsule}}}}}));");
-        }
-
-        private void PushClockOffsetToWeb()
-        {
-            long off = _clockOffsetMs;
-            DispatchToWeb($"window.__drClockOffsetMs={off};window.dispatchEvent(new CustomEvent('dayrhythm:clock-offset',{{detail:{off}}}));");
-        }
-
-        private async System.Threading.Tasks.Task RefreshClockOffsetLoopAsync()
-        {
-            while (!_isQuitting)
-            {
-                long? off = await System.Threading.Tasks.Task.Run(NetworkClock.TryGetOffsetMs);
-                if (off.HasValue)
-                {
-                    _clockOffsetMs = off.Value;
-                    PushClockOffsetToWeb();
-                }
-                await System.Threading.Tasks.Task.Delay(off.HasValue ? TimeSpan.FromMinutes(30) : TimeSpan.FromMinutes(2));
-            }
-        }
-
-        private void DispatchToWeb(string script)
-        {
-            RunOnUi(() =>
-            {
-                if (_webView?.CoreWebView2 != null) _ = _webView.CoreWebView2.ExecuteScriptAsync(script);
-            });
-        }
     }
 }
