@@ -1,11 +1,13 @@
-import React from 'react';
-import { Package } from 'lucide-react';
+import React, { useState } from 'react';
+import { Settings2 } from 'lucide-react';
 import { haptic } from '../../../services/hapticBridge';
 import { GlassSwitch } from '../../ui/GlassSwitch';
 import { NumberScrub } from '../../ui/scrub/NumberScrub';
 
 const MIN_STOCK = 0;
 const MAX_STOCK = 500;
+const MAX_PACK = 500;
+const MAX_STRIP = 100;
 
 const clampStock = (n: number): number => Math.max(MIN_STOCK, Math.min(MAX_STOCK, Math.round(n)));
 
@@ -14,23 +16,30 @@ export interface StockStepperProps {
   value: number;
   onChange: (next: number) => void;
   packSize?: number;
+  stripSize?: number;
+  onChangePackSize?: (n: number) => void;
+  onChangeStripSize?: (n: number) => void;
   unit?: string;
   className?: string;
 }
 
-/**
- * Medication stock stepper using `NumberScrub` (0..500), quick preset chips (+10, +30, علبة),
- * and a `GlassSwitch` for `غير متتبع` (-1).
- */
+const CHIP = 'min-h-[44px] inline-flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-black/60 px-2 text-xs font-semibold text-zinc-200 hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03] [html.theme-sun_&]:text-zinc-800 [html.theme-sun_&]:hover:border-[#0a7a61]/45 [html.theme-sun_&]:hover:text-[#0a7a61] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors';
+
+/** Stock stepper: `NumberScrub`, one quick-add row (-1, +1, strip, pack), custom sizes via gear, `غير متتبع` switch. */
 export const StockStepper: React.FC<StockStepperProps> = ({
   value,
   onChange,
   packSize = 30,
+  stripSize = 10,
+  onChangePackSize,
+  onChangeStripSize,
   unit = 'جرعة',
   className = '',
 }) => {
+  const [sizesOpen, setSizesOpen] = useState(false);
   const isUntracked = value < 0;
   const safeValue = isUntracked ? 0 : clampStock(value);
+  const canEditSizes = onChangePackSize !== undefined || onChangeStripSize !== undefined;
 
   const addAmount = (delta: number) => {
     haptic('tick');
@@ -66,35 +75,44 @@ export const StockStepper: React.FC<StockStepperProps> = ({
             onChange={(n) => onChange(clampStock(n))}
           />
 
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              disabled={safeValue >= MAX_STOCK}
-              onClick={() => addAmount(10)}
-              className="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-white/10 bg-black/60 text-xs font-semibold text-zinc-200 hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03] [html.theme-sun_&]:text-zinc-800 [html.theme-sun_&]:hover:border-[#0a7a61]/45 [html.theme-sun_&]:hover:text-[#0a7a61] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <bdi dir="ltr" className="font-mono-tabular">+10</bdi>
-            </button>
-
-            <button
-              type="button"
-              disabled={safeValue >= MAX_STOCK}
-              onClick={() => addAmount(30)}
-              className="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-white/10 bg-black/60 text-xs font-semibold text-zinc-200 hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03] [html.theme-sun_&]:text-zinc-800 [html.theme-sun_&]:hover:border-[#0a7a61]/45 [html.theme-sun_&]:hover:text-[#0a7a61] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <bdi dir="ltr" className="font-mono-tabular">+30</bdi>
-            </button>
-
-            <button
-              type="button"
-              disabled={safeValue >= MAX_STOCK}
-              onClick={() => addAmount(packSize)}
-              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-black/60 text-xs font-semibold text-zinc-200 hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03] [html.theme-sun_&]:text-zinc-800 [html.theme-sun_&]:hover:border-[#0a7a61]/45 [html.theme-sun_&]:hover:text-[#0a7a61] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <Package strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
-              <span>علبة</span>
-            </button>
+          <div className="flex items-center gap-2">
+            <div className="grid flex-1 grid-cols-4 gap-2">
+              <button type="button" disabled={safeValue <= MIN_STOCK} onClick={() => addAmount(-1)} className={CHIP}>
+                <bdi dir="ltr" className="font-mono-tabular">-1</bdi>
+              </button>
+              <button type="button" disabled={safeValue >= MAX_STOCK} onClick={() => addAmount(1)} className={CHIP}>
+                <bdi dir="ltr" className="font-mono-tabular">+1</bdi>
+              </button>
+              <button type="button" disabled={safeValue >= MAX_STOCK} onClick={() => addAmount(stripSize)} className={CHIP}>
+                + شريط (<bdi dir="ltr" className="font-mono-tabular">{stripSize}</bdi>)
+              </button>
+              <button type="button" disabled={safeValue >= MAX_STOCK} onClick={() => addAmount(packSize)} className={CHIP}>
+                + علبة (<bdi dir="ltr" className="font-mono-tabular">{packSize}</bdi>)
+              </button>
+            </div>
+            {canEditSizes && (
+              <button
+                type="button"
+                aria-label="تخصيص أحجام العلبة والشريط"
+                aria-expanded={sizesOpen}
+                onClick={() => setSizesOpen((o) => !o)}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:text-[#7FFFD4] [html.theme-sun_&]:text-zinc-600 [html.theme-sun_&]:hover:text-[#0a7a61] cursor-pointer transition-colors"
+              >
+                <Settings2 aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
+              </button>
+            )}
           </div>
+
+          {sizesOpen && canEditSizes && (
+            <div className="space-y-2 rounded-2xl border border-white/10 p-3 [html.theme-sun_&]:border-black/10">
+              {onChangePackSize && (
+                <NumberScrub value={packSize} min={1} max={MAX_PACK} unit="علبة" label="حجم العلبة" onChange={onChangePackSize} />
+              )}
+              {onChangeStripSize && (
+                <NumberScrub value={stripSize} min={1} max={MAX_STRIP} unit="شريط" label="حجم الشريط" onChange={onChangeStripSize} />
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

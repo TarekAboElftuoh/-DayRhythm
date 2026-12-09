@@ -21,7 +21,9 @@ export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }
   const [open, setOpen] = useState(false);
   if (conflicts.length === 0) return null;
   const locked = conflicts.some((c) => c.kind === 'locked');
-  const tone = locked ? 'border-rose-400/40 text-rose-300' : 'border-amber-400/40 text-amber-300';
+  const tone = locked
+    ? 'border-rose-400/40 text-rose-300 [html.theme-sun_&]:border-rose-700/50 [html.theme-sun_&]:text-rose-800'
+    : 'border-amber-400/40 text-amber-300 [html.theme-sun_&]:border-amber-700/50 [html.theme-sun_&]:text-amber-900';
   const first = conflicts[0];
   const extra = conflicts.length - 1;
   return (
@@ -36,7 +38,7 @@ export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }
         {extra > 0 && <bdi dir="ltr" className="shrink-0 text-xs">+{extra}</bdi>}
       </button>
       {open && (
-        <ul className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-[var(--bg-surface)] p-3">
+        <ul className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-[var(--bg-surface)] p-3 text-zinc-200 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:text-zinc-900">
           {conflicts.map((c) => (
             <li key={c.id} className="flex flex-col gap-2">
               <p className="text-sm">{c.message}</p>
