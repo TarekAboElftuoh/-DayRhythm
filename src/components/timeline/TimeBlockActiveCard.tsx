@@ -167,11 +167,15 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           )}
           {showText && (
             <>
-              {!isMicro && <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className={`h-3 w-3 shrink-0 text-zinc-500 ${dense}`} />}
-              <span className={`${isMicro ? 'text-[10px]' : 'text-xs'} leading-none shrink-0 ${dense}`} aria-hidden="true">
-                {item.emoji}
-              </span>
+              {item.emoji ? (
+                <span className={`${isMicro ? 'text-[10px]' : 'text-xs'} leading-none shrink-0 ${dense}`} aria-hidden="true">
+                  {item.emoji}
+                </span>
+              ) : (
+                !isMicro && <mark.Icon strokeWidth={1.75} aria-hidden="true" className={`h-3 w-3 shrink-0 text-zinc-500 ${dense}`} />
+              )}
               <span
+                aria-label={`${mark.labelAr}: ${item.title}`}
                 className={`truncate ${denseTitle} ${isPill ? 'text-[10px] leading-none' : isMicro ? 'text-[11px] leading-none' : 'text-xs'} font-semibold ${
                   item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
                 }`}

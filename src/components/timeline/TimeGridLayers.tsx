@@ -10,6 +10,7 @@ import { formatHourRulerLabel } from './types';
 
 /** Ruler labels need at least this much height to avoid stacking. */
 const LABEL_MIN_PX = 14;
+const NOW_CLEARANCE_PX = 22;
 /** Hour borders thinner than this would stack into a striped band, so they are skipped. */
 const HOUR_LINE_MIN_PX = 6;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -62,7 +63,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           focusRange !== null &&
           hour * 60 >= focusRange.startMin &&
           hour * 60 < focusRange.endMin;
-        const nearNow = Math.abs(top - nowTopPx) < 14;
+        const nearNow = Math.abs(top - nowTopPx) < NOW_CLEARANCE_PX;
         const showLabel = h >= LABEL_MIN_PX && !inFocus && !nearNow;
         return (
           <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end sm:ps-1.5">
@@ -78,7 +79,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
         .filter((t) => t.labeled)
         .map((t) => {
           const top = yMap.minToY(t.min);
-          if (Math.abs(top - nowTopPx) < 14) return null;
+          if (Math.abs(top - nowTopPx) < NOW_CLEARANCE_PX) return null;
           return (
             <div key={`gl-${t.min}`} style={{ top: `${top}px` }} className="absolute inset-x-0 flex items-start justify-end sm:ps-1.5">
               <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-[10px] sm:text-xs text-[var(--accent-primary)] opacity-75">
