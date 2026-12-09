@@ -12,7 +12,7 @@ export const HydrationCupGrid: React.FC<{
   scheduledSlots: DailyRhythmPlan['hydrationSlots'];
   onToggleWaterSlot: (index: number) => void;
 } & CupRules> = ({ language, slots, scheduledSlots, onToggleWaterSlot, nowMinutes, lowEnergyActive, waterPaused }) => (
-  <div className="flex flex-wrap items-center gap-1.5">
+  <div className="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5">
     {Array.from({ length: cupViewCount(scheduledSlots.length, slots) }, (_, idx) => {
       const filled = Boolean(slots[idx]);
       const plan = scheduledSlots[idx];
@@ -25,11 +25,11 @@ export const HydrationCupGrid: React.FC<{
           onClick={() => onToggleWaterSlot(idx)}
           aria-pressed={filled}
           title={`${isWakeElectrolyte ? 'كوب الاستيقاظ · إلكترولايت' : `كوب ${idx + 1}`} · ${plan ? formatMinutes12h(plan.timeMinutes, language) : 'إضافي'}${late ? ' · متأخر' : ''}`}
-          className={`flex-1 min-w-9 min-h-8 max-sm:min-w-10 max-sm:min-h-10 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-xl font-mono-tabular text-xs font-bold flex items-center justify-center gap-0.5 cursor-pointer select-none ${
+          className={`min-h-[44px] rounded-xl font-mono-tabular text-xs font-bold flex items-center justify-center gap-0.5 cursor-pointer select-none ${
             isWakeElectrolyte
               ? filled
-                ? 'bg-[#FBBF24] text-black hover:bg-[#FCD34D] shadow-[0_0_12px_rgba(251,191,36,0.28)]'
-                : 'bg-[#FBBF24]/10 border border-[#FBBF24]/75 text-[#FBBF24] shadow-[0_0_12px_rgba(251,191,36,0.2)] hover:bg-[#FBBF24]/18'
+                ? 'bg-[#FBBF24] text-black hover:bg-[#FCD34D]'
+                : 'bg-[#FBBF24]/10 border border-[#FBBF24]/75 text-[#FBBF24] hover:bg-[#FBBF24]/18'
               : filled
                 ? 'glass-btn glass-btn--primary'
                 : late

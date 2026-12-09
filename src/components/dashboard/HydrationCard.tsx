@@ -71,7 +71,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
 
         {weatherInfo && weatherInfo.heatBonusMl > 0 && (
           <div className="text-xs font-mono-tabular text-amber-300">
-            {weatherInfo.icon} +{weatherInfo.heatBonusMl} مل إضافية لحرارة اليوم ({weatherInfo.maxTempC}°C)
+            {weatherInfo.icon} <bdi dir="ltr">+{weatherInfo.heatBonusMl}</bdi> مل إضافية لحرارة اليوم (<bdi dir="ltr">{weatherInfo.maxTempC}°C</bdi>)
           </div>
         )}
 

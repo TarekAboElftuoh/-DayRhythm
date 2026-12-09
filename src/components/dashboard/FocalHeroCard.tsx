@@ -16,6 +16,14 @@ import { FluentEmoji } from '../FluentEmoji';
 
 const EMPTY_SUNLIGHT_SESSIONS: ComputedSunlightSession[] = [];
 
+/** Display-only formatter for engine prayer lead labels (e.g. `أذان -3 د · العصر` -> `أذان العصر · قبل 3 د`). */
+function formatHeroPrayerLabel(title: string): string {
+  const match = title.match(/^أذان\s*-\s*(\d+)\s*د(?:\s*·\s*(.+))?$/);
+  if (!match) return title;
+  const [, mins, prayerName] = match;
+  return prayerName ? `أذان ${prayerName} · قبل ${mins} د` : `قبل الأذان بـ ${mins} د`;
+}
+
 export interface FocalHeroCardProps {
   language: AppLanguage;
   prayers: PrayerTimeItem[];
@@ -95,7 +103,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                   <div className="min-w-0 flex-1">
                     <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug break-words text-balance">
                       {nextAlarmBlock
-                        ? nextAlarmDisplay.title
+                        ? formatHeroPrayerLabel(nextAlarmDisplay.title)
                         : calendarConnected
                           ? 'أنجزت مهام اليوم'
                           : guestNextPrayer
@@ -130,7 +138,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                       <div className="flex items-center gap-1.5 min-w-0 text-xs text-zinc-500 mt-1">
                         <FluentEmoji emoji={upNextSecond.emoji} size={14} className="shrink-0" />
                         <span className="truncate">
-                          {upNextSecond.title} · {upNextSecond.inMin > 0 ? `بعد ${formatDurationLabel(upNextSecond.inMin)}` : 'الآن'}
+                          {formatHeroPrayerLabel(upNextSecond.title)} · {upNextSecond.inMin > 0 ? `بعد ${formatDurationLabel(upNextSecond.inMin)}` : 'الآن'}
                         </span>
                       </div>
                     )}
@@ -165,7 +173,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
             </div>
 
             {/* Single Primary Accent CTA + Quiet Secondary Controls */}
-            <div className="grid grid-flow-col auto-cols-fr items-stretch gap-1.5 sm:gap-2">
+            <div className="grid grid-flow-col auto-cols-fr md:auto-cols-max md:justify-start items-stretch gap-1.5 sm:gap-2">
               {/* Fixed-time items (prayers/anchors) can never be marked done */}
               {nextAlarmBlock && !nextAlarmBlock.isAnchor && (
                 <Pressable
