@@ -25,28 +25,48 @@ export const TopBarUpdateBanner: React.FC<{
         </span>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        {(!isMobileEnv || availableUpdate.apkUrl) && (
-        <a
-          href={availableUpdate.downloadUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold inline-flex items-center gap-1.5"
-        >
-          <Download strokeWidth={1.75} className="w-4 h-4" />
-          <span>
-            {isMobileEnv && availableUpdate.apkUrl
-              ? language === 'ar'
-                ? 'تحميل APK'
-                : 'Download APK'
-              : !isMobileEnv && availableUpdate.exeUrl
+        {isMobileEnv && availableUpdate.apkUrl && (
+          <a
+            href={availableUpdate.downloadUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold inline-flex items-center gap-1.5"
+          >
+            <Download strokeWidth={1.75} className="w-4 h-4" />
+            <span>{language === 'ar' ? 'تحميل APK' : 'Download APK'}</span>
+          </a>
+        )}
+        {!isMobileEnv && availableUpdate.exeUrl && availableUpdate.apkUrl && (
+          <a
+            href={availableUpdate.apkUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold inline-flex md:hidden items-center gap-1.5"
+          >
+            <Download strokeWidth={1.75} className="w-4 h-4" />
+            <span>{language === 'ar' ? 'تحميل APK' : 'Download APK'}</span>
+          </a>
+        )}
+        {!isMobileEnv && (
+          <a
+            href={availableUpdate.downloadUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold items-center gap-1.5 ${
+              availableUpdate.exeUrl ? 'hidden md:inline-flex' : 'inline-flex'
+            }`}
+          >
+            <Download strokeWidth={1.75} className="w-4 h-4" />
+            <span>
+              {availableUpdate.exeUrl
                 ? language === 'ar'
                   ? 'تحميل EXE'
                   : 'Download EXE'
                 : language === 'ar'
                   ? 'تحميل التحديث'
                   : 'Download Update'}
-          </span>
-        </a>
+            </span>
+          </a>
         )}
         {onDismissUpdate && (
           <button
