@@ -54,15 +54,11 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
               <Pill strokeWidth={1.5} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
               <h2 className="text-base font-bold text-white truncate">العلاجات والمكملات</h2>
               {medications.length > 0 && (
-                <>
-                  <AdherenceRing pct={medAdherenceSummary.adherencePct} className="shrink-0" />
-                  <span className="text-xs text-zinc-500 shrink-0">
-                    <bdi dir="ltr" className="tabular-nums">
-                      {medAdherenceSummary.takenTodayCount}/{medAdherenceSummary.dueTodayCount}
-                    </bdi>{' '}
-                    اليوم
-                  </span>
-                </>
+                <AdherenceRing
+                  taken={medAdherenceSummary.todayTakenDoses}
+                  due={medAdherenceSummary.todayDueDoses}
+                  className="shrink-0"
+                />
               )}
             </div>
             <GlassButton size="sm" onClick={openAddMed} aria-haspopup="dialog" className="shrink-0 text-[var(--dr-aqua)]">

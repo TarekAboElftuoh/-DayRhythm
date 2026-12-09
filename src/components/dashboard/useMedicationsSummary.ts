@@ -1,8 +1,89 @@
 import { useMemo } from 'react';
 import type { DailyRhythmPlan, LifeProfile, MedicationItem, PrayerTimeItem, TravelState } from '../../types/dayrhythm';
-import { isMedActiveOn, medDayContextOn, medDoseKeys, skippedDoseKeys } from '../../engines/rhythm/medDayContext';
+import { isDoseTakenOn, isMedActiveOn, medDayContextOn, medDoseKeys, skippedDoseKeys } from '../../engines/rhythm/medDayContext';
 import { isDayComplete } from '../../hooks/medications/doseMath';
 import { loadSpecialFastDecisions } from '../../utils/specialFastDecisions';
+
+export interface MedDaySlot {
+  dateIso: string;
+  isToday: boolean;
+  ctx: ReturnType<typeof medDayContextOn>;
+}
+
+export interface MedAdherenceSummary {
+  dueTodayCount: number;
+  takenTodayCount: number;
+  todayDueDoses: number;
+  todayTakenDoses: number;
+  todayAdherencePct: number;
+  weekAdherencePct: number;
+  missedPastSlots: number;
+  adherencePct: number;
+}
+
+export function computeMedAdherenceSummary({
+  medications,
+  last7CairoDays,
+  todayCairoIso,
+  travelState,
+}: {
+  medications: MedicationItem[];
+  last7CairoDays: MedDaySlot[];
+  todayCairoIso: string;
+  travelState?: TravelState;
+}): MedAdherenceSummary {
+  const todayCtx = last7CairoDays[last7CairoDays.length - 1]?.ctx ?? null;
+  let dueTodayCount = 0;
+  let takenTodayCount = 0;
+  let todayDueDoses = 0;
+  let todayTakenDoses = 0;
+
+  for (const med of medications) {
+    if (!isMedActiveOn(med, todayCairoIso, travelState)) continue;
+    const skipped = skippedDoseKeys(med, todayCtx);
+    const dueKeys = medDoseKeys(med).filter((k) => !skipped.includes(k));
+    if (dueKeys.length === 0) continue;
+    dueTodayCount += 1;
+    if (isDayComplete(med, todayCairoIso, skipped)) takenTodayCount += 1;
+    todayDueDoses += dueKeys.length;
+    for (const key of dueKeys) {
+      if (isDoseTakenOn(med, todayCairoIso, key)) todayTakenDoses += 1;
+    }
+  }
+  const todayAdherencePct = todayDueDoses > 0 ? Math.round((todayTakenDoses / todayDueDoses) * 100) : 0;
+
+  let totalSlots = 0;
+  let takenSlots = 0;
+  let missedPastSlots = 0;
+  for (const med of medications) {
+    const logDates = Object.keys(med.doseLog ?? {}).filter((k) => (med.doseLog?.[k]?.length ?? 0) > 0).sort();
+    const earliestLog = logDates[0];
+    const windowStart =
+      med.createdDate && earliestLog
+        ? (med.createdDate > earliestLog ? med.createdDate : earliestLog)
+        : (med.createdDate ?? earliestLog);
+
+    for (const d of last7CairoDays) {
+      if (windowStart && d.dateIso < windowStart) continue;
+      const skipped = skippedDoseKeys(med, d.ctx);
+      if (!isMedActiveOn(med, d.dateIso, travelState) || skipped.length >= medDoseKeys(med).length) continue;
+      totalSlots += 1;
+      if (isDayComplete(med, d.dateIso, skipped)) takenSlots += 1;
+      else if (!d.isToday) missedPastSlots += 1;
+    }
+  }
+  const weekAdherencePct = totalSlots > 0 ? Math.round((takenSlots / totalSlots) * 100) : 0;
+  return {
+    dueTodayCount,
+    takenTodayCount,
+    todayDueDoses,
+    todayTakenDoses,
+    todayAdherencePct,
+    weekAdherencePct,
+    missedPastSlots,
+    adherencePct: todayAdherencePct,
+  };
+}
 
 export function useMedicationsSummary({
   medications,
@@ -82,30 +163,10 @@ export function useMedicationsSummary({
     }));
   }, [last7Days, todayCairoIso, prayers, dailyRhythmPlan, lifeProfile, activeTimeZone]);
 
-  const medAdherenceSummary = useMemo(() => {
-    const todayCtx = last7CairoDays[last7CairoDays.length - 1].ctx;
-    const dueTodayMeds = medications.filter((m) => {
-      return isMedActiveOn(m, todayCairoIso, travelState) && skippedDoseKeys(m, todayCtx).length < medDoseKeys(m).length;
-    });
-    const takenTodayCount = dueTodayMeds.filter((m) => {
-      return isDayComplete(m, todayCairoIso, skippedDoseKeys(m, todayCtx));
-    }).length;
-
-    let totalSlots = 0;
-    let takenSlots = 0;
-    let missedPastSlots = 0;
-    for (const med of medications) {
-      for (const d of last7CairoDays) {
-        const skipped = skippedDoseKeys(med, d.ctx);
-        if (!isMedActiveOn(med, d.dateIso, travelState) || skipped.length >= medDoseKeys(med).length) continue;
-        totalSlots += 1;
-        if (isDayComplete(med, d.dateIso, skipped)) takenSlots += 1;
-        else if (!d.isToday) missedPastSlots += 1;
-      }
-    }
-    const adherencePct = totalSlots > 0 ? Math.round((takenSlots / totalSlots) * 100) : 0;
-    return { dueTodayCount: dueTodayMeds.length, takenTodayCount, missedPastSlots, adherencePct };
-  }, [medications, last7CairoDays, todayCairoIso, travelState]);
+  const medAdherenceSummary = useMemo(
+    () => computeMedAdherenceSummary({ medications, last7CairoDays, todayCairoIso, travelState }),
+    [medications, last7CairoDays, todayCairoIso, travelState]
+  );
 
   return { last7CairoDays, lowStockMedications, medFajrMin, medMaghribMin, medAdherenceSummary };
 }
