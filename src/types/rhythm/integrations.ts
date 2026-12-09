@@ -90,6 +90,15 @@ export type MedicationFastingPolicy =
   | 'skip'
   | 'unchanged';
 
+/** What a medication dose can stick to: an obligatory prayer, this morning's wake, or bedtime. */
+export type MedAnchorRef = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha' | 'wake' | 'sleep';
+
+export type MedDoseAnchor = {
+  ref: MedAnchorRef;
+  edge: 'before' | 'after';
+  offsetMin: number; // 0..120, step 5
+};
+
 export interface MedicationItem {
   id: string;
   name: string;
@@ -108,6 +117,8 @@ export interface MedicationItem {
   takenDates?: string[]; // Up to 31 recent YYYY-MM-DD Cairo date keys when taken (adherence history)
   doseLog?: Record<string, string[]>; // Last 31 days: Cairo date -> logged dose keys ('~' suffix = no pill was removed)
   packSize?: number; // Pills in one pack; never inflated by leftovers
+  stripSize?: number; // Pills in one blister strip, 1..100
+  doseAnchors?: Record<string, MedDoseAnchor>; // Keyed by times24 string so dose keys stay stable
   courseEndSource?: 'user' | 'gemini'; // Who set courseEndDate; missing on a tracked stock = old stock guess
   createdDate?: string; // YYYY-MM-DD the medication was added
 }

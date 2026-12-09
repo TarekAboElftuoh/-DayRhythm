@@ -36,6 +36,8 @@ import {
   DynamicHabitAnchor,
   DynamicHabitStatus,
   LifeProfile,
+  MedAnchorRef,
+  MedDoseAnchor,
   MedicationFastingPolicy,
   MedicationItem,
   MemoryCategory,
@@ -58,6 +60,7 @@ import { DEFAULT_LIFE_PROFILE, DEFAULT_MEMORIES } from '../engines/lifeRhythmEng
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { allowedMedAnchorEdges } from '../engines/rhythm/medAnchorEdge';
 import { DOSE_LOG_DAYS, materializeDoseLog } from '../engines/rhythm/medDayContext';
 import { addDaysIso } from '../engines/schedule/travelPause';
 import { clampInt, sanitizeWeekdayList } from './fieldSanitizers';
@@ -106,6 +109,23 @@ function sanitizeDoseLog(raw: unknown): Record<string, string[]> {
     if (entries.length > 0) out[date] = entries;
   }
   return out;
+}
+
+const MED_ANCHOR_REFS: readonly MedAnchorRef[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'wake', 'sleep'];
+
+function sanitizeDoseAnchors(raw: unknown, times24: string[]): Record<string, MedDoseAnchor> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, MedDoseAnchor> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!times24.includes(key) || !value || typeof value !== 'object') continue;
+    const { ref, edge, offsetMin } = value as Record<string, unknown>;
+    const safeRef = MED_ANCHOR_REFS.find((r) => r === ref);
+    if (!safeRef) continue;
+    const safeEdge = allowedMedAnchorEdges(safeRef).find((e) => e === edge);
+    if (!safeEdge || typeof offsetMin !== 'number' || !Number.isFinite(offsetMin)) continue;
+    out[key] = { ref: safeRef, edge: safeEdge, offsetMin: clampInt(Math.round(offsetMin / 5) * 5, 0, 120, 0) };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 const VALID_MED_FASTING_POLICIES: readonly MedicationFastingPolicy[] = [
@@ -167,6 +187,11 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>): Medication
     .sort()
     .slice(-DOSE_LOG_DAYS);
   const packSize = clampInt(raw.packSize, 0, 500, 0);
+  const stripSize =
+    typeof raw.stripSize === 'number' && Number.isFinite(raw.stripSize) && raw.stripSize >= 0.5
+      ? clampInt(raw.stripSize, 1, 100, 1)
+      : 0;
+  const doseAnchors = sanitizeDoseAnchors(raw.doseAnchors, times24);
   const courseEndSource = courseEndDate && (raw.courseEndSource === 'user' || raw.courseEndSource === 'gemini') ? raw.courseEndSource : undefined;
   const createdDate = DATE_KEY_RE.test(String(raw.createdDate ?? '')) ? raw.createdDate : undefined;
   const item: MedicationItem = {
@@ -187,6 +212,8 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>): Medication
     takenDates,
     doseLog: sanitizeDoseLog(raw.doseLog),
     ...(packSize > 0 ? { packSize } : {}),
+    ...(stripSize > 0 ? { stripSize } : {}),
+    ...(doseAnchors ? { doseAnchors } : {}),
     ...(courseEndSource ? { courseEndSource } : {}),
     ...(createdDate ? { createdDate } : {}),
   };
