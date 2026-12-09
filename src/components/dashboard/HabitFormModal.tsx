@@ -142,7 +142,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.19, ease: 'easeOut' }}
             // Flexible mobile height so virtual keyboard does not crush the sheet.
-            className={`flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] max-h-[92dvh] sm:h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(560px,calc(92dvh_-_170px))]`}
+            className={`flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] max-h-[92dvh] sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(560px,calc(92dvh_-_170px))]`}
           >
         <div className="mx-auto h-1 w-9 shrink-0 rounded-full bg-white/20 sm:hidden" aria-hidden />
         <div className="flex items-center justify-between gap-2">
@@ -244,6 +244,11 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           holdProgress={holdProgress}
           onSaveHoldStart={startHold}
           onSaveHoldEnd={clearHold}
+          onSaveDeferred={() => {
+            clearHold();
+            haptic('tick');
+            save('planned');
+          }}
           onSaveTap={() => {
             if (holdFired.current) {
               holdFired.current = false;

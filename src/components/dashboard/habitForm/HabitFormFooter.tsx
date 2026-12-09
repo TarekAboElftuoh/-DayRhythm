@@ -9,6 +9,8 @@ interface HabitFormFooterProps {
   onSaveTap: () => void;
   onSaveHoldStart: () => void;
   onSaveHoldEnd: () => void;
+  /** Explicit twin of the 450ms hold: saves as مؤجلة. */
+  onSaveDeferred: () => void;
   onCancel: () => void;
   onDelete?: () => void;
   /** PC only: sits under the controls column, outside the scroll area. */
@@ -24,6 +26,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
   onSaveTap,
   onSaveHoldStart,
   onSaveHoldEnd,
+  onSaveDeferred,
   onCancel,
   onDelete,
   aside,
@@ -55,7 +58,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
   };
 
   return (
-    <div dir="rtl" className="shrink-0 flex items-center gap-2 pt-1 pb-[max(12px,env(safe-area-inset-bottom))] sm:pb-0">
+    <div dir="rtl" className="shrink-0 flex flex-wrap items-center gap-2 pt-1 pb-[max(12px,env(safe-area-inset-bottom))] sm:pb-0">
       <GlassButton
         variant="primary"
         size="md"
@@ -65,12 +68,11 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
         onPointerLeave={onSaveHoldEnd}
         onPointerCancel={onSaveHoldEnd}
         onClick={onSaveTap}
-        className="relative flex-1 min-h-[48px] sm:min-h-0 py-2.5 text-sm sm:text-xs font-bold"
+        className="relative flex-1 min-w-[140px] min-h-[48px] sm:min-h-0 py-2.5 text-sm sm:text-xs font-bold"
         style={{ touchAction: 'none' }}
       >
         <span className="inline-flex items-center justify-center gap-2">
           {isEditing ? 'حفظ التعديل' : 'حفظ العادة'}
-          {!isEditing && <span className="text-xs font-medium opacity-70">· مطولاً: مؤجلة</span>}
           <svg className="w-4 h-4 -rotate-90" viewBox="0 0 24 24" aria-hidden>
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
             <m.circle
@@ -85,6 +87,15 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
             />
           </svg>
         </span>
+      </GlassButton>
+      <GlassButton
+        variant="default"
+        size="md"
+        disabled={!canSave}
+        onClick={onSaveDeferred}
+        className="min-h-[48px] sm:min-h-0 py-2.5 px-3 text-sm sm:text-xs font-medium"
+      >
+        حفظ كمؤجلة
       </GlassButton>
       {isEditing && onDelete && (
         <GlassButton

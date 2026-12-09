@@ -18,14 +18,14 @@ export const LifeProfileModalShell: React.FC<{
       <Drawer.Root open={isOpen} dismissible={dismissible} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
         <Drawer.Portal>
           <Drawer.Overlay
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md"
+            className="fixed inset-0 z-50 bg-black/80"
             onClick={dismissible ? undefined : onClose}
           />
           <Drawer.Content
             dir="rtl"
             aria-describedby={undefined}
             aria-label="الدستور الشخصي وذاكرة Gemini الدائمة"
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border-t border-x glass-elevated text-zinc-100 outline-none"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] md:max-w-2xl md:mx-auto flex-col rounded-t-3xl border-t border-x glass-elevated text-zinc-100 outline-none"
           >
             <div className="pt-3 pb-1 flex justify-center shrink-0">
               <Drawer.Handle className="h-1.5 w-11 rounded-full bg-white/20" />
@@ -50,7 +50,7 @@ export const LifeProfileModalShell: React.FC<{
           key="life-profile-backdrop"
           dir="rtl"
           {...motion.backdrop}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           role="dialog"
           aria-modal="true"
           aria-label="الدستور الشخصي وذاكرة Gemini الدائمة"
