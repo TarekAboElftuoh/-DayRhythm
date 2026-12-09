@@ -36,14 +36,14 @@ function ctxOf(withDay: boolean): SnapshotContext {
 }
 
 describe('pendingMedDoses', () => {
-  it('uses the anchored time when day context exists', () => {
-    const expected = resolveMedAnchorMinutes(anchor, {
+  it('uses the anchored time (smart-shifted out of prayer window) when day context exists', () => {
+    const rawAnchor = resolveMedAnchorMinutes(anchor, {
       prayers, plan: { dayStartMin: plan.dayStartMin, bedtimeMin: plan.bedtimeMin, weekday: plan.weekday },
       profile: DEFAULT_LIFE_PROFILE,
     });
-    expect(expected).not.toBeNull();
+    expect(formatMinutes24h(rawAnchor ?? 0)).toBe('05:20');
     const [item] = pendingMedDoses(ctxOf(true), 2, 0);
-    expect(item.due).toEqual([formatMinutes24h(expected ?? 0)]);
+    expect(item.due).toEqual(['05:00']);
   });
 
   it('falls back to nominal times24 without day context', () => {
