@@ -265,7 +265,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
         />
 
         {unplacedDrag?.active && (
-          <div style={{ left: `${unplacedDrag.clientX}px`, top: `${unplacedDrag.clientY - 28}px` }} className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/60 bg-[#040B09]/95 px-3 py-1.5 text-xs font-bold text-[var(--dr-aqua)] shadow-xl backdrop-blur-md">
+          <div style={{ left: `${unplacedDrag.clientX}px`, top: `${unplacedDrag.clientY - 28}px` }} className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 glass-pill rounded-full px-3 py-1.5 text-xs font-bold text-[var(--dr-aqua)]">
             <span>{unplacedDrag.item.emoji}</span>
             <span className="max-w-[160px] truncate text-white">{unplacedDrag.item.title}</span>
             <span className="font-mono-tabular text-[var(--dr-aqua)] inline-flex items-center">{unplacedDrag.item.habit?.reminderOnly ? <Bell size={16} strokeWidth={1.5} aria-hidden="true" /> : formatDurationAr(unplacedDrag.item.durationMin)}</span>
@@ -278,7 +278,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
               role="status" aria-live="polite" dir="rtl"
               initial={{ opacity: 0, y: 16, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 12, x: '-50%' }}
               transition={SPRING_SNAPPY}
-              className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] sm:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-[#7FFFD4]/45 bg-[#040B09]/95 px-3.5 py-2 text-xs shadow-lg backdrop-blur-md"
+              className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] sm:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 glass-pill rounded-full px-3.5 py-2 text-xs"
             >
               <span className="font-medium text-zinc-100">تمت إزاحة {rippleToastCount} مواعيد <bdi dir="ltr">+15د</bdi></span>
               <button type="button" onClick={() => { haptic('click'); void handleUndo(); }} className="inline-flex items-center gap-1 rounded-full bg-[#7FFFD4]/15 px-2.5 py-1 font-bold text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/25 cursor-pointer">

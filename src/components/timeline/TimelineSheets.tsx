@@ -132,7 +132,7 @@ export const TimelineSheets: React.FC<{
           animate={{ opacity: 1, y: 0, x: '-50%' }}
           exit={{ opacity: 0, y: 12, x: '-50%' }}
           transition={SCRUB_SPRING}
-          className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] md:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border border-[#7FFFD4]/45 bg-[#040B09]/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur-md"
+          className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] md:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 glass-pill rounded-full px-3 py-1.5 text-xs"
         >
           <span className="truncate font-medium text-zinc-100">
             {habitToast.emoji} {habitToast.habit.title}

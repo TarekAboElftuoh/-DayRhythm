@@ -45,8 +45,8 @@ export const SleepFastingSection: React.FC<{
             return (
               <button
                 key={day.id} type="button" aria-pressed={active} onClick={() => toggleFastingDay(day.id)}
-                className={`py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                  active ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'
+                className={`min-h-[44px] py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                  active ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-[var(--bg-surface)] text-zinc-400 hover:text-white'
                 }`}
               >
                 {day.shortAr}
@@ -67,7 +67,7 @@ export const SleepFastingSection: React.FC<{
         </div>
       </div>
 
-      <label className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-black/30 px-3 py-2.5 cursor-pointer">
+      <label className="glass-card flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 cursor-pointer">
         <span className="text-zinc-200 font-semibold">منبه الاستيقاظ</span>
         <input
           type="checkbox"
@@ -77,7 +77,7 @@ export const SleepFastingSection: React.FC<{
         />
       </label>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.05] bg-black/30 px-3 py-2">
+      <div className="glass-card flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-3">
         <div className="flex items-center gap-2 font-mono-tabular text-zinc-200">
           <span>{formatMinutes12h(previewPlan.bedtimeMin)} ← {formatMinutes12h(previewPlan.wakeMin)}</span>
           <span className="text-zinc-400">({formatDurationAr(previewPlan.totalSleepMin)})</span>
@@ -90,7 +90,7 @@ export const SleepFastingSection: React.FC<{
         </div>
       </div>
 
-      <details className="group rounded-xl border border-white/[0.05] bg-black/30 px-3 py-2">
+      <details className="glass-card group rounded-xl border px-3.5 py-3">
         <summary className="cursor-pointer list-none text-zinc-400 font-semibold select-none">متقدم ▾</summary>
         <div className="mt-2 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -103,7 +103,7 @@ export const SleepFastingSection: React.FC<{
                     key={id} type="button" aria-pressed={active}
                     onClick={() => { haptic('tick'); updateDraft((p) => ({ ...p, workDayNapPolicy: id })); }}
                     className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                      active ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-black/40 text-zinc-400 hover:text-white'
+                      active ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-[var(--bg-surface)] text-zinc-400 hover:text-white'
                     }`}
                   >
                     {label}

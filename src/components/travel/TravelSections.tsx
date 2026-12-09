@@ -57,7 +57,7 @@ export const TravelSections: React.FC<{
         </div>
 
         {durationMode === 'custom_date' && (
-          <div className="mt-3 flex items-center gap-3 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3.5 py-2.5">
+          <div className="mt-3 flex items-center gap-3 glass-card rounded-xl border px-3.5 py-3">
             <label htmlFor="travel-return-date" className="text-xs text-zinc-300 whitespace-nowrap">
               تاريخ العودة:
             </label>
@@ -83,7 +83,7 @@ export const TravelSections: React.FC<{
           <span className="text-xs text-zinc-400">اضغط على أي عنصر لتأجيله</span>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-3 space-y-2">
+        <div className="glass-card rounded-2xl border p-4 space-y-2">
           {/* Immutable Prayers badge */}
           <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
             <span className="text-emerald-200 font-medium">🕌 الصلوات الخمس</span>

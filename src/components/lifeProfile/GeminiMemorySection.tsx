@@ -43,7 +43,7 @@ export const GeminiMemorySection: React.FC<{
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
             placeholder="اكتب أي قاعدة جديدة تريد أن يتذكرها Gemini دائماً..."
-            className="flex-1 rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
+            className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
           />
           <button
             type="button" onClick={add} disabled={!text.trim()}

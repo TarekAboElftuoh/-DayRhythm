@@ -8,6 +8,7 @@ import { HydrationHeader } from './hydration/HydrationHeader';
 import { HydrationCupGrid } from './hydration/HydrationCupGrid';
 import type { CupRules, NextCup } from './hydration/cupState';
 import { HydrationHistory } from './hydration/HydrationHistory';
+import { GlassSwitch } from '../ui/GlassSwitch';
 
 type HydrationSlotItem = DailyRhythmPlan['hydrationSlots'][number];
 
@@ -125,17 +126,12 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={onToggleWaterReminders}
-              className={`min-h-[44px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-                waterRemindersEnabled
-                  ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
-                  : 'border-white/10 text-zinc-500 hover:text-zinc-200'
-              }`}
-            >
-              {waterRemindersEnabled ? 'التنبيه مفعّل' : 'متوقف'}
-            </button>
+            <span id="hydration-reminders-label" className="sr-only">تذكيرات شرب الماء</span>
+            <GlassSwitch
+              ariaLabelledBy="hydration-reminders-label"
+              checked={waterRemindersEnabled}
+              onChange={onToggleWaterReminders}
+            />
             {notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && (
               <button
                 type="button"

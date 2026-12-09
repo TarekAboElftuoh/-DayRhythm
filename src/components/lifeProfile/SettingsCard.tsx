@@ -8,7 +8,7 @@ export const SettingsCard: React.FC<{
   Icon: Icon;
   children: React.ReactNode;
 }> = ({ title, Icon: SectionIcon, children }) => (
-  <section dir="rtl" className="rounded-2xl border border-white/[0.07] bg-black p-4 space-y-3 text-xs">
+  <section dir="rtl" className="glass-card rounded-2xl border p-4 space-y-3 text-xs">
     <h3 className="text-sm font-bold text-white flex items-center gap-2">
       <SectionIcon strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
       <span>{title}</span>

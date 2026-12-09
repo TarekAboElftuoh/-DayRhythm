@@ -14,7 +14,7 @@ import { openLiveAlertSettings } from '../../services/androidPermissions';
 import type { MobilePreviewViewProps } from './types';
 
 import { PersistentCountdownToggleCard } from './PersistentCountdownToggleCard';
-import { GlassButton } from '../ui/GlassButton';
+import { GlassSwitch } from '../ui/GlassSwitch';
 
 export const LiveAlertsSection: React.FC<{
   deviceSettings: MobilePreviewViewProps['deviceSettings'];
@@ -36,10 +36,10 @@ export const LiveAlertsSection: React.FC<{
   return (
     <>
       {/* Primary Section 1: OnePlus 12R Dynamic Island (Live Alerts) + Persistent Countdown Notification */}
-      <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 space-y-4">
+      <section className="glass-card rounded-2xl border p-4 space-y-4">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-sm font-bold text-white flex items-center gap-2">
+            <h2 id="live-alerts-label" className="text-sm font-bold text-white flex items-center gap-2">
               <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
               <span>كبسولة شريط الحالة (Live Alerts)</span>
             </h2>
@@ -47,17 +47,12 @@ export const LiveAlertsSection: React.FC<{
               تظهر تلقائياً في شريط حالة OnePlus 12R (بجوار الكاميرا) قبل الموعد بـ {deviceSettings.liveAlertsLeadMinutes} دقائق أو طوال الوقت مع الإيموجي والعدّاد التنازلي وحالة الشحن.
             </p>
           </div>
-          <GlassButton
-            variant={deviceSettings.liveAlertsEnabled ? 'primary' : 'default'}
-            size="sm"
-            aria-pressed={deviceSettings.liveAlertsEnabled}
-            onClick={() =>
-              onUpdateDeviceSettings({ liveAlertsEnabled: !deviceSettings.liveAlertsEnabled })
-            }
-            className="min-h-[44px] px-4 shrink-0"
-          >
-            {deviceSettings.liveAlertsEnabled ? 'مفعّلة' : 'متوقفة'}
-          </GlassButton>
+          <GlassSwitch
+            ariaLabelledBy="live-alerts-label"
+            checked={deviceSettings.liveAlertsEnabled}
+            onChange={(checked) => onUpdateDeviceSettings({ liveAlertsEnabled: checked })}
+            className="shrink-0"
+          />
         </div>
 
         {/* Android 16 / OxygenOS 16 Live Alerts System Permission Diagnostic Banner */}
@@ -133,9 +128,9 @@ export const LiveAlertsSection: React.FC<{
                 </div>
 
                 {/* Charging Capsule Toggle */}
-                <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] px-4 py-3">
+                <div className="glass-card flex items-center justify-between gap-4 rounded-2xl border px-4 py-3">
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-white flex items-center gap-1.5">
+                    <div id="live-alerts-charging-label" className="text-xs font-semibold text-white flex items-center gap-1.5">
                       <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                       <span>إظهار كبسولة الشحن المباشرة</span>
                     </div>
@@ -143,17 +138,12 @@ export const LiveAlertsSection: React.FC<{
                       تعرض نسبة البطارية والوقت المتبقي للحد المحدد في شريط الحالة عند توصيل الشاحن
                     </div>
                   </div>
-                  <GlassButton
-                    variant={showChargingPill ? 'primary' : 'default'}
-                    size="sm"
-                    aria-pressed={showChargingPill}
-                    onClick={() =>
-                      onUpdateDeviceSettings({ liveAlertsShowCharging: !showChargingPill })
-                    }
-                    className="min-h-[44px] px-3.5 shrink-0"
-                  >
-                    {showChargingPill ? 'مفعّل' : 'متوقف'}
-                  </GlassButton>
+                  <GlassSwitch
+                    ariaLabelledBy="live-alerts-charging-label"
+                    checked={showChargingPill}
+                    onChange={(checked) => onUpdateDeviceSettings({ liveAlertsShowCharging: checked })}
+                    className="shrink-0"
+                  />
                 </div>
               </div>
             </m.div>

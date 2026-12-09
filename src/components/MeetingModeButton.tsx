@@ -50,7 +50,7 @@ export const MeetingModeButton: React.FC<{
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+56px)] sm:absolute sm:inset-x-auto sm:right-0 sm:left-auto sm:top-full sm:mt-2 z-50 sm:w-72 max-w-[calc(100vw-24px)] rounded-2xl border border-white/15 bg-[#090B0E]/88 backdrop-blur-[8px] sm:backdrop-blur-[12px] backdrop-saturate-150 p-3.5 space-y-2.5 shadow-2xl shadow-black/60 [.theme-sun_&]:bg-[#eef1f4]/92 [.theme-sun_&]:border-black/12 [.theme-sun_&]:shadow-black/20 [.theme-sun_&]:text-zinc-900"
+            className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+56px)] sm:absolute sm:inset-x-auto sm:right-0 sm:left-auto sm:top-full sm:mt-2 z-50 sm:w-72 max-w-[calc(100vw-24px)] glass-card rounded-2xl border p-3.5 space-y-2.5 [.theme-sun_&]:text-zinc-900"
           >
             <div className="text-xs text-zinc-400">اختر المدة والطريقة، وهتخلص لوحدها تلقائياً</div>
             {ROWS.map((row) => (

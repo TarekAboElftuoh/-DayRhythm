@@ -51,7 +51,7 @@ export const MedicationEditAdvanced: React.FC<MedicationEditAdvancedProps> = ({
                     ? 'border-[var(--dr-success)]/45 bg-[var(--dr-success)]/15 text-[var(--dr-success)] font-semibold'
                     : dose.wasShifted
                       ? 'border-[#7FFFD4]/40 bg-[#7FFFD4]/10 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/40 [html.theme-sun_&]:bg-[#0a7a61]/10 [html.theme-sun_&]:text-[#0a7a61]'
-                      : 'border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.03] text-zinc-300 [html.theme-sun_&]:text-zinc-700 hover:border-white/20 [html.theme-sun_&]:hover:border-black/20'
+                      : 'border-white/10 [html.theme-sun_&]:border-black/10 bg-[var(--bg-surface)] text-zinc-300 [html.theme-sun_&]:text-zinc-700 hover:border-white/20 [html.theme-sun_&]:hover:border-black/20'
                 }`}
               >
                 {doseDone ? (

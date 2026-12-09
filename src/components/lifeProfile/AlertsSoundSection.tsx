@@ -49,7 +49,7 @@ export const AlertsSoundSection: React.FC<{
           type="button"
           aria-expanded={isRingAccordionOpen}
           onClick={() => setIsRingAccordionOpen((open) => !open)}
-          className="w-full flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2.5 text-end hover:border-[#7FFFD4]/40 transition-colors cursor-pointer"
+          className="glass-card w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-end hover:border-[#7FFFD4]/40 transition-colors cursor-pointer"
         >
           <div className="min-w-0">
             <div className="text-xs font-bold text-white">إعدادات الرنين والتكرار</div>
@@ -136,7 +136,7 @@ export const AlertsSoundSection: React.FC<{
       <button
         type="button"
         onClick={onOpenAndroidPermissions}
-        className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2.5 text-zinc-200 hover:border-[#7FFFD4]/40 cursor-pointer"
+        className="glass-card w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-zinc-200 hover:border-[#7FFFD4]/40 cursor-pointer"
       >
         <span className="flex items-center gap-1.5 font-semibold">
           <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />

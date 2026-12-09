@@ -75,7 +75,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
   };
 
   return (
-    <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4 space-y-3 text-xs">
+    <section className="glass-card rounded-2xl border p-4 space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
           <Key strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />

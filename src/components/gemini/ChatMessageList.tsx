@@ -79,7 +79,7 @@ export const ChatMessageList: React.FC<{
     className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4 space-y-4 max-sm:px-3 max-sm:py-3 max-sm:space-y-3"
   >
     {visibleMessages.length === 0 && (
-      <div className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 text-xs text-zinc-300 space-y-1.5 leading-relaxed">
+      <div className="glass-card rounded-2xl border p-4 text-xs text-zinc-300 space-y-1.5 leading-relaxed">
         <div className="font-bold text-white">
           {mode === 'maps'
             ? '📍 خرائط الأماكن القريبة (محادثة مستقلة)'
@@ -108,7 +108,7 @@ export const ChatMessageList: React.FC<{
                 ? 'bg-[#7FFFD4]/[0.08] border border-[#7FFFD4]/20 text-zinc-50'
                 : m.error
                   ? 'bg-rose-500/10 border border-rose-500/30 text-rose-200'
-                  : 'bg-[var(--bg-card)] border border-white/[0.06] text-zinc-100'
+                  : 'glass-card border text-zinc-100'
             }`}
           >
             <div className="flex items-center justify-between gap-3 text-xs text-zinc-500 mb-1.5">
@@ -215,7 +215,7 @@ export const ChatMessageList: React.FC<{
                 <div className="text-xs font-semibold text-[var(--dr-aqua)]">الأماكن على خرائط جوجل:</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {m.places.map((p, idx) => (
-                    <a key={idx} href={p.uri} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-3.5 hover:bg-[var(--bg-card)] hover:border-[#7FFFD4]/35 transition-colors block">
+                    <a key={idx} href={p.uri} target="_blank" rel="noopener noreferrer" className="glass-card min-h-[44px] rounded-xl border px-3.5 py-3 hover:border-[#7FFFD4]/35 transition-colors block">
                       <div className="flex items-center justify-between gap-2 text-white font-semibold text-xs">
                         <span className="truncate">{p.title}</span>
                         <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
@@ -267,7 +267,7 @@ export const ChatMessageList: React.FC<{
 
     {loading && !streamingMsgId && (
       <div className="flex justify-end">
-        <div className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] px-4 py-3 text-xs text-zinc-300 flex items-center gap-2.5">
+        <div className="glass-card rounded-2xl border px-4 py-3 text-xs text-zinc-300 flex items-center gap-2.5">
           <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin text-[var(--dr-aqua)]" />
           <span>{streamStatusText || 'جارٍ الرد وفق دستوري وذاكرتي...'}</span>
         </div>

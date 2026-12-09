@@ -65,7 +65,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:gap-1.5">
-          <div className="flex-1 sm:flex-none grid grid-cols-3 sm:flex items-center p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/[0.06] min-w-0">
+          <div className="flex-1 sm:flex-none grid grid-cols-3 sm:flex items-center p-1 rounded-2xl glass-card border min-w-0">
             {([{ id: 'chat', label: 'شات', Icon: MessageSquare }, { id: 'maps', label: 'خرائط', Icon: MapPin }, { id: 'search', label: 'بحث', Icon: Search }] as const).map(({ id, label, Icon }) => {
               const active = mode === id;
               return (
@@ -104,14 +104,14 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
       <AnimatePresence initial={false}>
         {mobilePanelOpen && (
-          <m.section initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }} className="lg:hidden overflow-hidden rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4">
+          <m.section initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }} className="lg:hidden overflow-hidden glass-card rounded-2xl border p-4">
             <WorkspaceSidebar {...sidebarProps} />
           </m.section>
         )}
       </AnimatePresence>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 max-lg:flex-1 max-lg:min-h-24 max-lg:flex max-lg:flex-col">
-        <section className="lg:col-span-8 flex flex-col rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] h-[calc(100dvh-235px)] min-h-[430px] lg:h-[calc(100dvh-185px)] max-h-[780px] overflow-hidden min-w-0 max-lg:h-auto max-lg:max-h-none max-lg:min-h-0 max-lg:flex-1 max-lg:[&>form]:shrink-0">
+        <section className="lg:col-span-8 flex flex-col glass-card rounded-2xl border h-[calc(100dvh-235px)] min-h-[430px] lg:h-[calc(100dvh-185px)] max-h-[780px] overflow-hidden min-w-0 max-lg:h-auto max-lg:max-h-none max-lg:min-h-0 max-lg:flex-1 max-lg:[&>form]:shrink-0">
           {mode === 'maps' && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-[var(--bg-card)] px-4 py-2 text-xs">
               <div className="flex items-center gap-2 text-zinc-300 min-w-0">
@@ -140,7 +140,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           />
         </section>
 
-        <aside className="hidden lg:block lg:col-span-4 rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 overflow-y-auto lg:h-[calc(100dvh-185px)] max-h-[780px]">
+        <aside className="hidden lg:block lg:col-span-4 glass-card rounded-2xl border p-4 overflow-y-auto lg:h-[calc(100dvh-185px)] max-h-[780px]">
           <WorkspaceSidebar {...sidebarProps} />
         </aside>
       </div>

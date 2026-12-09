@@ -63,7 +63,7 @@ export const DayPaintRow: React.FC<{
               className={`min-h-[44px] rounded-xl border text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
                 on
                   ? 'border-[#7FFFD4] bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61] [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a7a61]'
-                  : 'border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.03] text-zinc-400 [html.theme-sun_&]:text-zinc-600 hover:border-white/20 [html.theme-sun_&]:hover:border-black/20'
+                  : 'border-white/10 [html.theme-sun_&]:border-black/10 bg-[var(--bg-surface)] text-zinc-400 [html.theme-sun_&]:text-zinc-600 hover:border-white/20 [html.theme-sun_&]:hover:border-black/20'
               }`}
             >
               {SHORT_DAY_CHAR[day.id] ?? day.shortAr}
@@ -87,7 +87,7 @@ export const FastingPolicyBar: React.FC<{
   value: MedicationFastingPolicy;
   onChange: (v: MedicationFastingPolicy) => void;
 }> = ({ value, onChange }) => (
-  <div className="relative flex h-11 overflow-hidden rounded-xl border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#000000] [html.theme-sun_&]:bg-black/[0.04]" role="radiogroup" aria-label="سياسة الصيام">
+  <div className="relative flex h-11 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" role="radiogroup" aria-label="سياسة الصيام">
     <PillSegment
       labels={FASTING_SEGMENTS.map((s) => s.labelAr)}
       index={FASTING_SEGMENTS.findIndex((s) => s.value === value)}

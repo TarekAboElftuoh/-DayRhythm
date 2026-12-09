@@ -65,16 +65,16 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
         setNewMedFastingPolicy('auto-nearest'); setNewMedCourseEnd(''); setNewMedRemainingDoses('');
         setNewMedRefillAlertDays(3); setNoteOpen(false); setShowMedAdvanced(false); setShowAddMedForm(false);
       }}
-      className="rounded-xl border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#000000] [html.theme-sun_&]:bg-white p-3 space-y-3 text-xs"
+      className="glass-card rounded-xl border p-3 space-y-3 text-xs"
     >
       <div className="flex items-center gap-1.5">
         <input type="text" value={newMedName} onChange={(e) => setNewMedName(e.target.value)} placeholder="اسم العلاج أو المكمل"
-          className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.03] px-3 text-white [html.theme-sun_&]:text-black placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#7FFFD4]/40 focus:border-[#7FFFD4]/60 [html.theme-sun_&]:focus:ring-[#0a7a61]/40 [html.theme-sun_&]:focus:border-[#0a7a61]/60" />
+          className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-white [html.theme-sun_&]:text-black placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#7FFFD4]/40 focus:border-[#7FFFD4]/60 [html.theme-sun_&]:focus:ring-[#0a7a61]/40 [html.theme-sun_&]:focus:border-[#0a7a61]/60" />
         <GlassButton variant={showNote ? 'pill-active' : 'pill'} size="icon" onClick={() => setNoteOpen((v) => !v)} aria-expanded={showNote} aria-label="ملاحظة" title="ملاحظة" className="shrink-0"><FileText strokeWidth={1.75} className="w-4 h-4" /></GlassButton>
       </div>
       {showNote && (
         <input type="text" value={newMedNote} onChange={(e) => setNewMedNote(e.target.value)} placeholder="ملاحظة (مثال: مع وجبة)"
-          className="w-full min-h-[40px] rounded-xl border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.03] px-3 text-white [html.theme-sun_&]:text-black placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#7FFFD4]/40 focus:border-[#7FFFD4]/60" />
+          className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-white [html.theme-sun_&]:text-black placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#7FFFD4]/40 focus:border-[#7FFFD4]/60" />
       )}
 
       <div className="space-y-2">
@@ -105,7 +105,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
               haptic('click'); setTime(t);
               setNewMedTimes24((prev) => (prev.includes(t) ? prev : [...prev, t].slice(0, 6)));
             }}
-            className="relative h-7 flex-1 cursor-pointer overflow-hidden rounded-full border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.04]"
+            className="relative h-7 flex-1 cursor-pointer overflow-hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
             aria-label="اختيار الميعاد" aria-valuetext={formatTime24To12h(current, language)}
           >
             <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 bg-[#7FFFD4]/20 [html.theme-sun_&]:bg-[#0a7a61]/20" style={{ width: `${(sliderVal / 1440) * 100}%` }} />
@@ -130,7 +130,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
       </div>
 
       <div aria-hidden={!newMedConflict.hasConflict} title={newMedConflict.warnings.join('\n')}
-        className={`h-6 flex items-center gap-1.5 overflow-hidden rounded-lg border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.03] px-2 text-[11px] text-zinc-300 [html.theme-sun_&]:text-zinc-700 transition-opacity duration-150 ${newMedConflict.hasConflict ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+        className={`h-6 flex items-center gap-1.5 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11px] text-zinc-300 [html.theme-sun_&]:text-zinc-700 transition-opacity duration-150 ${newMedConflict.hasConflict ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         <AlertCircle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-zinc-400" />
         <span role="status" className="truncate min-w-0 flex-1">
           {newMedConflict.warnings[0] ? `تعارض: ${newMedConflict.warnings[0].replace(/^(يتعارض مع|يتداخل مع|يقع داخل)\s*/, '')}` : ''}
@@ -148,7 +148,7 @@ export const MedicationAddForm: React.FC<{ d: DashboardController }> = ({ d }) =
       </div>
 
       <div className="space-y-1">
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.03] px-2.5 py-1">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1">
           <div className="flex items-center gap-1.5 text-zinc-300 [html.theme-sun_&]:text-zinc-700">
             <Pill strokeWidth={1.75} className="w-3.5 h-3.5 text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61]" />
             <span>مخزون</span>

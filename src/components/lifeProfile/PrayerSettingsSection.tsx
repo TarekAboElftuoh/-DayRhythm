@@ -5,7 +5,8 @@ import type { SanctuarySilenceMode } from '../../services/cloudStateService';
 import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { haptic } from '../../services/hapticBridge';
 import { PrayerDurationControls } from './PrayerDurationControls';
-import { SettingsCard, chipClass } from './SettingsCard';
+import { SettingsCard } from './SettingsCard';
+import { GlassSwitch } from '../ui/GlassSwitch';
 
 const SILENCE_OPTIONS: ReadonlyArray<{ id: SanctuarySilenceMode; title: string; desc: string }> = [
   { id: 'silent_inbox', title: 'كتم الصوت + حفظ في الصامت', desc: 'حفظ التنبيه في صندوق الصامت فقط بدون إزعاج' },
@@ -32,14 +33,16 @@ export const PrayerSettingsSection: React.FC<{
   <SettingsCard title="الصلاة" Icon={VolumeX}>
     <div className="flex flex-wrap items-center gap-2">
       {onToggleIncludePrayerAnchors && (
-        <button type="button" aria-pressed={includePrayerAnchors} onClick={onToggleIncludePrayerAnchors} className={chipClass(includePrayerAnchors)}>
-          🕌 تنبيه الأذان
-        </button>
+        <div className="flex min-h-[44px] items-center gap-2">
+          <span id="include-prayer-anchors-label" className="text-xs text-zinc-300">تنبيه الأذان</span>
+          <GlassSwitch ariaLabelledBy="include-prayer-anchors-label" checked={includePrayerAnchors} onChange={onToggleIncludePrayerAnchors} />
+        </div>
       )}
       {onToggleAdhanOverrideSilent && (
-        <button type="button" aria-pressed={adhanOverrideSilent} onClick={() => onToggleAdhanOverrideSilent()} className={chipClass(adhanOverrideSilent)}>
-          🔊 نداء الأذان · {adhanOverrideSilent ? 'مفعّل' : 'صامت'}
-        </button>
+        <div className="flex min-h-[44px] items-center gap-2">
+          <span id="adhan-override-silent-label" className="text-xs text-zinc-300">نداء الأذان</span>
+          <GlassSwitch ariaLabelledBy="adhan-override-silent-label" checked={adhanOverrideSilent} onChange={onToggleAdhanOverrideSilent} />
+        </div>
       )}
     </div>
 
@@ -59,8 +62,8 @@ export const PrayerSettingsSection: React.FC<{
             <button
               key={opt.id} type="button" aria-pressed={active}
               onClick={() => updateDraft((p) => ({ ...p, sanctuarySilenceMode: opt.id }))}
-              className={`rounded-xl border p-2.5 text-end transition-colors cursor-pointer ${
-                active ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/12 text-[var(--dr-aqua)]' : 'border-white/[0.08] bg-[var(--bg-card)] text-zinc-300 hover:border-white/20'
+              className={`glass-card rounded-xl border p-2.5 text-end transition-colors cursor-pointer ${
+                active ? 'border-[#7FFFD4]/50 text-[var(--dr-aqua)]' : 'text-zinc-300 hover:border-white/20'
               }`}
             >
               <div className="font-semibold">{opt.title}</div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { GlassButton } from './ui/GlassButton';
+import { GlassSwitch } from './ui/GlassSwitch';
 import {
   BatteryCharging,
   MapPin,
@@ -178,7 +179,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
         onTriggerShakeUndo={onTriggerShakeUndo}
       />
       {/* Secondary / Advanced Hardware Settings & Live Permissions */}
-      <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] overflow-hidden">
+      <section className="glass-card rounded-2xl border overflow-hidden">
         <button
           type="button"
           onClick={() => setAdvancedOpen((v) => !v)}
@@ -219,21 +220,18 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
                     return (
                       <div
                         key={item.key}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] p-4"
+                        className="glass-card flex items-center justify-between gap-3 rounded-2xl border p-4"
                       >
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-white">{item.title}</div>
+                          <div id={`preview-${item.key}-label`} className="text-xs font-semibold text-white">{item.title}</div>
                           <div className="text-xs text-zinc-400 mt-0.5">{item.desc}</div>
                         </div>
-                        <GlassButton
-                          variant={enabled ? 'primary' : 'default'}
-                          size="sm"
-                          aria-pressed={enabled}
-                          onClick={() => onUpdateDeviceSettings({ [item.key]: !enabled })}
-                          className="min-h-[44px] px-3.5 shrink-0"
-                        >
-                          {enabled ? 'مفعّل' : 'متوقف'}
-                        </GlassButton>
+                        <GlassSwitch
+                          ariaLabelledBy={`preview-${item.key}-label`}
+                          checked={enabled}
+                          onChange={(checked) => onUpdateDeviceSettings({ [item.key]: checked })}
+                          className="shrink-0"
+                        />
                       </div>
                     );
                   })}
@@ -242,7 +240,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
                 {isAndroid ? (
                   <AndroidPermissionsCard />
                 ) : (
-                  <div className="rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-4 py-3 text-xs text-zinc-400 flex items-center gap-2">
+                  <div className="glass-card rounded-xl border px-3.5 py-3 text-xs text-zinc-400 flex items-center gap-2">
                     <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                     <span>افتح التطبيق على هاتف OnePlus 12R لمراجعة وتفعيل أذونات النظام الحقيقية مباشرة.</span>
                   </div>

@@ -201,7 +201,7 @@ const UnplacedRow: React.FC<{
             key={pane ?? 'none'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18, ease: 'easeOut' }} className="overflow-hidden"
           >
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">{paneBody}</div>
+            <div className="glass-card rounded-xl border px-3.5 py-3">{paneBody}</div>
           </m.div>
         )}
       </AnimatePresence>
@@ -231,7 +231,7 @@ export const UnplacedTray: React.FC<{
       <m.section
         initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
         transition={SPRING_SNAPPY} aria-label="مهام وعادات تحتاج توظيف"
-        className="rounded-2xl border border-amber-400/25 bg-[var(--bg-card)] p-3.5 sm:p-4 space-y-3"
+        className="glass-card rounded-2xl border border-amber-400/25 p-3.5 sm:p-4 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">

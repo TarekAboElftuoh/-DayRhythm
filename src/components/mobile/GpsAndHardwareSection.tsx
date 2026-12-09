@@ -41,6 +41,7 @@ import {
 } from '../../services/androidPermissions';
 import type { MobilePreviewViewProps } from './types';
 import { GlassButton } from '../ui/GlassButton';
+import { GlassSwitch } from '../ui/GlassSwitch';
 
 export const GpsAndHardwareSection: React.FC<{
   activeLocation: MobilePreviewViewProps['activeLocation'];
@@ -79,7 +80,7 @@ export const GpsAndHardwareSection: React.FC<{
       {/* Primary Section 2: GPS (the phone is the location source for the PC) */}
       <div className="grid grid-cols-1 gap-4">
         {/* GPS Authority -> PC */}
-        <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 space-y-4">
+        <section className="glass-card rounded-2xl border p-4 space-y-4">
           <div className="space-y-1">
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
               <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
@@ -90,7 +91,7 @@ export const GpsAndHardwareSection: React.FC<{
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] px-4 py-3 space-y-1">
+          <div className="glass-card rounded-xl border px-3.5 py-3 space-y-1">
             <div className="text-sm font-bold text-white">
               {activeLocation?.nameAr || 'جاري تحديد الموقع...'}
             </div>
@@ -129,7 +130,7 @@ export const GpsAndHardwareSection: React.FC<{
       )}
 
       {/* Hardware Controls: Bypass Charging, Charge Limit & Synced Alarm Test */}
-      <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 space-y-4">
+      <section className="glass-card rounded-2xl border p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
@@ -157,20 +158,14 @@ export const GpsAndHardwareSection: React.FC<{
 
         <div className="space-y-3">
           {onToggleSmartChargeAlertEnabled && (
-            <GlassButton
-              variant={smartChargeAlertEnabled ? 'pill-active' : 'pill'}
-              size="md"
-              onClick={onToggleSmartChargeAlertEnabled}
-              aria-pressed={smartChargeAlertEnabled}
-              className="w-full px-3.5 text-xs font-bold"
-            >
-              {smartChargeAlertEnabled ? (
-                <Volume2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
-              ) : (
-                <VolumeX strokeWidth={1.75} className="w-4 h-4 shrink-0" />
-              )}
-              <span>{smartChargeAlertEnabled ? 'التنبيه الذكي للشحن مفعّل' : 'التنبيه الذكي للشحن متوقف'}</span>
-            </GlassButton>
+            <div className="glass-card flex min-h-[52px] items-center justify-between gap-3 rounded-xl border px-3.5 py-3">
+              <span id="smart-charge-alert-label" className="text-xs font-bold text-zinc-200">التنبيه الذكي للشحن</span>
+              <GlassSwitch
+                ariaLabelledBy="smart-charge-alert-label"
+                checked={smartChargeAlertEnabled}
+                onChange={onToggleSmartChargeAlertEnabled}
+              />
+            </div>
           )}
           {onUpdatePhoneChargeLimit && (
             <div dir="rtl" className="space-y-2">
