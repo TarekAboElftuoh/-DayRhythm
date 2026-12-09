@@ -28,7 +28,7 @@ export function HeroPrayerStrip({
             return (
               <div
                 key={p.id}
-                className={`relative isolate rounded-xl py-2.5 px-0.5 sm:px-2 min-w-0 glass-card ${isPassed ? 'opacity-40' : ''}`}
+                className={`relative isolate rounded-xl py-2.5 px-0.5 sm:px-2 min-w-0 glass-card`}
               >
                 {isNextPrayer && (
                   <m.div
@@ -40,7 +40,7 @@ export function HeroPrayerStrip({
                 <FluentEmoji emoji={p.emojiPair.split(' ')[1] ?? p.emojiPair} size={16} />
                 <div
                   className={`text-xs mt-1.5 truncate ${
-                    isNextPrayer ? 'font-bold text-white' : 'font-medium text-zinc-400'
+                    isNextPrayer ? 'font-bold text-white' : isPassed ? 'font-medium text-zinc-400' : 'font-medium text-zinc-300'
                   }`}
                 >
                   {language === 'ar' ? p.nameAr : p.nameEn}
@@ -50,14 +50,14 @@ export function HeroPrayerStrip({
                     showLivePrayer
                       ? isNextPrayer
                         ? 'text-[var(--dr-aqua)]'
-                        : 'text-zinc-200'
+                        : isPassed ? 'text-zinc-400' : 'text-zinc-200'
                       : 'text-zinc-500'
                   }`}
                 >
                   {showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}
                 </div>
                 {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
-                  <div className="font-mono-tabular text-[11px] text-zinc-500 mt-0.5 whitespace-nowrap">
+                  <div className="font-mono-tabular text-[11px] text-zinc-400 mt-0.5 whitespace-nowrap">
                     {formatMinutes12h(p.adhanMinutes, language)}
                   </div>
                 )}

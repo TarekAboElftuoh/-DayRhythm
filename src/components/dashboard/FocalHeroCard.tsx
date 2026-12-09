@@ -77,7 +77,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                 <div className="flex items-center gap-2 text-xs">
                   <span
                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      isNextBlockHappeningNow ? 'bg-[var(--dr-aqua)] animate-pulse' : 'bg-[var(--dr-aqua)]/80'
+                      isNextBlockHappeningNow ? 'bg-[var(--dr-aqua)] animate-pulse' : 'bg-[var(--dr-aqua)]'
                     }`}
                     aria-hidden="true"
                   />

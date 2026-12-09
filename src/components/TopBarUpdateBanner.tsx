@@ -13,7 +13,7 @@ export const TopBarUpdateBanner: React.FC<{
     dir={language === 'ar' ? 'rtl' : 'ltr'}
     className="border-b border-[#7FFFD4]/25 bg-[#041210]/95"
   >
-    <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-2 text-xs">
+    <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-2 px-3 sm:px-6 py-1 sm:py-2 text-xs">
       <div className="flex items-center gap-2 min-w-0">
         <span className="px-2 py-0.5 rounded-full bg-[#7FFFD4]/15 border border-[#7FFFD4]/30 font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] shrink-0">
           {availableUpdate.latestVersion}
@@ -25,6 +25,7 @@ export const TopBarUpdateBanner: React.FC<{
         </span>
       </div>
       <div className="flex items-center gap-2 shrink-0">
+        {(!isMobileEnv || availableUpdate.apkUrl) && (
         <a
           href={availableUpdate.downloadUrl}
           target="_blank"
@@ -46,6 +47,7 @@ export const TopBarUpdateBanner: React.FC<{
                   : 'Download Update'}
           </span>
         </a>
+        )}
         {onDismissUpdate && (
           <button
             type="button"

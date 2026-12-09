@@ -118,6 +118,10 @@ html.theme-sun .text-\[var\(--dr-aqua\)\],
 html.theme-sun .hover\:text-\[var\(--dr-aqua\)\]:hover {
   color: #0a7a61;
 }
+/* hero eyebrow dot: mint on white is unreadable */
+html.theme-sun .rounded-full.bg-\[var\(--dr-aqua\)\]:not(.h-full) {
+  background-color: #0a7a61;
+}
 html.theme-sun .text-\[var\(--dr-success\)\] {
   color: #15803d;
 }

@@ -56,7 +56,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const showOfflineBanner = Boolean(authUser && !needsAuth && googleLinkState === 'offline');
   const showRevokedBanner = Boolean(authUser && !needsAuth && googleLinkState === 'revoked');
   const showLinkHintBanner = Boolean(authUser && !needsAuth && googleLinkState === 'online' && !permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed);
-  const mainPadClass = activeTab === 'assistant' ? 'md:pb-8' : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8';
+  const mainPadClass = activeTab === 'assistant' ? 'md:pb-8' : 'pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-8';
 
   const scrollTimer = useRef<number>(0);
   useEffect(() => () => window.clearTimeout(scrollTimer.current), []);
@@ -79,7 +79,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       className={
         borderless
           ? 'app-root h-[100dvh] flex flex-col overflow-hidden bg-[var(--bg-canvas)] text-zinc-100'
-          : 'app-root min-h-[100dvh] overflow-x-clip bg-black text-zinc-100'
+          : 'app-root min-h-[100dvh] overflow-x-clip bg-[var(--bg-canvas)] text-zinc-100'
       }
     >
       {themeWaveDirection && (
