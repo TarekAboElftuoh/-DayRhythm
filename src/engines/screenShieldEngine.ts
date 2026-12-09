@@ -38,7 +38,7 @@ export const SCREEN_SHIELD_CHANGE_EVENT = 'dayrhythm:screen-shield-change';
 export const SCREEN_SHIELD_SNOOZE_MS = 60 * 60_000;
 
 export const DEFAULT_SCREEN_SHIELD_PREFS: ScreenShieldPrefs = {
-  enabled: true,
+  enabled: false,
   pcGrayscale: false,
   snoozeUntilEpochMs: 0,
 };

@@ -42,6 +42,7 @@ export interface AndroidNativeBridge {
   setThemeChrome?: (sun: boolean) => void;
   setHighRefreshHint?: (enabled: boolean) => void;
   syncScreenShield?: (payloadJson: string) => void;
+  getScreenShieldStatus?: () => string;
   checkForUpdates?: () => void;
   updateLiveStatus?: (payloadJson: string) => void;
   updateCapsule?: (emoji: string, title: string, countdown: string, sourceLabel: string) => void;
