@@ -13,7 +13,7 @@ export function BatteryTelemetryCard({
   onChangeChargeLimit?: (pct: number) => void;
 }) {
   return (
-    <section dir="rtl" className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 space-y-3">
+    <section dir="rtl" className="glass-card rounded-2xl border p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-bold text-white">
           <BatteryCharging aria-hidden="true" className="h-4 w-4 text-[#7FFFD4]" strokeWidth={1.75} />

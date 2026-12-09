@@ -1,5 +1,4 @@
 import React from 'react';
-import { m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { PictureInPicture2, Play } from 'lucide-react';
 import type { CapsulePrefs } from '../FloatingPiPCapsule';
@@ -10,6 +9,7 @@ import {
   previewFamilyBurst,
   setDesktopVolume,
 } from '../../engines/audio/tones';
+import { GlassButton } from '../ui/GlassButton';
 import { PillGroup } from '../ui/scrub/PillGroup';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { haptic } from '../../services/hapticBridge';
@@ -50,7 +50,7 @@ export const CapsuleSettingsCard: React.FC<{
   return (
     <MotionMaxScope>
         {/* Card 1: Desktop Capsule Shape & Size */}
-        <section className="rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] p-4 space-y-4">
+        <section className="glass-card rounded-2xl border p-4 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-white">كبسولة سطح المكتب</h2>
@@ -61,8 +61,9 @@ export const CapsuleSettingsCard: React.FC<{
               </p>
             </div>
             {isNativeWindowsExe && (
-              <button
-                type="button"
+              <GlassButton
+                variant="primary"
+                size="md"
                 onClick={() => {
                   try {
                     webviewBridge?.postMessage?.(JSON.stringify({ type: 'show-native-capsule' }));
@@ -70,11 +71,11 @@ export const CapsuleSettingsCard: React.FC<{
                     // ignore
                   }
                 }}
-                className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--dr-aqua)] text-black text-xs font-bold hover:bg-[var(--dr-aqua-strong)] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="shrink-0 text-xs font-bold"
               >
                 <PictureInPicture2 strokeWidth={1.75} className="w-4 h-4" />
                 <span>إظهار الآن</span>
-              </button>
+              </GlassButton>
             )}
           </div>
 
@@ -102,40 +103,22 @@ export const CapsuleSettingsCard: React.FC<{
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs text-zinc-400">صوت التنبيه</div>
-                <button
-                  type="button"
+                <GlassButton
+                  size="sm"
                   aria-label="معاينة الصوت"
                   onClick={() => previewCapsuleSound(localPrefs.soundKey ?? 'default')}
-                  className="min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white border border-white/[0.06] bg-[var(--bg-surface)] flex items-center gap-1 cursor-pointer select-none transition-colors"
+                  className="text-xs font-semibold"
                 >
                   <Play strokeWidth={1.75} className="w-3.5 h-3.5" />
                   <span>معاينة</span>
-                </button>
+                </GlassButton>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-black border border-white/[0.07]">
-                {CAPSULE_SOUND_OPTIONS.map((opt) => {
-                  const active = (localPrefs.soundKey ?? 'default') === opt.key;
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => applyPrefs({ soundKey: opt.key })}
-                      className={`relative min-h-[44px] rounded-xl text-xs font-semibold transition-colors cursor-pointer select-none ${
-                        active ? 'text-[var(--dr-aqua)]' : 'text-zinc-300 hover:text-white'
-                      }`}
-                    >
-                      {active && (
-                        <m.span
-                          layoutId="overlay-capsule-sound"
-                          transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                          className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
-                        />
-                      )}
-                      <span className="relative z-10">{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <PillGroup
+                layoutId="overlay-capsule-sound" label="صوت التنبيه"
+                options={CAPSULE_SOUND_OPTIONS.map((o) => ({ id: o.key, label: o.label }))}
+                value={localPrefs.soundKey ?? 'default'}
+                onChange={(id) => applyPrefs({ soundKey: id })}
+              />
             </div>
 
             {!isNativeAndroidRuntime() && (

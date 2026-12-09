@@ -130,7 +130,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
       <button
         type="button"
         onClick={onShow}
-        className="hidden md:flex fixed bottom-4 start-4 z-40 rounded-full border border-white/[0.12] bg-gradient-to-b from-[#10151E] to-[#07080B] px-3.5 py-2 text-xs font-medium text-zinc-200 hover:border-[#7FFFD4]/50 hover:text-[var(--dr-aqua)] items-center gap-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.65)] transition-colors cursor-pointer"
+        className="hidden md:flex glass-pill fixed bottom-4 start-4 z-40 min-h-[44px] px-3.5 py-2 text-xs font-medium items-center gap-1.5 cursor-pointer"
         title="إظهار كبسولة سطح المكتب العائمة"
       >
         <Eye strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
@@ -152,7 +152,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
       className="hidden md:block fixed bottom-5 start-5 z-40 select-none touch-none"
     >
       <div
-        className={`flex ${isVertical ? 'flex-col items-center' : 'flex-row items-center'} ${shapeRoundCls} ${sizeTokens.shellGap} ${sizeTokens.shellPad} border border-[#7FFFD4]/[0.16] border-t-[#7FFFD4]/[0.32] bg-gradient-to-b from-black to-[rgba(5,14,14,0.92)] shadow-[0_12px_36px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] hover:border-[#7FFFD4]/40 transition-colors cursor-grab active:cursor-grabbing`}
+        className={`flex ${isVertical ? 'flex-col items-center' : 'flex-row items-center'} ${shapeRoundCls} ${sizeTokens.shellGap} ${sizeTokens.shellPad} glass-card cursor-grab active:cursor-grabbing`}
         title={
           hasDualTimers && activeTask
             ? `${activePrimary.title} (${activePrimaryClock}) · ${activeTask.title} (${activeTaskClock})`

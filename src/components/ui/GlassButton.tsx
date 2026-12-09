@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type GlassButtonVariant = 'default' | 'primary' | 'ghost' | 'danger' | 'pill' | 'pill-active';
+export type GlassButtonVariant = 'default' | 'primary' | 'ghost' | 'danger' | 'success' | 'pill' | 'pill-active';
 export type GlassButtonSize = 'sm' | 'md' | 'icon';
 
 export interface GlassButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -13,6 +13,7 @@ const VARIANT_CLASSES: Record<GlassButtonVariant, string> = {
   primary: 'glass-btn glass-btn--primary font-semibold',
   ghost: 'glass-btn glass-btn--ghost',
   danger: 'glass-btn glass-btn--danger',
+  success: 'glass-btn glass-btn--success',
   pill: 'glass-pill',
   'pill-active': 'glass-pill glass-pill-active text-white',
 };
