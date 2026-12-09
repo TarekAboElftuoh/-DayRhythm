@@ -13,7 +13,7 @@ function samplePayload(): ScreenShieldSyncPayload {
     snoozeUntilEpochMs: 0,
     pcGrayscale: true,
     stages: [
-      { stage: 1, startEpochMs: 1_000, kelvin: 3400, brightnessPct: 45, grayscale: false, extraDim: false },
+      { stage: 1, startEpochMs: 1_000, kelvin: 3400, brightnessPct: 30, grayscale: false, extraDim: false },
       { stage: 2, startEpochMs: 2_000, kelvin: 2200, brightnessPct: 25, grayscale: true, extraDim: false },
       { stage: 3, startEpochMs: 3_000, kelvin: 1650, brightnessPct: 10, grayscale: true, extraDim: true },
       { stage: 0, startEpochMs: 4_000, kelvin: 6500, brightnessPct: 100, grayscale: false, extraDim: false },

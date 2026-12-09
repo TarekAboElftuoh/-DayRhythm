@@ -25,7 +25,7 @@ describe('screenShieldEngine', () => {
     });
 
     expect(stages.map((s) => s.stage)).toEqual([1, 2, 3, 0]);
-    expect(stages[0]).toMatchObject({ stage: 1, kelvin: 3400, brightnessPct: 45, grayscale: false, extraDim: false });
+    expect(stages[0]).toMatchObject({ stage: 1, kelvin: 3400, brightnessPct: 30, grayscale: false, extraDim: false });
     expect(stages[1]).toMatchObject({ stage: 2, kelvin: 2200, brightnessPct: 25, grayscale: true, extraDim: false });
     expect(stages[2]).toMatchObject({ stage: 3, kelvin: 1650, brightnessPct: 10, grayscale: true, extraDim: true });
     expect(stages[3]).toMatchObject({ stage: 0, kelvin: 6500, brightnessPct: 100, grayscale: false, extraDim: false });

@@ -6,7 +6,7 @@ export interface ScreenShieldStagePayload {
   stage: 0 | 1 | 2 | 3; // 0=reset(wake), 1=shield(-180m), 2=deep(-90m), 3=curfew(-30m)
   startEpochMs: number;
   kelvin: number;       // 6500 | 3400 | 2200 | 1650
-  brightnessPct: number;// 100 | 45 | 25 | 10
+  brightnessPct: number;// 100 | 30 | 25 | 10
   grayscale: boolean;   // phone: false,false,true,true | pc: governed by pcGrayscale
   extraDim: boolean;    // stage 3 only
 }
@@ -53,7 +53,7 @@ interface StageSpec {
 }
 
 const EVENING_STAGE_SPECS: readonly StageSpec[] = [
-  { stage: 1, offsetFromBedMin: -180, kelvin: 3400, brightnessPct: 45, grayscale: false, extraDim: false },
+  { stage: 1, offsetFromBedMin: -180, kelvin: 3400, brightnessPct: 30, grayscale: false, extraDim: false },
   { stage: 2, offsetFromBedMin: -90, kelvin: 2200, brightnessPct: 25, grayscale: true, extraDim: false },
   { stage: 3, offsetFromBedMin: -30, kelvin: 1650, brightnessPct: 10, grayscale: true, extraDim: true },
 ];
