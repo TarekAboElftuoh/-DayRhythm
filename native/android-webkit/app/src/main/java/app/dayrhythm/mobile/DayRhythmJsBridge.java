@@ -1,12 +1,6 @@
 package app.dayrhythm.mobile;
 
-import android.graphics.Color;
-import android.os.Build;
-import android.view.View;
 import android.webkit.JavascriptInterface;
-import android.webkit.WebView;
-
-import org.json.JSONObject;
 
 import java.util.concurrent.ExecutorService;
 
@@ -33,19 +27,14 @@ final class DayRhythmJsBridge {
 
     @JavascriptInterface
     public void requestPreciseLocation() {
-        location.requestPreciseLocation(json -> deliverLocationResult("__onNativeLocationResult", json));
+        location.requestPreciseLocation(
+                json -> BridgeUiCalls.deliverLocationResult(activity, "__onNativeLocationResult", json));
     }
 
     @JavascriptInterface
     public void reverseGeocodeNative(double lat, double lng) {
-        location.reverseGeocode(lat, lng, json -> deliverLocationResult("__onNativeGeocodeResult", json));
-    }
-
-    private void deliverLocationResult(String callback, String json) {
-        activity.runOnUiThread(() -> activity.evaluateJavascriptInWebView("if (window.location.origin === "
-                + JSONObject.quote("https://" + MainActivity.APP_HOST)
-                + " && typeof window." + callback + " === 'function') window." + callback
-                + "(" + JSONObject.quote(json) + ");"));
+        location.reverseGeocode(lat, lng,
+                json -> BridgeUiCalls.deliverLocationResult(activity, "__onNativeGeocodeResult", json));
     }
 
     @JavascriptInterface
@@ -54,31 +43,12 @@ final class DayRhythmJsBridge {
     }
 
     static void applyHighRefreshHint(MainActivity activity, boolean active) {
-        float rate = active && MainActivity.activeInstance == activity && MainActivity.isInForeground ? 120f : 0f;
-        android.view.WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
-        if (attributes.preferredRefreshRate != rate) {
-            attributes.preferredRefreshRate = rate;
-            activity.getWindow().setAttributes(attributes);
-        }
+        BridgeUiCalls.applyHighRefreshHint(activity, active);
     }
 
     @JavascriptInterface
     public void setThemeChrome(boolean sun) {
-        activity.runOnUiThread(() -> {
-            int c = sun ? Color.parseColor("#EEF1F4") : Color.BLACK;
-            WebView webView = activity.webView();
-            if (webView != null) {
-                webView.setBackgroundColor(c);
-                if (webView.getParent() instanceof View) ((View) webView.getParent()).setBackgroundColor(c);
-            }
-            activity.getWindow().setStatusBarColor(c);
-            activity.getWindow().setNavigationBarColor(c);
-            View dv = activity.getWindow().getDecorView();
-            int f = dv.getSystemUiVisibility();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                dv.setSystemUiVisibility(sun ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR));
-            }
-        });
+        activity.runOnUiThread(() -> BridgeUiCalls.applyThemeChrome(activity, sun));
     }
 
     @JavascriptInterface
@@ -217,24 +187,25 @@ final class DayRhythmJsBridge {
     }
     @JavascriptInterface
     public String getRingerModeSnapshotJson() {
-        return buildRingerModeSnapshotJson(activity);
+        return BridgeUiCalls.ringerModeSnapshotJson(activity);
     }
 
     static void dispatchRingerModeToWebView(MainActivity activity) {
-        WebView webView = activity.webView();
-        if (webView == null) return;
-        String json = buildRingerModeSnapshotJson(activity);
-        if (json.isEmpty()) return;
-        webView.evaluateJavascript(
-                "window.dispatchEvent(new CustomEvent('dayrhythm:native-ringer-mode',{detail:" + json + "}));",
-                null);
+        BridgeUiCalls.dispatchRingerModeToWebView(activity);
     }
 
-    private static String buildRingerModeSnapshotJson(MainActivity activity) {
-        String mode = SilencePolicy.readHardwareSliderMode(activity);
-        return mode.isEmpty() ? "" : "{\"mode\":" + JSONObject.quote(mode) + ",\"source\":\"hardware_slider\"}";
+    @JavascriptInterface
+    public void syncScreenShield(String json) {
+        executor.execute(() -> ScreenShieldScheduler.sync(activity, json));
     }
-
+    @JavascriptInterface
+    public String getScreenShieldStatus() {
+        return ScreenShieldController.buildStatusJson(activity);
+    }
+    @JavascriptInterface
+    public void snoozeScreenShield(int minutes) {
+        executor.execute(() -> ScreenShieldScheduler.snooze(activity, minutes));
+    }
     @JavascriptInterface
     public String consumePendingNativeActions() {
         return ReminderAlarmReceiver.consumePendingQuickActionsJson(activity);

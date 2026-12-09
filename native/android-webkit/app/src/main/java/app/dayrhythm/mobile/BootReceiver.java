@@ -35,6 +35,10 @@ public class BootReceiver extends BroadcastReceiver {
             try {
                 ReminderAlarmReceiver.rescheduleFromPrefs(appContext);
             } catch (Throwable ignored) {
+            }
+            try {
+                ScreenShieldScheduler.rearmFromCache(appContext);
+            } catch (Throwable ignored) {
             } finally {
                 pendingResult.finish();
             }

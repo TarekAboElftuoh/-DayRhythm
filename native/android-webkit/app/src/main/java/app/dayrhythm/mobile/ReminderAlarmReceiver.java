@@ -21,6 +21,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     /** Notification swiped away / "stop" without marking anything done. */
     public static final String ACTION_DISMISS = "app.dayrhythm.mobile.ACTION_DISMISS";
     public static final String ACTION_PENDING_QUEUE_UPDATED = "app.dayrhythm.mobile.ACTION_PENDING_QUEUE_UPDATED";
+    public static final String ACTION_SCREEN_SHIELD_STAGE = "app.dayrhythm.mobile.ACTION_SCREEN_SHIELD_STAGE";
 
     public static final String EXTRA_ALARM_ID = "alarm_id";
     public static final String EXTRA_NOTIF_ID = "notif_id";
@@ -49,6 +50,10 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         if (context == null || intent == null) return;
         String action = intent.getAction();
         if (action == null) return;
+        if (ACTION_SCREEN_SHIELD_STAGE.equals(action)) {
+            ScreenShieldScheduler.onAlarmFired(context, intent);
+            return;
+        }
 
         int notifId = intent.getIntExtra(EXTRA_NOTIF_ID, 4001);
         String alarmId = intent.getStringExtra(EXTRA_ALARM_ID);
