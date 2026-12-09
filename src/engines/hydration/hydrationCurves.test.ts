@@ -19,6 +19,15 @@ const fast = {
 };
 const minutes = (slots: HydrationScheduleSlot[]) => slots.map((slot) => slot.timeMinutes);
 
+describe('fasting post-Iftar buffer', () => {
+  it('keeps post-Iftar cups 30 minutes before Isha when room exists', () => {
+    const { slots } = buildDailyHydrationSchedule({ ...fast, activeTargetCups: 6, bedtimeMin: 1400 });
+    const isha = 1150;
+    const between = slots.filter((s) => !s.silent && s.timeMinutes > 1080 && s.timeMinutes < isha);
+    for (const s of between) expect(isha - s.timeMinutes).toBeGreaterThanOrEqual(30);
+  });
+});
+
 describe('normal hydration curve', () => {
   it.each([5, 10, 15, 20])('places waking hydration after %i minutes, still before Fajr', (delay) => {
     const { slots } = buildDailyHydrationSchedule({
@@ -32,9 +41,12 @@ describe('normal hydration curve', () => {
   it('distributes regular cups across all four phases with the front-loaded weights', () => {
     const { slots } = buildDailyHydrationSchedule({ ...normal, wakeMin: 300, bedtimeMin: 1410, activeTargetCups: 16 });
     const phases = [420, 660, 960, 1261];
-    expect(phases.map((end, i) => slots.slice(1).filter((s) =>
+    const shares = phases.map((end, i) => slots.filter((s) =>
       s.timeMinutes >= (phases[i - 1] ?? 300) && s.timeMinutes < end,
-    ).length)).toEqual([4, 5, 4, 2]);
+    ).length);
+    // The wake cup counts inside Phase 1: 16 cups: 4.3/5.3/4.3/2.1 -> floors 4/5/4/2 plus the spare to Phase 1.
+    expect(shares).toEqual([5, 5, 4, 2]);
+    expect(slots[0].timeMinutes).toBeLessThan(phases[0]);
   });
 
   it('skips a 45-minute Qailulah dry zone and its 90-minute sleep window', () => {

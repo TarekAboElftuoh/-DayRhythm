@@ -46,7 +46,7 @@ export function fastingCurve({ target, dayStart, fajr, maghrib, bed, gaps, praye
       const waterStart = Math.max(afterMaghrib, (iftar ?? -Infinity) + gap);
       const windows = [
         wake === undefined ? [] : beforeIftar.filter(({ minute }) => minute >= wake + gap),
-        steps(waterStart, Math.min(cutoff, ishaLimit), true),
+        steps(waterStart, Math.min(cutoff, ishaLimit)),
         isha ? steps(Math.max(waterStart, isha.endMin), cutoff) : [],
       ];
       const reserved = [Number(wake !== undefined), Number(iftar !== undefined), 0];

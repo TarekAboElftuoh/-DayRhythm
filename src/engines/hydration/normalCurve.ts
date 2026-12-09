@@ -23,8 +23,8 @@ export function normalCurve(
       const windows = OVERFLOW.map((i) => available.filter(({ minute }) =>
         minute >= (boundaries[i - 1] ?? -Infinity) && minute < (boundaries[i] ?? Infinity),
       ));
-      const counts = planCupCounts(target - 1, WEIGHTS, windows, gap, OVERFLOW);
-      cups = [wake, ...placeCups(windows, counts, gap).flat()];
+      const counts = planCupCounts(target, WEIGHTS, windows, gap, OVERFLOW, [1, 0, 0, 0]);
+      cups = [wake, ...placeCups(windows, counts.map((count, i) => count - Number(i === 0)), gap).flat()];
       if (cups.length === target) return cups;
     }
   }

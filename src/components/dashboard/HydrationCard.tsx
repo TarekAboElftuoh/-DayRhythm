@@ -191,7 +191,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
                   <div className="flex items-center justify-between gap-1 font-mono-tabular">
                     <span className="font-bold truncate">
                       {done ? '✓ ' : ''}
-                      {isWake ? 'كوب الاستيقاظ · إلكترولايت' : `كوب ${slot.cupIndex}`}
+                      {isWake ? (slot.silent ? 'إلكترولايت الإفطار' : 'كوب الاستيقاظ · إلكترولايت') : `كوب ${slot.cupIndex}`}
                     </span>
                     <span className="shrink-0">{formatMinutes12h(slot.timeMinutes, language)}</span>
                   </div>
