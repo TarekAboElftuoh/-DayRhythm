@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mergeCourseEnd } from '../../../hooks/medications/doseMath';
 import type { MedicationItem } from '../../../types/dayrhythm';
+import { snapAmountForUnit, stepsForUnit } from './DoseInstructionPicker';
 import {
   createEmptyDraft,
   draftDoseTime24,
@@ -186,5 +187,18 @@ it('resolves anchors across midnight for previews and conflicts while saving the
   expect(draftDoseTime24('22:00', input.doseAnchors)).toBe('22:00');
   expect(toUpdateProposal(med(), input, CTX)).toMatchObject({
     times24: ['22:00'], doseAnchors: input.doseAnchors,
+  });
+});
+
+describe('unit-aware dose step ladders', () => {
+  it('enforces unit ladders and snaps invalid amounts when switching units', () => {
+    expect(stepsForUnit('قرص')).toEqual([0.5, 1, 1.5, 2, 3]);
+    expect(stepsForUnit('كبسولة')).toEqual([1, 2, 3, 4]);
+    expect(stepsForUnit('بخة')).toEqual([1, 2, 3, 4]);
+    expect(stepsForUnit('قطرة')).toEqual([1, 2, 3, 4]);
+    expect(stepsForUnit('مل')).toEqual([1, 2.5, 5, 10, 15]);
+    expect(snapAmountForUnit(0.5, 'كبسولة')).toBe(1);
+    expect(snapAmountForUnit(15, 'بخة')).toBe(4);
+    expect(snapAmountForUnit(null, 'مل')).toBeNull();
   });
 });

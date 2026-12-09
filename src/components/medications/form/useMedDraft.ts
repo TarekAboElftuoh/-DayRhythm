@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
 import { prayerPreBuffer } from '../../../engines/prayer/prayerGuard';
 import { buildMedDayContext } from '../../../engines/rhythm/medDayContext';
@@ -28,7 +28,7 @@ type MedSavePayload =
 function startDraft(med?: MedicationItem) {
   const initial = med ? draftFromMed(med) : createEmptyDraft();
   const initialPickerMin = snapMin(t24ToMin(initial.times24[0] ?? '') ?? 480);
-  return { initial, draft: initial, initialPickerMin, pickerMin: initialPickerMin };
+  return { initial, draft: initial, initialPickerMin, pickerMin: initialPickerMin, settledPickerMin: initialPickerMin };
 }
 
 function snapMin(min: number): number {
@@ -52,10 +52,18 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
   const [session, setSession] = useState(() => ({ key: draftKey, ...startDraft(med) }));
   const current = session.key === draftKey ? session : { key: draftKey, ...startDraft(med) };
   if (current !== session) setSession(current);
-  const { initial, draft, initialPickerMin, pickerMin } = current;
+  const { initial, draft, initialPickerMin, pickerMin, settledPickerMin } = current;
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearSettleTimer = () => {
+    if (settleTimer.current !== null) {
+      clearTimeout(settleTimer.current);
+      settleTimer.current = null;
+    }
+  };
+  useEffect(() => clearSettleTimer, []);
   const fallbackTime24 = minToT24(pickerMin);
   const { times24, daysOfWeek, doseAnchors } = draft;
-  const effectiveFallback = times24.length === 0 ? fallbackTime24 : '';
+  const settledFallback = times24.length === 0 ? minToT24(settledPickerMin) : '';
   const locked = useMemo(
     () => buildMedLockedIntervals(prayers, { ...plan, wakeMin: plan.dayStartMin }, profile, activeBlocks),
     [prayers, plan, profile, activeBlocks]
@@ -67,7 +75,7 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
   const { anchorCtx } = fastingContext;
 
   const { conflicts, lockedConflict, suggestions, warnings } = useMemo(() => {
-    const times = times24.length ? times24.slice(0, MAX_DOSES) : [effectiveFallback];
+    const times = times24.length ? times24.slice(0, MAX_DOSES) : [settledFallback];
     const scheduled = [...new Set(times)].map((doseKey) => ({
       doseKey, time24: draftDoseTime24(doseKey, doseAnchors, anchorCtx),
     }));
@@ -121,7 +129,7 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
     }
     conflicts.sort((a, b) => Number(b.kind === 'locked') - Number(a.kind === 'locked'));
     return { conflicts, lockedConflict, suggestions, warnings: [...warnings] };
-  }, [times24, effectiveFallback, daysOfWeek, doseAnchors, anchorCtx, locked, todayIso, prayers, plan, profile, activeBlocks]);
+  }, [times24, settledFallback, daysOfWeek, doseAnchors, anchorCtx, locked, todayIso, prayers, plan, profile, activeBlocks]);
 
   const updateDraft = (update: (previous: typeof draft) => typeof draft) => {
     setSession((previous) => ({ ...previous, draft: update(previous.draft) }));
@@ -131,8 +139,18 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
     updateDraft((previous) => ({ ...previous, [field]: value }));
   };
 
-  const changePickerMin = (min: number) => {
-    setSession((previous) => ({ ...previous, pickerMin: snapMin(min) }));
+  const changePickerMin = (min: number, immediate = true) => {
+    const nextMin = snapMin(min);
+    clearSettleTimer();
+    if (immediate) {
+      setSession((previous) => ({ ...previous, pickerMin: nextMin, settledPickerMin: nextMin }));
+      return;
+    }
+    setSession((previous) => ({ ...previous, pickerMin: nextMin }));
+    settleTimer.current = setTimeout(() => {
+      settleTimer.current = null;
+      setSession((previous) => ({ ...previous, settledPickerMin: previous.pickerMin }));
+    }, 250);
   };
 
   const removeDose = (time24: string) => {
@@ -152,9 +170,11 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
     setSession((previous) => {
       const { draft } = previous;
       if (draft.times24.length >= MAX_DOSES || draft.times24.some((time) => t24ToMin(time) === doseMin)) return previous;
+      clearSettleTimer();
       return {
         ...previous,
         pickerMin: doseMin,
+        settledPickerMin: doseMin,
         draft: {
           ...draft,
           times24: [...draft.times24, doseKey],
@@ -176,9 +196,11 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
         return minToT24(previous.pickerMin) === from ? { ...previous, pickerMin: min } : previous;
       }
       if (!times.includes(from) || times.some((time) => t24ToMin(time) === min)) return previous;
+      clearSettleTimer();
       return {
         ...previous,
         pickerMin: min,
+        settledPickerMin: min,
         draft: {
           ...previous.draft,
           times24: times.map((time) => time === from ? to : time),
@@ -201,8 +223,12 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
     mode, med, draft, todayIso, pickerMin, fallbackTime24, fastingContext,
     anchorCtx, wakeMin: plan.dayStartMin, bedtimeMin: plan.bedtimeMin, prayerPreBuffer: prayerPreBuffer(profile),
     locked, lockedConflict, conflicts, warnings, canSave,
+    isScrubbing: times24.length === 0 && pickerMin !== settledPickerMin,
     isDirty: isDraftDirty(draft, initial) || (times24.length === 0 && pickerMin !== initialPickerMin),
-    reset: () => setSession({ key: draftKey, ...startDraft(med) }),
+    reset: () => {
+      clearSettleTimer();
+      setSession({ key: draftKey, ...startDraft(med) });
+    },
     updateDraft, changeField, changePickerMin, addDose, removeDose, applySuggestion, getSavePayload,
   };
 }

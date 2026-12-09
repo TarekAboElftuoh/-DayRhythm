@@ -81,6 +81,7 @@ export function MedFormCore({ form, onOpenAssistantWithPrompt }: MedFormCoreProp
         conflicts={form.conflicts}
         onApply={form.applySuggestion}
         onAskGemini={() => onOpenAssistantWithPrompt(getMedGeminiPrompt(form, true))}
+        className={`transition-opacity duration-150 ${form.isScrubbing ? 'opacity-55' : 'opacity-100'}`}
       />
     </div>
   );

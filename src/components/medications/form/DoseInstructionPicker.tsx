@@ -1,10 +1,28 @@
 import React, { useState } from 'react';
-import { Plus, Minus } from 'lucide-react';
+import { ChevronDown, Minus, Plus } from 'lucide-react';
 import { haptic } from '../../../services/hapticBridge';
 
-export const DOSE_AMOUNTS = [0.5, 1, 1.5, 2, 3] as const;
 export const DOSE_UNITS = ['قرص', 'كبسولة', 'مل', 'قطرة', 'بخة'] as const;
+export type DoseUnit = (typeof DOSE_UNITS)[number];
+export const DOSE_AMOUNTS = [0.5, 1, 1.5, 2, 3] as const;
+export const UNIT_STEPS: Record<DoseUnit, readonly number[]> = {
+  'قرص': DOSE_AMOUNTS,
+  'كبسولة': [1, 2, 3, 4],
+  'مل': [1, 2.5, 5, 10, 15],
+  'قطرة': [1, 2, 3, 4],
+  'بخة': [1, 2, 3, 4],
+};
 export const DOSE_INSTRUCTIONS = ['قبل الأكل', 'مع الأكل', 'بعد الأكل', 'على الريق', 'قبل النوم'] as const;
+
+export function stepsForUnit(unit: string): readonly number[] {
+  return (UNIT_STEPS as Record<string, readonly number[]>)[unit] ?? DOSE_AMOUNTS;
+}
+
+export function snapAmountForUnit(amount: number | null, unit: string): number | null {
+  if (amount === null) return null;
+  const steps = stepsForUnit(unit);
+  return steps.reduce((best, s) => (Math.abs(s - amount) < Math.abs(best - amount) ? s : best), steps[0]);
+}
 
 export interface ParsedDoseNote {
   amount: number | null;
@@ -56,46 +74,64 @@ export interface DoseInstructionPickerProps {
   className?: string;
 }
 
-const BTN = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border text-sm transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+const STEP_BTN = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[var(--text-primary)] hover:text-[#7FFFD4] [html.theme-sun_&]:hover:text-[#0a6650] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+const PILL_BTN = 'inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center rounded-full border px-3 text-xs sm:text-sm transition-colors duration-150 cursor-pointer';
 const IDLE = 'border-white/15 bg-[var(--bg-surface)] text-[var(--text-primary)] [html.theme-sun_&]:border-black/15';
 const ON = 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/10 [html.theme-sun_&]:text-[#0a6650]!';
 
-/** Compact dose picker: amount stepper + unit chip, instruction rail, optional note. Stores `doseNote` string. */
+/** Compact dose picker: unified amount+unit capsule, wrapped instruction pills, optional note. */
 export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = 'dose-note', className = '' }: DoseInstructionPickerProps): React.ReactElement {
   const p = parseDoseNote(value);
   const [noteOpen, setNoteOpen] = useState(p.note !== '');
+  const steps = stepsForUnit(p.unit);
   const emit = (patch: Partial<ParsedDoseNote>): void => { haptic('tick'); onChange(formatDoseNote({ ...p, ...patch })); };
 
   const stepAmount = (dir: 1 | -1): void => {
-    if (p.amount === null) { emit({ amount: 1 }); return; }
+    if (p.amount === null) { emit({ amount: steps.includes(1) ? 1 : steps[0] }); return; }
     const cur = p.amount;
-    const next = dir > 0 ? DOSE_AMOUNTS.find((a) => a > cur) : [...DOSE_AMOUNTS].reverse().find((a) => a < cur);
+    const next = dir > 0 ? steps.find((a) => a > cur) : [...steps].reverse().find((a) => a < cur);
     if (next !== undefined) emit({ amount: next });
   };
-  const cycleUnit = (): void => emit({ unit: DOSE_UNITS[(DOSE_UNITS.findIndex((u) => u === p.unit) + 1) % DOSE_UNITS.length] });
+  const cycleUnit = (): void => {
+    const nextUnit = DOSE_UNITS[(DOSE_UNITS.findIndex((u) => u === p.unit) + 1) % DOSE_UNITS.length];
+    emit({ unit: nextUnit, amount: snapAmountForUnit(p.amount, nextUnit) });
+  };
   const anchor = p.instruction === 'على الريق' ? 'wake' : p.instruction === 'قبل النوم' ? 'sleep' : null;
-  const atMin = p.amount !== null && p.amount <= DOSE_AMOUNTS[0];
-  const atMax = p.amount !== null && p.amount >= DOSE_AMOUNTS[DOSE_AMOUNTS.length - 1];
+  const atMin = p.amount !== null && p.amount <= steps[0];
+  const atMax = p.amount !== null && p.amount >= steps[steps.length - 1];
 
   return (
     <div dir="rtl" className={`flex flex-col gap-2 ${className}`.trim()}>
       <span className="text-xs text-[var(--text-muted)]">الجرعة</span>
-      <div className="flex items-center gap-2">
-        <div dir="ltr" role="group" aria-label="الكمية" className="flex items-center gap-1">
-          <button type="button" aria-label="إنقاص" disabled={atMin} onClick={() => stepAmount(-1)} className={`${BTN} ${IDLE}`}>
+      <div className="inline-flex self-start items-center rounded-2xl border border-white/15 bg-[var(--bg-surface)] [html.theme-sun_&]:border-black/15">
+        <div dir="ltr" role="group" aria-label="الكمية" className="inline-flex items-center">
+          <button type="button" aria-label="إنقاص" disabled={atMin} onClick={() => stepAmount(-1)} className={STEP_BTN}>
             <Minus aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
           </button>
-          <bdi dir="ltr" className="min-w-[44px] text-center font-mono-tabular text-base font-bold text-[#7FFFD4] [html.theme-sun_&]:text-[#0a6650]">
-            {p.amount === null ? '–' : formatAmount(p.amount)}
-          </bdi>
-          <button type="button" aria-label="زيادة" disabled={atMax} onClick={() => stepAmount(1)} className={`${BTN} ${IDLE}`}>
+          {p.amount === null ? (
+            <span className="min-w-[44px] px-1 text-center text-xs font-medium text-[var(--text-muted)]">بدون</span>
+          ) : (
+            <bdi dir="ltr" className="min-w-[44px] px-1 text-center font-mono-tabular text-base font-bold tabular-nums text-[#7FFFD4] [html.theme-sun_&]:text-[#0a6650]">
+              {formatAmount(p.amount)}
+            </bdi>
+          )}
+          <button type="button" aria-label="زيادة" disabled={atMax} onClick={() => stepAmount(1)} className={STEP_BTN}>
             <Plus aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
           </button>
         </div>
-        <button type="button" aria-label={`الوحدة: ${p.unit}`} onClick={cycleUnit} className={`${BTN} px-4 ${ON}`}>{p.unit}</button>
+        <span aria-hidden="true" className="h-6 w-px bg-white/10 [html.theme-sun_&]:bg-black/10" />
+        <button
+          type="button"
+          aria-label={`الوحدة: ${p.unit}`}
+          onClick={cycleUnit}
+          className="inline-flex min-h-[44px] items-center gap-1.5 px-3 text-sm font-medium text-[#7FFFD4] [html.theme-sun_&]:text-[#0a6650] cursor-pointer transition-colors duration-150"
+        >
+          <span>{p.unit}</span>
+          <ChevronDown aria-hidden="true" strokeWidth={2} className="h-3 w-3 opacity-70" />
+        </button>
       </div>
 
-      <div role="radiogroup" aria-label="تعليمات الجرعة" className="flex gap-2 overflow-x-auto pb-1">
+      <div role="radiogroup" aria-label="تعليمات الجرعة" className="flex flex-wrap gap-2">
         {DOSE_INSTRUCTIONS.map((ins) => (
           <button
             key={ins}
@@ -103,7 +139,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
             role="radio"
             aria-checked={p.instruction === ins}
             onClick={() => emit({ instruction: p.instruction === ins ? null : ins })}
-            className={`${BTN} shrink-0 whitespace-nowrap px-4 ${p.instruction === ins ? ON : IDLE}`}
+            className={`${PILL_BTN} ${p.instruction === ins ? ON : IDLE}`}
           >
             {ins}
           </button>

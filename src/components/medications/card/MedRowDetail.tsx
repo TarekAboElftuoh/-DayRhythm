@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Pencil, ShoppingBag, Trash2 } from 'lucide-react';
 import { GlassButton } from '../../ui/GlassButton';
 import { DoseChipsToday, type DoseChip } from './DoseChipsToday';
 import { StockGauge } from './StockGauge';
@@ -9,6 +9,7 @@ export interface MedRowStock {
   remaining: number;
   total: number;
   daysLeft: number;
+  isLow?: boolean;
 }
 
 export interface MedRowDetailProps {
@@ -59,6 +60,7 @@ export function MedRowDetail({
   }, [menuOpen]);
 
   const hasStock = Boolean(stock && stock.remaining >= 0);
+  const isLow = Boolean(hasStock && stock && (stock.isLow ?? stock.daysLeft <= 7));
 
   return (
     <div
@@ -83,7 +85,6 @@ export function MedRowDetail({
           total={stock.total}
           daysLeft={stock.daysLeft}
           expanded
-          onBuy={onBuy}
         />
       )}
 
@@ -97,10 +98,19 @@ export function MedRowDetail({
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
             <span>تعديل</span>
           </GlassButton>
-          {!hasStock && onBuy && (
-            <GlassButton size="sm" variant="default" onClick={onBuy} className="min-h-[44px]">
+          {onBuy && (
+            <button
+              type="button"
+              onClick={onBuy}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+                isLow
+                  ? 'border-amber-400/35 bg-amber-400/12 text-amber-300 hover:bg-amber-400/20 [html.theme-sun_&]:border-amber-700/35 [html.theme-sun_&]:bg-amber-500/12 [html.theme-sun_&]:text-amber-900 [html.theme-sun_&]:hover:bg-amber-500/20'
+                  : 'border-[#7FFFD4]/30 bg-[#7FFFD4]/12 text-[#7FFFD4] hover:bg-[#7FFFD4]/20 [html.theme-sun_&]:border-[#0a7a61]/35 [html.theme-sun_&]:bg-[#0a7a61]/10 [html.theme-sun_&]:text-[#0a6650] [html.theme-sun_&]:hover:bg-[#0a7a61]/18'
+              }`}
+            >
+              <ShoppingBag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>شراء</span>
-            </GlassButton>
+            </button>
           )}
         </div>
 

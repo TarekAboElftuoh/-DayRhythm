@@ -22,7 +22,7 @@ const DEFAULT_BEDTIME_MIN = 1380;
 
 export interface DoseDayTrackProps {
   valueMin: number;
-  onChangeMin: (min: number) => void;
+  onChangeMin: (min: number, immediate?: boolean) => void;
   existingTimes24: readonly string[];
   locked?: readonly MedLockedInterval[];
   onAddDose: (time24: string) => void;
@@ -88,7 +88,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
       candidate = resolveRelease(candidate, lockedList);
     }
     haptic('tick');
-    onChangeMin(candidate);
+    onChangeMin(candidate, true);
   };
 
   const alreadyAdded = existingTimes24.includes(currentTime24);
@@ -107,12 +107,12 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
         resolve={lockedList.length > 0 ? (prev, next) => resolveDragTarget(prev, next, lockedList) : undefined}
         onChange={(v) => {
           haptic('tick');
-          onChangeMin(v);
+          onChangeMin(v, false);
         }}
         onRelease={(v) => {
           const snapped = lockedList.length > 0 ? resolveRelease(v, lockedList) : v;
           haptic('click');
-          onChangeMin(snapped);
+          onChangeMin(snapped, true);
         }}
         aria-label="اختيار وقت الجرعة على مدار اليوم"
         aria-valuetext={currentTime12}
