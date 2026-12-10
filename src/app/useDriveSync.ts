@@ -20,6 +20,7 @@ import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
 import { hydrateDriveBackup, type HydrateDriveCtx } from './hydrateDriveBackup';
+import { dayTaskBackupFields } from '../components/dashboard/dayTaskBus';
 
 export interface UseDriveSyncParams extends HydrateDriveCtx {
   setIsSyncingGoogleDrive: React.Dispatch<React.SetStateAction<boolean>>;
@@ -126,6 +127,7 @@ export function useDriveSync(p: UseDriveSyncParams) {
         selectedLogoId: overrides?.selectedLogoId ?? p.selectedLogoId,
         travelState: overrides?.travelState ?? p.travelState,
         chatMessages: (overrides?.chatMessages ?? p.chatMessages).slice(-50),
+        ...dayTaskBackupFields(),
       };
 
       setIsSyncingGoogleDrive(true);

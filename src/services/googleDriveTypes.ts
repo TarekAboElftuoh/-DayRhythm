@@ -10,6 +10,7 @@ import type {
   UiPrefs,
 } from '../types/dayrhythm';
 import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
+import type { DayTaskDoc } from '../types/rhythm/dayTask';
 
 export const GDRIVE_BACKUP_FILENAME = 'dayrhythm_account_sync.json';
 const GDRIVE_FILE_ID_CACHE_KEY = 'dayrhythm_gdrive_appdata_file_id_v1';
@@ -40,6 +41,8 @@ export interface FullDayRhythmCloudBackup {
   };
   selectedLogoId?: string;
   chatMessages?: PersistedChatMessage[];
+  dayTasks?: DayTaskDoc[];
+  dayTaskLists?: string[];
 }
 
 let cachedFileId: string | null = null;

@@ -31,6 +31,7 @@ import { saveCoreStateSnapshot } from '../utils/appHelpers/storage';
 import { RHYTHM_FIELD_GROUPS, serializeRhythmFields } from '../utils/appHelpers/misc';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { sanitizeRhythmPayload } from './sanitizers';
+import { dayTaskBackupFields } from '../components/dashboard/dayTaskBus';
 
 export interface UseAutoBackupEffectsParams {
   account: AccountHydrationRef;
@@ -42,6 +43,7 @@ export interface UseAutoBackupEffectsParams {
   creativeActivities: CreativeActivityItem[];
   habits: DynamicHabit[];
   memories: MemoryItem[];
+  dayTasks?: readonly unknown[];
   waterRemindersEnabled: boolean;
   hydrationHistory: HydrationDayLog[];
   lifeProfile: LifeProfile;
@@ -113,6 +115,7 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
         selectedLogoId: p.selectedLogoId,
         travelState: p.travelState,
         chatMessages: p.chatMessages.slice(-50),
+        ...dayTaskBackupFields(),
       };
 
       if (p.isSavingGoogleDriveRef.current) return;
@@ -127,7 +130,7 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    p.lifeProfile, p.medications, p.hydrationHistory, p.creativeActivities, p.habits, p.memories,
+    p.lifeProfile, p.medications, p.hydrationHistory, p.creativeActivities, p.habits, p.memories, p.dayTasks,
     p.quietMode, p.adhanOverrideSilent, p.sanctuaryOverrideUntilMs,
     p.waterRemindersEnabled, p.phoneChargeLimitPct, p.smartChargeAlertEnabled,
     p.smartChargeKeepUntilUnplugged, p.capsulePrefs.soundKey, p.selectedLogoId, p.travelState, p.chatMessages,

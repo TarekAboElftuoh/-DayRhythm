@@ -35,6 +35,7 @@ import { mergeHydrationHistory } from '../engines/hydration/hydrationRemoteDays'
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
 import { pickIncomingQuiet, readQuietSyncFields, readStoredQuiet, writeStoredQuiet } from './quietModeState';
 import { isLocalOnlyMigrated } from '../utils/localOnlyPrefs';
+import { mergeDayTasksFromBackup } from '../components/dashboard/dayTaskBus';
 
 export interface HydrateDriveCtx {
   account?: AccountHydrationRef;
@@ -162,6 +163,7 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
     ctx.setMemories(cleanMemories);
     try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(cleanMemories)); } catch { /* ignore */ }
   }
+  mergeDayTasksFromBackup(backup.dayTasks, backup.dayTaskLists);
   // Device-only settings: an automatic restore fills them once, it never overrides this device.
   if (backup.deviceSettings && !isLocalOnlyMigrated('deviceSettings') && Date.now() >= ctx.localWriteLockUntilRef.current) {
     const cleanDev = sanitizeDeviceSettings(backup.deviceSettings);

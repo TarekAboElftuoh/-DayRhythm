@@ -29,7 +29,7 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { CAPSULE_PREFS_STORAGE_KEY, rollOverHydrationHistoryIfNeeded } from '../utils/appHelpers';
 
 import { bumpHabitsUpdatedAt, reissueDeletedHabitIds } from '../utils/deletedHabits';
-import { downloadBackupJsonFile, sanitizeImportedStreaks } from './backupExportHelper';
+import { downloadBackupJsonFile, importDayTasksFromBackup, sanitizeImportedStreaks } from './backupExportHelper';
 
 export interface UseBackupActionsParams {
   activeTimeZone: string;
@@ -189,6 +189,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
         setDeviceSettings(nextDevice);
         setMedications(nextMeds);
         setMemories(nextMems);
+        importDayTasksFromBackup(parsed);
         setCreativeActivities(nextCreative);
         if (Array.isArray(parsed.habits)) bumpHabitsUpdatedAt();
         setHabits?.(nextHabits);

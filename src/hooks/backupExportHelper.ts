@@ -1,4 +1,5 @@
 import { sanitizeUiPrefs } from '../firebase';
+import { dayTaskBackupFields, mergeDayTasksFromBackup } from '../components/dashboard/dayTaskBus';
 import type {
   CreativeActivityItem,
   DualStreaks,
@@ -10,7 +11,7 @@ import type {
 } from '../types/dayrhythm';
 import type { OnePlusDeviceSettings } from '../firebase';
 
-export function downloadBackupJsonFile(params: {
+export interface BackupJsonExportParams {
   todayIso: string;
   lifeProfile: LifeProfile;
   medications: MedicationItem[];
@@ -22,8 +23,10 @@ export function downloadBackupJsonFile(params: {
   deviceSettings: OnePlusDeviceSettings;
   selectedLogoId: string;
   capsulePrefs: { orientation: 'horizontal' | 'vertical'; size: 'sm' | 'md' | 'lg' };
-}): boolean {
-  const payload = {
+}
+
+export function buildBackupJsonPayload(params: BackupJsonExportParams) {
+  return {
     app: 'DayRhythm',
     version: 1,
     exportedAtIso: new Date().toISOString(),
@@ -40,7 +43,12 @@ export function downloadBackupJsonFile(params: {
       capsuleOrientation: params.capsulePrefs.orientation,
       capsuleSize: params.capsulePrefs.size,
     }),
+    ...dayTaskBackupFields(),
   };
+}
+
+export function downloadBackupJsonFile(params: BackupJsonExportParams): boolean {
+  const payload = buildBackupJsonPayload(params);
   try {
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json;charset=utf-8',
@@ -68,4 +76,8 @@ export function sanitizeImportedStreaks(raw: unknown, fallback: DualStreaks): Du
     waterTargetDays: Math.max(0, Math.min(3650, Number(obj.waterTargetDays) || 0)),
     waterTargetDoneToday: Boolean(obj.waterTargetDoneToday),
   };
+}
+
+export function importDayTasksFromBackup(parsed: Record<string, unknown>): number {
+  return mergeDayTasksFromBackup(parsed.dayTasks, parsed.dayTaskLists);
 }

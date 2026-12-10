@@ -225,6 +225,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     creativeActivities,
     habits,
     memories,
+    dayTasks: b.dayTasks.tasks,
     waterRemindersEnabled,
     hydrationHistory,
     lifeProfile,
