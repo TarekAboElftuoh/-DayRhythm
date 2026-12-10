@@ -35,6 +35,7 @@ export interface CalendarActionProposal {
   startInMinutes?: number;
   durationMinutes?: number;
   description?: string;
+  allowOverlap?: boolean;
   recurrenceRule?: 'DAILY' | 'WEEKLY';
   byDays?: string[]; // e.g., ['SU', 'TU', 'TH'] for WEEKLY recurrence
   /** Apply change/deletion across all upcoming days of a recurring series (targets master recurring event) */

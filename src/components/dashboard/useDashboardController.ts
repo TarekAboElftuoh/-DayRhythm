@@ -176,9 +176,9 @@ export function useDashboardController(props: DashboardViewProps) {
       await props.onExecuteCalendarActions([{
         operation: 'create', calendarId: 'primary', title, dateIso: newEventForm.newEvDate,
         startTime24: newEventForm.newEventTime24, durationMinutes: newEventForm.newEvDuration,
-        description: resolveCreatedEventDescription(title, newEventForm.newEvDescription),
+        description: resolveCreatedEventDescription(title, newEventForm.newEvDescription), ...(newEventForm.newEvAllowOverlap ? { allowOverlap: true } : {}),
       }]);
-      newEventForm.setNewEventModalOpen(false); newEventForm.setNewEvConfirmStep(false); newEventForm.setNewEvTitle(''); newEventForm.setNewEvDescription(''); newEventForm.setNewEvDuration(5);
+      newEventForm.setNewEventModalOpen(false); newEventForm.setNewEvConfirmStep(false); newEventForm.setNewEvTitle(''); newEventForm.setNewEvDescription(''); newEventForm.setNewEvAllowOverlap(false); newEventForm.setNewEvDuration(5);
     } finally { setSyncLoading(false); }
   };
 

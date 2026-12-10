@@ -38,9 +38,9 @@ export function applyEventOverlap(next: EventOverlap, persist = false): void {
   for (const listener of listeners) listener();
 }
 
-export function toggleEventOverlap(key: string): boolean {
+export function setEventOverlap(key: string, enabled: boolean): boolean {
   if (!key) return false;
-  const enabled = !getEventOverlap(key);
+  if (enabled === getEventOverlap(key)) return enabled;
   const next = { ...eventOverlapSnapshot(), ...(enabled && { [key]: true as const }) };
   if (!enabled) delete next[key];
   applyEventOverlap(next, true);
@@ -48,6 +48,10 @@ export function toggleEventOverlap(key: string): boolean {
     window.dispatchEvent(new CustomEvent(TIMELINE_PREFS_EVENT, { detail: { eventOverlap: next } }));
   }
   return enabled;
+}
+
+export function toggleEventOverlap(key: string): boolean {
+  return key ? setEventOverlap(key, !getEventOverlap(key)) : false;
 }
 
 export function subscribeEventOverlap(fn: () => void): () => void {

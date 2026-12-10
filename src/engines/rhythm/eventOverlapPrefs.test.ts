@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildDayTimelineModel } from './timelineBuilder';
-import { applyEventOverlap, EVENT_OVERLAP_STORAGE_KEY, getEventOverlap, sanitizeEventOverlap, subscribeEventOverlap, toggleEventOverlap } from './eventOverlapPrefs';
+import { applyEventOverlap, EVENT_OVERLAP_STORAGE_KEY, getEventOverlap, sanitizeEventOverlap, setEventOverlap, subscribeEventOverlap, toggleEventOverlap } from './eventOverlapPrefs';
+import { applyQueuedCalendarActions } from '../../app/applyQueuedCalendarActions';
+import { applyOfflineActionsToBlocks } from '../../app/applyOfflineActionsHelper';
 import { ISO, plan, prayers, profile } from './magnetFixtures.test-helpers';
 import type { ScheduleBlock } from '../../types/dayrhythm';
 
@@ -45,5 +47,25 @@ describe('event overlap preferences', () => {
     const model = buildDayTimelineModel({ prayers, plan, profile, todayIso: ISO, blocks: [block] });
     expect(model.placedBlocks.find((item) => item.scheduleBlockId === block.id))
       .toMatchObject({ allowOverlap: true, title: '🧩 موعد' });
+  });
+
+  it('applies allowOverlap immediately when creating queued or offline events', () => {
+    expect(setEventOverlap('ev_idempotent', true)).toBe(true);
+    expect(setEventOverlap('ev_idempotent', true)).toBe(true);
+    expect(setItem).toHaveBeenCalledTimes(1);
+
+    const queued = applyQueuedCalendarActions([], [
+      { operation: 'create', title: 'اجتماع متداخل', dateIso: ISO, startTime24: '10:00', durationMinutes: 30, allowOverlap: true },
+      { operation: 'create', title: 'اجتماع عادي', dateIso: ISO, startTime24: '11:00', durationMinutes: 30 },
+    ], 'Africa/Cairo');
+    expect(getEventOverlap(queued[0].id)).toBe(true);
+    expect(getEventOverlap(queued[1].id)).toBe(false);
+
+    const offline = applyOfflineActionsToBlocks([], [
+      { operation: 'create', title: 'موعد محلي', dateIso: ISO, startTime24: '09:00', durationMinutes: 15, allowOverlap: true },
+    ]);
+    expect(getEventOverlap(offline[0].id)).toBe(true);
+    const model = buildDayTimelineModel({ prayers, plan, profile, todayIso: ISO, blocks: offline });
+    expect(model.placedBlocks.find((item) => item.scheduleBlockId === offline[0].id)?.allowOverlap).toBe(true);
   });
 });

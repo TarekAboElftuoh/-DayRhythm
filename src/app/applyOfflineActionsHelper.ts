@@ -1,4 +1,5 @@
 import type { CalendarActionProposal, ScheduleBlock } from '../types/dayrhythm';
+import { setEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
 import { extractEmojiPair } from '../utils/appHelpers/misc';
 
 export function applyOfflineActionsToBlocks(
@@ -27,8 +28,10 @@ export function applyOfflineActionsToBlocks(
       );
     } else {
       const startMin = parseMin(act.startTime24);
+      const id = `chat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      if (act.allowOverlap) setEventOverlap(id, true);
       next.push({
-        id: `chat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id,
         emojiPair: extractEmojiPair(act.title, '📅 ✨'),
         categoryAr: act.title,
         startMin,

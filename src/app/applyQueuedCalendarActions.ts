@@ -1,5 +1,6 @@
 import type { CalendarActionProposal, GoogleCalendarEventItem } from '../types/dayrhythm';
 import { computeEventRangeInTimeZone } from '../engines/prayerEngine';
+import { setEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
 
 const pendingPatches = new Map<string, Promise<unknown>>();
 
@@ -51,8 +52,10 @@ export function applyQueuedCalendarActions(
       const { startDateTime, endDateTime } = computeEventRangeInTimeZone(
         a.dateIso, a.startTime24, a.durationMinutes, activeTimeZone
       );
+      const id = 'queued-' + Date.now() + '-' + i;
+      if (a.allowOverlap) setEventOverlap(id, true);
       return [{
-        id: 'queued-' + Date.now() + '-' + i,
+        id,
         calendarId: a.calendarId || 'primary',
         summary: a.title,
         description: a.description || '',

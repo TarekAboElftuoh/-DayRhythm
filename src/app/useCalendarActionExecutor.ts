@@ -21,6 +21,7 @@ import { executeCalendarDirect } from './googleWorkspaceDirect';
 import { applySyncedCalendarUpdates } from './applyQueuedCalendarActions';
 import { applyOfflineActionsToBlocks } from './applyOfflineActionsHelper';
 import { cancelTargetAlarms } from './useAlertSnoozeHandler';
+import { setEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
 
 export interface UseCalendarActionExecutorParams {
   activeTimeZone: string;
@@ -146,6 +147,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
                 act.dateIso, act.startTime24, act.durationMinutes, p.activeTimeZone
               );
               const createdId = resItem?.id || `created_${Date.now()}`;
+              if (act.allowOverlap) setEventOverlap(createdId, true);
               createdItems.push({
                 id: createdId, calendarId: act.calendarId || 'primary', summary: act.title,
                 description: act.description || '', start: startDateTime, end: endDateTime, isAllDay: false, htmlLink: resItem?.htmlLink,

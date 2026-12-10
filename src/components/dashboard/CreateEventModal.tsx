@@ -10,12 +10,13 @@ import { PillSegment } from '../ui/scrub/PillSegment';
 import type { DashboardController } from './useDashboardController';
 import { PcModalFrame } from '../ui/PcModalFrame';
 import { GlassButton } from '../ui/GlassButton';
+import { AllowOverlapRow } from '../tasks/AllowOverlapRow';
 
 const EMOJI_WAIT_MS = 1000;
 
 export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, activeTimeZone, onOpenAssistantWithPrompt, todayCairoIso, syncLoading, newEventModalOpen, setNewEventModalOpen, newEvTitle, setNewEvTitle, newEvDescription, setNewEvDescription, newEvDate, setNewEvDate, setNewEvHour12, setNewEvMinute, setNewEvPeriod, newEvDuration, setNewEvDuration, newEvConfirmStep, setNewEvConfirmStep, newEventTime24, applyTime24To12hPicker, newEventConflict, handleConfirmCreateGoogleEvent,
+    language, activeTimeZone, onOpenAssistantWithPrompt, todayCairoIso, syncLoading, newEventModalOpen, setNewEventModalOpen, newEvTitle, setNewEvTitle, newEvDescription, setNewEvDescription, newEvDate, setNewEvDate, setNewEvHour12, setNewEvMinute, setNewEvPeriod, newEvDuration, setNewEvDuration, newEvAllowOverlap, setNewEvAllowOverlap, newEvConfirmStep, setNewEvConfirmStep, newEventTime24, applyTime24To12hPicker, newEventConflict, handleConfirmCreateGoogleEvent,
   } = d;
 
   const { emoji: evEmoji, dismiss } = useAutoEmoji(newEvTitle, { active: newEventModalOpen });
@@ -30,6 +31,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   useLayoutEffect(() => {
     if (!newEventModalOpen) {
       setNewEvDuration(5);
+      setNewEvAllowOverlap(false);
       return;
     }
     setScrubbing(false);
@@ -136,6 +138,8 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                 scrubbing={scrubbing}
                 setScrubbing={setScrubbing}
               />
+
+              <AllowOverlapRow label="السماح بالتداخل" checked={newEvAllowOverlap} onChange={setNewEvAllowOverlap} />
 
               {/* Conflict slot: fixed height, always reserved so the modal never jumps.
                   Hidden while dragging; the message appears on release. */}

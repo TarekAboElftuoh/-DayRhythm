@@ -33,6 +33,7 @@ export function useNewEventFormState({
   const [newEvMinute, setNewEvMinute] = useState<string>('');
   const [newEvPeriod, setNewEvPeriod] = useState<'AM' | 'PM'>('PM');
   const [newEvDuration, setNewEvDuration] = useState<number>(5);
+  const [newEvAllowOverlap, setNewEvAllowOverlap] = useState(false);
   const [newEvConfirmStep, setNewEvConfirmStep] = useState(false);
 
   const newEventTime24 = useMemo(
@@ -45,9 +46,9 @@ export function useNewEventFormState({
     return checkSmartScheduleConflict({
       time24: newEventTime24, durationMinutes: Math.max(0, Math.min(480, Math.round(newEvDuration ?? 0))),
       dateIso: newEvDate, prayers, plan: dailyRhythmPlan, profile: lifeProfile,
-      occupiedBlocks: newEvDate === todayCairoIso ? activeBlocks : [],
+      occupiedBlocks: !newEvAllowOverlap && newEvDate === todayCairoIso ? activeBlocks : [],
     });
-  }, [newEventModalOpen, newEventTime24, newEvDuration, newEvDate, prayers, dailyRhythmPlan, lifeProfile, todayCairoIso, activeBlocks]);
+  }, [newEventModalOpen, newEventTime24, newEvDuration, newEvAllowOverlap, newEvDate, prayers, dailyRhythmPlan, lifeProfile, todayCairoIso, activeBlocks]);
 
   return {
     newEventModalOpen, setNewEventModalOpen,
@@ -58,6 +59,7 @@ export function useNewEventFormState({
     newEvMinute, setNewEvMinute,
     newEvPeriod, setNewEvPeriod,
     newEvDuration, setNewEvDuration,
+    newEvAllowOverlap, setNewEvAllowOverlap,
     newEvConfirmStep, setNewEvConfirmStep,
     newEventTime24, newEventConflict,
   };

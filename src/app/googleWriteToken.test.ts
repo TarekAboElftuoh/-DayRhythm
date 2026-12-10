@@ -23,6 +23,7 @@ vi.mock('./useAlertSnoozeHandler', () => ({ cancelTargetAlarms: vi.fn() }));
 
 import { useCalendarTaskExecutors, type UseCalendarTaskExecutorsParams } from './useCalendarTaskExecutors';
 import { toastWriteError } from './googleWriteToken';
+import { applyEventOverlap, getEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
 
 function setup() {
   const spies = {
@@ -83,5 +84,19 @@ describe('calendar writes with an expired Google token', () => {
     const s = setup();
     await s.executeCalendarActionsNow([{ ...update, eventId: 'chat-1' }]);
     expect(s.spies.setOfflineBlocks).toHaveBeenCalledTimes(1);
+  });
+
+  it('persists allowOverlap on newly created Google events immediately', async () => {
+    applyEventOverlap({});
+    m.token.mockResolvedValue('renewed');
+    m.api.mockResolvedValueOnce({
+      ok: true, status: 200,
+      data: { results: [{ operation: 'create', title: 'اجتماع', status: 'created', id: 'g_created_overlap' }] },
+    });
+    const s = setup();
+    await s.executeCalendarActionsNow([{
+      operation: 'create', title: 'اجتماع', dateIso: '2026-12-04', startTime24: '11:00', durationMinutes: 30, allowOverlap: true,
+    }]);
+    expect(getEventOverlap('g_created_overlap')).toBe(true);
   });
 });
