@@ -28,7 +28,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     waterRemindersEnabled, setWaterRemindersEnabled, appSettingsRef, updateAppSettings, 
     sunlightSettings, sunlightSessions, setNotificationPermission, acknowledgedBlockIdsRef, 
     memories, setMemories, setAutoStartVoice, shortcutHandledRef, streaks, setStreaks, 
-    selectedLogoId, setSelectedLogoId, capsulePrefs, setCapsulePrefs, showToast, timedDayTasks,
+    selectedLogoId, setSelectedLogoId, capsulePrefs, setCapsulePrefs, showToast, ringableDayTasks, untimedDayTasksToday,
   } = b;
   const {
     emitCrossDeviceSync, handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, 
@@ -129,7 +129,8 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     streaks,
     calendarEvents,
     googleTasks,
-    dayTasks: timedDayTasks,
+    dayTasks: ringableDayTasks,
+    untimedDayTasks: untimedDayTasksToday,
     creativeActivities,
     memories,
     liveBlocks,
@@ -257,7 +258,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     medications,
     liveBlocks,
     googleTasks,
-    dayTasks: timedDayTasks,
+    dayTasks: ringableDayTasks,
     habits,
     resolvedHabits,
     firebaseUser,

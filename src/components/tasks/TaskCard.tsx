@@ -7,6 +7,7 @@ import { formatTime24To12h } from '../../engines/prayer/formatting';
 import { haptic } from '../../services/hapticBridge';
 import { previewFamilyBurst } from '../../engines/audio/tones';
 import { newId, type DayTask, type TaskPriority } from '../dashboard/useDayTasks';
+import { schedulePatch } from '../dashboard/dayTaskModel';
 import { DateScrubTrack, TimeScrubTrack } from './ScrubTracks';
 import type { AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
 import type { BusySpan } from './taskScrub';
@@ -88,7 +89,7 @@ export const TaskCard: React.FC<{
           const s = swipeStage(info.offset.x);
           setStage('none');
           if (s === 'done') toggleDone();
-          else if (s === 'snooze') onPatch(task.id, { dueDate: tomorrowIso, rolledOver: undefined });
+          else if (s === 'snooze') onPatch(task.id, { scheduledDate: tomorrowIso, rolledOver: undefined });
           else if (s === 'delete') onRemove(task);
         }}
         transition={{ type: 'spring', stiffness: 500, damping: 40 }}
@@ -139,9 +140,9 @@ export const TaskCard: React.FC<{
               </span>
               <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-zinc-500">
                 {showList && <span className="truncate rounded-full bg-white/[0.06] px-1.5">{task.listId}</span>}
-                {task.dueDate && (
+                {task.scheduledDate && (
                   <span className="shrink-0 font-mono-tabular text-[var(--dr-aqua)]">
-                    {task.dueDate === todayIso ? 'اليوم' : task.dueDate.slice(5)}{task.dueTime ? ` ${formatTime24To12h(task.dueTime, 'ar')}` : ''}
+                    {task.scheduledDate === todayIso ? 'اليوم' : task.scheduledDate.slice(5)}{task.scheduledTime ? ` ${formatTime24To12h(task.scheduledTime, 'ar')}` : ''}
                   </span>
                 )}
                 {task.rolledOver && !task.completed && (
@@ -211,14 +212,14 @@ export const TaskCard: React.FC<{
                 />
                 <DateScrubTrack
                   dates={dates}
-                  value={dates.includes(task.dueDate ?? '') ? (task.dueDate ?? '') : ''}
-                  onChange={(iso) => onPatch(task.id, { dueDate: iso || undefined, dueTime: iso ? task.dueTime : undefined, rolledOver: undefined })}
+                  value={task.scheduledDate ?? ''}
+                  onChange={(iso) => onPatch(task.id, schedulePatch(iso, iso ? task.scheduledTime : undefined))}
                 />
                 <TimeScrubTrack
                   anchors={anchors}
-                  busy={!task.dueDate || task.dueDate === todayIso ? busy?.filter((b) => b.id !== task.id) : undefined}
-                  value={task.dueTime ?? ''}
-                  onChange={(t) => onPatch(task.id, { dueTime: t || undefined, dueDate: t && !task.dueDate ? todayIso : task.dueDate })}
+                  busy={!task.scheduledDate || task.scheduledDate === todayIso ? busy?.filter((b) => b.id !== task.id) : undefined}
+                  value={task.scheduledTime ?? ''}
+                  onChange={(t) => onPatch(task.id, schedulePatch(task.scheduledDate ?? (t ? todayIso : undefined), t))}
                 />
                 <GlassButton
                   variant="pill"

@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DayTask } from '../../types/rhythm/dayTask';
-import { countOpenTasks, migrateDayTask, rolloverDue, stampTask, toDoc, toSpircPayload, visibleTasks } from './dayTaskModel';
+import { countOpenTasks, migrateDayTask, rolloverScheduled, schedulePatch, stampTask, toDoc, toSpircPayload, visibleTasks } from './dayTaskModel';
+import { LS_ROLLOVER_MODE, loadRolloverMode, saveRolloverMode } from './rolloverMode';
 
 const base: DayTask = {
   id: 't_1', title: 'x', completed: false, listId: 'عام', priority: 'medium', subtasks: [], createdAt: 100, updatedAtMs: 100,
@@ -19,10 +20,19 @@ describe('migrateDayTask', () => {
     expect(migrateDayTask(legacy, 'x')).toEqual(migrateDayTask(legacy, 'x'));
   });
 
-  it('mirrors scheduledDate/Time from legacy dueDate/Time and keeps due* intact', () => {
+  it('fills scheduledDate/Time from legacy dueDate/Time and keeps due* intact', () => {
     const t = migrateDayTask(legacy, 'x');
     expect(t).toMatchObject({ dueDate: '2026-12-10', dueTime: '09:30', scheduledDate: '2026-12-10', scheduledTime: '09:30' });
     expect(migrateDayTask({ ...legacy, scheduledDate: '2026-12-11' }, 'x').scheduledDate).toBe('2026-12-11');
+  });
+
+  it('never resurrects a cleared schedule on a row that already has the LWW clock', () => {
+    const cleared = migrateDayTask({ ...legacy, updatedAtMs: 900 }, 'x');
+    expect(cleared).toMatchObject({ dueDate: '2026-12-10', dueTime: '09:30' });
+    expect(cleared).not.toHaveProperty('scheduledDate');
+    expect(cleared).not.toHaveProperty('scheduledTime');
+    const unplaced = migrateDayTask({ ...legacy, updatedAtMs: 900, scheduledDate: '2026-12-10' }, 'x');
+    expect(unplaced).not.toHaveProperty('scheduledTime');
   });
 
   it('is idempotent through toDoc and drops completedAt on open tasks', () => {
@@ -59,21 +69,62 @@ describe('stampTask', () => {
     expect(stampTask(done, { ...done, completed: false }, 4000)).not.toHaveProperty('completedAt');
   });
 
-  it('writes scheduled* in lockstep with due* (1A mirror)', () => {
+  it('leaves the schedule and the deadline independent', () => {
     const s = stampTask(base, { ...base, dueDate: '2026-12-12', dueTime: '08:00' }, 1);
-    expect(s).toMatchObject({ scheduledDate: '2026-12-12', scheduledTime: '08:00' });
-    const cleared = stampTask(s, { ...s, dueDate: undefined, dueTime: undefined }, 2);
-    expect(cleared).not.toHaveProperty('scheduledDate');
-    expect(cleared).not.toHaveProperty('scheduledTime');
+    expect(s).not.toHaveProperty('scheduledDate');
+    expect(s).not.toHaveProperty('scheduledTime');
+    const moved = stampTask(s, { ...s, scheduledDate: '2026-12-14', scheduledTime: '10:00' }, 2);
+    expect(moved).toMatchObject({ dueDate: '2026-12-12', scheduledDate: '2026-12-14', scheduledTime: '10:00' });
+  });
+});
+
+describe('schedulePatch', () => {
+  it('sets or clears the schedule and always clears rolledOver', () => {
+    expect(schedulePatch('2026-12-12', '08:00')).toStrictEqual({ scheduledDate: '2026-12-12', scheduledTime: '08:00', rolledOver: undefined });
+    expect(schedulePatch('', '')).toStrictEqual({ scheduledDate: undefined, scheduledTime: undefined, rolledOver: undefined });
+  });
+});
+
+describe('rolloverScheduled', () => {
+  const past: DayTask = { ...base, dueDate: '2026-12-01', scheduledDate: '2026-12-09', scheduledTime: '09:00' };
+
+  it.each(['tray', 'keep_time'] as const)('%s: moves the schedule to today, keeps the time and the deadline', (mode) => {
+    expect(rolloverScheduled([past], '2026-12-10', mode)).toEqual([{ ...past, scheduledDate: '2026-12-10', rolledOver: true }]);
+  });
+
+  it('unschedule: drops the time, keeps the deadline', () => {
+    const [t] = rolloverScheduled([past], '2026-12-10', 'unschedule');
+    expect(t).toMatchObject({ dueDate: '2026-12-01', scheduledDate: '2026-12-10', rolledOver: true });
+    expect(toDoc(t)).not.toHaveProperty('scheduledTime');
+  });
+
+  it('skips completed, current, unscheduled and deadline-only tasks', () => {
+    expect(rolloverScheduled([
+      { ...past, completed: true }, { ...past, scheduledDate: '2026-12-10' }, { ...base, dueDate: '2026-01-01' }, base,
+    ], '2026-12-10')).toEqual([]);
+  });
+
+  it('reads the persisted mode, defaulting to tray', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+    });
+    expect(loadRolloverMode()).toBe('tray');
+    saveRolloverMode('keep_time');
+    expect(loadRolloverMode()).toBe('keep_time');
+    store.set(LS_ROLLOVER_MODE, 'bogus');
+    expect(loadRolloverMode()).toBe('tray');
+    vi.unstubAllGlobals();
   });
 });
 
 describe('tombstone visibility', () => {
   it('hides tombstones from visible lists, counts and rollover', () => {
-    const tomb: DayTask = { ...base, id: 't_2', deleted: true, dueDate: '2026-01-01' };
-    const past: DayTask = { ...base, id: 't_3', dueDate: '2026-01-01' };
+    const tomb: DayTask = { ...base, id: 't_2', deleted: true, scheduledDate: '2026-01-01' };
+    const past: DayTask = { ...base, id: 't_3', scheduledDate: '2026-01-01' };
     expect(visibleTasks([base, tomb]).map((t) => t.id)).toEqual(['t_1']);
     expect(countOpenTasks([base, tomb])).toBe(1);
-    expect(rolloverDue([tomb, past], '2026-12-10')).toEqual([{ ...past, dueDate: '2026-12-10', rolledOver: true }]);
+    expect(rolloverScheduled([tomb, past], '2026-12-10')).toEqual([{ ...past, scheduledDate: '2026-12-10', rolledOver: true }]);
   });
 });

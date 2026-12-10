@@ -6,7 +6,7 @@ import type { DayTask } from '../../types/rhythm/dayTask';
 import { markGuestDayData, mergeDayTasksById, takeGuestDayData } from './dayTaskSync';
 import { persistedSetter, saveJson } from '../../utils/persistedSetter';
 import {
-  DEFAULT_LISTS, applyRemoveList, applyRenameList, insertTask, migrateDayTask, normalizeListName, rolloverDue,
+  DEFAULT_LISTS, applyRemoveList, applyRenameList, insertTask, migrateDayTask, normalizeListName, rolloverScheduled,
   stampTask, toSpircPayload, visibleTasks,
 } from './dayTaskModel';
 import { applySpircTaskDelta, mergeBackupTasks, mergeFirestoreSnapshot, purgeExpiredTombstones } from './dayTaskLww';
@@ -15,6 +15,7 @@ import {
   writeCustomListsDoc, writeTaskDoc,
 } from './dayTaskStore';
 import { publishDayTask, registerDayTaskSink } from './dayTaskBus';
+import { loadRolloverMode } from './rolloverMode';
 
 export type { DayTask, Subtask, TaskPriority } from '../../types/rhythm/dayTask';
 export {
@@ -28,6 +29,7 @@ export function useDayTasks(todayIso: string) {
   const [customLists, rawSetCustomLists] = useState<string[]>(loadLists);
   const [setCustomLists] = useState(() => persistedSetter(rawSetCustomLists, saveJson(LS_LISTS)));
   const [uid, setUid] = useState<string | null>(auth.currentUser?.uid ?? null);
+  const [rolloverMode] = useState(loadRolloverMode);
   const allRef = useRef(all);
   allRef.current = all;
   const customListsRef = useRef(customLists);
@@ -178,11 +180,11 @@ export function useDayTasks(todayIso: string) {
     applyListChange(applyRemoveList(customListsRef.current, visibleTasks(allRef.current), name));
   }, [applyListChange]);
 
-  // Auto-rollover: incomplete live tasks with a past due date move to today (dueDate + scheduledDate).
+  // Auto-rollover: incomplete live tasks scheduled in the past move to today; the deadline stays.
   useEffect(() => {
     if (!todayIso) return;
-    for (const t of rolloverDue(allRef.current, todayIso)) upsert(t);
-  }, [todayIso, all, upsert]);
+    for (const t of rolloverScheduled(allRef.current, todayIso, rolloverMode)) upsert(t);
+  }, [todayIso, all, upsert, rolloverMode]);
 
   // Sync/backup planes reach this single instance through the bus. Remote applies never re-persist.
   useEffect(() => registerDayTaskSink({
@@ -203,5 +205,5 @@ export function useDayTasks(todayIso: string) {
     return [...DEFAULT_LISTS, ...customLists, ...Array.from(new Set(extra))];
   }, [tasks, customLists]);
 
-  return { tasks, lists, upsert, patch, remove, addList, renameList, removeList };
+  return { tasks, lists, rolloverMode, upsert, patch, remove, addList, renameList, removeList };
 }

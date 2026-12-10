@@ -113,7 +113,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     medications,
     liveBlocks,
     googleTasks,
-    dayTasks: b.timedDayTasks,
+    dayTasks: b.ringableDayTasks,
     habits: b.habits,
     resolvedHabits,
     lifeProfile,

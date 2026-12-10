@@ -72,8 +72,8 @@ describe('buildTomorrowTimeline', () => {
       calendarEvents: [event('ev-fri', FRI), event('ev-thu', THU)],
       googleTasks: [gtask('g-fri', FRI), gtask('g-thu', THU)],
       dayTasks: [
-        { id: 'd1', title: 'day-fri', completed: false, dueDate: FRI, dueTime: '11:00' },
-        { id: 'd2', title: 'day-thu', completed: false, dueDate: THU, dueTime: '11:00' },
+        { id: 'd1', title: 'day-fri', completed: false, scheduledDate: FRI, scheduledTime: '11:00' },
+        { id: 'd2', title: 'day-thu', completed: false, scheduledDate: THU, scheduledTime: '11:00' },
       ],
     });
     const all = titles(t);

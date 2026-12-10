@@ -27,7 +27,7 @@ import { selectNextDoses } from '../engines/rhythm/medCardSelectors';
 import { buildLifeProfileGeminiSummary } from '../engines/lifeRhythmEngine';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { buildCapsuleTimerState } from './buildCapsuleTimerState';
-import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
+import type { TimedDayTask, UntimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 import { habitPlacementsToBlocks } from './habitUpcoming';
 
 export interface UseAppCapsuleAndContextParams {
@@ -44,6 +44,8 @@ export interface UseAppCapsuleAndContextParams {
   calendarEvents: GoogleCalendarEventItem[];
   googleTasks: GoogleTaskItem[];
   dayTasks?: TimedDayTask[];
+  /** Today's untimed tasks; the capsule fallback reads them from WS-B on. */
+  untimedDayTasks?: UntimedDayTask[];
   creativeActivities: CreativeActivityItem[];
   memories: MemoryItem[];
   liveBlocks: ScheduleBlock[];

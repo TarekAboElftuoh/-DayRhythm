@@ -38,7 +38,7 @@ import { loadCompleted, saveCompleted } from '../utils/completedStore';
 import { sanitizeLifeProfile } from './sanitizers';
 import { useActiveSanctuary } from './useActiveSanctuary';
 import { useDayTasks } from '../components/dashboard/useDayTasks';
-import { selectTimedDayTasksToday } from '../engines/rhythm/dayTaskTimeline';
+import { useDayTaskViews } from './useDayTaskViews';
 import { weekdayOfIso } from '../engines/prayer/prayerWindows';
 import { persistedSetter } from '../utils/persistedSetter';
 import { saveChats } from './saveChats';
@@ -128,10 +128,6 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
 
   // Single app-wide DayTasks instance: one Firestore listener + one rollover writer.
   const dayTasks = useDayTasks(todayCairoIso);
-  const timedDayTasks = useMemo(
-    () => selectTimedDayTasksToday(dayTasks.tasks, todayCairoIso),
-    [dayTasks.tasks, todayCairoIso]
-  );
 
   const prayers = useMemo(
     () => calculateEgyptianPrayerTimes(activeLocation, new Date(), p.lifeProfile.adhanLeadMinutes),
@@ -214,6 +210,11 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     ]
   );
 
+  const { timedDayTasks, ringableDayTasks, untimedDayTasksToday } = useDayTaskViews({
+    tasks: dayTasks.tasks, rolloverMode: dayTasks.rolloverMode, todayIso: todayCairoIso,
+    prayers, plan: dailyRhythmPlan, profile: p.lifeProfile,
+  });
+
   const tomorrowAlert: TomorrowAlertInfo | null = useMemo(
     () => computeTomorrowAlert(calendarEvents, tomorrowInfo.tomorrowIso, tomorrowInfo.tomorrowW, specialFastTomorrow),
     [calendarEvents, tomorrowInfo.tomorrowIso, tomorrowInfo.tomorrowW, specialFastTomorrow]
@@ -267,7 +268,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     includePrayerAnchors, setIncludePrayerAnchors, useOfflineDemo, setUseOfflineDemo,
     completedOverrides, setCompletedOverrides, 
     profileLocation, activeLocation, activeTimeZone, todayCairoIso,
-    dayTasks, timedDayTasks, prayers, todayCalendarMeta, tomorrowInfo, dailyRhythmPlan, tomorrowAlert, lowEnergyActive,
+    dayTasks, timedDayTasks, ringableDayTasks, untimedDayTasksToday, prayers, todayCalendarMeta, tomorrowInfo, dailyRhythmPlan, tomorrowAlert, lowEnergyActive,
     activeOneTimeSilenceMinutes, sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs,
     sanctuaryOverrideUntilMsRef, activeSanctuary, handleCancelActiveSanctuaryEarly, effectiveDayMode,
   };

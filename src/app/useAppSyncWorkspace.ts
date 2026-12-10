@@ -7,7 +7,6 @@ import { useDeviceSync } from '../hooks/useDeviceSync';
 import { useAudioAlerts } from './useAudioAlerts';
 import { useQuietSanctuary } from './useQuietSanctuary';
 import { useCalendarFetcher } from './useCalendarFetcher';
-import { useTasksFetcher } from './useTasksFetcher';
 import { useGmailAndWorkspace } from './useGmailFetcher';
 import { useDriveSync } from './useDriveSync';
 import { TRAVEL_STATE_STORAGE_KEY } from './useCoreStates';
@@ -136,10 +135,8 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     setCalendarList, setCalendarEvents, handleWorkspaceUnauthorized,
   });
 
-  const fetchGoogleTasks = useTasksFetcher({
-    recentlyCreatedTaskIdsRef, setLoadingTasks, onWorkspaceOnline,
-    setGoogleTaskLists, setGoogleTasks, handleWorkspaceUnauthorized,
-  });
+  // Google Tasks is retired (Phase 1B): nothing is fetched, so `googleTasks` stays empty. Wiring goes in WS-C/D.
+  const fetchGoogleTasks = useCallback(async (_tokenOverride?: string): Promise<void> => {}, []);
 
   const syncedChatTextByIdRef = useRef<Map<string, string>>(new Map());
   // Message ids that definitely exist in the cloud (seen in a snapshot or written OK) — lets a

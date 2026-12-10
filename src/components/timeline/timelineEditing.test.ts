@@ -19,7 +19,7 @@ const location: GeoLocation = { id: 'cairo', nameAr: 'القاهرة', nameEn: '
 const profile: LifeProfile = { ...DEFAULT_LIFE_PROFILE, workEnabled: false, fastingDays: [] };
 const TODAY = '2026-12-03';
 const TOMORROW = '2026-12-04';
-const task: DayTask = { id: 't1', title: 'x', completed: false, listId: 'عام', priority: 'medium', subtasks: [], createdAt: 1, updatedAtMs: 1, dueDate: TOMORROW, dueTime: '10:00' };
+const task: DayTask = { id: 't1', title: 'x', completed: false, listId: 'عام', priority: 'medium', subtasks: [], createdAt: 1, updatedAtMs: 1, dueDate: TOMORROW, scheduledDate: TOMORROW, scheduledTime: '10:00' };
 
 /** The hook uses no React hooks, so it can be driven directly with in-memory state. */
 function setup(targetDate: string, tasks: DayTask[] = [task]) {
@@ -73,16 +73,16 @@ describe('cardHitZones', () => {
 });
 
 describe('day task duration', () => {
-  it('moving a point task saves only the new time', async () => {
+  it('moving a point task saves only the new schedule', async () => {
     const s = setup(TOMORROW);
     await move(s, 5);
-    expect(s.spies.patch).toHaveBeenCalledWith('t1', { dueTime: '11:00' });
+    expect(s.spies.patch).toHaveBeenCalledWith('t1', { scheduledDate: TOMORROW, scheduledTime: '11:00' });
   });
   it('resizing to 30 saves 30, surviving clean and normalize', async () => {
     const s = setup(TOMORROW);
     await move(s, 30);
     const patch = s.spies.patch.mock.calls[0][1];
-    expect(patch).toEqual({ dueTime: '11:00', durationMin: 30 });
+    expect(patch).toEqual({ scheduledDate: TOMORROW, scheduledTime: '11:00', durationMin: 30 });
     expect(normalize(clean({ ...task, ...patch }), 't1').durationMin).toBe(30);
   });
   it('undoing a resize returns to a point task', async () => {

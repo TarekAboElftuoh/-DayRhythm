@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TIME_MIN, minutesToTime, scrubIndex, scrubPriority, scrubTime, snapTime, swipeStage, timeToMinutes } from './taskScrub';
+import { MAX_TIME_MIN, dateTrackIndex, minutesToTime, scrubIndex, scrubPriority, scrubTime, snapTime, swipeStage, timeToMinutes } from './taskScrub';
 
 describe('scrubPriority', () => {
   it('drag up raises, down lowers, clamped', () => {
@@ -49,5 +49,18 @@ describe('swipeStage', () => {
     expect(swipeStage(-65)).toBe('snooze');
     expect(swipeStage(-135)).toBe('snooze');
     expect(swipeStage(-136)).toBe('delete');
+  });
+});
+
+describe('dateTrackIndex', () => {
+  const dates = ['', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-17'];
+
+  it('selects the quick pill, "no date" included', () => {
+    expect(dateTrackIndex(dates, '')).toEqual({ index: 0, customLabel: null });
+    expect(dateTrackIndex(dates, '2026-12-11')).toEqual({ index: 2, customLabel: null });
+  });
+
+  it('gives a non-quick date its own MM-DD chip and no pill', () => {
+    expect(dateTrackIndex(dates, '2026-12-25')).toEqual({ index: -1, customLabel: '12-25' });
   });
 });

@@ -15,7 +15,7 @@ import type {
 import type { DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import type { DragMode } from '../../engines/rhythm/resizeClamp';
 import { buildHabitMovePatch } from '../../engines/rhythm/habitMovePatch';
-import { dayTaskMovePatch } from '../../engines/rhythm/dayTaskTimeline';
+import { dayTaskMovePatch, dayTaskUnplacePatch, type DayTaskSchedulePatch } from '../../engines/rhythm/dayTaskTimeline';
 import { localMoveKey } from '../../engines/rhythm/localMoves';
 
 export function useTimelineMoves({
@@ -31,7 +31,7 @@ export function useTimelineMoves({
   onPatchDayTask,
   getDayTaskDurationMin,
 }: {
-  onPatchDayTask?: (id: string, changes: { dueTime?: string; durationMin?: number }) => void;
+  onPatchDayTask?: (id: string, changes: DayTaskSchedulePatch) => void;
   /** Stored length of a day task before this edit. */
   getDayTaskDurationMin?: (id: string) => number | undefined;
   /** The day being edited (YYYY-MM-DD): today or tomorrow. */
@@ -163,7 +163,7 @@ export function useTimelineMoves({
     slot: { startMin: number; time24: string }
   ) => {
     if (item.dayTaskId) {
-      onPatchDayTask?.(item.dayTaskId, dayTaskMovePatch(getDayTaskDurationMin?.(item.dayTaskId), item.durationMin, slot.time24));
+      onPatchDayTask?.(item.dayTaskId, dayTaskMovePatch(targetDate, getDayTaskDurationMin?.(item.dayTaskId), item.durationMin, slot.time24));
       return;
     }
     setIsSyncingAutoPlace(true);
@@ -230,7 +230,7 @@ export function useTimelineMoves({
   };
 
   const handleMoveTimelineItemToUnplaced = async (item: DayTimelinePlacedItem) => {
-    if (item.dayTaskId) { onPatchDayTask?.(item.dayTaskId, { dueTime: undefined }); return; }
+    if (item.dayTaskId) { onPatchDayTask?.(item.dayTaskId, dayTaskUnplacePatch()); return; }
     if (item.kind === 'habit' && item.habit && onUpdateHabit) {
       const nextOverrides: Record<string, DynamicHabitDailyOverride> = {
         ...(item.habit.dailyOverrides ?? {}),

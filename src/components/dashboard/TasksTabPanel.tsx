@@ -41,7 +41,8 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
     const id = newId();
     upsert({
       id, title: v.title, completed: false, listId: v.listId, priority: v.priority,
-      dueDate: v.dueDate || undefined, dueTime: v.dueTime || undefined, emoji: v.emoji || undefined,
+      scheduledDate: v.dueDate || undefined, scheduledTime: v.dueTime || undefined, dueDate: v.dueDate || undefined,
+      emoji: v.emoji || undefined,
       subtasks: [], createdAt: Date.now(), updatedAtMs: Date.now(),
     });
     // Saved at once; a later Gemini answer replaces the offline guess.

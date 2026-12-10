@@ -1,3 +1,5 @@
+import { loadRolloverMode } from '../components/dashboard/rolloverMode';
+import { selectTimedDayTasksOn } from '../engines/rhythm/dayTaskTimeline';
 import {
   calculateEgyptianPrayerTimes, computeEventRangeInTimeZone, formatMinutes24h, getDateIsoInTimeZone,
   getSpecialFastDay,
@@ -96,9 +98,11 @@ export function getDay(payload: ChatRequestPayload, dateIso: string, date: Date,
     id: block.id, title: block.categoryEn || block.categoryAr, start: block.startIso ?? formatMinutes24h(block.startMin),
     end: block.endIso ?? formatMinutes24h(block.startMin + block.durationMin), allDay: Boolean(block.isAllDay),
   }));
+  const rolloverMode = loadRolloverMode();
   const placements = (today && local?.resolvedHabits) || (local && resolveHabitsForDay({
     habits: local?.habits ?? [],
     pausedHabitIds: pausedHabitIdsOn(travel, dateIso), prayers, plan, profile, occupiedBlocks: blocks,
+    dayTasks: selectTimedDayTasksOn(local.dayTasks, dateIso, rolloverMode),
     calendarEvents, todayIso: dateIso, weekday, timeZone, sunSessions,
   }));
   const medsContext = buildMedDayContext({ dateIso, prayers, plan, profile });
@@ -115,9 +119,10 @@ export function getDay(payload: ChatRequestPayload, dateIso: string, date: Date,
   return {
     dateIso, timeZone, events: [...events, ...localEvents],
     tasks: (local?.dayTasks ?? [])
-      .filter((t) => (t.scheduledDate ?? t.dueDate) === dateIso)
+      .filter((t) => t.scheduledDate === dateIso)
       .map((t) => ({
-        id: t.id, title: t.title, at: t.scheduledTime ?? t.dueTime, durationMin: t.durationMin,
+        id: t.id, title: t.title, durationMin: t.durationMin,
+        at: t.rolledOver && rolloverMode !== 'keep_time' ? undefined : t.scheduledTime,
         completed: t.completed, listId: t.listId, priority: t.priority,
       })),
     prayers: Object.fromEntries(prayers.map((prayer) => [prayer.id, formatMinutes24h(prayer.adhanMinutes)])),

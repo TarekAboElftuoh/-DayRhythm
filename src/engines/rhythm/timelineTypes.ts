@@ -8,7 +8,7 @@ import {
   SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
 } from '../../types/dayrhythm';
 
-import type { TimedDayTask } from './dayTaskTimeline';
+import type { TimedDayTask, UntimedDayTask } from './dayTaskTimeline';
 
 export type ScientificEnergyCategory = 'deep_focus' | 'exercise' | 'light';
 
@@ -123,6 +123,8 @@ export interface DayTimelineUnplacedItem {
   habit?: DynamicHabit;
   scheduleBlock?: ScheduleBlock;
   googleTask?: GoogleTaskItem;
+  /** Set for untimed or collision-blocked DayTasks. */
+  dayTaskId?: string;
 }
 
 export interface DayTimelineModel {
@@ -151,6 +153,8 @@ export interface BuildDayTimelineInput {
   googleTasks?: GoogleTaskItem[];
   /** Timed DayTasks for today (point-in-time; advisory only, never claim free time). */
   dayTasks?: TimedDayTask[];
+  /** Open DayTasks of the day with no active time (tray candidates). */
+  untimedDayTasks?: UntimedDayTask[];
   calendarEvents?: GoogleCalendarEventItem[];
   todayIso: string;
   weekday?: number;

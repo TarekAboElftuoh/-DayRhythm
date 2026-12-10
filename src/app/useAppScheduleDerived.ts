@@ -1,3 +1,4 @@
+import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react';
 import { FRIDAY_WEEKDAY } from '../engines/prayer/prayerWindows';
 import {
@@ -53,6 +54,7 @@ export interface UseAppScheduleDerivedParams {
   nowTickMin: number;
   habits: DynamicHabit[];
   googleTasks: GoogleTaskItem[];
+  timedDayTasks: TimedDayTask[];
 }
 
 export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
@@ -77,6 +79,7 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
     nowTickMin,
     habits,
     googleTasks,
+    timedDayTasks,
   } = p;
 
   const rebuildOfflineSchedule = useCallback(
@@ -141,13 +144,14 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
         profile: lifeProfile,
         occupiedBlocks: baseLiveBlocks,
         googleTasks,
+        dayTasks: timedDayTasks,
         calendarEvents,
         todayIso: todayCairoIso,
         weekday: getWeekdayInTimeZone(activeTimeZone),
         timeZone: activeTimeZone,
         sunSessions: sunlightSessions,
       }),
-    [habits, travelState, prayers, dailyRhythmPlan, baseLiveBlocks, googleTasks, calendarEvents, lifeProfile, todayCairoIso, activeTimeZone, sunlightSessions]
+    [habits, travelState, prayers, dailyRhythmPlan, baseLiveBlocks, googleTasks, timedDayTasks, calendarEvents, lifeProfile, todayCairoIso, activeTimeZone, sunlightSessions]
   );
 
   const liveBlocks: ScheduleBlock[] = useMemo(() => {

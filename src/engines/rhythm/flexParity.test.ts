@@ -8,6 +8,7 @@ import { buildHabitAlarms } from '../../app/exactAlarms/calendarHabitAlarms';
 import type { BuildExactAlarmsInput } from '../../app/exactAlarms/types';
 import { ISO, plan, prayers, profile, sunSessions } from './magnetFixtures.test-helpers';
 import { resolveHabitsForDay } from './resolveHabits';
+import type { TimedDayTask } from './dayTaskTimeline';
 import { buildDayTimelineModel } from './timelineBuilder';
 
 const habit = (id: string, extra: Partial<DynamicHabit> = {}): DynamicHabit => ({
@@ -20,10 +21,10 @@ const event = (startMin: number, endMin: number, title = 'موعد'): ScheduleBl
 const task = (time24: string, minutes: number, title = 'مهمة'): GoogleTaskItem =>
   ({ id: `t${time24}`, title, status: 'needsAction', due: `${ISO}T00:00:00.000Z`, notes: `⏰ ${time24} ⏱ ${minutes}m` }) as GoogleTaskItem;
 
-function both(habits: DynamicHabit[], blocks: ScheduleBlock[] = [], googleTasks: GoogleTaskItem[] = []) {
+function both(habits: DynamicHabit[], blocks: ScheduleBlock[] = [], googleTasks: GoogleTaskItem[] = [], dayTasks: TimedDayTask[] = []) {
   const base = { habits, prayers, plan, profile, todayIso: ISO, weekday: 2, sunSessions, timeZone: 'Africa/Cairo' };
-  const list = resolveHabitsForDay({ ...base, occupiedBlocks: blocks, googleTasks });
-  const model = buildDayTimelineModel({ ...base, blocks, googleTasks });
+  const list = resolveHabitsForDay({ ...base, occupiedBlocks: blocks, googleTasks, dayTasks });
+  const model = buildDayTimelineModel({ ...base, blocks, googleTasks, dayTasks });
   const alarms = buildHabitAlarms(
     { habits, resolvedHabits: list, todayCairoIso: ISO, prayers, dailyRhythmPlan: plan, lifeProfile: profile, sunlightSessions: sunSessions, lowEnergyActive: false } as unknown as BuildExactAlarmsInput,
     { nowMs: 0, todayW: 2, snoozeMinutes: 5, msForMinuteToday: (m) => (m + 1) * 60_000, isSilencedAt: () => false }
@@ -64,6 +65,13 @@ describe('flexible habit parity', () => {
   it('a timed task that fills the period is seen by both', () => {
     const [r] = agree(both([habit('tasked', { anchor: 'after-asr' })], [], [task('15:35', 140)]));
     expect(r.grid).toBeNull();
+  });
+
+  it('timed DayTasks reach the list and the grid alike', () => {
+    agree(both([habit('free', { durationMin: 45 }), habit('after', { anchor: 'after-asr', durationMin: 30 })], [], [], [
+      { id: 'd1', title: 'مراجعة', startMin: 935, durationMin: 60, completed: false },
+      { id: 'd2', title: 'اتصال', startMin: 540, completed: false },
+    ]));
   });
 
   it('any-free and deep-focus habits get the same minute', () => {

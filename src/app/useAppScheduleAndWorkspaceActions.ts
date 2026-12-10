@@ -157,6 +157,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     nowTickMin,
     habits,
     googleTasks,
+    timedDayTasks: b.timedDayTasks,
   });
 
   usePrayerShiftAlert({ prayers, activeTimeZone, todayIso: todayCairoIso, resolvedHabits, showToast });

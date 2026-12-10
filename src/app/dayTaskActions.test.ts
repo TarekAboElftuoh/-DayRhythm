@@ -24,12 +24,22 @@ describe('planDayTaskActions', () => {
     }]);
   });
 
-  it('updates title, clears notes, and moves both dates in lockstep', () => {
+  it('updates title, clears notes, and moves the schedule but not the deadline', () => {
     const { writes } = planDayTaskActions([
       { operation: 'update', taskId: task.id, title: 'شراء الخبز', notes: '', dueDateIso: '2026-12-12' },
     ], [task], now);
     expect(writes).toEqual([{ kind: 'patch', id: task.id, changes: {
-      title: 'شراء الخبز', notes: '', dueDate: '2026-12-12', scheduledDate: '2026-12-12',
+      title: 'شراء الخبز', notes: '', scheduledDate: '2026-12-12',
+    } }]);
+    expect(writes[0]).not.toHaveProperty('changes.dueDate');
+  });
+
+  it('seeds a missing deadline when a date is first given', () => {
+    const { writes } = planDayTaskActions([
+      { operation: 'update', taskId: task.id, title: task.title, dueDateIso: '2026-12-12' },
+    ], [{ ...task, dueDate: undefined, scheduledDate: undefined }], now);
+    expect(writes).toEqual([{ kind: 'patch', id: task.id, changes: {
+      title: task.title, scheduledDate: '2026-12-12', dueDate: '2026-12-12',
     } }]);
   });
 

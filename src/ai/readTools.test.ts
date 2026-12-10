@@ -48,7 +48,10 @@ const payload: ChatRequestPayload = {
     dayTasks: [
       { id: 'scheduled', title: 'Scheduled task', listId: 'عام', completed: true, priority: 'high', subtasks: [],
         createdAt: 1, updatedAtMs: 2, scheduledDate: dateIso, dueDate: '2026-12-07', scheduledTime: '09:00', dueTime: '10:00', durationMin: 15 },
-      { id: 'due-only', title: 'Due task', listId: 'بيت', completed: false, priority: 'medium', subtasks: [],
+      { id: 'earlier', title: 'Earlier task', listId: 'بيت', completed: false, priority: 'medium', subtasks: [],
+        createdAt: 1, updatedAtMs: 2, scheduledDate: '2026-12-07', scheduledTime: '12:00' },
+      // A deadline without a schedule is not on that day.
+      { id: 'deadline-only', title: 'Deadline task', listId: 'بيت', completed: false, priority: 'medium', subtasks: [],
         createdAt: 1, updatedAtMs: 2, dueDate: '2026-12-07', dueTime: '12:00' },
     ],
     resolvedHabits: [],
@@ -72,7 +75,7 @@ describe('Gemini read tools and snapshot slices', () => {
     const yesterday = await read('get_day', { dateIso: '2026-12-07' });
     expect(yesterday).toMatchObject({
       events: expect.arrayContaining([expect.objectContaining({ id: 'all-day' })]),
-      tasks: [{ id: 'due-only', title: 'Due task', at: '12:00', completed: false, listId: 'بيت', priority: 'medium' }],
+      tasks: [{ id: 'earlier', title: 'Earlier task', at: '12:00', completed: false, listId: 'بيت', priority: 'medium' }],
       prayers: expect.objectContaining({ fajr: expect.any(String) }),
       sunSessions: expect.arrayContaining([expect.objectContaining({ id: 'morning' })]),
       habits: [expect.objectContaining({ id: 'habit', completed: true })],

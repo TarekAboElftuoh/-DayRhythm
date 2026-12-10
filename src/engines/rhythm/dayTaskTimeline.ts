@@ -1,11 +1,14 @@
-/** Timed DayTasks (today + dueTime) → timeline/alert helpers, plus Fixed-Anchor nudge. Pure. */
+/** Scheduled DayTasks → timeline/alert selectors and schedule patches, plus Fixed-Anchor nudge. Pure. */
+import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
+import { findLockedCollision } from './timelineIntervals';
+import type { LockedInterval } from './timelineTypes';
 
 export interface DayTaskLike {
   id: string;
   title: string;
   completed: boolean;
-  dueDate?: string;
-  dueTime?: string;
+  scheduledDate?: string;
+  scheduledTime?: string;
   durationMin?: number;
   rolledOver?: boolean;
   emoji?: string;
@@ -20,6 +23,23 @@ export interface TimedDayTask {
   completed: boolean;
 }
 
+/** Open task on a date with no active time. `requestedStartMin` is a rolled-over task's old time. */
+export interface UntimedDayTask {
+  id: string;
+  title: string;
+  emoji?: string;
+  durationMin?: number;
+  requestedStartMin: number | null;
+  rolledOver?: boolean;
+}
+
+export interface DayTaskSchedulePatch {
+  scheduledDate?: string;
+  scheduledTime?: string;
+  durationMin?: number;
+  rolledOver?: undefined;
+}
+
 export interface AnchorLike {
   kind: string;
   startMin: number;
@@ -27,7 +47,7 @@ export interface AnchorLike {
   labelAr?: string;
 }
 
-function parseDueTimeMin(t: string | undefined): number | null {
+function parseTimeMin(t: string | undefined): number | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(t ?? '');
   if (!m) return null;
   const h = Number(m[1]);
@@ -35,27 +55,58 @@ function parseDueTimeMin(t: string | undefined): number | null {
   return h < 24 && mi < 60 ? h * 60 + mi : null;
 }
 
-/** Today's timed tasks. Rolled-over tasks are skipped so a stale dueTime never fakes a past/done state. */
-export function selectTimedDayTasksToday(tasks: DayTaskLike[], todayIso: string): TimedDayTask[] {
+/** A rolled-over time is only a hint unless the user chose `keep_time`. */
+const activeStartMin = (t: DayTaskLike, mode: TaskRolloverMode): number | null =>
+  t.rolledOver === true && mode !== 'keep_time' ? null : parseTimeMin(t.scheduledTime);
+
+export function selectTimedDayTasksOn(tasks: DayTaskLike[], dateIso: string, rolloverMode: TaskRolloverMode = 'tray'): TimedDayTask[] {
   const out: TimedDayTask[] = [];
   for (const t of tasks) {
-    if (t.dueDate !== todayIso || t.rolledOver === true) continue;
-    const startMin = parseDueTimeMin(t.dueTime);
+    if (t.scheduledDate !== dateIso) continue;
+    const startMin = activeStartMin(t, rolloverMode);
     if (startMin === null) continue;
     out.push({ id: t.id, title: t.title, emoji: t.emoji, startMin, durationMin: t.durationMin, completed: t.completed });
   }
   return out;
 }
 
+/** Default-mode shim for the dashboard and tomorrow model until WS-A passes the rollover mode. */
+export const selectTimedDayTasksToday = (tasks: DayTaskLike[], todayIso: string): TimedDayTask[] =>
+  selectTimedDayTasksOn(tasks, todayIso);
+
+export function selectUntimedDayTasksOn(tasks: DayTaskLike[], dateIso: string, rolloverMode: TaskRolloverMode = 'tray'): UntimedDayTask[] {
+  const out: UntimedDayTask[] = [];
+  for (const t of tasks) {
+    if (t.scheduledDate !== dateIso || t.completed || activeStartMin(t, rolloverMode) !== null) continue;
+    out.push({
+      id: t.id, title: t.title, emoji: t.emoji, durationMin: t.durationMin,
+      requestedStartMin: parseTimeMin(t.scheduledTime), rolledOver: t.rolledOver,
+    });
+  }
+  return out;
+}
+
+/** Tasks that may ring or show as up next: one inside a prayer, sleep, Suhoor or nap window stays silent. */
+export const ringableDayTasks = (timed: TimedDayTask[], collisionIntervals: LockedInterval[]): TimedDayTask[] =>
+  timed.filter((t) => !findLockedCollision(t.startMin, t.startMin + (t.durationMin ?? 0), collisionIntervals));
+
+export const dayTaskAutoPlacePatch = (targetDate: string, time24: string): DayTaskSchedulePatch =>
+  ({ scheduledDate: targetDate, scheduledTime: time24, rolledOver: undefined });
+
+export const dayTaskPostponePatch = (targetIso: string): DayTaskSchedulePatch =>
+  ({ scheduledDate: targetIso, scheduledTime: undefined, rolledOver: undefined });
+
+export const dayTaskUnplacePatch = (): DayTaskSchedulePatch => ({ scheduledTime: undefined, rolledOver: undefined });
+
 /**
  * Patch for a timeline move or resize. A point-in-time task (0 min) arrives as 5 min on a plain move
- * (the grid's minimum), so that stays 0 and only the time is saved.
+ * (the grid's minimum), so that stays 0 and only the schedule is saved.
  */
 export function dayTaskMovePatch(
-  prevDurationMin: number | undefined, nextDurationMin: number, dueTime: string
-): { dueTime: string; durationMin?: number } {
-  if (!prevDurationMin && nextDurationMin <= 5) return { dueTime };
-  return { dueTime, durationMin: nextDurationMin };
+  targetDate: string, prevDurationMin: number | undefined, nextDurationMin: number, time24: string
+): DayTaskSchedulePatch {
+  const patch = dayTaskAutoPlacePatch(targetDate, time24);
+  return !prevDurationMin && nextDurationMin <= 5 ? patch : { ...patch, durationMin: nextDurationMin };
 }
 
 export function anchorHit<A extends AnchorLike>(min: number, anchors: A[]): A | null {

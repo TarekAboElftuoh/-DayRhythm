@@ -51,13 +51,18 @@ function plannedCreate(action: TaskActionProposal, nowMs: number): DayTask {
   };
 }
 
-function plannedPatch(action: TaskActionProposal, nowMs: number): Partial<DayTask> {
+function plannedPatch(action: TaskActionProposal, nowMs: number, task: DayTask): Partial<DayTask> {
   if (action.operation === 'complete') return { completed: true, completedAt: nowMs };
   if (action.operation === 'reopen') return { completed: false, completedAt: undefined };
   return {
     ...(action.title && { title: action.title }),
     ...(action.notes !== undefined && { notes: action.notes }),
-    ...(action.dueDateIso && { dueDate: action.dueDateIso, scheduledDate: action.dueDateIso }),
+    // A new date moves the schedule (time kept); the deadline is only filled in when there is none.
+    ...(action.dueDateIso && {
+      scheduledDate: action.dueDateIso,
+      rolledOver: undefined,
+      ...(!task.dueDate && { dueDate: action.dueDateIso }),
+    }),
   };
 }
 
@@ -87,7 +92,7 @@ export function planDayTaskActions(actions: readonly TaskActionProposal[], tasks
         deletedAtMs: nowMs,
       });
     } else {
-      const changes = plannedPatch(action, nowMs);
+      const changes = plannedPatch(action, nowMs, task);
       byId.set(task.id, { ...task, ...changes, updatedAtMs: nowMs });
       writes.push({ kind: 'patch', id: task.id, changes });
     }

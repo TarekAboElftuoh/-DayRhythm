@@ -29,7 +29,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
   const due = activeHabits.filter((h) => !skipReasonAr(h));
   const model = buildDayTimelineModel({
     prayers, plan, profile, habits: due, blocks: occupiedBlocks, googleTasks, calendarEvents,
-    todayIso, weekday, timeZone, sunSessions,
+    dayTasks: input.dayTasks, todayIso, weekday, timeZone, sunSessions,
   });
   const pinned = resolvePinnedSlots({ ...input, habits: due, weekday, profile });
 

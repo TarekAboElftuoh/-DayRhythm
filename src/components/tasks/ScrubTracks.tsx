@@ -7,28 +7,37 @@ import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { PillSegment } from '../ui/scrub/PillSegment';
 import { AnchorWhisper } from '../ui/scrub/AnchorWhisper';
 import { BusyBands } from './BusyBands';
-import { MAX_TIME_MIN, QUICK_DATES, TIME_STEP, minutesToTime, timeToMinutes, type BusySpan } from './taskScrub';
+import { MAX_TIME_MIN, QUICK_DATES, TIME_STEP, dateTrackIndex, minutesToTime, timeToMinutes, type BusySpan } from './taskScrub';
 
 /** Horizontal date scrub strip. `dates[i]` is the ISO for QUICK_DATES[i] ('' = no date). RTL: first = right. */
 export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange: (iso: string) => void }> = ({ dates, value, onChange }) => {
   const len = QUICK_DATES.length;
-  const idx = dates.indexOf(value);
+  const { index, customLabel } = dateTrackIndex(dates, value);
   return (
-    <ScrubTrack
-      value={Math.max(0, idx)}
-      min={0}
-      max={len - 1}
-      step={1}
-      rtl
-      toValue={(f) => Math.min(len - 1, Math.floor(f * len))}
-      onChange={(i) => { if (dates[i] !== value) { onChange(dates[i]); haptic('tick'); } }}
-      aria-label="التاريخ"
-      className="relative flex h-11 rounded-full"
-    >
-      <div dir="rtl" className="flex h-full w-full items-center">
-        <PillSegment labels={QUICK_DATES.map((c) => c.label)} index={idx} layoutId="task-date-scrub-thumb" />
-      </div>
-    </ScrubTrack>
+    <div dir="rtl" className="flex items-center gap-1">
+      {/* -1 on a custom date, so every pill ("بدون موعد" included) registers as a change. */}
+      <ScrubTrack
+        value={index}
+        min={0}
+        max={len - 1}
+        step={1}
+        rtl
+        toValue={(f) => Math.min(len - 1, Math.floor(f * len))}
+        onChange={(i) => { if (dates[i] !== undefined && dates[i] !== value) { onChange(dates[i]); haptic('tick'); } }}
+        aria-label="التاريخ"
+        aria-valuetext={customLabel ?? QUICK_DATES[index]?.label}
+        className="relative flex h-11 min-w-0 flex-1 rounded-full"
+      >
+        <div dir="rtl" className="flex h-full w-full items-center">
+          <PillSegment labels={QUICK_DATES.map((c) => c.label)} index={index} layoutId="task-date-scrub-thumb" />
+        </div>
+      </ScrubTrack>
+      {customLabel && (
+        <span className="flex h-10 shrink-0 items-center rounded-full border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 px-2 text-[11px] font-medium text-[var(--dr-aqua)]">
+          <bdi dir="ltr">{customLabel}</bdi>
+        </span>
+      )}
+    </div>
   );
 };
 

@@ -1,26 +1,72 @@
 import { describe, it, expect } from 'vitest';
 import {
-  anchorHit, nextDayTaskCompleted, nudgeAfterAnchor, parseDayTaskAlarmId, selectTimedDayTasksToday,
+  anchorHit, dayTaskAutoPlacePatch, dayTaskMovePatch, dayTaskPostponePatch, dayTaskUnplacePatch, nextDayTaskCompleted,
+  nudgeAfterAnchor, parseDayTaskAlarmId, ringableDayTasks, selectTimedDayTasksOn, selectUntimedDayTasksOn,
 } from './dayTaskTimeline';
+import type { LockedInterval } from './timelineTypes';
 
 const TODAY = '2026-01-01';
-const t = (over: Record<string, unknown>) => ({ id: 'a', title: 'x', completed: false, ...over }) as Parameters<typeof selectTimedDayTasksToday>[0][number];
+const t = (over: Record<string, unknown>) => ({ id: 'a', title: 'x', completed: false, ...over }) as Parameters<typeof selectTimedDayTasksOn>[0][number];
 
-describe('selectTimedDayTasksToday', () => {
-  it('keeps only today + valid dueTime, preserves completed/emoji', () => {
-    const out = selectTimedDayTasksToday([
-      t({ id: '1', dueDate: TODAY, dueTime: '09:30', emoji: '📞', completed: true }),
-      t({ id: '2', dueDate: TODAY }), // no time
-      t({ id: '3', dueDate: '2026-01-02', dueTime: '10:00' }), // other day
-      t({ id: '4', dueTime: '10:00' }), // no date
-      t({ id: '5', dueDate: TODAY, dueTime: '25:00' }), // invalid
-      t({ id: '6', dueDate: TODAY, dueTime: 'abc' }),
+describe('selectTimedDayTasksOn', () => {
+  it('keeps only the date + a valid scheduledTime, preserves completed/emoji', () => {
+    const out = selectTimedDayTasksOn([
+      t({ id: '1', scheduledDate: TODAY, scheduledTime: '09:30', emoji: '📞', completed: true }),
+      t({ id: '2', scheduledDate: TODAY }), // no time
+      t({ id: '3', scheduledDate: '2026-01-02', scheduledTime: '10:00' }), // other day
+      t({ id: '4', scheduledTime: '10:00' }), // no date
+      t({ id: '5', scheduledDate: TODAY, scheduledTime: '25:00' }), // invalid
+      t({ id: '6', dueDate: TODAY, dueTime: '10:00' }), // deadline only
     ], TODAY);
     expect(out).toEqual([{ id: '1', title: 'x', emoji: '📞', startMin: 570, completed: true }]);
   });
 
-  it('skips rolled-over tasks even with a stale dueTime', () => {
-    expect(selectTimedDayTasksToday([t({ dueDate: TODAY, dueTime: '08:00', rolledOver: true })], TODAY)).toEqual([]);
+  it('keeps a rolled-over time only in keep_time mode', () => {
+    const rolled = [t({ scheduledDate: TODAY, scheduledTime: '08:00', rolledOver: true })];
+    expect(selectTimedDayTasksOn(rolled, TODAY)).toEqual([]);
+    expect(selectTimedDayTasksOn(rolled, TODAY, 'unschedule')).toEqual([]);
+    expect(selectTimedDayTasksOn(rolled, TODAY, 'keep_time').map((x) => x.startMin)).toEqual([480]);
+  });
+});
+
+describe('selectUntimedDayTasksOn', () => {
+  const tasks = [
+    t({ id: 'untimed', scheduledDate: TODAY }),
+    t({ id: 'rolled', scheduledDate: TODAY, scheduledTime: '08:00', rolledOver: true }),
+    t({ id: 'timed', scheduledDate: TODAY, scheduledTime: '09:00' }),
+    t({ id: 'done', scheduledDate: TODAY, completed: true }),
+    t({ id: 'other', scheduledDate: '2026-01-02' }),
+  ];
+
+  it('lists untimed and rolled-over tasks, with the old time as a hint', () => {
+    expect(selectUntimedDayTasksOn(tasks, TODAY).map((x) => [x.id, x.requestedStartMin])).toEqual([['untimed', null], ['rolled', 480]]);
+  });
+
+  it('keep_time leaves the rolled-over timed task on the timeline instead', () => {
+    expect(selectUntimedDayTasksOn(tasks, TODAY, 'keep_time').map((x) => x.id)).toEqual(['untimed']);
+  });
+});
+
+describe('ringableDayTasks', () => {
+  const maghrib: LockedInterval[] = [{ kind: 'prayer', startMin: 1020, endMin: 1050, reasonAr: 'المغرب' }];
+  const at = (id: string, startMin: number, durationMin?: number) => ({ id, title: id, startMin, durationMin, completed: false });
+
+  it('drops point and ranged tasks that touch a locked window', () => {
+    const out = ringableDayTasks([at('before', 1015), at('start', 1020), at('overlap', 1000, 30), at('touching', 990, 30), at('after', 1050)], maghrib);
+    expect(out.map((x) => x.id)).toEqual(['before', 'touching', 'after']);
+  });
+});
+
+describe('schedule patches', () => {
+  it('move saves date + time, and a duration only for sized tasks', () => {
+    expect(dayTaskMovePatch('2026-01-02', undefined, 5, '11:00')).toStrictEqual({ scheduledDate: '2026-01-02', scheduledTime: '11:00', rolledOver: undefined });
+    expect(dayTaskMovePatch(TODAY, 30, 45, '11:00')).toMatchObject({ scheduledDate: TODAY, durationMin: 45 });
+  });
+
+  it('auto-place, postpone and unplace all clear rolledOver', () => {
+    expect(dayTaskAutoPlacePatch(TODAY, '11:00')).toStrictEqual({ scheduledDate: TODAY, scheduledTime: '11:00', rolledOver: undefined });
+    expect(dayTaskPostponePatch('2026-01-05')).toStrictEqual({ scheduledDate: '2026-01-05', scheduledTime: undefined, rolledOver: undefined });
+    expect(dayTaskUnplacePatch()).toStrictEqual({ scheduledTime: undefined, rolledOver: undefined });
   });
 });
 

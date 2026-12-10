@@ -2,6 +2,9 @@
 
 export type TaskPriority = 'high' | 'medium' | 'low';
 
+/** What midnight rollover does with an open task's time: silent in the tray, keep it timed, or drop the time. */
+export type TaskRolloverMode = 'tray' | 'keep_time' | 'unschedule';
+
 export interface Subtask { id: string; title: string; done: boolean }
 
 export interface TaskRecurrence {
@@ -21,13 +24,14 @@ export interface DayTask {
   priority: TaskPriority;
   subtasks: Subtask[];
   createdAt: number;
-  /** 1A: live schedule fields read by TaskCard/Timeline. 1B: dueDate becomes the deadline only. */
+  /** Original deadline (YYYY-MM-DD): set on create, never moved by rollover or rescheduling. */
   dueDate?: string;
+  /** Legacy: read only to migrate rows written before `updatedAtMs`. */
   dueTime?: string;
   notes?: string;
-  /** 1A: mirror of dueDate (YYYY-MM-DD), written in lockstep. */
+  /** Live schedule date (YYYY-MM-DD) read by timeline, cards, alarms and reminders. */
   scheduledDate?: string;
-  /** 1A: mirror of dueTime (HH:mm 24h), written in lockstep. */
+  /** Live schedule time (HH:mm 24h); absent = untimed. */
   scheduledTime?: string;
   /** Length on the timeline; absent = point in time. */
   durationMin?: number;

@@ -1,4 +1,4 @@
-import type { DayTask, DayTaskDoc, Subtask, TaskPriority, TaskRecurrence } from '../../types/rhythm/dayTask';
+import type { DayTask, DayTaskDoc, Subtask, TaskPriority, TaskRecurrence, TaskRolloverMode } from '../../types/rhythm/dayTask';
 
 /** Pure DayTask model: migration, serialization, stamping and list helpers. No I/O. */
 
@@ -40,7 +40,8 @@ function migrateRecurrence(v: unknown): TaskRecurrence | undefined {
 /**
  * Lazy, pure, idempotent read migration for localStorage / Firestore / Spirc / backup rows.
  * `updatedAtMs` falls back to `createdAt` (never Date.now()) so every device agrees.
- * 1A: `scheduledDate/Time` fall back to the legacy `dueDate/Time` mirror.
+ * Only rows without `updatedAtMs` (written before the schedule/deadline split) fall back from
+ * `scheduled*` to `due*`; on any later row an absent schedule means the user cleared it.
  */
 export function migrateDayTask(raw: object, fallbackId: string): DayTask {
   const p = field(raw, 'priority');
@@ -59,8 +60,9 @@ export function migrateDayTask(raw: object, fallbackId: string): DayTask {
   };
   const dueDate = str(field(raw, 'dueDate'));
   const dueTime = str(field(raw, 'dueTime'));
-  const scheduledDate = str(field(raw, 'scheduledDate')) ?? dueDate;
-  const scheduledTime = str(field(raw, 'scheduledTime')) ?? dueTime;
+  const legacy = finite(field(raw, 'updatedAtMs')) === undefined;
+  const scheduledDate = str(field(raw, 'scheduledDate')) ?? (legacy ? dueDate : undefined);
+  const scheduledTime = str(field(raw, 'scheduledTime')) ?? (legacy ? dueTime : undefined);
   const notes = str(field(raw, 'notes'));
   const durationMin = positive(field(raw, 'durationMin'));
   const recurrence = migrateRecurrence(field(raw, 'recurrence'));
@@ -110,24 +112,26 @@ export const clean = toDoc;
 /** Spirc / backup row: the Firestore doc plus `deleted: true` for tombstones. */
 export const toSpircPayload = (t: DayTask): DayTaskDoc => (t.deleted ? { ...toDoc(t), deleted: true } : toDoc(t));
 
-/** Write-path stamp: monotonic LWW clock, completedAt on toggle, 1A scheduled* ← due* lockstep mirror. */
+/** Write-path stamp: monotonic LWW clock and completedAt on toggle. */
 export function stampTask(prev: DayTask | undefined, next: DayTask, now: number): DayTask {
   const out: DayTask = { ...next, updatedAtMs: Math.max(now, (prev?.updatedAtMs ?? 0) + 1) };
   if (!next.completed) delete out.completedAt;
   else if (prev && !prev.completed) out.completedAt = now;
   else out.completedAt = next.completedAt ?? prev?.completedAt ?? now;
-  if (next.dueDate) out.scheduledDate = next.dueDate; else delete out.scheduledDate;
-  if (next.dueTime) out.scheduledTime = next.dueTime; else delete out.scheduledTime;
   return out;
 }
 
 /** Live tasks only: tombstones stay in state/storage but never reach UI or counts. */
 export const visibleTasks = (all: readonly DayTask[]): DayTask[] => all.filter((t) => !t.deleted);
 
-/** Incomplete live tasks with a past due date, moved to today (caller stamps + persists). */
-export const rolloverDue = (all: readonly DayTask[], todayIso: string): DayTask[] =>
-  all.filter((t) => !t.deleted && !t.completed && t.dueDate && t.dueDate < todayIso)
-    .map((t) => ({ ...t, dueDate: todayIso, rolledOver: true }));
+/** Every user reschedule goes through this, so a rolled-over task becomes active again. */
+export const schedulePatch = (date?: string, time?: string): Pick<DayTask, 'scheduledDate' | 'scheduledTime' | 'rolledOver'> =>
+  ({ scheduledDate: date || undefined, scheduledTime: time || undefined, rolledOver: undefined });
+
+/** Incomplete live tasks scheduled before today, moved to today (caller stamps + persists). `dueDate` stays. */
+export const rolloverScheduled = (all: readonly DayTask[], todayIso: string, mode: TaskRolloverMode = 'tray'): DayTask[] =>
+  all.filter((t) => !t.deleted && !t.completed && t.scheduledDate && t.scheduledDate < todayIso)
+    .map((t) => ({ ...t, scheduledDate: todayIso, rolledOver: true, ...(mode === 'unschedule' && { scheduledTime: undefined }) }));
 
 export function sortTasks(list: DayTask[]): DayTask[] {
   return [...list].sort((a, b) => {

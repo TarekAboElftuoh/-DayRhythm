@@ -1,3 +1,4 @@
+import type { TimedDayTask } from './dayTaskTimeline';
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
   DynamicHabit, DynamicHabitAnchor, HabitSunSessions, FreeTimeSlot, GeoLocation,
@@ -45,6 +46,8 @@ export interface ResolveHabitsForDayInput {
   /** The same blocks, tasks and events the grid gets: they decide what time is free. */
   occupiedBlocks?: ScheduleBlock[];
   googleTasks?: GoogleTaskItem[];
+  /** Timed DayTasks of the day (unfiltered: the same list the grid gets). */
+  dayTasks?: TimedDayTask[];
   calendarEvents?: GoogleCalendarEventItem[];
   todayIso: string;
   weekday?: number;

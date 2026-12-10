@@ -20,6 +20,11 @@ export const QUICK_DATES: Array<{ label: string; days: number | null }> = [
   { label: 'بعد بكرة', days: 2 },
   { label: 'الأسبوع الجاي', days: 7 },
 ];
+/** Active quick pill; a date outside the quick set has none (-1) and gets its own MM-DD chip. */
+export function dateTrackIndex(dates: readonly string[], value: string): { index: number; customLabel: string | null } {
+  const index = dates.indexOf(value);
+  return { index, customLabel: index < 0 && value ? value.slice(5) : null };
+}
 export const DATE_PX = 36;
 /** Horizontal drag across the quick dates. RTL: dragging toward the left moves to a later date. */
 export function scrubIndex(startIdx: number, dx: number, len: number, pxPerStep = DATE_PX): number {

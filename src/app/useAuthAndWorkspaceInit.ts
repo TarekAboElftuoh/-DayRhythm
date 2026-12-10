@@ -25,7 +25,7 @@ import {
   refreshGoogleCalendarTokenSilently,
 } from '../services/googleCalendarAuth';
 import { getLastSilentRefreshOutcome, hasPermanentLink, type GoogleLinkState } from '../services/googleOfflineAccess';
-import { ACTIVE_UID_STORAGE_KEY, clearAllPersonalLocalStorage, loadOfflineWorkspaceCache, OFFLINE_CAL_PREFIX, OFFLINE_GMAIL_PREFIX, OFFLINE_TASKS_PREFIX, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
+import { ACTIVE_UID_STORAGE_KEY, clearAllPersonalLocalStorage, loadOfflineWorkspaceCache, OFFLINE_CAL_PREFIX, OFFLINE_GMAIL_PREFIX, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 
 export interface UseAuthAndWorkspaceInitParams {
   setAccountUid: (uid: string | null) => void;
@@ -222,18 +222,13 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
           if (Array.isArray(cachedCal.calendars) && cachedCal.calendars.length > 0) p.setCalendarList(cachedCal.calendars);
           if (Array.isArray(cachedCal.events)) p.setCalendarEvents(cachedCal.events);
         }
-        const cachedTasks = loadOfflineWorkspaceCache<{ taskLists?: GoogleTaskList[]; tasks?: GoogleTaskItem[]; syncedAtIso?: string }>(OFFLINE_TASKS_PREFIX, user.uid);
-        if (cachedTasks) {
-          if (Array.isArray(cachedTasks.taskLists) && cachedTasks.taskLists.length > 0) p.setGoogleTaskLists(cachedTasks.taskLists);
-          if (Array.isArray(cachedTasks.tasks)) p.setGoogleTasks(cachedTasks.tasks);
-        }
         const cachedGmail = loadOfflineWorkspaceCache<{ digestItems?: GmailDigestItem[]; scannedCount?: number; syncedIso?: string }>(OFFLINE_GMAIL_PREFIX, user.uid);
         if (cachedGmail) {
           if (Array.isArray(cachedGmail.digestItems)) p.setGmailDigest(cachedGmail.digestItems);
           if (typeof cachedGmail.scannedCount === 'number') p.setGmailScannedCount(cachedGmail.scannedCount);
           if (typeof cachedGmail.syncedIso === 'string') p.setGmailLastSyncedIso(cachedGmail.syncedIso);
         }
-        const latestSyncIso = [cachedCal?.syncedAtIso, cachedTasks?.syncedAtIso, cachedGmail?.syncedIso]
+        const latestSyncIso = [cachedCal?.syncedAtIso, cachedGmail?.syncedIso]
           .filter((s): s is string => typeof s === 'string' && s.length > 0)
           .sort()
           .pop();
