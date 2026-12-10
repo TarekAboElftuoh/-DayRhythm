@@ -34,7 +34,7 @@ export const isSunPeriod = (period: HabitMagnetPeriod): period is SunAnchor => p
 const sunOffReasonAr = (s: HabitSunSession): string | null =>
   s.offReasonAr ?? (s.enabled === false ? 'جلسة الشمس متوقفة' : s.isCloudBlocked ? 'غيوم كثيفة في وقت الشمس' : null);
 
-/** Marks the sessions the timeline would hide (off, cloud, travel pause, quiet day) so habits skip them too. */
+/** Marks disabled sessions so habits skip them. The anchor checks its weather separately. */
 export function gateSunSessions(
   sessions: ComputedSunlightSession[],
   gate: { enabled: boolean; deferredByTravel: boolean; quietDay: boolean }
@@ -49,9 +49,7 @@ export function gateSunSessions(
             ? 'الشمس مؤجلة أثناء السفر'
             : gate.quietDay
               ? 'يوم هادئ: جلسات الشمس متوقفة'
-              : !gate.enabled || !s.enabled
-                ? 'جلسة الشمس متوقفة'
-                : 'غيوم كثيفة في وقت الشمس',
+              : 'جلسة الشمس متوقفة',
         }
   );
 }

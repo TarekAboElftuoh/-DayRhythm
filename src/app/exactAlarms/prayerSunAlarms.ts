@@ -1,9 +1,8 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { buildSleepAlarmEntries } from '../../engines/rhythm/nativeAlarms';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
-import { hasActiveRedSunWindow, sunlightOccurrenceKey } from '../sunlightKeys';
+import { hasActiveRedSunWindow, sunlightAlertMetadata } from '../sunlightKeys';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
-import { SUN_SESSION_FAMILY } from '../../engines/audio/soundRegistry';
 import { EVENING_SUN_LEAD_MIN, eveningSunStartMin, visibleSunSessions } from '../../engines/sunlight/sunlightTimelineBlocks';
 import { SUHOOR_EMOJI, SUHOOR_TITLE_AR } from './alarmLabels';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
@@ -100,8 +99,7 @@ export function buildSunlightAlarms(
     if (startTriggerAtMs > nowMs + 1_000 && !isSilencedAt(session.startMinutes, startTriggerAtMs)) {
       alarms.push({
         id: `sunlight_start_${input.todayCairoIso}_${session.id}`,
-        occurrenceKey: sunlightOccurrenceKey('start', session, input.todayCairoIso),
-        soundFamily: SUN_SESSION_FAMILY[session.id],
+        ...sunlightAlertMetadata('start', session, input.todayCairoIso),
         kind: 'event',
         title: `${session.emoji} ابدأ ${session.labelAr} الآن`,
         body: `${session.descAr} · ${formatMinutes12h(session.startMinutes, 'ar')} (${session.durationMinutes} د)`,
@@ -113,8 +111,7 @@ export function buildSunlightAlarms(
     if (endTriggerAtMs > nowMs + 1_000 && !isSilencedAt(session.endMinutes, endTriggerAtMs)) {
       alarms.push({
         id: `sunlight_end_${input.todayCairoIso}_${session.id}`,
-        occurrenceKey: sunlightOccurrenceKey('end', session, input.todayCairoIso),
-        soundFamily: 'sunlight_end',
+        ...sunlightAlertMetadata('end', session, input.todayCairoIso),
         kind: 'event',
         title: `${session.emoji} انتهت جلسة ${session.labelAr}`,
         body: `اكتملت مدة التعرّض للشمس (${formatMinutes12h(session.endMinutes, 'ar')})`,

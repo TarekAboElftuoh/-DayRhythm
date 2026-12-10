@@ -51,7 +51,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     spircClusterRef,
   });
 
-  const { handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert } = useAudioAlerts({
+  const { handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, closeHabitAlert } = useAudioAlerts({
     activeAudioAlert,
     persistentAlert,
     alarmRinging,
@@ -189,7 +189,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
 
 
   return {
-    emitCrossDeviceSync, handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, 
+    emitCrossDeviceSync, handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, closeHabitAlert,
     handleSetQuietMode, lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso, 
     setGmailLastSyncedIso, gmailNextRetryInSec, clearGmailRetryTimers, fetchGmailDigest, 
     refreshWorkspace, handleRefreshWorkspaceToken, handleToggleSunMode, lastSyncedCreativeSigRef, 

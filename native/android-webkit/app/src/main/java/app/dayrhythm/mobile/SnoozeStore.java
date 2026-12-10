@@ -39,10 +39,11 @@ final class SnoozeStore {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    static boolean matchesPendingHabit(Context context, int code, String id, long triggerAtMs) {
+    static synchronized boolean matchesPending(Context context, int code, String id, long triggerAtMs) {
         try {
             JSONObject alarm = new JSONObject(prefs(context).getString(String.valueOf(code), "{}"));
-            return id.equals(alarm.optString("alarmId")) && (triggerAtMs == 0L || triggerAtMs == alarm.optLong("at"));
+            return id != null && id.equals(alarm.optString("alarmId"))
+                    && (triggerAtMs == 0L || triggerAtMs == alarm.optLong("at"));
         } catch (Exception ignored) {
             return false;
         }
@@ -152,12 +153,15 @@ final class SnoozeStore {
     /** One timer per alert; re-arming the same alert replaces it. */
     static synchronized void arm(int notifId, long delayMs, Runnable task) {
         disarm(notifId);
-        Runnable timer = () -> {
-            synchronized (ExactAlarmScheduler.class) {
-                synchronized (SnoozeStore.class) {
-                    if (TIMERS.remove(notifId) == null) return;
+        Runnable timer = new Runnable() {
+            @Override public void run() {
+                synchronized (ExactAlarmScheduler.class) {
+                    synchronized (SnoozeStore.class) {
+                        if (TIMERS.get(notifId) != this) return;
+                        TIMERS.remove(notifId);
+                        task.run();
+                    }
                 }
-                task.run();
             }
         };
         TIMERS.put(notifId, timer);

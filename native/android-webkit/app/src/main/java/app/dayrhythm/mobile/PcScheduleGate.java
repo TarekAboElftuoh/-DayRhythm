@@ -14,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Gates PC schedule updates and keeps prayer alarms under the phone's control once it sends a batch. */
+/** Gates PC updates and preserves device-owned alarm slots. */
 final class PcScheduleGate {
     private static final String PREFS = "dayrhythm_pc_schedule_gate";
     private static final String KEY_APPLIED = "lastScheduledAlarmsUpdateMs";
@@ -56,7 +56,7 @@ final class PcScheduleGate {
             long nowMs, int maxItems) throws JSONException {
         if (prefs(context).getLong(KEY_LOCAL, 0L) == 0L) return incoming;
 
-        // A local batch without prayers is authoritative too, including when anchors are disabled.
+        // A local batch without its device-owned slots is authoritative too.
         Map<String, JSONObject> selected = new LinkedHashMap<>();
         JSONArray cached = new JSONArray(cachedJson);
         boolean habits = phoneOwnsHabits(context);
@@ -73,7 +73,9 @@ final class PcScheduleGate {
             JSONObject item = alarms.optJSONObject(i);
             if (item == null || item.optLong("triggerAtMs") <= nowMs) continue;
             String kind = item.optString("kind");
-            if (phone == ("prayer".equals(kind) || (habits && "habit".equals(kind)))) {
+            boolean phoneOwnsSlot = "prayer".equals(kind) || (habits
+                    && ("habit".equals(kind) || item.optString("id").startsWith("sunlight_")));
+            if (phone == phoneOwnsSlot) {
                 output.putIfAbsent(item.optString("id", "alarm_" + i), item);
             }
         }

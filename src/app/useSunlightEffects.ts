@@ -15,7 +15,8 @@ import type {
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
-import { sunlightOccurrenceKey } from './sunlightKeys';
+import { sunlightAlertMetadata } from './sunlightKeys';
+import { visibleSunSessions } from '../engines/sunlight/sunlightTimelineBlocks';
 
 /** Native Android schedules its own sunlight alarms: a web card too would ring twice. */
 const nativeOwnsSunlightAlarms = () => Boolean(getAndroidBridge()?.scheduleExactAlarms);
@@ -39,10 +40,15 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
   useEffect(() => {
     const prevNowMin = prevNowTickMinRef.current;
     prevNowTickMinRef.current = p.nowTickMin;
-    if (!p.sunlightSettings.enabled || p.lowEnergyActive || nativeOwnsSunlightAlarms()) return;
-    if (p.travelState.active && (p.travelState.deferredCategories?.includes('sunlight') ?? false)) return;
+    if (nativeOwnsSunlightAlarms()) return;
+    const sessions = visibleSunSessions(p.sunlightSessions, {
+      enabled: p.sunlightSettings.enabled,
+      deferredByTravel: p.travelState.active && (p.travelState.deferredCategories?.includes('sunlight') ?? false),
+      quietDay: p.lowEnergyActive,
+    });
     const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
-    const fireOnce = (occKey: string, atMin: number, maxLagMin: number, emoji: string, displayTitle: string, description: string) => {
+    const fireOnce = (metadata: ReturnType<typeof sunlightAlertMetadata>, atMin: number, maxLagMin: number, emoji: string, displayTitle: string, description: string) => {
+      const occKey = metadata.occurrenceKey;
       if (
         p.firedReminderKeysRef.current.has(occKey) ||
         !isLiveTransition(prevNowMin, p.nowTickMin, atMin, maxLagMin) ||
@@ -55,22 +61,21 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
         displayTitle,
         sourceLabel: 'الأشعة المفيدة',
         description,
-        occurrenceKey: occKey,
+        ...metadata,
       });
     };
-    for (const session of p.sunlightSessions) {
-      if (!session.enabled || session.isCloudBlocked) continue;
+    for (const session of sessions) {
       if (p.nowTickMin < session.endMinutes) {
         fireOnce(
-          sunlightOccurrenceKey('start', session, todayIso), session.startMinutes, 4, session.emoji,
+          sunlightAlertMetadata('start', session, todayIso), session.startMinutes, 4, session.emoji,
           `ابدأ ${session.labelAr} الآن (${session.durationMinutes} د)`, session.descAr
         );
       }
       fireOnce(
-        sunlightOccurrenceKey('end', session, todayIso), session.endMinutes, 1, session.emoji,
+        sunlightAlertMetadata('end', session, todayIso), session.endMinutes, 1, session.emoji,
         `انتهت جلسة ${session.labelAr}`, 'اكتملت مدة التعرّض للشمس اليوم'
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.sunlightSettings.enabled, p.sunlightSessions, p.nowTickMin, p.activeTimeZone, p.activeSanctuary.type, p.quietMode, p.triggerTaskAlert, p.travelState]);
+  }, [p.sunlightSettings.enabled, p.sunlightSessions, p.nowTickMin, p.activeTimeZone, p.activeSanctuary.type, p.quietMode, p.triggerTaskAlert, p.travelState, p.lowEnergyActive]);
 }

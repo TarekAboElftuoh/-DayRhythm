@@ -3,6 +3,7 @@ import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { TaskSoundCategory } from '../types/dayrhythm';
 import { closeNativeCard } from '../utils/deviceHelpers';
 import { completeAlertItem, type CompleteAlertDeps } from './completeAlertItem';
+import { stopAlertSound } from '../engines/audio/state';
 
 /** Windows card "تم": one event carrying every item id (see NativeAlertPayload.cs). */
 export const NATIVE_DONE_EVENT = 'dayrhythm:alert-done';
@@ -88,13 +89,15 @@ export function useNativeCardDone(p: {
   }, []);
 }
 
-/** When the card leaves the screen, close the native card / notification carrying the same ref. */
+/** Release the audio and native UI owned by a card when it leaves the screen. */
 export function useNativeCardSync(alert: PersistentAlertItem | null): void {
-  const shownRef = useRef('');
+  const id = alert?.id;
+  const ref = alertRef(alert);
   useEffect(() => {
-    const next = alertRef(alert);
-    // A direct swap needs no close: presenting the new alert already replaces the native card.
-    if (!next && shownRef.current) closeNativeCard(shownRef.current);
-    shownRef.current = next;
-  }, [alert]);
+    if (!id) return;
+    return () => {
+      stopAlertSound(id);
+      closeNativeCard(ref);
+    };
+  }, [id, ref]);
 }

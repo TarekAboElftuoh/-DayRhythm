@@ -1,6 +1,7 @@
 import type { SunlightSessionId, SunlightSettings } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { buildOccurrenceKey } from './alarmOccurrenceGuard';
+import { SUN_SESSION_FAMILY, type SoundFamily } from '../engines/audio/soundRegistry';
 
 export type KeyedSunSession = ComputedSunlightSession & { snoozeOffsetMin?: number };
 
@@ -14,6 +15,17 @@ export function sunlightOccurrenceKey(
   dateIso: string
 ): string {
   return buildOccurrenceKey(`sunlight_${kind}_${session.id}`, dateIso, session.snoozeOffsetMin ?? 0);
+}
+
+export function sunlightAlertMetadata(
+  phase: 'start' | 'end',
+  session: Parameters<typeof sunlightOccurrenceKey>[1],
+  dateIso: string
+): { occurrenceKey: string; soundFamily: SoundFamily } {
+  return {
+    occurrenceKey: sunlightOccurrenceKey(phase, session, dateIso),
+    soundFamily: phase === 'end' ? 'sunlight_end' : SUN_SESSION_FAMILY[session.id],
+  };
 }
 
 /** The Red Sun session owns the evening: no standalone red-sun / sunset alerts then. */

@@ -31,9 +31,9 @@ describe('sunlight timeline cards', () => {
     expect(cardIds(day, gate)).toEqual([]);
   });
 
-  it('drops disabled and cloud-blocked sessions only', () => {
+  it('shows enabled sessions through cloud cover', () => {
     const list = [session('morning', 400, { enabled: false }), session('noon', 720, { isCloudBlocked: true }), day[2]];
-    expect(cardIds(list)).toEqual(['sunlight_evening']);
+    expect(cardIds(list)).toEqual(['sunlight_noon', 'sunlight_evening']);
   });
 
   it('keeps a 5-minute session at 5 minutes', () => {
@@ -58,10 +58,17 @@ describe('sunlight timeline cards', () => {
     const ctx = {
       nowMs: 0, snoozeMinutes: 5, msForMinuteToday: (m: number) => m * 60_000, isSilencedAt: () => false,
     } as unknown as AlarmBuildCtx;
-    const alarmIds = buildSunlightAlarms(input, ctx, deferredByTravel)
+    const alarms = buildSunlightAlarms(input, ctx, deferredByTravel);
+    const alarmIds = alarms
       .filter((a) => a.id.startsWith('sunlight_end_'))
       .map((a) => `sunlight_${a.id.split('_').pop()}`);
     expect(alarmIds).toEqual(cardIds(sessions, { enabled: true, deferredByTravel, quietDay }));
+    if (!deferredByTravel && !quietDay) {
+      expect(alarms.filter((alarm) => alarm.id.endsWith('_noon'))).toMatchObject([
+        { kind: 'event', soundFamily: 'noon_sun', occurrenceKey: `sunlight_start_noon_${DAY}_0` },
+        { kind: 'event', soundFamily: 'sunlight_end', occurrenceKey: `sunlight_end_noon_${DAY}_0` },
+      ]);
+    }
   });
 });
 

@@ -30,12 +30,6 @@ import { useAlertQueuePromotion } from './useAlertQueuePromotion';
 import { alertRef, useNativeCardSync } from './nativeCard';
 import { closeTestAlert } from './testAlertClose';
 
-declare module '../components/PersistentAlertOverlay' {
-  interface PersistentAlertItem {
-    isWakeElectrolyte?: boolean;
-  }
-}
-
 export interface UseAudioAlertsParams {
   activeAudioAlert: { id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null;
   persistentAlert: PersistentAlertItem | null;
@@ -71,7 +65,6 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
   const activeOccurrenceKeyRef = useRef<string | undefined>(undefined);
   const persistentAlertRef = useRef<PersistentAlertItem | null>(persistentAlert);
   persistentAlertRef.current = persistentAlert;
-
   const getEffectiveUid = useCallback(
     () => firebaseUser?.uid || authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '',
     [authUser?.uid, firebaseUser?.uid]
@@ -89,13 +82,22 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
 
   useAlertQueuePromotion(persistentAlert, setPersistentAlert, persistentAlertRef, presentQueued);
   useNativeCardSync(persistentAlert);
+  const closeHabitAlert = useCallback((habitId: string) => {
+    const current = persistentAlertRef.current;
+    if (current?.habitId !== habitId) return;
+    stopContinuousAlert();
+    stopNativeAlerts(alertRef(current));
+    persistentAlertRef.current = null;
+    activeOccurrenceKeyRef.current = undefined;
+    setPersistentAlert(null);
+    setActiveAudioAlert(null);
+    setAlarmRinging(false);
+  }, [setActiveAudioAlert, setAlarmRinging, setPersistentAlert]);
 
   const handleAcknowledgeAudioAlert = useCallback((opts?: { occurrenceKey?: string; completeLocal?: () => void }) => {
     const current = persistentAlertRef.current;
-    // Exact key from the source (native event / card) wins; refs are only a fallback.
     const explicitKey = typeof opts?.occurrenceKey === 'string' && opts.occurrenceKey ? opts.occurrenceKey : undefined;
     const completeLocal = typeof opts?.completeLocal === 'function' ? opts.completeLocal : undefined;
-    // Preview card: close locally, never commit/sync/toast. The queue effect promotes the next one.
     if (current?.isTest && (!explicitKey || current.occurrenceKey === explicitKey)) {
       closeTestAlert(current, { setActiveAudioAlert, setPersistentAlert, setAlarmRinging, persistentAlertRef, activeOccurrenceKeyRef });
       return;
@@ -193,7 +195,6 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
       }
     ): boolean => {
       if (options?.occurrenceKey && isOccurrenceDismissed(options.occurrenceKey)) return false;
-      // Same occurrence already fired on this device (local scheduler or earlier signal): don't log/ring it twice.
       if (options?.occurrenceKey && hasFiredInSession(options.occurrenceKey)) return false;
 
       const meta = TASK_SOUND_META[category];
@@ -203,7 +204,6 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
       const durationMs = Math.min(options?.durationMs ?? 60_000, 60_000);
       const visibleDescription = cleanCalendarText(options?.description || '').slice(0, 220);
       const repeatCount = resolveAlertRepeatCount(lifeProfile, category, options);
-      // Test buttons pass isTest explicitly; it is never inferred.
       const isTest = Boolean(options?.isTest);
 
       const isAndroidNative = Boolean(getAndroidBridge());
@@ -279,12 +279,12 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
     triggerTaskAlert,
     onAfterSnooze: (snoozed) => {
       const current = persistentAlertRef.current;
-      if (current && current.id !== snoozed.id) return true;
+      if (current?.id !== snoozed.id) return true;
       persistentAlertRef.current = null;
       return false;
     },
     showToast,
   });
 
-  return { handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert };
+  return { handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, closeHabitAlert };
 }

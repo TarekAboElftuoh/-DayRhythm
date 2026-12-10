@@ -24,28 +24,32 @@ final class ActiveAlertCloser {
 
     /** Closes one alert; sound, auto-snooze and watcher stop only if that alert owns them. */
     static void closeAlert(Context context, int notifId) {
-        SnoozeStore.disarm(notifId);
-        if (AlarmAudioEngine.ringingNotifId == notifId) {
-            AlarmAudioEngine.stopRinging();
-            CloudSignalClient.stopWatching();
+        synchronized (ExactAlarmScheduler.class) {
+            SnoozeStore.disarm(notifId);
+            if (AlarmAudioEngine.ringingNotifId == notifId) {
+                AlarmAudioEngine.stopRinging();
+                CloudSignalClient.stopWatching();
+            }
+            cancelNotification(context, notifId);
+            ActiveAlertStore.remove(context, notifId);
+            closeAlarmUi(context, notifId);
         }
-        cancelNotification(context, notifId);
-        ActiveAlertStore.remove(context, notifId);
-        closeAlarmUi(context, notifId);
     }
 
     /** Closes only the posted alerts this dismissal is about. */
     static void dismissMatching(Context context, String signalKey, String signalAlertId, String action, long signalTsMs) {
         if (context == null) return;
-        SnoozeStore.cancelMatching(context, signalKey, signalAlertId, action, signalTsMs);
-        boolean closed = false;
-        for (ActiveAlertStore.Entry e : ActiveAlertStore.all(context)) {
-            if (e.identity.matches(signalKey, signalAlertId, action, signalTsMs, e.firedAtMs)) {
-                closeAlert(context, e.notifId);
-                closed = true;
+        synchronized (ExactAlarmScheduler.class) {
+            SnoozeStore.cancelMatching(context, signalKey, signalAlertId, action, signalTsMs);
+            boolean closed = false;
+            for (ActiveAlertStore.Entry e : ActiveAlertStore.all(context)) {
+                if (e.identity.matches(signalKey, signalAlertId, action, signalTsMs, e.firedAtMs)) {
+                    closeAlert(context, e.notifId);
+                    closed = true;
+                }
             }
+            if (closed) DayRhythmSyncService.advanceScheduleIfExpired(context);
         }
-        if (closed) DayRhythmSyncService.advanceScheduleIfExpired(context);
     }
 
     /** The page closed one card: close its alert here, and let a deliberate re-trigger ring again. */
@@ -56,17 +60,19 @@ final class ActiveAlertCloser {
 
     /** Unkeyed "silence everything" from the page. Keyed dedupe entries stay, so nothing rings twice. */
     static void cancelAllActiveAlarms(Context context) {
-        AlarmFirePipeline.forgetUnkeyedFires();
-        SnoozeStore.disarmAll();
-        AlarmAudioEngine.stopRinging();
-        CloudSignalClient.stopWatching();
-        if (context == null) return;
-        closeAlarmUi(context, -1);
-        for (ActiveAlertStore.Entry e : ActiveAlertStore.all(context)) {
-            if (!PrayerSilence.isSilentNotification(context, e.notifId)) cancelNotification(context, e.notifId);
+        synchronized (ExactAlarmScheduler.class) {
+            AlarmFirePipeline.forgetUnkeyedFires();
+            SnoozeStore.disarmAll();
+            AlarmAudioEngine.stopRinging();
+            CloudSignalClient.stopWatching();
+            if (context == null) return;
+            closeAlarmUi(context, -1);
+            for (ActiveAlertStore.Entry e : ActiveAlertStore.all(context)) {
+                if (!PrayerSilence.isSilentNotification(context, e.notifId)) cancelNotification(context, e.notifId);
+            }
+            ActiveAlertStore.clear(context);
+            DayRhythmSyncService.advanceScheduleIfExpired(context);
         }
-        ActiveAlertStore.clear(context);
-        DayRhythmSyncService.advanceScheduleIfExpired(context);
     }
 
     private static void cancelNotification(Context context, int notifId) {

@@ -73,6 +73,12 @@ final class ActiveAlertStore {
         write(context, all);
     }
 
+    static synchronized boolean matches(Context context, int notifId, AlertIdentity identity) {
+        JSONObject entry = read(context).optJSONObject(String.valueOf(notifId));
+        return entry != null && identity.alertId.equals(entry.optString("id"))
+                && identity.occurrenceKey.equals(entry.optString("key"));
+    }
+
     static synchronized List<Entry> all(Context context) {
         List<Entry> out = new ArrayList<>();
         JSONObject all = read(context);

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nativeRingPrefs } from '../../app/alertAudioPolicy';
-import { audioState, getCtx, stopContinuousAlert } from './state';
+import { audioState, getCtx, stopAlertSound, stopContinuousAlert } from './state';
 import { planRings, playFamilyBurst, playTaskSignature } from './tones';
 
 const CLIP_MS = 1000;
@@ -108,6 +108,17 @@ describe('repeat scheduling and cancellation', () => {
     expect(started).toHaveLength(2);
     expect(started[0].stopped).toBe(true);
     expect(started[1].stopped).toBe(false);
+  });
+
+  it('closing a card stops only its own audio and pending repeats', async () => {
+    playTaskSignature('prayer', { repeatCount: 3, alertId: 'current' });
+    await flush();
+    stopAlertSound('superseded');
+    expect(started[0].stopped).toBe(false);
+    stopAlertSound('current');
+    expect(started[0].stopped).toBe(true);
+    await advance(20_000);
+    expect(started).toHaveLength(1);
   });
 
   it('a muted alert still silences the previous one', async () => {

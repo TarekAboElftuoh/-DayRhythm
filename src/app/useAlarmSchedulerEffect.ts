@@ -5,6 +5,7 @@ import type { GeoLocation } from '../types/dayrhythm';
 import { syncScheduledAlarmsToCloud } from '../services/cloudState/liveSignals';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { cancelSnoozeTimersForTarget } from './alertSnoozeTimers';
+import { removeQueuedAlerts } from './alertQueue';
 import { buildExactAlarmBatch, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { buildTomorrowAlarmDay } from './exactAlarms/nextDayAlarms';
 import { buildPrayerSilenceWindows, buildSleepSilenceWindows } from './exactAlarms/prayerSilenceWindows';
@@ -17,6 +18,7 @@ export interface UseAlarmSchedulerEffectParams extends BuildExactAlarmsInput {
   settingsAlarmEpoch: number;
   clientIdRef: React.MutableRefObject<string>;
   snoozeTimersRef: React.MutableRefObject<number[]>;
+  closeHabitAlert: (habitId: string) => void;
   lastScheduledAlarmsJsonRef: React.MutableRefObject<string>;
   lastSyncedCloudAlarmsJsonRef: React.MutableRefObject<string>;
 }
@@ -49,7 +51,10 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
       const prefix = `habit_${batch.habitDate}_`;
       for (const [key, oldSlot] of Object.entries(previous.habitSlots)) {
         if (batch.habitSlots[key] !== oldSlot) {
-          cancelSnoozeTimersForTarget({ habitId: key.slice(prefix.length) }, p.snoozeTimersRef);
+          const habitId = key.slice(prefix.length);
+          cancelSnoozeTimersForTarget({ habitId }, p.snoozeTimersRef);
+          removeQueuedAlerts((item) => item.habitId === habitId);
+          p.closeHabitAlert(habitId);
         }
       }
     }

@@ -68,27 +68,24 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
         AlertIdentity identity = new AlertIdentity(QuickActionProcessor.fusionOccurrenceKey(fusionJson), alarmId, kind, medId);
 
-        if (ACTION_DISMISS.equals(action)) {
-            QuickActionProcessor.onDismiss(context, notifId, kind, identity);
-        } else if (ACTION_SNOOZE.equals(action)) {
-            QuickActionProcessor.onSnooze(context, intent, notifId, alarmId, kind, title, body, medId, doseTime,
-                    snoozeMin, fusionJson, identity);
-        } else if (ACTION_MARK_DONE.equals(action)) {
-            QuickActionProcessor.onMarkDone(context, intent, notifId, alarmId, kind, medId, doseTime, fusionJson, identity);
-        } else if (ACTION_FIRE_ALARM.equals(action)) {
-            if ("habit".equals(kind)) {
-                // A broadcast already queued when the old PendingIntent was canceled can still arrive.
-                synchronized (ExactAlarmScheduler.class) {
-                    if (StaleAlarmCleaner.isCurrentHabitFire(context, notifId, alarmId,
-                            intent.getLongExtra(EXTRA_TRIGGER_AT_MS, 0L))) {
-                        AlarmFirePipeline.onFire(context, notifId, alarmId, kind, title, body, medId, doseTime,
-                                snoozeMin, fusionJson, identity);
-                    }
+        synchronized (ExactAlarmScheduler.class) {
+            if (ACTION_DISMISS.equals(action)) {
+                QuickActionProcessor.onDismiss(context, notifId, kind, identity);
+            } else if (ACTION_SNOOZE.equals(action)) {
+                if (ActiveAlertStore.matches(context, notifId, identity)) {
+                    QuickActionProcessor.onSnooze(context, intent, notifId, alarmId, kind, title, body, medId, doseTime,
+                            snoozeMin, fusionJson, identity);
                 }
-                return;
+            } else if (ACTION_MARK_DONE.equals(action)) {
+                QuickActionProcessor.onMarkDone(context, intent, notifId, alarmId, kind, medId, doseTime, fusionJson, identity);
+            } else if (ACTION_FIRE_ALARM.equals(action)) {
+                // A broadcast already queued when the old PendingIntent was canceled can still arrive.
+                if (StaleAlarmCleaner.isCurrentFire(context, notifId, alarmId,
+                        intent.getLongExtra(EXTRA_TRIGGER_AT_MS, 0L))) {
+                    AlarmFirePipeline.onFire(context, notifId, alarmId, kind, title, body, medId, doseTime,
+                            snoozeMin, fusionJson, identity);
+                }
             }
-            AlarmFirePipeline.onFire(context, notifId, alarmId, kind, title, body, medId, doseTime,
-                    snoozeMin, fusionJson, identity);
         }
     }
 

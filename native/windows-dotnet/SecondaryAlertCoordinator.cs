@@ -1,13 +1,7 @@
 using System;
-using System.Diagnostics;
-using System.Drawing;
-using System.IO;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.WinForms;
 
 namespace DayRhythm
 {
@@ -35,7 +29,7 @@ namespace DayRhythm
             Screen target = fullScreen ? secondary : (Screen.PrimaryScreen ?? (Screen.AllScreens.Length > 0 ? Screen.AllScreens[0] : null));
             if (_webViewEnv == null || target == null)
             {
-                PlayFallbackBeep(payload);
+                CloseUnavailableAlert(payload);
                 return;
             }
             try
@@ -97,7 +91,8 @@ namespace DayRhythm
             }
             catch
             {
-                PlayFallbackBeep(payload);
+                CloseActiveScreenAlert();
+                CloseUnavailableAlert(payload);
             }
         }
 
@@ -109,6 +104,7 @@ namespace DayRhythm
             }
             catch
             {
+                if (_activeScreenAlert != form) return;
                 try
                 {
                     if (_activeScreenAlert == form) _activeScreenAlert = null;
@@ -118,59 +114,20 @@ namespace DayRhythm
                 {
                     // ignore
                 }
-                PlayFallbackBeep(form.Payload);
+                CloseUnavailableAlert(form.Payload);
             }
         }
 
-        /// <summary>Last resort when the WebView2 card cannot be shown: audible cue only (no GDI card).</summary>
-        private void PlayFallbackBeep(NativeAlertPayload payload)
+        private void CloseUnavailableAlert(NativeAlertPayload payload)
         {
-            try
+            string detail = JsonSerializer.Serialize(new
             {
-                bool soundOff = payload?.muted == true || _desktopVolume <= 0 || string.Equals(_capsuleSoundKey, "none", StringComparison.OrdinalIgnoreCase);
-                if (!soundOff && (_webView?.CoreWebView2?.IsMuted == true || !Visible || WindowState == FormWindowState.Minimized))
-                {
-                    string sounds = System.IO.Path.Combine(ResolveWwwDirectory(), "sounds");
-                    string wav = System.IO.Path.Combine(sounds, $"dr_{FallbackSoundFamily(payload)}.wav");
-                    if (!System.IO.File.Exists(wav)) wav = System.IO.Path.Combine(sounds, "dr_general.wav");
-                    if (System.IO.File.Exists(wav))
-                    {
-                        new System.Media.SoundPlayer(wav).Play(); // async; disposing here would cut the clip
-                    }
-                    else
-                    {
-                        System.Media.SystemSounds.Asterisk.Play();
-                    }
-                }
-            }
-            catch (Exception ex) { Debug.WriteLine("[MainForm] fallback beep failed: " + ex.Message); }
-        }
-
-        /// <summary>The alert's own sound family; the category decides when the page sent none.</summary>
-        private static string FallbackSoundFamily(NativeAlertPayload payload)
-        {
-            string family = payload?.soundFamily ?? "";
-            // Only plain family names may become a file name.
-            if (family.Length > 0 && System.Text.RegularExpressions.Regex.IsMatch(family, "^[a-z_]+$")) return family;
-            switch (payload?.category)
-            {
-                case "prayer":
-                case "water":
-                case "medication":
-                case "pomodoro":
-                case "charge":
-                    return payload.category;
-                case "meeting_event":
-                    return "meeting";
-                case "walk_health":
-                    return "movement";
-                case "focus_work":
-                    return "focus";
-                case "sleep_suhoor":
-                    return "sleep";
-                default:
-                    return "general";
-            }
+                remote = true,
+                occurrenceKey = payload?.occurrenceKey ?? "",
+                alertId = payload?.id ?? "",
+                action = "native_unavailable",
+            });
+            DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', {{ detail: {detail} }}));");
         }
     }
 }

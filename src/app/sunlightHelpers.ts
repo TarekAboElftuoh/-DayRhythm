@@ -81,6 +81,7 @@ export function computeSunlightSessionsWithCloud(
 
     const startH = Math.max(0, Math.min(23, Math.floor(startMinutes / 60)));
     const lastH = Math.max(startH, Math.min(23, Math.floor((s.windowEndMinutes - s.durationMinutes) / 60)));
+    // Keep the cloud forecast on the session for advisory copy.
     let isCloudBlocked = hourlyList.length > 0;
     for (let hour = startH; isCloudBlocked && hour <= lastH; hour++) {
       const pt = hourlyList.find((h) => h.hour === hour);

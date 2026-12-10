@@ -85,9 +85,9 @@ describe('Up Next sun sessions', () => {
   const kinds = (patch: Partial<UpNextInput>) =>
     rank({ prayers: [], dailyRhythmPlan: plan({ dayStartMin: 0, wakeMin: 0 }), blocks: [sun], ...patch }).ordered.map((i) => i.kind);
 
-  it('skips cloudy, travel and quiet-day sessions', () => {
+  it('shows cloudy sessions and respects travel and Quiet Day', () => {
     expect(kinds({})).toEqual(['sun']);
-    expect(kinds({ sunlightSessions: [{ id: 'morning', isCloudBlocked: true } as never] })).toEqual([]);
+    expect(kinds({ sunlightSessions: [{ id: 'morning', isCloudBlocked: true } as never] })).toEqual(['sun']);
     expect(kinds({ travelState: { active: true, deferredCategories: ['sunlight'] } as never })).toEqual([]);
     expect(kinds({ lifeProfile: { ...DEFAULT_LIFE_PROFILE, lowEnergyDateKey: TODAY } })).toEqual([]);
   });

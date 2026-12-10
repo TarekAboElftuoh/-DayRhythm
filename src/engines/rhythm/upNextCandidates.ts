@@ -124,7 +124,7 @@ function morningItems(
 export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
   const {
     nowMin, todayCairoIso: today, blocks, prayers, dailyRhythmPlan: plan, lifeProfile, travelState,
-    medications, dayTasks, cupsDone, sunlightSessions = [], acknowledgedBlockIds: ack,
+    medications, dayTasks, cupsDone, acknowledgedBlockIds: ack,
   } = input;
   const calm = lifeProfile.lowEnergyDateKey === today;
   const paused = (c: TravelDeferrableCategory) => travelState.active && (travelState.deferredCategories?.includes(c) ?? false);
@@ -137,7 +137,7 @@ export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
       if (b.source === 'google_calendar' && kind !== 'prayer' && paused('calendar')) return false;
       if (calm && isCalmDaySuppressedBlock(b)) return false;
       if (kind !== 'sun') return true;
-      return !paused('sunlight') && !sunlightSessions.some((s) => `sunlight_${s.id}` === b.id && s.isCloudBlocked);
+      return !paused('sunlight');
     })
     .map((block): UpNextItem => ({ kind: blockKind(block), block }));
 

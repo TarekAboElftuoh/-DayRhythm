@@ -111,10 +111,10 @@ final class StaleAlarmCleaner {
         }
     }
 
-    static boolean isCurrentHabitFire(Context context, int code, String id, long triggerAtMs) {
-        if (slotKey(id).isEmpty()) return true;
-        if (SnoozeStore.isSnoozeCode(code)) return SnoozeStore.matchesPendingHabit(context, code, id, triggerAtMs);
+    static boolean isCurrentFire(Context context, int code, String id, long triggerAtMs) {
+        if (SnoozeStore.isSnoozeCode(code)) return SnoozeStore.matchesPending(context, code, id, triggerAtMs);
         if (!AlarmIds.isBatchCode(code)) return true;
+        if (id == null) return false;
         SharedPreferences prefs = context.getSharedPreferences(ReminderAlarmReceiver.PREFS_ALARMS, Context.MODE_PRIVATE);
         String cached = prefs.getString(ReminderAlarmReceiver.KEY_CACHED_SCHEDULE, "[]");
         String signature = readSignatures(prefs, cached).get(code);
@@ -161,6 +161,7 @@ final class StaleAlarmCleaner {
                     cancelPending(context, am, oldReqCode);
                 } catch (Exception ignored) {
                 }
+                if (nextSignature != null) closeSuperseded(context, oldReqCode, alarmId(oldSignature));
             }
         }
 
@@ -175,6 +176,17 @@ final class StaleAlarmCleaner {
         } catch (Exception ignored) {
         }
         return anyAlarmChanged;
+    }
+
+    private static void closeSuperseded(Context context, int code, String oldId) {
+        SnoozeStore.cancel(context, code);
+        for (ActiveAlertStore.Entry alert : ActiveAlertStore.all(context)) {
+            if (oldId.equals(alert.identity.alertId)
+                    && (alert.notifId == code || alert.notifId == SnoozeStore.codeFor(code))) {
+                ActiveAlertCloser.closeAlert(context, alert.notifId);
+                QuickActionProcessor.notifyWebDismissed("", alert.identity.signalAlertId(), "reschedule");
+            }
+        }
     }
 
     /** Cancels the fire PendingIntent for one request code; false when none was scheduled. */

@@ -15,12 +15,12 @@ export interface SunDayGate {
 }
 
 /** The one rule for which sessions a day really has: timeline cards and alarms both use it. */
-export function visibleSunSessions<T extends Pick<ComputedSunlightSession, 'enabled' | 'isCloudBlocked'>>(
+export function visibleSunSessions<T extends Pick<ComputedSunlightSession, 'enabled'>>(
   sessions: readonly T[],
   gate: SunDayGate
 ): T[] {
   if (!gate.enabled || gate.deferredByTravel || gate.quietDay) return [];
-  return sessions.filter((s) => s.enabled && !s.isCloudBlocked);
+  return sessions.filter((s) => s.enabled);
 }
 
 export function buildSunlightTimelineBlocks(

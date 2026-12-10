@@ -19,6 +19,7 @@ import static app.dayrhythm.mobile.ReminderAlarmReceiver.lastPrimaryAlertPostedM
 
 import android.app.Notification;
 import android.app.NotificationChannel;
+import android.app.NotificationChannelGroup;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -95,7 +96,7 @@ final class AlarmNotifier {
         nm.createNotificationChannel(ch);
     }
 
-    static void showInteractiveNotification(
+    static boolean showInteractiveNotification(
             Context context,
             int notifId,
             String alarmId,
@@ -111,10 +112,16 @@ final class AlarmNotifier {
     ) {
         final String fusion = fusionJson != null ? fusionJson : "";
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return;
+        if (nm == null || !nm.areNotificationsEnabled()) return false;
 
         ensureAlarmChannel(context);
         if (silent) PrayerSilence.ensureChannel(nm);
+        NotificationChannel channel = nm.getNotificationChannel(silent ? PrayerSilence.CHANNEL_ID : CHANNEL_ID);
+        if (channel == null || channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
+        if (Build.VERSION.SDK_INT >= 28 && channel.getGroup() != null) {
+            NotificationChannelGroup group = nm.getNotificationChannelGroup(channel.getGroup());
+            if (group != null && group.isBlocked()) return false;
+        }
 
         Intent openIntent = new Intent(context, MainActivity.class);
         openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -241,13 +248,15 @@ final class AlarmNotifier {
             builder.setSilent(true).setVibrate(null).setPriority(NotificationCompat.PRIORITY_LOW).setAutoCancel(true);
         }
 
-        ActiveAlertStore.put(context, notifId, new AlertIdentity(occurrenceKey, alarmId, kind, medId));
         try {
             // Its own id, never the service's 1001: the service rewrites 1001 with the countdown
             // every few seconds, which wiped this alert (and its تم / تأجيل buttons) right away.
             nm.notify(notifId, builder.build());
+            ActiveAlertStore.put(context, notifId, new AlertIdentity(occurrenceKey, alarmId, kind, medId));
             lastPrimaryAlertPostedMs = System.currentTimeMillis();
+            return true;
         } catch (SecurityException ignored) {
+            return false;
         }
     }
 

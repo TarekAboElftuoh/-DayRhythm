@@ -44,10 +44,6 @@ export function findNextScheduleBlock(args: {
   for (const block of [...args.liveBlocks, ...missing]) {
     if (block.completed || block.deleted || block.isAllDay || args.acknowledgedBlockIds.has(block.id)) continue;
     if (args.calmDay && isCalmDaySuppressedBlock(block)) continue;
-    if (block.id.startsWith('sunlight_')) {
-      const matchedSun = args.sunlightSessions.find((s) => `sunlight_${s.id}` === block.id);
-      if (matchedSun?.isCloudBlocked) continue;
-    }
     if (block.startMin * 60 <= args.nowSecOfDay) continue;
     if (!next || compareUpNext({ kind: blockKind(block), block }, { kind: blockKind(next), block: next }) < 0) next = block;
   }

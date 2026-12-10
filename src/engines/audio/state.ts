@@ -71,6 +71,10 @@ export function stopContinuousAlert(): void {
   cancelVibration();
 }
 
+export function stopAlertSound(alertId: string): void {
+  if (audioState.lastPlayedAlertId === alertId) stopContinuousAlert();
+}
+
 export function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const Ctx =

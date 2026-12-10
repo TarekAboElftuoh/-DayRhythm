@@ -10,6 +10,7 @@ import { isSunlightAlert, resolveSnoozeMinutes } from './alertAudioPolicy';
 import { isOccurrenceDismissed } from './alarmOccurrenceGuard';
 import { snoozeTargetMap } from './alertSnoozeTimers';
 import { alertRef } from './nativeCard';
+import { resolveKeyedSoundFamily } from '../engines/audio/soundRegistry';
 
 export { cancelSnoozeTimersForTarget, cancelTargetAlarms } from './alertSnoozeTimers';
 
@@ -57,16 +58,14 @@ export function useAlertSnoozeHandler(p: {
   const handleSnoozeAlert = useCallback(
     (alertItem: PersistentAlertItem, minutes?: number, options?: { localOnly?: boolean }) => {
       const safeMin = resolveSnoozeMinutes(minutes, lifeProfile.defaultSnoozeMinutes);
-      // true = another card now owns the screen (promoted, or this snooze was for a card no longer shown).
-      const keepScreen = onAfterSnooze?.(alertItem) ?? false;
-      if (!keepScreen) {
-        stopContinuousAlert();
-        stopNativeAlerts(alertRef(alertItem));
-        cancelVibration();
-        setActiveAudioAlert(null);
-        setPersistentAlert(null);
-        setAlarmRinging(false);
-      }
+      // A late action for a closed or replaced card must never schedule another ring.
+      if (onAfterSnooze?.(alertItem)) return;
+      stopContinuousAlert();
+      stopNativeAlerts(alertRef(alertItem));
+      cancelVibration();
+      setActiveAudioAlert(null);
+      setPersistentAlert(null);
+      setAlarmRinging(false);
       // Preview card: closed locally above; no timer, emit, or re-trigger.
       if (alertItem.isTest) return;
       // Unanswered sunlight card: just close it, no 5-minute repeat. A tapped snooze still works.
@@ -91,7 +90,7 @@ export function useAlertSnoozeHandler(p: {
           blockId: alertItem.blockId,
           dayTaskId: alertItem.dayTaskId,
           habitId: alertItem.habitId,
-          soundFamily: alertItem.soundFamily,
+          soundFamily: alertItem.soundFamily ?? resolveKeyedSoundFamily(alertItem.occurrenceKey, alertItem.emoji, alertItem.title),
           // A snoozed bedtime/suhoor/wake alert must ring again, not drop into the sleep inbox.
           // An unanswered (localOnly) bedtime card does not: it would re-ring all night.
           bypassSanctuary:
