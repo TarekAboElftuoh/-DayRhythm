@@ -8,6 +8,7 @@ import { parseEntityId } from '../services/spirc/codec';
 import { addDeletedHabitIds, loadDeletedHabitIds } from '../utils/deletedHabits';
 import { loadDeletedMedicationIds, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY } from '../hooks/useMedications';
 import { sanitizeTravelState } from './sanitizers';
+import { TASK_SIGNAL_ID, applyRemoteDayTask } from '../components/dashboard/dayTaskBus';
 import type { ApplyRemoteFullCtx } from './applyRemote';
 import type { PomodoroState, TravelState } from '../types/dayrhythm';
 
@@ -167,8 +168,12 @@ export function applyEntityDelta(
       return true;
     }
     case 'task': {
-      ctx.onWorkspaceSignal({ scope: 'tasks', ...payload });
-      return true;
+      // `task:sync_signal` is the legacy Google Tasks refresh signal; every other id is a DayTask.
+      if (id === TASK_SIGNAL_ID) {
+        ctx.onWorkspaceSignal({ scope: 'tasks', ...payload });
+        return true;
+      }
+      return applyRemoteDayTask(id, payload, deleted);
     }
     case 'setting': {
       if (id === 'calendar_sync_signal') {

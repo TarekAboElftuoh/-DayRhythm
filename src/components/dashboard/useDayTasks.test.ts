@@ -9,7 +9,7 @@ vi.mock('firebase/firestore', () => ({
 import { applyRemoveList, applyRenameList, countOpenTasks, insertTask, type DayTask } from './useDayTasks';
 
 const mk = (id: string, listId: string, completed = false): DayTask => ({
-  id, title: id, completed, listId, priority: 'medium', subtasks: [], createdAt: 1,
+  id, title: id, completed, listId, priority: 'medium', subtasks: [], createdAt: 1, updatedAtMs: 1,
 });
 
 describe('countOpenTasks', () => {

@@ -42,7 +42,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
     upsert({
       id, title: v.title, completed: false, listId: v.listId, priority: v.priority,
       dueDate: v.dueDate || undefined, dueTime: v.dueTime || undefined, emoji: v.emoji || undefined,
-      subtasks: [], createdAt: Date.now(),
+      subtasks: [], createdAt: Date.now(), updatedAtMs: Date.now(),
     });
     // Saved at once; a later Gemini answer replaces the offline guess.
     void refineSavedEmoji(v.title, v.emoji, (emoji) => patch(id, { emoji }));
