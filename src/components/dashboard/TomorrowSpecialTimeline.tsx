@@ -1,6 +1,7 @@
 import React from 'react';
 import { Trash2, Calendar, ExternalLink } from 'lucide-react';
 import { formatIsoTo12h } from '../../engines/prayerEngine';
+import { resolveDisplayEventDescription } from '../../utils/eventDefaultDescription';
 import type { DashboardController } from './useDashboardController';
 
 /** المميز tab: non-routine events of the next 7 days. غداً renders TomorrowTimeline. */
@@ -50,11 +51,9 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 <span className="text-xs text-zinc-500">· {ev.calendarTitle}</span>
                               )}
                             </div>
-                            {detail && (
-                              <div className="text-xs text-zinc-400 mt-1 leading-relaxed line-clamp-2">
-                                {detail}
-                              </div>
-                            )}
+                            <div className="text-xs text-zinc-400 mt-1 leading-relaxed line-clamp-2">
+                              {resolveDisplayEventDescription(title, detail)}
+                            </div>
                             <div className="font-mono-tabular text-xs text-[var(--dr-aqua)] mt-1 whitespace-nowrap">
                               {ev.isAllDay
                                 ? `${dayLabel} · طوال اليوم`

@@ -18,7 +18,9 @@ import { shouldSkipHabitSave, useBlockEditorDraft, willDetachHabitMagnet } from 
 import { TaskBlockDetails } from './TaskBlockDetails';
 import { useDayTaskStore } from '../tasks/DayTaskStoreContext';
 import { useTaskEditorHost } from '../tasks/TaskEditorHostContext';
-import { splitLeadingEmoji } from '../../services/api/blockDisplay';
+import { cleanCalendarText, splitLeadingEmoji } from '../../services/api/blockDisplay';
+import { resolveDisplayEventDescription } from '../../utils/eventDefaultDescription';
+import { LinkifiedText } from '../tasks/LinkifiedText';
 import { ConfirmCheckButton } from './ConfirmCheckButton';
 import { EventDetailsEditor, type UpdateEventDetails } from './EventDetailsEditor';
 
@@ -143,6 +145,11 @@ export const BlockEditorSheet: React.FC<{
             </div>
 
             {item.dayTaskId && <TaskBlockDetails dayTaskId={item.dayTaskId} />}
+            {item.kind === 'event' && !detailsOpen && (
+              <p className="whitespace-pre-wrap line-clamp-3 rounded-xl border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-zinc-300 [overflow-wrap:anywhere] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-white [html.theme-sun_&]:text-zinc-700">
+                <LinkifiedText text={resolveDisplayEventDescription(heading ?? '', cleanCalendarText(shown.scheduleBlock?.description ?? ''))} />
+              </p>
+            )}
             {item.kind === 'event' && detailsOpen && (
               <EventDetailsEditor key={`details-${item.id}`} item={shown} calendarConnected={calendarConnected} onUpdateEventDetails={onUpdateEventDetails} onSaved={() => setDetailsOpen(false)} />
             )}

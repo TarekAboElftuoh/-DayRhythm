@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import type { AppLanguage, GeoLocation, GoogleCalendarEventItem, DayTask, LifeProfile } from '../../types/dayrhythm';
 import { formatIsoTo12h } from '../../engines/prayerEngine';
 import { cleanCalendarText } from '../../services/apiClient';
+import { resolveDisplayEventDescription } from '../../utils/eventDefaultDescription';
 
 export const WorkspaceSidebarLists: React.FC<{
   sidebarTab: 'events' | 'tasks' | 'memories';
@@ -31,7 +32,7 @@ export const WorkspaceSidebarLists: React.FC<{
                   </a>
                 )}
               </div>
-              {descClean && <p className="text-xs text-zinc-400 line-clamp-2">{descClean}</p>}
+              <p className="text-xs text-zinc-400 line-clamp-2">{resolveDisplayEventDescription(ev.summary, descClean)}</p>
               <div className="font-mono-tabular text-xs text-[var(--dr-aqua)] whitespace-nowrap">
                 {formatIsoTo12h(ev.start, language, { timeZone: tz })}
                 {ev.end && !ev.isAllDay ? ` – ${formatIsoTo12h(ev.end, language, { includeDate: false, timeZone: tz })}` : ''}

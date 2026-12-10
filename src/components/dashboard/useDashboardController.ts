@@ -25,6 +25,7 @@ import { useNewEventFormState } from './useNewEventFormState';
 import { useMedicationFormState } from './useMedicationFormState';
 import { applyTime24To12hPicker } from './applyTime24To12hPicker';
 import { localBlockMovesSnapshot, setAutoPlacedBlockDurations, setAutoPlacedBlockStarts, subscribeLocalBlockMoves } from '../../app/localBlockMovesStore';
+import { resolveCreatedEventDescription } from '../../utils/eventDefaultDescription';
 
 export function useDashboardController(props: DashboardViewProps) {
   const activeTimeZone = props.activeTimeZone ?? 'Africa/Cairo';
@@ -174,9 +175,10 @@ export function useDashboardController(props: DashboardViewProps) {
     try {
       await props.onExecuteCalendarActions([{
         operation: 'create', calendarId: 'primary', title, dateIso: newEventForm.newEvDate,
-        startTime24: newEventForm.newEventTime24, durationMinutes: newEventForm.newEvDuration, description: 'تم الإنشاء عبر لوحة إيقاع اليوم | DayRhythm',
+        startTime24: newEventForm.newEventTime24, durationMinutes: newEventForm.newEvDuration,
+        description: resolveCreatedEventDescription(title, newEventForm.newEvDescription),
       }]);
-      newEventForm.setNewEventModalOpen(false); newEventForm.setNewEvConfirmStep(false); newEventForm.setNewEvTitle(''); newEventForm.setNewEvDuration(5);
+      newEventForm.setNewEventModalOpen(false); newEventForm.setNewEvConfirmStep(false); newEventForm.setNewEvTitle(''); newEventForm.setNewEvDescription(''); newEventForm.setNewEvDuration(5);
     } finally { setSyncLoading(false); }
   };
 
@@ -213,7 +215,6 @@ export function useDashboardController(props: DashboardViewProps) {
     onToggleHabitToday, onToggleHabitStatus, onToggleHabitLockMerge,
     onToggleMedication, onToggleMedicationDate, onRefillMedication, onAddMedication, onUpdateMedication, onOpenAssistantWithPrompt,
     onOpenPomodoro, onOpenAssistant,
-    
     activeTimeZone, todayCairoIso, cardSurface,
     showTrash, setShowTrash, autoPlacedBlockStarts, setAutoPlacedBlockStarts, unplacedLocalBlockIds, setUnplacedLocalBlockIds,
     autoPlacedBlockDurations, localEventDetails, tomorrowMoves,

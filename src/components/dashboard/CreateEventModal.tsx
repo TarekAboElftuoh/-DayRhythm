@@ -15,7 +15,7 @@ const EMOJI_WAIT_MS = 1000;
 
 export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, activeTimeZone, onOpenAssistantWithPrompt, todayCairoIso, syncLoading, newEventModalOpen, setNewEventModalOpen, newEvTitle, setNewEvTitle, newEvDate, setNewEvDate, setNewEvHour12, setNewEvMinute, setNewEvPeriod, newEvDuration, setNewEvDuration, newEvConfirmStep, setNewEvConfirmStep, newEventTime24, applyTime24To12hPicker, newEventConflict, handleConfirmCreateGoogleEvent,
+    language, activeTimeZone, onOpenAssistantWithPrompt, todayCairoIso, syncLoading, newEventModalOpen, setNewEventModalOpen, newEvTitle, setNewEvTitle, newEvDescription, setNewEvDescription, newEvDate, setNewEvDate, setNewEvHour12, setNewEvMinute, setNewEvPeriod, newEvDuration, setNewEvDuration, newEvConfirmStep, setNewEvConfirmStep, newEventTime24, applyTime24To12hPicker, newEventConflict, handleConfirmCreateGoogleEvent,
   } = d;
 
   const { emoji: evEmoji, dismiss } = useAutoEmoji(newEvTitle, { active: newEventModalOpen });
@@ -101,26 +101,21 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
             <div className="space-y-3.5 text-xs">
               <div className="flex min-h-[44px] items-center gap-2 rounded-xl border border-white/[0.07] bg-black px-2 focus-within:border-[var(--dr-aqua)]">
                 {evEmoji && (
-                  <GlassButton
-                    variant="ghost"
-                    size="icon"
-                    aria-label="إزالة الإيموجي"
-                    title="إزالة الإيموجي"
-                    onClick={dismiss}
-                    className="shrink-0 text-lg leading-none"
-                  >
+                  <GlassButton variant="ghost" size="icon" aria-label="إزالة الإيموجي" title="إزالة الإيموجي" onClick={dismiss} className="shrink-0 text-lg leading-none">
                     {evEmoji}
                   </GlassButton>
                 )}
                 <input
-                  type="text"
-                  value={newEvTitle}
-                  onChange={(e) => setNewEvTitle(e.target.value)}
-                  placeholder="عنوان الموعد (مثال: دكتور أو اجتماع)"
-                  autoFocus
+                  type="text" value={newEvTitle} onChange={(e) => setNewEvTitle(e.target.value)}
+                  placeholder="عنوان الموعد (مثال: دكتور أو اجتماع)" autoFocus
                   className="min-w-0 flex-1 bg-transparent px-1.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
                 />
               </div>
+              <textarea
+                aria-label="وصف الموعد (اختياري)" rows={2} value={newEvDescription} onChange={(e) => setNewEvDescription(e.target.value)}
+                placeholder="الوصف (اختياري)..."
+                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#18181B] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[var(--dr-aqua)] focus:outline-none [html.theme-sun_&]:border-black/15 [html.theme-sun_&]:bg-white [html.theme-sun_&]:text-zinc-900 [html.theme-sun_&]:placeholder:text-zinc-400"
+              />
 
               {/* Compact date row: presets + custom mini calendar, same height and radius */}
               <div className="grid grid-cols-4 gap-1.5">
@@ -190,26 +185,13 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
 
               <div className="flex items-center gap-2 pt-1">
                 <GlassButton
-                  variant="primary"
-                  disabled={!newEvTitle.trim() || busy}
-                  onClick={() => {
-                    if (newEventConflict.hasConflict) {
-                      setNewEvConfirmStep(true);
-                    } else {
-                      void createEvent();
-                    }
-                  }}
+                  variant="primary" disabled={!newEvTitle.trim() || busy}
+                  onClick={() => { if (newEventConflict.hasConflict) setNewEvConfirmStep(true); else void createEvent(); }}
                   className="flex-1"
                 >
-                  {busy
-                    ? 'جارٍ الإضافة...'
-                    : newEventConflict.hasConflict
-                      ? 'تجاوز التعارض ومراجعة'
-                      : `إضافة (${formatTime24To12h(newEventTime24, language)})`}
+                  {busy ? 'جارٍ الإضافة...' : newEventConflict.hasConflict ? 'تجاوز التعارض ومراجعة' : `إضافة (${formatTime24To12h(newEventTime24, language)})`}
                 </GlassButton>
-                <GlassButton onClick={() => setNewEventModalOpen(false)}>
-                  إلغاء
-                </GlassButton>
+                <GlassButton onClick={() => setNewEventModalOpen(false)}>إلغاء</GlassButton>
               </div>
             </div>
           ) : (
@@ -219,19 +201,15 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                 <div className="font-mono-tabular text-[var(--dr-aqua)]">
                   {newEvDate} · {formatTime24To12h(newEventTime24, language)} ({newEvDuration === 0 ? 'بدون مدة' : `${newEvDuration} دقيقة`})
                 </div>
+                {newEvDescription.trim() && (
+                  <p className="whitespace-pre-wrap line-clamp-3 text-xs text-zinc-400 [overflow-wrap:anywhere]">{newEvDescription.trim()}</p>
+                )}
               </div>
               <div className="flex items-center gap-2">
-                <GlassButton
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => void createEvent()}
-                  className="flex-1"
-                >
+                <GlassButton variant="primary" disabled={busy} onClick={() => void createEvent()} className="flex-1">
                   {busy ? 'جارٍ الإضافة...' : 'تأكيد الإضافة'}
                 </GlassButton>
-                <GlassButton onClick={() => setNewEvConfirmStep(false)}>
-                  تعديل
-                </GlassButton>
+                <GlassButton onClick={() => setNewEvConfirmStep(false)}>تعديل</GlassButton>
               </div>
             </div>
           )}

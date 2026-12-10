@@ -27,6 +27,7 @@ export function useNewEventFormState({
 }) {
   const [newEventModalOpen, setNewEventModalOpen] = useState(false);
   const [newEvTitle, setNewEvTitle] = useState('');
+  const [newEvDescription, setNewEvDescription] = useState('');
   const [newEvDate, setNewEvDate] = useState(() => getDateIsoInTimeZone(activeTimeZone));
   const [newEvHour12, setNewEvHour12] = useState<number>(4);
   const [newEvMinute, setNewEvMinute] = useState<string>('');
@@ -51,6 +52,7 @@ export function useNewEventFormState({
   return {
     newEventModalOpen, setNewEventModalOpen,
     newEvTitle, setNewEvTitle,
+    newEvDescription, setNewEvDescription,
     newEvDate, setNewEvDate,
     newEvHour12, setNewEvHour12,
     newEvMinute, setNewEvMinute,

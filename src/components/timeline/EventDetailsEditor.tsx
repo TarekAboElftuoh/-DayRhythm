@@ -2,13 +2,14 @@ import React, { useState, useSyncExternalStore } from 'react';
 import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { getEventOverlap, subscribeEventOverlap, toggleEventOverlap } from '../../engines/rhythm/eventOverlapPrefs';
 import { cleanCalendarText, splitLeadingEmoji } from '../../services/api/blockDisplay';
+import { resolveDisplayEventDescription } from '../../utils/eventDefaultDescription';
 import { AllowOverlapRow } from '../tasks/AllowOverlapRow';
 import { LinkifiedText } from '../tasks/LinkifiedText';
 import { GlassButton } from '../ui/GlassButton';
 
 export type UpdateEventDetails = (item: DayTimelinePlacedItem, details: { title: string; description?: string }) => Promise<boolean>;
 
-const field = 'w-full rounded-xl border border-white/15 bg-black px-3 text-sm text-white placeholder:text-zinc-500 focus:border-[var(--dr-aqua)] focus:outline-none';
+const field = 'w-full rounded-xl border border-white/15 bg-black px-3 text-sm text-white placeholder:text-zinc-500 focus:border-[var(--dr-aqua)] focus:outline-none [html.theme-sun_&]:border-black/15 [html.theme-sun_&]:bg-white [html.theme-sun_&]:text-zinc-900 [html.theme-sun_&]:placeholder:text-zinc-400';
 
 /** Inline event panel: title and description (Google events only) plus the overlap switch. */
 export const EventDetailsEditor: React.FC<{
@@ -52,7 +53,7 @@ export const EventDetailsEditor: React.FC<{
         </>
       ) : (
         <p className="whitespace-pre-wrap line-clamp-4 px-1 text-xs text-zinc-300 [overflow-wrap:anywhere]">
-          {fullText ? <LinkifiedText text={fullText} /> : 'لا يوجد وصف.'}
+          <LinkifiedText text={resolveDisplayEventDescription(seedTitle, fullText)} />
         </p>
       )}
       <AllowOverlapRow checked={allowOverlap} onChange={(next) => { if (key && next !== getEventOverlap(key)) toggleEventOverlap(key); }} />
