@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CheckSquare } from 'lucide-react';
 import { useMinWidth } from '../../hooks/useMinWidth';
 import { haptic } from '../../services/hapticBridge';
@@ -6,6 +6,7 @@ import { refineSavedEmoji } from '../../services/gemini/eventEmoji';
 import { EmptyState } from '../ui/EmptyState';
 import { dayTaskToUnplacedItem, useGridDragStart } from '../timeline/GridDragBridge';
 import { useQuickDates } from '../tasks/ComposerPills';
+import { DAY_TASK_EDIT_EVENT, takePendingDayTaskEdit } from '../tasks/dayTaskEditBridge';
 import { DayCapacityBar } from '../tasks/DayCapacityBar';
 import { RolloverTriageBar } from '../tasks/RolloverTriageBar';
 import { TaskCard } from '../tasks/TaskCard';
@@ -35,6 +36,20 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
   const [filterOpen, setFilterOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [undo, setUndo] = useState<DayTask | null>(null);
+
+  // «تعديل كامل» from the grid: open that task here, whether the panel is already mounted or not.
+  useEffect(() => {
+    const openRequested = () => {
+      const id = takePendingDayTaskEdit();
+      if (!id) return;
+      setOpenId(id);
+      // After the inline editor's expand spring, so the whole card is what gets scrolled to.
+      window.setTimeout(() => document.querySelector(`[data-task-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }), 320);
+    };
+    openRequested();
+    window.addEventListener(DAY_TASK_EDIT_EVENT, openRequested);
+    return () => window.removeEventListener(DAY_TASK_EDIT_EVENT, openRequested);
+  }, []);
 
   // Offered only while a time grid is mounted beside the panel (desktop split view).
   const startGridDrag = useGridDragStart();
@@ -78,13 +93,15 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
   };
 
   const renderTask = (task: DayTask) => (
-    <TaskCard
-      key={task.id} task={task} lists={lists} dates={dates} todayIso={today} tomorrowIso={tomorrow}
-      showList={filters.listId === null} onPatch={patch} onRemove={deleteWithUndo} anchors={anchors} busy={busy}
-      open={!isDesktop && openId === task.id}
-      onToggleOpen={(id) => setOpenId((cur) => (cur === id ? null : id))}
-      onStartGridDrag={onStartGridDrag}
-    />
+    <div key={task.id} data-task-id={task.id} className="shrink-0 scroll-my-24">
+      <TaskCard
+        task={task} lists={lists} dates={dates} todayIso={today} tomorrowIso={tomorrow}
+        showList={filters.listId === null} onPatch={patch} onRemove={deleteWithUndo} anchors={anchors} busy={busy}
+        open={!isDesktop && openId === task.id}
+        onToggleOpen={(id) => setOpenId((cur) => (cur === id ? null : id))}
+        onStartGridDrag={onStartGridDrag}
+      />
+    </div>
   );
 
   return (

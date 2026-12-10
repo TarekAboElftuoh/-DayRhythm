@@ -49,7 +49,15 @@ export function assignColumns(rects: ColumnRect[], minHeightPx = MIN_LANE_HEIGHT
 /** Hairline seam between side-by-side puzzle pieces. */
 export const COLUMN_GAP_PX = 4;
 /** Inner corner radius on the seam side, so neighbouring pieces interlock. */
-const SEAM_RADIUS = '4px';
+export const SEAM_RADIUS = '4px';
+
+/** Flat corners where a block touches its back-to-back neighbour in the same lane. */
+export function abutStyle(slot: ColumnSlot | undefined): CSSProperties {
+  return {
+    ...(slot?.abutStart ? { borderTopLeftRadius: SEAM_RADIUS, borderTopRightRadius: SEAM_RADIUS } : {}),
+    ...(slot?.abutEnd ? { borderBottomLeftRadius: SEAM_RADIUS, borderBottomRightRadius: SEAM_RADIUS } : {}),
+  };
+}
 
 /** Physical right/width (container is RTL: column 0 sits on the right). Seam-side corners tighten. */
 export function columnStyle(slot: ColumnSlot | undefined): CSSProperties {

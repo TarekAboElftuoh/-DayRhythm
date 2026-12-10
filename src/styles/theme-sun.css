@@ -63,7 +63,14 @@ html.theme-sun {
   --color-cyan-200: #0e7490;
   --color-cyan-300: #0e7490;
   --color-purple-300: #7e22ce;
+  --dr-kind-event-bg: #e6f7f1;
+  --dr-kind-habit-bg: #eef1f4;
+  --dr-kind-task-bg: #ffffff;
 }
+
+/* Task checkbox glyph: mint outlines vanish on light surfaces */
+html.theme-sun [data-kind-glyph] { border-color: #0a7a61; }
+html.theme-sun [data-kind-glyph="done"] { background-color: #0a7a61; --color-black: #ffffff; }
 
 html.theme-sun body,
 html.theme-sun .app-root {

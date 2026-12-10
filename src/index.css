@@ -40,6 +40,10 @@
     --color-zinc-800: #12201f;
     --color-zinc-900: #071110;
     --color-zinc-950: #020605;
+    /* Timeline block surfaces per kind */
+    --dr-kind-event-bg: #060E0C;
+    --dr-kind-habit-bg: #18181B;
+    --dr-kind-task-bg: #000000;
   }
 
   .app-root,
@@ -161,9 +165,7 @@ time,
   font-feature-settings: "tnum" 1;
 }
 
-.font-mono-tabular {
-  font-family: var(--font-ar);
-}
+.font-mono-tabular { font-family: var(--font-ar); }
 
 /* JetBrains Mono only for big clocks and countdowns */
 [data-clock],
@@ -176,9 +178,7 @@ time,
   white-space: nowrap;
 }
 
-.font-en {
-  font-family: var(--font-en);
-}
+.font-en { font-family: var(--font-en); }
 
 @keyframes alarm-shake {
   0%, 100% { transform: translate3d(0, 0, 0); }
@@ -193,13 +193,9 @@ time,
   50% { opacity: 0.55; }
 }
 
-.animate-alarm-shake {
-  animation: alarm-shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
-}
+.animate-alarm-shake { animation: alarm-shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite; }
 
-.animate-alarm-pulse {
-  animation: alarm-pulse-ring 1.4s ease-in-out infinite;
-}
+.animate-alarm-pulse { animation: alarm-pulse-ring 1.4s ease-in-out infinite; }
 
 @keyframes sync-breathe-core {
   0%, 100% { transform: scale(1); opacity: 0.92; }

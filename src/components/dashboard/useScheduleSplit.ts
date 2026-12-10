@@ -1,7 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useMinWidth } from '../../hooks/useMinWidth';
 
 const KEY = 'dr.scheduleSplit.v1';
+/** Just past the panel's 240ms slide, for when `transitionend` never fires (reduced motion). */
+const CLOSE_FALLBACK_MS = 260;
+
+export type SplitPanel = 'open' | 'closing' | 'closed';
 
 const readSplit = (): boolean => {
   try {
@@ -14,15 +18,21 @@ const readSplit = (): boolean => {
 /** Desktop-only Split View preference; written only when the user toggles it. */
 export function useScheduleSplit() {
   const canSplit = useMinWidth(1024);
-  const [wanted, setWanted] = useState(readSplit);
+  const [panel, setPanel] = useState<SplitPanel>(() => (readSplit() ? 'open' : 'closed'));
+  const finishClose = useCallback(() => setPanel((p) => (p === 'closing' ? 'closed' : p)), []);
+  useEffect(() => {
+    if (panel !== 'closing') return undefined;
+    const timer = window.setTimeout(finishClose, CLOSE_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [panel, finishClose]);
   const toggleSplit = useCallback(() => {
-    const next = !wanted;
+    const next = panel !== 'open';
     try {
       localStorage.setItem(KEY, String(next));
     } catch {
       // Blocked storage: the choice lasts for this session only.
     }
-    setWanted(next);
-  }, [wanted]);
-  return { canSplit, isSplit: canSplit && wanted, toggleSplit };
+    setPanel(next ? 'open' : 'closing');
+  }, [panel]);
+  return { canSplit, isSplit: canSplit && panel !== 'closed', panel, toggleSplit, finishClose };
 }

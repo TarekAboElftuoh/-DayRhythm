@@ -1,7 +1,6 @@
 import { busySpans } from '../tasks/taskScrub';
 import { isBackgroundTimelineItem } from '../timeline/types';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type React from 'react';
 import type {
   CreativeActivityPlacement,
   GmailDigestItem,
@@ -24,6 +23,8 @@ import { habitPlacementsToBlocks } from '../../app/habitUpcoming';
 import { useHabitFormState } from './useHabitFormState';
 import { useNewEventFormState } from './useNewEventFormState';
 import { useMedicationFormState } from './useMedicationFormState';
+import { applyTime24To12hPicker } from './applyTime24To12hPicker';
+import { useDayTaskEditRequest } from './useDayTaskEditRequest';
 
 export function useDashboardController(props: DashboardViewProps) {
   const activeTimeZone = props.activeTimeZone ?? 'Africa/Cairo';
@@ -46,6 +47,7 @@ export function useDashboardController(props: DashboardViewProps) {
   const [showMedChart, setShowMedChart] = useState(false);
   const [showSleepCheckinEdit, setShowSleepCheckinEdit] = useState(false);
   const [scheduleCardMode, setScheduleCardMode] = useState<'schedule' | 'tasks'>('schedule');
+  useDayTaskEditRequest(setScheduleCardMode);
   const [confirmHeroCompleteId, setConfirmHeroCompleteId] = useState<string | null>(null);
   const [timelineFilter, setTimelineFilter] = useState<'today' | 'tomorrow' | 'special' | 'done'>('today');
   const [syncLoading, setSyncLoading] = useState(false);
@@ -152,18 +154,6 @@ export function useDashboardController(props: DashboardViewProps) {
   const onOpenAssistantWithPrompt = useCallback((prompt: string) => propsRef.current.onOpenAssistantWithPrompt(prompt), []);
   const onOpenPomodoro = useCallback(() => propsRef.current.onOpenPomodoro(), []);
   const onOpenAssistant = useCallback(() => propsRef.current.onOpenAssistant(), []);
-
-  const applyTime24To12hPicker = useCallback((
-    time24: string, setHour12: React.Dispatch<React.SetStateAction<number>>,
-    setMinute: React.Dispatch<React.SetStateAction<string>>, setPeriod: React.Dispatch<React.SetStateAction<'AM' | 'PM'>>
-  ) => {
-    const match = time24.match(/^(\d{1,2}):(\d{2})$/);
-    if (!match) return;
-    const h24 = Number(match[1]); const min = Number(match[2]);
-    setPeriod(h24 >= 12 ? 'PM' : 'AM');
-    setHour12(h24 % 12 === 0 ? 12 : h24 % 12);
-    setMinute(min === 0 ? '' : String(min).padStart(2, '0'));
-  }, []);
 
   const habitForm = useHabitFormState({
     todayCairoIso, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,

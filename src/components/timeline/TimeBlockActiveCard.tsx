@@ -3,23 +3,22 @@ import { Check, Lock } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
-import type { BackgroundGridItem } from './types';
-import { MedDoseButtons } from './MedDoseButtons';
+import { CardGrip } from './CardGrip';
+import { DockedSystemPills, DOCKED_RESERVE_PX, type DockedSystemView } from './DockedSystemPills';
 import { cardHitZones, isCoarsePointer, isInRect, resizeHitPx } from './cardHitZones';
-import { columnStyle, DOCKED_PILL_PX, type ColumnSlot } from './timelineColumns';
-import { KIND_MARKS } from './kindMark';
+import { abutStyle, columnStyle, type ColumnSlot } from './timelineColumns';
+import { KindGlyph, KIND_MARKS, KIND_SURFACE } from './kindMark';
 
-/** A system pill docked inside a user card (envelop case). Positioned relative to the card. */
-export interface DockedSystemView {
-  key: string;
-  item: BackgroundGridItem;
-  relTopPx: number;
-  isNow: boolean;
+export type { DockedSystemView } from './DockedSystemPills';
+
+/** "09:00–09:20 ص": the period is written once when both ends share it. */
+function compactRange(startMin: number, endMin: number, language: AppLanguage): string {
+  const start = formatMinutes12h(startMin, language);
+  if (endMin <= startMin) return start;
+  const end = formatMinutes12h(endMin, language);
+  const [clock, period] = start.split(' ');
+  return `${end.endsWith(` ${period}`) ? clock : start}–${end}`;
 }
-
-const DOCKED_PILL_WIDTH_PX = 76;
-/** Left-side room kept clear on the host card: pill width + inset + breathing gap. */
-const DOCKED_RESERVE_PX = DOCKED_PILL_WIDTH_PX + 3 + 6;
 
 export interface ActiveTimeBlockCardProps {
   slot?: ColumnSlot;
@@ -73,7 +72,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const narrow = (slot?.cols ?? 1) >= 3;
   const dense = narrow ? 'max-sm:hidden' : '';
   const denseTitle = narrow ? `max-sm:text-[10px] ${isTiny ? '' : 'max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight'}` : '';
-  const mark = KIND_MARKS[item.kind];
+  const surface = KIND_SURFACE[item.kind];
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
   const hasDocked = (dockedSystems?.length ?? 0) > 0;
   const coarse = isCoarsePointer();
@@ -100,8 +99,12 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
     const r = cardRef.current?.getBoundingClientRect();
     return e.pointerType !== 'mouse' && Boolean(r) && !isInRect(e.clientX, e.clientY, { left: r!.left, right: r!.right, top: r!.bottom - resizeTouchPx, bottom: r!.bottom });
   };
-  const outsideGrip = (e: React.PointerEvent<HTMLElement>): boolean =>
-    e.pointerType !== 'mouse' && !isInRect(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
+  // One border colour at a time: a clash outranks "now", which outranks the kind.
+  const borderClass = item.taskClash ? 'border-amber-400/70' : isNow ? 'border-[#7FFFD4]/60' : `${surface.borderClass} hover:border-[#7FFFD4]/50`;
+  // Compact cards (and wide pills) carry the time range and duration in their single row.
+  const showRange = isCompact && showText && !(isPill && narrow);
+  // Two side by side on a phone: a titled row has no room for the range too, so the duration stays alone.
+  const rangeDense = !isPill && (slot?.cols ?? 1) === 2 ? 'max-sm:hidden' : dense;
 
   return (
     // Plain positioned box, like the locked and background cards. A Framer `layout` projection
@@ -129,74 +132,48 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         touchAction: isDragging ? 'none' : 'pan-y',
         transform: shiftPx ? `translateY(${shiftPx}px)` : undefined,
         ...columnStyle(slot),
+        ...abutStyle(slot),
         // Docked pill sits on the trailing (left, RTL) edge: keep that side clear of text and badge.
         ...(hasDocked ? { paddingInlineEnd: `${DOCKED_RESERVE_PX}px` } : {}),
       }}
       aria-label={`${item.title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border bg-[#060E0C] ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right ${narrow ? 'max-sm:ps-2 max-sm:pe-0.5' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} overflow-hidden ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none hover:bg-[#091613] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
-        isNow
-          ? 'border-[#7FFFD4]/60'
-          : 'border-[#7FFFD4]/25'
-      } ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
+      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right ${narrow ? 'max-sm:ps-2 max-sm:pe-0.5' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} overflow-hidden ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${borderClass} ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
     >
-      <span aria-hidden="true" style={mark.barStyle} className={`pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full ${mark.barClass}`} />
+      {surface.bar && <span aria-hidden="true" style={surface.bar.style} className={`pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full ${surface.bar.className}`} />}
       <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${isMicro ? 'h-full leading-none' : isTiny ? 'h-full' : ''}`}>
-        <div className="flex items-center gap-1 min-w-0">
+        <div className="flex items-center gap-1 min-w-0 flex-1">
           {movable && zones.gripPx > 0 && (
-            <div
-              role="button"
-              tabIndex={-1}
-              aria-label={language === 'ar' ? 'سحب لتحريك الموعد' : 'Drag to move'}
-              style={{ touchAction: 'none' }}
-              onPointerDown={(e) => { if (outsideGrip(e)) return; e.stopPropagation(); onMovePointerDown?.(e, item, true); }}
-              onPointerMove={(e) => { e.stopPropagation(); onPointerMove?.(e); }}
-              onPointerUp={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
-              onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
-              onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
-              className={`relative touch-none cursor-grab active:cursor-grabbing shrink-0 ${coarse ? 'w-[28px]' : `${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} after:content-[''] after:absolute after:-inset-x-2 after:-inset-y-5 max-sm:after:min-h-[44px]`} self-stretch flex items-center justify-center`}
+            <CardGrip
+              language={language} coarse={coarse} isMicro={isMicro} isTiny={isTiny} isDragging={isDragging}
+              onStart={(e) => onMovePointerDown?.(e, item, true)} onPointerMove={onPointerMove} onPointerEnd={onPointerEnd}
+            />
+          )}
+          <KindGlyph kind={item.kind} completed={item.completed} />
+          {showText && !isMicro && !narrow && item.emoji && (
+            <span className="text-xs leading-none shrink-0" aria-hidden="true">{item.emoji}</span>
+          )}
+          {showText && (!isPill || narrow) && (
+            <span
+              aria-label={`${KIND_MARKS[item.kind].labelAr}: ${item.title}`}
+              className={`truncate min-w-0 ${denseTitle} ${isPill ? 'text-[10px] leading-none' : isMicro ? 'text-[11px] leading-none' : 'text-xs'} font-semibold ${
+                item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
+              }`}
             >
-              <span
-                aria-hidden="true"
-                className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-colors ${
-                  isDragging
-                    ? 'bg-[var(--dr-aqua)]'
-                    : 'bg-zinc-500/45 group-hover:bg-[#7FFFD4]/70'
-                }`}
-              />
-            </div>
+              {item.title}
+            </span>
           )}
-          {showText && (
-            <>
-              {item.emoji ? (
-                <span className={`${isMicro ? 'text-[10px]' : 'text-xs'} leading-none shrink-0 ${dense}`} aria-hidden="true">
-                  {item.emoji}
-                </span>
-              ) : (
-                !isMicro && <mark.Icon strokeWidth={1.75} aria-hidden="true" className={`h-3 w-3 shrink-0 text-zinc-500 ${dense}`} />
-              )}
-              <span
-                aria-label={`${mark.labelAr}: ${item.title}`}
-                className={`truncate ${denseTitle} ${isPill ? 'text-[10px] leading-none' : isMicro ? 'text-[11px] leading-none' : 'text-xs'} font-semibold ${
-                  item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
-                }`}
-              >
-                {item.title}
-              </span>
-              {item.completed && (
-                <Check strokeWidth={1.75} className="h-3 w-3 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-              )}
-              {item.habit?.lockMerge && <Lock strokeWidth={1.75} role="img" aria-label="قفل الدمج" className="h-3 w-3 shrink-0 text-zinc-400" />}
-            </>
+          {showText && item.completed && item.kind !== 'task' && (
+            <Check strokeWidth={1.75} className="h-3 w-3 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
           )}
+          {showText && item.habit?.lockMerge && <Lock strokeWidth={1.75} role="img" aria-label="قفل الدمج" className="h-3 w-3 shrink-0 text-zinc-400" />}
         </div>
 
-        {/* Micro mode (very short slices): single row keeps the start time, drops the range line. */}
-        {isTiny && !isMicro && (
-          <span className="shrink-0 font-mono-tabular font-digits text-xs leading-none text-zinc-400">
-            {formatMinutes12h(item.startMin, language)}
-          </span>
+        {showRange && (
+          <bdi dir="ltr" className={`${rangeDense} font-mono-tabular font-digits shrink-0 text-[10px] leading-none text-zinc-400`}>
+            {compactRange(item.startMin, item.endMin, language)}
+          </bdi>
         )}
-        {showText && !isPill && (
+        {showText && !(isPill && narrow) && (
           <span
             className={`${dense} shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-digits font-semibold text-[var(--dr-aqua)] ${
               isMicro ? 'px-1 py-0 text-[10px] leading-none' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
@@ -236,35 +213,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         </div>
       )}
 
-      {/* Docked system pills: inset on the trailing edge, border of the host stays continuous. */}
-      {dockedSystems?.map((d) => (
-        <div
-          key={d.key}
-          aria-label={`${d.item.title} (${formatMinutes12h(d.item.startMin, language)} – ${formatMinutes12h(d.item.endMin, language)})`}
-          style={{
-            top: `${d.relTopPx}px`,
-            height: `${DOCKED_PILL_PX}px`,
-            width: `${DOCKED_PILL_WIDTH_PX}px`,
-            insetInlineEnd: '3px',
-            borderTopLeftRadius: '10px',
-            borderBottomLeftRadius: '10px',
-            borderTopRightRadius: '4px',
-            borderBottomRightRadius: '4px',
-          }}
-          className={`pointer-events-none select-none absolute z-10 flex items-center justify-center gap-1 border border-dashed bg-black/80 px-1 opacity-80 ${
-            d.isNow ? 'border-teal-300/35' : 'border-teal-900/70'
-          }`}
-        >
-          {d.item.med ? <MedDoseButtons med={d.item.med} title={d.item.title} compact /> : (
-            <span className="text-xs leading-none shrink-0" aria-hidden="true">
-              {d.item.emoji}
-            </span>
-          )}
-          <span className="font-mono-tabular font-digits text-xs leading-none text-zinc-400 whitespace-nowrap">
-            {formatMinutes12h(d.item.startMin, language)}
-          </span>
-        </div>
-      ))}
+      <DockedSystemPills pills={dockedSystems} language={language} />
     </div>
   );
 });

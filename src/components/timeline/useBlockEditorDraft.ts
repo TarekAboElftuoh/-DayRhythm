@@ -35,8 +35,11 @@ const NO_CONFLICT = { hasConflict: false, warnings: [] as string[], suggestedTim
 export function useBlockEditorDraft(p: {
   item: DayTimelinePlacedItem | null; model: DayTimelineModel; prayers: PrayerTimeItem[]; plan: DailyRhythmPlan;
   profile: LifeProfile; todayIso: string; isSaving: boolean; onClose: () => void;
+  /** Live DayTask value: the open sheet's switch changes it while `item` stays a snapshot. */
+  allowOverlap?: boolean;
 }) {
   const { item, model, prayers, plan, profile, todayIso, isSaving, onClose } = p;
+  const shares = p.allowOverlap ?? item?.taskAllowOverlap;
   const [startMin, setStartMin] = useState(0);
   const [durationMin, setDurationMin] = useState(30);
 
@@ -59,10 +62,10 @@ export function useBlockEditorDraft(p: {
 
   const occupiedBlocks = useMemo(
     () => (item ? toOccupiedScheduleBlocks(model.placedBlocks.filter((b) => {
-      if (item.taskAllowOverlap && (b.kind === 'task' || b.kind === 'habit')) return false;
+      if (shares && (b.kind === 'task' || b.kind === 'habit')) return false;
       return !(liveHabit && b.habit && canOverlap(liveHabit, b.habit));
     }), item.id) : []),
-    [item, liveHabit, model.placedBlocks]
+    [item, shares, liveHabit, model.placedBlocks]
   );
   const busySpans = useMemo(() => occupiedBlocks.flatMap((b) => toSpans(b.startMin, b.durationMin)), [occupiedBlocks]);
   const lockedSpans = useMemo(

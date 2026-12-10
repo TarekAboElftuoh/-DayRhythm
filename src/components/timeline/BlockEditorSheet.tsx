@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { AnimatePresence, m, useDragControls } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
-import { CheckCircle2, Clock, Pencil, X } from 'lucide-react';
+import { CheckCircle2, Clock, Pencil, SquarePen, X } from 'lucide-react';
 import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
 import { HABIT_EDIT_EVENT } from '../../engines/rhythm/habitOverlap';
 import type { AppLanguage, DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
@@ -15,6 +15,9 @@ import { LockMergeToggle } from '../dashboard/habitForm/LockMergeToggle';
 import type { RippleShiftChange } from './timelineRipple';
 import { BlockEditorFooter } from './BlockEditorFooter';
 import { useBlockEditorDraft } from './useBlockEditorDraft';
+import { TaskBlockDetails } from './TaskBlockDetails';
+import { useDayTaskStore } from '../tasks/DayTaskStoreContext';
+import { requestDayTaskEdit } from '../tasks/dayTaskEditBridge';
 
 export const BlockEditorSheet: React.FC<{
   item: DayTimelinePlacedItem | null;
@@ -43,9 +46,11 @@ export const BlockEditorSheet: React.FC<{
   item, model, prayers, plan, profile, todayIso, language, isSaving, futureDay, onClose, onSave, onToggleComplete, onToggleHabitLockMerge,
   onRippleShiftFollowing, onDeleteEvent, onMoveToUnplaced, onDeleteDayTask,
 }) => {
+  const store = useDayTaskStore();
+  const task = item?.dayTaskId ? store?.get(item.dayTaskId) : undefined;
   const {
     startMin, setStartMin, durationMin, setDurationMin, liveHabit, reminder, point, busySpans, lockedSpans, conflict, rippleChanges, applySuggestedTime,
-  } = useBlockEditorDraft({ item, model, prayers, plan, profile, todayIso, isSaving, onClose });
+  } = useBlockEditorDraft({ item, model, prayers, plan, profile, todayIso, isSaving, onClose, allowOverlap: task && Boolean(task.allowOverlap) });
   // Close only when the press began on the backdrop, so a drag that ends outside the panel keeps edits.
   const pressOnBackdropRef = useRef(false);
   const dragControls = useDragControls();
@@ -100,6 +105,15 @@ export const BlockEditorSheet: React.FC<{
                     <span>{item.completed ? 'مكتمل' : 'إتمام'}</span>
                   </GlassButton>
                 )}
+                {item.dayTaskId && (
+                  <GlassButton
+                    variant="pill" size="sm" disabled={isSaving} className="min-h-[44px]! whitespace-nowrap"
+                    onClick={() => { requestDayTaskEdit(item.dayTaskId!); onClose(); }}
+                  >
+                    <SquarePen strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
+                    <span>تعديل كامل</span>
+                  </GlassButton>
+                )}
                 {item.habit && (
                   <GlassButton
                     variant="ghost" size="icon" disabled={isSaving} aria-label="تعديل الاسم والتفاصيل"
@@ -113,6 +127,8 @@ export const BlockEditorSheet: React.FC<{
                 </GlassButton>
               </div>
             </div>
+
+            {item.dayTaskId && <TaskBlockDetails dayTaskId={item.dayTaskId} />}
 
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300">

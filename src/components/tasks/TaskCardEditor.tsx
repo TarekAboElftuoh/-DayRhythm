@@ -7,6 +7,7 @@ import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { CreateEventDatePicker } from '../dashboard/CreateEventDatePicker';
 import { schedulePatch } from '../dashboard/dayTaskModel';
+import { AllowOverlapRow } from './AllowOverlapRow';
 import { AnyDateRow } from './ComposerPills';
 import { DurationPicker, chipClass } from './DurationPicker';
 import { LinkifiedText, splitLinks } from './LinkifiedText';
@@ -84,6 +85,7 @@ export const TaskCardEditor: React.FC<{
         />
       </Section>
       <Section label="المدة"><DurationPicker value={task.durationMin} onChange={(durationMin) => patch({ durationMin })} /></Section>
+      <AllowOverlapRow checked={Boolean(task.allowOverlap)} onChange={(next) => patch({ allowOverlap: next || undefined })} />
       <Section label="آخر ميعاد">
         <div className="flex items-center gap-2">
           <div className="h-11 w-32 [&>div]:h-full">
