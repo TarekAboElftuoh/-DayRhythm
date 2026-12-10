@@ -22,7 +22,6 @@ export function useHeroAndWater({
   dailyRhythmPlan,
   hydrationToday,
   googleTasks,
-  selectedTaskListId,
   habitBlocks,
   upNext,
 }: {
@@ -127,22 +126,9 @@ export function useHeroAndWater({
     [dailyRhythmPlan.hydrationSlots, hydrationToday.slots, nowMinutes]
   );
 
-  const visibleTasks = useMemo(() => {
-    const base = selectedTaskListId === 'all' ? googleTasks : googleTasks.filter((tk) => tk.taskListId === selectedTaskListId);
-    return base
-      .filter((tk) => tk.title !== 'sync_state' && tk.taskListTitle !== '[DayRhythm Sync Vault]')
-      .sort((a, b) => (a.status !== b.status ? (a.status === 'needsAction' ? -1 : 1) : (a.due ?? '9999').localeCompare(b.due ?? '9999')));
-  }, [googleTasks, selectedTaskListId]);
-
-  const openTasksCount = useMemo(
-    () => googleTasks.filter((tk) => tk.status !== 'completed' && tk.title !== 'sync_state' && tk.taskListTitle !== '[DayRhythm Sync Vault]').length,
-    [googleTasks]
-  );
-
   return {
     nextAlarmBlock, upNextSecond, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
     guestNextPrayer, heroProgressPct, scheduledHydrationSlots,
     scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextCup,
-    visibleTasks, openTasksCount,
   };
 }

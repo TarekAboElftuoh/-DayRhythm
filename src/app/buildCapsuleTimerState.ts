@@ -14,7 +14,7 @@ import { formatCountdown } from '../hooks/useCountdown';
 import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/api/blockDisplay';
 import { collectCapsuleCandidates, isCalmDaySuppressedBlock, type UnifiedCapsuleCandidate } from './capsuleCandidates';
 import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
-import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
+import type { TimedDayTask, UntimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 
 export function buildCapsuleTimerState(args: {
   needsAuth: boolean;
@@ -33,6 +33,7 @@ export function buildCapsuleTimerState(args: {
   medications: MedicationItem[];
   googleTasks: GoogleTaskItem[];
   dayTasks?: TimedDayTask[];
+  untimedDayTasks?: UntimedDayTask[];
   nextActiveBlock: ScheduleBlock | null;
   habitBlocks?: ScheduleBlock[];
 }) {

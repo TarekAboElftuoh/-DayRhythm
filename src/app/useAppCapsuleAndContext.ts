@@ -80,6 +80,7 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
     calendarEvents,
     googleTasks,
     dayTasks,
+    untimedDayTasks,
     creativeActivities,
     memories,
     liveBlocks,
@@ -115,11 +116,11 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
     if (streaks.dailyCommitmentDays > 0 || streaks.dailyCommitmentDoneToday) return true;
     const wirdRe = /(ورد|الورد|قرآن|قران|أذكار|اذكار|تلاوة|الالتزام اليومي|🌱)/i;
     if (calendarEvents.some((e) => wirdRe.test(`${e.summary ?? ''} ${e.description ?? ''}`))) return true;
-    if (googleTasks.some((tk) => wirdRe.test(`${tk.title ?? ''} ${tk.notes ?? ''}`))) return true;
+    if ((dayTasks ?? []).some((t) => wirdRe.test(t.title)) || (untimedDayTasks ?? []).some((t) => wirdRe.test(t.title))) return true;
     if (creativeActivities.some((a) => wirdRe.test(`${a.name} ${a.emoji}`))) return true;
     if (memories.some((m) => wirdRe.test(m.ruleText))) return true;
     return false;
-  }, [needsAuth, firebaseUser?.uid, firebaseUser?.isAnonymous, streaks.dailyCommitmentDays, streaks.dailyCommitmentDoneToday, calendarEvents, googleTasks, creativeActivities, memories]);
+  }, [needsAuth, firebaseUser?.uid, firebaseUser?.isAnonymous, streaks.dailyCommitmentDays, streaks.dailyCommitmentDoneToday, calendarEvents, dayTasks, untimedDayTasks, creativeActivities, memories]);
 
   const nextActiveBlock = useMemo(() => {
     if (needsAuth && !useOfflineDemo) return null;
@@ -139,9 +140,9 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
       buildCapsuleTimerState({
         needsAuth, useOfflineDemo, activeTimeZone, capsuleNowMs: Date.now(), todayCairoIso, travelState,
         liveBlocks, acknowledgedBlockIds: acknowledgedBlockIdsRef.current, sunlightSessions,
-        lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, googleTasks, dayTasks, nextActiveBlock, habitBlocks,
+        lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, googleTasks, dayTasks, untimedDayTasks, nextActiveBlock, habitBlocks,
       }),
-    [habitBlocks, needsAuth, useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, googleTasks, dayTasks, todayCairoIso, nextActiveBlock, nowTickMin, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef]
+    [habitBlocks, needsAuth, useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, googleTasks, dayTasks, untimedDayTasks, todayCairoIso, nextActiveBlock, nowTickMin, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef]
   );
 
   const assistantContextSummary = useMemo(() => {

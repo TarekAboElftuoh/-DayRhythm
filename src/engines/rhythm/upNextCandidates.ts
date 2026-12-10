@@ -11,7 +11,6 @@ import type {
 import type { ComputedSunlightSession } from '../sunlightEngine';
 import { FRIDAY_WEEKDAY, resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { cleanCalendarText } from '../../services/api/blockDisplay';
-import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers';
 import { isDoneOn } from '../../utils/completedStore';
 import { resolveMedicationDosesForDay } from './medicationSchedule';
 import { buildMedDayContext, isDoseTakenOn, isMedActiveOn } from './medDayContext';
@@ -127,7 +126,7 @@ function morningItems(
 export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
   const {
     nowMin, todayCairoIso: today, blocks, prayers, dailyRhythmPlan: plan, lifeProfile, travelState,
-    medications, googleTasks, dayTasks, cupsDone, sunlightSessions = [], acknowledgedBlockIds: ack,
+    medications, dayTasks, cupsDone, sunlightSessions = [], acknowledgedBlockIds: ack,
   } = input;
   const calm = lifeProfile.lowEnergyDateKey === today;
   const paused = (c: TravelDeferrableCategory) => travelState.active && (travelState.deferredCategories?.includes(c) ?? false);
@@ -166,11 +165,6 @@ export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
   }
 
   if (!paused('tasks') && !calm) {
-    for (const tk of googleTasks) {
-      const info = extractTaskTimeMinutesForToday(tk, today, input.activeTimeZone);
-      if (!info?.hasExplicitTime) continue;
-      items.push(point('task', `gtask_${tk.id}`, '☑️', cleanCalendarText(tk.title) || 'مهمة', info.startMin, today, 15));
-    }
     for (const dt of dayTasks ?? []) {
       if (dt.completed) continue;
       items.push(point('task', `daytask_${dt.id}`, dt.emoji || '☑️', cleanCalendarText(dt.title) || 'مهمة', dt.startMin, today));

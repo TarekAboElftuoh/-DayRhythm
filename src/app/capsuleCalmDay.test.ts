@@ -35,9 +35,10 @@ const args = (calmKey: string) => ({
   prayers: [],
   medications: [{ id: 'm1', name: 'دواء', time24: '09:00', times24: ['09:00'] }] as never,
   googleTasks: [
-    { id: 'g1', title: 'بدون وقت', status: 'needsAction', due: `${TODAY}T00:00:00.000Z` },
+    { id: 'g1', title: 'مهمة جوجل', status: 'needsAction', due: `${TODAY}T00:00:00.000Z` },
   ] as never,
   dayTasks: [{ id: 'd1', title: 'مكالمة', emoji: '📞', startMin: 600, completed: false }],
+  untimedDayTasks: [{ id: 'u1', title: 'بدون وقت', requestedStartMin: null }],
   habitBlocks: [block('habit_h1', 600)],
 });
 
@@ -56,7 +57,7 @@ describe('Calm Day capsule filtering', () => {
   it('filters nothing when Calm Day belongs to another date', () => {
     const res = collectCapsuleCandidates(args('2025-12-31'));
     expect(res.calmDay).toBe(false);
-    expect(res.untimedTaskFallback?.id).toBe('g1');
+    expect(res.untimedTaskFallback?.id).toBe('u1');
     expect(titles('2025-12-31')).toEqual(
       expect.arrayContaining(['habit_h1', 'flex', 'sunlight_morning', 'مكالمة', 'كوب ماء 2'])
     );
@@ -75,6 +76,7 @@ describe('Calm Day capsule state', () => {
       medications: [],
       googleTasks: [],
       dayTasks: [],
+      untimedDayTasks: [],
       habitBlocks: [],
       nextActiveBlock: block('flex', 0, { isAllDay: true }),
     });
@@ -89,6 +91,23 @@ describe('Calm Day capsule state', () => {
   it('keeps the normal all-day fallback outside Calm Day', () => {
     expect(state('').title).not.toBe('يوم هادئ');
     expect(state('').sourceKind).toBe('calendar');
+  });
+
+  it('falls back to untimedDayTasks when no active block or all-day block exists', () => {
+    const s = buildCapsuleTimerState({
+      ...args(''),
+      needsAuth: false,
+      useOfflineDemo: false,
+      capsuleNowMs: Date.UTC(2026, 0, 1, 10, 0, 0),
+      liveBlocks: [],
+      hydrationHistory: [],
+      medications: [],
+      dayTasks: [],
+      habitBlocks: [],
+      nextActiveBlock: null,
+    });
+    expect(s.sourceKind).toBe('task');
+    expect(s.title).toBe('بدون وقت');
   });
 });
 

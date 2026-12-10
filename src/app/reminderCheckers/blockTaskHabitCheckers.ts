@@ -6,7 +6,6 @@ import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/ha
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { cleanCalendarText } from '../../services/api/blockDisplay';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
-import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers/misc';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
 import { hasMagnetRung, magnetOccurrenceKey, noteMagnetAlarm } from '../magnetRingLedger';
@@ -42,28 +41,10 @@ export function checkLiveBlockReminders(p: UseRemindersEffectParams, ctx: Remind
   });
 }
 
-/** Checks Google Tasks and timed DayTasks due at the current minute. */
+/** Checks timed DayTasks due at the current minute. */
 export function checkTaskReminders(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
   const deferTasks = p.travelState.active && (p.travelState.deferredCategories?.includes('tasks') ?? false);
   if (deferTasks || p.lowEnergyActive) return;
-
-  p.googleTasks.forEach((tk) => {
-    if (tk.status === 'completed') return;
-    const info = extractTaskTimeMinutesForToday(tk, ctx.todayIso, p.activeTimeZone);
-    if (!info || !info.hasExplicitTime) return;
-    const occurrenceKey = buildOccurrenceKey(tk.id, ctx.todayIso, info.startMin);
-    const key = `${ctx.todayIso}:gtask:${tk.id}:${info.startMin}`;
-    if (p.firedReminderKeysRef.current.has(key)) return;
-    if (!ctx.canFireScheduled(occurrenceKey, info.startMin, 2)) return;
-    const cleanTitle = cleanCalendarText(tk.title) || 'مهمة مطلوبة الآن';
-    const soundCat = classifyTaskSound(tk.title, '☑️', false);
-    const fired = p.triggerTaskAlert('☑️', soundCat, {
-      privacyEmoji: '☑️', displayTitle: cleanTitle,
-      sourceLabel: tk.taskListTitle ? `مهام · ${tk.taskListTitle}` : 'مهام Google',
-      taskId: tk.id, taskListId: tk.taskListId, description: tk.notes, occurrenceKey,
-    });
-    if (fired !== false) p.firedReminderKeysRef.current.add(key);
-  });
 
   // Timed DayTasks (مهامي): 'general' category so the emoji resolves to its organic foley family.
   (p.dayTasks ?? []).forEach((dt) => {

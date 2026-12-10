@@ -5,14 +5,13 @@ import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/ha
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { cleanCalendarText } from '../../services/api/blockDisplay';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
-import { extractTaskTimeMinutesForToday } from '../../utils/appHelpers/misc';
 import { buildOccurrenceKey, isOccurrenceDismissed } from '../alarmOccurrenceGuard';
 import { hasMagnetRung, magnetOccurrenceKey, noteMagnetAlarm } from '../magnetRingLedger';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
 import { resolveHabitSoundFamily, resolveSoundFamily } from '../../engines/audio/soundRegistry';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
-/** Builds live schedule block, Google Task, and timed DayTask alarms. */
+/** Builds live schedule block and timed DayTask alarms. */
 export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx): ExactAlarmEntry[] {
   const alarms: ExactAlarmEntry[] = [];
   const { nowMs, snoozeMinutes, msForMinuteToday, isSilencedAt } = ctx;
@@ -48,25 +47,6 @@ export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: Al
 
   const deferTasksAlarm = input.travelState.active && (input.travelState.deferredCategories?.includes('tasks') ?? false);
   if (!deferTasksAlarm && !input.lowEnergyActive) {
-    for (const tk of input.googleTasks) {
-      if (tk.status === 'completed') continue;
-      const info = extractTaskTimeMinutesForToday(tk, input.todayCairoIso, input.activeTimeZone);
-      if (!info || !info.hasExplicitTime) continue;
-      const triggerAtMs = msForMinuteToday(info.startMin);
-      if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(info.startMin, triggerAtMs)) {
-        const titleText = cleanCalendarText(tk.title) || 'مهمة مطلوبة الآن';
-        const notes = cleanCalendarText(tk.notes || '').slice(0, 220);
-        alarms.push({
-          id: `task_${input.todayCairoIso}_${tk.id}_${info.startMin}`,
-          occurrenceKey: buildOccurrenceKey(tk.id, input.todayCairoIso, info.startMin),
-          kind: 'task',
-          title: `☑️ ${titleText}`,
-          body: `${notes ? `${notes}\n` : ''}مهام Google · ${formatMinutes12h(info.startMin, 'ar')}`,
-          triggerAtMs,
-          snoozeMinutes,
-        });
-      }
-    }
     // Timed DayTasks (مهامي): open + future only. No Google taskId: native "تم" must never hit the Google Tasks API.
     for (const dt of input.dayTasks ?? []) {
       if (dt.completed) continue;

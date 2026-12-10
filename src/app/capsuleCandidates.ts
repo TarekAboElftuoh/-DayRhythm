@@ -13,8 +13,7 @@ import { formatMinutes12h } from '../engines/prayerEngine';
 import { collectUpNextItems, isCalmDaySuppressedBlock, missingPrayerBlocks } from '../engines/rhythm/upNextCandidates';
 import { blockKind, compareUpNext, rankUpNext, type UpNextKind } from '../engines/rhythm/upNextRank';
 import { resolveBlockDisplayInfo } from '../services/api/blockDisplay';
-import { extractTaskTimeMinutesForToday } from '../utils/appHelpers/misc';
-import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
+import type { TimedDayTask, UntimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 
 export interface UnifiedCapsuleCandidate {
   sourceKind: 'calendar' | 'water' | 'medication' | 'task' | 'habit';
@@ -73,16 +72,18 @@ export function collectCapsuleCandidates(args: {
   dailyRhythmPlan: DailyRhythmPlan;
   prayers: PrayerTimeItem[];
   medications: MedicationItem[];
-  googleTasks: GoogleTaskItem[];
+  googleTasks?: GoogleTaskItem[];
   dayTasks?: TimedDayTask[];
+  untimedDayTasks?: UntimedDayTask[];
   habitBlocks?: ScheduleBlock[];
-}): { candidates: UnifiedCapsuleCandidate[]; untimedTaskFallback: GoogleTaskItem | null; calmDay: boolean } {
-  const { nowSecOfDay, todayCairoIso, travelState, lifeProfile, hydrationHistory, googleTasks, activeTimeZone } = args;
+}): { candidates: UnifiedCapsuleCandidate[]; untimedTaskFallback: UntimedDayTask | null; calmDay: boolean } {
+  const { nowSecOfDay, todayCairoIso, travelState, lifeProfile, hydrationHistory, untimedDayTasks } = args;
   const calmDay = lifeProfile.lowEnergyDateKey === todayCairoIso;
   const nowMin = Math.floor(nowSecOfDay / 60);
 
   const items = collectUpNextItems({
     ...args,
+    googleTasks: args.googleTasks ?? [],
     nowMin,
     blocks: args.liveBlocks,
     cupsDone: hydrationHistory[hydrationHistory.length - 1]?.slots,
@@ -109,9 +110,7 @@ export function collectCapsuleCandidates(args: {
   });
 
   const deferTasks = travelState.active && (travelState.deferredCategories?.includes('tasks') ?? false);
-  const untimedTaskFallback = deferTasks || calmDay
-    ? null
-    : googleTasks.find((tk) => extractTaskTimeMinutesForToday(tk, todayCairoIso, activeTimeZone)?.hasExplicitTime === false) ?? null;
+  const untimedTaskFallback = deferTasks || calmDay ? null : untimedDayTasks?.[0] ?? null;
 
   return { candidates, untimedTaskFallback, calmDay };
 }
