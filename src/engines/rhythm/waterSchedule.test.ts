@@ -125,7 +125,7 @@ describe('water schedule', () => {
         sunlightSettings: DEFAULT_SUNLIGHT_SETTINGS, sunlightSessions: [], travelState: DEFAULT_TRAVEL_STATE,
         waterRemindersEnabled: true, targetCups: plan.activeTargetCups,
         hydrationToday,
-        medications: [], liveBlocks: [], googleTasks: [],
+        medications: [], liveBlocks: [],
       };
       const context = { nowMs: 0, todayW: 2, snoozeMinutes: 5, msForMinuteToday: (m: number) => (m + 1) * 60_000, isSilencedAt: () => false };
       const alarms = buildWaterAlarms(input, context);

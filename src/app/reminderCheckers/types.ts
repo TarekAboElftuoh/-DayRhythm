@@ -3,7 +3,6 @@ import type {
   ActiveSanctuaryState,
   DailyRhythmPlan,
   DynamicHabit,
-  GoogleTaskItem,
   HabitSunSessions,
   HydrationDayLog,
   LifeProfile,
@@ -29,7 +28,6 @@ export interface UseRemindersEffectParams {
   prayers: PrayerTimeEntry[];
   medications: MedicationItem[];
   liveBlocks: ScheduleBlock[];
-  googleTasks: GoogleTaskItem[];
   dayTasks?: TimedDayTask[];
   habits?: DynamicHabit[];
   resolvedHabits?: ResolvedHabitPlacement[];

@@ -8,7 +8,6 @@ import { trueNowMs } from '../engines/trueClock';
 
 vi.mock('../engines/trueClock', () => ({ trueNowMs: vi.fn(() => Date.UTC(2026, 0, 1, 0, 0, 0)) }));
 vi.mock('../services/apiClient', () => ({ cleanCalendarText: (t: string) => t }));
-vi.mock('../utils/appHelpers', () => ({ extractTaskTimeMinutesForToday: () => null }));
 
 import { buildExactAlarmBatch, buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { EMOJI_TO_SOUND_FAMILY } from '../engines/audio/soundRegistry';
@@ -57,7 +56,6 @@ const input = (over: Partial<BuildExactAlarmsInput> = {}): BuildExactAlarmsInput
   travelState: { active: false } as BuildExactAlarmsInput['travelState'],
   medications: [],
   liveBlocks: [sunBlock],
-  googleTasks: [],
   habits: [habit],
   resolvedHabits: [],
   ...over,

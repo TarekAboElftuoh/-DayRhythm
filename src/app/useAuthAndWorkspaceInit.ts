@@ -7,8 +7,6 @@ import type {
   GmailDigestItem,
   GoogleCalendarEventItem,
   GoogleCalendarInfo,
-  GoogleTaskItem,
-  GoogleTaskList,
   LifeProfile,
   MedicationItem,
   MemoryItem,
@@ -50,8 +48,6 @@ export interface UseAuthAndWorkspaceInitParams {
   setUseOfflineDemo: React.Dispatch<React.SetStateAction<boolean>>;
   setCalendarList: React.Dispatch<React.SetStateAction<GoogleCalendarInfo[]>>;
   setCalendarEvents: React.Dispatch<React.SetStateAction<GoogleCalendarEventItem[]>>;
-  setGoogleTaskLists: React.Dispatch<React.SetStateAction<GoogleTaskList[]>>;
-  setGoogleTasks: React.Dispatch<React.SetStateAction<GoogleTaskItem[]>>;
   setGmailDigest: React.Dispatch<React.SetStateAction<GmailDigestItem[]>>;
   setGmailScannedCount: React.Dispatch<React.SetStateAction<number>>;
   setGmailLastSyncedIso: React.Dispatch<React.SetStateAction<string>>;

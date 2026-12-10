@@ -93,7 +93,6 @@ export function AppModals(props: AppModalsProps) {
       window.dispatchEvent(new CustomEvent(HABIT_COMPLETE_EVENT, { detail: { habitId } })),
     completeDayTask: (dayTaskId: string) =>
       window.dispatchEvent(new CustomEvent(DAYTASK_COMPLETE_EVENT, { detail: { dayTaskId } })),
-    completeGoogleTask: () => {},
     completeBlock: (blockId: string) => handleToggleComplete(blockId, true),
   };
   useNativeCardDone({ persistentAlert, completeDeps, handleAcknowledgeAudioAlert, handleStopSmartChargeAlert });

@@ -31,12 +31,11 @@ function setup(targetDate: string, tasks: DayTask[] = [task]) {
     patch: vi.fn(),
     habit: vi.fn(),
     calendar: vi.fn(async () => ({ googleSynced: true, results: [] })),
-    tasks: vi.fn(async () => ({ googleSynced: true, results: [] })),
   };
   const moves = useTimelineMoves({
     targetDate, calendarConnected: true, setIsSyncingAutoPlace: () => {},
     setAutoPlacedBlockStarts: setter('starts'), setAutoPlacedBlockDurations: setter('durations'), setUnplacedLocalBlockIds: setter('unplaced'),
-    onUpdateHabit: spies.habit, onExecuteCalendarActions: spies.calendar, onExecuteTaskActions: spies.tasks,
+    onUpdateHabit: spies.habit, onExecuteCalendarActions: spies.calendar,
     onPatchDayTask: spies.patch, getDayTaskDurationMin: (id) => tasks.find((t) => t.id === id)?.durationMin,
   });
   return { moves, state, spies };
@@ -119,7 +118,6 @@ describe('editing tomorrow', () => {
     expect(s.spies.calendar).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'g1', dateIso: TOMORROW })]);
     await s.moves.handleCommitTimelineItemMove({ kind: 'task', title: 'x', durationMin: 30, dayTaskId: 't1' }, slot);
     expect(s.spies.patch).toHaveBeenCalledWith('t1', expect.objectContaining({ scheduledDate: TOMORROW, scheduledTime: '11:00' }));
-    expect(s.spies.tasks).not.toHaveBeenCalled();
 
     await s.moves.handleCommitHabitMove(habit, 'today', { startMin: 660, durationMin: 15, suggestedAnchor: habit.anchor });
     const overrides = s.spies.habit.mock.calls[0][1].dailyOverrides;

@@ -25,7 +25,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     setSilentNotifications, setActiveAudioAlert, setPersistentAlert, clientIdRef, 
     setLastDeletedWorkspaceItem, hasHydratedRemoteRef, localWriteLockUntilRef, pushToTasksVaultRef, 
     updateLifeProfileLocal, setCalendarList, calendarEvents, setCalendarEvents, 
-    recentlyCreatedEventIdsRef, googleTasks,
+    recentlyCreatedEventIdsRef,
     setGmailDigest, setGmailScannedCount, setGmailNeedsReauth,
     setGmailError, setChatMessages, includePrayerAnchors, useOfflineDemo, setUseOfflineDemo, 
     completedOverrides, setCompletedOverrides, 
@@ -156,7 +156,6 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     creativeActivities,
     nowTickMin,
     habits,
-    googleTasks,
     timedDayTasks: b.timedDayTasks,
   });
 

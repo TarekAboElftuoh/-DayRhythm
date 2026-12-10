@@ -90,7 +90,6 @@ export interface UseCloudSyncHandlersParams {
   setLastDeletedWorkspaceItem: React.Dispatch<React.SetStateAction<DeletedWorkspaceSnapshot | null>>;
   setFirestoreSynced: React.Dispatch<React.SetStateAction<boolean>>;
   fetchCalendarEvents: (tokenOverride?: string) => Promise<void>;
-  fetchGoogleTasks: (tokenOverride?: string) => Promise<void>;
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;
   triggerTaskAlert: (title: string, category: TaskSoundCategory, options?: Record<string, unknown>) => void;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;

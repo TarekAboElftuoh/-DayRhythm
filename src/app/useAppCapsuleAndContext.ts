@@ -8,7 +8,6 @@ import {
   DualStreaks,
   FreeWindow,
   GoogleCalendarEventItem,
-  GoogleTaskItem,
   HydrationDayLog,
   LifeProfile,
   MedicationItem,
@@ -42,7 +41,6 @@ export interface UseAppCapsuleAndContextParams {
   firebaseUser: User | null;
   streaks: DualStreaks;
   calendarEvents: GoogleCalendarEventItem[];
-  googleTasks: GoogleTaskItem[];
   dayTasks?: TimedDayTask[];
   /** Today's untimed tasks; the capsule fallback reads them from WS-B on. */
   untimedDayTasks?: UntimedDayTask[];
@@ -78,7 +76,6 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
     firebaseUser,
     streaks,
     calendarEvents,
-    googleTasks,
     dayTasks,
     untimedDayTasks,
     creativeActivities,
@@ -140,9 +137,9 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
       buildCapsuleTimerState({
         needsAuth, useOfflineDemo, activeTimeZone, capsuleNowMs: Date.now(), todayCairoIso, travelState,
         liveBlocks, acknowledgedBlockIds: acknowledgedBlockIdsRef.current, sunlightSessions,
-        lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, googleTasks, dayTasks, untimedDayTasks, nextActiveBlock, habitBlocks,
+        lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, dayTasks, untimedDayTasks, nextActiveBlock, habitBlocks,
       }),
-    [habitBlocks, needsAuth, useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, googleTasks, dayTasks, untimedDayTasks, todayCairoIso, nextActiveBlock, nowTickMin, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef]
+    [habitBlocks, needsAuth, useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, dayTasks, untimedDayTasks, todayCairoIso, nextActiveBlock, nowTickMin, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef]
   );
 
   const assistantContextSummary = useMemo(() => {

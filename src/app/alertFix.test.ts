@@ -36,7 +36,7 @@ describe('completeAlertItem', () => {
   const run = (patch: Partial<PersistentAlertItem>) => {
     const deps: CompleteAlertDeps = {
       logWater: vi.fn(), confirmMedication: vi.fn(), completeHabit: vi.fn(),
-      completeDayTask: vi.fn(), completeGoogleTask: vi.fn(), completeBlock: vi.fn(),
+      completeDayTask: vi.fn(), completeBlock: vi.fn(),
     };
     completeAlertItem(item(patch), deps);
     return Object.entries(deps).flatMap(([name, fn]) => vi.mocked(fn).mock.calls.map((args: unknown[]) => [name, ...args]));
@@ -49,7 +49,6 @@ describe('completeAlertItem', () => {
     expect(run({ blockId: 'habit_h2' })).toEqual([['completeHabit', 'h2']]);
     expect(run({ dayTaskId: 'd1' })).toEqual([['completeDayTask', 'd1']]);
     expect(run({ occurrenceKey: 'daytask_d2_2026-01-01_60' })).toEqual([['completeDayTask', 'd2']]);
-    expect(run({ taskId: 'g', taskListId: 'l' })).toEqual([['completeGoogleTask', 'g', 'l', 't']]);
     expect(run({ blockId: 'ev1' })).toEqual([['completeBlock', 'ev1']]);
     expect(run({})).toEqual([]);
   });

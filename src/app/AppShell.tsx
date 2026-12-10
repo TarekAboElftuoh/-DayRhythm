@@ -21,7 +21,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     isRefreshingWorkspaceToken, setPermanentLinkHintDismissed, queuedGoogleOpsCount, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
     activeLocation, activeTimeZone, capsulePrefs, capsuleTimerState, googleDriveSynced, syncPulseSeq,
     handleAcknowledgeAudioAlert, handleAddMemory, handleApplyTravel, 
-    handleDeleteMemory, handleDetectGpsLocation, handleDisableTravel, handleExecuteTaskActions,
+    handleDeleteMemory, handleDetectGpsLocation, handleDisableTravel,
     handleExportBackupJson, handleGoogleSignOut, handleImportBackupJson, handleLogWaterCup,
     handleResetBrandLogo, handleSelectBrandLogo, handleSetQuietMode, handleSnoozeAlert,
     handleStopSmartChargeAlert, handleToggleBiweeklyPcCleanup, handleToggleComplete,
@@ -227,7 +227,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleDeleteMemory={handleDeleteMemory}
         handleDetectGpsLocation={handleDetectGpsLocation}
         handleDisableTravel={handleDisableTravel}
-        handleExecuteTaskActions={handleExecuteTaskActions}
         handleExportBackupJson={handleExportBackupJson}
         handleGoogleSignOut={handleGoogleSignOut}
         handleImportBackupJson={handleImportBackupJson}

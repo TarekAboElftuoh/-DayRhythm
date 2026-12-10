@@ -13,8 +13,6 @@ import {
   ScheduleBlock,
   SoundRepeatSetting,
   SunlightSettings,
-  TaskActionProposal,
-  TaskExecutionResult,
   TaskSoundCategory,
   TravelState,
 } from '../../types/dayrhythm';
@@ -72,7 +70,6 @@ export interface AppModalsProps {
   handleDeleteMemory: LifeProfileProps['onDeleteMemory'];
   handleDetectGpsLocation: () => Promise<void>;
   handleDisableTravel: () => void;
-  handleExecuteTaskActions: (actions: TaskActionProposal[]) => Promise<unknown>;
   handleExportBackupJson: () => void;
   handleGoogleSignOut: () => Promise<void>;
   handleImportBackupJson: (rawText: string) => Promise<{ ok: boolean; summaryAr: string }>;

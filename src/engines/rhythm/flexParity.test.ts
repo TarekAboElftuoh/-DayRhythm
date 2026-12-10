@@ -3,7 +3,7 @@
  * grid, called the way useTimelineModel calls it, agree on placed-or-not and on the minute. Unplaced is silent.
  */
 import { describe, expect, it } from 'vitest';
-import type { DynamicHabit, GoogleTaskItem, ScheduleBlock } from '../../types/dayrhythm';
+import type { DynamicHabit, ScheduleBlock } from '../../types/dayrhythm';
 import { buildHabitAlarms } from '../../app/exactAlarms/calendarHabitAlarms';
 import type { BuildExactAlarmsInput } from '../../app/exactAlarms/types';
 import { ISO, plan, prayers, profile, sunSessions } from './magnetFixtures.test-helpers';
@@ -18,13 +18,10 @@ const event = (startMin: number, endMin: number, title = 'موعد'): ScheduleBl
   id: `e${startMin}`, emojiPair: '📅', categoryAr: title, categoryEn: title, startMin, durationMin: endMin - startMin,
   minDurationMin: 5, isAnchor: false, travelGroup: 'B_WORK', canShiftEvening: false, completed: false, deleted: false,
 });
-const task = (time24: string, minutes: number, title = 'مهمة'): GoogleTaskItem =>
-  ({ id: `t${time24}`, title, status: 'needsAction', due: `${ISO}T00:00:00.000Z`, notes: `⏰ ${time24} ⏱ ${minutes}m` }) as GoogleTaskItem;
-
-function both(habits: DynamicHabit[], blocks: ScheduleBlock[] = [], googleTasks: GoogleTaskItem[] = [], dayTasks: TimedDayTask[] = []) {
+function both(habits: DynamicHabit[], blocks: ScheduleBlock[] = [], dayTasks: TimedDayTask[] = []) {
   const base = { habits, prayers, plan, profile, todayIso: ISO, weekday: 2, sunSessions, timeZone: 'Africa/Cairo' };
-  const list = resolveHabitsForDay({ ...base, occupiedBlocks: blocks, googleTasks, dayTasks });
-  const model = buildDayTimelineModel({ ...base, blocks, googleTasks, dayTasks });
+  const list = resolveHabitsForDay({ ...base, occupiedBlocks: blocks, dayTasks });
+  const model = buildDayTimelineModel({ ...base, blocks, dayTasks });
   const alarms = buildHabitAlarms(
     { habits, resolvedHabits: list, todayCairoIso: ISO, prayers, dailyRhythmPlan: plan, lifeProfile: profile, sunlightSessions: sunSessions, lowEnergyActive: false } as unknown as BuildExactAlarmsInput,
     { nowMs: 0, todayW: 2, snoozeMinutes: 5, msForMinuteToday: (m) => (m + 1) * 60_000, isSilencedAt: () => false }
@@ -63,23 +60,18 @@ describe('flexible habit parity', () => {
   });
 
   it('a timed DayTask that fills the period is seen by both', () => {
-    const [r] = agree(both([habit('tasked', { anchor: 'after-asr' })], [], [], [{ id: 'd1', title: 'مهمة', startMin: 935, durationMin: 140, completed: false }]));
+    const [r] = agree(both([habit('tasked', { anchor: 'after-asr' })], [], [{ id: 'd1', title: 'مهمة', startMin: 935, durationMin: 140, completed: false }]));
     expect(r.grid).toBeNull();
-  });
-
-  it('Google Tasks no longer occupy the timeline', () => {
-    const [r] = agree(both([habit('tasked', { anchor: 'after-asr' })], [], [task('15:35', 140)]));
-    expect(r.grid).not.toBeNull();
   });
 
   it('a point DayTask still blocks 5 minutes in both', () => {
     const [free] = both([habit('p', { durationMin: 10 })]);
-    const [r] = agree(both([habit('p', { durationMin: 10 })], [], [], [{ id: 'd1', title: 'اتصال', startMin: free.grid!, completed: false }]));
+    const [r] = agree(both([habit('p', { durationMin: 10 })], [], [{ id: 'd1', title: 'اتصال', startMin: free.grid!, completed: false }]));
     expect(r.grid).not.toBe(free.grid);
   });
 
   it('timed DayTasks reach the list and the grid alike', () => {
-    agree(both([habit('free', { durationMin: 45 }), habit('after', { anchor: 'after-asr', durationMin: 30 })], [], [], [
+    agree(both([habit('free', { durationMin: 45 }), habit('after', { anchor: 'after-asr', durationMin: 30 })], [], [
       { id: 'd1', title: 'مراجعة', startMin: 935, durationMin: 60, completed: false },
       { id: 'd2', title: 'اتصال', startMin: 540, completed: false },
     ]));
@@ -91,7 +83,7 @@ describe('flexible habit parity', () => {
       habit('مذاكرة', { durationMin: 60 }),
       habit('تمرين', { durationMin: 30 }),
       habit('after', { anchor: 'duha', durationMin: 30 }),
-    ], [event(600, 630, 'برمجة')], [task('09:00', 30, 'مراجعة')]));
+    ], [event(600, 630, 'برمجة')]));
   });
 
   it('a deep-focus pinned habit keeps its buffer in both', () => {

@@ -47,7 +47,6 @@ export interface GeminiAssistantViewProps {
   habits?: DynamicHabit[];
   resolvedHabits?: ResolvedHabitPlacement[];
   loadingEvents: boolean;
-  loadingTasks: boolean;
   messages: PersistedChatMessage[];
   onChangeMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
   onResetChat: (targetMode: AssistantMode) => void;

@@ -6,7 +6,6 @@ import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
 const clock = vi.hoisted(() => ({ now: 0 }));
 vi.mock('../engines/trueClock', () => ({ trueNowMs: () => clock.now }));
 vi.mock('../services/apiClient', () => ({ cleanCalendarText: (t: string) => t }));
-vi.mock('../utils/appHelpers', () => ({ extractTaskTimeMinutesForToday: () => null }));
 
 import { buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { zonedMinuteToEpochMs } from '../engines/rhythm/zonedAlarmTime';
@@ -40,7 +39,7 @@ describe('DST: alarms queued the evening before ring at the local clock time', (
       dailyRhythmPlan: plan(), quietMode: 'normal', quietUntilTs: null, adhanOverrideSilent: false, sanctuaryOverrideUntilMs: 0,
       lowEnergyActive: false, includePrayerAnchors: true, prayers, sunlightSettings: { enabled: false },
       sunlightSessions: [], waterRemindersEnabled: false, hydrationToday: undefined, targetCups: 8,
-      travelState: { active: false }, medications: [], liveBlocks: [], googleTasks: [], habits: [],
+      travelState: { active: false }, medications: [], liveBlocks: [], habits: [],
       tomorrow: { iso: tomorrowIso, prayers, plan: plan() },
     } as unknown as BuildExactAlarmsInput);
     const at = (id: string) => new Date(alarms.find((a) => a.id === id)!.triggerAtMs).toISOString();
@@ -65,7 +64,7 @@ describe('post-midnight Isha alarm', () => {
       dailyRhythmPlan: plan(), quietMode: 'normal', quietUntilTs: null, adhanOverrideSilent: false, sanctuaryOverrideUntilMs: 0,
       lowEnergyActive: false, includePrayerAnchors: true, prayers: today, sunlightSettings: { enabled: false },
       sunlightSessions: [], waterRemindersEnabled: false, hydrationToday: undefined, targetCups: 8,
-      travelState: { active: false }, medications: [], liveBlocks: [], googleTasks: [], habits: [],
+      travelState: { active: false }, medications: [], liveBlocks: [], habits: [],
       tomorrow: { iso: '2027-06-21', prayers: tomorrow, plan: plan() },
     } as unknown as BuildExactAlarmsInput)
       .filter((a) => a.id.endsWith('_isha'))

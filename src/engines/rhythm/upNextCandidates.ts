@@ -1,6 +1,5 @@
 import type {
   DailyRhythmPlan,
-  GoogleTaskItem,
   LifeProfile,
   MedicationItem,
   PrayerTimeItem,
@@ -90,7 +89,6 @@ export interface UpNextInput {
   lifeProfile: LifeProfile;
   travelState: TravelState;
   medications: MedicationItem[];
-  googleTasks: GoogleTaskItem[];
   dayTasks?: TimedDayTask[];
   /** Today's ticked cups; omitted = no cup items. */
   cupsDone?: boolean[];

@@ -16,18 +16,17 @@ describe('update-status', () => {
 
 describe('Android queued "تم" completion ids', () => {
   const run = (item: Parameters<typeof completeQueuedItem>[0]) => {
-    const deps = { completeDayTask: vi.fn(), completeGoogleTask: vi.fn(), completeBlock: vi.fn() };
+    const deps = { completeDayTask: vi.fn(), completeBlock: vi.fn() };
     completeQueuedItem(item, deps);
-    return [deps.completeDayTask.mock.calls, deps.completeGoogleTask.mock.calls, deps.completeBlock.mock.calls];
+    return [deps.completeDayTask.mock.calls, deps.completeBlock.mock.calls];
   };
 
   it('routes each id to exactly one owner', () => {
-    expect(run({ dayTaskId: 'd1', blockId: 'b1' })).toEqual([[['d1']], [], []]);
-    expect(run({ alarmId: 'daytask_d2_2026-12-04_600' })).toEqual([[['d2']], [], []]);
-    expect(run({ taskId: 't1', taskListId: 'l1' })).toEqual([[], [['t1', 'l1', '']], []]);
-    expect(run({ blockId: 'b1' })).toEqual([[], [], [['b1']]]);
-    expect(run({ alarmId: 'occ_1' })).toEqual([[], [], []]);
-    expect(run({ blockId: 'habit_h1' })).toEqual([[], [], []]);
+    expect(run({ dayTaskId: 'd1', blockId: 'b1' })).toEqual([[['d1']], []]);
+    expect(run({ alarmId: 'daytask_d2_2026-12-04_600' })).toEqual([[['d2']], []]);
+    expect(run({ blockId: 'b1' })).toEqual([[], [['b1']]]);
+    expect(run({ alarmId: 'occ_1' })).toEqual([[], []]);
+    expect(run({ blockId: 'habit_h1' })).toEqual([[], []]);
   });
 });
 

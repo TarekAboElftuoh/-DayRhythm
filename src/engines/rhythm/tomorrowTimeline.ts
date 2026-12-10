@@ -1,5 +1,5 @@
 import type {
-  DailyRhythmPlan, DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem,
+  DailyRhythmPlan, DynamicHabit, GeoLocation, GoogleCalendarEventItem,
   LifeProfile, MedicationItem, PrayerTimeItem, SunlightSettings, TravelState,
 } from '../../types/dayrhythm';
 import type { SpecialFastDecisions } from '../../utils/specialFastDecisions';
@@ -23,8 +23,6 @@ export interface BuildTomorrowTimelineInput {
   profile: LifeProfile;
   habits?: DynamicHabit[];
   medications?: MedicationItem[];
-  /** Ignored: DayTasks own tomorrow's tasks. Kept until WS-D drops the caller's prop. */
-  googleTasks?: GoogleTaskItem[];
   calendarEvents?: GoogleCalendarEventItem[];
   dayTasks?: DayTaskLike[];
   rolloverMode?: TaskRolloverMode;

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Check, CheckCircle2, Calendar, Mail, Palette } from 'lucide-react';
 import { formatMinutes12h, formatTime24To12h } from '../../engines/prayerEngine';
-import { triggerHapticWaveform } from '../../engines/hapticsEngine';
 import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
@@ -10,7 +9,7 @@ import { GlassButton } from '../ui/GlassButton';
 
 export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, onToggleComplete, todayCairoIso, confirmHeroCompleteId, setConfirmHeroCompleteId, syncLoading, confirmDeleteGoogleEv, setConfirmDeleteGoogleEv, pendingTaskConfirmation, setPendingTaskConfirmation, pendingGmailEventConfirm, setPendingGmailEventConfirm, pendingCreativeCalendarConfirm, setPendingCreativeCalendarConfirm, handleConfirmDeleteGoogleEvent, handleConfirmTaskMutation, handleConfirmAddGmailEvent, handleConfirmScheduleCreative, nextAlarmBlock, nextAlarmDisplay,
+    language, onToggleComplete, todayCairoIso, confirmHeroCompleteId, setConfirmHeroCompleteId, syncLoading, confirmDeleteGoogleEv, setConfirmDeleteGoogleEv, pendingGmailEventConfirm, setPendingGmailEventConfirm, pendingCreativeCalendarConfirm, setPendingCreativeCalendarConfirm, handleConfirmDeleteGoogleEvent, handleConfirmAddGmailEvent, handleConfirmScheduleCreative, nextAlarmBlock, nextAlarmDisplay,
   } = d;
   const heroOpen = Boolean(confirmHeroCompleteId && nextAlarmBlock && !nextAlarmBlock.isAnchor && confirmHeroCompleteId === nextAlarmBlock.id);
   const creativeOpen = Boolean(pendingCreativeCalendarConfirm && pendingCreativeCalendarConfirm.suggestedSlot);
@@ -93,60 +92,6 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 {syncLoading ? 'جارٍ الحذف...' : 'تأكيد الحذف'}
               </GlassButton>
               <GlassButton size="sm" onClick={() => setConfirmDeleteGoogleEv(null)}>
-                إلغاء
-              </GlassButton>
-            </div>
-          </>
-        )}
-      </PcModalFrame>
-
-      {/* Explicit Confirmation Modal: Mutate Google Task */}
-      <PcModalFrame
-        isOpen={Boolean(pendingTaskConfirmation)}
-        onClose={() => setPendingTaskConfirmation(null)}
-        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] p-2 sm:p-4"
-        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4"
-      >
-        {pendingTaskConfirmation && (
-          <>
-            <h3 className="text-sm font-bold text-[var(--dr-aqua)]">
-              تأكيد تعديل مهمة في Google Tasks
-            </h3>
-            <div className="rounded-xl border border-white/10 bg-black/60 p-3 text-xs space-y-1">
-              <div className="font-bold text-white">{pendingTaskConfirmation.title}</div>
-              <div className="text-zinc-400">
-                الإجراء:{' '}
-                {pendingTaskConfirmation.operation === 'create'
-                  ? 'إضافة مهمة جديدة'
-                  : pendingTaskConfirmation.operation === 'complete'
-                    ? (
-                        <span className="inline-flex items-center gap-1">
-                          <span>تحديد المهمة كمكتملة</span>
-                          <Check size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
-                        </span>
-                      )
-                    : pendingTaskConfirmation.operation === 'reopen'
-                      ? 'إعادة فتح المهمة'
-                      : 'حذف المهمة نهائياً'}
-                {pendingTaskConfirmation.dueDateIso
-                  ? ` · الاستحقاق: ${pendingTaskConfirmation.dueDateIso}`
-                  : ''}
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <GlassButton
-                variant={pendingTaskConfirmation.operation === 'delete' ? 'danger' : 'primary'}
-                size="sm"
-                className="flex-1"
-                disabled={syncLoading}
-                onClick={() => {
-                  if (pendingTaskConfirmation.operation === 'complete') triggerHapticWaveform('water_cup');
-                  void handleConfirmTaskMutation();
-                }}
-              >
-                {syncLoading ? 'جارٍ التنفيذ...' : 'تأكيد وتنفيذ في Google Tasks'}
-              </GlassButton>
-              <GlassButton size="sm" onClick={() => setPendingTaskConfirmation(null)}>
                 إلغاء
               </GlassButton>
             </div>

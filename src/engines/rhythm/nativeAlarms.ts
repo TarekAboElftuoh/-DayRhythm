@@ -1,7 +1,7 @@
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
   DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
-  GoogleCalendarEventItem, GoogleTaskItem, HydrationScheduleSlot, LifeProfile,
+  GoogleCalendarEventItem, HydrationScheduleSlot, LifeProfile,
   MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
   ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
   SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, TravelState, WeatherHydrationInfo,

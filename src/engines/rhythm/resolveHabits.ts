@@ -15,7 +15,7 @@ import { buildDayTimelineModel } from './timelineBuilder';
 import { mapMinutesToHabitAnchor } from './timelineHelpers';
 
 export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHabitPlacement[] {
-  const { habits, prayers, plan, occupiedBlocks, googleTasks, calendarEvents, todayIso, timeZone, sunSessions } = input;
+  const { habits, prayers, plan, occupiedBlocks, calendarEvents, todayIso, timeZone, sunSessions } = input;
   const activeHabits = habits.filter((h) => h.status === 'active');
   if (activeHabits.length === 0) return [];
 
@@ -28,7 +28,7 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
   };
   const due = activeHabits.filter((h) => !skipReasonAr(h));
   const model = buildDayTimelineModel({
-    prayers, plan, profile, habits: due, blocks: occupiedBlocks, googleTasks, calendarEvents,
+    prayers, plan, profile, habits: due, blocks: occupiedBlocks, calendarEvents,
     dayTasks: input.dayTasks, todayIso, weekday, timeZone, sunSessions,
   });
   const pinned = resolvePinnedSlots({ ...input, habits: due, weekday, profile });

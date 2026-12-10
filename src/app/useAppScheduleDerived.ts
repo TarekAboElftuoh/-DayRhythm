@@ -9,7 +9,6 @@ import {
   DynamicHabit,
   FreeWindow,
   GoogleCalendarEventItem,
-  GoogleTaskItem,
   LifeProfile,
   PrayerTimeItem,
   ResolvedHabitPlacement,
@@ -53,7 +52,6 @@ export interface UseAppScheduleDerivedParams {
   creativeActivities: CreativeActivityItem[];
   nowTickMin: number;
   habits: DynamicHabit[];
-  googleTasks: GoogleTaskItem[];
   timedDayTasks: TimedDayTask[];
 }
 
@@ -78,7 +76,6 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
     creativeActivities,
     nowTickMin,
     habits,
-    googleTasks,
     timedDayTasks,
   } = p;
 
@@ -143,7 +140,6 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
         plan: dailyRhythmPlan,
         profile: lifeProfile,
         occupiedBlocks: baseLiveBlocks,
-        googleTasks,
         dayTasks: timedDayTasks,
         calendarEvents,
         todayIso: todayCairoIso,
@@ -151,7 +147,7 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
         timeZone: activeTimeZone,
         sunSessions: sunlightSessions,
       }),
-    [habits, travelState, prayers, dailyRhythmPlan, baseLiveBlocks, googleTasks, timedDayTasks, calendarEvents, lifeProfile, todayCairoIso, activeTimeZone, sunlightSessions]
+    [habits, travelState, prayers, dailyRhythmPlan, baseLiveBlocks, timedDayTasks, calendarEvents, lifeProfile, todayCairoIso, activeTimeZone, sunlightSessions]
   );
 
   const liveBlocks: ScheduleBlock[] = useMemo(() => {

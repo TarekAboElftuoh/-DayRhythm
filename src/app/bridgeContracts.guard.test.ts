@@ -203,7 +203,6 @@ describe('bridge contracts & P1-affected paths guard', () => {
       confirmMedication: vi.fn(),
       completeHabit: vi.fn(),
       completeDayTask: vi.fn(),
-      completeGoogleTask: vi.fn(),
       completeBlock: vi.fn(),
     };
     completeAlertItem(makeAlert({ habitId: undefined, blockId: 'habit_h9' }), deps);

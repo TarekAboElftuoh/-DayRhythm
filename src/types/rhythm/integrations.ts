@@ -51,12 +51,7 @@ export interface CalendarExecutionResult {
   end?: string;
 }
 
-export interface GoogleTaskList {
-  id: string;
-  title: string;
-}
-
-/** @deprecated Phase 1B: Timeline/occupancy feed only. New code uses DayTask. */
+/** @deprecated Legacy Google Tasks item. New code uses DayTask. */
 export interface GoogleTaskItem {
   id: string;
   taskListId: string;

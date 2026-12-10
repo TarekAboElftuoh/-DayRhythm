@@ -34,9 +34,6 @@ const args = (calmKey: string) => ({
   } as never,
   prayers: [],
   medications: [{ id: 'm1', name: 'دواء', time24: '09:00', times24: ['09:00'] }] as never,
-  googleTasks: [
-    { id: 'g1', title: 'مهمة جوجل', status: 'needsAction', due: `${TODAY}T00:00:00.000Z` },
-  ] as never,
   dayTasks: [{ id: 'd1', title: 'مكالمة', emoji: '📞', startMin: 600, completed: false }],
   untimedDayTasks: [{ id: 'u1', title: 'بدون وقت', requestedStartMin: null }],
   habitBlocks: [block('habit_h1', 600)],
@@ -74,7 +71,6 @@ describe('Calm Day capsule state', () => {
       liveBlocks: [],
       hydrationHistory: [],
       medications: [],
-      googleTasks: [],
       dayTasks: [],
       untimedDayTasks: [],
       habitBlocks: [],

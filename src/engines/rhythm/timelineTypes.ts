@@ -2,7 +2,7 @@ import type { HabitSunSessions } from '../../types/dayrhythm';
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
   DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
-  GoogleCalendarEventItem, GoogleTaskItem, HydrationScheduleSlot, LifeProfile,
+  GoogleCalendarEventItem, HydrationScheduleSlot, LifeProfile,
   MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
   ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
   SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
@@ -74,15 +74,12 @@ export interface DayTimelinePlacedItem {
   googleEventId?: string;
   googleCalendarId?: string;
   googleHtmlLink?: string;
-  googleTaskId?: string;
-  googleTaskListId?: string;
   habitId?: string;
   scheduleBlockId?: string;
   anchor?: DynamicHabitAnchor;
   isTodayOverride?: boolean;
   habit?: DynamicHabit;
   scheduleBlock?: ScheduleBlock;
-  googleTask?: GoogleTaskItem;
   /** Set for timed DayTasks (useDayTasks store id). */
   dayTaskId?: string;
 }
@@ -118,11 +115,8 @@ export interface DayTimelineUnplacedItem {
   suggestedSlot: DayTimelineSuggestedSlot | null;
   googleEventId?: string;
   googleCalendarId?: string;
-  googleTaskId?: string;
-  googleTaskListId?: string;
   habit?: DynamicHabit;
   scheduleBlock?: ScheduleBlock;
-  googleTask?: GoogleTaskItem;
   /** Set for untimed or collision-blocked DayTasks. */
   dayTaskId?: string;
 }
@@ -150,8 +144,6 @@ export interface BuildDayTimelineInput {
   /** Current minute of day (Cairo). Suggestions never land before this; omitted = from wake. */
   nowMin?: number;
   medications?: MedicationItem[];
-  /** Ignored by the builder (DayTasks own tasks); kept until WS-D retires Google Tasks callers. */
-  googleTasks?: GoogleTaskItem[];
   /** Timed DayTasks of the day. Each claims its span (≥5 min) before habits; a locked collision sends it to the tray. */
   dayTasks?: TimedDayTask[];
   /** Open DayTasks of the day with no active time (tray candidates). */

@@ -5,8 +5,6 @@ import type {
   GmailDigestItem,
   GoogleCalendarEventItem,
   GoogleCalendarInfo,
-  GoogleTaskItem,
-  GoogleTaskList,
   LifeProfile,
   PersistedChatMessage,
   QuietModeType,
@@ -65,11 +63,6 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   const [calendarEvents, setCalendarEvents] = useState<GoogleCalendarEventItem[]>([]);
   const recentlyCreatedEventIdsRef = useRef<Set<string>>(new Set());
   const [loadingEvents, setLoadingEvents] = useState(false);
-
-  const [googleTaskLists, setGoogleTaskLists] = useState<GoogleTaskList[]>([]);
-  const [googleTasks, setGoogleTasks] = useState<GoogleTaskItem[]>([]);
-  const recentlyCreatedTaskIdsRef = useRef<Set<string>>(new Set());
-  const [loadingTasks, setLoadingTasks] = useState(false);
 
   const [weatherInfo, setWeatherInfo] = useState<WeatherHydrationInfo | null>(() => loadCachedWeather());
   const [gmailDigest, setGmailDigest] = useState<GmailDigestItem[]>([]);
@@ -261,8 +254,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
 
   return {
     calendarList, setCalendarList, calendarEvents, setCalendarEvents, recentlyCreatedEventIdsRef,
-    loadingEvents, setLoadingEvents, googleTaskLists, setGoogleTaskLists, googleTasks, setGoogleTasks,
-    recentlyCreatedTaskIdsRef, loadingTasks, setLoadingTasks, weatherInfo, setWeatherInfo,
+    loadingEvents, setLoadingEvents, weatherInfo, setWeatherInfo,
     gmailDigest, setGmailDigest, gmailScannedCount, setGmailScannedCount, loadingGmail, setLoadingGmail,
     gmailNeedsReauth, setGmailNeedsReauth, gmailError, setGmailError, chatMessages, setChatMessages,
     includePrayerAnchors, setIncludePrayerAnchors, useOfflineDemo, setUseOfflineDemo,

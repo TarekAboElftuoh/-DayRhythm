@@ -58,7 +58,7 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
   }, [
     p.nowTickMin, p.waterRemindersEnabled, p.dailyRhythmPlan.hydrationSlots,
     p.dailyRhythmPlan.isFastingToday, p.dailyRhythmPlan.cupSizeMl, p.hydrationToday,
-    p.medications, p.liveBlocks, p.googleTasks, p.dayTasks, p.activeTimeZone, p.activeSanctuary.type,
+    p.medications, p.liveBlocks, p.dayTasks, p.activeTimeZone, p.activeSanctuary.type,
     p.quietMode, p.triggerTaskAlert, p.handleLogWaterCup, p.handleAcknowledgeAudioAlert,
     p.includePrayerAnchors, p.adhanOverrideSilent, p.adhanLeadMinutes, p.lowEnergyActive, p.prayers,
     p.habits, p.resolvedHabits, p.lifeProfile, p.dailyRhythmPlan.dayStartMin,

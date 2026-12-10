@@ -1,7 +1,6 @@
 import type {
   DailyRhythmPlan,
   DynamicHabit,
-  GoogleTaskItem,
   HydrationDayLog,
   LifeProfile,
   MedicationItem,
@@ -65,7 +64,6 @@ export interface BuildExactAlarmsInput {
   travelState: TravelState;
   medications: MedicationItem[];
   liveBlocks: ScheduleBlock[];
-  googleTasks: GoogleTaskItem[];
   /** Timed DayTasks for today (selectTimedDayTasksToday). */
   dayTasks?: TimedDayTask[];
   habits?: DynamicHabit[];

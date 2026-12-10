@@ -49,7 +49,6 @@ describe('water & medication are point-in-time', () => {
       dailyRhythmPlan: plan,
       prayers: [],
       medications: [med],
-      googleTasks: [],
     });
     const w = candidates.find((c) => c.sourceKind === 'water');
     const m = candidates.find((c) => c.sourceKind === 'medication');
@@ -80,7 +79,6 @@ describe('timed DayTasks are point-in-time capsule candidates', () => {
       dailyRhythmPlan: plan,
       prayers: [],
       medications: [],
-      googleTasks: [],
       dayTasks: [{ id: 'd1', title: 'مكالمة', emoji: '📞', startMin: 600, completed }],
     }).candidates.filter((c) => c.sourceKind === 'task');
 

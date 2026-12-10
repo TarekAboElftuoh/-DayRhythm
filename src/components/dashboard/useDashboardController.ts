@@ -7,7 +7,6 @@ import type {
   GmailDigestItem,
   GoogleCalendarEventItem,
   MedicationActionProposal,
-  TaskActionProposal,
   TaskSoundCategory,
 } from '../../types/dayrhythm';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
@@ -49,16 +48,11 @@ export function useDashboardController(props: DashboardViewProps) {
   const [scheduleCardMode, setScheduleCardMode] = useState<'schedule' | 'tasks'>('schedule');
   const [confirmHeroCompleteId, setConfirmHeroCompleteId] = useState<string | null>(null);
   const [timelineFilter, setTimelineFilter] = useState<'today' | 'tomorrow' | 'special' | 'done'>('today');
-  const [selectedTaskListId, setSelectedTaskListId] = useState<string>('all');
   const [syncLoading, setSyncLoading] = useState(false);
   const [confirmDeleteGoogleEv, setConfirmDeleteGoogleEv] = useState<GoogleCalendarEventItem | null>(null);
-  const [pendingTaskConfirmation, setPendingTaskConfirmation] = useState<TaskActionProposal | null>(null);
   const [pendingGmailEventConfirm, setPendingGmailEventConfirm] = useState<GmailDigestItem | null>(null);
   const [pendingCreativeCalendarConfirm, setPendingCreativeCalendarConfirm] = useState<CreativeActivityPlacement | null>(null);
   const [addedGmailIds, setAddedGmailIds] = useState<Record<string, boolean>>({});
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskDueIso, setNewTaskDueIso] = useState('');
-  const [newTaskTime24, setNewTaskTime24] = useState('');
 
   const medSummary = useMedicationsSummary({
     medications: props.medications, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
@@ -123,7 +117,6 @@ export function useDashboardController(props: DashboardViewProps) {
     prayers: props.prayers, prayersReady: props.prayersReady, calendarConnected: props.calendarConnected,
     nowMinutes: timelineModelData.nowMinutes,
     dailyRhythmPlan: props.dailyRhythmPlan, hydrationToday: props.hydrationToday,
-    googleTasks: props.googleTasks, selectedTaskListId,
     habitBlocks,
     upNext: {
       todayCairoIso, activeTimeZone, lifeProfile: props.lifeProfile, travelState: props.travelState,
@@ -208,16 +201,6 @@ export function useDashboardController(props: DashboardViewProps) {
     } finally { setSyncLoading(false); }
   };
 
-  const handleConfirmTaskMutation = async () => {
-    if (!pendingTaskConfirmation) return;
-    setSyncLoading(true);
-    try {
-      await props.onExecuteTaskActions([pendingTaskConfirmation]);
-      if (pendingTaskConfirmation.operation === 'create') { setNewTaskTitle(''); setNewTaskDueIso(''); setNewTaskTime24(''); }
-      setPendingTaskConfirmation(null);
-    } finally { setSyncLoading(false); }
-  };
-
   const handleConfirmAddGmailEvent = async () => {
     if (!pendingGmailEventConfirm) return;
     setSyncLoading(true);
@@ -251,13 +234,13 @@ export function useDashboardController(props: DashboardViewProps) {
     showAllCreative, setShowAllCreative, showPlannedHabits, setShowPlannedHabits,
     showHydrationSchedule, setShowHydrationSchedule, showWaterChart, setShowWaterChart,
     showMedChart, setShowMedChart, showSleepCheckinEdit, setShowSleepCheckinEdit, scheduleCardMode, setScheduleCardMode,
-    confirmHeroCompleteId, setConfirmHeroCompleteId, timelineFilter, setTimelineFilter, selectedTaskListId, setSelectedTaskListId,
-    syncLoading, setSyncLoading, confirmDeleteGoogleEv, setConfirmDeleteGoogleEv, pendingTaskConfirmation, setPendingTaskConfirmation,
+    confirmHeroCompleteId, setConfirmHeroCompleteId, timelineFilter, setTimelineFilter,
+    syncLoading, setSyncLoading, confirmDeleteGoogleEv, setConfirmDeleteGoogleEv,
     pendingGmailEventConfirm, setPendingGmailEventConfirm, pendingCreativeCalendarConfirm, setPendingCreativeCalendarConfirm,
-    addedGmailIds, setAddedGmailIds, newTaskTitle, setNewTaskTitle, newTaskDueIso, setNewTaskDueIso, newTaskTime24, setNewTaskTime24,
+    addedGmailIds, setAddedGmailIds,
     applyTime24To12hPicker,
     ...habitForm, ...newEventForm, ...medForm,
-    handleConfirmCreateGoogleEvent, handleConfirmDeleteGoogleEvent, handleConfirmTaskMutation,
+    handleConfirmCreateGoogleEvent, handleConfirmDeleteGoogleEvent,
     handleConfirmAddGmailEvent, handleConfirmScheduleCreative,
     ...medSummary, ...timelineModelData, ...timelineMoves, ...heroAndWater,
     // DayTasks own the المهام tab: badge + header count must match them, not Google Tasks.

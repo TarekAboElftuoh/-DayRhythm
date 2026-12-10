@@ -23,7 +23,6 @@ const base = {
   dailyRhythmPlan: { isFastingToday: false, hydrationSlots: [] } as never,
   prayers: [],
   medications: [],
-  googleTasks: [],
   dayTasks: [],
 };
 

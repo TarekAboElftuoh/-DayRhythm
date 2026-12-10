@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import type {
   DailyRhythmPlan,
-  GoogleTaskItem,
   HydrationDayLog,
   PrayerTimeItem,
   ScheduleBlock,
@@ -21,7 +20,6 @@ export function useHeroAndWater({
   nowMinutes,
   dailyRhythmPlan,
   hydrationToday,
-  googleTasks,
   habitBlocks,
   upNext,
 }: {
@@ -35,8 +33,6 @@ export function useHeroAndWater({
   nowMinutes: number;
   dailyRhythmPlan: DailyRhythmPlan;
   hydrationToday: HydrationDayLog;
-  googleTasks: GoogleTaskItem[];
-  selectedTaskListId: string;
 }) {
   const { todayCairoIso, activeTimeZone, lifeProfile, travelState, medications, dayTasks, sunlightSessions } = upNext;
   const ranked = useMemo(
@@ -47,13 +43,13 @@ export function useHeroAndWater({
               todayCairoIso, activeTimeZone, lifeProfile, travelState, medications, dayTasks, sunlightSessions,
               nowMin: nowMinutes, blocks: remainingTodayBlocks,
               knownBlocks: [...remainingTodayBlocks, ...finishedTodayBlocks],
-              habitBlocks, prayers, dailyRhythmPlan, googleTasks, cupsDone: hydrationToday.slots,
+              habitBlocks, prayers, dailyRhythmPlan, cupsDone: hydrationToday.slots,
             }),
             nowMinutes
           )
         : null,
     [calendarConnected, todayCairoIso, activeTimeZone, lifeProfile, travelState, medications, dayTasks, sunlightSessions,
-      nowMinutes, remainingTodayBlocks, finishedTodayBlocks, habitBlocks, prayers, dailyRhythmPlan, googleTasks, hydrationToday.slots]
+      nowMinutes, remainingTodayBlocks, finishedTodayBlocks, habitBlocks, prayers, dailyRhythmPlan, hydrationToday.slots]
   );
 
   const nextAlarmBlock = useMemo(

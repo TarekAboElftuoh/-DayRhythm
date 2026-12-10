@@ -91,11 +91,6 @@ describe('buildTomorrowTimeline', () => {
     expect(build({ dayTasks, rolloverMode: 'keep_time' }).model.placedBlocks.find((p) => p.dayTaskId === 'r1')?.startMin).toBe(660);
   });
 
-  it('ignores Google Tasks', () => {
-    const googleTasks = [{ id: 'g', title: 'g @ 09:00', due: `${FRI}T00:00:00.000Z`, status: 'needsAction' }] as BuildTomorrowTimelineInput['googleTasks'];
-    expect(titles(build({ googleTasks }))).not.toContain('g @ 09:00');
-  });
-
   it("places sun habits from tomorrow's own sun sessions", () => {
     const sunHabit = { ...habit('sun-habit', 5), anchor: 'sun-noon' } as DynamicHabit;
     const prayers = build().prayers;

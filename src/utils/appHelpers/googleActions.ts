@@ -4,7 +4,6 @@ import {
   CreativeActivityItem,
   DynamicHabit,
   GoogleCalendarEventItem,
-  GoogleTaskItem,
   HydrationDayLog,
   MemoryItem,
   PeriodicRitualStatus,
@@ -167,28 +166,6 @@ export function isAuthFailure(err: unknown): boolean {
 export function isNetworkFailure(err: unknown): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
   return err instanceof TypeError && /fetch|network|load failed/i.test(err.message);
-}
-
-/** Same protection for Google Tasks: never act on a task id Gemini made up. */
-export function resolveTaskActionTargets(
-  actions: TaskActionProposal[],
-  knownTasks: GoogleTaskItem[]
-): TaskActionProposal[] {
-  const norm = (s: string | undefined) => (s || '').replace(/\s+/g, ' ').trim();
-  return actions.map((act) => {
-    if (act.operation === 'create') return act;
-    const byId = act.taskId ? knownTasks.find((t) => t.id === act.taskId) : undefined;
-    if (byId) return { ...act, taskListId: byId.taskListId || act.taskListId };
-    const candidates = knownTasks.filter((t) => norm(t.title) === norm(act.title));
-    if (candidates.length === 1) {
-      return { ...act, taskId: candidates[0].id, taskListId: candidates[0].taskListId };
-    }
-    throw new Error(
-      candidates.length === 0
-        ? `مش لاقي مهمة «${norm(act.title)}» — حدّث المهام واطلبها تاني.`
-        : `فيه أكتر من مهمة باسم «${norm(act.title)}» — وضّح أنهي واحدة.`
-    );
-  });
 }
 
 export const GOOGLE_SESSION_EXPIRED_AR =

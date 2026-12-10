@@ -17,7 +17,7 @@ const plan = (patch: Record<string, unknown> = {}) =>
 const input = (patch: Partial<UpNextInput> = {}): UpNextInput => ({
   nowMin: at(3, 30), todayCairoIso: TODAY, activeTimeZone: 'Africa/Cairo', blocks: [], prayers: [fajr],
   dailyRhythmPlan: plan(), lifeProfile: DEFAULT_LIFE_PROFILE, travelState: { active: false } as never,
-  medications: [], googleTasks: [], ...patch,
+  medications: [], ...patch,
 });
 const rank = (patch: Partial<UpNextInput> = {}) => {
   const i = input(patch);

@@ -11,8 +11,6 @@ import type {
   GmailDigestItem,
   GoogleCalendarEventItem,
   GoogleCalendarInfo,
-  GoogleTaskItem,
-  GoogleTaskList,
   HydrationDayLog,
   LifeProfile,
   MedicationItem,
@@ -52,8 +50,6 @@ export interface UseUpdatesAndSignOutParams {
   setGoogleLastSyncedIso: React.Dispatch<React.SetStateAction<string>>;
   setCalendarList: React.Dispatch<React.SetStateAction<GoogleCalendarInfo[]>>;
   setCalendarEvents: React.Dispatch<React.SetStateAction<GoogleCalendarEventItem[]>>;
-  setGoogleTaskLists: React.Dispatch<React.SetStateAction<GoogleTaskList[]>>;
-  setGoogleTasks: React.Dispatch<React.SetStateAction<GoogleTaskItem[]>>;
   setGmailDigest: React.Dispatch<React.SetStateAction<GmailDigestItem[]>>;
   setGmailScannedCount: React.Dispatch<React.SetStateAction<number>>;
   setGmailLastSyncedIso: React.Dispatch<React.SetStateAction<string>>;
@@ -142,8 +138,6 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
     p.gmailRetryAttemptRef.current = 0;
     p.setCalendarList([]);
     p.setCalendarEvents([]);
-    p.setGoogleTaskLists([]);
-    p.setGoogleTasks([]);
     p.setGmailDigest([]);
     p.setGmailScannedCount(0);
     p.setGmailLastSyncedIso('');

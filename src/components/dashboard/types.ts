@@ -13,7 +13,6 @@ import type {
   HabitScheduleFields,
   DynamicHabitStatus,
   GoogleCalendarEventItem,
-  GoogleTaskItem,
   HydrationDayLog,
   LifeProfile,
   MedicationActionProposal,
@@ -27,8 +26,6 @@ import type {
   ScheduleBlock,
   SilentNotificationItem,
   SunlightSettings,
-  TaskActionProposal,
-  TaskExecutionResult,
   TaskSoundCategory,
   TodayCalendarMeta,
   TomorrowAlertInfo,
@@ -89,14 +86,10 @@ export interface DashboardViewProps {
   calendarUserEmail?: string;
   isLoggingIn: boolean;
   calendarEvents: GoogleCalendarEventItem[];
-  googleTasks: GoogleTaskItem[];
   onGoogleSignIn: () => Promise<void>;
   onExecuteCalendarActions: (
     actions: CalendarActionProposal[]
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
-  onExecuteTaskActions: (
-    taskActions: TaskActionProposal[]
-  ) => Promise<{ googleSynced: boolean; results: TaskExecutionResult[] }>;
   onOpenAssistant: () => void;
   batteryGuard: BatteryGuardState;
   phoneBattery: PhoneBatteryTelemetry | null;

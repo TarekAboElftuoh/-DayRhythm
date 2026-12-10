@@ -3,7 +3,7 @@ import type { HabitActionProposal } from './habits';
 import type { AppSettingsPatch, SettingsPatchProposal } from './settingsPatch';
 import type { DayMode, FastingExemption, PrayerTimeItem, QuietModeType, ScheduleBlock, SyncTierMode, TravelDeferrableCategory, TravelDurationMode } from './core';
 import type { CreativeActivityPlacement, DynamicHabit, FreeTimeSlot, FreeWindow, ResolvedHabitPlacement, TodayCalendarMeta, TomorrowAlertInfo } from './habits';
-import type { CreativeActivityActionProposal, CreativeActivityItem, GoogleCalendarEventItem, GoogleTaskItem, MedicationActionProposal, MedicationItem, TaskActionProposal, CalendarActionProposal } from './integrations';
+import type { CreativeActivityActionProposal, CreativeActivityItem, GoogleCalendarEventItem, MedicationActionProposal, MedicationItem, TaskActionProposal, CalendarActionProposal } from './integrations';
 import type { ActiveSanctuaryState, GmailDigestItem, HydrationScheduleSlot, LifeProfile, MemoryActionProposal, MemoryItem, SilentNotificationItem, WeatherHydrationInfo } from './profile';
 
 export type SeasonalSleepMode = 'long_night' | 'medium_night' | 'short_night';

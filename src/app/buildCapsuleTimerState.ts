@@ -1,6 +1,5 @@
 import type {
   DailyRhythmPlan,
-  GoogleTaskItem,
   HydrationDayLog,
   LifeProfile,
   MedicationItem,
@@ -31,7 +30,6 @@ export function buildCapsuleTimerState(args: {
   dailyRhythmPlan: DailyRhythmPlan;
   prayers: PrayerTimeItem[];
   medications: MedicationItem[];
-  googleTasks: GoogleTaskItem[];
   dayTasks?: TimedDayTask[];
   untimedDayTasks?: UntimedDayTask[];
   nextActiveBlock: ScheduleBlock | null;

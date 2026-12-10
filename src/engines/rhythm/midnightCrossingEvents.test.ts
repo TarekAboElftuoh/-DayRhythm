@@ -56,7 +56,7 @@ describe('midnight-crossing calendar events', () => {
     const moves = useTimelineMoves({
       targetDate: DAY2, calendarConnected: true, setIsSyncingAutoPlace: () => {},
       setAutoPlacedBlockStarts: (v) => { starts = typeof v === 'function' ? v(starts) : v; }, setUnplacedLocalBlockIds: () => {},
-      onExecuteCalendarActions: calendar, onExecuteTaskActions: vi.fn(),
+      onExecuteCalendarActions: calendar,
     });
     const item = (dateIso: string) => {
       const [scheduleBlock] = calendarEventsToBlocks([short], dateIso, 'UTC');

@@ -14,6 +14,5 @@ export * from './rhythm/timelineTypes';
 export * from './rhythm/dayTaskTimeline';
 export * from './rhythm/timelineIntervals';
 export * from './rhythm/timelineHelpers';
-export * from './rhythm/taskTimeParse';
 export * from './rhythm/timelineBuilder';
 export * from './rhythm/timelineGhosts';

@@ -5,7 +5,6 @@ import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
 const clock = vi.hoisted(() => ({ now: 0 }));
 vi.mock('../engines/trueClock', () => ({ trueNowMs: () => clock.now }));
 vi.mock('../services/apiClient', () => ({ cleanCalendarText: (t: string) => t }));
-vi.mock('../utils/appHelpers', () => ({ extractTaskTimeMinutesForToday: () => null }));
 
 import { buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { buildTomorrowAlarmDay } from './exactAlarms/nextDayAlarms';
@@ -48,7 +47,6 @@ const input = (over: Partial<BuildExactAlarmsInput> = {}): BuildExactAlarmsInput
   travelState: noTravel,
   medications: [],
   liveBlocks: [],
-  googleTasks: [],
   habits: [],
   resolvedHabits: [],
   ...over,

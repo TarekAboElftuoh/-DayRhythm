@@ -1,7 +1,7 @@
 import type React from 'react';
 import type {
   CalendarActionProposal, CalendarExecutionResult, DynamicHabit, DynamicHabitAnchor, DynamicHabitDailyOverride,
-  DynamicHabitStatus, HabitMagnet, ScheduleBlock, TaskActionProposal, TaskExecutionResult,
+  DynamicHabitStatus, HabitMagnet, ScheduleBlock,
 } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import type { DragMode } from '../../engines/rhythm/resizeClamp';
@@ -50,10 +50,6 @@ export function useTimelineMoves({
   onExecuteCalendarActions: (
     actions: CalendarActionProposal[]
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
-  /** Unused since DayTasks own tasks; kept optional until WS-D removes the Google Tasks callers. */
-  onExecuteTaskActions?: (
-    taskActions: TaskActionProposal[]
-  ) => Promise<{ googleSynced: boolean; results: TaskExecutionResult[] }>;
 }) {
   // Local moves are keyed by date, so editing one day never shifts the same block on another.
   const keyOf = (id: string) => localMoveKey(targetDate, id);

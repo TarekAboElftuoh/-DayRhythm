@@ -101,13 +101,10 @@ export function toPlacedFromUnplaced(item: DayTimelineUnplacedItem, fallbackStar
     energyCategory: classifyScientificTaskEnergy(item.title),
     googleEventId: item.googleEventId,
     googleCalendarId: item.googleCalendarId,
-    googleTaskId: item.googleTaskId,
-    googleTaskListId: item.googleTaskListId,
     habitId: item.habit?.id,
     scheduleBlockId: item.scheduleBlock?.id,
     habit: item.habit,
     scheduleBlock: item.scheduleBlock,
-    googleTask: item.googleTask,
     dayTaskId: item.dayTaskId,
   };
 }

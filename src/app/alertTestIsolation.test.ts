@@ -27,7 +27,7 @@ describe('isTest alerts are side-effect free', () => {
   it('completeAlertItem on a test water alert logs nothing', () => {
     const deps: CompleteAlertDeps = {
       logWater: vi.fn(), confirmMedication: vi.fn(), completeHabit: vi.fn(),
-      completeDayTask: vi.fn(), completeGoogleTask: vi.fn(), completeBlock: vi.fn(),
+      completeDayTask: vi.fn(), completeBlock: vi.fn(),
     };
     completeAlertItem(water({ isTest: true }), deps);
     Object.values(deps).forEach((fn) => expect(fn).not.toHaveBeenCalled());

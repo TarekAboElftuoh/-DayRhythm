@@ -16,7 +16,7 @@ import './GeminiAssistantView.css';
 export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) => {
   const {
     language, activeLocation, needsAuth, authUser, isLoggingIn, calendarEvents, dayTasks,
-    memories, memoryCount, lifeProfile, currentSettingsSnapshot, loadingEvents, loadingTasks,
+    memories, memoryCount, lifeProfile, currentSettingsSnapshot, loadingEvents,
     firestoreSynced, onResetChat, onOpenLifeProfile, onAddMemory, onUpdateMemory, onDeleteMemory,
     onRefreshWorkspace, onGoogleSignOut,
   } = props;
@@ -41,7 +41,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   const sidebarProps = {
     sidebarTab, setSidebarTab, memories, calendarEvents, dayTasks, pendingTasks,
     lifeProfile, activeLocation, language, firestoreSynced, needsAuth, authUser,
-    isLoggingIn, loadingEvents, loadingTasks, onOpenLifeProfile, onAddMemory,
+    isLoggingIn, loadingEvents, onOpenLifeProfile, onAddMemory,
     onUpdateMemory, onDeleteMemory, onSignInClick: () => void handleSignInClick(),
     onRefreshWorkspace, onGoogleSignOut,
   };

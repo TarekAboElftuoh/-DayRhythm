@@ -3,7 +3,6 @@ import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
 
 vi.mock('../engines/trueClock', () => ({ trueNowMs: () => Date.UTC(2026, 0, 1, 0, 0, 0) }));
 vi.mock('../services/apiClient', () => ({ cleanCalendarText: (t: string) => t }));
-vi.mock('../utils/appHelpers', () => ({ extractTaskTimeMinutesForToday: () => null }));
 
 import { addDismissedKeys, isOccurrenceDismissed } from './alarmOccurrenceGuard';
 import { isAlertSoundMuted, resolveAlertRepeatCount, shouldAutoSnooze } from './alertAudioPolicy';
@@ -38,7 +37,7 @@ const shared = {
   waterRemindersEnabled: true, hydrationToday: { slots: [false], cupsLogged: 0 },
   medications: [{ id: 'm1', name: 'x', time24: '08:00' }],
   liveBlocks: [{ id: 'blk', categoryAr: 'درس', emojiPair: '📚', startMin: 660, durationMin: 30, source: 'offline' }],
-  googleTasks: [], dayTasks: [{ id: 'd1', title: 't', startMin: 690, completed: false }],
+  dayTasks: [{ id: 'd1', title: 't', startMin: 690, completed: false }],
   habits: [{ id: 'h1', title: '📖 قراءة', status: 'active', anchor: 'fixed', fixedTime24: '15:00', durationMin: 10, completedDates: [] }],
   resolvedHabits: [{ habit: { id: 'h1' }, slot: { startMin: 900 } }],
 };

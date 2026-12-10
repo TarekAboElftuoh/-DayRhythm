@@ -1,6 +1,5 @@
 import type {
   DailyRhythmPlan,
-  GoogleTaskItem,
   HydrationDayLog,
   LifeProfile,
   MedicationItem,
@@ -72,7 +71,6 @@ export function collectCapsuleCandidates(args: {
   dailyRhythmPlan: DailyRhythmPlan;
   prayers: PrayerTimeItem[];
   medications: MedicationItem[];
-  googleTasks?: GoogleTaskItem[];
   dayTasks?: TimedDayTask[];
   untimedDayTasks?: UntimedDayTask[];
   habitBlocks?: ScheduleBlock[];
@@ -83,7 +81,6 @@ export function collectCapsuleCandidates(args: {
 
   const items = collectUpNextItems({
     ...args,
-    googleTasks: args.googleTasks ?? [],
     nowMin,
     blocks: args.liveBlocks,
     cupsDone: hydrationHistory[hydrationHistory.length - 1]?.slots,

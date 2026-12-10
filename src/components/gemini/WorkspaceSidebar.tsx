@@ -43,7 +43,6 @@ export const WorkspaceSidebar: React.FC<{
   authUser: User | null;
   isLoggingIn: boolean;
   loadingEvents: boolean;
-  loadingTasks: boolean;
   onOpenLifeProfile: () => void;
   onAddMemory: (input: { category: MemoryCategory; ruleText: string; source?: MemoryItem['source'] }) => void;
   onUpdateMemory: (id: string, patch: { category: MemoryCategory; ruleText: string }) => void;
@@ -66,7 +65,6 @@ export const WorkspaceSidebar: React.FC<{
   authUser,
   isLoggingIn,
   loadingEvents,
-  loadingTasks,
   onOpenLifeProfile,
   onAddMemory,
   onUpdateMemory,
@@ -216,7 +214,7 @@ export const WorkspaceSidebar: React.FC<{
                 <span className="text-[var(--dr-success)] truncate">{authUser?.email ?? 'حساب Google متصل'}</span>
                 <div className="flex items-center gap-1 shrink-0">
                   <GlassButton variant="ghost" size="icon" onClick={() => void onRefreshWorkspace()} title="تحديث التقويم والمهام" aria-label="تحديث التقويم والمهام">
-                    <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${loadingEvents || loadingTasks ? 'animate-spin' : ''}`} />
+                    <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${loadingEvents ? 'animate-spin' : ''}`} />
                   </GlassButton>
                   <GlassButton variant="ghost" size="icon" onClick={() => void onGoogleSignOut()} className="hover:text-rose-400" title="تسجيل الخروج" aria-label="تسجيل الخروج">
                     <LogOut strokeWidth={1.75} className="w-4 h-4" />
