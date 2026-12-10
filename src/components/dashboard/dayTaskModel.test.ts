@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { countOpenTasks, migrateDayTask, rolloverScheduled, schedulePatch, stampTask, toDoc, toSpircPayload, visibleTasks } from './dayTaskModel';
 import { LS_ROLLOVER_MODE, loadRolloverMode, saveRolloverMode } from './rolloverMode';
+import { buildNewDayTask, isInboxTask } from '../tasks/newDayTask';
 
 const base: DayTask = {
   id: 't_1', title: 'x', completed: false, listId: 'عام', priority: 'medium', subtasks: [], createdAt: 100, updatedAtMs: 100,
@@ -126,5 +127,51 @@ describe('tombstone visibility', () => {
     expect(visibleTasks([base, tomb]).map((t) => t.id)).toEqual(['t_1']);
     expect(countOpenTasks([base, tomb])).toBe(1);
     expect(rolloverScheduled([tomb, past], '2026-12-10')).toEqual([{ ...past, scheduledDate: '2026-12-10', rolledOver: true }]);
+  });
+});
+
+describe('recurrence series fields', () => {
+  const row = { ...base, seriesId: 't_root', seq: 0, recurrence: { freq: 'monthly', interval: 1, byMonthDay: 31, basis: 'completion' } };
+
+  it('round-trips byMonthDay, basis, seriesId and seq (including 0)', () => {
+    const t = migrateDayTask(row, 'x');
+    expect(t).toMatchObject({ seriesId: 't_root', seq: 0, recurrence: { byMonthDay: 31, basis: 'completion' } });
+    expect(migrateDayTask(toDoc(t), 'x')).toEqual(t);
+    expect(toDoc(t)).toMatchObject({ seriesId: 't_root', seq: 0 });
+  });
+
+  it('drops invalid values', () => {
+    for (const bad of [0, 32, 1.5, '3']) {
+      const t = migrateDayTask({ ...row, seriesId: '', seq: bad === 0 ? -1 : bad === 32 ? 1.5 : '1', recurrence: { freq: 'monthly', interval: 1, byMonthDay: bad, basis: 'x' } }, 'x');
+      expect(t.recurrence).toEqual({ freq: 'monthly', interval: 1 });
+      expect(t).not.toHaveProperty('seriesId');
+      expect(t).not.toHaveProperty('seq');
+    }
+  });
+});
+
+describe('buildNewDayTask / isInboxTask', () => {
+  const draft = { title: 'n', listId: 'عام', priority: 'low' } as const;
+
+  it('defaults the deadline to the scheduled date and keeps an explicit one', () => {
+    const full = { ...draft, scheduledDate: '2026-12-12', scheduledTime: '08:00', durationMin: 30, notes: 'x', recurrence: { freq: 'daily', interval: 1 } } as const;
+    const t = buildNewDayTask(full, 50);
+    expect(t).toMatchObject({ ...full, dueDate: '2026-12-12', completed: false, subtasks: [], createdAt: 50, updatedAtMs: 50 });
+    expect(buildNewDayTask({ ...full, dueDate: '2026-12-20' }, 50).dueDate).toBe('2026-12-20');
+  });
+
+  it('omits absent optionals', () => {
+    const t = buildNewDayTask({ ...draft, durationMin: 0 }, 50);
+    expect(Object.values(t).includes(undefined)).toBe(false);
+    expect(t).not.toHaveProperty('dueDate');
+    expect(t).not.toHaveProperty('durationMin');
+  });
+
+  it('inbox = live, open and unscheduled', () => {
+    expect(isInboxTask(base)).toBe(true);
+    expect(isInboxTask({ ...base, dueDate: '2026-12-12' })).toBe(true);
+    expect(isInboxTask({ ...base, completed: true })).toBe(false);
+    expect(isInboxTask({ ...base, deleted: true })).toBe(false);
+    expect(isInboxTask({ ...base, scheduledDate: '2026-12-12' })).toBe(false);
   });
 });

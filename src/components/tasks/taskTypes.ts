@@ -1,0 +1,57 @@
+/** Phase 2 Tasks contracts shared by the selectors (WS-A), Tasks UI (WS-B) and timeline (WS-C). Types only. */
+import type React from 'react';
+import type { DayTask, TaskPriority, TaskRecurrence } from '../../types/rhythm/dayTask';
+import type { AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
+import type { BusySpan } from './taskScrub';
+
+export type TaskLens = 'inbox' | 'today' | 'upcoming' | 'all';
+
+export interface TaskFilters {
+  query: string;
+  /** null = every priority. */
+  priority: TaskPriority | null;
+  /** null = every list. */
+  listId: string | null;
+  hideCompleted: boolean;
+}
+
+export interface UpcomingGroup { dateIso: string; labelAr: string; tasks: DayTask[] }
+
+export interface DayCapacity {
+  freeMin: number;
+  plannedMin: number;
+  /** Planned minutes beyond free time; 0 when it fits. */
+  overMin: number;
+  /** plannedMin as a percentage of freeMin (may exceed 100). */
+  pct: number;
+  level: 'calm' | 'tight' | 'over';
+}
+
+export interface NewTaskDraft {
+  title: string;
+  listId: string;
+  priority: TaskPriority;
+  emoji?: string;
+  scheduledDate?: string;
+  scheduledTime?: string;
+  /** Deadline; defaults to `scheduledDate`. */
+  dueDate?: string;
+  durationMin?: number;
+  notes?: string;
+  recurrence?: TaskRecurrence;
+}
+
+export interface TaskCardProps {
+  task: DayTask;
+  lists: string[];
+  dates: string[];
+  todayIso: string;
+  tomorrowIso: string;
+  showList: boolean;
+  onPatch: (id: string, changes: Partial<DayTask>) => void;
+  onRemove: (task: DayTask) => void;
+  anchors?: AnchorLike[];
+  busy?: BusySpan[];
+  /** Set only while a time grid can accept the drop (desktop split view). */
+  onStartGridDrag?: (task: DayTask, e: React.PointerEvent<HTMLElement>) => void;
+}

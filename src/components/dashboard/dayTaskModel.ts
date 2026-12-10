@@ -32,6 +32,10 @@ function migrateRecurrence(v: unknown): TaskRecurrence | undefined {
     const clean = days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6);
     if (clean.length) out.byWeekday = clean;
   }
+  const monthDay = finite(field(v, 'byMonthDay'));
+  if (monthDay !== undefined && Number.isInteger(monthDay) && monthDay >= 1 && monthDay <= 31) out.byMonthDay = monthDay;
+  const basis = field(v, 'basis');
+  if (basis === 'schedule' || basis === 'completion') out.basis = basis;
   const until = str(field(v, 'until'));
   if (until) out.until = until;
   return out;
@@ -66,6 +70,8 @@ export function migrateDayTask(raw: object, fallbackId: string): DayTask {
   const notes = str(field(raw, 'notes'));
   const durationMin = positive(field(raw, 'durationMin'));
   const recurrence = migrateRecurrence(field(raw, 'recurrence'));
+  const seriesId = str(field(raw, 'seriesId'));
+  const seq = finite(field(raw, 'seq'));
   const actualDurationMin = positive(field(raw, 'actualDurationMin'));
   const completedAt = completed ? finite(field(raw, 'completedAt')) : undefined;
   const emoji = str(field(raw, 'emoji'));
@@ -76,6 +82,8 @@ export function migrateDayTask(raw: object, fallbackId: string): DayTask {
   if (scheduledTime) t.scheduledTime = scheduledTime;
   if (durationMin) t.durationMin = durationMin;
   if (recurrence) t.recurrence = recurrence;
+  if (seriesId) t.seriesId = seriesId;
+  if (seq !== undefined && Number.isInteger(seq) && seq >= 0) t.seq = seq;
   if (actualDurationMin) t.actualDurationMin = actualDurationMin;
   if (completedAt !== undefined) t.completedAt = completedAt;
   if (field(raw, 'rolledOver') === true) t.rolledOver = true;
@@ -100,6 +108,8 @@ export function toDoc(t: DayTask): DayTaskDoc {
   if (t.scheduledTime) out.scheduledTime = t.scheduledTime;
   if (t.durationMin && t.durationMin > 0) out.durationMin = t.durationMin;
   if (t.recurrence) out.recurrence = { ...t.recurrence };
+  if (t.seriesId) out.seriesId = t.seriesId;
+  if (t.seq !== undefined) out.seq = t.seq;
   if (t.actualDurationMin && t.actualDurationMin > 0) out.actualDurationMin = t.actualDurationMin;
   if (t.completed && t.completedAt !== undefined) out.completedAt = t.completedAt;
   if (t.rolledOver) out.rolledOver = true;

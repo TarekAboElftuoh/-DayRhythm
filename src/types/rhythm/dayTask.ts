@@ -12,6 +12,10 @@ export interface TaskRecurrence {
   interval: number;
   /** 0 = Sunday … 6 = Saturday. */
   byWeekday?: number[];
+  /** Monthly anchor day (1–31), clamped per month, so a 31st series never drifts to the 28th. */
+  byMonthDay?: number;
+  /** 'completion' counts from the day the task was done. Absent = 'schedule'. */
+  basis?: 'schedule' | 'completion';
   /** Inclusive end, YYYY-MM-DD. */
   until?: string;
 }
@@ -36,6 +40,10 @@ export interface DayTask {
   /** Length on the timeline; absent = point in time. */
   durationMin?: number;
   recurrence?: TaskRecurrence;
+  /** Root task id of a recurring series; absent on the root itself. */
+  seriesId?: string;
+  /** Occurrence index in the series; absent = 0. */
+  seq?: number;
   actualDurationMin?: number;
   /** Epoch ms; set on completed false→true, cleared on reopen. */
   completedAt?: number;

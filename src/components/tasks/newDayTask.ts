@@ -1,0 +1,23 @@
+import type { DayTask } from '../../types/rhythm/dayTask';
+import { newId } from '../dashboard/dayTaskModel';
+import type { NewTaskDraft } from './taskTypes';
+
+/** Live, open and not on any day. */
+export const isInboxTask = (t: DayTask): boolean => !t.deleted && !t.completed && !t.scheduledDate;
+
+/** The one way a new DayTask is built (composer, free-gap picker). Absent optionals are omitted. */
+export function buildNewDayTask(draft: NewTaskDraft, now: number = Date.now()): DayTask {
+  const task: DayTask = {
+    id: newId(), title: draft.title, completed: false, listId: draft.listId, priority: draft.priority,
+    subtasks: [], createdAt: now, updatedAtMs: now,
+  };
+  const dueDate = draft.dueDate ?? draft.scheduledDate;
+  if (draft.emoji) task.emoji = draft.emoji;
+  if (draft.scheduledDate) task.scheduledDate = draft.scheduledDate;
+  if (draft.scheduledTime) task.scheduledTime = draft.scheduledTime;
+  if (dueDate) task.dueDate = dueDate;
+  if (draft.durationMin && draft.durationMin > 0) task.durationMin = draft.durationMin;
+  if (draft.notes) task.notes = draft.notes;
+  if (draft.recurrence) task.recurrence = draft.recurrence;
+  return task;
+}
