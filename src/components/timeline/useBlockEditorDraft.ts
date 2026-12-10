@@ -10,6 +10,7 @@ import { POINT_TASK_SPAN_MIN } from '../../engines/rhythm/dayTaskPlacement';
 import { toOccupiedScheduleBlocks } from './types';
 import { DAY_MIN, DUR_MAX, toSpans } from './TimeScrubber';
 import { rippleShiftFollowingBlocks } from './timelineRipple';
+import { useBackPressHandler } from '../../utils/useBackPressHandler';
 
 type DraftItem = Pick<DayTimelinePlacedItem, 'startMin' | 'durationMin' | 'dayTaskId' | 'habit'>;
 
@@ -39,12 +40,7 @@ export function useBlockEditorDraft(p: {
   const [startMin, setStartMin] = useState(0);
   const [durationMin, setDurationMin] = useState(30);
 
-  useEffect(() => {
-    if (!item) return;
-    const onBack = (e: Event) => { e.preventDefault(); if (!isSaving) onClose(); };
-    window.addEventListener('dayrhythm:back-press', onBack);
-    return () => window.removeEventListener('dayrhythm:back-press', onBack);
-  }, [item, isSaving, onClose]);
+  useBackPressHandler(item !== null, () => { if (!isSaving) onClose(); }, 'sheet');
 
   useEffect(() => {
     if (!item) return;

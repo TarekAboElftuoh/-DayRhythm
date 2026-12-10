@@ -30,7 +30,7 @@ export const GeminiKeyModal: React.FC<{
     <PcModalFrame
       isOpen={open}
       onClose={onClose}
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/[0.82] p-4"
       panelClassName="w-full max-w-lg rounded-2xl border glass-elevated p-5 sm:p-6 text-zinc-100 space-y-4"
     >
         <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] pb-3">

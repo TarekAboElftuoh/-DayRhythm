@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { useModalMotion } from './modalMotion';
+import { useBackPressHandler } from '../../utils/useBackPressHandler';
 
 const FOCUSABLE_SELECTOR =
   'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -19,6 +20,8 @@ export interface PcModalFrameProps {
   ariaLabel?: string;
   focusOnMount?: boolean;
   onEscape?: () => void;
+  /** Android back, when it must differ from onClose/onEscape. */
+  onBack?: () => void;
   children: React.ReactNode;
 }
 
@@ -32,8 +35,11 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
   ariaLabel,
   focusOnMount,
   onEscape,
+  onBack,
   children,
 }) => {
+  // Registered while open even without a closer, so back never reaches what sits underneath.
+  useBackPressHandler(isOpen, () => (onBack ?? onClose ?? onEscape)?.());
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);

@@ -1,5 +1,5 @@
 import { exactSlot, type DragMode } from '../engines/rhythm/resizeClamp';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { m } from 'framer-motion';
 import { MotionMaxScope } from './ui/MotionMaxScope';
 import { AlertTriangle, LayoutGrid, List } from 'lucide-react';
@@ -25,6 +25,7 @@ import { useHabitDragToast } from './timeline/useHabitDragToast';
 import { useTimeGridKeyboard, type TimelineUndoEntry } from './timeline/useTimeGridKeyboard';
 import type { RippleShiftChange } from './timeline/timelineRipple';
 import { haptic } from '../services/hapticBridge';
+import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 export type { DayTimelineViewProps };
 
@@ -119,14 +120,8 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     onDropped: (placed) => pushUndo({ type: 'drop', item: placed }),
   });
 
-  useEffect(() => {
-    const onBackPress = (ev: Event) => {
-      if (editingItem) { ev.preventDefault(); if (!isApplyingMove) setEditingItem(null); return; }
-      if (confirmSheetOpen) { ev.preventDefault(); if (!isSyncingAutoPlace) setConfirmSheetOpen(false); }
-    };
-    window.addEventListener('dayrhythm:back-press', onBackPress);
-    return () => window.removeEventListener('dayrhythm:back-press', onBackPress);
-  }, [editingItem, isApplyingMove, confirmSheetOpen, isSyncingAutoPlace]);
+  // The block editor registers its own back handler (useBlockEditorDraft).
+  useBackPressHandler(confirmSheetOpen, () => { if (!isSyncingAutoPlace) setConfirmSheetOpen(false); }, 'sheet');
 
   useTimeGridKeyboard({
     enabled: mode === 'grid' && !editingItem && !confirmSheetOpen,

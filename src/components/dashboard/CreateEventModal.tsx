@@ -51,6 +51,10 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
     }
   };
   const busy = syncLoading || settling;
+  const closeModal = () => {
+    setNewEventModalOpen(false);
+    setNewEvConfirmStep(false);
+  };
 
   const getOffsetDate = (daysAhead: number) =>
     getDateIsoInTimeZone(activeTimeZone, new Date(Date.now() + daysAhead * 86_400_000));
@@ -74,6 +78,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
     <PcModalFrame
       isOpen={newEventModalOpen}
       ariaLabel="إضافة موعد سريع"
+      onBack={closeModal}
       backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-0 sm:p-4"
       panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/[0.07] bg-black p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-3"
     >
@@ -85,10 +90,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
             <GlassButton
               variant="ghost"
               size="icon"
-              onClick={() => {
-                setNewEventModalOpen(false);
-                setNewEvConfirmStep(false);
-              }}
+              onClick={closeModal}
               aria-label="إغلاق"
             >
               <X strokeWidth={1.75} className="w-4 h-4" />

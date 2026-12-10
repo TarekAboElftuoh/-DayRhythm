@@ -12,6 +12,7 @@ import { addDaysIso, normalizeDurationMode, useIsMobileViewport, type TravelMode
 import { TravelSections } from './travel/TravelSections';
 import { PcModalFrame } from './ui/PcModalFrame';
 import { GlassButton } from './ui/GlassButton';
+import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 export const TravelModeModal: React.FC<TravelModeModalProps> = ({
   isOpen,
@@ -26,6 +27,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
   onDisableTravel,
 }) => {
   const isMobile = useIsMobileViewport();
+  useBackPressHandler(isOpen && isMobile, onClose);
   const resolvedTodayIso = useMemo(
     () => todayIso || new Date().toISOString().slice(0, 10),
     [todayIso]
@@ -204,7 +206,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
         direction="bottom"
       >
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md" />
+          <Drawer.Overlay className="fixed inset-0 z-50 bg-black/[0.82]" />
           <Drawer.Content
             dir="rtl"
             aria-describedby={undefined}
@@ -231,7 +233,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       onClose={onClose}
       dir="rtl"
       ariaLabel="وضع السفر"
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/[0.82] p-4"
       panelClassName="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border glass-elevated p-5 text-zinc-100"
     >
       {renderBody(<h2 className="text-lg font-bold text-white">وضع السفر</h2>)}

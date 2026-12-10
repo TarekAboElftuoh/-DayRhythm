@@ -8,6 +8,7 @@ import { useLifeProfileDraft } from './lifeProfile/useLifeProfileDraft';
 import { LifeProfileModalShell } from './lifeProfile/LifeProfileModalShell';
 import { SettingsLayout } from './lifeProfile/SettingsLayout';
 import { SettingsClosePrompt, SettingsDirtyBar } from './lifeProfile/SettingsPrompts';
+import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 export type { LifeProfileModalProps };
 
@@ -47,6 +48,8 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = (props) => {
     if (isDirty) setPendingExit({ after });
     else leave(after);
   };
+  // Back answers the save-or-discard question with "keep editing" first.
+  useBackPressHandler(isOpen, () => (pendingExit ? setPendingExit(null) : requestExit()));
 
   const renderFormContent = (headerTitle: React.ReactNode, isSheet: boolean) => (
     <form

@@ -6,6 +6,7 @@ import { PcModalFrame } from './ui/PcModalFrame';
 import { GlassButton } from './ui/GlassButton';
 import { PomodoroState } from '../types/dayrhythm';
 import { usePomodoroRemainingSeconds } from '../app/pomodoroTickStore';
+import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 function useIsMobileViewport(): boolean {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -43,6 +44,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
 }) => {
   const isMobile = useIsMobileViewport();
   const remainingSeconds = usePomodoroRemainingSeconds(state);
+  useBackPressHandler(isOpen && isMobile, onClose);
 
   const isFocus = state.phase === 'focus';
   const accentHex = isFocus ? 'var(--accent-primary)' : 'var(--status-success)';
@@ -184,7 +186,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         direction="bottom"
       >
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md" />
+          <Drawer.Overlay className="fixed inset-0 z-50 bg-black/[0.82]" />
           <Drawer.Content
             dir="rtl"
             aria-describedby={undefined}
@@ -215,7 +217,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
       ariaLabel="مؤقت بومودورو القياسي"
       focusOnMount
       onEscape={onClose}
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/[0.82] p-4"
       panelClassName="w-full max-w-md rounded-2xl border glass-elevated p-6 text-zinc-100"
     >
       <MotionMaxScope>

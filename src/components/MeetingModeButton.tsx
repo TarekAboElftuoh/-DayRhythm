@@ -4,6 +4,7 @@ import { MicOff } from 'lucide-react';
 import type { QuietModeType } from '../types/dayrhythm';
 import { MEETING_DURATIONS, meetingDurationLabel, meetingTapAction } from '../utils/meetingMode';
 import { topBarIconClass } from './topBarStyles';
+import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 const ROWS = [
   { mode: 'mute_audio' as const, label: '🔇 ميوت تام + إشعار' },
@@ -17,6 +18,7 @@ export const MeetingModeButton: React.FC<{
 }> = ({ quietMode, onSetQuietMode }) => {
   const [open, setOpen] = useState(false);
   const active = quietMode !== 'normal';
+  useBackPressHandler(open && !active, () => setOpen(false));
   const label = active ? 'إنهاء الاجتماع' : 'وضع الاجتماع';
 
   return (

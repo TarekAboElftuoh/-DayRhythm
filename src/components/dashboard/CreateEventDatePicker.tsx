@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
+import { useBackPressHandler } from '../../utils/useBackPressHandler';
 
 const WEEKDAYS = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -17,6 +18,7 @@ export const CreateEventDatePicker: React.FC<{
   const [open, setOpen] = useState(false);
   const [view, setView] = useState({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) });
   const rootRef = useRef<HTMLDivElement>(null);
+  useBackPressHandler(open, () => setOpen(false));
 
   useEffect(() => {
     if (!open) return;

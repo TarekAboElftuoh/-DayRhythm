@@ -17,6 +17,7 @@ import { HabitYearNote, SuhoorAsk } from '../habits/SuhoorAsk';
 import { draftHabitId, judgeHabitDraft, useHabitEditRequest, useHabitYearForm } from '../habits/useHabitYearForm';
 import { LockMergeToggle } from './habitForm/LockMergeToggle';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
+import { useBackPressHandler } from '../../utils/useBackPressHandler';
 
 const HOLD_MS = 450;
 
@@ -65,6 +66,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const { year, blocked } = useHabitYearForm(JSON.stringify({ ...draft, title: '' }), editingHabitId, habitList, habitModalOpen);
   /** The status waiting for the Suhoor answer. */
   const [suhoorFor, setSuhoorFor] = useState<SaveStatus | null>(null);
+  useBackPressHandler(habitModalOpen, () => (suhoorFor ? setSuhoorFor(null) : setHabitModalOpen(false)));
   useEffect(() => setSuhoorFor(null), [habitModalOpen, habitMagnet, habitFixedTime24, habitDurationMin, habitReminderOnly]);
   const skipsFasting = habitSkipOnFasting || habitSuhoorPolicy === 'skip-fasting';
 

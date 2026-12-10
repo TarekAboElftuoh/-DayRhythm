@@ -3,6 +3,7 @@ import { AnimatePresence, m } from 'framer-motion';
 import { X } from 'lucide-react';
 import { MotionMaxScope } from '../../ui/MotionMaxScope';
 import { SCRUB_SPRING } from '../../ui/scrub/tokens';
+import { useBackPressHandler } from '../../../utils/useBackPressHandler';
 
 export interface MedSheetShellProps {
   open: boolean;
@@ -46,22 +47,18 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
     onClose();
   };
 
+  useBackPressHandler(open, () => void attemptClose(), 'sheet');
+
   useEffect(() => {
     if (!open) return;
-    const onBack = (e: Event) => {
-      e.preventDefault();
-      void attemptClose();
-    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         void attemptClose();
       }
     };
-    window.addEventListener('dayrhythm:back-press', onBack);
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('dayrhythm:back-press', onBack);
       window.removeEventListener('keydown', onKeyDown);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

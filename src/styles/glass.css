@@ -1,6 +1,6 @@
 /* ───────────────────────────────────────────────────────────────────────────
    💎 Specular aquamarine glass. In @layer components so per-element utilities
-   (e.g. danger borders) still win. L1 = no blur (safe on scrolling rows); L2 = blur.
+   (e.g. danger borders) still win. No blur anywhere: surfaces are opaque or near-opaque.
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
   .glass-card {
@@ -11,9 +11,7 @@
   }
 
   .glass-elevated {
-    background: rgba(4, 12, 12, 0.78);
-    backdrop-filter: blur(12px) saturate(1.2);
-    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    background: #09090B;
     border: 1px solid rgba(127, 255, 212, 0.12);
     border-top-color: rgba(127, 255, 212, 0.38);
     box-shadow:
@@ -22,23 +20,14 @@
       0 0 40px -18px rgba(127, 255, 212, 0.18);
   }
 
-  /* Top/bottom bars: solid opaque background on mobile WebView, high-opacity glass on desktop */
+  /* Top/bottom bars: solid opaque background on mobile WebView, near-opaque on desktop */
   .glass-bar {
-    background: rgba(2, 6, 6, 0.94);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: rgba(2, 6, 6, 0.98);
   }
 
   @media (max-width: 767px) {
-    .glass-elevated {
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
     .glass-bar {
       background: #000000;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
     }
   }
 
@@ -50,8 +39,6 @@
     .glass-elevated,
     .glass-bar {
       background: #000000;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
     }
   }
 

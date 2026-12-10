@@ -17,6 +17,7 @@ import { loadQuietState } from './quietModeState';
 import { resolveNavPlatform } from '../services/platform';
 import { LANGUAGE_STORAGE_KEY } from '../utils/localOnlyPrefs';
 import { persistedSetter, saveFlag, writeStorage } from '../utils/persistedSetter';
+import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 /** Tab, language, theme, quiet-mode and other presentation-level state. */
 export function useCoreUiState() {
@@ -29,6 +30,9 @@ export function useCoreUiState() {
       setActiveTab('dashboard');
     }
   }, [activeTab]);
+
+  // Android back leaves any other tab for the dashboard; on the dashboard it backgrounds the app.
+  useBackPressHandler(activeTab !== 'dashboard', () => setActiveTab('dashboard'), 'tab');
 
   const [language, rawSetLanguage] = useState<AppLanguage>(() => {
     try { return localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'en' ? 'en' : 'ar'; } catch { return 'ar'; }
