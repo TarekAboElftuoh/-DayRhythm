@@ -10,7 +10,8 @@ import { filterTravelPausedHabits, isTravelActiveOn } from '../schedule/travelPa
 import { calendarEventsToBlocks } from './calendarEventBlocks';
 import { buildDayContext } from './dayContext';
 import { isMedActiveOn } from './medDayContext';
-import { selectTimedDayTasksToday, type DayTaskLike } from './dayTaskTimeline';
+import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
+import { selectTimedDayTasksOn, selectUntimedDayTasksOn, type DayTaskLike } from './dayTaskTimeline';
 import { applyLocalMoves, type LocalMoves } from './localMoves';
 import { buildDayTimelineModel } from './timelineBuilder';
 import type { DayTimelineModel } from './timelineTypes';
@@ -22,9 +23,11 @@ export interface BuildTomorrowTimelineInput {
   profile: LifeProfile;
   habits?: DynamicHabit[];
   medications?: MedicationItem[];
+  /** Ignored: DayTasks own tomorrow's tasks. Kept until WS-D drops the caller's prop. */
   googleTasks?: GoogleTaskItem[];
   calendarEvents?: GoogleCalendarEventItem[];
   dayTasks?: DayTaskLike[];
+  rolloverMode?: TaskRolloverMode;
   specialFastDecisions?: SpecialFastDecisions;
   /** Tomorrow's sun sessions are computed here; today's (weather, snooze) never carry over. */
   sunSettings?: SunlightSettings;
@@ -75,9 +78,8 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
     habits: filterTravelPausedHabits(input.habits ?? [], input.travelState, tomorrowIso),
     medications: (input.medications ?? []).filter((m) => isMedActiveOn(m, tomorrowIso, input.travelState)),
     blocks: applyLocalMoves([...blocks, ...sunBlocks], tomorrowIso, input.localMoves, plan.bedtimeMin),
-    // Dated for tomorrow only: an undated task with a time tag would otherwise show on every day.
-    googleTasks: (paused.has('tasks') ? [] : input.googleTasks ?? []).filter((t) => t.due?.slice(0, 10) === tomorrowIso),
-    dayTasks: selectTimedDayTasksToday(input.dayTasks ?? [], tomorrowIso),
+    dayTasks: selectTimedDayTasksOn(input.dayTasks ?? [], tomorrowIso, input.rolloverMode),
+    untimedDayTasks: selectUntimedDayTasksOn(input.dayTasks ?? [], tomorrowIso, input.rolloverMode),
     calendarEvents,
     todayIso: tomorrowIso,
     weekday,

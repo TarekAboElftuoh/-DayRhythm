@@ -4,7 +4,6 @@ import type {
   DynamicHabit,
   DynamicHabitAnchor,
   FreeWindow,
-  GoogleTaskItem,
   LifeProfile,
   PrayerTimeItem,
   ScheduleBlock,
@@ -31,7 +30,6 @@ export interface DayTimelineViewProps {
   onToggleBlockComplete: (blockId: string) => void;
   onToggleHabitToday?: (habitId: string) => void;
   onToggleHabitLockMerge?: (habitId: string) => void;
-  onCompleteTask?: (item: DayTimelinePlacedItem) => void;
   /** Timed DayTask toggle: the handler reads the live `completed` from the store, never from the item. */
   onToggleDayTask?: (item: DayTimelinePlacedItem) => void;
   /** Shown on المنتهي rows: returns the item to today's active schedule. */
@@ -49,13 +47,14 @@ export interface DayTimelineViewProps {
       kind: 'task' | 'event';
       title: string;
       durationMin: number;
-      googleTask?: GoogleTaskItem;
       scheduleBlock?: ScheduleBlock;
       dayTaskId?: string;
     },
     slot: { startMin: number; time24: string }
   ) => Promise<void> | void;
   onMoveToUnplaced?: (item: DayTimelinePlacedItem) => Promise<void> | void;
+  /** Deletes a DayTask from the store (editor and tray). */
+  onDeleteDayTask?: (dayTaskId: string) => void;
   /** "ترحيل" from تحتاج توظيف: targetIso is the chosen day (YYYY-MM-DD). */
   onPostponeUnplaced?: (item: DayTimelineUnplacedItem, targetIso: string) => Promise<void> | void;
   /** Tapping an empty free gap opens creation pre-filled with startMin and durationMin. */
@@ -109,6 +108,7 @@ export function toPlacedFromUnplaced(item: DayTimelineUnplacedItem, fallbackStar
     habit: item.habit,
     scheduleBlock: item.scheduleBlock,
     googleTask: item.googleTask,
+    dayTaskId: item.dayTaskId,
   };
 }
 

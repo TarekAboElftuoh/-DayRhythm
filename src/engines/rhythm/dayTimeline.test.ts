@@ -340,20 +340,21 @@ describe('timed DayTasks on the timeline', () => {
     expect(placed[1].emoji).toBe('📞');
   });
 
-  it('stays placed inside a prayer window (advisory only, never unplaced)', () => {
+  it('an open task inside a prayer window goes to the tray', () => {
     const m = buildDayTimelineModel({ ...base, dayTasks: [dt('p', 12 * 60 + 2)] });
-    expect(m.placedBlocks.some((p) => p.dayTaskId === 'p')).toBe(true);
-    expect(m.unplacedBlocks.some((u) => u.sourceId === 'p')).toBe(false);
+    expect(m.placedBlocks.some((p) => p.dayTaskId === 'p')).toBe(false);
+    expect(m.unplacedBlocks.find((u) => u.dayTaskId === 'p')).toMatchObject({ conflictKind: 'prayer', requestedStartMin: 12 * 60 + 2 });
   });
 
-  it('leaves free windows untouched', () => {
+  it('reports free windows as computed before tasks claim them', () => {
     const without = buildDayTimelineModel({ ...base });
     const withTasks = buildDayTimelineModel({ ...base, dayTasks: [dt('a', 10 * 60), dt('b', 13 * 60)] });
     expect(withTasks.freeWindows).toEqual(without.freeWindows);
   });
 
-  it('keeps pre-wake tasks placed at their own minute', () => {
-    const m = buildDayTimelineModel({ ...base, dayTasks: [dt('early', 60)] });
-    expect(m.placedBlocks.find((p) => p.dayTaskId === 'early')?.startMin).toBe(60);
+  it('an open task inside sleep goes to the tray; a completed one stays at its minute', () => {
+    const m = buildDayTimelineModel({ ...base, dayTasks: [dt('early', 60), dt('done', 70, true)] });
+    expect(m.unplacedBlocks.find((u) => u.dayTaskId === 'early')).toMatchObject({ conflictKind: 'sleep', requestedStartMin: 60 });
+    expect(m.placedBlocks.find((p) => p.dayTaskId === 'done')?.startMin).toBe(70);
   });
 });

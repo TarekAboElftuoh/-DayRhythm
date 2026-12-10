@@ -2,9 +2,8 @@ import { exactSlot, type DragMode } from '../../engines/rhythm/resizeClamp';
 import React, { useEffect, useMemo, useState } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import { formatMinutes24h, getTimeZoneUtcOffsetHours } from '../../engines/prayerEngine';
-import { mapMinutesToHabitAnchor, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import { mapMinutesToHabitAnchor, nextDayTaskCompleted, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { BlockEditorSheet } from '../timeline/BlockEditorSheet';
-import { formatDurationAr } from '../../engines/rhythm/constants';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
 import { isTravelActiveOn, resolveLocationOn } from '../../engines/schedule/travelPause';
@@ -12,13 +11,16 @@ import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../../uti
 import { TimeGrid } from '../timeline/TimeGrid';
 import { useShowSystemEvents, useTimelineViewMode } from '../timeline/useTimelineViewMode';
 import { TimelineNodes } from '../timeline/TimelineNodes';
+import { UnplacedTray } from '../timeline/UnplacedTray';
+import { UnplacedDragGhost } from '../timeline/UnplacedDragGhost';
+import { useUnplacedTrayLayer } from '../timeline/useUnplacedTrayLayer';
 import { isBackgroundTimelineItem, type TimelineRenderNode } from '../timeline/types';
 import type { DashboardController } from './useDashboardController';
 
 /** غداً: the full grid / list for tomorrow. Moves, resizes and edits are written to tomorrow's date only. */
 export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, activeTimeZone, travelState, lifeProfile, habits, medications, googleTasks, calendarEvents,
+    language, activeTimeZone, travelState, lifeProfile, habits, medications, calendarEvents, isSyncingAutoPlace, onDeleteDayTask,
     calendarConnected, dayTasks, sunlightSettings, tomorrowCairoIso, formatCairoDayHeading, onOpenAssistantWithPrompt,
     autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, tomorrowMoves, onToggleHabitLockMerge,
   } = d;
@@ -45,12 +47,12 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     }, tomorrowCairoIso);
     const built = buildTomorrowTimeline({
       tomorrowIso: tomorrowCairoIso, location, timeZone: activeTimeZone, profile: lifeProfile, habits, medications,
-      googleTasks, calendarEvents, dayTasks: dayTasks.tasks, specialFastDecisions: decisions, sunSettings: sunlightSettings, travelState,
+      calendarEvents, dayTasks: dayTasks.tasks, rolloverMode: dayTasks.rolloverMode, specialFastDecisions: decisions, sunSettings: sunlightSettings, travelState,
       localMoves: { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, unplaced: unplacedLocalBlockIds },
     });
     // Finished items leave tomorrow's grid and list.
     return { ...built, model: { ...built.model, placedBlocks: built.model.placedBlocks.filter((p) => !p.completed) } };
-  }, [tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, googleTasks, calendarEvents, dayTasks.tasks, decisions, sunlightSettings, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds]);
+  }, [tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, calendarEvents, dayTasks.tasks, dayTasks.rolloverMode, decisions, sunlightSettings, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds]);
 
   // Same exact minutes and routing as today's DayTimelineView, against tomorrow's prayers and plan.
   const commit = async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; mode?: DragMode; scope: 'today' | 'permanent' }) => {
@@ -59,11 +61,29 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
       await tomorrowMoves.handleCommitHabitMove(item.habit, next.scope, { startMin, durationMin, mode, suggestedAnchor: mapMinutesToHabitAnchor(startMin, prayers, plan) });
     } else if (item.kind === 'task' || item.kind === 'event') {
       await tomorrowMoves.handleCommitTimelineItemMove(
-        { kind: item.kind, title: item.title, durationMin, googleTask: item.googleTask, scheduleBlock: item.scheduleBlock, dayTaskId: item.dayTaskId },
+        { kind: item.kind, title: item.title, durationMin, scheduleBlock: item.scheduleBlock, dayTaskId: item.dayTaskId },
         { startMin, time24: formatMinutes24h(startMin) }
       );
     }
   };
+
+  const confirmDeleteEvent = (item: DayTimelinePlacedItem) => {
+    const ev = calendarEvents.find((e) => e.id === item.googleEventId);
+    if (ev) d.setConfirmDeleteGoogleEv(ev);
+  };
+  // "إلغاء" on tomorrow's tray: a DayTask is marked done, a habit skips tomorrow, an event asks to delete.
+  const cancelUnplaced = (placed: DayTimelinePlacedItem, item: DayTimelineUnplacedItem) => {
+    if (item.dayTaskId) {
+      const next = nextDayTaskCompleted(dayTasks.tasks, item.dayTaskId);
+      if (next !== null) dayTasks.patch(item.dayTaskId, { completed: next });
+    } else if (item.kind === 'habit') void tomorrowMoves.handlePostponeUnplaced(item, tomorrowCairoIso);
+    else if (calendarConnected) confirmDeleteEvent(placed);
+  };
+  const { gridHandleRef, externalDrag, trayProps } = useUnplacedTrayLayer({
+    model, language, dateIso: tomorrowCairoIso, nowMinutes: model.wakeMin, isSyncingAutoPlace, gridMode: viewMode === 'grid',
+    commit: (item, next) => commit(item, next), onConfirmAutoPlace: tomorrowMoves.handleConfirmAutoPlace,
+    onPostponeUnplaced: tomorrowMoves.handlePostponeUnplaced, onEditItem: setEditingItem, onCancelItem: cancelUnplaced,
+  });
 
   const nodes = useMemo<TimelineRenderNode[]>(() => [
     ...model.lockedBlocks.filter((b) => showSystem || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - model.wakeMin + 1440) % 1440, data: b })),
@@ -113,22 +133,14 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
         </div>
       )}
 
-      {model.unplacedBlocks.length > 0 && (
-        <div className="rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-3.5 py-2.5 text-xs">
-          <div className="font-semibold text-amber-300">تحتاج توظيف · {model.unplacedBlocks.length}</div>
-          {model.unplacedBlocks.map((item) => (
-            <div key={item.id} className="mt-1 text-zinc-300">
-              {item.emoji} {item.title} <span className="text-zinc-500">· {item.habit?.reminderOnly ? '🔔 تذكير' : formatDurationAr(item.durationMin)}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <UnplacedTray {...trayProps} />
 
       {viewMode === 'grid' ? (
         <TimeGrid
           futureDay model={model} language={language} nowMinutes={0}
           onSelectActiveItem={setEditingItem} onCommitDragOrResize={(item, next) => commit(item, { ...next, scope: 'today' })}
           showBackgroundEvents={showSystem} onToggleBackgroundEvents={toggleSystem}
+          externalDrag={externalDrag} gridHandleRef={gridHandleRef}
           onSelectFreeGap={calendarConnected ? (gap) => {
             d.setNewEvConfirmStep(false);
             d.setNewEvDate(tomorrowCairoIso);
@@ -144,12 +156,11 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
       <BlockEditorSheet
         item={editingItem} model={model} prayers={prayers} plan={plan} profile={lifeProfile} todayIso={tomorrowCairoIso} language={language}
         futureDay isSaving={isSaving} onClose={() => setEditingItem(null)} onToggleHabitLockMerge={onToggleHabitLockMerge}
-        onDeleteEvent={calendarConnected ? (item) => {
-          const ev = calendarEvents.find((e) => e.id === item.googleEventId);
-          if (ev) d.setConfirmDeleteGoogleEv(ev);
-        } : undefined}
+        onDeleteEvent={calendarConnected ? confirmDeleteEvent : undefined}
+        onMoveToUnplaced={tomorrowMoves.handleMoveTimelineItemToUnplaced} onDeleteDayTask={onDeleteDayTask}
         onSave={async (item, next) => { setIsSaving(true); try { await commit(item, next); setEditingItem(null); } finally { setIsSaving(false); } }}
       />
+      <UnplacedDragGhost drag={externalDrag} />
     </div>
   );
 };

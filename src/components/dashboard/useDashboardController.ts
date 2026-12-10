@@ -11,7 +11,7 @@ import type {
   TaskSoundCategory,
 } from '../../types/dayrhythm';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
-import { buildLockedIntervalsAndBlocks, selectTimedDayTasksToday } from '../../engines/lifeRhythmEngine';
+import { buildLockedIntervalsAndBlocks, ringableDayTasks, selectTimedDayTasksOn, selectUntimedDayTasksOn } from '../../engines/lifeRhythmEngine';
 import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { isMedActiveOn } from '../../engines/rhythm/medDayContext';
 import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
@@ -66,16 +66,17 @@ export function useDashboardController(props: DashboardViewProps) {
   });
 
   const dayTasks = props.dayTasks;
-  const timedDayTasks = useMemo(
-    () => selectTimedDayTasksToday(dayTasks.tasks, todayCairoIso),
-    [dayTasks.tasks, todayCairoIso]
-  );
-  // Same anchor source as الجدول: prayers + sleep only (advisory whisper in the task time scrub).
-  const taskAnchors = useMemo(
-    () => buildLockedIntervalsAndBlocks(props.prayers, props.dailyRhythmPlan, props.lifeProfile, weekdayOfIso(todayCairoIso)).collisionIntervals
-      .filter((i) => i.kind === 'prayer' || i.kind === 'sleep'),
+  const { tasks: allDayTasks, rolloverMode } = dayTasks;
+  const timedDayTasks = useMemo(() => selectTimedDayTasksOn(allDayTasks, todayCairoIso, rolloverMode), [allDayTasks, todayCairoIso, rolloverMode]);
+  const untimedDayTasks = useMemo(() => selectUntimedDayTasksOn(allDayTasks, todayCairoIso, rolloverMode), [allDayTasks, todayCairoIso, rolloverMode]);
+  const collisionIntervals = useMemo(
+    () => buildLockedIntervalsAndBlocks(props.prayers, props.dailyRhythmPlan, props.lifeProfile, weekdayOfIso(todayCairoIso)).collisionIntervals,
     [props.prayers, props.dailyRhythmPlan, props.lifeProfile, todayCairoIso]
   );
+  // Same anchor source as الجدول: prayers + sleep only (advisory whisper in the task time scrub).
+  const taskAnchors = useMemo(() => collisionIntervals.filter((i) => i.kind === 'prayer' || i.kind === 'sleep'), [collisionIntervals]);
+  // القادم skips tasks blocked by any prayer, sleep, Suhoor or nap window: those sit in the tray.
+  const ringable = useMemo(() => ringableDayTasks(timedDayTasks, collisionIntervals), [timedDayTasks, collisionIntervals]);
 
   const scheduledHabits = useMemo(
     () => filterTravelPausedHabits(props.habits ?? [], props.travelState, todayCairoIso),
@@ -88,9 +89,9 @@ export function useDashboardController(props: DashboardViewProps) {
   );
 
   const timelineModelData = useTimelineModel({
-    dayTasks: timedDayTasks,
+    dayTasks: timedDayTasks, untimedDayTasks,
     blocks: props.blocks, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
-    lifeProfile: props.lifeProfile, habits: scheduledHabits, medications: scheduledMeds, googleTasks: props.googleTasks,
+    lifeProfile: props.lifeProfile, habits: scheduledHabits, medications: scheduledMeds,
     calendarEvents: props.calendarEvents, todayCairoIso,
     todayWeekday: medSummary.last7CairoDays[medSummary.last7CairoDays.length - 1]?.weekdayNum,
     activeTimeZone, language: props.language, timelineFilter, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds,
@@ -105,9 +106,8 @@ export function useDashboardController(props: DashboardViewProps) {
   const moveDeps = {
     calendarConnected: props.calendarConnected, setIsSyncingAutoPlace,
     setAutoPlacedBlockStarts, setAutoPlacedBlockDurations, setUnplacedLocalBlockIds, onUpdateHabit: props.onUpdateHabit,
-    onExecuteCalendarActions: props.onExecuteCalendarActions, onExecuteTaskActions: props.onExecuteTaskActions,
-    onPatchDayTask: dayTasks.patch,
-    getDayTaskDurationMin: (id: string) => dayTasks.tasks.find((t) => t.id === id)?.durationMin,
+    onExecuteCalendarActions: props.onExecuteCalendarActions, onPatchDayTask: dayTasks.patch,
+    getDayTaskDurationMin: (id: string) => allDayTasks.find((t) => t.id === id)?.durationMin,
   };
   const timelineMoves = useTimelineMoves({ ...moveDeps, targetDate: todayCairoIso });
   const tomorrowMoves = useTimelineMoves({ ...moveDeps, targetDate: timelineModelData.tomorrowCairoIso });
@@ -127,7 +127,7 @@ export function useDashboardController(props: DashboardViewProps) {
     habitBlocks,
     upNext: {
       todayCairoIso, activeTimeZone, lifeProfile: props.lifeProfile, travelState: props.travelState,
-      medications: scheduledMeds, dayTasks: timedDayTasks, sunlightSessions: props.sunlightSessions,
+      medications: scheduledMeds, dayTasks: ringable, sunlightSessions: props.sunlightSessions,
     },
   });
 
@@ -261,7 +261,7 @@ export function useDashboardController(props: DashboardViewProps) {
     handleConfirmAddGmailEvent, handleConfirmScheduleCreative,
     ...medSummary, ...timelineModelData, ...timelineMoves, ...heroAndWater,
     // DayTasks own the المهام tab: badge + header count must match them, not Google Tasks.
-    dayTasks, taskAnchors, taskBusy, openTasksCount: countOpenTasks(dayTasks.tasks),
+    dayTasks, taskAnchors, taskBusy, openTasksCount: countOpenTasks(allDayTasks), onDeleteDayTask: dayTasks.remove,
   };
 }
 

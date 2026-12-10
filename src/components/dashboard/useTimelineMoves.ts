@@ -1,21 +1,14 @@
 import type React from 'react';
 import type {
-  CalendarActionProposal,
-  CalendarExecutionResult,
-  DynamicHabit,
-  DynamicHabitAnchor,
-  DynamicHabitDailyOverride,
-  DynamicHabitStatus,
-  GoogleTaskItem,
-  HabitMagnet,
-  ScheduleBlock,
-  TaskActionProposal,
-  TaskExecutionResult,
+  CalendarActionProposal, CalendarExecutionResult, DynamicHabit, DynamicHabitAnchor, DynamicHabitDailyOverride,
+  DynamicHabitStatus, HabitMagnet, ScheduleBlock, TaskActionProposal, TaskExecutionResult,
 } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import type { DragMode } from '../../engines/rhythm/resizeClamp';
 import { buildHabitMovePatch } from '../../engines/rhythm/habitMovePatch';
-import { dayTaskMovePatch, dayTaskUnplacePatch, type DayTaskSchedulePatch } from '../../engines/rhythm/dayTaskTimeline';
+import {
+  dayTaskAutoPlacePatch, dayTaskMovePatch, dayTaskPostponePatch, dayTaskUnplacePatch, type DayTaskSchedulePatch,
+} from '../../engines/rhythm/dayTaskTimeline';
 import { localMoveKey } from '../../engines/rhythm/localMoves';
 
 export function useTimelineMoves({
@@ -27,7 +20,6 @@ export function useTimelineMoves({
   setUnplacedLocalBlockIds,
   onUpdateHabit,
   onExecuteCalendarActions,
-  onExecuteTaskActions,
   onPatchDayTask,
   getDayTaskDurationMin,
 }: {
@@ -58,7 +50,8 @@ export function useTimelineMoves({
   onExecuteCalendarActions: (
     actions: CalendarActionProposal[]
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
-  onExecuteTaskActions: (
+  /** Unused since DayTasks own tasks; kept optional until WS-D removes the Google Tasks callers. */
+  onExecuteTaskActions?: (
     taskActions: TaskActionProposal[]
   ) => Promise<{ googleSynced: boolean; results: TaskExecutionResult[] }>;
 }) {
@@ -87,29 +80,21 @@ export function useTimelineMoves({
     try {
       const calendarUpdates: CalendarActionProposal[] = [];
       const calendarBlockIds: string[] = [];
-      const taskUpdates: TaskActionProposal[] = [];
       const localBlockMoves: Record<string, number> = {};
       const localBlockDurations: Record<string, number> = {};
 
       for (const item of items) {
         if (!item.suggestedSlot) continue;
-        if (item.kind === 'habit' && item.habit) {
+        if (item.dayTaskId) {
+          // Time only: a point task stays a point.
+          onPatchDayTask?.(item.dayTaskId, dayTaskAutoPlacePatch(targetDate, item.suggestedSlot.time24));
+        } else if (item.kind === 'habit' && item.habit) {
           // Same path as "اليوم فقط": a today-only override at the confirmed time, anchor untouched.
           handleCommitHabitMove(item.habit, 'today', {
             startMin: item.suggestedSlot.startMin,
             durationMin: item.durationMin,
             suggestedAnchor: item.suggestedSlot.suggestedAnchor ?? item.habit.anchor,
             mode: 'move',
-          });
-        } else if (item.kind === 'task' && item.googleTask) {
-          const cleanedNotes = (item.googleTask.notes ?? '').replace(/(?:⏰|@)\s*\d{1,2}:\d{2}/g, '').trim();
-          taskUpdates.push({
-            operation: 'update',
-            taskId: item.googleTask.id,
-            taskListId: item.googleTask.taskListId,
-            title: item.googleTask.title,
-            notes: `${cleanedNotes ? `${cleanedNotes}\n` : ''}⏰ ${item.suggestedSlot.time24}`,
-            dueDateIso: targetDate,
           });
         } else if (item.kind === 'event' && item.scheduleBlock) {
           if (item.scheduleBlock.googleEventId && calendarConnected && !item.scheduleBlock.isMidnightTail) {
@@ -143,7 +128,6 @@ export function useTimelineMoves({
         await onExecuteCalendarActions(calendarUpdates);
         clearAutoPlacedFor(calendarBlockIds);
       }
-      if (taskUpdates.length > 0) await onExecuteTaskActions(taskUpdates);
     } finally {
       setIsSyncingAutoPlace(false);
     }
@@ -159,7 +143,7 @@ export function useTimelineMoves({
   };
 
   const handleCommitTimelineItemMove = async (
-    item: { kind: 'task' | 'event'; title: string; durationMin: number; googleTask?: GoogleTaskItem; scheduleBlock?: ScheduleBlock; dayTaskId?: string },
+    item: { kind: 'task' | 'event'; title: string; durationMin: number; scheduleBlock?: ScheduleBlock; dayTaskId?: string },
     slot: { startMin: number; time24: string }
   ) => {
     if (item.dayTaskId) {
@@ -168,17 +152,7 @@ export function useTimelineMoves({
     }
     setIsSyncingAutoPlace(true);
     try {
-      if (item.kind === 'task' && item.googleTask) {
-        const cleanedNotes = (item.googleTask.notes ?? '')
-          .replace(/(?:⏰|@)\s*\d{1,2}:\d{2}/g, '')
-          .replace(/⏱\s*\d{1,3}\s*(?:m|د)/g, '')
-          .trim();
-        const durTag = `⏱ ${Math.min(480, Math.max(5, Math.round(item.durationMin)))}m`;
-        await onExecuteTaskActions([{
-          operation: 'update', taskId: item.googleTask.id, taskListId: item.googleTask.taskListId,
-          title: item.googleTask.title, notes: `${cleanedNotes ? `${cleanedNotes}\n` : ''}⏰ ${slot.time24} ${durTag}`, dueDateIso: targetDate,
-        }]);
-      } else if (item.kind === 'event' && item.scheduleBlock) {
+      if (item.kind === 'event' && item.scheduleBlock) {
         // A midnight tail is only part of its event: saving it would cut off the day before, so it moves locally.
         if (item.scheduleBlock.googleEventId && calendarConnected && !item.scheduleBlock.isMidnightTail) {
           await onExecuteCalendarActions([{
@@ -203,56 +177,33 @@ export function useTimelineMoves({
     }
   };
 
+  /** Skips the habit's occurrence on the edited day; other days are untouched. */
+  const skipHabitOnTargetDate = (habit: DynamicHabit) => {
+    if (!onUpdateHabit) return;
+    const dailyOverrides: Record<string, DynamicHabitDailyOverride> = {
+      ...(habit.dailyOverrides ?? {}), [targetDate]: { unplaced: true, updatedAtMs: Date.now() },
+    };
+    onUpdateHabit(habit.id, {
+      title: habit.title, status: habit.status, anchor: habit.anchor, durationMin: habit.durationMin,
+      daysOfWeek: habit.daysOfWeek, skipOnFasting: habit.skipOnFasting, dailyOverrides,
+    });
+  };
+
   /**
-   * "ترحيل" for tasks (to targetIso) and habits (skip today). Events are locked in the UI: an event
+   * "ترحيل" for DayTasks (to targetIso, untimed) and habits (skip the day). Events are locked in the UI: an event
    * flagged unplaced carries bedtime as its start, so its real time (needed for a calendar write) is lost.
    */
   const handlePostponeUnplaced = async (item: DayTimelineUnplacedItem, targetIso: string) => {
-    if (item.kind === 'task' && item.googleTask) {
-      const cleanedNotes = (item.googleTask.notes ?? '').replace(/(?:⏰|@)\s*\d{1,2}:\d{2}/g, '').trim();
-      await onExecuteTaskActions([{
-        operation: 'update', taskId: item.googleTask.id, taskListId: item.googleTask.taskListId,
-        title: item.googleTask.title, notes: cleanedNotes, dueDateIso: targetIso,
-      }]);
-      return;
-    }
-    if (item.kind === 'habit' && item.habit && onUpdateHabit) {
-      // Habits recur daily: skipping today's occurrence is the postpone; tomorrow's is untouched.
-      const nextOverrides: Record<string, DynamicHabitDailyOverride> = {
-        ...(item.habit.dailyOverrides ?? {}),
-        [targetDate]: { unplaced: true, updatedAtMs: Date.now() },
-      };
-      onUpdateHabit(item.habit.id, {
-        title: item.habit.title, status: item.habit.status, anchor: item.habit.anchor, durationMin: item.habit.durationMin,
-        daysOfWeek: item.habit.daysOfWeek, skipOnFasting: item.habit.skipOnFasting, dailyOverrides: nextOverrides,
-      });
-    }
+    if (item.dayTaskId) onPatchDayTask?.(item.dayTaskId, dayTaskPostponePatch(targetIso));
+    else if (item.kind === 'habit' && item.habit) skipHabitOnTargetDate(item.habit);
   };
 
   const handleMoveTimelineItemToUnplaced = async (item: DayTimelinePlacedItem) => {
-    if (item.dayTaskId) { onPatchDayTask?.(item.dayTaskId, dayTaskUnplacePatch()); return; }
-    if (item.kind === 'habit' && item.habit && onUpdateHabit) {
-      const nextOverrides: Record<string, DynamicHabitDailyOverride> = {
-        ...(item.habit.dailyOverrides ?? {}),
-        [targetDate]: { unplaced: true, updatedAtMs: Date.now() },
-      };
-      onUpdateHabit(item.habit.id, {
-        title: item.habit.title, status: item.habit.status, anchor: item.habit.anchor, durationMin: item.habit.durationMin,
-        daysOfWeek: item.habit.daysOfWeek, skipOnFasting: item.habit.skipOnFasting, dailyOverrides: nextOverrides,
-      });
-      return;
-    }
-    if (item.kind === 'task' && item.googleTask) {
-      const cleanedNotes = (item.googleTask.notes ?? '').replace(/(?:⏰|@)\s*\d{1,2}:\d{2}/g, '').trim();
-      await onExecuteTaskActions([{
-        operation: 'update', taskId: item.googleTask.id, taskListId: item.googleTask.taskListId,
-        title: item.googleTask.title, notes: cleanedNotes, dueDateIso: targetDate,
-      }]);
-      return;
-    }
-    if (item.kind === 'event' && item.scheduleBlock) {
+    if (item.dayTaskId) onPatchDayTask?.(item.dayTaskId, dayTaskUnplacePatch());
+    else if (item.kind === 'habit' && item.habit) skipHabitOnTargetDate(item.habit);
+    else if (item.kind === 'event' && item.scheduleBlock) {
       setUnplacedLocalBlockIds((prev) => ({ ...prev, [keyOf(item.scheduleBlock!.id)]: true }));
-      clearAutoPlacedFor([item.scheduleBlock!.id]);
+      clearAutoPlacedFor([item.scheduleBlock.id]);
     }
   };
 

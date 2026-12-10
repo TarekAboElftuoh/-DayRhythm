@@ -5,7 +5,6 @@ import type {
   DailyRhythmPlan,
   DynamicHabit,
   GoogleCalendarEventItem,
-  GoogleTaskItem,
   LifeProfile,
   MedicationItem,
   PrayerTimeItem,
@@ -13,10 +12,11 @@ import type {
 } from '../../types/dayrhythm';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { useMinuteClock } from './HeroCountdownClock';
-import { buildDayTimelineModel, type DayTimelinePlacedItem, type TimedDayTask } from '../../engines/lifeRhythmEngine';
+import { buildDayTimelineModel, type DayTimelinePlacedItem, type TimedDayTask, type UntimedDayTask } from '../../engines/lifeRhythmEngine';
 import { cleanCalendarText } from '../../services/apiClient';
 import { applyLocalMoves } from '../../engines/rhythm/localMoves';
 import { advanceReopenedKeys, type ReopenedKeys } from './reopenedKeys';
+import { buildRoutineEventTest, selectNonRoutineUpcomingEvents } from './upcomingEvents';
 
 export function useTimelineModel({
   blocks,
@@ -25,8 +25,8 @@ export function useTimelineModel({
   lifeProfile,
   habits,
   medications = [],
-  googleTasks,
   dayTasks,
+  untimedDayTasks,
   calendarEvents,
   todayCairoIso,
   todayWeekday,
@@ -39,13 +39,13 @@ export function useTimelineModel({
   sunSessions,
 }: {
   dayTasks?: TimedDayTask[];
+  untimedDayTasks?: UntimedDayTask[];
   blocks: ScheduleBlock[];
   prayers: PrayerTimeItem[];
   dailyRhythmPlan: DailyRhythmPlan;
   lifeProfile: LifeProfile;
   habits: DynamicHabit[];
   medications?: MedicationItem[];
-  googleTasks: GoogleTaskItem[];
   calendarEvents: GoogleCalendarEventItem[];
   todayCairoIso: string;
   todayWeekday?: number;
@@ -61,10 +61,10 @@ export function useTimelineModel({
   const deletedBlocks = useMemo(() => blocks.filter((b) => b.deleted), [blocks]);
 
   // Items the user restored from المنتهي back to today's schedule. Keyed by schedule block id
-  // (or Google task id). They stay active today even when their time has passed.
+  // (or DayTask id). They stay active today even when their time has passed.
   const [reopenedKeys, setReopenedKeys] = useState<ReopenedKeys>({});
   useEffect(() => { setReopenedKeys({}); }, [todayCairoIso]);
-  const timelineKeyOf = (p: DayTimelinePlacedItem): string => p.scheduleBlockId ?? p.googleTaskId ?? p.id;
+  const timelineKeyOf = (p: DayTimelinePlacedItem): string => p.scheduleBlockId ?? p.dayTaskId ?? p.id;
   const restoreTimelineItem = useCallback((item: DayTimelinePlacedItem) => {
     const key = timelineKeyOf(item);
     setReopenedKeys((prev) => ({ ...prev, [key]: 'pending' }));
@@ -163,29 +163,11 @@ export function useTimelineModel({
     return base.toISOString().slice(0, 10);
   }, [todayCairoIso]);
 
-  const isRoutineEvent = useMemo(() => {
-    const routineKeywords =
-      /(نوم|استيقاظ|الصلوات|صلاة|صلاه|الفجر|الظهر|العصر|المغرب|العشاء|الوتر|وتر|الضحى|قيام|تراويح|الجمعة|سنن|أذكار|اذكار|قرآن|قران|ورد|شرب|ماء|ماية|مياه|ترطيب|فطار|إفطار|افطار|غداء|عشاء|سحور|وجبة|تنظيف|ترتيب|الأوضة|الاوضة|اوضة|أوضة|الغرفة|الغرفه|غرفة|غرفه|مذاكرة|مراجعة|جيم|تمرين|رياضة|مشي|روتين|قيلولة|استحمام|دش|مكمل|فيتامين|بذور اليقطين|دواء|علاج|قهوة|شاي)/i;
-    const signatureDays = new Map<string, Set<string>>();
-    const normalizeSig = (ev: GoogleCalendarEventItem): string => {
-      const resolved = resolveCalendarEventText(ev).title.toLowerCase();
-      return resolved.replace(/\d{1,2}:\d{2}\s*(ص|م|am|pm)?/gi, '').replace(/\s+/g, ' ').trim() || (ev.summary || '').trim().toLowerCase();
-    };
-    for (const ev of calendarEvents) {
-      const dayIso = getEventCairoDateIso(ev.start);
-      if (!dayIso) continue;
-      const sig = normalizeSig(ev);
-      if (!signatureDays.has(sig)) signatureDays.set(sig, new Set());
-      signatureDays.get(sig)!.add(dayIso);
-    }
-    return (ev: GoogleCalendarEventItem): boolean => {
-      if (ev.isRecurring || ev.recurringEventId) return true;
-      const sig = normalizeSig(ev);
-      if ((signatureDays.get(sig)?.size ?? 1) >= 2) return true;
-      return routineKeywords.test(sig);
-    };
+  const isRoutineEvent = useMemo(
+    () => buildRoutineEventTest(calendarEvents, getEventCairoDateIso, (ev) => resolveCalendarEventText(ev).title),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [calendarEvents, activeTimeZone, language]);
+    [calendarEvents, activeTimeZone, language]
+  );
 
   const tomorrowEvents = useMemo(
     () => calendarEvents.filter((ev) => getEventCairoDateIso(ev.start) === tomorrowCairoIso && !isRoutineEvent(ev)).sort((a, b) => a.start.localeCompare(b.start)),
@@ -193,33 +175,11 @@ export function useTimelineModel({
     [calendarEvents, tomorrowCairoIso, isRoutineEvent]
   );
 
-  const nonRoutineUpcomingEvents = useMemo(() => {
-    const nowMs = Date.now();
-    const limitDate = new Date(`${todayCairoIso}T00:00:00Z`);
-    limitDate.setUTCDate(limitDate.getUTCDate() + 7);
-    const limitIso = limitDate.toISOString().slice(0, 10);
-    const startKey = (ev: GoogleCalendarEventItem) => {
-      const t = new Date(ev.start).getTime();
-      return Number.isNaN(t) ? 0 : t;
-    };
-    return calendarEvents
-      .filter((ev) => {
-        const dayIso = getEventCairoDateIso(ev.start);
-        if (!dayIso || dayIso < todayCairoIso || dayIso > limitIso) return false;
-        if (!ev.isAllDay && ev.end) {
-          const endMs = new Date(ev.end).getTime();
-          if (!Number.isNaN(endMs) && endMs <= nowMs) return false;
-        }
-        return !isRoutineEvent(ev);
-      })
-      .sort((a, b) => {
-        const da = getEventCairoDateIso(a.start) || '';
-        const db = getEventCairoDateIso(b.start) || '';
-        if (da !== db) return da < db ? -1 : 1;
-        return startKey(a) - startKey(b);
-      });
+  const nonRoutineUpcomingEvents = useMemo(
+    () => selectNonRoutineUpcomingEvents(calendarEvents, todayCairoIso, Date.now(), getEventCairoDateIso, isRoutineEvent),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [calendarEvents, todayCairoIso, isRoutineEvent]);
+    [calendarEvents, todayCairoIso, isRoutineEvent]
+  );
 
   const filteredBlocks = useMemo(
     () => (timelineFilter === 'done' ? finishedTodayBlocks : remainingTodayBlocks),
@@ -230,10 +190,10 @@ export function useTimelineModel({
     () =>
       buildDayTimelineModel({
         prayers, plan: dailyRhythmPlan, profile: lifeProfile, habits, medications,
-        blocks: effectiveBlocksForTimeline, googleTasks, dayTasks, calendarEvents,
+        blocks: effectiveBlocksForTimeline, dayTasks, untimedDayTasks, calendarEvents,
         todayIso: todayCairoIso, weekday: todayWeekday, timeZone: activeTimeZone, nowMin: nowMinutes, sunSessions,
       }),
-    [sunSessions, prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, googleTasks, dayTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone, nowMinutes]
+    [sunSessions, prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, dayTasks, untimedDayTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone, nowMinutes]
   );
 
   useEffect(() => {

@@ -1,0 +1,90 @@
+/** Draft state for BlockEditorSheet: start/duration, back-press close, conflict check and ripple preview. */
+import { useEffect, useMemo, useState } from 'react';
+import { canOverlap } from '../../engines/rhythm/habitOverlap';
+import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import { formatMinutes24h } from '../../engines/prayerEngine';
+import { checkSmartScheduleConflict, type DayTimelineModel, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import { haptic } from '../../services/hapticBridge';
+import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
+import { POINT_TASK_SPAN_MIN } from '../../engines/rhythm/dayTaskPlacement';
+import { toOccupiedScheduleBlocks } from './types';
+import { DAY_MIN, DUR_MAX, toSpans } from './TimeScrubber';
+import { rippleShiftFollowingBlocks } from './timelineRipple';
+
+type DraftItem = Pick<DayTimelinePlacedItem, 'startMin' | 'durationMin' | 'dayTaskId' | 'habit'>;
+
+/** A reminder habit, or a DayTask saved without a length: no duration to edit. */
+export const isPointItem = (item: DraftItem): boolean =>
+  item.habit?.reminderOnly === true || (Boolean(item.dayTaskId) && !item.durationMin);
+
+/** Opening values. A point item keeps duration 0, so saving it never invents a length. */
+export function initialDraft(item: DraftItem): { startMin: number; durationMin: number } {
+  return {
+    startMin: ((Math.round(item.startMin) % DAY_MIN) + DAY_MIN) % DAY_MIN,
+    durationMin: isPointItem(item) ? 0 : Math.max(1, Math.min(DUR_MAX, Math.round(item.durationMin))),
+  };
+}
+
+/** Minutes checked for conflicts: a point task still occupies the grid's 5-minute span. */
+export const conflictSpanMin = (point: boolean, durationMin: number): number =>
+  point ? Math.max(POINT_TASK_SPAN_MIN, durationMin) : durationMin;
+
+const NO_CONFLICT = { hasConflict: false, warnings: [] as string[], suggestedTime24: null as string | null, suggestedTime12Ar: null as string | null };
+
+export function useBlockEditorDraft(p: {
+  item: DayTimelinePlacedItem | null; model: DayTimelineModel; prayers: PrayerTimeItem[]; plan: DailyRhythmPlan;
+  profile: LifeProfile; todayIso: string; isSaving: boolean; onClose: () => void;
+}) {
+  const { item, model, prayers, plan, profile, todayIso, isSaving, onClose } = p;
+  const [startMin, setStartMin] = useState(0);
+  const [durationMin, setDurationMin] = useState(30);
+
+  useEffect(() => {
+    if (!item) return;
+    const onBack = (e: Event) => { e.preventDefault(); if (!isSaving) onClose(); };
+    window.addEventListener('dayrhythm:back-press', onBack);
+    return () => window.removeEventListener('dayrhythm:back-press', onBack);
+  }, [item, isSaving, onClose]);
+
+  useEffect(() => {
+    if (!item) return;
+    const draft = initialDraft(item);
+    setStartMin(draft.startMin); setDurationMin(draft.durationMin);
+  }, [item]);
+
+  // Read live habit state from model so in-place toggles (like lockMerge) reflect immediately while the sheet stays open.
+  const liveHabit = useMemo(
+    () => (item?.habit ? (model.placedBlocks.find((b) => b.habit?.id === item.habit!.id)?.habit ?? model.unplacedBlocks.find((u) => u.habit?.id === item.habit!.id)?.habit ?? item.habit) : undefined),
+    [item, model.placedBlocks, model.unplacedBlocks]
+  );
+  // A reminder is a point: no duration, no conflict check, nothing to ripple.
+  const reminder = liveHabit?.reminderOnly === true;
+  const point = reminder || (item !== null && isPointItem(item));
+
+  const occupiedBlocks = useMemo(
+    () => (item ? toOccupiedScheduleBlocks(model.placedBlocks.filter((b) => !(liveHabit && b.habit && canOverlap(liveHabit, b.habit))), item.id) : []),
+    [item, liveHabit, model.placedBlocks]
+  );
+  const busySpans = useMemo(() => occupiedBlocks.flatMap((b) => toSpans(b.startMin, b.durationMin)), [occupiedBlocks]);
+  const lockedSpans = useMemo(
+    () => (item ? model.lockedBlocks.filter(isBlockingAnchor).flatMap((b) => toSpans(b.startMin, b.durationMin)) : []),
+    [item, model.lockedBlocks]
+  );
+
+  const time24 = formatMinutes24h(startMin);
+  const conflict = useMemo(() => (!item || reminder ? NO_CONFLICT : checkSmartScheduleConflict({
+    time24, durationMinutes: conflictSpanMin(point, durationMin), dateIso: todayIso, prayers, plan, profile, occupiedBlocks,
+  })), [item, reminder, point, time24, durationMin, todayIso, prayers, plan, profile, occupiedBlocks]);
+
+  const rippleChanges = useMemo(
+    () => (item ? rippleShiftFollowingBlocks({ anchorItem: item, placedBlocks: model.placedBlocks, lockedBlocks: model.lockedBlocks }) : []),
+    [item, model.placedBlocks, model.lockedBlocks]
+  );
+
+  const applySuggestedTime = () => {
+    const match = conflict.suggestedTime24?.match(/^(\d{1,2}):(\d{2})$/);
+    if (match) { haptic('click'); setStartMin(Number(match[1]) * 60 + Number(match[2])); }
+  };
+
+  return { startMin, setStartMin, durationMin, setDurationMin, liveHabit, reminder, point, busySpans, lockedSpans, conflict, rippleChanges, applySuggestedTime };
+}

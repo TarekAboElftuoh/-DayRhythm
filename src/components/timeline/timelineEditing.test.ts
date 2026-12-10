@@ -117,10 +117,9 @@ describe('editing tomorrow', () => {
 
     await s.moves.handleCommitTimelineItemMove({ kind: 'event', title: 'e', durationMin: 45, scheduleBlock: block('g1') }, slot);
     expect(s.spies.calendar).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'g1', dateIso: TOMORROW })]);
-    await s.moves.handleCommitTimelineItemMove(
-      { kind: 'task', title: 'g', durationMin: 30, googleTask: { id: 'gt', taskListId: 'l', title: 'g', notes: '' } as never }, slot,
-    );
-    expect(s.spies.tasks).toHaveBeenCalledWith([expect.objectContaining({ dueDateIso: TOMORROW })]);
+    await s.moves.handleCommitTimelineItemMove({ kind: 'task', title: 'x', durationMin: 30, dayTaskId: 't1' }, slot);
+    expect(s.spies.patch).toHaveBeenCalledWith('t1', expect.objectContaining({ scheduledDate: TOMORROW, scheduledTime: '11:00' }));
+    expect(s.spies.tasks).not.toHaveBeenCalled();
 
     await s.moves.handleCommitHabitMove(habit, 'today', { startMin: 660, durationMin: 15, suggestedAnchor: habit.anchor });
     const overrides = s.spies.habit.mock.calls[0][1].dailyOverrides;

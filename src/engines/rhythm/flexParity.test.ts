@@ -62,9 +62,20 @@ describe('flexible habit parity', () => {
     expect(r.grid).toBe(740);
   });
 
-  it('a timed task that fills the period is seen by both', () => {
-    const [r] = agree(both([habit('tasked', { anchor: 'after-asr' })], [], [task('15:35', 140)]));
+  it('a timed DayTask that fills the period is seen by both', () => {
+    const [r] = agree(both([habit('tasked', { anchor: 'after-asr' })], [], [], [{ id: 'd1', title: 'مهمة', startMin: 935, durationMin: 140, completed: false }]));
     expect(r.grid).toBeNull();
+  });
+
+  it('Google Tasks no longer occupy the timeline', () => {
+    const [r] = agree(both([habit('tasked', { anchor: 'after-asr' })], [], [task('15:35', 140)]));
+    expect(r.grid).not.toBeNull();
+  });
+
+  it('a point DayTask still blocks 5 minutes in both', () => {
+    const [free] = both([habit('p', { durationMin: 10 })]);
+    const [r] = agree(both([habit('p', { durationMin: 10 })], [], [], [{ id: 'd1', title: 'اتصال', startMin: free.grid!, completed: false }]));
+    expect(r.grid).not.toBe(free.grid);
   });
 
   it('timed DayTasks reach the list and the grid alike', () => {

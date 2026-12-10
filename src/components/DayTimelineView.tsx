@@ -1,28 +1,28 @@
 import { exactSlot, type DragMode } from '../engines/rhythm/resizeClamp';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import { m } from 'framer-motion';
 import { MotionMaxScope } from './ui/MotionMaxScope';
-import { AlertTriangle, Bell, LayoutGrid, List, Undo2 } from 'lucide-react';
+import { AlertTriangle, LayoutGrid, List } from 'lucide-react';
 import { formatMinutes24h } from '../engines/prayerEngine';
-import { formatDurationAr, mapMinutesToHabitAnchor, type DayTimelinePlacedItem } from '../engines/lifeRhythmEngine';
+import { mapMinutesToHabitAnchor, type DayTimelinePlacedItem } from '../engines/lifeRhythmEngine';
 import { isBlockingAnchor } from '../engines/rhythm/timelineTypes';
 import {
   isBackgroundTimelineItem,
   type DayTimelineViewProps,
   type TimelineRenderNode,
-  toPlacedFromUnplaced,
   SPRING_SNAPPY,
 } from './timeline/types';
-import { snapTo5 } from '../engines/rhythm/habitMovePatch';
-import { mergedFlexiblePartners } from '../engines/rhythm/gridWalls';
 import { BlockEditorSheet } from './timeline/BlockEditorSheet';
 import { UnplacedTray } from './timeline/UnplacedTray';
-import { TimeGrid, type TimeGridHandle } from './timeline/TimeGrid';
+import { TimeGrid } from './timeline/TimeGrid';
+import { UnplacedDragGhost } from './timeline/UnplacedDragGhost';
+import { RippleShiftToast, useRippleToast } from './timeline/RippleShiftToast';
+import { useUnplacedTrayLayer } from './timeline/useUnplacedTrayLayer';
 import { useShowSystemEvents, useTimelineViewMode } from './timeline/useTimelineViewMode';
 import { TimelineNodes } from './timeline/TimelineNodes';
 import { TimelineSheets } from './timeline/TimelineSheets';
 import { useHabitDragToast } from './timeline/useHabitDragToast';
-import { useTimeGridKeyboard, useUnplacedGridDrag, type TimelineUndoEntry } from './timeline/useTimeGridKeyboard';
+import { useTimeGridKeyboard, type TimelineUndoEntry } from './timeline/useTimeGridKeyboard';
 import type { RippleShiftChange } from './timeline/timelineRipple';
 import { haptic } from '../services/hapticBridge';
 
@@ -40,9 +40,9 @@ const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boole
 export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boolean }> = (props) => {
   const {
     model, prayers, plan, profile, todayIso, language, nowMinutes, isSyncingAutoPlace = false,
-    onToggleBlockComplete, onToggleHabitToday, onToggleHabitLockMerge, onCompleteTask, onToggleDayTask, onConfirmAutoPlace,
+    onToggleBlockComplete, onToggleHabitToday, onToggleHabitLockMerge, onToggleDayTask, onConfirmAutoPlace,
     onCommitHabitMove, onCommitItemMove, onMoveToUnplaced, onRestoreItem, onDeleteEventBlock,
-    onPostponeUnplaced, onSelectFreeGap, listOnly = false,
+    onPostponeUnplaced, onSelectFreeGap, onDeleteDayTask, listOnly = false,
   } = props;
   const [viewMode, setViewMode] = useTimelineViewMode(listOnly);
   const mode = listOnly ? 'list' : viewMode;
@@ -52,11 +52,9 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   const [isApplyingMove, setIsApplyingMove] = useState(false);
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
   const [undoCount, setUndoCount] = useState(0);
-  const [rippleToastCount, setRippleToastCount] = useState<number | null>(null);
+  const rippleToast = useRippleToast();
   const { habitToast, showHabitToast, clearHabitToast } = useHabitDragToast();
-  const gridHandleRef = useRef<TimeGridHandle | null>(null);
   const undoStackRef = useRef<TimelineUndoEntry[]>([]);
-  const rippleTimerRef = useRef<number | null>(null);
 
   const nodes = useMemo<TimelineRenderNode[]>(() => {
     const merged: TimelineRenderNode[] = [
@@ -67,18 +65,14 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   }, [model.lockedBlocks, model.placedBlocks, model.wakeMin, showBackgroundEvents]);
 
   const listNodes = useMemo(() => nodes.filter((node) => !isPassedAnchorOrSystem(node, nowMinutes)), [nodes, nowMinutes]);
-  const placeableItems = useMemo(() => model.unplacedBlocks.filter((item) => item.suggestedSlot !== null), [model.unplacedBlocks]);
 
-  const handleToggleShowBackground = useCallback(() => {
-    setShowBackgroundEvents((prev) => !prev);
-  }, [setShowBackgroundEvents]);
+  const handleToggleShowBackground = useCallback(() => setShowBackgroundEvents((prev) => !prev), [setShowBackgroundEvents]);
 
   const handleToggleMovable = useCallback((item: DayTimelinePlacedItem) => {
     if (item.dayTaskId) { onToggleDayTask?.(item); return; }
     if (item.kind === 'habit' && item.habitId) { onToggleHabitToday?.(item.habitId); return; }
-    if (item.kind === 'task' && item.googleTaskId) { onCompleteTask?.(item); return; }
     if (item.scheduleBlockId) onToggleBlockComplete(item.scheduleBlockId);
-  }, [onToggleDayTask, onToggleHabitToday, onCompleteTask, onToggleBlockComplete]);
+  }, [onToggleDayTask, onToggleHabitToday, onToggleBlockComplete]);
 
   const handleCommitBlockChange = useCallback(async (
     item: DayTimelinePlacedItem,
@@ -89,7 +83,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
       await onCommitHabitMove(item.habit, next.scope, { startMin, durationMin, mode, suggestedAnchor: next.anchorOverride ?? mapMinutesToHabitAnchor(startMin, prayers, plan) });
     } else if ((item.kind === 'task' || item.kind === 'event') && onCommitItemMove) {
       await onCommitItemMove(
-        { kind: item.kind, title: item.title, durationMin, googleTask: item.googleTask, scheduleBlock: item.scheduleBlock, dayTaskId: item.dayTaskId },
+        { kind: item.kind, title: item.title, durationMin, scheduleBlock: item.scheduleBlock, dayTaskId: item.dayTaskId },
         { startMin, time24: formatMinutes24h(startMin) }
       );
     }
@@ -104,32 +98,26 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     item.habit ? (item.habit.dailyOverrides?.[todayIso]?.anchor ?? item.habit.anchor) : undefined
   ), [todayIso]);
 
-  const clearRippleToast = useCallback(() => {
-    if (rippleTimerRef.current !== null) { window.clearTimeout(rippleTimerRef.current); rippleTimerRef.current = null; }
-    setRippleToastCount(null);
-  }, []);
-
   const handleUndo = useCallback(async () => {
     const entry = undoStackRef.current.pop();
     if (!entry) return;
     setUndoCount(undoStackRef.current.length);
-    clearRippleToast();
+    rippleToast.clear();
     if (entry.type === 'drop') { await onMoveToUnplaced?.(entry.item); return; }
     if (entry.type === 'unplace') {
       await handleCommitBlockChange(entry.item, { startMin: entry.prevStartMin, durationMin: entry.prevDurationMin, scope: 'today', anchorOverride: entry.prevAnchor });
       return;
     }
     await Promise.all(entry.changes.map((c) => handleCommitBlockChange(c.item, { startMin: c.prevStartMin, durationMin: c.prevDurationMin, scope: 'today', anchorOverride: c.prevAnchor })));
-  }, [clearRippleToast, handleCommitBlockChange, onMoveToUnplaced]);
+  }, [rippleToast.clear, handleCommitBlockChange, onMoveToUnplaced]);
 
-  const { unplacedDrag, startUnplacedDrag } = useUnplacedGridDrag(gridHandleRef, (unplacedItem, startMin, durationMin) => {
-    const placed = toPlacedFromUnplaced(unplacedItem, startMin);
-    pushUndo({ type: 'drop', item: placed });
-    for (const p of mergedFlexiblePartners(placed, { startMin, durationMin }, model.placedBlocks)) void handleCommitBlockChange(p, { startMin: p.startMin, durationMin: p.durationMin, scope: 'today' });
-    void handleCommitBlockChange(placed, { startMin, durationMin, scope: 'today' });
+  const { gridHandleRef, placeableItems, externalDrag, trayProps } = useUnplacedTrayLayer({
+    model, language, dateIso: todayIso, nowMinutes, isSyncingAutoPlace, gridMode: mode === 'grid',
+    commit: handleCommitBlockChange, onConfirmAutoPlace, onPostponeUnplaced, onEditItem: setEditingItem,
+    onOpenAutoPlaceSheet: () => setConfirmSheetOpen(true),
+    onCancelItem: (placed, item) => { if (item.kind === 'event') onDeleteEventBlock?.(placed); else handleToggleMovable(placed); },
+    onDropped: (placed) => pushUndo({ type: 'drop', item: placed }),
   });
-
-  useEffect(() => () => { if (rippleTimerRef.current !== null) window.clearTimeout(rippleTimerRef.current); }, []);
 
   useEffect(() => {
     const onBackPress = (ev: Event) => {
@@ -169,9 +157,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
       pushUndo({ type: 'move', changes: changes.map((c) => ({ item: c.item, prevStartMin: c.prevStartMin, prevDurationMin: c.durationMin, prevAnchor: getPrevAnchor(c.item) })) });
       await Promise.all(changes.map((c) => handleCommitBlockChange(c.item, { startMin: c.nextStartMin, durationMin: c.durationMin, scope: 'today' })));
       setEditingItem(null);
-      clearRippleToast();
-      setRippleToastCount(changes.length);
-      rippleTimerRef.current = window.setTimeout(() => { rippleTimerRef.current = null; setRippleToastCount(null); }, 6000);
+      rippleToast.show(changes.length);
     } finally { setIsApplyingMove(false); }
   };
 
@@ -219,21 +205,13 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           </div>
         </div>
 
-        <UnplacedTray
-          unplacedBlocks={model.unplacedBlocks} placeableCount={placeableItems.length} language={language} todayIso={todayIso} isSyncingAutoPlace={isSyncingAutoPlace}
-          draggingItemId={unplacedDrag?.active ? unplacedDrag.item.id : null}
-          onStartItemDrag={mode === 'grid' ? startUnplacedDrag : undefined}
-          onOpenAutoPlaceSheet={() => setConfirmSheetOpen(true)} onAutoPlaceItem={(item) => void onConfirmAutoPlace([item])}
-          onEditItem={(item) => setEditingItem(toPlacedFromUnplaced(item, snapTo5(nowMinutes)))}
-          onCancelItem={(item) => { const placed = toPlacedFromUnplaced(item, nowMinutes); if (item.kind === 'event') onDeleteEventBlock?.(placed); else handleToggleMovable(placed); }}
-          onPostponeItem={(item, targetIso) => void onPostponeUnplaced?.(item, targetIso)}
-        />
+        <UnplacedTray {...trayProps} />
 
         {mode === 'grid' ? (
           <TimeGrid
             model={model} language={language} nowMinutes={nowMinutes} showBackgroundEvents={showBackgroundEvents}
             onToggleBackgroundEvents={handleToggleShowBackground} onSelectFreeGap={onSelectFreeGap} onSelectActiveItem={setEditingItem}
-            externalDrag={unplacedDrag?.active ? { item: unplacedDrag.item, clientX: unplacedDrag.clientX, clientY: unplacedDrag.clientY } : null}
+            externalDrag={externalDrag}
             gridHandleRef={gridHandleRef} onFocusItem={setFocusedItemId}
             onCommitDragOrResize={(item, next) => {
               const { startMin, durationMin, mode } = exactSlot(item, next);
@@ -261,32 +239,13 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
         <BlockEditorSheet
           item={editingItem} model={model} prayers={prayers} plan={plan} profile={profile} todayIso={todayIso} language={language} isSaving={isApplyingMove}
           onClose={() => setEditingItem(null)} onToggleComplete={handleToggleMovable} onToggleHabitLockMerge={onToggleHabitLockMerge} onRippleShiftFollowing={handleRippleShift} onDeleteEvent={onDeleteEventBlock}
+          onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask}
           onSave={async (item, next) => { setIsApplyingMove(true); try { await handleCommitBlockChange(item, next); setEditingItem(null); } finally { setIsApplyingMove(false); } }}
         />
 
-        {unplacedDrag?.active && (
-          <div style={{ left: `${unplacedDrag.clientX}px`, top: `${unplacedDrag.clientY - 28}px` }} className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 glass-pill rounded-full px-3 py-1.5 text-xs font-bold text-[var(--dr-aqua)]">
-            <span>{unplacedDrag.item.emoji}</span>
-            <span className="max-w-[160px] truncate text-white">{unplacedDrag.item.title}</span>
-            <span className="font-mono-tabular text-[var(--dr-aqua)] inline-flex items-center">{unplacedDrag.item.habit?.reminderOnly ? <Bell size={16} strokeWidth={1.5} aria-hidden="true" /> : formatDurationAr(unplacedDrag.item.durationMin)}</span>
-          </div>
-        )}
+        <UnplacedDragGhost drag={externalDrag} />
 
-        <AnimatePresence>
-          {rippleToastCount !== null && (
-            <m.div
-              role="status" aria-live="polite" dir="rtl"
-              initial={{ opacity: 0, y: 16, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 12, x: '-50%' }}
-              transition={SPRING_SNAPPY}
-              className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] sm:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 glass-pill rounded-full px-3.5 py-2 text-xs"
-            >
-              <span className="font-medium text-zinc-100">تمت إزاحة {rippleToastCount} مواعيد <bdi dir="ltr">+15د</bdi></span>
-              <button type="button" onClick={() => { haptic('click'); void handleUndo(); }} className="inline-flex items-center gap-1 rounded-full bg-[#7FFFD4]/15 px-2.5 py-1 font-bold text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/25 cursor-pointer">
-                <Undo2 className="w-3.5 h-3.5" aria-hidden="true" /><span>تراجع</span>
-              </button>
-            </m.div>
-          )}
-        </AnimatePresence>
+        <RippleShiftToast count={rippleToast.count} onUndo={() => void handleUndo()} />
       </div>
     </MotionMaxScope>
   );

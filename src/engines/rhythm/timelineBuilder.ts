@@ -1,25 +1,14 @@
 import { clampHabitDuration } from './habitLimits';
 import { resolveWeekdayFromIso } from './habitAnchors';
-import {
-  CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
-  DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
-  GoogleCalendarEventItem, GoogleTaskItem, HydrationScheduleSlot, LifeProfile,
-  MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
-  ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
-  SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
-} from '../../types/dayrhythm';
+import type { FreeWindow, ScheduleBlock } from '../../types/dayrhythm';
 import { filterOutLegacyMedicationEvents } from './medicationCalendarFilter';
-import {
-  calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
-  formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
-} from '../prayerEngine';
 import { computeFreeWindows } from './freeWindows';
 import { buildLockedIntervalsAndBlocks, findLockedCollision } from './timelineIntervals';
 import { isFastingWakeDuplicate } from './dawnGuard';
 import { habitHardIntervals } from './anchorMatrix';
 import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
-import { claimFreeInterval, findNearestFreeSlot, mapMinutesToHabitAnchor } from './timelineHelpers';
-import { parseTaskDurationMin, parseTaskMinutesForTimeline } from './taskTimeParse';
+import { findNearestFreeSlot } from './timelineHelpers';
+import { placeDayTasks, POINT_TASK_SPAN_MIN } from './dayTaskPlacement';
 import { placeTimelineHabits } from './timelineHabits';
 import { flexibleAddedToday, trimWindowsBefore } from './habitAddedToday';
 import { classifyScientificTaskEnergy, isSystemBlockId, type BuildDayTimelineInput, type DayTimelineModel, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
@@ -34,7 +23,6 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     habits = [],
     blocks = [],
     medications = [],
-    googleTasks = [],
     calendarEvents = [],
     todayIso,
     timeZone,
@@ -119,104 +107,11 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   });
   const remaining: FreeWindow[] = freeWindows.map((w) => ({ ...w }));
 
-  // 3. Evaluate today's Google Tasks
-  const placedTitlesNorm = new Set(
-    placedBlocks.map((p) => `${p.title.trim().toLowerCase()}|${p.startMin}`)
-  );
-  for (const tk of googleTasks) {
-    if (tk.status === 'completed' || tk.title === 'sync_state' || tk.taskListTitle === '[DayRhythm Sync Vault]') {
-      continue;
-    }
-    const parsed = parseTaskMinutesForTimeline(tk, todayIso, timeZone ?? profile.currentTimeZone);
-    if (!parsed) continue;
-    const dur = parseTaskDurationMin(tk) ?? 30;
-    if (!parsed.hasExplicitTime) {
-      unplacedBlocks.push({
-        id: `unplaced_task_${tk.id}`,
-        kind: 'task',
-        sourceId: tk.id,
-        title: tk.title,
-        emoji: '☑️',
-        durationMin: dur,
-        requestedStartMin: null,
-        conflictKind: 'anchor_unavailable',
-        conflictReasonAr: 'مهمة اليوم بدون وقت محدد',
-        suggestedSlot: null,
-        googleTaskId: tk.id,
-        googleTaskListId: tk.taskListId,
-        googleTask: tk,
-      });
-      continue;
-    }
-    if (placedTitlesNorm.has(`${tk.title.trim().toLowerCase()}|${parsed.startMin}`)) continue;
-    const collision = findLockedCollision(parsed.startMin, parsed.startMin + dur, collisionIntervals);
-    if (collision) {
-      unplacedBlocks.push({
-        id: `unplaced_task_${tk.id}`,
-        kind: 'task',
-        sourceId: tk.id,
-        title: tk.title,
-        emoji: '☑️',
-        durationMin: dur,
-        requestedStartMin: parsed.startMin,
-        conflictKind: collision.kind,
-        conflictReasonAr: collision.reasonAr,
-        suggestedSlot: null,
-        googleTaskId: tk.id,
-        googleTaskListId: tk.taskListId,
-        googleTask: tk,
-      });
-      continue;
-    }
-
-    // Reserve from remaining free windows if falling inside one
-    for (let w = 0; w < remaining.length; w++) {
-      if (parsed.startMin < remaining[w].endMin && parsed.startMin + dur > remaining[w].startMin) {
-        const ovS = Math.max(remaining[w].startMin, parsed.startMin);
-        const ovE = Math.min(remaining[w].endMin, parsed.startMin + dur);
-        if (ovE > ovS) {
-          claimFreeInterval(remaining, w, ovS, ovE - ovS, prayers, plan);
-        }
-        break;
-      }
-    }
-    const energy = classifyScientificTaskEnergy(tk.title);
-    if (energy === 'deep_focus') {
-      deepWorkRanges.push([parsed.startMin, parsed.startMin + dur]);
-    }
-    placedBlocks.push({
-      id: `placed_task_${tk.id}`,
-      kind: 'task',
-      sourceId: tk.id,
-      title: tk.title,
-      emoji: '☑️',
-      startMin: parsed.startMin,
-      endMin: parsed.startMin + dur,
-      durationMin: dur,
-      completed: false,
-      energyCategory: energy,
-      googleTaskId: tk.id,
-      googleTaskListId: tk.taskListId,
-      googleTask: tk,
-    });
-  }
-
-  // 3b. Timed DayTasks: point-in-time unless resized. Advisory only: no collision check, no free-window claim.
-  for (const dt of input.dayTasks ?? []) {
-    placedBlocks.push({
-      id: `placed_daytask_${dt.id}`,
-      kind: 'task',
-      sourceId: dt.id,
-      title: dt.title,
-      emoji: dt.emoji ?? '☑️',
-      startMin: dt.startMin,
-      endMin: dt.startMin + (dt.durationMin ?? 0),
-      durationMin: dt.durationMin ?? 0,
-      completed: dt.completed,
-      energyCategory: 'light',
-      dayTaskId: dt.id,
-    });
-  }
+  // 3. DayTasks before habits: timed ones claim their time, untimed and blocked ones go to the tray.
+  placeDayTasks({
+    timed: input.dayTasks ?? [], untimed: input.untimedDayTasks ?? [], collisionIntervals,
+    remaining, prayers, plan, placedBlocks, unplacedBlocks, deepWorkRanges,
+  });
 
   const habitZone = timeZone ?? profile.currentTimeZone;
   const addedToday = flexibleAddedToday(habits, todayIso, habitZone);
@@ -249,7 +144,8 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   for (const item of unplacedBlocks) {
     const itemEnergy = classifyScientificTaskEnergy(item.title);
     item.suggestedSlot = findNearestFreeSlot({
-      durationMin: item.habit?.reminderOnly ? 1 : item.durationMin,
+      // A point task (0 min) searches for its grid span; its stored length stays untouched.
+      durationMin: item.habit?.reminderOnly ? 1 : item.dayTaskId ? Math.max(POINT_TASK_SPAN_MIN, item.durationMin) : item.durationMin,
       targetStartMin: item.requestedStartMin ?? earliestMin,
       earliestMin,
       latestEndMin:

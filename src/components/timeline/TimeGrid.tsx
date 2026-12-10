@@ -87,7 +87,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     const seq = (commitSeqRef.current[item.id] ?? 0) + 1;
     commitSeqRef.current[item.id] = seq;
     // A move invalidates any pending snooze re-alert scheduled for the previous time.
-    if (!futureDay) cancelSnoozeTimersForTarget({ blockId: item.scheduleBlockId ?? item.id, taskId: item.googleTaskId });
+    if (!futureDay) cancelSnoozeTimersForTarget({ blockId: item.scheduleBlockId ?? item.id });
     setOptimisticOverrides((prev) => ({ ...prev, [item.id]: next }));
     try {
       await onCommitDragOrResize?.(item, next);

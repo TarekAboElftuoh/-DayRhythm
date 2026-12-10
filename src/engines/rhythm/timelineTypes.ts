@@ -150,8 +150,9 @@ export interface BuildDayTimelineInput {
   /** Current minute of day (Cairo). Suggestions never land before this; omitted = from wake. */
   nowMin?: number;
   medications?: MedicationItem[];
+  /** Ignored by the builder (DayTasks own tasks); kept until WS-D retires Google Tasks callers. */
   googleTasks?: GoogleTaskItem[];
-  /** Timed DayTasks for today (point-in-time; advisory only, never claim free time). */
+  /** Timed DayTasks of the day. Each claims its span (≥5 min) before habits; a locked collision sends it to the tray. */
   dayTasks?: TimedDayTask[];
   /** Open DayTasks of the day with no active time (tray candidates). */
   untimedDayTasks?: UntimedDayTask[];

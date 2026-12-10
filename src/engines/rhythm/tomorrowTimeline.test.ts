@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem, LifeProfile } from '../../types/dayrhythm';
+import type { DynamicHabit, GeoLocation, GoogleCalendarEventItem, LifeProfile } from '../../types/dayrhythm';
 import { DEFAULT_SUNLIGHT_SETTINGS } from '../../types/dayrhythm';
 import { DEFAULT_LIFE_PROFILE } from '../lifeRhythmEngine';
 import { calculateEgyptianPrayerTimes } from '../prayerEngine';
@@ -24,9 +24,6 @@ const habit = (id: string, weekday: number): DynamicHabit => ({
 const event = (id: string, date: string): GoogleCalendarEventItem => ({
   id, summary: id, start: `${date}T10:00:00+02:00`, end: `${date}T10:30:00+02:00`,
 } as GoogleCalendarEventItem);
-const gtask = (id: string, date: string): GoogleTaskItem => ({
-  id, title: `${id} @ 09:00`, due: `${date}T00:00:00.000Z`, status: 'needsAction',
-} as GoogleTaskItem);
 
 const build = (patch: Partial<BuildTomorrowTimelineInput> = {}) =>
   buildTomorrowTimeline({ tomorrowIso: FRI, location, timeZone: TZ, profile, ...patch });
@@ -70,15 +67,33 @@ describe('buildTomorrowTimeline', () => {
     const t = build({
       habits: [habit('habit-fri', 5), habit('habit-thu', 4)],
       calendarEvents: [event('ev-fri', FRI), event('ev-thu', THU)],
-      googleTasks: [gtask('g-fri', FRI), gtask('g-thu', THU)],
       dayTasks: [
         { id: 'd1', title: 'day-fri', completed: false, scheduledDate: FRI, scheduledTime: '11:00' },
         { id: 'd2', title: 'day-thu', completed: false, scheduledDate: THU, scheduledTime: '11:00' },
+        { id: 'd3', title: 'untimed-fri', completed: false, scheduledDate: FRI },
+        { id: 'd4', title: 'untimed-thu', completed: false, scheduledDate: THU },
       ],
     });
     const all = titles(t);
-    for (const name of ['habit-fri', 'ev-fri', 'g-fri @ 09:00', 'day-fri']) expect(all).toContain(name);
-    for (const name of ['habit-thu', 'ev-thu', 'g-thu @ 09:00', 'day-thu']) expect(all).not.toContain(name);
+    for (const name of ['habit-fri', 'ev-fri', 'day-fri', 'untimed-fri']) expect(all).toContain(name);
+    for (const name of ['habit-thu', 'ev-thu', 'day-thu', 'untimed-thu']) expect(all).not.toContain(name);
+  });
+
+  it("puts tomorrow's untimed DayTasks in its tray", () => {
+    const t = build({ dayTasks: [{ id: 'u1', title: 'untimed', completed: false, scheduledDate: FRI }] });
+    expect(t.model.unplacedBlocks.find((u) => u.dayTaskId === 'u1')).toMatchObject({ kind: 'task', conflictKind: 'anchor_unavailable' });
+    expect(t.model.placedBlocks.some((p) => p.dayTaskId === 'u1')).toBe(false);
+  });
+
+  it('honours the rollover mode for a rolled-over task', () => {
+    const dayTasks = [{ id: 'r1', title: 'rolled', completed: false, scheduledDate: FRI, scheduledTime: '11:00', rolledOver: true }];
+    expect(build({ dayTasks }).model.unplacedBlocks.find((u) => u.dayTaskId === 'r1')?.requestedStartMin).toBe(660);
+    expect(build({ dayTasks, rolloverMode: 'keep_time' }).model.placedBlocks.find((p) => p.dayTaskId === 'r1')?.startMin).toBe(660);
+  });
+
+  it('ignores Google Tasks', () => {
+    const googleTasks = [{ id: 'g', title: 'g @ 09:00', due: `${FRI}T00:00:00.000Z`, status: 'needsAction' }] as BuildTomorrowTimelineInput['googleTasks'];
+    expect(titles(build({ googleTasks }))).not.toContain('g @ 09:00');
   });
 
   it("places sun habits from tomorrow's own sun sessions", () => {

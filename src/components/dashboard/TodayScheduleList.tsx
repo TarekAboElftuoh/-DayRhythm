@@ -9,23 +9,14 @@ import type { DashboardController } from './useDashboardController';
 
 export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, onToggleHabitLockMerge, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, setPendingTaskConfirmation, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced,
-    timelineFilter, restoreTimelineItem, dayTasks,
+    language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, onToggleHabitLockMerge, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced,
+    timelineFilter, restoreTimelineItem, dayTasks, onDeleteDayTask,
   } = d;
   // Always flip the LIVE store value: the timeline item may be a stale/filtered projection.
   const toggleDayTask = (item: DayTimelinePlacedItem) => {
     if (!item.dayTaskId) return;
     const next = nextDayTaskCompleted(dayTasks.tasks, item.dayTaskId);
     if (next !== null) dayTasks.patch(item.dayTaskId, { completed: next });
-  };
-  const completeTask = (item: DayTimelinePlacedItem) => {
-    if (!item.googleTaskId) return;
-    setPendingTaskConfirmation({
-      operation: item.completed ? 'reopen' : 'complete',
-      taskId: item.googleTaskId,
-      taskListId: item.googleTaskListId,
-      title: item.title,
-    });
   };
   // Restore from المنتهي: make it active today, and clear its completion if it was really done.
   const restoreItem = (item: DayTimelinePlacedItem) => {
@@ -36,7 +27,6 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     }
     if (item.habitId && item.habit?.completedDates.includes(todayCairoIso)) onToggleHabitToday?.(item.habitId);
     if (item.scheduleBlockId && item.scheduleBlock?.completed) onToggleComplete(item.scheduleBlockId, false);
-    if (item.googleTaskId && item.googleTask?.status === 'completed') completeTask(item);
   };
   const dayDone = timelineFilter === 'today' && dayTimelineModel.unplacedBlocks.length === 0
     && dayTimelineModel.placedBlocks.every(isBackgroundTimelineItem);
@@ -64,8 +54,8 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       onCommitHabitMove={handleCommitHabitMove}
       onCommitItemMove={handleCommitTimelineItemMove}
       onMoveToUnplaced={handleMoveTimelineItemToUnplaced}
-      onCompleteTask={completeTask}
       onToggleDayTask={toggleDayTask}
+      onDeleteDayTask={onDeleteDayTask}
       onRestoreItem={timelineFilter === 'done' ? restoreItem : undefined}
       onTriggerAlert={(title, emoji) => {
         const cat = classifyTaskSound(title, emoji, false);

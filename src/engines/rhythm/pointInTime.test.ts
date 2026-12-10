@@ -3,6 +3,8 @@ import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
 import { collectCapsuleCandidates } from '../../app/capsuleCandidates';
 import { formatDurationLabel } from '../../components/dashboard/DashboardShared';
 import type { DailyRhythmPlan, MedicationItem } from '../../types/dayrhythm';
+import { buildDayTimelineModel } from './timelineBuilder';
+import * as day from './magnetFixtures.test-helpers';
 
 const plan = {
   dayStartMin: 360,
@@ -97,5 +99,21 @@ describe('timed DayTasks are point-in-time capsule candidates', () => {
 
   it('excludes completed tasks', () => {
     expect(run(0, true)).toHaveLength(0);
+  });
+});
+
+describe('point-in-time DayTasks on the timeline', () => {
+  const build = (p: Parameters<typeof buildDayTimelineModel>[0]['dayTasks'], untimed: Parameters<typeof buildDayTimelineModel>[0]['untimedDayTasks'] = []) =>
+    buildDayTimelineModel({ prayers: day.prayers, plan: day.plan, profile: day.profile, todayIso: day.ISO, weekday: 2, dayTasks: p, untimedDayTasks: untimed });
+
+  it('placed with 0 duration and endMin === startMin', () => {
+    const t = build([{ id: 'd1', title: 'مكالمة', startMin: 600, completed: false }]).placedBlocks.find((b) => b.dayTaskId === 'd1');
+    expect(t).toMatchObject({ startMin: 600, endMin: 600, durationMin: 0 });
+  });
+
+  it('an untimed point task is suggested a 5-minute slot but keeps 0 stored', () => {
+    const u = build([], [{ id: 'u1', title: 'x', requestedStartMin: 600 }]).unplacedBlocks.find((b) => b.dayTaskId === 'u1')!;
+    expect(u.durationMin).toBe(0);
+    expect(u.suggestedSlot).toMatchObject({ startMin: 600, endMin: 605 });
   });
 });

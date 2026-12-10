@@ -1,29 +1,20 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { AnimatePresence, m, useDragControls } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
-import { AlertTriangle, CalendarClock, CheckCircle2, Clock, FastForward, Pencil, Repeat, Sparkles, X } from 'lucide-react';
+import { CheckCircle2, Clock, Pencil, X } from 'lucide-react';
 import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
-import { canOverlap, HABIT_EDIT_EVENT } from '../../engines/rhythm/habitOverlap';
+import { HABIT_EDIT_EVENT } from '../../engines/rhythm/habitOverlap';
 import type { AppLanguage, DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
-import { formatMinutes12h, formatMinutes24h, formatTime24To12h } from '../../engines/prayerEngine';
-import {
-  checkSmartScheduleConflict,
-  formatDurationAr,
-  type DayTimelineModel,
-  type DayTimelinePlacedItem,
-} from '../../engines/lifeRhythmEngine';
-import { haptic } from '../../services/hapticBridge';
-import { toOccupiedScheduleBlocks } from './types';
+import { formatMinutes12h } from '../../engines/prayerEngine';
+import { formatDurationAr, type DayTimelineModel, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { SCRUB_SPRING as SHEET_SPRING } from '../ui/scrub/tokens';
-import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
-import { DAY_MIN, DUR_MAX, TimeScrubber, toSpans } from './TimeScrubber';
+import { TimeScrubber } from './TimeScrubber';
 import { DurationBar } from './DurationBar';
-import { EventDeleteRow } from './EventDeleteRow';
 import { LockMergeToggle } from '../dashboard/habitForm/LockMergeToggle';
-import { rippleShiftFollowingBlocks, type RippleShiftChange } from './timelineRipple';
-
-const MotionGlassButton = m.create(GlassButton);
+import type { RippleShiftChange } from './timelineRipple';
+import { BlockEditorFooter } from './BlockEditorFooter';
+import { useBlockEditorDraft } from './useBlockEditorDraft';
 
 export const BlockEditorSheet: React.FC<{
   item: DayTimelinePlacedItem | null;
@@ -45,74 +36,22 @@ export const BlockEditorSheet: React.FC<{
   onToggleHabitLockMerge?: (habitId: string) => void;
   onRippleShiftFollowing?: (item: DayTimelinePlacedItem, changes: RippleShiftChange[]) => Promise<void> | void;
   onDeleteEvent?: (item: DayTimelinePlacedItem) => void;
+  /** DayTask only: back to تحتاج توظيف (time cleared, date kept). */
+  onMoveToUnplaced?: (item: DayTimelinePlacedItem) => Promise<void> | void;
+  onDeleteDayTask?: (dayTaskId: string) => void;
 }> = ({
-  item, model, prayers, plan, profile, todayIso, language, isSaving, futureDay, onClose, onSave, onToggleComplete, onToggleHabitLockMerge, onRippleShiftFollowing, onDeleteEvent,
+  item, model, prayers, plan, profile, todayIso, language, isSaving, futureDay, onClose, onSave, onToggleComplete, onToggleHabitLockMerge,
+  onRippleShiftFollowing, onDeleteEvent, onMoveToUnplaced, onDeleteDayTask,
 }) => {
-  const [startMin, setStartMin] = useState(0);
-  const [durationMin, setDurationMin] = useState(30);
+  const {
+    startMin, setStartMin, durationMin, setDurationMin, liveHabit, reminder, point, busySpans, lockedSpans, conflict, rippleChanges, applySuggestedTime,
+  } = useBlockEditorDraft({ item, model, prayers, plan, profile, todayIso, isSaving, onClose });
   // Close only when the press began on the backdrop, so a drag that ends outside the panel keeps edits.
   const pressOnBackdropRef = useRef(false);
   const dragControls = useDragControls();
-
-  useEffect(() => {
-    if (!item) return;
-    const onBack = (e: Event) => {
-      e.preventDefault();
-      if (!isSaving) onClose();
-    };
-    window.addEventListener('dayrhythm:back-press', onBack);
-    return () => window.removeEventListener('dayrhythm:back-press', onBack);
-  }, [item, isSaving, onClose]);
-
-  useEffect(() => {
-    if (!item) return;
-    setStartMin(((Math.round(item.startMin) % DAY_MIN) + DAY_MIN) % DAY_MIN);
-    setDurationMin(Math.max(1, Math.min(DUR_MAX, Math.round(item.durationMin))));
-  }, [item]);
-
-  const time24 = formatMinutes24h(startMin);
-  // Read live habit state from model so in-place toggles (like lockMerge) reflect immediately while the sheet stays open.
-  const liveHabit = useMemo(
-    () => (item?.habit ? (model.placedBlocks.find((p) => p.habit?.id === item.habit!.id)?.habit ?? model.unplacedBlocks.find((u) => u.habit?.id === item.habit!.id)?.habit ?? item.habit) : undefined),
-    [item, model.placedBlocks, model.unplacedBlocks]
-  );
-  // A reminder is a point: no duration, no conflict check, nothing to ripple.
-  const reminder = liveHabit?.reminderOnly === true;
-
-  const occupiedBlocks = useMemo(
-    () => (item ? toOccupiedScheduleBlocks(model.placedBlocks.filter((p) => !(liveHabit && p.habit && canOverlap(liveHabit, p.habit))), item.id) : []),
-    [item, liveHabit, model.placedBlocks]
-  );
-
-  const busySpans = useMemo(
-    () => occupiedBlocks.flatMap((b) => toSpans(b.startMin, b.durationMin)),
-    [occupiedBlocks]
-  );
-
-  const lockedSpans = useMemo(
-    () => (item ? model.lockedBlocks.filter(isBlockingAnchor).flatMap((b) => toSpans(b.startMin, b.durationMin)) : []),
-    [item, model.lockedBlocks]
-  );
-
-  const conflict = useMemo(() => {
-    if (!item || reminder) return { hasConflict: false, warnings: [] as string[], suggestedTime24: null, suggestedTime12Ar: null };
-    return checkSmartScheduleConflict({
-      time24, durationMinutes: durationMin, dateIso: todayIso,
-      prayers, plan, profile, occupiedBlocks,
-    });
-  }, [item, reminder, time24, durationMin, todayIso, prayers, plan, profile, occupiedBlocks]);
-
-  const rippleChanges = useMemo(
-    () => (item ? rippleShiftFollowingBlocks({ anchorItem: item, placedBlocks: model.placedBlocks, lockedBlocks: model.lockedBlocks }) : []),
-    [item, model.placedBlocks, model.lockedBlocks]
-  );
-
-  const applySuggestedTime = () => {
-    const match = conflict.suggestedTime24?.match(/^(\d{1,2}):(\d{2})$/);
-    if (!match) return;
-    haptic('click');
-    setStartMin(Number(match[1]) * 60 + Number(match[2]));
-  };
+  const timeLabel = reminder ? reminderLabelAr(startMin)
+    : point ? formatMinutes12h(startMin, language)
+      : `${formatMinutes12h(startMin, language)} – ${formatMinutes12h(startMin + durationMin, language)} · ${formatDurationAr(durationMin)}`;
 
   return (
     <MotionMaxScope>
@@ -147,7 +86,7 @@ export const BlockEditorSheet: React.FC<{
                 <div className="min-w-0">
                   <h3 id="block-editor-sheet-title" className="text-sm font-bold text-white truncate">{item.title}</h3>
                   <div className="font-mono-tabular text-xs text-[var(--dr-aqua)]">
-                    {reminder ? reminderLabelAr(startMin) : `${formatMinutes12h(startMin, language)} – ${formatMinutes12h(startMin + durationMin, language)} · ${formatDurationAr(durationMin)}`}
+                    {timeLabel}
                   </div>
                 </div>
               </div>
@@ -190,7 +129,7 @@ export const BlockEditorSheet: React.FC<{
               />
             </div>
 
-            {!reminder && (
+            {!point && (
               <div className="space-y-2">
                 <div className="text-xs font-semibold text-zinc-300">المدة</div>
                 <DurationBar value={durationMin} startMin={startMin} language={language} onChange={setDurationMin} />
@@ -206,91 +145,14 @@ export const BlockEditorSheet: React.FC<{
               />
             )}
 
-            {/* Fixed-height slot above the save action: conflict note + magnetic pill, or a free-slot hint. Never resizes the sheet. */}
-            <div className="flex h-11 items-center gap-2" aria-live="polite">
-              {conflict.hasConflict ? (
-                <>
-                  <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-amber-200">
-                    <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0 text-amber-300" aria-hidden="true" />
-                    <span className="truncate" title={conflict.warnings.join(' · ')}>
-                      {conflict.warnings[0] ?? 'تعارض في الوقت'}
-                    </span>
-                  </div>
-                  {conflict.suggestedTime24 && (
-                    <MotionGlassButton
-                      variant="pill" size="sm"
-                      whileTap={{ scale: 0.94 }}
-                      onClick={applySuggestedTime}
-                      className="shrink-0"
-                    >
-                      <Sparkles strokeWidth={1.75} className="w-4 h-4" />
-                      <span>تطبيق المقترح ({formatTime24To12h(conflict.suggestedTime24, language)})</span>
-                    </MotionGlassButton>
-                  )}
-                </>
-              ) : (
-                <div className="flex items-center gap-1.5 text-xs text-[#7FFFD4]/70">
-                  <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-                  <span>الوقت فاضي</span>
-                </div>
-              )}
-            </div>
-
-            {item.kind === 'habit' && item.habit ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <GlassButton
-                  variant="primary" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'today' })}
-                  className="min-h-[46px]!"
-                >
-                  <CalendarClock strokeWidth={1.75} className="w-4 h-4" />
-                  <span>{isSaving ? 'جارٍ الحفظ...' : futureDay ? 'تطبيق لغدٍ فقط' : 'تطبيق لليوم فقط'}</span>
-                </GlassButton>
-                <GlassButton
-                  disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'permanent' })}
-                  className="min-h-[46px]!"
-                >
-                  <Repeat strokeWidth={1.75} className="w-4 h-4" />
-                  <span>تعديل دائم</span>
-                </GlassButton>
-              </div>
-            ) : (
-              <GlassButton
-                variant="primary" disabled={isSaving} onClick={() => void onSave(item, { startMin, durationMin, scope: 'today' })}
-                className="w-full min-h-[46px]!"
-              >
-                {isSaving ? 'جارٍ الحفظ...' : 'حفظ ومزامنة'}
-              </GlassButton>
-            )}
-
-            {onRippleShiftFollowing && !reminder && (
-              <GlassButton
-                size="sm"
-                disabled={isSaving || rippleChanges.length === 0}
-                onClick={() => {
-                  haptic('click');
-                  void onRippleShiftFollowing(item, rippleChanges);
-                }}
-                className="w-full min-h-[44px]! font-semibold"
-              >
-                <FastForward strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
-                <span>إزاحة ما بعده +15د</span>
-                {rippleChanges.length > 0 && (
-                  <span className="rounded-full bg-[#7FFFD4]/15 px-1.5 py-0.5 font-mono-tabular text-[11px] text-[var(--dr-aqua)]">
-                    {rippleChanges.length}
-                  </span>
-                )}
-              </GlassButton>
-            )}
-
-            {onDeleteEvent && item.kind === 'event' && (item.googleEventId || item.scheduleBlockId) && (
-              <EventDeleteRow
-                key={item.id}
-                isGoogle={Boolean(item.googleEventId)}
-                disabled={isSaving}
-                // Close first: the sheet shares the confirm modal's z-index.
-                onDelete={() => { onClose(); onDeleteEvent(item); }}
-              />
-            )}
+            <BlockEditorFooter
+              key={item.id} item={item} language={language} isSaving={isSaving} futureDay={futureDay} reminder={reminder}
+              conflict={conflict} rippleChanges={rippleChanges} onApplySuggested={applySuggestedTime} onClose={onClose}
+              // A point keeps duration 0; exactSlot and the DayTask patch leave its stored length unset.
+              onSave={(scope) => void onSave(item, { startMin, durationMin, scope })}
+              onRippleShiftFollowing={onRippleShiftFollowing} onDeleteEvent={onDeleteEvent}
+              onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask}
+            />
           </m.div>
         </m.div>
       )}

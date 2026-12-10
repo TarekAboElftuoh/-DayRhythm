@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { DynamicHabit, GeoLocation, GoogleTaskItem, MedicationItem, ScheduleBlock, TravelState } from '../../types/dayrhythm';
+import type { DynamicHabit, GeoLocation, MedicationItem, ScheduleBlock, TravelState } from '../../types/dayrhythm';
 import { DEFAULT_LIFE_PROFILE, resolveHabitsForDay } from '../lifeRhythmEngine';
 import { buildTomorrowTimeline } from '../rhythm/tomorrowTimeline';
 import { applyTravelMatrix } from './travelAndReflow';
@@ -20,12 +20,11 @@ const habit = (id: string): DynamicHabit => ({
   id, title: id, durationMin: 15, anchor: 'any-free-slot', status: 'active', completedDates: [],
 } as unknown as DynamicHabit);
 const med = { id: 'm1', name: 'PausedMed', time24: '09:00', doseNote: '' } as unknown as MedicationItem;
-const gtask = { id: 't1', title: 'PausedTask @ 09:00', due: `${TOMORROW}T00:00:00.000Z`, status: 'needsAction' } as GoogleTaskItem;
 
 const tomorrow = (travelState: TravelState) =>
   buildTomorrowTimeline({
     tomorrowIso: TOMORROW, location: home, timeZone: TZ, profile: { ...DEFAULT_LIFE_PROFILE, workEnabled: false, fastingDays: [] },
-    habits: [habit('h1'), habit('h2')], medications: [med], googleTasks: [gtask], travelState,
+    habits: [habit('h1'), habit('h2')], medications: [med], travelState,
   });
 const allTitles = (t: ReturnType<typeof tomorrow>) =>
   [...t.model.lockedBlocks.map((b) => b.titleAr), ...t.model.placedBlocks.map((b) => b.title), ...t.model.unplacedBlocks.map((b) => b.title)];
@@ -35,7 +34,6 @@ describe('tomorrow view during travel', () => {
     const titles = allTitles(tomorrow(trip()));
     expect(titles).not.toContain('h1');
     expect(titles).not.toContain('PausedMed');
-    expect(titles.join()).not.toContain('PausedTask');
     expect(titles).toContain('h2');
     expect(resolveLocationOn(trip(), home, TOMORROW)).toBe(away);
   });
@@ -45,7 +43,6 @@ describe('tomorrow view during travel', () => {
       const titles = allTitles(tomorrow(trip({ returnDate })));
       expect(titles).toContain('h1');
       expect(titles).toContain('PausedMed');
-      expect(titles.join()).toContain('PausedTask');
       expect(resolveLocationOn(trip({ returnDate }), home, TOMORROW)).toBe(home);
     }
   });
