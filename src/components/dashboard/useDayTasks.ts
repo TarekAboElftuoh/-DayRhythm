@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { onSnapshot } from 'firebase/firestore';
 import { auth } from '../../firebase/core';
-import type { DayTask } from '../../types/rhythm/dayTask';
+import type { DayTask, TaskRolloverMode } from '../../types/rhythm/dayTask';
 import { markGuestDayData, mergeDayTasksById, takeGuestDayData } from './dayTaskSync';
 import { persistedSetter, saveJson } from '../../utils/persistedSetter';
 import {
@@ -15,7 +15,8 @@ import {
   writeCustomListsDoc, writeTaskDoc,
 } from './dayTaskStore';
 import { publishDayTask, registerDayTaskSink } from './dayTaskBus';
-import { loadRolloverMode } from './rolloverMode';
+import { loadRolloverMode, saveRolloverMode } from './rolloverMode';
+import { spawnNextInstance } from './dayTaskRecurrence';
 
 export type { DayTask, Subtask, TaskPriority } from '../../types/rhythm/dayTask';
 export {
@@ -29,7 +30,11 @@ export function useDayTasks(todayIso: string) {
   const [customLists, rawSetCustomLists] = useState<string[]>(loadLists);
   const [setCustomLists] = useState(() => persistedSetter(rawSetCustomLists, saveJson(LS_LISTS)));
   const [uid, setUid] = useState<string | null>(auth.currentUser?.uid ?? null);
-  const [rolloverMode] = useState(loadRolloverMode);
+  const [rolloverMode, setRolloverModeState] = useState(loadRolloverMode);
+  const setRolloverMode = useCallback((mode: TaskRolloverMode) => {
+    setRolloverModeState(mode);
+    saveRolloverMode(mode);
+  }, []);
   const allRef = useRef(all);
   allRef.current = all;
   const customListsRef = useRef(customLists);
@@ -141,10 +146,19 @@ export function useDayTasks(todayIso: string) {
   }, []);
 
   const upsert = useCallback((t: DayTask) => {
-    const stamped = stampTask(allRef.current.find((x) => x.id === t.id), t, Date.now());
-    commit(insertTask(allRef.current, stamped));
+    const now = Date.now();
+    const prev = allRef.current.find((x) => x.id === t.id);
+    const stamped = stampTask(prev, t, now);
+    let nextAll = insertTask(allRef.current, stamped);
+    let spawned: DayTask | null = null;
+    if (stamped.completed && (!prev || !prev.completed)) {
+      spawned = spawnNextInstance(stamped, nextAll, todayIso, now);
+      if (spawned) nextAll = insertTask(nextAll, spawned);
+    }
+    commit(nextAll);
     persist(stamped);
-  }, [commit, persist]);
+    if (spawned) persist(spawned);
+  }, [commit, persist, todayIso]);
 
   const patch = useCallback((id: string, changes: Partial<DayTask>) => {
     const cur = allRef.current.find((x) => x.id === id && !x.deleted);
@@ -205,5 +219,5 @@ export function useDayTasks(todayIso: string) {
     return [...DEFAULT_LISTS, ...customLists, ...Array.from(new Set(extra))];
   }, [tasks, customLists]);
 
-  return { tasks, lists, rolloverMode, upsert, patch, remove, addList, renameList, removeList };
+  return { tasks, lists, rolloverMode, setRolloverMode, upsert, patch, remove, addList, renameList, removeList };
 }

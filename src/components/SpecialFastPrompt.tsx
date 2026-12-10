@@ -6,6 +6,7 @@ import {
   SPECIAL_FAST_DECISION_EVENT,
 } from '../utils/specialFastDecisions';
 import { GlassButton } from './ui/GlassButton';
+import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 /** Blocking day-before prompt for Arafah / Ashura. No outside-click or Esc dismiss: user must answer. */
 export const SpecialFastPrompt: React.FC<{ todayCairoIso: string; activeTimeZone: string }> = ({
@@ -28,6 +29,8 @@ export const SpecialFastPrompt: React.FC<{ todayCairoIso: string; activeTimeZone
     if (!special || (special.id !== 'arafah' && special.id !== 'ashura')) return null;
     return { tomorrowIso, special };
   }, [todayCairoIso, activeTimeZone]);
+
+  useBackPressHandler(Boolean(target) && !decisions[target?.tomorrowIso ?? ''], () => {});
 
   if (!target || decisions[target.tomorrowIso]) return null;
   const name = target.special.id === 'arafah' ? 'عرفة' : 'عاشوراء';
