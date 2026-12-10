@@ -49,7 +49,6 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
   const {
     triggerTaskAlert, refreshWorkspace, lastSyncedCreativeSigRef, lastSyncedHabitsSigRef, 
     lastSyncedMemoriesSigRef, lastSyncedQuietSigRef, fetchCalendarEvents, 
-    fetchGoogleTasks,
   } = p0;
 
   const {
@@ -107,7 +106,7 @@ export function useAppSyncCloud(b: AppBaseState, p0: AppSyncWorkspace) {
     setLastDeletedWorkspaceItem,
     setFirestoreSynced,
     fetchCalendarEvents,
-    fetchGoogleTasks,
+    fetchGoogleTasks: async () => {}, // Retained for the shared cloud handler props until WS-D.
     refreshWorkspace,
     triggerTaskAlert,
     showToast,

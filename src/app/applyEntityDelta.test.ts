@@ -117,12 +117,12 @@ describe('applyEntityDelta', () => {
     expect(ctx.lastSpircFullStateRef.current.cupsLogged).toBe(2);
   });
 
-  it('settings route through applySetting; task/calendar signals through onWorkspaceSignal', () => {
+  it('routes settings and calendar signals to their handlers and acknowledges retired task signals', () => {
     const ctx = makeCtx();
     applyEntityDelta('setting:surfaceTheme', { value: 'amoled' }, false, ctx);
     expect(ctx.applySetting).toHaveBeenCalledWith({ surfaceTheme: 'amoled' });
     applyEntityDelta('task:sync_signal', { clientId: 'x' }, false, ctx);
-    expect(ctx.onWorkspaceSignal).toHaveBeenCalledWith({ scope: 'tasks', clientId: 'x' });
+    expect(ctx.onWorkspaceSignal).not.toHaveBeenCalled();
     applyEntityDelta('setting:calendar_sync_signal', { clientId: 'x' }, false, ctx);
     expect(ctx.onWorkspaceSignal).toHaveBeenLastCalledWith({ scope: 'calendar', clientId: 'x' });
   });

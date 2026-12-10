@@ -1,8 +1,6 @@
 import type {
   CalendarActionProposal,
   CalendarExecutionResult,
-  TaskActionProposal,
-  TaskExecutionResult,
 } from '../types/dayrhythm';
 import { computeEventRangeInTimeZone } from '../engines/prayerEngine';
 import { GOOGLE_SESSION_EXPIRED_AR } from '../utils/appHelpers/googleActions';
@@ -99,82 +97,6 @@ export async function executeCalendarDirect(
       const updated = (await r.json()) as { id?: string; htmlLink?: string };
       directResults.push({
         operation: 'update', title: act.title, status: 'updated', id: updated.id || act.eventId, htmlLink: updated.htmlLink,
-      });
-    }
-  }
-  return directResults;
-}
-
-export async function executeTasksDirect(
-  taskActions: TaskActionProposal[],
-  token: string,
-  handleWorkspaceUnauthorized: () => void,
-  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void
-): Promise<TaskExecutionResult[]> {
-  const directResults: TaskExecutionResult[] = [];
-  for (const act of taskActions) {
-    const listId = encodeURIComponent(act.taskListId || '@default');
-    if (act.operation === 'create') {
-      const body: Record<string, unknown> = { title: act.title };
-      if (act.notes) body.notes = act.notes;
-      if (act.dueDateIso) body.due = `${act.dueDateIso}T00:00:00.000Z`;
-      const r = await fetch(`https://tasks.googleapis.com/tasks/v1/lists/${listId}/tasks`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (r.status === 401) {
-        handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى', 'warning');
-        throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
-      }
-      if (!r.ok) throw directError('تعذر إنشاء المهمة في Google Tasks.', r.status);
-      const created = (await r.json()) as { id?: string };
-      directResults.push({
-        operation: 'create', title: act.title, status: 'created', id: created.id, taskListId: act.taskListId || '@default',
-      });
-    } else if (act.operation === 'delete' && act.taskId) {
-      const r = await fetch(
-        `https://tasks.googleapis.com/tasks/v1/lists/${listId}/tasks/${encodeURIComponent(act.taskId)}`,
-        { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (r.status === 401) {
-        handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى', 'warning');
-        throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
-      }
-      if (!r.ok && r.status !== 404) throw directError('تعذر حذف المهمة من Google Tasks.', r.status);
-      directResults.push({
-        operation: 'delete', title: act.title, status: 'deleted', id: act.taskId, taskListId: act.taskListId || '@default',
-      });
-    } else if ((act.operation === 'complete' || act.operation === 'reopen' || act.operation === 'update') && act.taskId) {
-      const body: Record<string, unknown> = {};
-      if (act.operation === 'complete') body.status = 'completed';
-      if (act.operation === 'reopen') {
-        body.status = 'needsAction';
-        body.completed = null;
-      }
-      if (act.operation === 'update') {
-        body.title = act.title;
-        if (act.notes !== undefined) body.notes = act.notes;
-        if (act.dueDateIso) body.due = `${act.dueDateIso}T00:00:00.000Z`;
-      }
-      const r = await fetch(
-        `https://tasks.googleapis.com/tasks/v1/lists/${listId}/tasks/${encodeURIComponent(act.taskId)}`,
-        {
-          method: 'PATCH',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }
-      );
-      if (r.status === 401) {
-        handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Tasks — اضغط «تجديد ربط Google الآن» في الأعلى', 'warning');
-        throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
-      }
-      if (!r.ok) throw directError('تعذر تحديث المهمة في Google Tasks.', r.status);
-      directResults.push({
-        operation: act.operation, title: act.title, status: act.operation, id: act.taskId, taskListId: act.taskListId || '@default',
       });
     }
   }

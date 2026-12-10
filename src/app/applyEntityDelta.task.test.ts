@@ -8,7 +8,7 @@ vi.mock('../components/dashboard/dayTaskBus', () => ({
 
 import { applyEntityDelta, type EntityDeltaCtx } from './applyEntityDelta';
 
-/** The task branch only reads onWorkspaceSignal; the rest of the ctx is never touched. */
+/** The task branch can be tested with just the workspace and settings spies. */
 function makeCtx() {
   const ctx: Pick<EntityDeltaCtx, 'onWorkspaceSignal' | 'applySetting'> = {
     onWorkspaceSignal: vi.fn(),
@@ -18,10 +18,10 @@ function makeCtx() {
 }
 
 describe('applyEntityDelta task routing', () => {
-  it('routes task:sync_signal to the Google Tasks refresh signal only', () => {
+  it('acknowledges task:sync_signal without refreshing Workspace or creating a DayTask', () => {
     const ctx = makeCtx();
     expect(applyEntityDelta('task:sync_signal', { clientId: 'x' }, false, ctx)).toBe(true);
-    expect(ctx.onWorkspaceSignal).toHaveBeenCalledWith({ scope: 'tasks', clientId: 'x' });
+    expect(ctx.onWorkspaceSignal).not.toHaveBeenCalled();
     expect(applyRemoteDayTask).not.toHaveBeenCalled();
   });
 

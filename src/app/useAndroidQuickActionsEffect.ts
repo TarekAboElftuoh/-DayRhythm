@@ -22,7 +22,6 @@ import { DAYTASK_COMPLETE_EVENT } from './completeAlertItem';
 import { confirmDateFor, pickDoseKey } from '../hooks/medications/doseMath';
 import { loadSavedMedications } from '../hooks/medications/storage';
 import { storedCompleted, completedKey } from '../utils/completedStore';
-import { readGoogleOfflineQueue, writeGoogleOfflineQueue } from '../utils/appHelpers/googleActions';
 
 interface QuickAction {
   kind: string;
@@ -54,7 +53,6 @@ export interface UseAndroidQuickActionsEffectParams {
   handleLogWaterCup: (opts?: LogWaterCupOptions) => boolean | void;
   handleToggleMedication: (medId: string, doseTime?: string, opts?: { fromRemote?: boolean; ensureTaken?: boolean; dateIso?: string; atMs?: number }) => void;
   onCompleteDayTask?: (dayTaskId: string) => void;
-  onCompleteGoogleTask?: (taskId: string, taskListId: string, title: string) => void;
   onCompleteBlock?: (blockId: string) => void;
   handleSnoozeAlert: (alertItem: PersistentAlertItem, minutes?: number, opts?: { localOnly?: boolean }) => void;
   handleAcknowledgeAudioAlert: (opts?: { occurrenceKey?: string; completeLocal?: () => void }) => void;
@@ -105,15 +103,7 @@ async function persistAction(item: QuickAction, p: UseAndroidQuickActionsEffectP
     saved = () => { const rows: unknown = JSON.parse(localStorage.getItem('dr.dayTasks.v1') ?? '[]');
       return Array.isArray(rows) && rows.some(t => t?.id === dayTask && t.completed === true); };
     apply = () => p.onCompleteDayTask?.(dayTask);
-  } else if (item.taskId && item.taskListId) {
-    if (!item.actionId) { p.onCompleteGoogleTask?.(item.taskId, item.taskListId, ''); return true; }
-    const queue = readGoogleOfflineQueue();
-    if (!queue.some(op => op.id === item.actionId)) {
-      writeGoogleOfflineQueue([...queue, { kind: 'tasks', id: item.actionId, createdAtMs: at.getTime(),
-        actions: [{ operation: 'complete', title: '', taskId: item.taskId, taskListId: item.taskListId }] }]);
-    }
-    if (!readGoogleOfflineQueue().some(op => op.id === item.actionId)) return false;
-    if (navigator.onLine) window.dispatchEvent(new Event('online'));
+  } else if (item.taskId) {
     return true;
   } else if (item.blockId) {
     const id = item.blockId;

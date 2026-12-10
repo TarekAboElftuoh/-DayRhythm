@@ -8,7 +8,6 @@ import type {
   DeletedWorkspaceSnapshot,
   GoogleCalendarEventItem,
   TaskActionProposal,
-  TaskExecutionResult,
 } from '../types/dayrhythm';
 import { getCalendarAccessToken, getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
@@ -44,10 +43,6 @@ export interface UseWorkspaceActionsParams {
     actions: CalendarActionProposal[],
     options?: { isUndoRestore?: boolean; alreadyResolved?: boolean }
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
-  executeTaskActionsNow: (
-    taskActions: TaskActionProposal[],
-    options?: { isUndoRestore?: boolean; alreadyResolved?: boolean }
-  ) => Promise<{ googleSynced: boolean; results: TaskExecutionResult[] }>;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
@@ -132,25 +127,25 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
     }
     return result;
   }, [executeDayTaskActions, p.setLastDeletedWorkspaceItem, p.showToast]);
-
   const flushingQueueRef = useRef(false);
   const flushQueue = useCallback(async () => {
     if (!p.authUser || p.needsAuth || p.googleLinkState !== 'online') return;
     if (flushingQueueRef.current || navigator.onLine === false) return;
     const token = getCalendarAccessToken() || (await getOrRefreshCalendarAccessToken());
-    if (!token) return;
-    const queue = readGoogleOfflineQueue();
+    if (!token || flushingQueueRef.current) return;
+    const pending = readGoogleOfflineQueue();
+    const queue = pending.filter((op) => op.kind === 'calendar');
+    if (queue.length !== pending.length) {
+      writeGoogleOfflineQueue(queue);
+      setQueuedGoogleOpsCount(queue.length);
+    }
     if (queue.length === 0) return;
     flushingQueueRef.current = true;
     let done = 0;
     try {
       for (const op of queue) {
         try {
-          if (op.kind === 'calendar') {
-            await p.executeCalendarActionsNow(op.actions as CalendarActionProposal[], { alreadyResolved: true });
-          } else {
-            await p.executeTaskActionsNow(op.actions as TaskActionProposal[], { alreadyResolved: true });
-          }
+          await p.executeCalendarActionsNow(op.actions as CalendarActionProposal[], { alreadyResolved: true });
           done += 1;
           const rest = readGoogleOfflineQueue().filter((q) => q.id !== op.id);
           writeGoogleOfflineQueue(rest);
@@ -183,7 +178,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
     } finally {
       flushingQueueRef.current = false;
     }
-  }, [p.authUser, p.needsAuth, p.googleLinkState, p.executeCalendarActionsNow, p.executeTaskActionsNow, p.showToast]);
+  }, [p.authUser, p.needsAuth, p.googleLinkState, p.executeCalendarActionsNow, p.showToast]);
 
   useEffect(() => {
     void flushQueue();

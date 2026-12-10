@@ -8,9 +8,7 @@ import { getNativeCloudAuthPayload } from '../firebase/core';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { deleteCloudCompleted, fetchCloudUserSettings } from '../services/cloudState/hydrationAndSettings';
-import { deleteTasksVaultListIfPresent } from '../services/cloudState/userDocAndVault';
 import type { UserSettingsPayload } from '../services/cloudState/types';
-import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import { ACCOUNT_UID_STORAGE_KEY, accountSeedPatch } from './accountSeed';
 import { filterQueuedPatches, getDeviceLocationFix, overlayDeviceLocation } from './hydrationMerge';
 import { setSpircHydrated } from '../services/spirc/entityBus';
@@ -118,11 +116,6 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
           const authPayload = getNativeCloudAuthPayload();
           const nativeBridge = getAndroidBridge();
           if (authPayload && nativeBridge?.setCloudAuth) nativeBridge.setCloudAuth(authPayload);
-        } catch { /* ignore */ }
-
-        try {
-          const token = await getOrRefreshCalendarAccessToken();
-          if (token && isCurrent()) void deleteTasksVaultListIfPresent(token);
         } catch { /* ignore */ }
       } catch (err) {
         console.error('[CloudSync] Error applying cloud settings:', err);

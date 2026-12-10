@@ -38,7 +38,6 @@ export interface UseIncomingRemoteSyncParams {
   ) => void;
   setLastDeletedWorkspaceItem: React.Dispatch<React.SetStateAction<DeletedWorkspaceSnapshot | null>>;
   fetchCalendarEvents: () => Promise<void>;
-  fetchGoogleTasks: () => Promise<void>;
   refreshWorkspace: () => Promise<void>;
 }
 
@@ -53,7 +52,7 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
       undoSnapshot?: DeletedWorkspaceSnapshot;
       extra?: Record<string, unknown>;
     }) => {
-      if (!payload || payload.clientId === p.clientIdRef.current) return;
+      if (!payload || payload.scope === 'tasks' || payload.clientId === p.clientIdRef.current) return;
       if (payload.opId) {
         if (p.seenSyncOpIdsRef.current.has(payload.opId)) return;
         p.seenSyncOpIdsRef.current.add(payload.opId);
@@ -118,14 +117,12 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
       if (payload.scope === 'calendar') {
         p.acknowledgedBlockIdsRef.current.clear();
         void p.fetchCalendarEvents();
-      } else if (payload.scope === 'tasks') {
-        void p.fetchGoogleTasks();
       } else {
         void p.refreshWorkspace();
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [p.fetchCalendarEvents, p.fetchGoogleTasks, p.refreshWorkspace, p.showToast, p.triggerTaskAlert]
+    [p.fetchCalendarEvents, p.refreshWorkspace, p.showToast, p.triggerTaskAlert]
   );
 
   const handleIncomingRemoteSyncRef = useRef(handleIncomingRemoteSync);

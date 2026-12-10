@@ -28,7 +28,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     localWriteLockUntilRef, lastServerAppSettingsRef, cloudPausedUntil, setCloudPausedUntil, 
     pushToTasksVaultRef, spircClusterRef, lastScheduledAlarmsJsonRef, saveCloudUserSettingsRef, 
     setCalendarList, setCalendarEvents, recentlyCreatedEventIdsRef, setLoadingEvents, 
-    setGoogleTaskLists, setGoogleTasks, recentlyCreatedTaskIdsRef, setLoadingTasks, setGmailDigest, 
+    setGoogleTaskLists, setGoogleTasks, setGmailDigest,
     setGmailScannedCount, setLoadingGmail, gmailNeedsReauth, setGmailNeedsReauth, setGmailError, 
     chatMessages, setChatMessages, includePrayerAnchors, setUseOfflineDemo, setCompletedOverrides, 
     activeTimeZone, sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs, 
@@ -135,9 +135,6 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     setCalendarList, setCalendarEvents, handleWorkspaceUnauthorized,
   });
 
-  // Google Tasks is retired (Phase 1B): nothing is fetched, so `googleTasks` stays empty. Wiring goes in WS-C/D.
-  const fetchGoogleTasks = useCallback(async (_tokenOverride?: string): Promise<void> => {}, []);
-
   const syncedChatTextByIdRef = useRef<Map<string, string>>(new Map());
   // Message ids that definitely exist in the cloud (seen in a snapshot or written OK) — lets a
   // write skip its read-before-write. Never cleared on a failed write.
@@ -151,7 +148,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     activeTimeZone, gmailNeedsReauth, authUser, needsAuth, setLoadingGmail, setGmailError,
     setGmailNeedsReauth, setGmailScannedCount, setGmailDigest, setAuthUser, setNeedsAuth,
     setGoogleLinkState, onWorkspaceOnline, setIsRefreshingWorkspaceToken, handleWorkspaceUnauthorized,
-    fetchCalendarEvents, fetchGoogleTasks, showToast,
+    fetchCalendarEvents, showToast,
   });
   refreshWorkspaceRef.current = refreshWorkspace;
 
@@ -198,7 +195,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     refreshWorkspace, handleRefreshWorkspaceToken, handleToggleSunMode, lastSyncedCreativeSigRef, 
     lastSyncedHabitsSigRef, lastSyncedMemoriesSigRef, 
     lastSyncedQuietSigRef, pushFullCloudBackupImmediately, handleWorkspaceUnauthorized, 
-    fetchCalendarEvents, fetchGoogleTasks, syncedChatTextByIdRef, cloudChatIdsRef, 
+    fetchCalendarEvents, syncedChatTextByIdRef, cloudChatIdsRef,
     hasHydratedCloudChatRef, permanentLinkActive,
   };
 }

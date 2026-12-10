@@ -25,8 +25,8 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     setSilentNotifications, setActiveAudioAlert, setPersistentAlert, clientIdRef, 
     setLastDeletedWorkspaceItem, hasHydratedRemoteRef, localWriteLockUntilRef, pushToTasksVaultRef, 
     updateLifeProfileLocal, setCalendarList, calendarEvents, setCalendarEvents, 
-    recentlyCreatedEventIdsRef, googleTaskLists, setGoogleTaskLists, googleTasks, setGoogleTasks, 
-    recentlyCreatedTaskIdsRef, setGmailDigest, setGmailScannedCount, setGmailNeedsReauth, 
+    recentlyCreatedEventIdsRef, googleTasks,
+    setGmailDigest, setGmailScannedCount, setGmailNeedsReauth,
     setGmailError, setChatMessages, includePrayerAnchors, useOfflineDemo, setUseOfflineDemo, 
     completedOverrides, setCompletedOverrides, 
     profileLocation, activeTimeZone, todayCairoIso, prayers, 
@@ -43,7 +43,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
   const {
     emitCrossDeviceSync, lastGmailAutoScanMsRef, gmailRetryAttemptRef, setGmailLastSyncedIso, 
     clearGmailRetryTimers, refreshWorkspace, pushFullCloudBackupImmediately, 
-    handleWorkspaceUnauthorized, fetchCalendarEvents, fetchGoogleTasks, syncedChatTextByIdRef, 
+    handleWorkspaceUnauthorized, fetchCalendarEvents, syncedChatTextByIdRef,
     cloudChatIdsRef, hasHydratedCloudChatRef,
   } = p0;
   const {
@@ -235,25 +235,20 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     showToast,
   });
 
-  const { handleApplyOfflineActions, executeCalendarActionsNow, executeTaskActionsNow } =
+  const { handleApplyOfflineActions, executeCalendarActionsNow } =
     useCalendarTaskExecutors({
       activeTimeZone,
       calendarEvents,
-      googleTasks,
-      googleTaskLists,
       firebaseUser,
       clientIdRef,
       recentlyCreatedEventIdsRef,
-      recentlyCreatedTaskIdsRef,
       acknowledgedBlockIdsRef,
       setOfflineBlocks,
       setCalendarEvents,
-      setGoogleTasks,
       setCompletedOverrides,
       setLastDeletedWorkspaceItem,
       handleWorkspaceUnauthorized,
       fetchCalendarEvents,
-      fetchGoogleTasks,
       emitCrossDeviceSync,
       appendChangelog,
       showToast,
@@ -273,7 +268,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     handleApplyTravel, handleDisableTravel, handleImportIcsBlocks, handleCompletePeriodicRitual, 
     handleToggleCreativeToday, handleToggleComplete, handleDeleteBlock, handleRestoreBlock, 
     handleRestoreAllDeleted, handleSweepOldTombstones, 
-    executeCalendarActionsNow, executeTaskActionsNow, prayersReady,
+    executeCalendarActionsNow, prayersReady,
   };
 }
 

@@ -24,7 +24,7 @@ export type EntityDeltaCtx = Pick<
 > & {
   /** Single-field settings patch (`setting:<key>`), routed through the existing full applier. */
   applySetting: (patch: Record<string, unknown>) => void;
-  /** tasks / calendar refresh signal (`task:*`, `setting:calendar_sync_signal`). */
+  /** Calendar refresh signal (`setting:calendar_sync_signal`). */
   onWorkspaceSignal: (signal: Record<string, unknown>) => void;
 };
 
@@ -168,11 +168,8 @@ export function applyEntityDelta(
       return true;
     }
     case 'task': {
-      // `task:sync_signal` is the legacy Google Tasks refresh signal; every other id is a DayTask.
-      if (id === TASK_SIGNAL_ID) {
-        ctx.onWorkspaceSignal({ scope: 'tasks', ...payload });
-        return true;
-      }
+      // Acknowledge retired Google Tasks signals without applying them as DayTasks.
+      if (id === TASK_SIGNAL_ID) return true;
       return applyRemoteDayTask(id, payload, deleted);
     }
     case 'setting': {

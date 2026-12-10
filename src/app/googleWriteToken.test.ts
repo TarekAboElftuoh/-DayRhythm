@@ -15,9 +15,8 @@ vi.mock('../utils/appHelpers/misc', () => ({ extractEmojiPair: vi.fn() }));
 vi.mock('../utils/appHelpers/googleActions', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   resolveCalendarActionTargets: (a: unknown) => a,
-  resolveTaskActionTargets: (a: unknown) => a,
 }));
-vi.mock('./googleWorkspaceDirect', () => ({ executeCalendarDirect: vi.fn(), executeTasksDirect: vi.fn() }));
+vi.mock('./googleWorkspaceDirect', () => ({ executeCalendarDirect: vi.fn() }));
 vi.mock('./applyOfflineActionsHelper', () => ({ applyOfflineActionsToBlocks: m.offline }));
 vi.mock('./useAlertSnoozeHandler', () => ({ cancelTargetAlarms: vi.fn() }));
 
@@ -30,7 +29,7 @@ function setup() {
     setCalendarEvents: vi.fn(), fetchCalendarEvents: vi.fn(async () => {}),
   };
   const p = {
-    ...spies, activeTimeZone: 'Africa/Cairo', calendarEvents: [], googleTasks: [], googleTaskLists: [], firebaseUser: null,
+    ...spies, activeTimeZone: 'Africa/Cairo', calendarEvents: [], firebaseUser: null,
     clientIdRef: { current: 'c' }, recentlyCreatedEventIdsRef: { current: new Set() }, acknowledgedBlockIdsRef: { current: new Set() },
     setCompletedOverrides: vi.fn(), setLastDeletedWorkspaceItem: vi.fn(), handleWorkspaceUnauthorized: vi.fn(),
     emitCrossDeviceSync: vi.fn(), appendChangelog: vi.fn(),

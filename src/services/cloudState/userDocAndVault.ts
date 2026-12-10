@@ -107,35 +107,3 @@ export function subscribeToUserDocument(
     unsubProfile();
   };
 }
-
-/**
- * Automatically clean up and delete the old "[DayRhythm Sync Vault]" list from Google Tasks
- * so it no longer clutters the user's Google Tasks account.
- */
-export async function deleteTasksVaultListIfPresent(token: string): Promise<boolean> {
-  if (!token) return false;
-  try {
-    const listRes = await fetch('https://tasks.googleapis.com/tasks/v1/users/@me/lists', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!listRes.ok) return false;
-    const data = (await listRes.json()) as { items?: Array<{ id: string; title: string }> };
-    const items = data.items || [];
-    const vaultList = items.find((l) => l.title === '[DayRhythm Sync Vault]');
-    if (vaultList?.id) {
-      console.info('[TasksVault] Found old sync vault list. Deleting from Google Tasks:', vaultList.id);
-      const delRes = await fetch(`https://tasks.googleapis.com/tasks/v1/users/@me/lists/${vaultList.id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (delRes.ok) {
-        console.info('[TasksVault] Successfully deleted [DayRhythm Sync Vault] from Google Tasks!');
-        return true;
-      }
-    }
-  } catch (err) {
-    console.warn('[TasksVault] Failed deleting sync vault list:', err);
-  }
-  return false;
-}
-

@@ -54,7 +54,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
   const {
     handleUpdateCapsulePrefs, handleChangeFastingOverride, handleUpdateDeviceSettings, 
     handleUpdateSoundRepeat, freeSlotsToday, liveBlocks, handleToggleAdhanOverrideSilent, 
-    handleApplyTravel, handleDisableTravel, executeCalendarActionsNow, executeTaskActionsNow,
+    handleApplyTravel, handleDisableTravel, executeCalendarActionsNow,
     resolvedHabits,
   } = p2;
 
@@ -64,7 +64,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
   } = useWorkspaceActions({
     activeTimeZone, authUser, needsAuth, googleLinkState, calendarEvents, dayTasks: b.dayTasks,
     lastDeletedWorkspaceItem, restoredOpIdsRef, setCalendarEvents,
-    setLastDeletedWorkspaceItem, executeCalendarActionsNow, executeTaskActionsNow, showToast,
+    setLastDeletedWorkspaceItem, executeCalendarActionsNow, showToast,
   });
 
   const hydrationToday = hydrationHistory[hydrationHistory.length - 1];

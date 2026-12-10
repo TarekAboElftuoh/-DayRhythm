@@ -28,7 +28,6 @@ export interface UseGmailFetcherParams {
   setIsRefreshingWorkspaceToken: React.Dispatch<React.SetStateAction<boolean>>;
   handleWorkspaceUnauthorized: () => void;
   fetchCalendarEvents: (tokenOverride?: string) => Promise<void>;
-  fetchGoogleTasks: (tokenOverride?: string) => Promise<void>;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
@@ -49,7 +48,6 @@ export function useGmailAndWorkspace({
   setIsRefreshingWorkspaceToken,
   handleWorkspaceUnauthorized,
   fetchCalendarEvents,
-  fetchGoogleTasks,
   showToast,
 }: UseGmailFetcherParams) {
   const lastGmailAutoScanMsRef = useRef<number>(0);
@@ -238,7 +236,6 @@ export function useGmailAndWorkspace({
       }
       const tasks: Promise<unknown>[] = [
         fetchCalendarEvents(effectiveToken),
-        fetchGoogleTasks(effectiveToken),
       ];
       const shouldAutoScanGmail =
         Boolean(options?.forceGmail) ||
@@ -249,7 +246,7 @@ export function useGmailAndWorkspace({
       }
       await Promise.all(tasks);
     },
-    [authUser, needsAuth, fetchCalendarEvents, fetchGoogleTasks, fetchGmailDigest, setGoogleLinkState]
+    [authUser, needsAuth, fetchCalendarEvents, fetchGmailDigest, setGoogleLinkState]
   );
 
   const handleRefreshWorkspaceToken = useCallback(async () => {
