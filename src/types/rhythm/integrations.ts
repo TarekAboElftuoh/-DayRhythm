@@ -1,3 +1,5 @@
+import type { DayTask } from './dayTask';
+
 export interface GoogleCalendarInfo {
   id: string;
   summary: string;
@@ -54,6 +56,7 @@ export interface GoogleTaskList {
   title: string;
 }
 
+/** @deprecated Phase 1B: Timeline/occupancy feed only. New code uses DayTask. */
 export interface GoogleTaskItem {
   id: string;
   taskListId: string;
@@ -73,6 +76,8 @@ export interface TaskActionProposal {
   title: string;
   notes?: string;
   dueDateIso?: string;
+  /** Client-only: undo restore of a deleted DayTask (same id). */
+  restore?: DayTask;
 }
 
 export interface TaskExecutionResult {

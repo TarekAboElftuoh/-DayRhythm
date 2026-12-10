@@ -1,5 +1,6 @@
 import type { CreativeCadence } from './integrations';
 import type { CreativeActivityItem } from './integrations';
+import type { DayTask } from './dayTask';
 
 export type DynamicHabitStatus = 'active' | 'planned';
 
@@ -193,6 +194,8 @@ export interface DeletedWorkspaceSnapshot {
   startTime24?: string;
   durationMinutes?: number;
   description?: string;
+  /** Full DayTask for undo restore (keeps subtasks/priority). */
+  dayTask?: DayTask;
   deletedAtMs: number;
 }
 
