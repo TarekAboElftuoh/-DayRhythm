@@ -1,0 +1,20 @@
+import React from 'react';
+import type { DayTask } from '../../types/rhythm/dayTask';
+import type { UpcomingGroup } from './taskTypes';
+
+/** Date sections for the القادم lens. */
+export const UpcomingGroups: React.FC<{ groups: UpcomingGroup[]; renderTask: (task: DayTask) => React.ReactNode }> = ({ groups, renderTask }) => (
+  <>
+    {groups.map((group) => (
+      <section key={group.dateIso} aria-label={group.labelAr} className="space-y-1.5">
+        <h3 className="flex items-center gap-2 px-1 pt-1 text-xs font-bold text-zinc-300">
+          <span>{group.labelAr}</span>
+          <bdi dir="ltr" className="font-mono-tabular font-normal text-zinc-500">{group.dateIso.slice(5)}</bdi>
+          <span aria-hidden="true" className="h-px flex-1 bg-white/15" />
+          <span className="font-mono-tabular font-normal text-zinc-500">{group.tasks.length}</span>
+        </h3>
+        {group.tasks.map(renderTask)}
+      </section>
+    ))}
+  </>
+);

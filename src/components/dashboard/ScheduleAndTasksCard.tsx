@@ -8,12 +8,18 @@ import { TomorrowSpecialTimeline } from './TomorrowSpecialTimeline';
 import { TodayScheduleList } from './TodayScheduleList';
 import { TomorrowTimeline } from './TomorrowTimeline';
 import { TasksTabPanel } from './TasksTabPanel';
-import { useScheduleSplit } from './useScheduleSplit';
+import type { useScheduleSplit } from './useScheduleSplit';
 import type { DashboardController } from './useDashboardController';
 
-export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }) => {
+interface Props {
+  d: DashboardController;
+  /** Owned by DashboardView, which also widens the column while split. */
+  split: ReturnType<typeof useScheduleSplit>;
+}
+
+export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   const { cardSurface, scheduleCardMode, timelineFilter } = d;
-  const { canSplit, isSplit, toggleSplit } = useScheduleSplit();
+  const { canSplit, isSplit, toggleSplit } = split;
   const schedule = (
     <>
       <ScheduleFilterBar d={d} />

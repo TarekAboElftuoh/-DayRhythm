@@ -8,6 +8,7 @@ import { PriorityAlertsStrip } from './dashboard/PriorityAlertsStrip';
 import { LowStockAlertBanner } from './dashboard/LowStockAlertBanner';
 import { FocalHeroCard } from './dashboard/FocalHeroCard';
 import { ScheduleAndTasksCard } from './dashboard/ScheduleAndTasksCard';
+import { useScheduleSplit } from './dashboard/useScheduleSplit';
 import { HabitsSection } from './dashboard/HabitsSection';
 import { CreativeAndGmailSection } from './dashboard/CreativeAndGmailSection';
 import { HydrationCard } from './dashboard/HydrationCard';
@@ -19,6 +20,7 @@ const HabitFormModal = lazy(() => import('./dashboard/HabitFormModal').then((m) 
 
 export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const d = useDashboardController(props);
+  const split = useScheduleSplit();
 
   return (
     <div className="mx-auto max-w-[1380px] px-3 sm:px-5 py-3 sm:py-5 space-y-4 md:space-y-6 overflow-x-clip text-sm md:text-base">
@@ -52,15 +54,15 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
         {/* Phones flatten both columns (contents) so the order-* classes interleave the cards. */}
-        <div className="contents lg:block lg:col-span-7 lg:space-y-6">
+        <div className={split.isSplit ? 'contents lg:block lg:col-span-12 lg:space-y-6' : 'contents lg:block lg:col-span-7 lg:space-y-6'}>
           <div className="order-1 lg:order-none min-w-0 empty:hidden">
-            <ScheduleAndTasksCard d={d} />
+            <ScheduleAndTasksCard d={d} split={split} />
           </div>
           <div className="order-5 lg:order-none min-w-0 empty:hidden">
             <CreativeAndGmailSection d={d} />
           </div>
         </div>
-        <div className="contents lg:block lg:col-span-5 lg:space-y-6">
+        <div className={split.isSplit ? 'contents lg:grid lg:col-span-12 lg:grid-cols-3 lg:items-start lg:gap-6' : 'contents lg:block lg:col-span-5 lg:space-y-6'}>
           <div className="order-2 lg:order-none min-w-0 empty:hidden">
             <HabitsSection
               language={d.language}
