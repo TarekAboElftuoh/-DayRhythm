@@ -33,7 +33,7 @@ const args = (calmKey: string) => ({
     ],
   } as never,
   prayers: [],
-  medications: [{ id: 'm1', name: 'دواء', time24: '09:00', times24: ['09:00'] }] as never,
+  medications: [{ id: 'm1', name: 'دواء', time24: '00:10', times24: ['00:10'] }] as never,
   dayTasks: [{ id: 'd1', title: 'مكالمة', emoji: '📞', startMin: 600, completed: false }],
   untimedDayTasks: [{ id: 'u1', title: 'بدون وقت', requestedStartMin: null }],
   habitBlocks: [block('habit_h1', 600)],

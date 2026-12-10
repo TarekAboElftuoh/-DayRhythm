@@ -1,5 +1,5 @@
 import { applyEventOverlap, eventOverlapSnapshot } from '../engines/rhythm/eventOverlapPrefs';
-import { sanitizeUiPrefs } from '../firebase';
+import { sanitizeUiPrefs } from '../firebase/habitSanitizers';
 import { dayTaskBackupFields, mergeDayTasksFromBackup } from '../components/dashboard/dayTaskBus';
 import type {
   CreativeActivityItem,

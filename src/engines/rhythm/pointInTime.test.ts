@@ -14,7 +14,7 @@ const plan = {
     { cupIndex: 2, timeMinutes: 600, windowAr: 'w' },
   ],
 } as unknown as DailyRhythmPlan;
-const med = { id: 'm1', name: 'دواء', time24: '09:00', times24: ['09:00'] } as unknown as MedicationItem;
+const med = { id: 'm1', name: 'دواء', time24: '00:10', times24: ['00:10'] } as unknown as MedicationItem;
 
 describe('water & medication are point-in-time', () => {
   const items = buildSystemBackgroundBlocks([], plan, [], [med], null);

@@ -50,8 +50,8 @@ describe('buildMedRowModel', () => {
 
 describe('buildNextDoseModels', () => {
   it('uses composite ids and counts minutes until the effective time', () => {
-    const [next] = buildNextDoseModels([med({ times24: ['12:00', '08:00'] })], ctx, 450);
-    expect(next).toMatchObject({ id: 'a|08:00', medId: 'a', doseTime24: '08:00', minutesUntil: 30 });
+    const [next] = buildNextDoseModels([med({ times24: ['12:00', '08:00'] })], ctx, 470);
+    expect(next).toMatchObject({ id: 'a|08:00', medId: 'a', doseTime24: '08:00', minutesUntil: 10 });
   });
 
   it('treats an untimed dose as due now with an empty time label', () => {

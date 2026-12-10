@@ -66,8 +66,17 @@ describe('selectNextDoses', () => {
     expect(selectNextDoses(meds, fastingDay, 480)).toEqual([]);
   });
 
-  it('omits flexible doses without a scheduled minute', () => {
-    expect(selectNextDoses([medication({ time24: '' })], day, 480)).toEqual([]);
+  it('includes untaken flexible doses alongside the next timed dose', () => {
+    const meds = [
+      medication({ id: 'flex', time24: '' }),
+      medication({ id: 'taken', time24: '', takenDateKey: today }),
+      medication({ id: 'later', time24: '12:00' }),
+      medication(),
+    ];
+    expect(selectNextDoses(meds, day, 470)).toEqual([
+      { id: 'a', name: 'Medicine', doseTime24: '08:00', timeLabel: '08:00 ص', isFastingMoved: false },
+      { id: 'flex', name: 'Medicine', timeLabel: '', isFastingMoved: false },
+    ]);
   });
 });
 

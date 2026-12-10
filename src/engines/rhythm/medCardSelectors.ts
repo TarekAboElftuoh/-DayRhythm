@@ -4,7 +4,7 @@ import { weekdayOfIso } from '../prayer/prayerWindows';
 import { addDaysIso } from '../schedule/travelPause';
 import { isDoseInDueWindow } from './doseDueWindow';
 import { ARABIC_WEEKDAYS } from './constants';
-import { isDoseTakenOn, isMedActiveOn, medDoseKeys } from './medDayContext';
+import { isDoseTakenOn, isMedActiveOn, medDoseKeys, NO_TIME_DOSE_KEY } from './medDayContext';
 import {
   computeMedicationDaysLeft,
   resolveMedicationDosesForDay,
@@ -27,8 +27,16 @@ export function selectNextDoses(
   travelState?: TravelState
 ): NextMedicationDose[] {
   const candidates: Array<{ sortMin: number; dose: NextMedicationDose }> = [];
+  const untimed: NextMedicationDose[] = [];
   for (const med of medications) {
     if (!isMedActiveOn(med, medDay.dateIso, travelState)) continue;
+    const keys = medDoseKeys(med);
+    if (keys.every((key) => !key || key === NO_TIME_DOSE_KEY)) {
+      if (!isDoseTakenOn(med, medDay.dateIso)) {
+        untimed.push({ id: med.id, name: med.name, timeLabel: '', isFastingMoved: false });
+      }
+      continue;
+    }
     const resolved = resolveMedicationDosesForDay(med, medDay);
     for (const dose of resolved.doses) {
       if (!isDoseInDueWindow(dose.effectiveMin, nowTickMin) || isDoseTakenOn(med, medDay.dateIso, dose.originalTime24)) continue;
@@ -47,10 +55,11 @@ export function selectNextDoses(
 
   candidates.sort((a, b) => a.sortMin - b.sortMin);
   const [next] = candidates;
-  if (!next) return [];
-  return candidates
-    .filter(({ sortMin, dose }) => sortMin === next.sortMin && dose.doseTime24 !== undefined)
+  if (!next) return untimed;
+  const nextTimed = candidates
+    .filter(({ sortMin }) => sortMin === next.sortMin)
     .map(({ dose }) => dose);
+  return [...nextTimed, ...untimed];
 }
 
 export interface MedicationStockGauge {
