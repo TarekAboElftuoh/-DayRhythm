@@ -76,17 +76,31 @@ describe('resolveMagnetSlots', () => {
     expect([...resolve(before).values()].map((s) => s.startMin)).toEqual([700, 685]);
   });
 
-  it('starts "after Fajr" once the post-Fajr rest ends', () => {
+  it('starts "after Fajr" at the live edge even during post-Fajr rest', () => {
     const rest = { ...plan, postFajrStartMin: 310, postFajrDurationMin: 30 } as DailyRhythmPlan;
-    expect(resolve([linked('f', 'fajr', 'after')], { plan: rest }).get('f')).toMatchObject({ startMin: 340, blocked: null });
+    expect(resolve([linked('f', 'fajr', 'after')], { plan: rest }).get('f')).toMatchObject({ startMin: 310, endMin: 325, blocked: null });
   });
 
-  it('blocks rather than moves when the slot hits a prayer or sleep, with no alarm', () => {
+  it('shrinks at a prayer wall and blocks a link inside sleep', () => {
     const evening = linked('e', 'sun-evening', 'after', { durationMin: 30 });
     const slots = resolve([evening, linked('f', 'fajr', 'before')]);
-    expect(slots.get('e')?.blocked?.kind).toBe('prayer');
+    expect(slots.get('e')?.blocked).toBeNull();
     expect(slots.get('f')?.blocked?.kind).toBe('sleep');
-    expect(resolveHabitAlarmMin(evening, ISO, prayers, plan, profile, undefined, slots)).toBeNull();
+    expect(resolveHabitAlarmMin(evening, ISO, prayers, plan, profile, undefined, slots)).toBe(slots.get('e')?.startMin);
+  });
+
+  it('recomputes a kept prayer link from the edge and honors the resize length', () => {
+    const resized = linked('h', 'fajr', 'after', { dailyOverrides: { [ISO]: { keepLink: true, startMin: 400, durationMin: 12 } } });
+    expect(resolve([resized]).get('h')).toMatchObject({ startMin: 310, endMin: 322 });
+  });
+
+  it.each([[8, 5], [5, 5], [4, 0]])('fits a single prayer link and a prayer range in %i minutes', (space, length) => {
+    const times = prayers.map((p) => p.id === 'isha' ? { ...p, adhanMinutes: 1100 + 5 + space } : p);
+    for (const magnet of [{ period: 'maghrib', edge: 'after' }, { period: 'maghrib', edge: 'after', untilPeriod: 'isha' }] as const) {
+      const slot = resolve([linked('h', 'maghrib', 'after', { magnet })], { prayers: times }).get('h')!;
+      if (length) expect(slot).toMatchObject({ startMin: 1100, endMin: 1100 + length, blocked: null });
+      else expect(slot.blocked?.kind).toBe('prayer');
+    }
   });
 
   it('applies the offset away from the period', () => {
@@ -156,10 +170,10 @@ describe('range habits (between two anchors)', () => {
       .toMatchObject({ startMin: 1230, endMin: 1370, blocked: null });
   });
 
-  it('ends at midnight when sleep starts the next day', () => {
+  it('ends at the actual bedtime on the next civil date', () => {
     const lateSleep = { ...plan, bedtimeMin: 60 };
     expect(slot(range('r', 'isha', 'sleep'), { plan: lateSleep }))
-      .toMatchObject({ endMin: 1440, blocked: null });
+      .toMatchObject({ endMin: 1500, blocked: null });
   });
 
   it('uses the earliest largest gap around a nap and an exclusive habit', () => {

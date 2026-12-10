@@ -51,19 +51,39 @@ function forbidden(prayers: PrayerTimeItem[], plan: DailyRhythmPlan, profile: Li
     // A window ends at the next Adhan at the latest (that prayer's own range takes over).
     const next = Math.min(...obligatory.map((x) => x.adhanMinutes).filter((m) => m > p.adhanMinutes));
     const end = Math.min(p.adhanMinutes + profile.prayerDurations![key], next);
-    for (const shift of [-1440, 0, 1440]) out.push([p.adhanMinutes - guard + shift, end + shift]);
+    for (const shift of [-1440, 0, 1440]) {
+      out.push([Math.max(0, p.adhanMinutes - guard + shift), Math.min(1440, end + shift)]);
+    }
+    // Only this evening's Isha extends into tomorrow; tomorrow's Fajr has its own adhan below.
+    if (p.id === 'isha') {
+      const shift = p.adhanMinutes < 720 ? 1440 : 0;
+      out.push([p.adhanMinutes + shift - guard, p.adhanMinutes + shift + profile.prayerDurations![key]]);
+    }
   }
-  const bed = plan.bedtimeMin % 1440;
+  const bed = plan.bedtimeAbsMin ?? plan.bedtimeMin;
   const dawn = plan.dayStartMin % 1440;
-  if (bed > plan.wakeMin % 1440) out.push([0, dawn], [bed, 1440]);
-  else if (dawn > bed) out.push([bed, dawn]);
-  if (plan.postFajrStartMin != null && plan.postFajrDurationMin) out.push([plan.postFajrStartMin, plan.postFajrStartMin + plan.postFajrDurationMin]);
+  const morning = Math.max(0, (plan.previousBedtimeAbsMin ?? bed) - 1440);
+  if (dawn > morning) out.push([morning, dawn]);
+  if (bed < 1440) out.push([bed, 1440]);
+  else {
+    out.push([bed, 1440 + plan.wakeMin]);
+    for (const p of plan.tomorrowPrayers ?? []) {
+      if (!p.isObligatory || p.id === 'isha' || p.id === 'sunrise') continue;
+      const key = p.id === 'dhuhr' && weekday === 4 ? 'jumuah' : p.id;
+      out.push([1440 + p.adhanMinutes - guard, 1440 + p.adhanMinutes + profile.prayerDurations![key]]);
+    }
+  }
   if (plan.qailulahStartMin != null && plan.qailulahDurationMin) out.push([plan.qailulahStartMin, plan.qailulahStartMin + plan.qailulahDurationMin]);
   return out;
 }
 
-const inside = (start: number, end: number, ranges: Range[]) =>
-  start < 0 || end > 1440 || ranges.some(([a, b]) => start < b && end > a);
+function inside(start: number, end: number, ranges: Range[], plan: DailyRhythmPlan, magnet?: HabitMagnet) {
+  const prayer = magnet && ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].includes(magnet.period) && !magnet.untilPeriod;
+  const nap = plan.postFajrStartMin;
+  const overlapsRest = !prayer && nap != null && start < nap + (plan.postFajrDurationMin ?? 0) && end > nap;
+  const horizon = magnet?.period === 'sleep' ? Math.max(1440, plan.bedtimeAbsMin ?? 0) : 1440;
+  return start < 0 || end > horizon || overlapsRest || ranges.some(([a, b]) => a < b && start < b && end > a);
+}
 
 const contexts = new Map<string, DayContext>();
 function dayOf(location: GeoLocation, bound: 'min' | 'max', iso: string): DayContext {
@@ -100,7 +120,7 @@ describe.each(CITIES)('a full year in $id', (location) => {
             if (slot.blocked) continue;
             const key = `${side.period}:${side.edge}`;
             placed.set(key, (placed.get(key) ?? 0) + 1);
-            if (inside(slot.startMin, slot.endMin, ranges)) violations.push(`${iso} ${key} +${offsetMin} ${slot.startMin}-${slot.endMin}`);
+            if (inside(slot.startMin, slot.endMin, ranges, day.plan, side)) violations.push(`${iso} ${key} +${offsetMin} ${slot.startMin}-${slot.endMin}`);
           }
         }
       }
@@ -138,7 +158,7 @@ describe.each(CITIES)('a full year in $id', (location) => {
       const grid = buildDayTimelineModel(args).placedBlocks.filter((p) => p.kind === 'habit').map((p) => [p.sourceId, p.startMin, p.endMin] as const);
       for (const [id, start, end] of [...list, ...grid]) {
         placements++;
-        if (inside(start, end, ranges)) violations.push(`${iso} ${id} ${start}-${end}`);
+        if (inside(start, end, ranges, day.plan, habits.find((h) => h.id === id)?.magnet)) violations.push(`${iso} ${id} ${start}-${end}`);
       }
       expect(list.some(([id]) => id === 'moved')).toBe(false);
       // The list and the grid give every habit the same slot, all year.
@@ -162,7 +182,7 @@ describe('extreme latitude', () => {
         const slot = resolvePinnedSlots(input(day, profile, [habit('h', { magnet: side })])).get('h')!;
         if (slot.blocked?.kind === 'anchor_unavailable') unusable++;
         if (slot.blocked) expect(slot.blocked.reasonAr).toBeTruthy();
-        else if (inside(slot.startMin, slot.endMin, ranges)) violations.push(`${iso} ${side.period}:${side.edge} ${slot.startMin}`);
+        else if (inside(slot.startMin, slot.endMin, ranges, day.plan, side)) violations.push(`${iso} ${side.period}:${side.edge} ${slot.startMin}`);
       }
     }
     expect(violations.slice(0, 10)).toEqual([]);

@@ -78,6 +78,7 @@ export interface DayTimelinePlacedItem {
   scheduleBlockId?: string;
   anchor?: DynamicHabitAnchor;
   isTodayOverride?: boolean;
+  occurrenceIso?: string;
   habit?: DynamicHabit;
   scheduleBlock?: ScheduleBlock;
   /** Set for timed DayTasks (useDayTasks store id). */
@@ -163,6 +164,7 @@ export interface LockedInterval {
   reasonAr: string;
   /** Short name for UI whispers (prayer name). */
   labelAr?: string;
+  postFajrRest?: boolean;
 }
 
 /** Only these locked kinds are fixed anchors: they reserve timeline space and split free slots. */

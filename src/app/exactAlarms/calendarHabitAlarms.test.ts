@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { buildCalendarAndTaskAlarms } from './calendarHabitAlarms';
+import { describe, expect, it, vi } from 'vitest';
+import { buildCalendarAndTaskAlarms, buildHabitAlarms } from './calendarHabitAlarms';
+import { checkHabitReminders } from '../reminderCheckers/blockTaskHabitCheckers';
+import type { UseRemindersEffectParams } from '../reminderCheckers/types';
 import { input, sunBlock } from '../exactAlarmTestFixtures';
 
 describe('calendar notification labels', () => {
@@ -23,4 +25,50 @@ describe('calendar notification labels', () => {
   it('keeps independent description text', () => {
     expect(alarmsFor('📝 جدول الأعمال')[0].body).toContain('📝 جدول الأعمال');
   });
+});
+
+it('schedules a Thursday sleep habit on Friday and rebuilds the same occurrence after midnight', () => {
+  const base = input();
+  const evening = { ...base, habits: [{ ...base.habits![0], cadence: 'weekly' as const, daysOfWeek: [4],
+    magnet: { period: 'sleep' as const, edge: 'before' as const } }],
+    dailyRhythmPlan: { ...base.dailyRhythmPlan, bedtimeMin: 30, bedtimeAbsMin: 1470 } };
+  const epoch = Date.parse('2026-01-01T00:00:00Z');
+  const context = (days: number) => ({
+    nowMs: epoch + days * 86_400_000, todayW: 4 + days, snoozeMinutes: 5, isSilencedAt: () => false,
+    msForMinuteToday: (min: number) => epoch + (days * 1440 + min) * 60_000,
+  });
+  const alarms = buildHabitAlarms(evening, context(0)).alarms;
+  expect(alarms).toHaveLength(1);
+  expect(alarms[0].triggerAtMs).toBe(Date.parse('2026-01-02T00:15:00Z'));
+  const morning = { ...evening, todayCairoIso: '2026-01-02',
+    dailyRhythmPlan: { ...base.dailyRhythmPlan, previousBedtimeAbsMin: 1470 } };
+  expect(buildHabitAlarms(morning, context(1)).alarms).toEqual(alarms);
+});
+
+it('fires a post-midnight before-sleep reminder once on its actual civil date', () => {
+  const base = input();
+  const habit = { ...base.habits![0], cadence: 'weekly' as const, daysOfWeek: [4],
+    magnet: { period: 'sleep' as const, edge: 'before' as const } };
+  const fired = new Set<string>();
+  const triggerTaskAlert = vi.fn(() => true);
+  const run = (todayIso: string, todayW: number, nowTickMin: number, planPatch: Partial<typeof base.dailyRhythmPlan>) => {
+    const params: UseRemindersEffectParams = {
+      activeTimeZone: base.activeTimeZone, nowTickMin, waterRemindersEnabled: false,
+      dailyRhythmPlan: { ...base.dailyRhythmPlan, ...planPatch }, hydrationToday: undefined,
+      travelState: base.travelState, lowEnergyActive: false, prayers: base.prayers, medications: [],
+      liveBlocks: [], habits: [habit], lifeProfile: { ...base.lifeProfile }, includePrayerAnchors: true,
+      activeSanctuary: { type: 'none', labelAr: '', vibrateOnly: false }, quietMode: 'normal',
+      firedReminderKeysRef: { current: fired }, acknowledgedBlockIdsRef: { current: new Set<string>() },
+      triggerTaskAlert, handleLogWaterCup: vi.fn(), handleAcknowledgeAudioAlert: vi.fn(),
+    };
+    checkHabitReminders(params, {
+      todayIso, todayW,
+      canFireScheduled: (_key, min, lag) => nowTickMin >= min && nowTickMin <= min + lag,
+    });
+  };
+  run('2026-01-01', 4, 15, { bedtimeMin: 30, bedtimeAbsMin: 1470 });
+  expect(triggerTaskAlert).not.toHaveBeenCalled();
+  run('2026-01-02', 5, 15, { previousBedtimeAbsMin: 1470 });
+  run('2026-01-02', 5, 15, { previousBedtimeAbsMin: 1470 });
+  expect(triggerTaskAlert).toHaveBeenCalledTimes(1);
 });

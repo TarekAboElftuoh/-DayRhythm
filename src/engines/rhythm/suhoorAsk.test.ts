@@ -1,3 +1,5 @@
+import { addDaysToIso, buildDayContext } from './dayContext';
+import { buildDayTimelineModel } from './timelineBuilder';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -29,7 +31,7 @@ describe('Suhoor prompt', () => {
 
   it('"allow" places it in Suhoor, never inside Fajr; "skip-fasting" drops it on fasting days', () => {
     expect(slot(habit({ suhoorPolicy: 'allow' }))).toMatchObject({ startMin: 180, blocked: null });
-    expect(slot(habit({ suhoorPolicy: 'allow', durationMin: 120 }))?.blocked?.kind).toBe('prayer');
+    expect(slot(habit({ suhoorPolicy: 'allow', durationMin: 120 }))).toMatchObject({ startMin: 180, endMin: 265, blocked: null });
     expect(slot(habit({ suhoorPolicy: 'skip-fasting' }))).toBeUndefined();
   });
 
@@ -81,4 +83,34 @@ describe('365-day check', () => {
     expect(run.next).toEqual([saved]);
     expect(run.results).toEqual([]);
   });
+});
+
+it('matches the daily grid on every date and names the walls that leave under five minutes', () => {
+  const h = habit({ durationMin: 46, magnet: { period: 'sleep', edge: 'before', offsetMin: 8 } });
+  const year = checkHabitYear(h, [], env);
+  const counts: Record<string, number> = {};
+  let first: string | undefined;
+  let failures = 0;
+  let shrunk = 0;
+  for (let i = 0; i < 365; i++) {
+    const iso = addDaysToIso(env.todayIso, i);
+    const day = buildDayContext({ iso, location: env.homeLocation, profile: env.profile, timeZone: env.timeZone });
+    const grid = buildDayTimelineModel({ ...day, todayIso: iso, profile: env.profile, habits: [h] });
+    const failure = grid.unplacedBlocks.find((b) => b.habit?.id === h.id);
+    if (failure) {
+      first ??= iso;
+      failures++;
+      const prayer = day.prayers.find((p) => failure.conflictReasonAr.includes('صلاة ' + p.nameAr));
+      expect(prayer).toBeDefined();
+      const label = prayer!.nameAr;
+      counts[label] = (counts[label] ?? 0) + 1;
+    } else {
+      const placed = grid.placedBlocks.find((b) => b.habitId === h.id)!;
+      expect(placed.durationMin).toBeGreaterThanOrEqual(5);
+      if (placed.durationMin < h.durationMin) shrunk++;
+    }
+  }
+  expect(failures).toBeGreaterThan(0);
+  expect(shrunk).toBeGreaterThan(0);
+  expect(year).toMatchObject({ failDays: failures, blockerCounts: counts, firstFailDate: first, topBlockerLabel: 'العشاء' });
 });

@@ -98,11 +98,12 @@ describe('linked habit: resize keeps the link, move unlinks for today', () => {
   const apply = (habit: DynamicHabit, scope: 'today' | 'permanent', startMin: number, durationMin: number, mode: 'move' | 'resize') =>
     sanitizeDynamicHabit({ ...habit, magnet: habit.magnet, ...buildHabitMovePatch(habit, scope, { startMin, durationMin, mode, suggestedAnchor: 'duha' }, ISO) });
 
-  it.each([after, before])('resize keeps the $id link and the start', (habit) => {
+  it.each([after, before])('today resize keeps the $id link on its live edge', (habit) => {
     const old = slotsOn([habit]).get(habit.id)!;
     const next = apply(habit, 'today', old.startMin, 17, 'resize');
     expect(next.magnet).toEqual(habit.magnet);
-    expect(slotsOn([next]).get(habit.id)).toMatchObject({ tier: 'linked', startMin: old.startMin, endMin: old.startMin + 17, blocked: null });
+    const startMin = habit.magnet?.edge === 'before' ? old.endMin - 17 : old.startMin;
+    expect(slotsOn([next]).get(habit.id)).toMatchObject({ tier: 'linked', startMin, endMin: startMin + 17, blocked: null });
   });
 
   it.each([after, before])('a permanent resize of $id keeps the magnet and the start', (habit) => {
@@ -123,7 +124,7 @@ describe('linked habit: resize keeps the link, move unlinks for today', () => {
   const range = linked('range', 'dhuhr', 'after', { magnet: { period: 'dhuhr', edge: 'after', untilPeriod: 'asr' } });
 
   it.each([
-    { start: 750, duration: 20, expected: [750, 770] },
+    { start: 750, duration: 20, expected: [740, 760] },
     { start: 730, duration: 20, expected: [740, 760] },
     { start: 900, duration: 20, expected: [740, 760] },
     { start: 750, duration: 180, expected: [740, 910] },
@@ -142,10 +143,10 @@ describe('linked habit: resize keeps the link, move unlinks for today', () => {
     expect(slotsOn([resized], ISO, nap).get(range.id)).toMatchObject({ startMin: 905, endMin: 910, blocked: null });
   });
 
-  it('places a 1 min resize in a 1 min gap', () => {
+  it('requires five free minutes for a range', () => {
     const resized = apply(range, 'today', 740, 1, 'resize');
     const nap = { ...plan, qailulahStartMin: 740, qailulahDurationMin: 169 };
-    expect(slotsOn([resized], ISO, nap).get(range.id)).toMatchObject({ startMin: 909, endMin: 910, blocked: null });
+    expect(slotsOn([resized], ISO, nap).get(range.id)).toMatchObject({ blocked: { kind: 'nap' } });
   });
 
   it('move unlinks for today only and clears the done mark so it can ring again', () => {

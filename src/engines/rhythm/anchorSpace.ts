@@ -19,6 +19,8 @@ export interface AnchorSpaceInput {
   stackAt?: number;
   /** From habitHardIntervals, minus whatever this habit is allowed to enter. */
   hard: LockedInterval[];
+  dayEnd?: number;
+  strictEdge?: boolean;
 }
 
 export interface AnchorSpaceFit {
@@ -29,8 +31,12 @@ export interface AnchorSpaceFit {
   afterNapAr?: string;
 }
 
-export function fitAtAnchor({ edgeMin, side, gapMin, durationMin, stackAt, hard }: AnchorSpaceInput): AnchorSpaceFit {
-  const naps = hard.filter((i) => i.kind === 'nap');
+/** Preserve an exact duration when it fits. Only squeezed lengths lose the sub-five-minute remainder. */
+export const elasticLength = (requested: number, available: number) =>
+  available >= requested ? requested : Math.max(0, Math.floor(available / 5) * 5);
+
+export function fitAtAnchor({ edgeMin, side, gapMin, durationMin, stackAt, hard, dayEnd = 1440, strictEdge }: AnchorSpaceInput): AnchorSpaceFit {
+  const naps = strictEdge ? [] : hard.filter((i) => i.kind === 'nap');
   let afterNap: LockedInterval | null = null;
   let startMin: number;
 
@@ -52,13 +58,24 @@ export function fitAtAnchor({ edgeMin, side, gapMin, durationMin, stackAt, hard 
     }
   }
 
-  const endMin = startMin + durationMin;
+  let endMin = startMin + durationMin;
+  const boundary = side === 'after' ? startMin : endMin;
+  const walls = hard.filter((w) => w.endMin > w.startMin);
+  let space = side === 'after' ? dayEnd - boundary : boundary;
+  for (const wall of walls) {
+    if (side === 'after' && wall.endMin > boundary) space = Math.min(space, wall.startMin - boundary);
+    if (side === 'before' && wall.startMin < boundary) space = Math.min(space, boundary - wall.endMin);
+  }
+  const length = elasticLength(durationMin, space);
+  if (length > 0 && length < durationMin) {
+    if (side === 'before') startMin = endMin - length;
+    else endMin = startMin + length;
+  }
   const fit = { startMin, endMin, ...(afterNap ? { afterNapAr: `بعد ${afterNap.labelAr ?? 'القيلولة'}` } : {}) };
-  if (startMin < 0 || endMin > 1440) return { ...fit, blocked: OUT_OF_DAY };
-  // The habit itself may touch nothing; the stretch back to the anchor may only contain naps.
   const [from, to] = side === 'after' ? [Math.min(edgeMin, startMin), endMin] : [startMin, Math.max(edgeMin, endMin)];
-  const blocked =
-    findLockedCollision(startMin, endMin, hard) ?? findLockedCollision(from, to, hard.filter((i) => i.kind !== 'nap'));
+  const blocked = findLockedCollision(startMin, endMin, walls)
+    ?? findLockedCollision(from, to, walls.filter((i) => i.kind !== 'nap'))
+    ?? (startMin < 0 || endMin > dayEnd ? OUT_OF_DAY : null);
   return { ...fit, blocked };
 }
 

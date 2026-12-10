@@ -1,7 +1,7 @@
 /** Range-anchored habits fill a free gap between "after A" and "before B". */
 import type { HabitMagnet, HabitMagnetPeriod } from '../../types/dayrhythm';
 import { resolveAnchorEdge, type MagnetDayContext } from './anchorMatrix';
-import { OUT_OF_DAY } from './anchorSpace';
+import { elasticLength, OUT_OF_DAY } from './anchorSpace';
 import { findLockedCollision } from './timelineIntervals';
 import type { LockedInterval } from './timelineTypes';
 
@@ -47,7 +47,7 @@ function subtractIntervals(startMin: number, endMin: number, blocks: readonly Sp
 /** Today's span of a range habit, or why it has none (unplaced and silent). `hard` is what the habit may never enter. */
 export function resolveRangeSlot(
   magnet: RangeMagnet, ctx: MagnetDayContext, hard: LockedInterval[], habitBlocks: LockedInterval[] = [],
-  resize?: { durationMin: number; preferStartMin?: number }
+  resize?: { durationMin: number }, requested = MIN_RANGE_MIN
 ): RangeSlot {
   const a = resolveAnchorEdge(magnet, ctx);
   const b = resolveAnchorEdge({ period: magnet.untilPeriod, edge: 'before' }, ctx);
@@ -55,12 +55,14 @@ export function resolveRangeSlot(
   if (a.min === null) return fail(a.reasonAr);
   if (b.min === null) return fail(b.reasonAr);
   const winStart = a.min + (magnet.offsetMin ?? 0);
-  const winEnd = Math.min(b.min - (magnet.untilOffsetMin ?? 0), 1440);
+  const winEnd = b.min - (magnet.untilOffsetMin ?? 0);
   const slot = { startMin: winStart, endMin: winEnd };
-  if (winStart >= 1440) return { ...slot, blocked: OUT_OF_DAY };
-  if (winEnd <= winStart) return { ...slot, endMin: winStart, blocked: noSlot('نهاية النافذة قبل بدايتها اليوم') };
-  const minMin = resize ? Math.min(MIN_RANGE_MIN, resize.durationMin) : MIN_RANGE_MIN;
-  if (winEnd - winStart < minMin) return { ...slot, blocked: noSlot(`النافذة بين المرساتين أقل من ${minMin} دقائق`) };
+  if (winStart >= 1440 && magnet.untilPeriod !== 'sleep') return { ...slot, blocked: OUT_OF_DAY };
+  const minMin = MIN_RANGE_MIN;
+  if (winEnd - winStart < minMin) {
+    const wall = hard.find((i) => i.startMin === b.min) ?? hard.find((i) => i.endMin === a.min);
+    return { ...slot, endMin: Math.max(winStart, winEnd), blocked: wall ?? noSlot('النافذة بين المرساتين أقل من 5 دقائق') };
+  }
 
   const width = (gap: Span) => gap.endMin - gap.startMin;
   const viable = subtractIntervals(winStart, winEnd, [...hard, ...habitBlocks]).filter((gap) => width(gap) >= minMin);
@@ -70,17 +72,13 @@ export function resolveRangeSlot(
   }
 
   if (resize) {
-    const { durationMin, preferStartMin } = resize;
-    if (preferStartMin !== undefined) {
-      for (const gap of viable) {
-        const startMin = Math.max(gap.startMin, preferStartMin);
-        if (gap.endMin - startMin >= durationMin) return { startMin, endMin: startMin + durationMin, blocked: null };
-      }
-    }
+    const { durationMin } = resize;
     const firstFit = viable.find((gap) => width(gap) >= durationMin);
     if (firstFit) return { startMin: firstFit.startMin, endMin: firstFit.startMin + durationMin, blocked: null };
   }
 
   const best = viable.reduce((largest, gap) => width(gap) > width(largest) ? gap : largest);
-  return { ...best, blocked: null };
+  const available = width(best);
+  const length = available < requested ? elasticLength(requested, available) : available;
+  return { startMin: best.startMin, endMin: best.startMin + length, blocked: null };
 }

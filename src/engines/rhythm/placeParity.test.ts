@@ -54,7 +54,7 @@ describe('placement parity', () => {
     }
     const blocked = habits.filter((h) => pinned.get(h.id)!.blocked).map((h) => h.id);
     // This day's wake (05:00) is still inside Fajr, so the wake link is blocked too.
-    expect(blocked).toEqual(['movedIntoPrayer', 'fixedIntoSleep', 'loser', 'linkedBlocked', 'wake']);
+    expect(blocked).toEqual(['movedIntoPrayer', 'fixedIntoSleep', 'loser', 'wake']);
   });
 
   it('Tomorrow places the same habits at the same minutes as that day itself', () => {

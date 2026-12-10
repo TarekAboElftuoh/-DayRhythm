@@ -1,16 +1,13 @@
+import { habitAlarmOccurrences } from '../habitAlarmOccurrences';
 import { classifyTaskSound } from '../../engines/audioEngine';
 import { slotLengthMin } from '../../engines/rhythm/magnetRange';
 import { formatMinutes12h } from '../../engines/prayerEngine';
-import { isSkippedOnFasting, resolvePinnedSlots } from '../../engines/rhythm/habitPriority';
-import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { cleanCalendarText } from '../../services/api/blockDisplay';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { calendarAlertText } from '../calendarAlertText';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
-import { resolveHabitFallbackStartMin } from '../habitUpcoming';
 import { hasMagnetRung, magnetOccurrenceKey, noteMagnetAlarm } from '../magnetRingLedger';
-import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
 /** Checks live timeline blocks (calendar events & scheduled blocks). */
@@ -69,31 +66,19 @@ export function checkTaskReminders(p: UseRemindersEffectParams, ctx: ReminderChe
 export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
   if (!p.habits || !p.lifeProfile || p.lowEnergyActive) return;
 
-  const habits = filterTravelPausedHabits(p.habits, p.travelState, ctx.todayIso);
-  const pinned = resolvePinnedSlots({
-    habits, todayIso: ctx.todayIso, weekday: ctx.todayW, prayers: p.prayers,
+  const occurrences = habitAlarmOccurrences({
+    habits: p.habits ?? [], todayIso: ctx.todayIso, weekday: ctx.todayW, prayers: p.prayers,
     plan: p.dailyRhythmPlan, profile: p.lifeProfile, sunSessions: p.sunlightSessions,
+    travelState: p.travelState, resolved: p.resolvedHabits,
   });
-
-  for (const habit of habits) {
-    // A blocked or unplaced habit stays silent.
-    if (pinned.get(habit.id)?.blocked) continue;
-    const listed = p.resolvedHabits?.find((r) => r.habit.id === habit.id);
-    if (listed?.dueToday && !listed.slot) continue;
-    if (habit.status !== 'active' || habit.completedDates.includes(ctx.todayIso)) continue;
-    if (isSkippedOnFasting(habit, p.dailyRhythmPlan)) continue;
-    if (!isHabitCadenceDue(habit, ctx.todayIso, ctx.todayW)) continue;
-    // Same order as the native alarm builder, so phone and PC share one minute and occurrenceKey.
-    const startMin =
-      resolveHabitFallbackStartMin(p.resolvedHabits, habit.id) ??
-      resolveHabitAlarmMin(habit, ctx.todayIso, p.prayers, p.dailyRhythmPlan, p.lifeProfile, p.sunlightSessions, pinned);
-    if (startMin === null) continue;
-    const isMagnet = pinned.get(habit.id)?.tier === 'linked';
-    if (isMagnet && hasMagnetRung(habit.id, ctx.todayIso, startMin, p.nowTickMin)) continue;
+  for (const { habit, slot, startMin, ledgerId, occurrenceIso } of occurrences) {
+    if (occurrenceIso !== ctx.todayIso) continue;
+    const isMagnet = slot?.tier === 'linked';
+    if (isMagnet && hasMagnetRung(ledgerId, occurrenceIso, startMin, p.nowTickMin)) continue;
     const occurrenceKeyHabit = isMagnet
-      ? magnetOccurrenceKey(habit.id, ctx.todayIso)
+      ? magnetOccurrenceKey(ledgerId, occurrenceIso)
       : buildOccurrenceKey(`habit_${habit.id}`, ctx.todayIso, startMin);
-    const keyHabit = `${ctx.todayIso}:habit:${habit.id}:${startMin}`;
+    const keyHabit = `${occurrenceIso}:habit:${ledgerId}:${startMin}`;
     if (p.firedReminderKeysRef.current.has(keyHabit)) continue;
     if (!ctx.canFireScheduled(occurrenceKeyHabit, startMin, 2)) continue;
     const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
@@ -101,14 +86,14 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
       privacyEmoji: habitEmoji,
       displayTitle: habitTitle || habit.title,
       sourceLabel: 'عادات اليوم',
-      description: `حان وقت عادتك (${formatMinutes12h(startMin, 'ar')})${habit.reminderOnly ? '' : ` · ${slotLengthMin(pinned.get(habit.id), habit.durationMin)} د`}`,
+      description: `حان وقت عادتك (${formatMinutes12h(startMin, 'ar')})${habit.reminderOnly ? '' : ` · ${slotLengthMin(slot, habit.durationMin)} د`}`,
       blockId: `habit_${habit.id}`,
       habitId: habit.id,
       occurrenceKey: occurrenceKeyHabit,
     });
     if (firedHabit !== false) {
       p.firedReminderKeysRef.current.add(keyHabit);
-      if (isMagnet) noteMagnetAlarm(habit.id, ctx.todayIso, startMin);
+      if (isMagnet) noteMagnetAlarm(ledgerId, occurrenceIso, startMin);
     }
   }
 }

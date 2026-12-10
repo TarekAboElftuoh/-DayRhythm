@@ -1,3 +1,4 @@
+import { visibleRecoveryRest } from './timelineMagnets';
 import { clampHabitDuration } from './habitLimits';
 import { resolveWeekdayFromIso } from './habitAnchors';
 import type { FreeWindow, ScheduleBlock } from '../../types/dayrhythm';
@@ -168,7 +169,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     wakeMin: plan.dayStartMin,
     bedtimeMin: plan.bedtimeMin,
     windDownStartMin,
-    lockedBlocks,
+    lockedBlocks: visibleRecoveryRest(lockedBlocks, placedBlocks),
     placedBlocks,
     unplacedBlocks,
     freeWindows,

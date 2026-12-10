@@ -1,3 +1,4 @@
+import { absoluteBedtime, morningSleepStart } from './sleepHabitWindow';
 import { dayDawnMin, resolveSuhoorStartMin } from './dawnGuard';
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
@@ -34,30 +35,15 @@ export function buildLockedIntervalsAndBlocks(
 
   // This morning's sleep ends at today's wake; `wake` is tomorrow's.
   const dawn = wrap1440(dayDawnMin(plan));
-  if (bed > wake) {
-    if (dawn > 0) {
-      collisionIntervals.push({
-        kind: 'sleep',
-        startMin: 0,
-        endMin: dawn,
-        reasonAr: `يتعارض مع النوم الليلي ${sleepLabel}`,
-      });
-    }
-    collisionIntervals.push({
-      kind: 'sleep',
-      startMin: bed,
-      endMin: 1440,
-      reasonAr: `يتعارض مع النوم الليلي ${sleepLabel}`,
+  const morningStart = morningSleepStart(plan);
+  const tonight = absoluteBedtime(plan);
+  const nightWall = (startMin: number, endMin: number) => {
+    if (startMin < endMin) collisionIntervals.push({
+      kind: 'sleep', startMin, endMin, reasonAr: `يتعارض مع النوم الليلي ${sleepLabel}`,
     });
-  } else if (dawn > bed) {
-    // Includes a zero-length night tonight (bed == wake): this morning's sleep still ends at dawn.
-    collisionIntervals.push({
-      kind: 'sleep',
-      startMin: bed,
-      endMin: dawn,
-      reasonAr: `يتعارض مع النوم الليلي ${sleepLabel}`,
-    });
-  }
+  };
+  nightWall(morningStart, dawn);
+  nightWall(tonight, 1440);
 
   // Display only: today's wake can precede the solved night end (fasting today, not tomorrow),
   // and the sleep slice would then swallow the wake and Suhoor ribbons.
@@ -137,7 +123,7 @@ export function buildLockedIntervalsAndBlocks(
     const pfStart = plan.postFajrStartMin;
     const pfEnd = pfStart + plan.postFajrDurationMin;
     collisionIntervals.push({
-      kind: 'nap',
+      kind: 'nap', postFajrRest: true,
       startMin: pfStart,
       endMin: pfEnd,
       reasonAr: `يتعارض مع راحة ما بعد الفجر (${formatMinutes12h(pfStart, 'ar')} – ${formatMinutes12h(pfEnd, 'ar')})`,

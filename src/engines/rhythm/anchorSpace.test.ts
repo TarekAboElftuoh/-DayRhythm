@@ -24,7 +24,7 @@ describe('anchor space', () => {
     expect(fitAtAnchor({ edgeMin: 740, side: 'after', gapMin: 25, durationMin: 15, hard })).toMatchObject({ startMin: 790, blocked: null, afterNapAr: 'بعد القيلولة' });
     // Before an anchor it only does so while still ending before the anchor.
     expect(fitAtAnchor({ edgeMin: 820, side: 'before', gapMin: 30, durationMin: 15, hard })).toMatchObject({ startMin: 790, endMin: 805, afterNapAr: 'بعد القيلولة' });
-    expect(fitAtAnchor({ edgeMin: 795, side: 'before', gapMin: 0, durationMin: 15, hard }).blocked?.kind).toBe('nap');
+    expect(fitAtAnchor({ edgeMin: 795, side: 'before', gapMin: 0, durationMin: 15, hard })).toMatchObject({ startMin: 790, endMin: 795, blocked: null });
   });
 
   it('may jump a nap with the gap', () => {

@@ -6,61 +6,8 @@ import type { CreativeActivityPlacement, DynamicHabit, FreeTimeSlot, FreeWindow,
 import type { CreativeActivityActionProposal, CreativeActivityItem, GoogleCalendarEventItem, MedicationActionProposal, MedicationItem, TaskActionProposal, CalendarActionProposal } from './integrations';
 import type { ActiveSanctuaryState, GmailDigestItem, HydrationScheduleSlot, LifeProfile, MemoryActionProposal, MemoryItem, SilentNotificationItem, WeatherHydrationInfo } from './profile';
 
-export type SeasonalSleepMode = 'long_night' | 'medium_night' | 'short_night';
-
-export interface SeasonalSleepPlan {
-  mode: SeasonalSleepMode;
-  isFasting: boolean;
-  isRamadan: boolean;
-  targetSleepMin: number;
-  wakeTimeMin: number;
-  earliestBedtimeMin: number;
-  bedtimeMin: number;
-  availableNightMin: number;
-  nightSleepMin: number;
-  nightDurationMin?: number;
-  deficitMin: number;
-  postFajrStartMin: number | null;
-  postFajrEndMin: number | null;
-  postFajrDurationMin: number;
-  postFajrSleepMin?: number;
-  postFajrIsCore?: boolean;
-  postDhuhrNapStartMin: number | null;
-  postDhuhrNapDurationMin: number;
-  postDhuhrNapSleepMin?: number;
-  totalSleepMin: number;
-  coreFeasible?: boolean;
-  coreShortfallMin?: number;
-  conflictWarningAr?: string;
-}
-
-export type SeasonalSleepPhase =
-  | 'abundant_winter'
-  | 'balanced_equinox'
-  | 'transitional_tight'
-  | 'short_summer_night';
-
-export interface SeasonalSleepGuidance {
-  phase: SeasonalSleepPhase;
-  mode?: SeasonalSleepMode;
-  phaseLabelAr: string;
-  astronomicalNightMin: number;
-  completedCycles: number;
-  windDownStartMin: number;
-  caffeineCutoffMin: number;
-  nsdrWindowAr: string;
-  protocolSummaryAr: string;
-  postFajrStartMin?: number | null;
-  postFajrEndMin?: number | null;
-  postFajrDurationMin?: number;
-  postFajrSleepMin?: number;
-  postFajrIsCore?: boolean;
-  coreFeasible?: boolean;
-  coreShortfallMin?: number;
-  conflictWarningAr?: string;
-  summerMinNightMin?: number;
-  winterMaxNightMin?: number;
-}
+import type { SeasonalSleepGuidance, SeasonalSleepMode } from './sleepPlanTypes';
+export type * from './sleepPlanTypes';
 
 export interface DailyRhythmPlan {
   weekday?: number; // 0=Sun..6=Sat of the planned day (drives Jumu'ah)
@@ -79,6 +26,10 @@ export interface DailyRhythmPlan {
   hydrationSlots: HydrationScheduleSlot[];
   hydrationCapDeficitCups?: number;
   bedtimeMin: number;
+  /** Wall minutes from the evening date's midnight, before wrapping for display. */
+  bedtimeAbsMin?: number;
+  previousBedtimeAbsMin?: number;
+  tomorrowPrayers?: PrayerTimeItem[];
   wakeMin: number;
   /** Today's wake-up (active day start); wakeMin is tonight's sleep end. */
   dayStartMin: number;

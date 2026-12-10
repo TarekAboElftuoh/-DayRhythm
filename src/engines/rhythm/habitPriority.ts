@@ -6,6 +6,7 @@
 import type { DynamicHabit, DynamicHabitDailyOverride } from '../../types/dayrhythm';
 import { DEFAULT_LIFE_PROFILE } from './constants';
 import { habitHardIntervals, resolveAnchorEdge, type MagnetDayContext } from './anchorMatrix';
+import { overnightWalls, sleepHabitWindow } from './sleepHabitWindow';
 import { fitAtAnchor, OUT_OF_DAY } from './anchorSpace';
 import { pushPastDawnBlocks } from './dawnGuard';
 import { barredHabitIntervals, findHabitClash, habitClashReasonAr, type TakenHabitSlot } from './habitOverlap';
@@ -31,6 +32,7 @@ export interface PinnedSlot {
   /** Prayer, sleep, nap, Suhoor, another habit, or no anchor today: unplaced and silent. */
   blocked: LockedInterval | null;
   afterNapAr?: string;
+  occurrenceIso?: string;
 }
 
 export interface ResolvePinnedInput extends MagnetDayContext {
@@ -82,6 +84,7 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
   queue.sort((a, b) => a.tier - b.tier || a.range - b.range || habitAgeMs(a.habit) - habitAgeMs(b.habit) || a.order - b.order);
 
   const hard = habitHardIntervals(prayers, plan, profile, weekday ?? undefined);
+  let nightWalls: LockedInterval[] | undefined;
   const taken: TakenHabitSlot<DynamicHabit>[] = [];
   const stackAt = new Map<string, number>();
   const habitClash = (habit: DynamicHabit, startMin: number, endMin: number): LockedInterval | null => {
@@ -95,7 +98,13 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
   for (const { habit, tier } of queue) {
     const ov = habit.dailyOverrides?.[todayIso];
     const dur = habit.reminderOnly ? 0 : clampHabitDuration(ov?.durationMin ?? habit.durationMin);
-    const allowed = hardFor(habit, hard);
+    const magnet = habit.magnet;
+    const sleepLink = tier === 2 && (magnet?.period === 'sleep' || magnet?.untilPeriod === 'sleep');
+    if (sleepLink) nightWalls ??= overnightWalls(plan, prayers, profile, weekday ?? undefined, hard);
+    const prayerLink = tier === 2 && magnet && prayers.some((p) => p.isObligatory && p.id === magnet.period)
+      && !isRangeMagnet(magnet, habit.reminderOnly);
+    const allowed = hardFor(habit, sleepLink && nightWalls ? nightWalls : hard)
+      .filter((wall) => !(prayerLink && wall.postFajrRest));
     let slot: PinnedSlot;
 
     if (tier < 2) {
@@ -114,17 +123,9 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
       };
     } else if (isRangeMagnet(habit.magnet, habit.reminderOnly)) {
       const resized = keptLink(habit, ov);
-      const resize = resized ? { durationMin: dur, preferStartMin: ov!.startMin! } : undefined;
-      const span = resolveRangeSlot(habit.magnet, ctx, allowed, barredHabitIntervals(habit, taken), resize);
+      const resize = resized ? { durationMin: dur } : undefined;
+      const span = resolveRangeSlot(habit.magnet, ctx, allowed, barredHabitIntervals(habit, taken), resize, dur);
       slot = { tier: 'linked', ...span };
-    } else if (keptLink(habit, ov)) {
-      // Resized today: this start and length, still linked, and still the next one's neighbour.
-      const startMin = ov!.startMin!;
-      const endMin = startMin + dur;
-      const blocked = endMin > 1440 ? OUT_OF_DAY : findLockedCollision(startMin, endMin, allowed) ?? habitClash(habit, startMin, endMin);
-      slot = { tier: 'linked', startMin, endMin, blocked };
-      const magnet = habit.magnet!;
-      if (!blocked && !habit.reminderOnly) stackAt.set(`${magnet.period}:${magnet.edge}`, magnet.edge === 'after' ? endMin : startMin);
     } else {
       const magnet = habit.magnet!;
       const edge = resolveAnchorEdge(magnet, ctx);
@@ -134,17 +135,20 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
       }
       const key = `${magnet.period}:${magnet.edge}`;
       const gapMin = magnet.offsetMin ?? 0;
-      // Sleep after midnight puts the edge on the day's end: a reminder before it rings at 23:55 at the latest.
-      const lateBell = habit.reminderOnly && magnet.period === 'sleep' && magnet.edge === 'before' && edge.min >= 1440;
+      const edgeMin = edge.min;
       const fit = fitAtAnchor({
-        edgeMin: lateBell ? Math.min(edge.min, 1435 + gapMin) : edge.min, side: magnet.edge, gapMin, durationMin: dur,
+        edgeMin, side: magnet.edge, gapMin, durationMin: dur,
+        dayEnd: sleepLink ? Math.max(1440, edgeMin) : 1440, strictEdge: Boolean(prayerLink),
         stackAt: habit.reminderOnly ? undefined : stackAt.get(key), hard: allowed,
       });
-      const outside = habit.reminderOnly && fit.startMin >= 1440 ? OUT_OF_DAY : null;
+      const outside = habit.reminderOnly && !sleepLink && fit.startMin >= 1440 ? OUT_OF_DAY : null;
       slot = { tier: 'linked', ...fit, blocked: fit.blocked ?? outside ?? habitClash(habit, fit.startMin, fit.endMin) };
       if (!slot.blocked && !habit.reminderOnly) stackAt.set(key, magnet.edge === 'after' ? fit.endMin : fit.startMin);
     }
 
+    if (sleepLink && !slot.blocked) {
+      slot.occurrenceIso = sleepHabitWindow(todayIso, slot.endMin, 0, slot.endMin - slot.startMin).occurrenceIso;
+    }
     if (!slot.blocked && !habit.reminderOnly) taken.push({ habit, startMin: slot.startMin, endMin: slot.endMin });
     out.set(habit.id, slot);
   }

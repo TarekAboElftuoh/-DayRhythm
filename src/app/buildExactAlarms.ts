@@ -10,7 +10,7 @@ import { buildCalendarAndTaskAlarms, buildHabitAlarms } from './exactAlarms/cale
 import { sourceLabelForAlarmId } from './exactAlarms/alarmLabels';
 import { buildNextDayAlarms, tonightLateIshaId } from './exactAlarms/nextDayAlarms';
 
-import { filterTravelPausedHabits } from '../engines/schedule/travelPause';
+import { absoluteBedtime, morningSleepStart } from '../engines/rhythm/sleepHabitWindow';
 
 export type { BuildExactAlarmsInput, ExactAlarmEntry, PrayerTimeEntry };
 
@@ -63,6 +63,13 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
   const isSilencedAt = (minOfDay: number, triggerAtMs: number) => {
     if (input.sanctuaryOverrideUntilMs > triggerAtMs) return false;
     if (sleepDurMin > 0 && sleepDurMin < 900) {
+      const plan = input.dailyRhythmPlan;
+      if (plan.previousBedtimeAbsMin !== undefined) {
+        const morningStart = morningSleepStart(plan);
+        const bed = absoluteBedtime(plan);
+        return (minOfDay >= morningStart && minOfDay < plan.dayStartMin) ||
+          (minOfDay >= bed && minOfDay < 1440 + plan.wakeMin);
+      }
       const m = ((minOfDay % 1440) + 1440) % 1440;
       if ((m - input.dailyRhythmPlan.bedtimeMin + 1440) % 1440 < sleepDurMin) return true;
     }
@@ -78,8 +85,7 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
   };
 
   const sunlightDeferred = input.travelState.active && (input.travelState.deferredCategories?.includes('sunlight') ?? false);
-  const habits = filterTravelPausedHabits(input.habits ?? [], input.travelState, input.todayCairoIso);
-  const habitBatch = buildHabitAlarms({ ...input, habits }, ctx);
+  const habitBatch = buildHabitAlarms(input, ctx);
   const calendarBatch = buildCalendarAndTaskAlarms(input, ctx);
   const wakeAlarms = buildWakeAndSuhoorAlarms(input, ctx);
   const nextDayAlarms = buildNextDayAlarms(input, ctx, wakeAlarms);

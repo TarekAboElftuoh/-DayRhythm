@@ -5,6 +5,7 @@
 import type {
   DailyRhythmPlan, HabitMagnet, HabitMagnetPeriod, HabitSunSession, HabitSunSessions, LifeProfile, PrayerTimeItem,
 } from '../../types/dayrhythm';
+import { absoluteBedtime } from './sleepHabitWindow';
 import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { isPrayerDayUsableForLinks, resolvePrayerWindows, type PrayerWindow } from '../prayer/prayerWindows';
 import { visibleSunSessions } from '../sunlight/sunlightTimelineBlocks';
@@ -64,8 +65,7 @@ export function resolveAnchorEdge(magnet: HabitMagnet, ctx: MagnetDayContext): A
   if (!anchorSides(period).includes(edge)) return none('هذا المرسى لا يقبل هذه الجهة');
   const { plan } = ctx;
   if (period === 'wake') return { min: dayDawnMin(plan) };
-  // A bedtime after midnight means the whole evening is still awake: stick to the end of the day.
-  if (period === 'sleep') return { min: plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440 };
+  if (period === 'sleep') return { min: absoluteBedtime(plan) };
   if (!isPrayerDayUsableForLinks(ctx.prayers)) return none('مواقيت هذا اليوم غير صالحة للربط');
 
   if (isSunPeriod(period)) {

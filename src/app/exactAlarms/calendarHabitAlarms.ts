@@ -1,14 +1,12 @@
+import { habitAlarmOccurrences } from '../habitAlarmOccurrences';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { slotLengthMin } from '../../engines/rhythm/magnetRange';
-import { isSkippedOnFasting, resolvePinnedSlots } from '../../engines/rhythm/habitPriority';
-import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/habitSchedule';
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { cleanCalendarText } from '../../services/api/blockDisplay';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { calendarAlertText } from '../calendarAlertText';
 import { buildOccurrenceKey, isOccurrenceDismissed } from '../alarmOccurrenceGuard';
 import { hasMagnetRung, magnetOccurrenceKey, noteMagnetAlarm } from '../magnetRingLedger';
-import { resolveHabitFallbackStartMin } from '../habitUpcoming';
 import { resolveHabitSoundFamily, resolveSoundFamily } from '../../engines/audio/soundRegistry';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
@@ -82,37 +80,25 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
   if (input.lowEnergyActive) return { alarms, slots };
   const { nowMs, todayW, snoozeMinutes, msForMinuteToday, isSilencedAt } = ctx;
 
-  const pinned = resolvePinnedSlots({
+  const occurrences = habitAlarmOccurrences({
     habits: input.habits ?? [], todayIso: input.todayCairoIso, weekday: todayW, prayers: input.prayers,
     plan: input.dailyRhythmPlan, profile: input.lifeProfile, sunSessions: input.sunlightSessions,
+    travelState: input.travelState, resolved: input.resolvedHabits,
   });
-
-  for (const habit of input.habits ?? []) {
-    // A blocked or unplaced habit has no slot anywhere, so it must not ring from any fallback.
-    if (pinned.get(habit.id)?.blocked) continue;
-    const listed = input.resolvedHabits?.find((r) => r.habit.id === habit.id);
-    if (listed?.dueToday && !listed.slot) continue;
-    if (habit.status !== 'active' || habit.completedDates.includes(input.todayCairoIso)) continue;
-    if (isSkippedOnFasting(habit, input.dailyRhythmPlan)) continue;
-    if (!isHabitCadenceDue(habit, input.todayCairoIso, todayW)) continue;
-    // The list slot first: two habits of one period must not ring on the same minute.
-    const startMin =
-      resolveHabitFallbackStartMin(input.resolvedHabits, habit.id) ??
-      resolveHabitAlarmMin(habit, input.todayCairoIso, input.prayers, input.dailyRhythmPlan, input.lifeProfile, input.sunlightSessions, pinned);
-    if (startMin === null) continue;
-    const slotKey = `habit_${input.todayCairoIso}_${habit.id}`;
+  for (const { habit, slot, startMin, ledgerId, occurrenceIso, fromToday } of occurrences) {
+    const slotKey = `habit_${occurrenceIso}_${ledgerId}`;
     const alarmId = `${slotKey}_${startMin}`;
     slots[slotKey] = alarmId;
-    const triggerAtMs = msForMinuteToday(startMin);
-    if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(startMin, triggerAtMs)) {
-      const isMagnet = pinned.get(habit.id)?.tier === 'linked';
+    const triggerAtMs = msForMinuteToday(fromToday);
+    if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(fromToday, triggerAtMs)) {
+      const isMagnet = slot?.tier === 'linked';
       const occurrenceKey = isMagnet
-        ? magnetOccurrenceKey(habit.id, input.todayCairoIso)
+        ? magnetOccurrenceKey(ledgerId, occurrenceIso)
         : buildOccurrenceKey(`habit_${habit.id}`, input.todayCairoIso, startMin);
       if (isMagnet) {
         const nowMin = startMin - (triggerAtMs - nowMs) / 60_000;
-        if (isOccurrenceDismissed(occurrenceKey) || hasMagnetRung(habit.id, input.todayCairoIso, startMin, nowMin)) continue;
-        noteMagnetAlarm(habit.id, input.todayCairoIso, startMin);
+        if (isOccurrenceDismissed(occurrenceKey) || hasMagnetRung(ledgerId, occurrenceIso, startMin, nowMin)) continue;
+        if (occurrenceIso === input.todayCairoIso) noteMagnetAlarm(ledgerId, occurrenceIso, startMin);
       }
       const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
       alarms.push({
@@ -122,7 +108,7 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
         soundFamily: resolveHabitSoundFamily(habitEmoji, habit.title),
         kind: 'habit',
         title: `${habitEmoji} ${habitTitle || habit.title}`,
-        body: `حان وقت عادتك · ${formatMinutes12h(startMin, 'ar')}${habit.reminderOnly ? '' : ` (${slotLengthMin(pinned.get(habit.id), habit.durationMin)} د)`}`,
+        body: `حان وقت عادتك · ${formatMinutes12h(startMin, 'ar')}${habit.reminderOnly ? '' : ` (${slotLengthMin(slot, habit.durationMin)} د)`}`,
         triggerAtMs,
         snoozeMinutes,
       });

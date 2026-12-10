@@ -37,13 +37,16 @@ export interface HabitYearResult {
   habitClashAr: string | null;
   /** Days in the year (next due day included) that hit prayer or sleep. */
   failDays: number;
+  blockerCounts: Record<string, number>;
+  topBlockerLabel?: string;
+  firstFailDate?: string;
   suhoorDays: number;
   /** Nearest setting that works on the next due day. */
   suggestion: Pick<DynamicHabit, 'magnet' | 'fixedTime24'> | null;
 }
 
 const EMPTY: HabitYearResult = {
-  nextDueIso: null, blockedReasonAr: null, habitClashAr: null, failDays: 0, suhoorDays: 0, suggestion: null,
+  nextDueIso: null, blockedReasonAr: null, habitClashAr: null, blockerCounts: {}, failDays: 0, suhoorDays: 0, suggestion: null,
 };
 
 let env: YearCheckEnv | null = null;
@@ -129,7 +132,7 @@ export function checkHabitYear(draft: DynamicHabit, habits: ReadonlyArray<Dynami
       ...day, profile: e.profile, todayIso: iso, weekday: weekdayOfIso(iso), habits: listWith(h),
     }).get(h.id);
 
-  const out = { ...EMPTY };
+  const out: HabitYearResult = { ...EMPTY, blockerCounts: {} };
   const list = listWith(subject);
   const key = keyOf(e);
   for (let i = 0; i < 365; i++) {
@@ -143,7 +146,15 @@ export function checkHabitYear(draft: DynamicHabit, habits: ReadonlyArray<Dynami
     // No anchor that day (cloud, sun off): neither a pass nor a collision.
     if (!slot || slot.blocked?.kind === 'anchor_unavailable') continue;
     if (slot.blocked?.kind === 'suhoor') out.suhoorDays++;
-    if (isHard(slot)) out.failDays++;
+    if (isHard(slot) && slot.blocked) {
+      const wall = slot.blocked;
+      const label = wall.labelAr ?? (wall.kind === 'sleep' ? 'النوم' : wall.reasonAr);
+      const count = (out.blockerCounts[label] ?? 0) + 1;
+      out.blockerCounts[label] = count;
+      out.firstFailDate ??= iso;
+      if (!out.topBlockerLabel || count > out.blockerCounts[out.topBlockerLabel]) out.topBlockerLabel = label;
+      out.failDays++;
+    }
     if (out.nextDueIso) continue;
     out.nextDueIso = iso;
     if (slot.blocked?.kind === 'habit') {
