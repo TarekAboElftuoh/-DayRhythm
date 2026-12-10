@@ -69,5 +69,8 @@ export function useUnplacedTrayLayer(p: UnplacedTrayLayerInput) {
     onPostponeItem: (item, targetIso) => void p.onPostponeUnplaced?.(item, targetIso),
   };
 
-  return { gridHandleRef, placeableItems, externalDrag, trayProps };
+  // The same drag, for a sibling of the grid (Tasks panel); offered only while the grid is shown.
+  const startExternalDrag = p.gridMode ? startUnplacedDrag : undefined;
+
+  return { gridHandleRef, placeableItems, externalDrag, trayProps, startExternalDrag };
 }

@@ -1,251 +1,51 @@
 import React from 'react';
-import { AnimatePresence, m } from 'framer-motion';
-import { GlassButton } from '../ui/GlassButton';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
-import { Trash2, RotateCcw, Calendar, Plus, CheckSquare } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
-import { formatMinutes12h } from '../../engines/prayerEngine';
+import { GridDragBridgeProvider } from '../timeline/GridDragBridge';
+import { ScheduleCardHeader } from './ScheduleCardHeader';
+import { ScheduleFilterBar } from './ScheduleFilterBar';
 import { TomorrowSpecialTimeline } from './TomorrowSpecialTimeline';
 import { TodayScheduleList } from './TodayScheduleList';
 import { TomorrowTimeline } from './TomorrowTimeline';
 import { TasksTabPanel } from './TasksTabPanel';
+import { useScheduleSplit } from './useScheduleSplit';
 import type { DashboardController } from './useDashboardController';
-import { FluentEmoji } from '../FluentEmoji';
-import { SCRUB_SPRING } from '../ui/scrub/tokens';
 
 export const ScheduleAndTasksCard: React.FC<{ d: DashboardController }> = ({ d }) => {
-  const {
-    language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, calendarConnected, cardSurface, showTrash, setShowTrash, scheduleCardMode, setScheduleCardMode, timelineFilter, setTimelineFilter, setNewEventModalOpen, setNewEvMinute, setNewEvConfirmStep, deletedBlocks, nonRoutineUpcomingEvents, dayTimelineModel, openTasksCount, setNewEvDate, todayCairoIso, tomorrowCairoIso,
-  } = d;
-  const isSchedule = scheduleCardMode === 'schedule';
+  const { cardSurface, scheduleCardMode, timelineFilter } = d;
+  const { canSplit, isSplit, toggleSplit } = useScheduleSplit();
+  const schedule = (
+    <>
+      <ScheduleFilterBar d={d} />
+      {timelineFilter === 'tomorrow' ? (
+        <TomorrowTimeline d={d} />
+      ) : timelineFilter === 'special' ? (
+        <TomorrowSpecialTimeline d={d} />
+      ) : (
+        <TodayScheduleList d={d} />
+      )}
+    </>
+  );
   return (
     <MotionMaxScope>
-          {/* 1. Today's Schedule + Google Tasks (Segmented Switch) */}
-          <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
-          <section className={`relative rounded-2xl border p-3.5 sm:p-5 flex-1 ${cardSurface}`}>
-            {/* Single header row: title (right) · actions + switcher (left; switcher last = pinned far-left). Nothing sits below the divider. */}
-            <div className="flex flex-nowrap items-center justify-between gap-2 min-h-[44px] pb-3 border-b border-[var(--border-subtle)]">
-              <h2 className="text-[15px] sm:text-base md:text-lg font-bold text-white flex items-center gap-1.5 sm:gap-2 min-w-0 truncate">
-                {isSchedule ? (
-                  <Calendar strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
-                ) : (
-                  <CheckSquare strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
-                )}
-                <span className="truncate">{!isSchedule ? 'المهام' : timelineFilter === 'tomorrow' ? 'جدول غداً' : 'جدول اليوم'}</span>
-                {!isSchedule && (
-                  <span className="font-mono-tabular text-xs font-medium text-zinc-500 shrink-0">
-                    · {openTasksCount}
-                  </span>
-                )}
-              </h2>
-
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <AnimatePresence initial={false}>
-                  {isSchedule && calendarConnected && (
-                    <m.div
-                      key="add-event"
-                      initial={{ opacity: 0, scale: 0.85 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.85 }}
-                      transition={SCRUB_SPRING}
-                      className="flex"
-                    >
-                      <GlassButton
-                        variant="primary"
-                        size="sm"
-                        aria-label="إضافة حدث"
-                        title="إضافة حدث"
-                        onClick={() => {
-                          setNewEvConfirmStep(false);
-                          setNewEvMinute('');
-                          setNewEvDate(timelineFilter === 'tomorrow' ? tomorrowCairoIso : todayCairoIso);
-                          setNewEventModalOpen(true);
-                        }}
-                        className="min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] whitespace-nowrap"
-                      >
-                        <Plus strokeWidth={2} className="w-4 h-4" />
-                        <span className="hidden sm:inline">حدث</span>
-                      </GlassButton>
-                    </m.div>
-                  )}
-                </AnimatePresence>
-                {/* Segmented Switch: الجدول | المهام */}
-                <div
-                  role="tablist"
-                  aria-label="عرض الجدول أو المهام"
-                  className="inline-flex items-center p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={isSchedule}
-                    onClick={() => setScheduleCardMode('schedule')}
-                    className={`relative min-h-[40px] min-w-0 sm:min-h-[30px] px-2.5 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
-                      isSchedule
-                        ? 'text-[var(--dr-aqua)] font-semibold'
-                        : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    {isSchedule && (
-                      <m.span
-                        layoutId="schedule-tasks-switch-pill"
-                        transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                        className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
-                      />
-                    )}
-                    <span className="relative z-10">الجدول</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={!isSchedule}
-                    onClick={() => setScheduleCardMode('tasks')}
-                    className={`relative min-h-[40px] min-w-0 sm:min-h-[30px] px-2.5 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
-                      !isSchedule
-                        ? 'text-[var(--dr-aqua)] font-semibold'
-                        : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    {!isSchedule && (
-                      <m.span
-                        layoutId="schedule-tasks-switch-pill"
-                        transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                        className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
-                      />
-                    )}
-                    <span className="relative z-10">المهام</span>
-                    {openTasksCount > 0 && (
-                      <span
-                        className={`relative z-10 px-1.5 py-0.2 rounded-full text-xs font-mono-tabular font-bold ${
-                          !isSchedule
-                            ? 'bg-[var(--dr-aqua)]/25 text-[var(--dr-aqua)]'
-                            : 'bg-white/[0.08] text-zinc-300'
-                        }`}
-                      >
-                        {openTasksCount}
-                      </span>
-                    )}
-                  </button>
-                </div>
+      {/* Today's schedule + المهام: one pane with a switch, or both side by side on desktop. */}
+      <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
+        <section className={`relative rounded-2xl border p-3.5 sm:p-5 flex-1 ${cardSurface}`}>
+          <ScheduleCardHeader d={d} canSplit={canSplit} isSplit={isSplit} onToggleSplit={toggleSplit} />
+          <GridDragBridgeProvider>
+            {isSplit ? (
+              <div dir="rtl" className="grid lg:grid-cols-[minmax(340px,400px)_1fr] gap-4 items-start">
+                <div className="min-w-0 pt-2.5"><TasksTabPanel d={d} /></div>
+                <div className="min-w-0">{schedule}</div>
               </div>
-            </div>
-
-            {isSchedule ? (
-              <>
-            {/* Clean Segmented Filter */}
-            <div className="mt-2.5 flex items-center gap-1.5">
-              <div className="grid grid-cols-4 flex-1 min-w-0 p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-              {(
-                [
-                  { id: 'today', label: 'اليوم' },
-                  { id: 'tomorrow', label: 'غداً' },
-                  { id: 'special', label: 'المميز', count: nonRoutineUpcomingEvents.length },
-                  { id: 'done', label: 'المنتهي' },
-                ] as const
-              ).map((tab) => {
-                const active = timelineFilter === tab.id;
-                return (
-                  <GlassButton
-                    key={tab.id}
-                    variant={active ? 'pill-active' : 'pill'}
-                    size="sm"
-                    onClick={() => setTimelineFilter(tab.id)}
-                    className={`relative overflow-visible min-w-0 sm:min-h-[36px] px-1! sm:px-3! gap-1! whitespace-nowrap ${active ? 'font-semibold' : ''}`}
-                  >
-                    {active && (
-                      <m.span
-                        layoutId="schedule-filter-pill"
-                        transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                        className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/10 border border-[var(--dr-aqua)]/20"
-                      />
-                    )}
-                    <span className="relative z-10">{tab.label}</span>
-                    {'count' in tab && tab.count > 0 && (
-                      <span className="relative z-10 font-mono-tabular text-xs opacity-75">
-                        {tab.count}
-                      </span>
-                    )}
-                    {tab.id === 'today' && dayTimelineModel.unplacedBlocks.length > 0 && (
-                      <span
-                        aria-label={`${dayTimelineModel.unplacedBlocks.length} عناصر تحتاج توظيف`}
-                        className="relative z-10 px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 text-xs font-mono-tabular font-bold"
-                      >
-                        {dayTimelineModel.unplacedBlocks.length}
-                      </span>
-                    )}
-                  </GlassButton>
-                );
-              })}
-              </div>
-              {deletedBlocks.length > 0 && (
-                <GlassButton
-                  size="icon"
-                  aria-label={`المحذوفات (${deletedBlocks.length})`}
-                  title="المحذوفات"
-                  onClick={() => setShowTrash((v) => !v)}
-                  className="relative shrink-0 overflow-visible"
-                >
-                  <Trash2 strokeWidth={1.75} className="w-4 h-4" />
-                  <span className="absolute -top-1 -left-1 min-w-[16px] h-4 px-1 rounded-full bg-zinc-800 border border-white/10 text-[10px] leading-4 text-center font-mono-tabular text-zinc-200">
-                    {deletedBlocks.length}
-                  </span>
-                </GlassButton>
-              )}
-            </div>
-
-            {/* Clean Trash Drawer */}
-            {showTrash && deletedBlocks.length > 0 && (
-              <div className="mt-3 rounded-xl border border-white/[0.08] bg-black/50 p-3.5">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-semibold text-zinc-200">محذوفات اليوم</span>
-                  <GlassButton variant="ghost" size="sm" onClick={onRestoreAllDeleted}>
-                    استعادة الكل
-                  </GlassButton>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {deletedBlocks.map((b) => (
-                    <GlassButton
-                      key={b.id}
-                      size="sm"
-                      onClick={() => onRestoreBlock(b.id)}
-                    >
-                      <FluentEmoji emoji={b.emojiPair} size={16} />
-                      <span className="font-mono-tabular text-zinc-400">
-                        {formatMinutes12h(b.startMin, language)}
-                      </span>
-                      <RotateCcw strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-                    </GlassButton>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Disconnected Empty Prompt */}
-            {!calendarConnected && !useOfflineDemo && (
-              <div className="mt-4 rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-xs text-zinc-300">
-                  سجّل الدخول بحساب Google لعرض جدولك ومهامك الفعلية.
-                </div>
-                <GlassButton size="sm" onClick={onToggleOfflineDemo}>
-                  عرض نموذج مؤقت
-                </GlassButton>
-              </div>
-            )}
-
-            {/* Tomorrow Prep View */}
-              {timelineFilter === 'tomorrow' ? (
-                <TomorrowTimeline d={d} />
-              ) : timelineFilter === 'special' ? (
-                <TomorrowSpecialTimeline d={d} />
-              ) : (
-                <TodayScheduleList d={d} />
-              )}
-            </>
+            ) : scheduleCardMode === 'schedule' ? (
+              schedule
             ) : (
               <TasksTabPanel d={d} />
             )}
-          </section>
-          </ErrorBoundary>
+          </GridDragBridgeProvider>
+        </section>
+      </ErrorBoundary>
     </MotionMaxScope>
   );
 };

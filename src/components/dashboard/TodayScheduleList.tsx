@@ -2,16 +2,18 @@ import React from 'react';
 import { DayTimelineView } from '../DayTimelineView';
 import { MedDoseToggleContext } from '../timeline/MedDoseButtons';
 import { isBackgroundTimelineItem } from '../timeline/types';
-import { formatMinutes24h } from '../../engines/prayerEngine';
 import { nextDayTaskCompleted, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { classifyTaskSound } from '../../engines/audioEngine';
+import { FreeGapActionSheet } from '../timeline/FreeGapActionSheet';
 import type { DashboardController } from './useDashboardController';
+import { useFreeGapPicker } from './useFreeGapPicker';
 
 export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, onToggleHabitLockMerge, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced,
     timelineFilter, restoreTimelineItem, dayTasks, onDeleteDayTask,
   } = d;
+  const picker = useFreeGapPicker(nowMinutes);
   // Always flip the LIVE store value: the timeline item may be a stale/filtered projection.
   const toggleDayTask = (item: DayTimelinePlacedItem) => {
     if (!item.dayTaskId) return;
@@ -79,14 +81,9 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       }}
       onConfirmAutoPlace={handleConfirmAutoPlace}
       onPostponeUnplaced={handlePostponeUnplaced}
-      onSelectFreeGap={(gap) => {
-        d.setNewEvConfirmStep(false);
-        d.setNewEvDate(todayCairoIso);
-        d.applyTime24To12hPicker(formatMinutes24h(gap.startMin), d.setNewEvHour12, d.setNewEvMinute, d.setNewEvPeriod);
-        d.setNewEvDuration(5);
-        d.setNewEventModalOpen(true);
-      }}
+      onSelectFreeGap={picker.openGap}
     />
+    <FreeGapActionSheet d={d} dateIso={todayCairoIso} slot={picker.slot} onClose={picker.closeGap} />
     </MedDoseToggleContext.Provider>
   );
 };

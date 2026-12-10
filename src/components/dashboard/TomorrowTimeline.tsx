@@ -14,8 +14,11 @@ import { TimelineNodes } from '../timeline/TimelineNodes';
 import { UnplacedTray } from '../timeline/UnplacedTray';
 import { UnplacedDragGhost } from '../timeline/UnplacedDragGhost';
 import { useUnplacedTrayLayer } from '../timeline/useUnplacedTrayLayer';
+import { useRegisterGridDragStart } from '../timeline/GridDragBridge';
+import { FreeGapActionSheet } from '../timeline/FreeGapActionSheet';
 import { isBackgroundTimelineItem, type TimelineRenderNode } from '../timeline/types';
 import type { DashboardController } from './useDashboardController';
+import { useFreeGapPicker } from './useFreeGapPicker';
 
 /** غداً: the full grid / list for tomorrow. Moves, resizes and edits are written to tomorrow's date only. */
 export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) => {
@@ -79,11 +82,15 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     } else if (item.kind === 'habit') void tomorrowMoves.handlePostponeUnplaced(item, tomorrowCairoIso);
     else if (calendarConnected) confirmDeleteEvent(placed);
   };
-  const { gridHandleRef, externalDrag, trayProps } = useUnplacedTrayLayer({
+  const { gridHandleRef, externalDrag, trayProps, startExternalDrag } = useUnplacedTrayLayer({
     model, language, dateIso: tomorrowCairoIso, nowMinutes: model.wakeMin, isSyncingAutoPlace, gridMode: viewMode === 'grid',
     commit: (item, next) => commit(item, next), onConfirmAutoPlace: tomorrowMoves.handleConfirmAutoPlace,
     onPostponeUnplaced: tomorrowMoves.handlePostponeUnplaced, onEditItem: setEditingItem, onCancelItem: cancelUnplaced,
   });
+
+  // Mounted only while غداً is selected, so today's and tomorrow's grids never register together.
+  useRegisterGridDragStart(startExternalDrag);
+  const picker = useFreeGapPicker(null);
 
   const nodes = useMemo<TimelineRenderNode[]>(() => [
     ...model.lockedBlocks.filter((b) => showSystem || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - model.wakeMin + 1440) % 1440, data: b })),
@@ -141,13 +148,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
           onSelectActiveItem={setEditingItem} onCommitDragOrResize={(item, next) => commit(item, { ...next, scope: 'today' })}
           showBackgroundEvents={showSystem} onToggleBackgroundEvents={toggleSystem}
           externalDrag={externalDrag} gridHandleRef={gridHandleRef}
-          onSelectFreeGap={calendarConnected ? (gap) => {
-            d.setNewEvConfirmStep(false);
-            d.setNewEvDate(tomorrowCairoIso);
-            d.applyTime24To12hPicker(formatMinutes24h(gap.startMin), d.setNewEvHour12, d.setNewEvMinute, d.setNewEvPeriod);
-            d.setNewEvDuration(5);
-            d.setNewEventModalOpen(true);
-          } : undefined}
+          onSelectFreeGap={picker.openGap}
         />
       ) : (
         <TimelineNodes nodes={nodes} language={language} nowMinutes={-1} onEditItem={setEditingItem} />
@@ -161,6 +162,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
         onSave={async (item, next) => { setIsSaving(true); try { await commit(item, next); setEditingItem(null); } finally { setIsSaving(false); } }}
       />
       <UnplacedDragGhost drag={externalDrag} />
+      <FreeGapActionSheet d={d} dateIso={tomorrowCairoIso} slot={picker.slot} onClose={picker.closeGap} />
     </div>
   );
 };

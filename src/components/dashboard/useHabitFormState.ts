@@ -14,8 +14,25 @@ import type { SuhoorPolicy } from '../../types/rhythm/habits';
 import type { ComputedSunlightSession } from '../../engines/sunlightEngine';
 import { previewMagnetSlot } from '../../engines/rhythm/habitMagnet';
 import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
+import { formatMinutes24h } from '../../engines/prayerEngine';
+import { clampHabitDuration } from '../../engines/rhythm/habitLimits';
 import { formFieldsFromHabit } from './habitForm/habitPayload';
+import { dialAnchorAt } from './habitForm/radialDialMath';
 import { checkHabitChoiceConflict } from './habitForm/habitChoiceConflict';
+
+/**
+ * Order matters: opening the new-habit form resets time, anchor and duration, so they are set after it.
+ * The anchor must follow the time: the form reads `any-free-slot` as "no time".
+ */
+export function applyHabitAt(
+  form: { open: () => void; setTime: (time24: string) => void; setAnchor: (anchor: DynamicHabitAnchor) => void; setDuration: (min: number) => void },
+  slot: { startMin: number; durationMin: number; anchor: DynamicHabitAnchor }
+): void {
+  form.open();
+  form.setTime(formatMinutes24h(slot.startMin));
+  form.setAnchor(slot.anchor);
+  form.setDuration(clampHabitDuration(slot.durationMin));
+}
 
 export function useHabitFormState({
   todayCairoIso,
@@ -63,6 +80,14 @@ export function useHabitFormState({
     setHabitDayOfMonth(Number(todayCairoIso.slice(8, 10)) || 1); setHabitBiweeklyStartIso(todayCairoIso);
     setHabitFixedTime24(''); setHabitMagnet(null); setHabitSuhoorPolicy(undefined); setHabitReminderOnly(false); setHabitLockMerge(false); setHabitModalOpen(true);
   }, [todayCairoIso]);
+
+  /** New fixed-time habit starting in a free gap. */
+  const openHabitAt = useCallback((startMin: number, durationMin: number) => {
+    applyHabitAt(
+      { open: openNewHabitModal, setTime: setHabitFixedTime24, setAnchor: setHabitAnchor, setDuration: setHabitDurationMin },
+      { startMin, durationMin, anchor: dialAnchorAt(startMin, prayers, dailyRhythmPlan) }
+    );
+  }, [openNewHabitModal, prayers, dailyRhythmPlan]);
 
   const openEditHabitModal = useCallback((h: DynamicHabit) => {
     const f = formFieldsFromHabit(h, todayCairoIso);
@@ -112,6 +137,6 @@ export function useHabitFormState({
     habitSuhoorPolicy, setHabitSuhoorPolicy, habitList: habits,
     habitReminderOnly, setHabitReminderOnly,
     habitLockMerge, setHabitLockMerge,
-    openNewHabitModal, openEditHabitModal, habitConflict,
+    openNewHabitModal, openHabitAt, openEditHabitModal, habitConflict,
   };
 }

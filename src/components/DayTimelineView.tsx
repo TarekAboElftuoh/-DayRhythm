@@ -1,8 +1,7 @@
 import { exactSlot, type DragMode } from '../engines/rhythm/resizeClamp';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { m } from 'framer-motion';
 import { MotionMaxScope } from './ui/MotionMaxScope';
-import { AlertTriangle, LayoutGrid, List } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { formatMinutes24h } from '../engines/prayerEngine';
 import { mapMinutesToHabitAnchor, type DayTimelinePlacedItem } from '../engines/lifeRhythmEngine';
 import { isBlockingAnchor } from '../engines/rhythm/timelineTypes';
@@ -10,11 +9,12 @@ import {
   isBackgroundTimelineItem,
   type DayTimelineViewProps,
   type TimelineRenderNode,
-  SPRING_SNAPPY,
 } from './timeline/types';
 import { BlockEditorSheet } from './timeline/BlockEditorSheet';
 import { UnplacedTray } from './timeline/UnplacedTray';
 import { TimeGrid } from './timeline/TimeGrid';
+import { TimelineViewModeToggle } from './timeline/TimelineViewModeToggle';
+import { useRegisterGridDragStart } from './timeline/GridDragBridge';
 import { UnplacedDragGhost } from './timeline/UnplacedDragGhost';
 import { RippleShiftToast, useRippleToast } from './timeline/RippleShiftToast';
 import { useUnplacedTrayLayer } from './timeline/useUnplacedTrayLayer';
@@ -112,13 +112,15 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     await Promise.all(entry.changes.map((c) => handleCommitBlockChange(c.item, { startMin: c.prevStartMin, durationMin: c.prevDurationMin, scope: 'today', anchorOverride: c.prevAnchor })));
   }, [rippleToast.clear, handleCommitBlockChange, onMoveToUnplaced]);
 
-  const { gridHandleRef, placeableItems, externalDrag, trayProps } = useUnplacedTrayLayer({
+  const { gridHandleRef, placeableItems, externalDrag, trayProps, startExternalDrag } = useUnplacedTrayLayer({
     model, language, dateIso: todayIso, nowMinutes, isSyncingAutoPlace, gridMode: mode === 'grid',
     commit: handleCommitBlockChange, onConfirmAutoPlace, onPostponeUnplaced, onEditItem: setEditingItem,
     onOpenAutoPlaceSheet: () => setConfirmSheetOpen(true),
     onCancelItem: (placed, item) => { if (item.kind === 'event') onDeleteEventBlock?.(placed); else handleToggleMovable(placed); },
     onDropped: (placed) => pushUndo({ type: 'drop', item: placed }),
   });
+
+  useRegisterGridDragStart(startExternalDrag);
 
   // The block editor registers its own back handler (useBlockEditorDraft).
   useBackPressHandler(confirmSheetOpen, () => { if (!isSyncingAutoPlace) setConfirmSheetOpen(false); }, 'sheet');
@@ -168,20 +170,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     <MotionMaxScope>
       <div className="mt-4 space-y-4" dir="rtl">
         <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-xl border glass-card px-2.5 sm:px-3.5 py-2 text-xs">
-          {!listOnly && (
-            <div role="group" className="glass-pill inline-flex items-center p-0.5 text-[11px] sm:text-xs font-semibold shrink-0">
-              {([['list', List, language === 'ar' ? 'عرض القائمة' : 'Today List'], ['grid', LayoutGrid, language === 'ar' ? 'الشبكة' : 'Edit in Grid']] as const).map(([viewKey, Icon, label]) => (
-                <button
-                  key={viewKey} type="button" aria-pressed={viewMode === viewKey} onClick={() => setViewMode(viewKey)}
-                  className={`relative inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-3 py-1 max-sm:min-h-11 whitespace-nowrap cursor-pointer transition-colors ${viewMode === viewKey ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)] hover:text-white'}`}
-                >
-                  {viewMode === viewKey && <m.span layoutId="timeline-view-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full glass-pill-active" />}
-                  <Icon className="relative w-3.5 h-3.5 shrink-0" />
-                  <span className="relative">{label}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          {!listOnly && <TimelineViewModeToggle viewMode={viewMode} language={language} onChange={setViewMode} />}
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {!listOnly && (
               <button type="button" aria-pressed={showBackgroundEvents} onClick={handleToggleShowBackground} className={`glass-pill inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 max-sm:min-h-11 whitespace-nowrap text-[11px] sm:text-xs font-medium cursor-pointer ${showBackgroundEvents ? 'text-[var(--dr-aqua)]' : ''}`}>
