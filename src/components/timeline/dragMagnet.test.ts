@@ -124,4 +124,38 @@ describe('drag displacement', () => {
     expect(computeDragDisplacement('event', 600, 5, placed, [], [], new Set(), (item) => wallsFor(item, model, [])))
       .toEqual([{ item: point, startMin: 619 }]);
   });
+
+  it('never silently displaces live prayer or sleep magnet habits on sibling drag', () => {
+    const prayerMagnet: DayTimelinePlacedItem = {
+      ...habit('fajr_mag'),
+      startMin: 600,
+      endMin: 620,
+      durationMin: 20,
+      habit: { ...habit('fajr_mag').habit!, durationMin: 20, magnet: { period: 'fajr', edge: 'after' } },
+    };
+    const sleepMagnet: DayTimelinePlacedItem = {
+      ...habit('sleep_mag'),
+      startMin: 605,
+      endMin: 625,
+      durationMin: 20,
+      habit: { ...habit('sleep_mag').habit!, durationMin: 20, magnet: { period: 'sleep', edge: 'before' } },
+    };
+    const detachedToday: DayTimelinePlacedItem = {
+      ...prayerMagnet,
+      id: 'detached',
+      sourceId: 'detached',
+      isTodayOverride: true,
+    };
+    const movableTask = task('normal', 602, 10);
+    const displaced = computeDragDisplacement(
+      'drag',
+      600,
+      15,
+      [prayerMagnet, sleepMagnet, detachedToday, movableTask],
+      []
+    );
+    expect(displaced.map((d) => d.item.id)).toEqual(['detached', 'normal']);
+    expect(displaced.map((d) => d.item.id)).not.toContain('fajr_mag');
+    expect(displaced.map((d) => d.item.id)).not.toContain('sleep_mag');
+  });
 });

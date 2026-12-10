@@ -1,7 +1,7 @@
 /** Draft state for BlockEditorSheet: start/duration, back-press close, conflict check and ripple preview. */
 import { useEffect, useMemo, useState } from 'react';
 import { canOverlap } from '../../engines/rhythm/habitOverlap';
-import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import type { DailyRhythmPlan, DynamicHabit, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { formatMinutes24h } from '../../engines/prayerEngine';
 import { checkSmartScheduleConflict, type DayTimelineModel, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
@@ -29,6 +29,35 @@ export function initialDraft(item: DraftItem): { startMin: number; durationMin: 
 /** Minutes checked for conflicts: a point task still occupies the grid's 5-minute span. */
 export const conflictSpanMin = (point: boolean, durationMin: number): number =>
   point ? Math.max(POINT_TASK_SPAN_MIN, durationMin) : durationMin;
+
+type HabitSaveItem = Pick<
+  DayTimelinePlacedItem,
+  'id' | 'kind' | 'startMin' | 'durationMin' | 'dayTaskId' | 'habit' | 'isTodayOverride'
+>;
+
+/** Skip habit commits when neither start nor duration changed (avoids writing no-op dailyOverrides). */
+export function shouldSkipHabitSave(
+  item: HabitSaveItem,
+  next: { startMin: number; durationMin: number; scope: 'today' | 'permanent' }
+): boolean {
+  if (item.kind !== 'habit' || !item.habit || item.id.startsWith('unplaced_')) return false;
+  const init = initialDraft(item);
+  const point = isPointItem(item);
+  const unchanged = next.startMin === init.startMin && (point || next.durationMin === init.durationMin);
+  return unchanged && (next.scope === 'today' || !item.isTodayOverride);
+}
+
+/** True when a permanent save will convert a magnet-linked habit to a fixed clock time. */
+export function willDetachHabitMagnet(
+  item: Pick<HabitSaveItem, 'id' | 'kind' | 'startMin' | 'durationMin' | 'dayTaskId' | 'habit'>,
+  nextStartMin: number,
+  liveHabit?: DynamicHabit
+): boolean {
+  if (item.kind !== 'habit') return false;
+  const habit = liveHabit ?? item.habit;
+  if (!habit?.magnet || habit.fixedTime24) return false;
+  return item.id.startsWith('unplaced_') || nextStartMin !== initialDraft(item).startMin;
+}
 
 const NO_CONFLICT = { hasConflict: false, warnings: [] as string[], suggestedTime24: null as string | null, suggestedTime12Ar: null as string | null };
 

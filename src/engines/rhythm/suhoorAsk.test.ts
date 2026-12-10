@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { DailyRhythmPlan, DynamicHabit, GeoLocation } from '../../types/dayrhythm';
-import { SuhoorAsk } from '../../components/habits/SuhoorAsk';
+import { HabitYearNote, SuhoorAsk } from '../../components/habits/SuhoorAsk';
 import { sanitizeDynamicHabit } from '../../firebase/sanitizeHabit';
 import { applyHabitActions } from '../../app/applyHabitActions';
 import { DEFAULT_LIFE_PROFILE } from './constants';
@@ -113,4 +113,7 @@ it('matches the daily grid on every date and names the walls that leave under fi
   expect(failures).toBeGreaterThan(0);
   expect(shrunk).toBeGreaterThan(0);
   expect(year).toMatchObject({ failDays: failures, blockerCounts: counts, firstFailDate: first, topBlockerLabel: 'العشاء' });
+  const html = renderToStaticMarkup(createElement(HabitYearNote, { year, blocked: false, onApply: () => {} }));
+  expect(html).toContain(`<bdi dir="ltr">${failures}</bdi> يوم تتعارض مع العشاء`);
+  expect(html).toContain(`title="العشاء (${failures})"`);
 });

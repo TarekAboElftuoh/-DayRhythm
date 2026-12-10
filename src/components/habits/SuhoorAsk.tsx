@@ -2,7 +2,7 @@ import React from 'react';
 import type { SuhoorPolicy } from '../../types/rhythm/habits';
 import { suggestionLabelAr, type HabitYearResult } from '../../engines/rhythm/habitYearCheck';
 
-const BTN = 'min-h-[40px] px-3 rounded-xl border text-xs font-bold cursor-pointer';
+const BTN = 'min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer';
 
 /** Asked once, when the habit's time meets Suhoor on any day of the year. */
 export const SuhoorAsk: React.FC<{
@@ -20,6 +20,12 @@ export const SuhoorAsk: React.FC<{
   </div>
 );
 
+function formatBlockerBreakdown(year: HabitYearResult): string | undefined {
+  const entries = Object.entries(year.blockerCounts ?? {}).sort((a, b) => b[1] - a[1]);
+  if (entries.length === 0) return year.topBlockerLabel;
+  return entries.map(([label, count]) => `${label} (${count})`).join(' · ');
+}
+
 /** The year check in one fixed-height line: ⛔ with the nearest working choice, or a yellow count. */
 export const HabitYearNote: React.FC<{
   year: HabitYearResult | null;
@@ -28,7 +34,7 @@ export const HabitYearNote: React.FC<{
 }> = ({ year, blocked, onApply }) => {
   const suggestion = year?.suggestion;
   return (
-    <div dir="rtl" className="min-h-[40px] flex items-center justify-center gap-2 text-xs" aria-live="polite">
+    <div dir="rtl" className="min-h-[44px] flex items-center justify-center gap-2 text-xs" aria-live="polite">
       {blocked ? (
         <>
           <span className="min-w-0 truncate text-rose-400" title={year?.blockedReasonAr ?? undefined}>⛔ {year?.blockedReasonAr}</span>
@@ -39,7 +45,17 @@ export const HabitYearNote: React.FC<{
           )}
         </>
       ) : year?.failDays ? (
-        <span className="text-amber-300">لن تعمل {year.failDays} يومًا في السنة</span>
+        <span className="min-w-0 truncate text-amber-300" title={formatBlockerBreakdown(year)}>
+          {year.topBlockerLabel ? (
+            <>
+              <bdi dir="ltr">{year.failDays}</bdi> يوم تتعارض مع {year.topBlockerLabel}
+            </>
+          ) : (
+            <>
+              لن تعمل <bdi dir="ltr">{year.failDays}</bdi> يومًا في السنة
+            </>
+          )}
+        </span>
       ) : year?.habitClashAr ? (
         <span className="truncate text-amber-300">{year.habitClashAr}</span>
       ) : null}

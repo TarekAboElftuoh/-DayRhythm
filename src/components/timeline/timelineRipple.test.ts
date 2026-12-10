@@ -104,4 +104,24 @@ describe('rippleShiftFollowingBlocks', () => {
     expect(changes[0].nextStartMin).toBe(13 * 60 + 25);
     expect(changes[0].nextStartMin % 5).toBe(0);
   });
+
+  it('skips live magnet-linked habits so ripple shift never silently detaches them', () => {
+    const anchor = makeItem('anchor', 10 * 60, 20);
+    const magnetHabit = makeItem('mag', 10 * 60 + 30, 15, {
+      kind: 'habit',
+      habit: {
+        id: 'mag', title: 'أذكار', status: 'active', anchor: 'after-dhuhr', durationMin: 15, completedDates: [],
+        magnet: { period: 'dhuhr', edge: 'after' },
+      },
+    });
+    const normalTask = makeItem('task', 10 * 60 + 50, 20);
+
+    const changes = rippleShiftFollowingBlocks({
+      anchorItem: anchor,
+      placedBlocks: [anchor, magnetHabit, normalTask],
+      lockedBlocks: [],
+    });
+
+    expect(changes.map((c) => c.item.id)).toEqual(['task']);
+  });
 });

@@ -1,5 +1,6 @@
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
+import { isLiveMagnetHabit } from './dragDisplacement';
 import { MINUTES_PER_DAY, normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
 import { isBackgroundTimelineItem } from './types';
 
@@ -50,7 +51,7 @@ export function rippleShiftFollowingBlocks(params: {
   const locked = normalizeLockedIntervals(lockedBlocks.filter(isBlockingAnchor));
 
   const following = placedBlocks
-    .filter((p) => p.id !== anchorItem.id && !isBackgroundTimelineItem(p) && p.startMin >= anchorItem.startMin)
+    .filter((p) => p.id !== anchorItem.id && !isBackgroundTimelineItem(p) && !isLiveMagnetHabit(p) && p.startMin >= anchorItem.startMin)
     .sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
 
   const changes: RippleShiftChange[] = [];

@@ -1,8 +1,14 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { DynamicHabit } from '../../types/dayrhythm';
+import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { exactSlot } from '../../engines/rhythm/resizeClamp';
 import { dayTaskMovePatch } from '../../engines/rhythm/dayTaskTimeline';
-import { conflictSpanMin, initialDraft, isPointItem } from './useBlockEditorDraft';
+import { BlockEditorFooter } from './BlockEditorFooter';
+import {
+  conflictSpanMin, initialDraft, isPointItem, shouldSkipHabitSave, willDetachHabitMagnet,
+} from './useBlockEditorDraft';
 
 const dayTask = (durationMin: number) => ({ id: 'placed_daytask_d1', kind: 'task' as const, startMin: 600, durationMin, dayTaskId: 'd1' });
 
@@ -38,5 +44,32 @@ describe('block editor draft', () => {
     const slot = exactSlot(dayTask(0), { startMin: 660, durationMin: draft.durationMin });
     expect(slot.durationMin).toBe(0);
     expect(dayTaskMovePatch('2026-12-01', undefined, slot.durationMin, '11:00')).not.toHaveProperty('durationMin');
+  });
+
+  it('skips no-op habit saves and flags permanent magnet detach when start changes', () => {
+    const magnetHabit: DynamicHabit = {
+      id: 'h1', title: 'ورد', status: 'active', anchor: 'after-fajr', durationMin: 15, completedDates: [],
+      magnet: { period: 'fajr', edge: 'after' },
+    };
+    const placed: DayTimelinePlacedItem = {
+      id: 'placed_habit_h1', sourceId: 'h1', kind: 'habit', title: 'ورد', emoji: '',
+      startMin: 310, endMin: 325, durationMin: 15, completed: false, energyCategory: 'light', habit: magnetHabit,
+    };
+    expect(shouldSkipHabitSave(placed, { startMin: 310, durationMin: 15, scope: 'today' })).toBe(true);
+    expect(shouldSkipHabitSave(placed, { startMin: 310, durationMin: 15, scope: 'permanent' })).toBe(true);
+    expect(shouldSkipHabitSave(placed, { startMin: 310, durationMin: 20, scope: 'today' })).toBe(false);
+    expect(shouldSkipHabitSave(placed, { startMin: 330, durationMin: 15, scope: 'today' })).toBe(false);
+    expect(shouldSkipHabitSave({ ...placed, isTodayOverride: true }, { startMin: 310, durationMin: 15, scope: 'permanent' })).toBe(false);
+
+    expect(willDetachHabitMagnet(placed, 310)).toBe(false);
+    expect(willDetachHabitMagnet(placed, 330)).toBe(true);
+
+    const common = {
+      item: placed, language: 'ar' as const, isSaving: false, reminder: false,
+      conflict: { hasConflict: false, warnings: [], suggestedTime24: null },
+      rippleChanges: [], onApplySuggested: () => {}, onSave: () => {}, onClose: () => {},
+    };
+    expect(renderToStaticMarkup(createElement(BlockEditorFooter, { ...common, detachesMagnet: true }))).toContain('حفظ وفك المغناطيس');
+    expect(renderToStaticMarkup(createElement(BlockEditorFooter, { ...common, detachesMagnet: false }))).toContain('تعديل دائم');
   });
 });

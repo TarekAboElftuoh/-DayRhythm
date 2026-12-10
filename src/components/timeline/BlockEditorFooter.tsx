@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { m } from 'framer-motion';
-import { AlertTriangle, CalendarClock, CheckCircle2, FastForward, Repeat, Sparkles, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CheckCircle2, FastForward, Repeat, Sparkles, Trash2, Undo2, Unlink } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
@@ -18,6 +18,7 @@ export const BlockEditorFooter: React.FC<{
   isSaving: boolean;
   futureDay?: boolean;
   reminder: boolean;
+  detachesMagnet?: boolean;
   conflict: { hasConflict: boolean; warnings: string[]; suggestedTime24: string | null };
   rippleChanges: RippleShiftChange[];
   onApplySuggested: () => void;
@@ -28,7 +29,7 @@ export const BlockEditorFooter: React.FC<{
   onMoveToUnplaced?: (item: DayTimelinePlacedItem) => Promise<void> | void;
   onDeleteDayTask?: (dayTaskId: string) => void;
 }> = ({
-  item, language, isSaving, futureDay, reminder, conflict, rippleChanges, onApplySuggested, onSave, onClose, onRippleShiftFollowing, onDeleteEvent, onMoveToUnplaced, onDeleteDayTask,
+  item, language, isSaving, futureDay, reminder, detachesMagnet, conflict, rippleChanges, onApplySuggested, onSave, onClose, onRippleShiftFollowing, onDeleteEvent, onMoveToUnplaced, onDeleteDayTask,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const dayTaskId = item.dayTaskId;
@@ -64,8 +65,17 @@ export const BlockEditorFooter: React.FC<{
             <CalendarClock strokeWidth={1.75} className="w-4 h-4" />
             <span>{isSaving ? 'جارٍ الحفظ...' : futureDay ? 'تطبيق لغدٍ فقط' : 'تطبيق لليوم فقط'}</span>
           </GlassButton>
-          <GlassButton disabled={isSaving} onClick={() => onSave('permanent')} className="min-h-[46px]!">
-            <Repeat strokeWidth={1.75} className="w-4 h-4" /><span>تعديل دائم</span>
+          <GlassButton
+            disabled={isSaving}
+            onClick={() => onSave('permanent')}
+            className={`min-h-[46px]! ${detachesMagnet ? 'border-amber-400/40 text-amber-200' : ''}`}
+          >
+            {detachesMagnet ? (
+              <Unlink strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Repeat strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>{detachesMagnet ? 'حفظ وفك المغناطيس' : 'تعديل دائم'}</span>
           </GlassButton>
         </div>
       ) : (

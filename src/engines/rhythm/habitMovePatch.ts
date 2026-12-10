@@ -67,7 +67,7 @@ export function buildHabitMovePatch(
   const reminder = habit.reminderOnly === true;
   const durationMin = reminder ? habit.durationMin : slot.durationMin;
   const ov = habit.dailyOverrides?.[todayIso];
-  const linkedNow = Boolean(habit.magnet) && (ov?.startMin === undefined || ov.keepLink === true);
+  const linkedNow = Boolean(habit.magnet) && !habit.fixedTime24 && (ov?.startMin === undefined || ov.keepLink === true);
   const keepLink = slot.mode === 'resize' && linkedNow;
   const base = {
     title: habit.title,
@@ -79,6 +79,16 @@ export function buildHabitMovePatch(
       : {}),
   };
   if (scope === 'today') {
+    if (keepLink && (reminder || slot.durationMin === habit.durationMin)) {
+      const dailyOverrides = { ...(habit.dailyOverrides ?? {}) };
+      delete dailyOverrides[todayIso];
+      return {
+        ...base,
+        anchor: habit.anchor,
+        durationMin: habit.durationMin,
+        dailyOverrides,
+      };
+    }
     return {
       ...base,
       anchor: habit.anchor,
@@ -86,7 +96,8 @@ export function buildHabitMovePatch(
       dailyOverrides: {
         ...(habit.dailyOverrides ?? {}),
         [todayIso]: {
-          startMin, ...(reminder ? {} : { durationMin: slot.durationMin }), anchor: slot.suggestedAnchor,
+          startMin, ...(reminder ? {} : { durationMin: slot.durationMin }),
+          anchor: keepLink ? habit.anchor : slot.suggestedAnchor,
           unplaced: false, ...(keepLink ? { keepLink: true } : {}), updatedAtMs: nowMs,
         },
       },

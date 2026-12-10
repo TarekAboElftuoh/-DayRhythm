@@ -13,6 +13,10 @@ export interface Displacement {
 
 const spanOf = (durationMin: number): number => durationMin === 0 ? POINT_TASK_SPAN_MIN : durationMin;
 
+/** Live magnet-linked habits track their anchor edge and must never be silently displaced. */
+export const isLiveMagnetHabit = (p: DayTimelinePlacedItem): boolean =>
+  Boolean(p.habit?.magnet && !p.habit.fixedTime24 && !p.isTodayOverride);
+
 /** Push colliding movable siblings and skip locked minutes. A push past midnight is skipped. */
 export function computeDragDisplacement(
   dragId: string,
@@ -31,7 +35,7 @@ export function computeDragDisplacement(
   const out: Displacement[] = [];
   const movable = placed.filter((p) =>
     p.id !== dragId && !keep.has(p.id) && !p.completed && !isReminderItem(p) && !isBackgroundTimelineItem(p) &&
-    !(p.allowOverlap && (p.kind === 'event' || p.kind === 'task'))
+    !isLiveMagnetHabit(p) && !(p.allowOverlap && (p.kind === 'event' || p.kind === 'task'))
   ).sort((a, b) => a.startMin - b.startMin);
   const hit = (s: number, e: number) => (iv: LockedInterval) => iv.start < e && iv.end > s;
   // A pushed exclusive habit must not land on the partners that stay.

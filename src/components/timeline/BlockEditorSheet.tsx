@@ -14,7 +14,7 @@ import { DurationBar } from './DurationBar';
 import { LockMergeToggle } from '../dashboard/habitForm/LockMergeToggle';
 import type { RippleShiftChange } from './timelineRipple';
 import { BlockEditorFooter } from './BlockEditorFooter';
-import { useBlockEditorDraft } from './useBlockEditorDraft';
+import { shouldSkipHabitSave, useBlockEditorDraft, willDetachHabitMagnet } from './useBlockEditorDraft';
 import { TaskBlockDetails } from './TaskBlockDetails';
 import { useDayTaskStore } from '../tasks/DayTaskStoreContext';
 import { useTaskEditorHost } from '../tasks/TaskEditorHostContext';
@@ -180,9 +180,16 @@ export const BlockEditorSheet: React.FC<{
 
             <BlockEditorFooter
               key={item.id} item={shown} language={language} isSaving={isSaving} futureDay={futureDay} reminder={reminder}
+              detachesMagnet={willDetachHabitMagnet(shown, startMin, liveHabit)}
               conflict={conflict} rippleChanges={rippleChanges} onApplySuggested={applySuggestedTime} onClose={onClose}
               // A point keeps duration 0; exactSlot and the DayTask patch leave its stored length unset.
-              onSave={(scope) => void onSave(shown, { startMin, durationMin, scope })}
+              onSave={(scope) => {
+                if (shouldSkipHabitSave(shown, { startMin, durationMin, scope })) {
+                  onClose();
+                  return;
+                }
+                void onSave(shown, { startMin, durationMin, scope });
+              }}
               onRippleShiftFollowing={onRippleShiftFollowing} onDeleteEvent={onDeleteEvent}
               onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask}
             />

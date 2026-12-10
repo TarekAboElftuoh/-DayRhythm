@@ -55,10 +55,11 @@ export function resolveHabitAlarmMin(
 ): number | null {
   const ov = habit.dailyOverrides?.[todayIso];
   if (ov?.unplaced) return null;
-  if (typeof ov?.startMin === 'number') return ov.startMin;
   const fixed = parseHabitFixedMin(habit);
-  const anchor = ov?.anchor ?? habit.anchor;
-  const dur = habit.reminderOnly ? 0 : habit.durationMin || 30;
+  const keptLink = Boolean(habit.magnet && fixed === null && ov?.keepLink === true);
+  if (typeof ov?.startMin === 'number' && !keptLink) return ov.startMin;
+  const anchor = keptLink ? habit.anchor : (ov?.anchor ?? habit.anchor);
+  const dur = habit.reminderOnly ? 0 : (ov?.durationMin ?? habit.durationMin) || 30;
   if (fixed !== null) return anchor === 'after-wake' ? pushPastDawnBlocks(fixed, dur, prayers, plan, profile) : fixed;
   const magnet = magnetSlots?.get(habit.id);
   if (magnet) return magnet.blocked ? null : magnet.startMin;
