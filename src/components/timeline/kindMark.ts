@@ -30,19 +30,16 @@ export interface KindSurface {
   bar?: { className: string; style?: CSSProperties };
 }
 
+const SURFACE = { bgClass: 'bg-[var(--dr-kind-bg)]', borderClass: 'border-[var(--dr-kind-border)]' };
+
 // The bars paint with the text colour, so the sun theme darkens them with the accent text.
 export const KIND_SURFACE: Record<Kind, KindSurface> = {
-  event: {
-    bgClass: 'bg-[var(--dr-kind-event-bg)]',
-    borderClass: 'border-[#7FFFD4]/30',
-    bar: { className: 'text-[#7FFFD4] bg-current' },
-  },
+  event: { ...SURFACE, bar: { className: 'text-[#7FFFD4] bg-current' } },
   habit: {
-    bgClass: 'bg-[var(--dr-kind-habit-bg)]',
-    borderClass: 'border-white/10',
+    ...SURFACE,
     bar: { className: 'text-[#7FFFD4]', style: { backgroundImage: 'repeating-linear-gradient(to bottom, currentColor 0 4px, transparent 4px 7px)' } },
   },
-  task: { bgClass: 'bg-[var(--dr-kind-task-bg)]', borderClass: 'border-[var(--dr-kind-task-border)]' },
+  task: SURFACE,
 };
 
 /** The kind mark of a grid card: a checkbox for tasks, an icon for habits and events. */

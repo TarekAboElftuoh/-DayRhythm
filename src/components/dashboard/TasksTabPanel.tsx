@@ -81,7 +81,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
     <div key={task.id} data-task-id={task.id} className="shrink-0 scroll-my-24">
       <TaskCard
         task={task} lists={lists} dates={dates} todayIso={today} tomorrowIso={tomorrow}
-        showList={filters.listId === null} onPatch={patch} onRemove={deleteWithUndo} anchors={anchors} busy={busy}
+        showList={filters.listId === null} onPatch={patch} onRemove={deleteWithUndo} onAddList={addList} anchors={anchors} busy={busy}
         open={!isDesktop && openId === task.id}
         onToggleOpen={(id) => setOpenId((cur) => (cur === id ? null : id))}
         onStartGridDrag={onStartGridDrag}
@@ -142,7 +142,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
       {isDesktop && openTask && (
         <TaskEditorOverlay
           key={openTask.id} task={openTask} lists={lists} dates={dates} todayIso={today}
-          onPatch={patch} onClose={() => setOpenId(null)} anchors={anchors} busy={busy}
+          onPatch={patch} onClose={() => setOpenId(null)} onAddList={addList} anchors={anchors} busy={busy}
         />
       )}
 

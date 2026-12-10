@@ -12,7 +12,7 @@ import type { TaskCardProps } from './taskTypes';
 import { PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, rtlSwipeRevealSide, scrubPriority, swipeStage, type SwipeStage } from './taskScrub';
 
 export const TaskCard: React.FC<TaskCardProps> = ({
-  task, lists, dates, todayIso, tomorrowIso, showList, onPatch, onRemove, open, onToggleOpen, anchors, busy, onStartGridDrag,
+  task, lists, dates, todayIso, tomorrowIso, showList, onPatch, onRemove, onAddList, open, onToggleOpen, anchors, busy, onStartGridDrag,
 }) => {
   const [stage, setStage] = useState<SwipeStage>('none');
   const controls = useDragControls();
@@ -153,7 +153,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 onPointerDown={(e) => e.stopPropagation()}
               >
                 <div className="px-3 pb-3">
-                  <TaskCardEditor task={task} lists={lists} dates={dates} todayIso={todayIso} onPatch={onPatch} onClose={() => onToggleOpen(task.id)} anchors={anchors} busy={busy} />
+                  <TaskCardEditor task={task} lists={lists} dates={dates} todayIso={todayIso} onPatch={onPatch} onClose={() => onToggleOpen(task.id)} onAddList={onAddList} anchors={anchors} busy={busy} />
                 </div>
               </m.div>
             )}

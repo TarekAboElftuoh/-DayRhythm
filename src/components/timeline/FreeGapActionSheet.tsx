@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
-import { CalendarPlus, Inbox, Plus, Repeat, X, type LucideIcon } from 'lucide-react';
+import { CalendarPlus, Plus, Repeat, X, type LucideIcon } from 'lucide-react';
 import { formatMinutes12h, formatMinutes24h } from '../../engines/prayerEngine';
 import { formatDurationAr } from '../../engines/rhythm/constants';
 import { refineSavedEmoji } from '../../services/gemini/eventEmoji';
@@ -13,7 +13,6 @@ import type { DashboardController } from '../dashboard/useDashboardController';
 import type { GapSlot } from '../dashboard/useFreeGapPicker';
 import { buildNewDayTask } from '../tasks/newDayTask';
 import { SCRUB_SPRING } from '../ui/scrub/tokens';
-import { GapInboxList } from './GapInboxList';
 
 interface Props {
   d: DashboardController;
@@ -22,25 +21,32 @@ interface Props {
   onClose: () => void;
 }
 
-const OPTION = 'flex w-full min-h-[52px] items-center gap-3 rounded-2xl border border-white/[0.08] [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-white px-3 py-2 text-start cursor-pointer';
+const ACTION_BASE = 'flex min-h-12 min-w-12 items-center justify-center rounded-2xl border transition-colors cursor-pointer lg:flex-1 lg:gap-2 lg:px-3';
+const ACTION_IDLE = 'border-white/[0.08] bg-[#18181B] [html.theme-sun_&]:bg-white [html.theme-sun_&]:border-black/10';
+const ACTION_ACTIVE = 'border-[var(--dr-aqua)] bg-[#7FFFD4]/10';
 
-const Option: React.FC<{ icon: LucideIcon; label: string; note?: string; expanded?: boolean; onClick: () => void }> = ({ icon: Icon, label, note, expanded, onClick }) => (
-  <button type="button" aria-expanded={expanded} onClick={onClick} className={OPTION}>
+const ActionBtn: React.FC<{ icon: LucideIcon; label: string; active?: boolean; expanded?: boolean; onClick: () => void }> = ({
+  icon: Icon, label, active, expanded, onClick,
+}) => (
+  <button
+    type="button"
+    aria-label={label}
+    title={label}
+    aria-expanded={expanded}
+    onClick={onClick}
+    className={`${ACTION_BASE} ${active ? ACTION_ACTIVE : ACTION_IDLE}`}
+  >
     <Icon strokeWidth={1.75} className="w-5 h-5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-    <span className="min-w-0">
-      <span className="block text-sm font-semibold">{label}</span>
-      {note && <span className="block text-xs text-[var(--text-muted)]">{note}</span>}
-    </span>
+    <span className="max-lg:sr-only text-sm font-semibold">{label}</span>
   </button>
 );
 
 const SheetBody: React.FC<Props & { slot: GapSlot }> = ({ d, dateIso, slot, onClose }) => {
-  const [panel, setPanel] = useState<'inbox' | 'new' | null>(null);
+  const [taskOpen, setTaskOpen] = useState(false);
   const [title, setTitle] = useState('');
   const defaultMin = Math.min(slot.lengthMin, 30);
   const [durationMin, setDurationMin] = useState(defaultMin);
   const chips = [...new Set([15, 30, 45, 60, defaultMin])].filter((v) => v <= slot.lengthMin).sort((a, b) => a - b);
-  const toggle = (next: 'inbox' | 'new') => setPanel((cur) => (cur === next ? null : next));
 
   const saveTask = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,12 +63,18 @@ const SheetBody: React.FC<Props & { slot: GapSlot }> = ({ d, dateIso, slot, onCl
   };
 
   return (
-    <div className="space-y-2 overflow-y-auto px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <Option icon={Inbox} label="إدراج مهمة من الوارد" expanded={panel === 'inbox'} onClick={() => toggle('inbox')} />
-      {panel === 'inbox' && <GapInboxList tasks={d.dayTasks.tasks} dateIso={dateIso} slot={slot} onPatch={d.dayTasks.patch} onDone={onClose} />}
+    <div className="space-y-3 overflow-y-auto px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="flex justify-center gap-3 lg:gap-2">
+        {d.calendarConnected && (
+          <ActionBtn icon={CalendarPlus} label="إضافة حدث" onClick={() => { onClose(); openEventAt(d, dateIso, slot.startMin); }} />
+        )}
+        <ActionBtn icon={Plus} label="إضافة مهمة" active={taskOpen} expanded={taskOpen} onClick={() => setTaskOpen((v) => !v)} />
+        {d.onAddHabit && (
+          <ActionBtn icon={Repeat} label="إضافة عادة" onClick={() => { onClose(); d.openHabitAt(slot.startMin, defaultMin); }} />
+        )}
+      </div>
 
-      <Option icon={Plus} label="مهمة جديدة هنا" expanded={panel === 'new'} onClick={() => toggle('new')} />
-      {panel === 'new' && (
+      {taskOpen && (
         <form onSubmit={saveTask} className="space-y-2">
           <input
             autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="اسم المهمة" aria-label="اسم المهمة"
@@ -82,13 +94,6 @@ const SheetBody: React.FC<Props & { slot: GapSlot }> = ({ d, dateIso, slot, onCl
             حفظ المهمة
           </button>
         </form>
-      )}
-
-      {d.onAddHabit && (
-        <Option icon={Repeat} label="إضافة عادة" note="العادة بتتكرر يومياً في نفس الوقت" onClick={() => { onClose(); d.openHabitAt(slot.startMin, defaultMin); }} />
-      )}
-      {d.calendarConnected && (
-        <Option icon={CalendarPlus} label="حدث كالندر" onClick={() => { onClose(); openEventAt(d, dateIso, slot.startMin); }} />
       )}
     </div>
   );

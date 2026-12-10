@@ -63,10 +63,8 @@ html.theme-sun {
   --color-cyan-200: #0e7490;
   --color-cyan-300: #0e7490;
   --color-purple-300: #7e22ce;
-  --dr-kind-event-bg: #e6f7f1;
-  --dr-kind-habit-bg: #eef1f4;
-  --dr-kind-task-bg: #ffffff;
-  --dr-kind-task-border: rgba(15, 118, 110, 0.28);
+  --dr-kind-bg: #e6f7f1;
+  --dr-kind-border: rgba(15, 118, 110, 0.28);
 }
 
 /* Task checkbox glyph: mint outlines vanish on light surfaces */

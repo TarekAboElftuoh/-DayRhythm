@@ -40,11 +40,9 @@
     --color-zinc-800: #12201f;
     --color-zinc-900: #071110;
     --color-zinc-950: #020605;
-    /* Timeline block surfaces per kind */
-    --dr-kind-event-bg: #060E0C;
-    --dr-kind-habit-bg: #18181B;
-    --dr-kind-task-bg: #000000;
-    --dr-kind-task-border: rgba(127, 255, 212, 0.25);
+    /* Timeline block surfaces */
+    --dr-kind-bg: #060E0C;
+    --dr-kind-border: rgba(127, 255, 212, 0.30);
   }
 
   .app-root,

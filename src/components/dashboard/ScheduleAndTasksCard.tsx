@@ -70,7 +70,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
             {editTask && (
               <TaskEditorOverlay
                 key={editTask.id} task={editTask} lists={d.dayTasks.lists} dates={dates} todayIso={d.todayCairoIso}
-                onPatch={d.dayTasks.patch} onClose={() => setEditTaskId(null)} anchors={d.taskAnchors} busy={d.taskBusy}
+                onPatch={d.dayTasks.patch} onClose={() => setEditTaskId(null)} onAddList={d.dayTasks.addList} anchors={d.taskAnchors} busy={d.taskBusy}
               />
             )}
           </DayTaskStoreProvider>

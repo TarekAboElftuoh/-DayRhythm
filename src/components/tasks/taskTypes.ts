@@ -50,6 +50,7 @@ export interface TaskCardProps {
   showList: boolean;
   onPatch: (id: string, changes: Partial<DayTask>) => void;
   onRemove: (task: DayTask) => void;
+  onAddList?: (name: string) => void;
   /** Inline editor shown under the row (below 1024px; wider screens use the panel's side sheet). */
   open: boolean;
   /** Row tap. The panel owns which task is open so a re-dated task stays visible while edited. */
