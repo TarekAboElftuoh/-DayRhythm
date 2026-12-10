@@ -4,9 +4,9 @@ import type { User } from 'firebase/auth';
 import type {
   CalendarActionProposal,
   CalendarExecutionResult,
+  DayTaskStoreApi,
   DeletedWorkspaceSnapshot,
   GoogleCalendarEventItem,
-  GoogleTaskItem,
   TaskActionProposal,
   TaskExecutionResult,
 } from '../types/dayrhythm';
@@ -14,6 +14,7 @@ import { getCalendarAccessToken, getOrRefreshCalendarAccessToken } from '../serv
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
 import { computeEventRangeInTimeZone, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { toastWriteError } from './googleWriteToken';
+import { useDayTaskActionExecutor } from './useDayTaskActionExecutor';
 import {
   type FailedGoogleOp,
   getErrorHttpStatus,
@@ -24,7 +25,6 @@ import {
   readGoogleOfflineQueue,
   resolveCalendarActionTargets,
   resolveRelativeCalendarStarts,
-  resolveTaskActionTargets,
   writeGoogleFailedEdits,
   writeGoogleOfflineQueue,
 } from '../utils/appHelpers/googleActions';
@@ -35,11 +35,10 @@ export interface UseWorkspaceActionsParams {
   needsAuth: boolean;
   googleLinkState: GoogleLinkState;
   calendarEvents: GoogleCalendarEventItem[];
-  googleTasks: GoogleTaskItem[];
+  dayTasks: DayTaskStoreApi;
   lastDeletedWorkspaceItem: DeletedWorkspaceSnapshot | null;
   restoredOpIdsRef: React.MutableRefObject<Set<string>>;
   setCalendarEvents: React.Dispatch<React.SetStateAction<GoogleCalendarEventItem[]>>;
-  setGoogleTasks: React.Dispatch<React.SetStateAction<GoogleTaskItem[]>>;
   setLastDeletedWorkspaceItem: React.Dispatch<React.SetStateAction<DeletedWorkspaceSnapshot | null>>;
   executeCalendarActionsNow: (
     actions: CalendarActionProposal[],
@@ -121,42 +120,18 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
     [p.activeTimeZone, p.calendarEvents, p.executeCalendarActionsNow, p.googleLinkState, p.setCalendarEvents, p.showToast, queueGoogleOp]
   );
 
-  const handleExecuteTaskActions = useCallback(
-    async (
-      taskActions: TaskActionProposal[],
-      options?: { isUndoRestore?: boolean }
-    ): Promise<{ googleSynced: boolean; results: TaskExecutionResult[]; queued?: boolean }> => {
-      if (taskActions.length === 0) return { googleSynced: false, results: [] };
-      const queueNow = (resolved: TaskActionProposal[], reason: 'offline' | 'auth' = 'offline') => {
-        queueGoogleOp('tasks', resolved, reason);
-        p.setGoogleTasks((prev) =>
-          prev
-            .filter((t) => !resolved.some((a) => a.operation === 'delete' && a.taskId === t.id))
-            .map((t) => {
-              const act = resolved.find((a) => a.taskId === t.id);
-              if (!act) return t;
-              if (act.operation === 'complete') return { ...t, status: 'completed' as const };
-              if (act.operation === 'reopen') return { ...t, status: 'needsAction' as const };
-              if (act.operation === 'update') return { ...t, title: act.title || t.title };
-              return t;
-            })
-        );
-        return { googleSynced: false, results: [], queued: true };
-      };
-      const resolved = options?.isUndoRestore ? taskActions : resolveTaskActionTargets(taskActions, p.googleTasks);
-      if (navigator.onLine === false) return queueNow(resolved, 'offline');
-      if (p.googleLinkState !== 'online') return queueNow(resolved, p.googleLinkState === 'offline' ? 'offline' : 'auth');
-      try {
-        return await p.executeTaskActionsNow(resolved, { ...options, alreadyResolved: true });
-      } catch (err: unknown) {
-        if (isNetworkFailure(err)) return queueNow(resolved, 'offline');
-        if (isAuthFailure(err)) return queueNow(resolved, 'auth');
-        toastWriteError(err, p.showToast);
-        throw err;
-      }
-    },
-    [p.executeTaskActionsNow, p.googleLinkState, p.googleTasks, p.setGoogleTasks, p.showToast, queueGoogleOp]
-  );
+  const executeDayTaskActions = useDayTaskActionExecutor(p.dayTasks);
+  const handleExecuteTaskActions = useCallback(async (actions: TaskActionProposal[], options?: { isUndoRestore?: boolean }) => {
+    const result = await executeDayTaskActions(actions);
+    const snapshot = result.deletedSnapshots.at(-1);
+    if (snapshot) p.setLastDeletedWorkspaceItem(snapshot);
+    if (result.results.length > 0) {
+      p.showToast(options?.isUndoRestore ? 'تم استرجاع المهمة ✓'
+        : snapshot ? 'تم حذف المهمة — يمكنك التراجع الآن ✓'
+          : `تم تحديث المهام بنجاح (${result.results.length} عمليات) ✓`);
+    }
+    return result;
+  }, [executeDayTaskActions, p.setLastDeletedWorkspaceItem, p.showToast]);
 
   const flushingQueueRef = useRef(false);
   const flushQueue = useCallback(async () => {
@@ -254,7 +229,8 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
     try {
       if (snap.kind === 'task') {
         await handleExecuteTaskActions(
-          [{ operation: 'create', taskListId: snap.taskListId || '@default', title: snap.title, notes: snap.notes, dueDateIso: snap.dueDateIso }],
+          [{ operation: 'create', taskListId: snap.taskListId || '@default', title: snap.title,
+            notes: snap.notes, dueDateIso: snap.dueDateIso, restore: snap.dayTask }],
           { isUndoRestore: true }
         );
       } else {
@@ -273,7 +249,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
       }
     } catch {
       p.restoredOpIdsRef.current.delete(snap.opId);
-      p.showToast('تعذر الاسترجاع — تأكد من الاتصال بحساب Google', 'error');
+      p.showToast(snap.kind === 'task' ? 'تعذر استرجاع المهمة' : 'تعذر الاسترجاع — تأكد من الاتصال بحساب Google', 'error');
     }
   }, [p.activeTimeZone, handleExecuteCalendarActions, handleExecuteTaskActions, p.lastDeletedWorkspaceItem, p.restoredOpIdsRef, p.setLastDeletedWorkspaceItem, p.showToast]);
 

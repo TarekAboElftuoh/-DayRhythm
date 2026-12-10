@@ -99,7 +99,7 @@ export function getDay(payload: ChatRequestPayload, dateIso: string, date: Date,
   const placements = (today && local?.resolvedHabits) || (local && resolveHabitsForDay({
     habits: local?.habits ?? [],
     pausedHabitIds: pausedHabitIdsOn(travel, dateIso), prayers, plan, profile, occupiedBlocks: blocks,
-    googleTasks: local?.tasks, calendarEvents, todayIso: dateIso, weekday, timeZone, sunSessions,
+    calendarEvents, todayIso: dateIso, weekday, timeZone, sunSessions,
   }));
   const medsContext = buildMedDayContext({ dateIso, prayers, plan, profile });
   const meds = local?.medications
@@ -114,6 +114,12 @@ export function getDay(payload: ChatRequestPayload, dateIso: string, date: Date,
     }) ?? null;
   return {
     dateIso, timeZone, events: [...events, ...localEvents],
+    tasks: (local?.dayTasks ?? [])
+      .filter((t) => (t.scheduledDate ?? t.dueDate) === dateIso)
+      .map((t) => ({
+        id: t.id, title: t.title, at: t.scheduledTime ?? t.dueTime, durationMin: t.durationMin,
+        completed: t.completed, listId: t.listId, priority: t.priority,
+      })),
     prayers: Object.fromEntries(prayers.map((prayer) => [prayer.id, formatMinutes24h(prayer.adhanMinutes)])),
     sunSessions: sunSessions.map((session) => ({
       id: session.id, start: formatMinutes24h(session.startMinutes), end: formatMinutes24h(session.endMinutes),

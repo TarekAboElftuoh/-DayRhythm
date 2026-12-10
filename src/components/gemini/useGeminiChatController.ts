@@ -2,7 +2,7 @@ import { useEffect, useMemo, type Dispatch, type MutableRefObject, type SetState
 import { migrateLegacyMemories, startAiMemorySync } from '../../ai/memoryStore';
 import type {
   AppLanguage,
-  CreativeActivityPlacement, DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem,
+  CreativeActivityPlacement, DynamicHabit, GeoLocation, GoogleCalendarEventItem, DayTask,
   LifeProfile, MedicationItem, MemoryItem, PersistedChatMessage, ResolvedHabitPlacement, SettingsSnapshotContext,
 } from '../../types/dayrhythm';
 import type { AssistantMode } from './types';
@@ -34,7 +34,7 @@ export interface UseGeminiChatControllerParams {
   language: AppLanguage;
   contextSummary: string;
   calendarEvents: GoogleCalendarEventItem[];
-  googleTasks: GoogleTaskItem[];
+  dayTasks: DayTask[];
   medications: MedicationItem[];
   habits: DynamicHabit[];
   resolvedHabits: ResolvedHabitPlacement[];
@@ -67,7 +67,7 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     language,
     contextSummary,
     calendarEvents,
-    googleTasks,
+    dayTasks,
     medications,
     habits,
     resolvedHabits,
@@ -206,7 +206,7 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
         await sendChatTurn({
           query, normalizedQueryKey, bypassCache, streamId, startedAt, signal: controller.signal,
           messages, activeLocation, lifeProfile, language, contextSummary, serializedMemories,
-          memoriesCount: memories.length, calendarEvents, googleTasks, medications, habits, resolvedHabits,
+          memoriesCount: memories.length, calendarEvents, dayTasks, medications, habits, resolvedHabits,
           creativePlacements, currentSettingsSnapshot, dayState: p.dayState, onChangeMessages,
           setStreamStatus: (s) => setStreamStatusByMode((prev) => ({ ...prev, chat: s })),
           setStreamingMsgId: (id) => setStreamingMsgIdByMode((prev) => ({ ...prev, chat: id })),

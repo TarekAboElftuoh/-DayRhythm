@@ -1,0 +1,103 @@
+import { DEFAULT_LISTS, newId } from '../components/dashboard/useDayTasks';
+import type { DayTask, DeletedWorkspaceSnapshot, TaskActionProposal, TaskExecutionResult } from '../types/dayrhythm';
+
+type DayTaskWrite =
+  | { kind: 'upsert'; task: DayTask }
+  | { kind: 'patch'; id: string; changes: Partial<DayTask> }
+  | { kind: 'remove'; id: string };
+
+const resultStatus: Record<TaskActionProposal['operation'], string> = {
+  create: 'created',
+  update: 'updated',
+  complete: 'completed',
+  reopen: 'reopened',
+  delete: 'deleted',
+};
+
+const normalizeTitle = (title: string) => title.replace(/\s+/g, ' ').trim();
+
+export function resolveDayTaskTargets(tasks: Iterable<DayTask>, action: TaskActionProposal): DayTask {
+  const title = normalizeTitle(action.title);
+  const matches: DayTask[] = [];
+  for (const task of tasks) {
+    if (task.deleted) continue;
+    if (task.id === action.taskId) return task;
+    if (normalizeTitle(task.title) === title) matches.push(task);
+  }
+  if (matches.length === 1) return matches[0];
+  throw new Error(
+    matches.length === 0
+      ? `مش لاقي مهمة «${title}» — حدّث المهام واطلبها تاني.`
+      : `فيه أكتر من مهمة باسم «${title}» — وضّح أنهي واحدة.`
+  );
+}
+
+function plannedCreate(action: TaskActionProposal, nowMs: number): DayTask {
+  if (action.restore) return { ...action.restore, updatedAtMs: nowMs };
+  const listId = action.taskListId?.trim();
+  const date = action.dueDateIso || undefined;
+  return {
+    id: newId(),
+    title: action.title,
+    notes: action.notes,
+    listId: listId && listId !== '@default' ? listId : DEFAULT_LISTS[0],
+    dueDate: date,
+    scheduledDate: date,
+    completed: false,
+    priority: 'medium',
+    subtasks: [],
+    createdAt: nowMs,
+    updatedAtMs: nowMs,
+  };
+}
+
+function plannedPatch(action: TaskActionProposal, nowMs: number): Partial<DayTask> {
+  if (action.operation === 'complete') return { completed: true, completedAt: nowMs };
+  if (action.operation === 'reopen') return { completed: false, completedAt: undefined };
+  return {
+    ...(action.title && { title: action.title }),
+    ...(action.notes !== undefined && { notes: action.notes }),
+    ...(action.dueDateIso && { dueDate: action.dueDateIso, scheduledDate: action.dueDateIso }),
+  };
+}
+
+export function planDayTaskActions(actions: readonly TaskActionProposal[], tasks: readonly DayTask[], nowMs: number) {
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const deletedSnapshots: DeletedWorkspaceSnapshot[] = [];
+  const results: TaskExecutionResult[] = [];
+  const writes: DayTaskWrite[] = [];
+  for (const action of actions) {
+    const task = action.operation === 'create'
+      ? plannedCreate(action, nowMs)
+      : resolveDayTaskTargets(byId.values(), action);
+    if (action.operation === 'create') {
+      byId.set(task.id, task);
+      writes.push({ kind: 'upsert', task });
+    } else if (action.operation === 'delete') {
+      byId.delete(task.id);
+      writes.push({ kind: 'remove', id: task.id });
+      deletedSnapshots.push({
+        opId: `del_tk_${newId()}`,
+        kind: 'task',
+        title: task.title,
+        taskListId: task.listId,
+        notes: task.notes,
+        dueDateIso: task.scheduledDate ?? task.dueDate,
+        dayTask: task,
+        deletedAtMs: nowMs,
+      });
+    } else {
+      const changes = plannedPatch(action, nowMs);
+      byId.set(task.id, { ...task, ...changes, updatedAtMs: nowMs });
+      writes.push({ kind: 'patch', id: task.id, changes });
+    }
+    results.push({
+      id: task.id,
+      title: action.title || task.title,
+      taskListId: task.listId,
+      operation: action.operation,
+      status: resultStatus[action.operation],
+    });
+  }
+  return { writes, results, deletedSnapshots };
+}

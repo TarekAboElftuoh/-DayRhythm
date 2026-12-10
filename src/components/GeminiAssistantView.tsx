@@ -15,7 +15,7 @@ import './GeminiAssistantView.css';
 
 export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) => {
   const {
-    language, activeLocation, needsAuth, authUser, isLoggingIn, calendarEvents, googleTasks,
+    language, activeLocation, needsAuth, authUser, isLoggingIn, calendarEvents, dayTasks,
     memories, memoryCount, lifeProfile, currentSettingsSnapshot, loadingEvents, loadingTasks,
     firestoreSynced, onResetChat, onOpenLifeProfile, onAddMemory, onUpdateMemory, onDeleteMemory,
     onRefreshWorkspace, onGoogleSignOut,
@@ -39,7 +39,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   const statusTextColor = conn.geminiStatus.status === 'checking' ? 'text-amber-300' : conn.geminiStatus.connected ? 'text-[var(--dr-success)]' : 'text-rose-400';
 
   const sidebarProps = {
-    sidebarTab, setSidebarTab, memories, calendarEvents, googleTasks, pendingTasks,
+    sidebarTab, setSidebarTab, memories, calendarEvents, dayTasks, pendingTasks,
     lifeProfile, activeLocation, language, firestoreSynced, needsAuth, authUser,
     isLoggingIn, loadingEvents, loadingTasks, onOpenLifeProfile, onAddMemory,
     onUpdateMemory, onDeleteMemory, onSignInClick: () => void handleSignInClick(),

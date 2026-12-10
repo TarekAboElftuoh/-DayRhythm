@@ -32,6 +32,7 @@ export interface UseTaskActionExecutorParams {
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
+/** @deprecated Google queue drain only. */
 export function useTaskActionExecutor(p: UseTaskActionExecutorParams) {
   const executeTaskActionsNow = useCallback(
     async (

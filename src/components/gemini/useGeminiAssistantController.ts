@@ -16,7 +16,7 @@ import { useGeminiChatController } from './useGeminiChatController';
  */
 export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const {
-    isActive, language, activeLocation, contextSummary, calendarEvents, googleTasks, medications,
+    isActive, language, activeLocation, contextSummary, calendarEvents, dayTasks, medications,
     creativePlacements, habits = [], resolvedHabits = [], messages, onChangeMessages, onGoogleSignIn,
     onExecuteCalendarActions, onExecuteTaskActions, onExecuteMedicationActions, onExecuteCreativeActions,
     onExecuteHabitActions, onApplyProfileUpdates, onApplyAppSettings, onApplySettingsPatch,
@@ -99,7 +99,7 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     language,
     contextSummary,
     calendarEvents,
-    googleTasks,
+    dayTasks,
     medications,
     habits,
     resolvedHabits,
@@ -152,7 +152,7 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     return () => { window.clearTimeout(startTimer); window.removeEventListener('online', flush); };
   }, []);
 
-  const pendingTasks = useMemo(() => googleTasks.filter((t) => t.status !== 'completed'), [googleTasks]);
+  const pendingTasks = useMemo(() => dayTasks.filter((t) => !t.completed), [dayTasks]);
   const visibleMessages = useMemo(() => sortChatMessagesChronologically(messages.filter((m) => m.mode === mode)), [messages, mode]);
 
   return {

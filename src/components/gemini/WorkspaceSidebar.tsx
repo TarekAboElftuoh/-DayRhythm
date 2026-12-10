@@ -17,7 +17,7 @@ import type {
   AppLanguage,
   GeoLocation,
   GoogleCalendarEventItem,
-  GoogleTaskItem,
+  DayTask,
   LifeProfile,
   MemoryCategory,
   MemoryItem,
@@ -33,8 +33,8 @@ export const WorkspaceSidebar: React.FC<{
   setSidebarTab: (t: SidebarTab) => void;
   memories: MemoryItem[];
   calendarEvents: GoogleCalendarEventItem[];
-  googleTasks: GoogleTaskItem[];
-  pendingTasks: GoogleTaskItem[];
+  dayTasks: DayTask[];
+  pendingTasks: DayTask[];
   lifeProfile: LifeProfile;
   activeLocation: GeoLocation;
   language: AppLanguage;
@@ -56,7 +56,7 @@ export const WorkspaceSidebar: React.FC<{
   setSidebarTab,
   memories,
   calendarEvents,
-  googleTasks,
+  dayTasks,
   pendingTasks,
   lifeProfile,
   activeLocation,
@@ -227,7 +227,7 @@ export const WorkspaceSidebar: React.FC<{
               <WorkspaceSidebarLists
                 sidebarTab={sidebarTab}
                 calendarEvents={calendarEvents}
-                googleTasks={googleTasks}
+                dayTasks={dayTasks}
                 language={language}
                 activeLocation={activeLocation}
                 lifeProfile={lifeProfile}

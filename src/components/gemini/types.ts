@@ -11,7 +11,7 @@ import type {
   DynamicHabit,
   GeoLocation,
   GoogleCalendarEventItem,
-  GoogleTaskItem,
+  DayTask,
   HabitActionProposal,
   HabitExecutionResult,
   LifeProfile,
@@ -41,7 +41,7 @@ export interface GeminiAssistantViewProps {
   authUser: User | null;
   isLoggingIn: boolean;
   calendarEvents: GoogleCalendarEventItem[];
-  googleTasks: GoogleTaskItem[];
+  dayTasks: DayTask[];
   medications: MedicationItem[];
   creativePlacements: CreativeActivityPlacement[];
   habits?: DynamicHabit[];

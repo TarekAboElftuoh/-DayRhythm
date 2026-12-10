@@ -1,17 +1,17 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
-import type { AppLanguage, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem, LifeProfile } from '../../types/dayrhythm';
+import type { AppLanguage, GeoLocation, GoogleCalendarEventItem, DayTask, LifeProfile } from '../../types/dayrhythm';
 import { formatIsoTo12h } from '../../engines/prayerEngine';
 import { cleanCalendarText } from '../../services/apiClient';
 
 export const WorkspaceSidebarLists: React.FC<{
   sidebarTab: 'events' | 'tasks' | 'memories';
   calendarEvents: GoogleCalendarEventItem[];
-  googleTasks: GoogleTaskItem[];
+  dayTasks: DayTask[];
   language: AppLanguage;
   activeLocation: GeoLocation;
   lifeProfile: LifeProfile;
-}> = ({ sidebarTab, calendarEvents, googleTasks, language, activeLocation, lifeProfile }) => {
+}> = ({ sidebarTab, calendarEvents, dayTasks, language, activeLocation, lifeProfile }) => {
   if (sidebarTab === 'events') {
     if (calendarEvents.length === 0) {
       return <p className="text-xs text-zinc-500 py-6 text-center">لا توجد أحداث مسجلة في الأيام السبعة القادمة.</p>;
@@ -43,21 +43,24 @@ export const WorkspaceSidebarLists: React.FC<{
     );
   }
 
-  if (googleTasks.length === 0) {
-    return <p className="text-xs text-zinc-500 py-6 text-center">لا توجد مهام في Google Tasks حالياً.</p>;
+  if (dayTasks.length === 0) {
+    return <p className="text-xs text-zinc-500 py-6 text-center">لا توجد مهام حالياً</p>;
   }
 
   return (
     <ul className="divide-y divide-white/10 max-h-[420px] overflow-y-auto ps-1">
-      {googleTasks.map((tk) => (
-        <li key={`${tk.taskListId}-${tk.id}`} className={`py-2.5 first:pt-0 text-xs ${tk.status === 'completed' ? 'opacity-50' : ''}`}>
-          <div className="font-medium text-white">{tk.status === 'completed' ? '✓ ' : '○ '}{tk.title}</div>
-          <div className="text-xs text-zinc-500 mt-1 flex items-center justify-between gap-2">
-            <span className="truncate">{tk.taskListTitle}</span>
-            {tk.due && <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0">{tk.due.slice(0, 10)}</span>}
-          </div>
-        </li>
-      ))}
+      {dayTasks.map((t) => {
+        const date = t.scheduledDate ?? t.dueDate;
+        return (
+          <li key={t.id} className={`py-2.5 first:pt-0 text-xs ${t.completed ? 'opacity-50' : ''}`}>
+            <div className="font-medium text-white">{t.completed ? '✓ ' : '○ '}{t.title}</div>
+            <div className="text-xs text-zinc-500 mt-1 flex items-center justify-between gap-2">
+              <span className="truncate">{t.listId}</span>
+              {date && <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0">{date}</span>}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 };

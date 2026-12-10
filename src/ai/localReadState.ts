@@ -1,5 +1,5 @@
 import type {
-  DailyRhythmPlan, DynamicHabit, GeoLocation, GoogleCalendarEventItem, GoogleTaskItem, HydrationDayLog,
+  DailyRhythmPlan, DynamicHabit, GeoLocation, GoogleCalendarEventItem, DayTask, HydrationDayLog,
   MedicationItem, PrayerTimeItem, ResolvedHabitPlacement, ScheduleBlock, SunlightSettings, WeatherHydrationInfo,
 } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
@@ -24,7 +24,7 @@ export interface GeminiDayState {
 export interface GeminiLocalReadState {
   day?: GeminiDayState;
   calendarEvents: GoogleCalendarEventItem[];
-  tasks: GoogleTaskItem[];
+  dayTasks: DayTask[];
   medications: MedicationItem[];
   habits: DynamicHabit[];
   resolvedHabits: ResolvedHabitPlacement[];

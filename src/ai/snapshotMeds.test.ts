@@ -29,7 +29,7 @@ function ctxOf(withDay: boolean): SnapshotContext {
         dateIso, location, timeZone, plan, prayers, sunSessions: [], sunlightSettings: DEFAULT_SUNLIGHT_SETTINGS,
         blocks: [], hydrationHistory: [], weather: null, sync: { status: 'online', lastSyncedAt: null, pendingQueueCount: 0 },
       } : undefined,
-      calendarEvents: [], tasks: [], medications: [local], habits: [], resolvedHabits: [],
+      calendarEvents: [], dayTasks: [], medications: [local], habits: [], resolvedHabits: [],
     },
   };
   return { payload, now, todayIso: dateIso };

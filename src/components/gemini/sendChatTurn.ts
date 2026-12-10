@@ -6,7 +6,7 @@ import type {
   DynamicHabit,
   GeoLocation,
   GoogleCalendarEventItem,
-  GoogleTaskItem,
+  DayTask,
   LifeProfile,
   MedicationItem,
   MemoryItem,
@@ -15,6 +15,7 @@ import type {
   SettingsSnapshotContext,
 } from '../../types/dayrhythm';
 import { formatMinutes12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { toWireTask } from '../../ai/wireTask';
 import {
   apiFetchJson,
   apiFetchStream,
@@ -42,7 +43,7 @@ export interface SendChatTurnArgs {
   serializedMemories: Array<{ id: string; category: MemoryItem['category']; ruleText: string; source: MemoryItem['source'] }>;
   memoriesCount: number;
   calendarEvents: GoogleCalendarEventItem[];
-  googleTasks: GoogleTaskItem[];
+  dayTasks: DayTask[];
   medications: MedicationItem[];
   habits: DynamicHabit[];
   resolvedHabits: ResolvedHabitPlacement[];
@@ -59,7 +60,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
   const {
     query, normalizedQueryKey, bypassCache, streamId, startedAt, signal,
     messages, activeLocation, lifeProfile, language, contextSummary,
-    serializedMemories, memoriesCount, calendarEvents, googleTasks, medications,
+    serializedMemories, memoriesCount, calendarEvents, dayTasks, medications,
     habits, resolvedHabits, creativePlacements, currentSettingsSnapshot,
     onChangeMessages, setStreamStatus, setStreamingMsgId, setGeminiStatus,
   } = args;
@@ -69,7 +70,8 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
   const contextDependent = isContextDependentChatQuery(query);
   const activeTz = activeLocation.timeZone || lifeProfile.currentTimeZone || 'Africa/Cairo';
   const todayLocalIso = getDateIsoInTimeZone(activeTz);
-  const localReadState = { day: args.dayState, calendarEvents, tasks: googleTasks, medications, habits, resolvedHabits };
+  const localReadState = { day: args.dayState, calendarEvents, dayTasks, medications, habits, resolvedHabits };
+  const wireTasks = dayTasks.slice(0, 30).map(toWireTask);
 
   const clientCacheKey = buildClientGeminiCacheKey([
     'chat_v3',
@@ -80,7 +82,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     contextSummary.slice(0, 800),
     serializedMemories.map((m) => `${m.id}:${m.category}:${m.ruleText}`),
     calendarEvents.slice(0, 30).map((e) => `${e.id}:${e.start}:${e.summary}`),
-    googleTasks.slice(0, 20).map((t) => `${t.id}:${t.status}:${t.title}`),
+    wireTasks,
     medications.map((m) => `${m.id}:${m.takenDateKey}:${m.remainingDoses ?? -1}`),
     habits.map((h) => `${h.id}:${h.status}:${h.anchor}:${h.completedDates.includes(todayLocalIso)}`),
     args.dayState?.weather?.fetchedAtIso, args.dayState?.sync, args.dayState?.hydrationHistory.at(-1),
@@ -119,9 +121,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
         id: e.id, calendarId: e.calendarId, calendarTitle: e.calendarTitle,
         summary: e.summary, description: e.description, location: e.location, start: e.start, end: e.end,
       })),
-    tasks: googleTasks.slice(0, 30).map((t) => ({
-      id: t.id, taskListId: t.taskListId, taskListTitle: t.taskListTitle, title: t.title, status: t.status, due: t.due,
-    })),
+    tasks: wireTasks,
     medications: medications.map((m) => ({
       id: m.id, name: m.name, time24: m.time24, times24: m.times24, daysOfWeek: m.daysOfWeek,
       fastingPolicy: m.fastingPolicy, doseNote: m.doseNote, takenToday: m.takenDateKey === todayLocalIso,

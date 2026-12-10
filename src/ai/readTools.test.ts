@@ -45,7 +45,13 @@ const payload: ChatRequestPayload = {
       },
       sync: { status: 'revoked', lastSyncedAt: '2026-12-08T06:00:00Z', pendingQueueCount: 2 },
     },
-    tasks: [], resolvedHabits: [],
+    dayTasks: [
+      { id: 'scheduled', title: 'Scheduled task', listId: 'عام', completed: true, priority: 'high', subtasks: [],
+        createdAt: 1, updatedAtMs: 2, scheduledDate: dateIso, dueDate: '2026-12-07', scheduledTime: '09:00', dueTime: '10:00', durationMin: 15 },
+      { id: 'due-only', title: 'Due task', listId: 'بيت', completed: false, priority: 'medium', subtasks: [],
+        createdAt: 1, updatedAtMs: 2, dueDate: '2026-12-07', dueTime: '12:00' },
+    ],
+    resolvedHabits: [],
     medications: [{
       id: 'med', name: 'Test medication', time24: '08:00', doseNote: '', takenDateKey: '', calendarEventId: '',
       doseLog: { '2026-12-07': ['08:00~'] },
@@ -66,6 +72,7 @@ describe('Gemini read tools and snapshot slices', () => {
     const yesterday = await read('get_day', { dateIso: '2026-12-07' });
     expect(yesterday).toMatchObject({
       events: expect.arrayContaining([expect.objectContaining({ id: 'all-day' })]),
+      tasks: [{ id: 'due-only', title: 'Due task', at: '12:00', completed: false, listId: 'بيت', priority: 'medium' }],
       prayers: expect.objectContaining({ fajr: expect.any(String) }),
       sunSessions: expect.arrayContaining([expect.objectContaining({ id: 'morning' })]),
       habits: [expect.objectContaining({ id: 'habit', completed: true })],
@@ -74,6 +81,7 @@ describe('Gemini read tools and snapshot slices', () => {
     });
     expect(await read('get_day', { dateIso })).toMatchObject({
       events: [expect.objectContaining({ id: 'crosses-midnight' })],
+      tasks: [{ id: 'scheduled', title: 'Scheduled task', at: '09:00', durationMin: 15, completed: true, listId: 'عام', priority: 'high' }],
     });
     expect(await read('get_day', { dateIso: '2026-02-30' })).toHaveProperty('error');
   });

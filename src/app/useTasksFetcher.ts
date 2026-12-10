@@ -16,6 +16,7 @@ export interface UseTasksFetcherParams {
   handleWorkspaceUnauthorized: () => void;
 }
 
+/** @deprecated Timeline & occupancy feed until Phase 1B. */
 export function useTasksFetcher({
   recentlyCreatedTaskIdsRef,
   setLoadingTasks,

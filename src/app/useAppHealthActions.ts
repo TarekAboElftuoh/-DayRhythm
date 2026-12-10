@@ -33,7 +33,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     lastDeletedWorkspaceItem, setLastDeletedWorkspaceItem, localWriteLockUntilRef, 
     lastServerFieldsRef, spircClusterRef, lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef, 
     handleToggleMedicationRef, handleLogWaterCupRef, calendarEvents, setCalendarEvents, 
-    googleTasks, setGoogleTasks, includePrayerAnchors, activeTimeZone, prayers, dailyRhythmPlan, 
+    googleTasks, includePrayerAnchors, activeTimeZone, prayers, dailyRhythmPlan,
     lowEnergyActive, sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs, 
     sanctuaryOverrideUntilMsRef, activeSanctuary, handleCancelActiveSanctuaryEarly, batteryGuard, 
     setBatteryGuard, phoneChargeLimitPct, phoneBattery, setPhoneBattery, 
@@ -62,8 +62,8 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     queuedGoogleOpsCount, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
     handleExecuteCalendarActions, handleExecuteTaskActions, handleUndoWorkspaceDelete,
   } = useWorkspaceActions({
-    activeTimeZone, authUser, needsAuth, googleLinkState, calendarEvents, googleTasks,
-    lastDeletedWorkspaceItem, restoredOpIdsRef, setCalendarEvents, setGoogleTasks,
+    activeTimeZone, authUser, needsAuth, googleLinkState, calendarEvents, dayTasks: b.dayTasks,
+    lastDeletedWorkspaceItem, restoredOpIdsRef, setCalendarEvents,
     setLastDeletedWorkspaceItem, executeCalendarActionsNow, executeTaskActionsNow, showToast,
   });
 
