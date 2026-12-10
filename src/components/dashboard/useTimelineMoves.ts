@@ -110,7 +110,6 @@ export function useTimelineMoves({
           localBlockDurations[keyOf(item.scheduleBlock.id)] = item.durationMin;
         }
       }
-
       if (Object.keys(localBlockMoves).length > 0) {
         setAutoPlacedBlockStarts((prev) => ({ ...prev, ...localBlockMoves }));
         setAutoPlacedBlockDurations?.((prev) => ({ ...prev, ...localBlockDurations }));
@@ -184,7 +183,7 @@ export function useTimelineMoves({
 
   const handleUpdateEventDetails = async (
     item: Pick<DayTimelinePlacedItem, 'kind' | 'title' | 'scheduleBlock' | 'googleEventId' | 'googleCalendarId'>,
-    details: { title: string; description: string }
+    details: { title: string; description?: string }
   ): Promise<boolean> => {
     if (item.kind !== 'event' || !details.title.trim()) return false;
     const { emoji } = splitLeadingEmoji(item.title, '');
@@ -192,7 +191,7 @@ export function useTimelineMoves({
     const title = emoji && entered.emoji !== emoji ? `${emoji} ${details.title.trim()}` : details.title.trim();
     const eventId = item.googleEventId ?? item.scheduleBlock?.googleEventId;
     if (!eventId && item.scheduleBlock) {
-      setLocalEventDetails(keyOf(item.scheduleBlock.id), { title, description: details.description });
+      setLocalEventDetails(keyOf(item.scheduleBlock.id), { title, description: details.description ?? item.scheduleBlock.description ?? '' });
       return true;
     }
     if (!eventId) return false;

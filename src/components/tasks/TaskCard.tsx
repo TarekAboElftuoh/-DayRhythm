@@ -152,7 +152,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 className="overflow-hidden"
                 onPointerDown={(e) => e.stopPropagation()}
               >
-                <TaskCardEditor task={task} lists={lists} dates={dates} todayIso={todayIso} onPatch={onPatch} onClose={() => onToggleOpen(task.id)} anchors={anchors} busy={busy} />
+                <div className="px-3 pb-3">
+                  <TaskCardEditor task={task} lists={lists} dates={dates} todayIso={todayIso} onPatch={onPatch} onClose={() => onToggleOpen(task.id)} anchors={anchors} busy={busy} />
+                </div>
               </m.div>
             )}
           </AnimatePresence>

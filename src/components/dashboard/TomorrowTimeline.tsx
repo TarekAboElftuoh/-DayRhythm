@@ -161,6 +161,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
         futureDay isSaving={isSaving} onClose={() => setEditingItem(null)} onToggleHabitLockMerge={onToggleHabitLockMerge}
         onDeleteEvent={calendarConnected ? confirmDeleteEvent : undefined}
         onMoveToUnplaced={tomorrowMoves.handleMoveTimelineItemToUnplaced} onDeleteDayTask={onDeleteDayTask}
+        calendarConnected={calendarConnected} onUpdateEventDetails={tomorrowMoves.handleUpdateEventDetails}
         onSave={async (item, next) => { setIsSaving(true); try { await commit(item, next); setEditingItem(null); } finally { setIsSaving(false); } }}
       />
       <UnplacedDragGhost drag={externalDrag} />

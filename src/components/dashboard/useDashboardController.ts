@@ -24,7 +24,6 @@ import { useHabitFormState } from './useHabitFormState';
 import { useNewEventFormState } from './useNewEventFormState';
 import { useMedicationFormState } from './useMedicationFormState';
 import { applyTime24To12hPicker } from './applyTime24To12hPicker';
-import { useDayTaskEditRequest } from './useDayTaskEditRequest';
 import { localBlockMovesSnapshot, setAutoPlacedBlockDurations, setAutoPlacedBlockStarts, subscribeLocalBlockMoves } from '../../app/localBlockMovesStore';
 
 export function useDashboardController(props: DashboardViewProps) {
@@ -47,7 +46,6 @@ export function useDashboardController(props: DashboardViewProps) {
   const [showMedChart, setShowMedChart] = useState(false);
   const [showSleepCheckinEdit, setShowSleepCheckinEdit] = useState(false);
   const [scheduleCardMode, setScheduleCardMode] = useState<'schedule' | 'tasks'>('schedule');
-  useDayTaskEditRequest(setScheduleCardMode);
   const [confirmHeroCompleteId, setConfirmHeroCompleteId] = useState<string | null>(null);
   const [timelineFilter, setTimelineFilter] = useState<'today' | 'tomorrow' | 'special' | 'done'>('today');
   const [syncLoading, setSyncLoading] = useState(false);

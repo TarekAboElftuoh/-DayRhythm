@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CheckSquare } from 'lucide-react';
 import { useMinWidth } from '../../hooks/useMinWidth';
 import { haptic } from '../../services/hapticBridge';
@@ -6,12 +6,11 @@ import { refineSavedEmoji } from '../../services/gemini/eventEmoji';
 import { EmptyState } from '../ui/EmptyState';
 import { dayTaskToUnplacedItem, useGridDragStart } from '../timeline/GridDragBridge';
 import { useQuickDates } from '../tasks/ComposerPills';
-import { DAY_TASK_EDIT_EVENT, takePendingDayTaskEdit } from '../tasks/dayTaskEditBridge';
 import { DayCapacityBar } from '../tasks/DayCapacityBar';
 import { RolloverTriageBar } from '../tasks/RolloverTriageBar';
 import { TaskCard } from '../tasks/TaskCard';
-import { TaskCardEditor } from '../tasks/TaskCardEditor';
 import { TaskComposer } from '../tasks/TaskComposer';
+import { TaskEditorOverlay } from '../tasks/TaskEditorOverlay';
 import { TaskFilterPopover } from '../tasks/TaskFilterPopover';
 import { applyTaskFilters, groupUpcoming, selectLens } from '../tasks/taskLenses';
 import type { TaskCardProps, TaskLens } from '../tasks/taskTypes';
@@ -36,20 +35,6 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
   const [filterOpen, setFilterOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [undo, setUndo] = useState<DayTask | null>(null);
-
-  // «تعديل كامل» from the grid: open that task here, whether the panel is already mounted or not.
-  useEffect(() => {
-    const openRequested = () => {
-      const id = takePendingDayTaskEdit();
-      if (!id) return;
-      setOpenId(id);
-      // After the inline editor's expand spring, so the whole card is what gets scrolled to.
-      window.setTimeout(() => document.querySelector(`[data-task-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }), 320);
-    };
-    openRequested();
-    window.addEventListener(DAY_TASK_EDIT_EVENT, openRequested);
-    return () => window.removeEventListener(DAY_TASK_EDIT_EVENT, openRequested);
-  }, []);
 
   // Offered only while a time grid is mounted beside the panel (desktop split view).
   const startGridDrag = useGridDragStart();
@@ -155,7 +140,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController }> = ({ d }) => {
       )}
 
       {isDesktop && openTask && (
-        <TaskCardEditor
+        <TaskEditorOverlay
           key={openTask.id} task={openTask} lists={lists} dates={dates} todayIso={today}
           onPatch={patch} onClose={() => setOpenId(null)} anchors={anchors} busy={busy}
         />

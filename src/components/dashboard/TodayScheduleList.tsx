@@ -11,7 +11,7 @@ import { useFreeGapPicker } from './useFreeGapPicker';
 export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, onToggleHabitLockMerge, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced,
-    timelineFilter, restoreTimelineItem, dayTasks, onDeleteDayTask,
+    timelineFilter, restoreTimelineItem, dayTasks, onDeleteDayTask, calendarConnected, handleUpdateEventDetails,
   } = d;
   const picker = useFreeGapPicker(nowMinutes);
   // Always flip the LIVE store value: the timeline item may be a stale/filtered projection.
@@ -58,6 +58,8 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       onMoveToUnplaced={handleMoveTimelineItemToUnplaced}
       onToggleDayTask={toggleDayTask}
       onDeleteDayTask={onDeleteDayTask}
+      calendarConnected={calendarConnected}
+      onUpdateEventDetails={handleUpdateEventDetails}
       onRestoreItem={timelineFilter === 'done' ? restoreItem : undefined}
       onTriggerAlert={(title, emoji) => {
         const cat = classifyTaskSound(title, emoji, false);

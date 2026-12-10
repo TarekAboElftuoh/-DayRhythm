@@ -55,6 +55,9 @@ export interface DayTimelineViewProps {
   onMoveToUnplaced?: (item: DayTimelinePlacedItem) => Promise<void> | void;
   /** Deletes a DayTask from the store (editor and tray). */
   onDeleteDayTask?: (dayTaskId: string) => void;
+  calendarConnected?: boolean;
+  /** Event title/description save from the block editor; false = not saved. */
+  onUpdateEventDetails?: (item: DayTimelinePlacedItem, details: { title: string; description?: string }) => Promise<boolean>;
   /** "ترحيل" from تحتاج توظيف: targetIso is the chosen day (YYYY-MM-DD). */
   onPostponeUnplaced?: (item: DayTimelineUnplacedItem, targetIso: string) => Promise<void> | void;
   /** Tapping an empty free gap opens creation pre-filled with startMin and durationMin. */

@@ -3,6 +3,7 @@ import { Check, Lock } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { CardGrip } from './CardGrip';
 import { DockedSystemPills, DOCKED_RESERVE_PX, type DockedSystemView } from './DockedSystemPills';
 import { cardHitZones, isCoarsePointer, isInRect, resizeHitPx } from './cardHitZones';
@@ -19,6 +20,9 @@ function compactRange(startMin: number, endMin: number, language: AppLanguage): 
   const [clock, period] = start.split(' ');
   return `${end.endsWith(` ${period}`) ? clock : start}–${end}`;
 }
+
+/** "9:00–9:20": no periods or leading zeros, so a half-width phone pill keeps room for its title. */
+const tightRange = (range: string): string => range.replace(/ (ص|م|AM|PM)/g, '').replace(/\b0(?=\d:)/g, '');
 
 export interface ActiveTimeBlockCardProps {
   slot?: ColumnSlot;
@@ -63,14 +67,13 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const isCompact = heightPx < 54;
   // Micro tier for 5–25 min slices (below the 30-min card). Leaves isTiny thresholds untouched.
   const isMicro = heightPx < 30;
-  // Pill tier for 5–19 min slices: a single row, fully rounded. Under 12px the label is dropped
-  // rather than clipped, so the bar stays readable without spilling text into neighbours.
-  const isPill = heightPx < 20;
-  const showText = heightPx >= 12;
+  // Pill tier (the 20px floor of <15-min slices): one fully rounded 10px row.
+  const isPill = heightPx <= 20;
   const movable = Boolean(onMovePointerDown);
   // Three side by side: on phones only the title stays (two lines when the card is tall enough).
   const narrow = (slot?.cols ?? 1) >= 3;
-  const singleLanePill = isPill && (slot?.cols ?? 1) === 1;
+  // Render-time only: an event title often opens with the emoji already drawn beside it.
+  const title = item.kind === 'event' ? splitLeadingEmoji(item.title, '').cleanTitle || item.title : item.title;
   const dense = narrow ? 'max-sm:hidden' : '';
   const denseTitle = narrow ? `max-sm:text-[10px] ${isTiny ? '' : 'max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight'}` : '';
   const surface = KIND_SURFACE[item.kind];
@@ -102,8 +105,9 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   };
   // One border colour at a time: a clash outranks "now", which outranks the kind.
   const borderClass = item.taskClash ? 'border-amber-400/70' : isNow ? 'border-[#7FFFD4]/60' : `${surface.borderClass} hover:border-[#7FFFD4]/50`;
-  // Compact cards (and wide pills) carry the time range and duration in their single row.
-  const showRange = isCompact && showText && !(isPill && narrow);
+  // Pills with three lanes keep glyph + title only; every other single row also carries range and duration.
+  const showMeta = !(isPill && narrow);
+  const halfPill = isPill && (slot?.cols ?? 1) === 2;
   // Two side by side on a phone: a titled row has no room for the range too, so the duration stays alone.
   const rangeDense = !isPill && (slot?.cols ?? 1) === 2 ? 'max-sm:hidden' : dense;
 
@@ -137,11 +141,11 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         // Docked pill sits on the trailing (left, RTL) edge: keep that side clear of text and badge.
         ...(hasDocked ? { paddingInlineEnd: `${DOCKED_RESERVE_PX}px` } : {}),
       }}
-      aria-label={`${item.title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right ${narrow ? 'max-sm:ps-2 max-sm:pe-0.5' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} overflow-hidden ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${borderClass} ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
+      aria-label={`${title} (${rangeText})`}
+      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right ${narrow ? 'max-sm:ps-2 max-sm:pe-0.5' : halfPill ? 'max-sm:ps-2.5 max-sm:pe-1' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} overflow-hidden ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${borderClass} ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
     >
       {surface.bar && <span aria-hidden="true" style={surface.bar.style} className={`pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full ${surface.bar.className}`} />}
-      <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${isMicro ? 'h-full leading-none' : isTiny ? 'h-full' : ''}`}>
+      <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${halfPill ? 'max-sm:gap-1' : ''} ${isMicro ? 'h-full leading-none' : isTiny ? 'h-full' : ''}`}>
         <div className="flex items-center gap-1 min-w-0 flex-1">
           {movable && zones.gripPx > 0 && (
             <CardGrip
@@ -150,34 +154,37 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
             />
           )}
           <KindGlyph kind={item.kind} completed={item.completed} />
-          {showText && !isMicro && !narrow && item.emoji && (
+          {!isMicro && !narrow && item.emoji && (
             <span className="text-xs leading-none shrink-0" aria-hidden="true">{item.emoji}</span>
           )}
-          {showText && (!isPill || narrow || singleLanePill) && (
-            <span
-              aria-label={`${KIND_MARKS[item.kind].labelAr}: ${item.title}`}
-              className={`truncate min-w-0 ${singleLanePill ? 'flex-1 text-[10px] leading-tight' : isPill ? 'text-[10px] leading-none' : isMicro ? 'text-[11px] leading-none' : 'text-xs'} ${denseTitle} font-semibold ${
-                item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
-              }`}
-            >
-              {singleLanePill ? <bdi>{item.title}</bdi> : item.title}
-            </span>
-          )}
-          {showText && item.completed && item.kind !== 'task' && (
+          <span
+            aria-label={`${KIND_MARKS[item.kind].labelAr}: ${title}`}
+            className={`truncate min-w-0 ${isPill ? 'flex-1 text-[10px] leading-tight' : isMicro ? 'text-[11px] leading-none' : 'text-xs'} ${denseTitle} font-semibold ${
+              item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
+            }`}
+          >
+            <bdi>{title}</bdi>
+          </span>
+          {item.completed && item.kind !== 'task' && (
             <Check strokeWidth={1.75} className="h-3 w-3 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
           )}
-          {showText && item.habit?.lockMerge && <Lock strokeWidth={1.75} role="img" aria-label="قفل الدمج" className="h-3 w-3 shrink-0 text-zinc-400" />}
+          {item.habit?.lockMerge && <Lock strokeWidth={1.75} role="img" aria-label="لا يسمح بالتداخل" className="h-3 w-3 shrink-0 text-zinc-400" />}
         </div>
 
-        {showRange && (
+        {isCompact && showMeta && (
           <bdi dir="ltr" className={`${rangeDense} font-mono-tabular font-digits shrink-0 text-[10px] leading-none text-zinc-400`}>
-            {compactRange(item.startMin, item.endMin, language)}
+            {halfPill ? (
+              <>
+                <span className="max-sm:hidden">{compactRange(item.startMin, item.endMin, language)}</span>
+                <span className="sm:hidden">{tightRange(compactRange(item.startMin, item.endMin, language))}</span>
+              </>
+            ) : compactRange(item.startMin, item.endMin, language)}
           </bdi>
         )}
-        {showText && !(isPill && narrow) && (
+        {showMeta && (
           <span
-            className={`${dense} shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-digits font-semibold text-[var(--dr-aqua)] ${
-              isMicro ? 'px-1 py-0 text-[10px] leading-none' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
+            className={`${dense} ${halfPill ? 'max-sm:border-0 max-sm:bg-transparent max-sm:px-0' : ''} shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-digits font-semibold text-[var(--dr-aqua)] ${
+              isPill || isMicro ? 'px-1 py-0 text-[10px] leading-none' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
             }`}
           >
             {item.durationMin > 0 ? formatDurationAr(item.durationMin) : (language === 'ar' ? 'موعد' : 'Point')}

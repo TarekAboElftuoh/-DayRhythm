@@ -25,6 +25,7 @@ import { useHabitDragToast } from './timeline/useHabitDragToast';
 import { useTimeGridKeyboard, type TimelineUndoEntry } from './timeline/useTimeGridKeyboard';
 import type { RippleShiftChange } from './timeline/timelineRipple';
 import { haptic } from '../services/hapticBridge';
+import { cancelSnoozeTimersForTarget } from '../app/alertSnoozeTimers';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 export type { DayTimelineViewProps };
@@ -43,7 +44,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     model, prayers, plan, profile, todayIso, language, nowMinutes, isSyncingAutoPlace = false,
     onToggleBlockComplete, onToggleHabitToday, onToggleHabitLockMerge, onToggleDayTask, onConfirmAutoPlace,
     onCommitHabitMove, onCommitItemMove, onMoveToUnplaced, onRestoreItem, onDeleteEventBlock,
-    onPostponeUnplaced, onSelectFreeGap, onDeleteDayTask, listOnly = false,
+    onPostponeUnplaced, onSelectFreeGap, onDeleteDayTask, calendarConnected, onUpdateEventDetails, listOnly = false,
   } = props;
   const [viewMode, setViewMode] = useTimelineViewMode(listOnly);
   const mode = listOnly ? 'list' : viewMode;
@@ -80,6 +81,8 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     next: { startMin: number; durationMin: number; mode?: DragMode; scope: 'today' | 'permanent'; anchorOverride?: DayTimelinePlacedItem['anchor'] }
   ) => {
     const { startMin, durationMin, mode } = exactSlot(item, next);
+    // A new start drops any snooze still aimed at the old one (drag, sheet save, nudge, ripple, undo).
+    if (startMin !== item.startMin) cancelSnoozeTimersForTarget({ blockId: item.scheduleBlockId ?? item.id, dayTaskId: item.dayTaskId });
     if (item.kind === 'habit' && item.habit && onCommitHabitMove) {
       await onCommitHabitMove(item.habit, next.scope, { startMin, durationMin, mode, suggestedAnchor: next.anchorOverride ?? mapMinutesToHabitAnchor(startMin, prayers, plan) });
     } else if ((item.kind === 'task' || item.kind === 'event') && onCommitItemMove) {
@@ -223,7 +226,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
         <BlockEditorSheet
           item={editingItem} model={model} prayers={prayers} plan={plan} profile={profile} todayIso={todayIso} language={language} isSaving={isApplyingMove}
           onClose={() => setEditingItem(null)} onToggleComplete={handleToggleMovable} onToggleHabitLockMerge={onToggleHabitLockMerge} onRippleShiftFollowing={handleRippleShift} onDeleteEvent={onDeleteEventBlock}
-          onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask}
+          onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask} calendarConnected={calendarConnected} onUpdateEventDetails={onUpdateEventDetails}
           onSave={async (item, next) => { setIsApplyingMove(true); try { await handleCommitBlockChange(item, next); setEditingItem(null); } finally { setIsApplyingMove(false); } }}
         />
 

@@ -1,8 +1,8 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m, useDragControls } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
-import { CheckCircle2, Clock, Pencil, SquarePen, X } from 'lucide-react';
+import { Clock, Pencil, X } from 'lucide-react';
 import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
 import { HABIT_EDIT_EVENT } from '../../engines/rhythm/habitOverlap';
 import type { AppLanguage, DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
@@ -17,7 +17,10 @@ import { BlockEditorFooter } from './BlockEditorFooter';
 import { useBlockEditorDraft } from './useBlockEditorDraft';
 import { TaskBlockDetails } from './TaskBlockDetails';
 import { useDayTaskStore } from '../tasks/DayTaskStoreContext';
-import { requestDayTaskEdit } from '../tasks/dayTaskEditBridge';
+import { useTaskEditorHost } from '../tasks/TaskEditorHostContext';
+import { splitLeadingEmoji } from '../../services/api/blockDisplay';
+import { ConfirmCheckButton } from './ConfirmCheckButton';
+import { EventDetailsEditor, type UpdateEventDetails } from './EventDetailsEditor';
 
 export const BlockEditorSheet: React.FC<{
   item: DayTimelinePlacedItem | null;
@@ -42,9 +45,12 @@ export const BlockEditorSheet: React.FC<{
   /** DayTask only: back to تحتاج توظيف (time cleared, date kept). */
   onMoveToUnplaced?: (item: DayTimelinePlacedItem) => Promise<void> | void;
   onDeleteDayTask?: (dayTaskId: string) => void;
+  /** Google title/description edits need a connected calendar. */
+  calendarConnected?: boolean;
+  onUpdateEventDetails?: UpdateEventDetails;
 }> = ({
   item, model, prayers, plan, profile, todayIso, language, isSaving, futureDay, onClose, onSave, onToggleComplete, onToggleHabitLockMerge,
-  onRippleShiftFollowing, onDeleteEvent, onMoveToUnplaced, onDeleteDayTask,
+  onRippleShiftFollowing, onDeleteEvent, onMoveToUnplaced, onDeleteDayTask, calendarConnected, onUpdateEventDetails,
 }) => {
   const store = useDayTaskStore();
   const task = item?.dayTaskId ? store?.get(item.dayTaskId) : undefined;
@@ -54,6 +60,13 @@ export const BlockEditorSheet: React.FC<{
   // Close only when the press began on the backdrop, so a drag that ends outside the panel keeps edits.
   const pressOnBackdropRef = useRef(false);
   const dragControls = useDragControls();
+  const openTaskEditor = useTaskEditorHost();
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  useEffect(() => setDetailsOpen(false), [item]);
+  // `item` is a snapshot: take title and block from the model, so a saved rename is never written back over.
+  const live = item ? model.placedBlocks.find((b) => b.id === item.id) : undefined;
+  const shown = item && live ? { ...item, title: live.title, scheduleBlock: live.scheduleBlock } : item;
+  const heading = shown?.kind === 'event' ? splitLeadingEmoji(shown.title, '').cleanTitle || shown.title : shown?.title;
   const timeLabel = reminder ? reminderLabelAr(startMin)
     : point ? formatMinutes12h(startMin, language)
       : `${formatMinutes12h(startMin, language)} – ${formatMinutes12h(startMin + durationMin, language)} · ${formatDurationAr(durationMin)}`;
@@ -61,7 +74,7 @@ export const BlockEditorSheet: React.FC<{
   return (
     <MotionMaxScope>
       <AnimatePresence>
-      {item && (
+      {item && shown && (
         <m.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-0 sm:p-4"
@@ -89,7 +102,7 @@ export const BlockEditorSheet: React.FC<{
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-lg shrink-0" aria-hidden="true">{item.emoji}</span>
                 <div className="min-w-0">
-                  <h3 id="block-editor-sheet-title" className="text-sm font-bold text-white truncate">{item.title}</h3>
+                  <h3 id="block-editor-sheet-title" className="text-sm font-bold text-white truncate"><bdi>{heading}</bdi></h3>
                   <div className="font-mono-tabular text-xs text-[var(--dr-aqua)]">
                     {timeLabel}
                   </div>
@@ -97,21 +110,22 @@ export const BlockEditorSheet: React.FC<{
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {onToggleComplete && (
+                  <ConfirmCheckButton key={item.id} completed={item.completed} disabled={isSaving} onConfirm={() => { onToggleComplete(shown); onClose(); }} />
+                )}
+                {item.kind === 'event' && (
                   <GlassButton
-                    variant={item.completed ? 'pill-active' : 'pill'} size="sm"
-                    onClick={() => { onToggleComplete(item); onClose(); }}
+                    variant="ghost" size="icon" disabled={isSaving} className="h-11 w-11" aria-label="تعديل تفاصيل الموعد"
+                    aria-expanded={detailsOpen} onClick={() => setDetailsOpen((v) => !v)}
                   >
-                    <CheckCircle2 strokeWidth={1.75} className={`w-4 h-4 ${item.completed ? 'text-[var(--dr-success)]' : ''}`} />
-                    <span>{item.completed ? 'مكتمل' : 'إتمام'}</span>
+                    <Pencil strokeWidth={1.75} className="w-4 h-4" />
                   </GlassButton>
                 )}
-                {item.dayTaskId && (
+                {task && openTaskEditor && (
                   <GlassButton
-                    variant="pill" size="sm" disabled={isSaving} className="min-h-[44px]! whitespace-nowrap"
-                    onClick={() => { requestDayTaskEdit(item.dayTaskId!); onClose(); }}
+                    variant="ghost" size="icon" disabled={isSaving} className="h-11 w-11" aria-label="تعديل المهمة"
+                    onClick={() => { openTaskEditor(task.id); onClose(); }}
                   >
-                    <SquarePen strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-                    <span>تعديل كامل</span>
+                    <Pencil strokeWidth={1.75} className="w-4 h-4" />
                   </GlassButton>
                 )}
                 {item.habit && (
@@ -129,6 +143,9 @@ export const BlockEditorSheet: React.FC<{
             </div>
 
             {item.dayTaskId && <TaskBlockDetails dayTaskId={item.dayTaskId} />}
+            {item.kind === 'event' && detailsOpen && (
+              <EventDetailsEditor key={`details-${item.id}`} item={shown} calendarConnected={calendarConnected} onUpdateEventDetails={onUpdateEventDetails} onSaved={() => setDetailsOpen(false)} />
+            )}
 
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
@@ -162,10 +179,10 @@ export const BlockEditorSheet: React.FC<{
             )}
 
             <BlockEditorFooter
-              key={item.id} item={item} language={language} isSaving={isSaving} futureDay={futureDay} reminder={reminder}
+              key={item.id} item={shown} language={language} isSaving={isSaving} futureDay={futureDay} reminder={reminder}
               conflict={conflict} rippleChanges={rippleChanges} onApplySuggested={applySuggestedTime} onClose={onClose}
               // A point keeps duration 0; exactSlot and the DayTask patch leave its stored length unset.
-              onSave={(scope) => void onSave(item, { startMin, durationMin, scope })}
+              onSave={(scope) => void onSave(shown, { startMin, durationMin, scope })}
               onRippleShiftFollowing={onRippleShiftFollowing} onDeleteEvent={onDeleteEvent}
               onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask}
             />

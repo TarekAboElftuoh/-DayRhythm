@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { GridDragBridgeProvider } from '../timeline/GridDragBridge';
 import { DayTaskStoreProvider } from '../tasks/DayTaskStoreContext';
+import { useQuickDates } from '../tasks/ComposerPills';
+import { TaskEditorHostProvider } from '../tasks/TaskEditorHostContext';
+import { TaskEditorOverlay } from '../tasks/TaskEditorOverlay';
 import { ScheduleCardHeader } from './ScheduleCardHeader';
 import { ScheduleFilterBar } from './ScheduleFilterBar';
 import { TomorrowSpecialTimeline } from './TomorrowSpecialTimeline';
@@ -21,6 +24,10 @@ interface Props {
 export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   const { cardSurface, scheduleCardMode, timelineFilter } = d;
   const { canSplit, isSplit, panel, toggleSplit, finishClose } = split;
+  // The grid's task pencil opens the editor here, so the schedule stays on screen behind it.
+  const [editTaskId, setEditTaskId] = useState<string | null>(null);
+  const editTask = d.dayTasks.tasks.find((t) => t.id === editTaskId);
+  const dates = useQuickDates(d.activeTimeZone, d.todayCairoIso);
   const schedule = (
     <>
       <ScheduleFilterBar d={d} />
@@ -40,6 +47,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
         <section className={`relative rounded-2xl border p-3.5 sm:p-5 flex-1 ${cardSurface}`}>
           <ScheduleCardHeader d={d} canSplit={canSplit} isSplit={isSplit} onToggleSplit={toggleSplit} />
           <DayTaskStoreProvider store={d.dayTasks}>
+            <TaskEditorHostProvider value={setEditTaskId}>
             <GridDragBridgeProvider>
               {/* The schedule keeps this one slot in both modes, so toggling never remounts the grid. */}
               <div dir={isSplit ? 'rtl' : undefined} className={isSplit ? 'flex items-start gap-4' : undefined}>
@@ -58,6 +66,13 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
                 )}
               </div>
             </GridDragBridgeProvider>
+            </TaskEditorHostProvider>
+            {editTask && (
+              <TaskEditorOverlay
+                key={editTask.id} task={editTask} lists={d.dayTasks.lists} dates={dates} todayIso={d.todayCairoIso}
+                onPatch={d.dayTasks.patch} onClose={() => setEditTaskId(null)} anchors={d.taskAnchors} busy={d.taskBusy}
+              />
+            )}
           </DayTaskStoreProvider>
         </section>
       </ErrorBoundary>
