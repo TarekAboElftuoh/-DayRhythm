@@ -10,7 +10,7 @@ import { weekdayOfIso } from '../prayer/prayerWindows';
 import { resolveLocationOn } from '../schedule/travelPause';
 import { anchorSides } from './anchorMatrix';
 import { addDaysToIso, buildDayContext } from './dayContext';
-import { MAGNET_GAP_MAX } from './habitLimits';
+import { clampHabitDuration, MAGNET_GAP_MAX } from './habitLimits';
 import { magnetLabelAr } from './habitMagnet';
 import { DRAFT_HABIT_ID, isSkippedOnFasting, resolvePinnedSlots, type PinnedSlot, type ResolvePinnedInput } from './habitPriority';
 import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
@@ -37,6 +37,12 @@ export interface HabitYearResult {
   habitClashAr: string | null;
   /** Days in the year (next due day included) that hit prayer or sleep. */
   failDays: number;
+  /** Total evaluated due days in the 365-day scan. */
+  dueDays: number;
+  /** Count of placed days where placed duration < habit duration. */
+  shrunkDays: number;
+  /** Smallest placed duration in minutes across shrunk days. */
+  minShrunkDuration?: number;
   blockerCounts: Record<string, number>;
   topBlockerLabel?: string;
   firstFailDate?: string;
@@ -46,7 +52,7 @@ export interface HabitYearResult {
 }
 
 const EMPTY: HabitYearResult = {
-  nextDueIso: null, blockedReasonAr: null, habitClashAr: null, blockerCounts: {}, failDays: 0, suhoorDays: 0, suggestion: null,
+  nextDueIso: null, blockedReasonAr: null, habitClashAr: null, blockerCounts: {}, failDays: 0, dueDays: 0, shrunkDays: 0, suhoorDays: 0, suggestion: null,
 };
 
 let env: YearCheckEnv | null = null;
@@ -135,6 +141,7 @@ export function checkHabitYear(draft: DynamicHabit, habits: ReadonlyArray<Dynami
   const out: HabitYearResult = { ...EMPTY, blockerCounts: {} };
   const list = listWith(subject);
   const key = keyOf(e);
+  const targetDur = subject.reminderOnly ? 0 : clampHabitDuration(subject.durationMin);
   for (let i = 0; i < 365; i++) {
     const iso = addDaysToIso(e.todayIso, i);
     if (!isHabitCadenceDue(subject, iso, weekdayOfIso(iso) ?? null)) continue;
@@ -145,6 +152,7 @@ export function checkHabitYear(draft: DynamicHabit, habits: ReadonlyArray<Dynami
     }).get(subject.id);
     // No anchor that day (cloud, sun off): neither a pass nor a collision.
     if (!slot || slot.blocked?.kind === 'anchor_unavailable') continue;
+    out.dueDays++;
     if (slot.blocked?.kind === 'suhoor') out.suhoorDays++;
     if (isHard(slot) && slot.blocked) {
       const wall = slot.blocked;
@@ -154,6 +162,12 @@ export function checkHabitYear(draft: DynamicHabit, habits: ReadonlyArray<Dynami
       out.firstFailDate ??= iso;
       if (!out.topBlockerLabel || count > out.blockerCounts[out.topBlockerLabel]) out.topBlockerLabel = label;
       out.failDays++;
+    } else if (!slot.blocked && targetDur > 0) {
+      const placedDur = slot.endMin - slot.startMin;
+      if (placedDur < targetDur) {
+        out.shrunkDays++;
+        out.minShrunkDuration = out.minShrunkDuration === undefined ? placedDur : Math.min(out.minShrunkDuration, placedDur);
+      }
     }
     if (out.nextDueIso) continue;
     out.nextDueIso = iso;

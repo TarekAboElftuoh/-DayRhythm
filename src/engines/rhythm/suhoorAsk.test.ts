@@ -117,3 +117,28 @@ it('matches the daily grid on every date and names the walls that leave under fi
   expect(html).toContain(`<bdi dir="ltr">${failures}</bdi> يوم تتعارض مع العشاء`);
   expect(html).toContain(`title="العشاء (${failures})"`);
 });
+
+describe('always-visible yearly simulation summary', () => {
+  it('tracks elastic shrink days when a before-sleep habit fits all year with seasonal shrinkage', () => {
+    const h = habit({ durationMin: 46, magnet: { period: 'sleep', edge: 'before' } });
+    const year = checkHabitYear(h, [], env);
+    expect(year.dueDays).toBe(365);
+    expect(year.failDays).toBe(0);
+    expect(year.shrunkDays).toBeGreaterThan(0);
+    expect(year.minShrunkDuration).toBeGreaterThanOrEqual(5);
+    expect(year.minShrunkDuration).toBeLessThan(46);
+    const html = renderToStaticMarkup(createElement(HabitYearNote, { year, blocked: false, onApply: () => {} }));
+    expect(html).toContain(`تعمل طوال السنة — تتقلص مرونياً في <bdi dir="ltr">${year.shrunkDays}</bdi> يوم (بحد أدنى <bdi dir="ltr">${year.minShrunkDuration}</bdi> د)`);
+  });
+
+  it('reports full-duration yearly fit when shrunkDays and failDays are zero', () => {
+    const h = habit({ durationMin: 15, magnet: { period: 'asr', edge: 'after', offsetMin: 5 } });
+    const year = checkHabitYear(h, [], env);
+    expect(year.dueDays).toBe(365);
+    expect(year.failDays).toBe(0);
+    expect(year.shrunkDays).toBe(0);
+    expect(year.minShrunkDuration).toBeUndefined();
+    const html = renderToStaticMarkup(createElement(HabitYearNote, { year, blocked: false, onApply: () => {} }));
+    expect(html).toContain(`تعمل بكامل مدتها طوال السنة (<bdi dir="ltr">${year.dueDays}/${year.dueDays}</bdi> يوم)`);
+  });
+});

@@ -45,7 +45,7 @@ export const HabitYearNote: React.FC<{
           )}
         </>
       ) : year?.failDays ? (
-        <span className="min-w-0 truncate text-amber-300" title={formatBlockerBreakdown(year)}>
+        <span className="min-w-0 truncate text-amber-300 [html.theme-sun_&]:text-amber-700" title={formatBlockerBreakdown(year)}>
           {year.topBlockerLabel ? (
             <>
               <bdi dir="ltr">{year.failDays}</bdi> يوم تتعارض مع {year.topBlockerLabel}
@@ -57,7 +57,17 @@ export const HabitYearNote: React.FC<{
           )}
         </span>
       ) : year?.habitClashAr ? (
-        <span className="truncate text-amber-300">{year.habitClashAr}</span>
+        <span className="truncate text-amber-300 [html.theme-sun_&]:text-amber-700">{year.habitClashAr}</span>
+      ) : year && year.dueDays > 0 ? (
+        year.shrunkDays > 0 ? (
+          <span className="min-w-0 truncate text-amber-300 [html.theme-sun_&]:text-amber-700">
+            تعمل طوال السنة — تتقلص مرونياً في <bdi dir="ltr">{year.shrunkDays}</bdi> يوم (بحد أدنى <bdi dir="ltr">{year.minShrunkDuration}</bdi> د)
+          </span>
+        ) : (
+          <span className="min-w-0 truncate text-[#7FFFD4] [html.theme-sun_&]:text-teal-700">
+            تعمل بكامل مدتها طوال السنة (<bdi dir="ltr">{year.dueDays}/{year.dueDays}</bdi> يوم)
+          </span>
+        )
       ) : null}
     </div>
   );
