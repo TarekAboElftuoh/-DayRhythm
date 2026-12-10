@@ -2,30 +2,30 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { setHighRefreshHint } from '../../services/nativeBridgeTypes';
-import { normalizeLockedIntervals, resolveMoveClamped, type LockedInterval } from './timelineCollision';
-import { resolveResizeClamped, type DragMode } from '../../engines/rhythm/resizeClamp';
+import { normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
+import type { DragMode } from '../../engines/rhythm/resizeClamp';
 import { useEdgeAutoScroll } from './useEdgeAutoScroll';
 import { createDragSession, type ActiveTimelineDrag, type DragSession, type PendingTouchHold } from './timelineDragTypes';
+import {
+  computeSnapBucket, didEnterNewBlockedInterval, exceededDragThreshold, exceededLongPressSlop,
+  isSameDragPreview, LONG_PRESS_MS, PX_PER_HOUR, PX_PER_MIN, revalidateDragDrop, stepDragFrame,
+  type TimelineYScale,
+} from './timelineDragMath';
 
 export type { ActiveTimelineDrag } from './timelineDragTypes';
-
-export const PX_PER_HOUR = 64;
-export const PX_PER_MIN = PX_PER_HOUR / 60;
-const LONG_PRESS_MS = 220;
-const LONG_PRESS_SLOP_PX = 8;
-const SNAP_STEP_MIN = 5;
+export { PX_PER_HOUR, PX_PER_MIN };
 
 export function useTimelineDrag(params: {
   lockedBlocks: DayTimelineLockedBlock[];
   /** Walls of the dragged item; omitted = the locked blocks. */
   wallsFor?: (item: DayTimelinePlacedItem) => LockedInterval[];
   pxPerMin?: number;
-  yScale?: { minToY: (min: number) => number; yToMin: (y: number) => number };
+  yScale?: TimelineYScale;
   onCommitDrag?: (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; mode: DragMode }) => Promise<void> | void;
   onDragStart?: () => void;
   onDragEnd?: () => void;
 }) {
-  const { pxPerMin = PX_PER_MIN, onCommitDrag, onDragStart, onDragEnd } = params;
+  const { onCommitDrag, onDragStart, onDragEnd } = params;
   const paramsRef = useRef(params);
   paramsRef.current = params;
 
@@ -38,6 +38,7 @@ export function useTimelineDrag(params: {
   const activeTouchLockRef = useRef(false);
   const lastEmitRef = useRef<ActiveTimelineDrag | null>(null);
   const highRefreshRef = useRef(false);
+
   const setRefreshHint = useCallback((active: boolean) => {
     if (highRefreshRef.current === active) return;
     highRefreshRef.current = active;
@@ -47,12 +48,8 @@ export function useTimelineDrag(params: {
   // Re-render the grid only when the preview actually changes.
   const emitDrag = useCallback((next: ActiveTimelineDrag) => {
     const prev = lastEmitRef.current;
-    if (prev && prev.startMin === next.startMin && prev.durationMin === next.durationMin
-      && prev.blockedInterval?.start === next.blockedInterval?.start
-      && prev.blockedInterval?.end === next.blockedInterval?.end) return;
-    if (next.blockedInterval && (prev?.blockedInterval?.start !== next.blockedInterval.start || prev?.blockedInterval?.end !== next.blockedInterval.end)) {
-      haptic('thud');
-    }
+    if (isSameDragPreview(prev, next)) return;
+    if (didEnterNewBlockedInterval(prev, next)) haptic('thud');
     lastEmitRef.current = next;
     setDragState(next);
   }, []);
@@ -75,50 +72,13 @@ export function useTimelineDrag(params: {
 
   const applyFrameDelta = useCallback((s: DragSession, frameDy: number) => {
     const p = paramsRef.current;
-    const scale = p.pxPerMin ?? PX_PER_MIN;
-    const toY = p.yScale ? p.yScale.minToY : (m: number) => m * scale;
-    const toMin = p.yScale ? p.yScale.yToMin : (y: number) => y / scale;
-    const maybeTick = (value: number) => {
-      const bucket = Math.round(value / SNAP_STEP_MIN);
-      if (bucket === lastTickRef.current.value) return;
+    const { preview, tickValue } = stepDragFrame(s, frameDy, p.pxPerMin ?? PX_PER_MIN, p.yScale);
+    const bucket = computeSnapBucket(tickValue);
+    if (bucket !== lastTickRef.current.value) {
       lastTickRef.current = { value: bucket, at: Date.now() };
       haptic('tick');
-    };
-
-    if (s.mode === 'move') {
-      s.rawStartMin = toMin(toY(s.rawStartMin) + frameDy);
-      const localScale = Math.abs(toY(s.lastStartMin + 1) - toY(s.lastStartMin)) || scale;
-      const overshootMin = Math.max(2, Math.min(15, Math.round(16 / Math.max(0.1, localScale))));
-      const res = resolveMoveClamped(s.rawStartMin, s.initialDurationMin, s.initialStartMin, s.locked, SNAP_STEP_MIN, s.lastStartMin, overshootMin);
-      s.lastStartMin = res.startMin;
-      s.lastDurationMin = s.initialDurationMin;
-      maybeTick(res.startMin);
-      emitDrag({
-        mode: 'move',
-        item: s.item,
-        startMin: res.startMin,
-        durationMin: s.initialDurationMin,
-        hasMoved: true,
-        skippedLocked: res.skippedLocked,
-        blockedInterval: res.clampedAtBoundary ? (res.blockingLocked ?? null) : null,
-      });
-    } else {
-      const rawEndMin = s.initialStartMin + s.rawDurationMin;
-      s.rawDurationMin = toMin(toY(rawEndMin) + frameDy) - s.initialStartMin;
-      const res = resolveResizeClamped(s.initialStartMin, s.rawDurationMin, s.initialDurationMin, s.locked, SNAP_STEP_MIN, s.minDurationMin);
-      s.lastStartMin = s.initialStartMin;
-      s.lastDurationMin = res.durationMin;
-      maybeTick(res.durationMin);
-      emitDrag({
-        mode: 'resize',
-        item: s.item,
-        startMin: s.initialStartMin,
-        durationMin: res.durationMin,
-        hasMoved: true,
-        skippedLocked: res.skippedLocked,
-        blockedInterval: res.wall,
-      });
     }
+    emitDrag(preview);
   }, [emitDrag]);
 
   const { updateEdgeScroll, stopEdgeScroll } = useEdgeAutoScroll((actualDy) => {
@@ -173,6 +133,11 @@ export function useTimelineDrag(params: {
     };
   }, [cancelSession, clearPendingTouch, setRefreshHint, stopEdgeScroll]);
 
+  const readWalls = (item: DayTimelinePlacedItem) => {
+    const p = paramsRef.current;
+    return p.wallsFor?.(item) ?? normalizeLockedIntervals(p.lockedBlocks);
+  };
+
   const createSession = (
     pointerId: number, targetEl: HTMLElement | null, clientY: number,
     item: DayTimelinePlacedItem, mode: 'move' | 'resize', hasMoved: boolean
@@ -180,24 +145,6 @@ export function useTimelineDrag(params: {
     lastTickRef.current = { value: NaN, at: 0 };
     lastEmitRef.current = null;
     return createDragSession(pointerId, targetEl, clientY, item, mode, hasMoved, readWalls(item));
-  };
-
-  const readWalls = (item: DayTimelinePlacedItem) => {
-    const p = paramsRef.current;
-    return p.wallsFor?.(item) ?? normalizeLockedIntervals(p.lockedBlocks);
-  };
-
-  // A sync may change the walls mid-drag, so clamp the drop again. Step 1 keeps exact wall-edge minutes.
-  // Returns null when the drop has no legal place left.
-  const revalidateDrop = (s: DragSession) => {
-    const walls = readWalls(s.item);
-    if (s.mode === 'move') {
-      const res = resolveMoveClamped(s.lastStartMin, s.lastDurationMin, s.initialStartMin, walls, 1, s.lastStartMin, 0);
-      return res.noSlot ? null : { startMin: res.startMin, durationMin: s.lastDurationMin, mode: s.mode };
-    }
-    if (walls.some((w) => s.initialStartMin >= w.start && s.initialStartMin < w.end)) return null;
-    const res = resolveResizeClamped(s.initialStartMin, s.lastDurationMin, s.initialDurationMin, walls, 1, s.minDurationMin);
-    return { startMin: s.initialStartMin, durationMin: res.durationMin, mode: s.mode };
   };
 
   const startGesture = (e: React.PointerEvent<HTMLElement>, item: DayTimelinePlacedItem, mode: 'move' | 'resize', fromHandle = false) => {
@@ -235,16 +182,14 @@ export function useTimelineDrag(params: {
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
     const pending = pendingTouchRef.current;
     if (pending && e.pointerId === pending.pointerId) {
-      if (Math.hypot(e.clientX - pending.startClientX, e.clientY - pending.startClientY) > LONG_PRESS_SLOP_PX) {
-        clearPendingTouch();
-      }
+      if (exceededLongPressSlop(pending.startClientX, pending.startClientY, e.clientX, e.clientY)) clearPendingTouch();
       return;
     }
     const s = sessionRef.current;
     if (!s || e.pointerId !== s.pointerId) return;
     e.preventDefault();
     e.stopPropagation();
-    if (!s.hasMoved && Math.abs(e.clientY - s.startClientY) < 4) return;
+    if (!s.hasMoved && !exceededDragThreshold(s.startClientY, e.clientY)) return;
     if (!s.hasMoved) {
       s.hasMoved = true;
       setRefreshHint(true);
@@ -277,7 +222,7 @@ export function useTimelineDrag(params: {
     onDragEnd?.(); // first: drops the drag-session wall cache, so the re-check reads fresh walls
     armSuppressClick();
     if (s.lastStartMin === s.initialStartMin && s.lastDurationMin === s.initialDurationMin) return;
-    const drop = revalidateDrop(s);
+    const drop = revalidateDragDrop(s, readWalls(s.item));
     if (drop && (drop.startMin !== s.initialStartMin || drop.durationMin !== s.initialDurationMin)) {
       void onCommitDrag?.(s.item, drop);
     }
