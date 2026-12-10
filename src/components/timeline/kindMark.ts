@@ -42,7 +42,7 @@ export const KIND_SURFACE: Record<Kind, KindSurface> = {
     borderClass: 'border-white/10',
     bar: { className: 'text-[#7FFFD4]', style: { backgroundImage: 'repeating-linear-gradient(to bottom, currentColor 0 4px, transparent 4px 7px)' } },
   },
-  task: { bgClass: 'bg-[var(--dr-kind-task-bg)]', borderClass: 'border-[#7FFFD4]/25' },
+  task: { bgClass: 'bg-[var(--dr-kind-task-bg)]', borderClass: 'border-[var(--dr-kind-task-border)]' },
 };
 
 /** The kind mark of a grid card: a checkbox for tasks, an icon for habits and events. */

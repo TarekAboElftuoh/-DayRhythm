@@ -66,6 +66,7 @@ html.theme-sun {
   --dr-kind-event-bg: #e6f7f1;
   --dr-kind-habit-bg: #eef1f4;
   --dr-kind-task-bg: #ffffff;
+  --dr-kind-task-border: rgba(15, 118, 110, 0.28);
 }
 
 /* Task checkbox glyph: mint outlines vanish on light surfaces */

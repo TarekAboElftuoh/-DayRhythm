@@ -70,6 +70,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const movable = Boolean(onMovePointerDown);
   // Three side by side: on phones only the title stays (two lines when the card is tall enough).
   const narrow = (slot?.cols ?? 1) >= 3;
+  const singleLanePill = isPill && (slot?.cols ?? 1) === 1;
   const dense = narrow ? 'max-sm:hidden' : '';
   const denseTitle = narrow ? `max-sm:text-[10px] ${isTiny ? '' : 'max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight'}` : '';
   const surface = KIND_SURFACE[item.kind];
@@ -152,14 +153,14 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           {showText && !isMicro && !narrow && item.emoji && (
             <span className="text-xs leading-none shrink-0" aria-hidden="true">{item.emoji}</span>
           )}
-          {showText && (!isPill || narrow) && (
+          {showText && (!isPill || narrow || singleLanePill) && (
             <span
               aria-label={`${KIND_MARKS[item.kind].labelAr}: ${item.title}`}
-              className={`truncate min-w-0 ${denseTitle} ${isPill ? 'text-[10px] leading-none' : isMicro ? 'text-[11px] leading-none' : 'text-xs'} font-semibold ${
+              className={`truncate min-w-0 ${singleLanePill ? 'flex-1 text-[10px] leading-tight' : isPill ? 'text-[10px] leading-none' : isMicro ? 'text-[11px] leading-none' : 'text-xs'} ${denseTitle} font-semibold ${
                 item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
               }`}
             >
-              {item.title}
+              {singleLanePill ? <bdi>{item.title}</bdi> : item.title}
             </span>
           )}
           {showText && item.completed && item.kind !== 'task' && (

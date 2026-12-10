@@ -44,6 +44,7 @@
     --dr-kind-event-bg: #060E0C;
     --dr-kind-habit-bg: #18181B;
     --dr-kind-task-bg: #000000;
+    --dr-kind-task-border: rgba(127, 255, 212, 0.25);
   }
 
   .app-root,
