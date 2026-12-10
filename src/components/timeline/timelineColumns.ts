@@ -9,6 +9,8 @@ export interface ColumnRect {
 export interface ColumnSlot {
   col: number;
   cols: number;
+  abutStart?: boolean;
+  abutEnd?: boolean;
 }
 
 /** Minimum visual height enforced in lane clustering so overlapping 5–15 min blocks never crush. */
@@ -17,10 +19,10 @@ export const MIN_LANE_HEIGHT_PX = 18;
 export const MIN_DOCK_HOST_PX = 44;
 
 /** Side-by-side columns for vertically overlapping rects (interval-graph clustering). */
-export function assignColumns(rects: ColumnRect[]): Map<string, ColumnSlot> {
+export function assignColumns(rects: ColumnRect[], minHeightPx = MIN_LANE_HEIGHT_PX): Map<string, ColumnSlot> {
   const out = new Map<string, ColumnSlot>();
   const sorted = [...rects]
-    .map((r) => ({ ...r, visualH: Math.max(MIN_LANE_HEIGHT_PX, r.heightPx) }))
+    .map((r) => ({ ...r, visualH: Math.max(minHeightPx, r.heightPx) }))
     .sort((a, b) => a.topPx - b.topPx || b.visualH - a.visualH);
   let cluster: { key: string; col: number }[] = [];
   let colEnds: number[] = [];

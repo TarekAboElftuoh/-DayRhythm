@@ -2,7 +2,9 @@ import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import type { DayTimelineLockedBlock, DayTimelineModel, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import type { DayYMapper } from './dayYMapper';
 import { PX_PER_MIN, useTimelineDrag } from './useTimelineDrag';
-import { computeDragDisplacement, type GridStructure } from './timeGridLayout';
+import type { GridStructure } from './timeGridLayout';
+import { computeDragDisplacement } from './dragDisplacement';
+import { edgesOf } from './dragMagnet';
 import { resolveMoveClamped } from './timelineCollision';
 import { mergedFlexiblePartners, overlapPartnerIds, wallsFor } from '../../engines/rhythm/gridWalls';
 import { isReminderItem } from '../../engines/rhythm/reminderPins';
@@ -68,7 +70,10 @@ export function useTimeGridDragBridge({
     (item: DayTimelinePlacedItem, drop: Drop) =>
       drop.mode === 'resize' || drop.startMin === item.startMin || isReminderItem(item)
         ? []
-        : computeDragDisplacement(item.id, drop.startMin, drop.durationMin, placedBlocks, hardLockedBlocks, wallsOf(item), overlapPartnerIds(item, placedBlocks)),
+        : computeDragDisplacement(
+          item.id, drop.startMin, drop.durationMin, placedBlocks, hardLockedBlocks,
+          wallsOf(item), overlapPartnerIds(item, placedBlocks), wallsOf
+        ),
     [placedBlocks, hardLockedBlocks, wallsOf]
   );
 
@@ -91,6 +96,7 @@ export function useTimeGridDragBridge({
     useTimelineDrag({
       lockedBlocks: hardLockedBlocks,
       wallsFor: wallsOf,
+      edgesFor: (item) => edgesOf(placedBlocks, item.id),
       onCommitDrag: commitSnapped,
       pxPerMin: PX_PER_MIN,
       // Drag uses the grid's own mapper, so pointer Y stays in step across compressed gaps and sleep.

@@ -4,6 +4,8 @@ import {
   nudgeAfterAnchor, parseDayTaskAlarmId, ringableDayTasks, selectTimedDayTasksOn, selectUntimedDayTasksOn,
 } from './dayTaskTimeline';
 import type { LockedInterval } from './timelineTypes';
+import { ISO, plan, prayers, profile } from './magnetFixtures.test-helpers';
+import { buildDayTimelineModel } from './timelineBuilder';
 
 const TODAY = '2026-01-01';
 const t = (over: Record<string, unknown>) => ({ id: 'a', title: 'x', completed: false, ...over }) as Parameters<typeof selectTimedDayTasksOn>[0][number];
@@ -26,6 +28,30 @@ describe('selectTimedDayTasksOn', () => {
     expect(selectTimedDayTasksOn(rolled, TODAY)).toEqual([]);
     expect(selectTimedDayTasksOn(rolled, TODAY, 'unschedule')).toEqual([]);
     expect(selectTimedDayTasksOn(rolled, TODAY, 'keep_time').map((x) => x.startMin)).toEqual([480]);
+  });
+});
+
+describe('timed task clashes', () => {
+  it('marks only later exclusive tasks and keeps stored times, including point tasks', () => {
+    const timed = selectTimedDayTasksOn([
+      t({ id: 'later', scheduledDate: ISO, scheduledTime: '10:02', durationMin: 3 }),
+      t({ id: 'shared', scheduledDate: ISO, scheduledTime: '10:03', durationMin: 2, allowOverlap: true }),
+      t({ id: 'point', scheduledDate: ISO, scheduledTime: '10:00' }),
+      t({ id: 'next', scheduledDate: ISO, scheduledTime: '10:05' }),
+      t({ id: 'locked', scheduledDate: ISO, scheduledTime: '12:05', allowOverlap: true }),
+    ], ISO);
+    const { placedBlocks, unplacedBlocks } = buildDayTimelineModel({
+      prayers, plan, profile, todayIso: ISO, weekday: 2, habits: [], dayTasks: timed,
+    });
+    const find = (id: string) => placedBlocks.find((p) => p.dayTaskId === id);
+    expect(find('point')).toMatchObject({ startMin: 600, durationMin: 0 });
+    expect(find('point')).not.toHaveProperty('taskClash');
+    expect(find('later')).toMatchObject({ startMin: 602, taskClash: true });
+    expect(find('shared')).toMatchObject({ startMin: 603, taskAllowOverlap: true });
+    expect(find('shared')).not.toHaveProperty('taskClash');
+    expect(find('next')).not.toHaveProperty('taskClash');
+    expect(find('locked')).toBeUndefined();
+    expect(unplacedBlocks).toContainEqual(expect.objectContaining({ dayTaskId: 'locked', conflictKind: 'prayer' }));
   });
 });
 

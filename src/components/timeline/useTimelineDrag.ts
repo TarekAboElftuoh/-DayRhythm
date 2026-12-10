@@ -19,6 +19,7 @@ export function useTimelineDrag(params: {
   lockedBlocks: DayTimelineLockedBlock[];
   /** Walls of the dragged item; omitted = the locked blocks. */
   wallsFor?: (item: DayTimelinePlacedItem) => LockedInterval[];
+  edgesFor?: (item: DayTimelinePlacedItem) => readonly number[];
   pxPerMin?: number;
   yScale?: TimelineYScale;
   onCommitDrag?: (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; mode: DragMode }) => Promise<void> | void;
@@ -144,9 +145,9 @@ export function useTimelineDrag(params: {
   ): DragSession => {
     lastTickRef.current = { value: NaN, at: 0 };
     lastEmitRef.current = null;
-    return createDragSession(pointerId, targetEl, clientY, item, mode, hasMoved, readWalls(item));
+    const edges = mode === 'move' ? paramsRef.current.edgesFor?.(item) : undefined;
+    return createDragSession(pointerId, targetEl, clientY, item, mode, hasMoved, readWalls(item), edges);
   };
-
   const startGesture = (e: React.PointerEvent<HTMLElement>, item: DayTimelinePlacedItem, mode: 'move' | 'resize', fromHandle = false) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     clearPendingTouch();

@@ -39,6 +39,8 @@ export interface DayTask {
   scheduledTime?: string;
   /** Length on the timeline; absent = point in time. */
   durationMin?: number;
+  /** May share time with tasks and habits while still respecting hard locks. */
+  allowOverlap?: boolean;
   recurrence?: TaskRecurrence;
   /** Root task id of a recurring series; absent on the root itself. */
   seriesId?: string;

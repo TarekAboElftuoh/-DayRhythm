@@ -1,6 +1,7 @@
 import { resolveMoveClamped, type LockedInterval } from './timelineCollision';
 import { resolveResizeClamped, type DragMode } from '../../engines/rhythm/resizeClamp';
 import type { ActiveTimelineDrag, DragSession } from './timelineDragTypes';
+import { magnetToEdges } from './dragMagnet';
 
 export const PX_PER_HOUR = 64;
 export const PX_PER_MIN = PX_PER_HOUR / 60;
@@ -63,7 +64,7 @@ export function stepDragFrame(
     s.rawStartMin = toMin(toY(s.rawStartMin) + frameDy);
     const localScale = Math.abs(toY(s.lastStartMin + 1) - toY(s.lastStartMin)) || scale;
     const overshootMin = Math.max(2, Math.min(15, Math.round(16 / Math.max(0.1, localScale))));
-    const res = resolveMoveClamped(
+    let res = resolveMoveClamped(
       s.rawStartMin,
       s.initialDurationMin,
       s.initialStartMin,
@@ -72,6 +73,13 @@ export function stepDragFrame(
       s.lastStartMin,
       overshootMin
     );
+    if (!res.clampedAtBoundary && !res.noSlot) {
+      const cand = magnetToEdges(s.rawStartMin, s.initialDurationMin, s.edges, overshootMin);
+      if (cand !== null) {
+        const exact = resolveMoveClamped(cand, s.initialDurationMin, s.initialStartMin, s.locked, 1, cand, 0);
+        if (!exact.noSlot && exact.startMin === cand) res = exact;
+      }
+    }
     s.lastStartMin = res.startMin;
     s.lastDurationMin = s.initialDurationMin;
     return {

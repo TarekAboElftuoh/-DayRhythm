@@ -82,6 +82,8 @@ export interface DayTimelinePlacedItem {
   scheduleBlock?: ScheduleBlock;
   /** Set for timed DayTasks (useDayTasks store id). */
   dayTaskId?: string;
+  taskAllowOverlap?: boolean;
+  taskClash?: boolean;
 }
 
 export type DayTimelineConflictKind =

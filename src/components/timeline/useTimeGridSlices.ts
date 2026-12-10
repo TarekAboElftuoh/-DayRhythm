@@ -4,12 +4,14 @@ import type { DayTimelineLockedBlock, DayTimelineModel } from '../../engines/lif
 import { isSystemBlockId } from '../../engines/rhythm/timelineTypes';
 import type { DockedSystemView } from './TimeBlockCard';
 import { buildFocusTicks, type FocusTick } from './TimeGridLayers';
-import { assignColumns, splitSystemSlices } from './timelineColumns';
+import { assignColumns, MIN_LANE_HEIGHT_PX, splitSystemSlices } from './timelineColumns';
+import { markAbutting, touchingSliceKeys } from './timelineAbut';
 import type { DayYMapper } from './dayYMapper';
 import { isBackgroundTimelineItem, type BackgroundGridItem } from './types';
 import { clampVisualSliceToLocked, type VisualLockedBound } from './timelineCollision';
 import { isDawnAnchorTitle, MINUTES_PER_DAY, overlapsRange, type GridStructure } from './timeGridLayout';
 import { groupReminderPins, isReminderItem } from '../../engines/rhythm/reminderPins';
+import { POINT_TASK_SPAN_MIN } from '../../engines/rhythm/dayTaskPlacement';
 
 const EMPTY_TICKS: FocusTick[] = [];
 const SYSTEM_ROW_PX = 22;
@@ -132,13 +134,22 @@ export function useTimeGridSlices({
         const durationMin = ov ? ov.durationMin : item.durationMin;
         const endMin = startMin + durationMin;
         const eff = ov ? { ...item, startMin, endMin, durationMin } : item;
-        // Zero-duration day tasks get a render-only 15-min span clamped against locked anchors.
-        const visualEnd = item.dayTaskId && durationMin === 0 ? startMin + 15 : (structure.displayEnds[item.id] ?? endMin);
+        const visualEnd = item.dayTaskId && durationMin === 0
+          ? startMin + POINT_TASK_SPAN_MIN
+          : (structure.displayEnds[item.id] ?? endMin);
         return yMap.mapSlices([{ startMin, endMin: visualEnd, key: item.id, data: eff }])
           .map((sl) => ({ ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, sl.heightPx, lockedBounds, gridHeightPx) }));
       }),
     [model.placedBlocks, optimisticOverrides, structure, lockedBounds, gridHeightPx, yMap]
   );
+
+  const sizedActiveSlices = useMemo(() => {
+    const touching = touchingSliceKeys(activeSlices);
+    return activeSlices.map((sl) => {
+      if (touching.has(sl.key) || sl.heightPx >= MIN_LANE_HEIGHT_PX) return sl;
+      return { ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, MIN_LANE_HEIGHT_PX, lockedBounds, gridHeightPx) };
+    });
+  }, [activeSlices, lockedBounds, gridHeightPx]);
 
   // Reminders are pins, not cards: no column, no time taken.
   const reminderGroups = useMemo(
@@ -171,16 +182,15 @@ export function useTimeGridSlices({
   // System events dock only inside full-width (cols === 1) hosts >= 44px; re-check once if pooled
   // system siblings push a candidate host into a side-by-side column.
   const { systemSplit, columnSlots } = useMemo(() => {
-    const activeRects = activeSlices.map((s) => ({ key: s.key, topPx: s.topPx, heightPx: Math.max(18, s.heightPx) }));
-    const activeCols = assignColumns(activeRects);
+    const activeCols = assignColumns(sizedActiveSlices, 0);
     const eligible = new Set(
       activeSlices.filter((s) => (activeCols.get(s.key)?.cols ?? 1) === 1 && s.heightPx >= 44).map((s) => s.key)
     );
     let split = splitSystemSlices(visibleBgSlices, activeSlices, eligible);
     let slots = assignColumns([
       ...split.pooled.map((s) => ({ key: s.key, topPx: s.topPx, heightPx: Math.max(SYSTEM_PILL_PX, s.heightPx) })),
-      ...activeRects,
-    ]);
+      ...sizedActiveSlices,
+    ], 0);
     let demoted = false;
     for (const hostKey of split.docked.keys()) {
       if ((slots.get(hostKey)?.cols ?? 1) > 1) {
@@ -192,20 +202,12 @@ export function useTimeGridSlices({
       split = splitSystemSlices(visibleBgSlices, activeSlices, eligible);
       slots = assignColumns([
         ...split.pooled.map((s) => ({ key: s.key, topPx: s.topPx, heightPx: Math.max(SYSTEM_PILL_PX, s.heightPx) })),
-        ...activeRects,
-      ]);
+        ...sizedActiveSlices,
+      ], 0);
     }
+    markAbutting(activeSlices, slots);
     return { systemSplit: split, columnSlots: slots };
-  }, [visibleBgSlices, activeSlices]);
-
-  const sizedActiveSlices = useMemo(
-    () =>
-      activeSlices.map((sl) => {
-        if ((columnSlots.get(sl.key)?.cols ?? 1) <= 1 || sl.heightPx >= 18) return sl;
-        return { ...sl, ...clampVisualSliceToLocked(sl.startMin, sl.endMin, sl.topPx, 18, lockedBounds, gridHeightPx) };
-      }),
-    [activeSlices, columnSlots, lockedBounds, gridHeightPx]
-  );
+  }, [visibleBgSlices, activeSlices, sizedActiveSlices]);
 
   const dockedSystemsByKey = useMemo(() => {
     const map = new Map<string, DockedSystemView[]>();

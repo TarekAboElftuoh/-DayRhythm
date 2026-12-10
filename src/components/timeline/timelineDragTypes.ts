@@ -29,6 +29,7 @@ export interface DragSession {
   rawDurationMin: number;
   hasMoved: boolean;
   locked: LockedInterval[];
+  edges: readonly number[];
 }
 
 export function createDragSession(
@@ -38,7 +39,8 @@ export function createDragSession(
   item: DayTimelinePlacedItem,
   mode: 'move' | 'resize',
   hasMoved: boolean,
-  locked: LockedInterval[]
+  locked: LockedInterval[],
+  edges: readonly number[] = []
 ): DragSession {
   const startMin = ((item.startMin % 1440) + 1440) % 1440;
   const durationMin = dragLength(item);
@@ -47,7 +49,7 @@ export function createDragSession(
     initialStartMin: startMin, initialDurationMin: durationMin, minDurationMin: minResizeLength(item),
     lastStartMin: startMin, lastDurationMin: durationMin,
     lastClientY: clientY, rawStartMin: startMin, rawDurationMin: durationMin,
-    hasMoved, locked,
+    hasMoved, locked, edges,
   };
 }
 

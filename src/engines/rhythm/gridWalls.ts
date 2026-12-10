@@ -1,10 +1,11 @@
 /**
  * What a dragged timeline card cannot cross. For a habit: prayer, sleep, naps, Suhoor (unless allowed), every
  * pinned habit it may not merge with, and minutes already full. Flexible habits, events and tasks are not walls.
- * Event and task drags keep the grid's locked blocks only.
+ * Tasks use the grid's hard locks and the engine's hard intervals. Events use the grid's locks.
  */
 import { normalizeLockedIntervals, type LockedInterval } from '../../components/timeline/timelineCollision';
 import { canOverlap, crowdedSpans, MAX_MERGED_HABITS } from './habitOverlap';
+import { isReminderItem } from './reminderPins';
 import {
   isBlockingAnchor, type DayTimelineLockedBlock, type DayTimelineModel, type DayTimelinePlacedItem,
 } from './timelineTypes';
@@ -20,6 +21,9 @@ export function wallsFor(
   model: WallModel,
   hardLocked: DayTimelineLockedBlock[]
 ): LockedInterval[] {
+  if (item.kind === 'task') {
+    return normalizeLockedIntervals([...hardLocked, ...(model.hardIntervals ?? [])]);
+  }
   const habit = item.habit;
   if (item.kind !== 'habit' || !habit) return normalizeLockedIntervals(hardLocked);
 
@@ -47,8 +51,13 @@ export function wallsFor(
   return normalizeLockedIntervals(spans);
 }
 
-/** Cards a move of `item` must never push: the habits it may merge with. */
+/** Cards allowed to share time with `item` anywhere it moves. */
 export function overlapPartnerIds(item: DayTimelinePlacedItem, placed: DayTimelinePlacedItem[]): Set<string> {
+  if (item.taskAllowOverlap) {
+    return new Set(placed.filter((p) => p.id !== item.id && (
+      p.kind === 'task' || (p.kind === 'habit' && !p.habit?.lockMerge && !isReminderItem(p))
+    )).map((p) => p.id));
+  }
   const habit = item.habit;
   if (!habit) return new Set();
   return new Set(placed.filter((p) => p.habit && p.id !== item.id && canOverlap(habit, p.habit)).map((p) => p.id));

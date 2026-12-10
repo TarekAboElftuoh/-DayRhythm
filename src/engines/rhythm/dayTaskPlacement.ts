@@ -41,6 +41,7 @@ function claimSpan(input: PlaceDayTasksInput, startMin: number, spanMin: number)
 
 function placeTimed(input: PlaceDayTasksInput, dt: TimedDayTask): void {
   const dur = dt.durationMin ?? 0;
+  const spanMin = dur || POINT_TASK_SPAN_MIN;
   const collision = findLockedCollision(dt.startMin, dt.startMin + Math.max(dur, 1), input.collisionIntervals);
   // Completed tasks stay where they were done; open ones never sit on a prayer, sleep, Suhoor or nap.
   if (collision && !dt.completed) {
@@ -59,9 +60,13 @@ function placeTimed(input: PlaceDayTasksInput, dt: TimedDayTask): void {
     });
     return;
   }
-  if (!collision) claimSpan(input, dt.startMin, Math.max(POINT_TASK_SPAN_MIN, dur));
+  claimSpan(input, dt.startMin, spanMin);
+  const clashes = !dt.allowOverlap && input.placedBlocks.some((p) =>
+    p.kind === 'task' && p.startMin < dt.startMin + spanMin &&
+    dt.startMin < p.startMin + (p.durationMin || POINT_TASK_SPAN_MIN)
+  );
   const energy = classifyScientificTaskEnergy(dt.title);
-  if (energy === 'deep_focus') input.deepWorkRanges.push([dt.startMin, dt.startMin + Math.max(POINT_TASK_SPAN_MIN, dur)]);
+  if (energy === 'deep_focus') input.deepWorkRanges.push([dt.startMin, dt.startMin + spanMin]);
   input.placedBlocks.push({
     id: `placed_daytask_${dt.id}`,
     kind: 'task',
@@ -74,6 +79,8 @@ function placeTimed(input: PlaceDayTasksInput, dt: TimedDayTask): void {
     completed: dt.completed,
     energyCategory: energy,
     dayTaskId: dt.id,
+    ...(dt.allowOverlap && { taskAllowOverlap: true }),
+    ...(clashes && { taskClash: true }),
   });
 }
 
@@ -95,6 +102,6 @@ function trayUntimed(input: PlaceDayTasksInput, dt: UntimedDayTask): void {
 
 /** Call after fixed events and before habits, so auto-placed habits yield to timed DayTasks. */
 export function placeDayTasks(input: PlaceDayTasksInput): void {
-  for (const dt of input.timed) placeTimed(input, dt);
+  for (const dt of [...input.timed].sort((a, b) => a.startMin - b.startMin)) placeTimed(input, dt);
   for (const dt of input.untimed) trayUntimed(input, dt);
 }

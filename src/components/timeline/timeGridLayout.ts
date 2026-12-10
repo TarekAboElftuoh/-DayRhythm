@@ -1,10 +1,13 @@
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import { formatDurationAr } from '../../engines/rhythm/constants';
+import { POINT_TASK_SPAN_MIN } from '../../engines/rhythm/dayTaskPlacement';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { isBackgroundTimelineItem } from './types';
 import { normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
 import type { PxSpan } from './dayYMapper';
 import { isReminderItem } from '../../engines/rhythm/reminderPins';
+
+export { computeDragDisplacement, snapTo5, type Displacement } from './dragDisplacement';
 
 export const MINUTES_PER_DAY = 24 * 60;
 /** Scale of free time and tasks (5 min = 10px): gaps are proportional, so they dominate the grid. */
@@ -95,7 +98,7 @@ export function buildGridStructure(
       const startMin = ov ? ov.startMin : item.startMin;
       const rawDur = ov ? ov.durationMin : item.durationMin;
       const s = ((startMin % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-      if (item.dayTaskId && rawDur === 0) return clampPointSpanToBlockers(s, 15, blockers);
+      if (item.dayTaskId && rawDur === 0) return clampPointSpanToBlockers(s, POINT_TASK_SPAN_MIN, blockers);
       const e = s + Math.max(1, rawDur);
       if (e <= MINUTES_PER_DAY) return [{ start: s, end: e, item }];
       const tail = Math.min(MINUTES_PER_DAY, e - MINUTES_PER_DAY);
@@ -226,51 +229,3 @@ export const compactRange = (from: string, to: string): string => {
   const [time, period] = from.split(' ');
   return period && to.endsWith(` ${period}`) ? `${time} – ${to}` : `${from} – ${to}`;
 };
-
-export const snapTo5 = (min: number): number => Math.round(min / 5) * 5;
-
-export interface Displacement {
-  item: DayTimelinePlacedItem;
-  startMin: number;
-}
-
-/**
- * Movable siblings that collide with the dropped card are pushed after it (cascading), jumping over
- * locked anchors. Completed, background and zero-duration items stay; a push past midnight is skipped.
- */
-export function computeDragDisplacement(
-  dragId: string,
-  startMin: number,
-  durationMin: number,
-  placed: DayTimelinePlacedItem[],
-  hardLocked: DayTimelineLockedBlock[],
-  /** Walls of the dragged card; pushed cards land outside them. */
-  walls: LockedInterval[] = [],
-  /** Merge partners of the dragged card: never pushed. */
-  keep: ReadonlySet<string> = new Set()
-): Displacement[] {
-  const locked = [...normalizeLockedIntervals(hardLocked), ...walls];
-  const taken: LockedInterval[] = [{ start: startMin, end: startMin + durationMin }];
-  const out: Displacement[] = [];
-  const movable = placed
-    .filter((p) => p.id !== dragId && !keep.has(p.id) && !p.completed && p.durationMin > 0 && !isBackgroundTimelineItem(p))
-    .sort((a, b) => a.startMin - b.startMin);
-  const hit = (s: number, e: number) => (iv: LockedInterval) => iv.start < e && iv.end > s;
-  // A pushed exclusive habit must not land on the partners that stay.
-  const kept = placed.filter((p) => keep.has(p.id)).map((p) => ({ start: p.startMin, end: p.endMin }));
-
-  for (const item of movable) {
-    if (!taken.some(hit(item.startMin, item.startMin + item.durationMin))) continue;
-    const footMin = item.durationMin;
-    let cand = item.startMin;
-    let blocker: LockedInterval | undefined;
-    const solid = item.habit?.lockMerge ? [...taken, ...locked, ...kept] : [...taken, ...locked];
-    while ((blocker = solid.find(hit(cand, cand + footMin)))) {
-      cand = blocker.end;
-    }
-    if (cand + footMin > MINUTES_PER_DAY) continue;
-    taken.push({ start: cand, end: cand + footMin });
-    out.push({ item, startMin: cand });
-  }
-  return out;
-}

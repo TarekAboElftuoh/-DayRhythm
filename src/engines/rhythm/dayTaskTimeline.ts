@@ -10,6 +10,7 @@ export interface DayTaskLike {
   scheduledDate?: string;
   scheduledTime?: string;
   durationMin?: number;
+  allowOverlap?: boolean;
   rolledOver?: boolean;
   emoji?: string;
 }
@@ -20,6 +21,7 @@ export interface TimedDayTask {
   emoji?: string;
   startMin: number;
   durationMin?: number;
+  allowOverlap?: boolean;
   completed: boolean;
 }
 
@@ -65,7 +67,10 @@ export function selectTimedDayTasksOn(tasks: DayTaskLike[], dateIso: string, rol
     if (t.scheduledDate !== dateIso) continue;
     const startMin = activeStartMin(t, rolloverMode);
     if (startMin === null) continue;
-    out.push({ id: t.id, title: t.title, emoji: t.emoji, startMin, durationMin: t.durationMin, completed: t.completed });
+    out.push({
+      id: t.id, title: t.title, emoji: t.emoji, startMin, durationMin: t.durationMin,
+      completed: t.completed, allowOverlap: t.allowOverlap,
+    });
   }
   return out;
 }

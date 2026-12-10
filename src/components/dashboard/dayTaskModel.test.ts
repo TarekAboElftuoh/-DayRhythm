@@ -55,6 +55,18 @@ describe('migrateDayTask', () => {
     expect(Object.values(toDoc(base)).includes(undefined)).toBe(false);
     expect(toDoc(base)).not.toHaveProperty('scheduledDate');
   });
+
+  it('round-trips enabled overlap through Firestore and Spirc', () => {
+    const task = migrateDayTask({ ...base, allowOverlap: true }, 'x');
+    expect(task.allowOverlap).toBe(true);
+    for (const serialize of [toDoc, toSpircPayload]) {
+      const doc = serialize(task);
+      expect(doc.allowOverlap).toBe(true);
+      expect(migrateDayTask(doc, 'x')).toEqual(task);
+    }
+    expect(toDoc({ ...base, allowOverlap: false })).not.toHaveProperty('allowOverlap');
+    expect(migrateDayTask({ ...base, allowOverlap: 'true' }, 'x')).not.toHaveProperty('allowOverlap');
+  });
 });
 
 describe('stampTask', () => {

@@ -58,7 +58,10 @@ export function useBlockEditorDraft(p: {
   const point = reminder || (item !== null && isPointItem(item));
 
   const occupiedBlocks = useMemo(
-    () => (item ? toOccupiedScheduleBlocks(model.placedBlocks.filter((b) => !(liveHabit && b.habit && canOverlap(liveHabit, b.habit))), item.id) : []),
+    () => (item ? toOccupiedScheduleBlocks(model.placedBlocks.filter((b) => {
+      if (item.taskAllowOverlap && (b.kind === 'task' || b.kind === 'habit')) return false;
+      return !(liveHabit && b.habit && canOverlap(liveHabit, b.habit));
+    }), item.id) : []),
     [item, liveHabit, model.placedBlocks]
   );
   const busySpans = useMemo(() => occupiedBlocks.flatMap((b) => toSpans(b.startMin, b.durationMin)), [occupiedBlocks]);

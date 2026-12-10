@@ -81,6 +81,7 @@ export function migrateDayTask(raw: object, fallbackId: string): DayTask {
   if (scheduledDate) t.scheduledDate = scheduledDate;
   if (scheduledTime) t.scheduledTime = scheduledTime;
   if (durationMin) t.durationMin = durationMin;
+  if (field(raw, 'allowOverlap') === true) t.allowOverlap = true;
   if (recurrence) t.recurrence = recurrence;
   if (seriesId) t.seriesId = seriesId;
   if (seq !== undefined && Number.isInteger(seq) && seq >= 0) t.seq = seq;
@@ -107,6 +108,7 @@ export function toDoc(t: DayTask): DayTaskDoc {
   if (t.scheduledDate) out.scheduledDate = t.scheduledDate;
   if (t.scheduledTime) out.scheduledTime = t.scheduledTime;
   if (t.durationMin && t.durationMin > 0) out.durationMin = t.durationMin;
+  if (t.allowOverlap) out.allowOverlap = true;
   if (t.recurrence) out.recurrence = { ...t.recurrence };
   if (t.seriesId) out.seriesId = t.seriesId;
   if (t.seq !== undefined) out.seq = t.seq;
