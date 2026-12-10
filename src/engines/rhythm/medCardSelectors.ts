@@ -2,6 +2,7 @@ import type { MedicationItem, TravelState } from '../../types/dayrhythm';
 import { formatMinutes12h, formatTime24To12h } from '../prayer/formatting';
 import { weekdayOfIso } from '../prayer/prayerWindows';
 import { addDaysIso } from '../schedule/travelPause';
+import { isDoseInDueWindow } from './doseDueWindow';
 import { ARABIC_WEEKDAYS } from './constants';
 import { isDoseTakenOn, isMedActiveOn, medDoseKeys } from './medDayContext';
 import {
@@ -19,8 +20,6 @@ export interface NextMedicationDose {
   isFastingMoved: boolean;
 }
 
-const UNTIMED_SORT_MIN = 24 * 60 + 1;
-
 export function selectNextDoses(
   medications: readonly MedicationItem[],
   medDay: ResolveMedicationDosesOptions & { dateIso: string },
@@ -31,17 +30,8 @@ export function selectNextDoses(
   for (const med of medications) {
     if (!isMedActiveOn(med, medDay.dateIso, travelState)) continue;
     const resolved = resolveMedicationDosesForDay(med, medDay);
-    if (resolved.doses.length === 0 && resolved.skippedCount === 0) {
-      if (!isDoseTakenOn(med, medDay.dateIso)) {
-        candidates.push({
-          sortMin: UNTIMED_SORT_MIN,
-          dose: { id: med.id, name: med.name, isFastingMoved: false },
-        });
-      }
-      continue;
-    }
     for (const dose of resolved.doses) {
-      if (isDoseTakenOn(med, medDay.dateIso, dose.originalTime24)) continue;
+      if (!isDoseInDueWindow(dose.effectiveMin, nowTickMin) || isDoseTakenOn(med, medDay.dateIso, dose.originalTime24)) continue;
       candidates.push({
         sortMin: dose.effectiveMin,
         dose: {
@@ -56,9 +46,8 @@ export function selectNextDoses(
   }
 
   candidates.sort((a, b) => a.sortMin - b.sortMin);
-  const next = candidates.find((candidate) => candidate.sortMin >= nowTickMin - 15) ?? candidates[0];
+  const [next] = candidates;
   if (!next) return [];
-  if (next.dose.doseTime24 === undefined) return [next.dose];
   return candidates
     .filter(({ sortMin, dose }) => sortMin === next.sortMin && dose.doseTime24 !== undefined)
     .map(({ dose }) => dose);

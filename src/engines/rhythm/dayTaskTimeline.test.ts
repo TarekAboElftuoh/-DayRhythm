@@ -47,7 +47,7 @@ describe('timed task clashes', () => {
     expect(find('point')).toMatchObject({ startMin: 600, durationMin: 0 });
     expect(find('point')).not.toHaveProperty('taskClash');
     expect(find('later')).toMatchObject({ startMin: 602, taskClash: true });
-    expect(find('shared')).toMatchObject({ startMin: 603, taskAllowOverlap: true });
+    expect(find('shared')).toMatchObject({ startMin: 603, allowOverlap: true });
     expect(find('shared')).not.toHaveProperty('taskClash');
     expect(find('next')).not.toHaveProperty('taskClash');
     expect(find('locked')).toBeUndefined();

@@ -18,6 +18,7 @@ import { computeEventRangeInTimeZone, getDateIsoInTimeZone, parseIsoToTimeZoneIn
 import { completedKey } from '../utils/completedStore';
 import { resolveCalendarActionTargets } from '../utils/appHelpers/googleActions';
 import { executeCalendarDirect } from './googleWorkspaceDirect';
+import { applySyncedCalendarUpdates } from './applyQueuedCalendarActions';
 import { applyOfflineActionsToBlocks } from './applyOfflineActionsHelper';
 import { cancelTargetAlarms } from './useAlertSnoozeHandler';
 
@@ -50,14 +51,15 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
   const executeCalendarActionsNow = useCallback(
     async (
       actions: CalendarActionProposal[],
-      options?: { isUndoRestore?: boolean; alreadyResolved?: boolean }
+      options?: { isUndoRestore?: boolean; alreadyResolved?: boolean; silent?: true }
     ): Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }> => {
       if (actions.length === 0) return { googleSynced: false, results: [] };
       if (!options?.isUndoRestore && !options?.alreadyResolved) {
         actions = resolveCalendarActionTargets(actions, p.calendarEvents);
       }
       // Resolved before the optimistic delete below, so a blocked write changes nothing.
-      const token = await calendarWriteToken(actions, getOrRefreshCalendarAccessToken, p.showToast);
+      const notify = options?.silent ? () => {} : p.showToast;
+      const token = await calendarWriteToken(actions, getOrRefreshCalendarAccessToken, notify);
       let results: CalendarExecutionResult[] = [];
       let googleSynced = false;
 
@@ -98,7 +100,11 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
 
       if (token) {
         let serverHandled = false;
-        try {
+        if (options?.silent && actions.every((act) => act.operation === 'update' && act.eventId)) {
+          results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized, notify);
+          if (results.length !== actions.length) throw new Error('تعذر تحديث الحدث في Google Calendar.');
+          serverHandled = true;
+        } else try {
           const firebaseIdToken = await getFirebaseIdToken();
           if (!firebaseIdToken) throw new Error('Firebase session missing');
           const { ok, status, data } = await apiFetchJson<{ results?: CalendarExecutionResult[]; error?: string }>(
@@ -118,7 +124,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
           if (!ok) {
             if (status === 401) {
               p.handleWorkspaceUnauthorized();
-              p.showToast('انتهت جلسة مزامنة Google — اضغط «تجديد ربط Google الآن» في الأعلى بضغطة واحدة', 'warning');
+              notify('انتهت جلسة مزامنة Google — اضغط «تجديد ربط Google الآن» في الأعلى بضغطة واحدة', 'warning');
             }
             await p.fetchCalendarEvents(token);
             throw Object.assign(new Error(data.error || 'تعذر تنفيذ التعديلات على Google Calendar.'), { status });
@@ -126,7 +132,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
           results = Array.isArray(data.results) ? data.results : [];
           serverHandled = true;
         } catch {
-          results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized, p.showToast);
+          results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized, notify);
           serverHandled = true;
         }
 
@@ -168,12 +174,15 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
             }
           }
           await p.fetchCalendarEvents(token);
+          if (options?.silent) {
+            p.setCalendarEvents((prev) => applySyncedCalendarUpdates(prev, actions, p.activeTimeZone));
+          }
         }
 
         if (undoSnap) p.setLastDeletedWorkspaceItem(undoSnap);
         p.emitCrossDeviceSync('calendar', options?.isUndoRestore ? 'undo_restore' : deleteAct ? 'delete' : 'update', undoSnap);
         p.appendChangelog('Gemini API', `تحديث ${results.length} حدثاً في Google Calendar الحقيقي`, `Updated ${results.length} events in Google Calendar`);
-        p.showToast(
+        notify(
           options?.isUndoRestore
             ? '↩️ تم استرجاع الحدث ومزامنته على جميع أجهزتك ✓'
             : deleteAct
@@ -182,7 +191,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
         );
       } else {
         handleApplyOfflineActions(actions);
-        p.showToast('تم التطبيق في وضع المعاينة (سجّل الدخول بحساب Google للتنفيذ في تقويمك).', 'warning');
+        notify('تم التطبيق في وضع المعاينة (سجّل الدخول بحساب Google للتنفيذ في تقويمك).', 'warning');
       }
       return { googleSynced, results };
     },

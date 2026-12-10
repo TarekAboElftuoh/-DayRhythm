@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState, type SetStateAction } from 'react';
+import { TIMELINE_PREFS_EVENT, TIMELINE_PREFS_REMOTE_EVENT } from '../../engines/rhythm/eventOverlapPrefs';
 
 export type TimelineViewMode = 'grid' | 'list';
 
 export const TIMELINE_VIEW_STORAGE_KEY = 'dayrhythm_timeline_view';
 export const SHOW_SYSTEM_EVENTS_STORAGE_KEY = 'dayrhythm_show_system_events';
-export const TIMELINE_PREFS_EVENT = 'dayrhythm:timeline-prefs';
-export const TIMELINE_PREFS_REMOTE_EVENT = 'dayrhythm:timeline-prefs-remote';
+export { TIMELINE_PREFS_EVENT, TIMELINE_PREFS_REMOTE_EVENT };
+
 
 export interface TimelinePrefsPatch {
+  eventOverlap?: Record<string, true>;
   timelineView?: TimelineViewMode;
   showSystemEvents?: boolean;
 }

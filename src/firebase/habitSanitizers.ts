@@ -1,3 +1,4 @@
+import { sanitizeEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
 import { VALID_QUIET_MODES } from './typesAndDefaults';
 import { sanitizePhoneBattery, sanitizeSyncSignal } from './fieldSanitizers';
 import { sanitizeMedicationId } from './medSanitizers';
@@ -89,8 +90,9 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
       : undefined;
   const timelineView = obj.timelineView === 'grid' || obj.timelineView === 'list' ? obj.timelineView : undefined;
   const showSystemEvents = typeof obj.showSystemEvents === 'boolean' ? obj.showSystemEvents : undefined;
+  const eventOverlap = sanitizeEventOverlap(obj.eventOverlap);
   if (
-    !selectedLogoId && !capsuleOrientation && !capsuleSize &&
+    !eventOverlap && !selectedLogoId && !capsuleOrientation && !capsuleSize &&
     !capsuleSoundKey && !timelineView && showSystemEvents === undefined && !cloudApiUrl
   ) {
     return undefined;
@@ -103,6 +105,7 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
     ...(timelineView ? { timelineView } : {}),
     ...(showSystemEvents !== undefined ? { showSystemEvents } : {}),
     ...(cloudApiUrl ? { cloudApiUrl } : {}),
+    ...(eventOverlap && { eventOverlap }),
   };
 }
 

@@ -1,3 +1,4 @@
+import { applyEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
 import type React from 'react';
 import { sanitizeCreativeActivityItem, sanitizeDynamicHabit, sanitizeUiPrefs } from '../firebase/habitSanitizers';
 import { sanitizeMedicationItem } from '../firebase/medSanitizers';
@@ -180,7 +181,11 @@ export function applyRemoteListsAndHydration(
         timelinePatch.showSystemEvents = cleanUi.showSystemEvents;
         try { window.localStorage.setItem(SHOW_SYSTEM_EVENTS_STORAGE_KEY, String(cleanUi.showSystemEvents)); } catch { /* ignore */ }
       }
-      if (timelinePatch.timelineView !== undefined || timelinePatch.showSystemEvents !== undefined) {
+      if (cleanUi.eventOverlap) {
+        applyEventOverlap(cleanUi.eventOverlap);
+        timelinePatch.eventOverlap = cleanUi.eventOverlap;
+      }
+      if (Object.keys(timelinePatch).length > 0) {
         window.dispatchEvent(new CustomEvent<TimelinePrefsPatch>(TIMELINE_PREFS_REMOTE_EVENT, { detail: timelinePatch }));
       }
       try {

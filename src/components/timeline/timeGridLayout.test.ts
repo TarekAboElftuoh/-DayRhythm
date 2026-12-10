@@ -3,8 +3,7 @@ import {
   buildGridStructure,
   buildSpans,
   computeDragDisplacement,
-  PRAYER_ANCHOR_PX,
-  SUHOOR_ANCHOR_PX,
+  PILL_MIN_PX,
   MIN_VISIBLE_GAP_MIN,
   MINUTES_PER_DAY,
 } from './timeGridLayout';
@@ -91,7 +90,32 @@ describe('buildGridStructure (visual free gaps)', () => {
       { startMin: 0, endMin: 715, durationMin: 715, label: '' },
       { startMin: 745, endMin: 1440, durationMin: 695, label: '' },
     ]);
-    expect(res.pills).toContainEqual({ start: 715, end: 720 });
+    expect(res.pills).toContainEqual({ start: 715, end: 720, pxPerMin: 4 });
+  });
+});
+
+describe('short pill clusters', () => {
+  it('uses one span over transitive overlaps at the shortest member scale', () => {
+    const cards = [task('a', 300, 8), task('b', 306, 7), task('c', 312, 3), task('d', 315, 5)];
+    const structure = buildGridStructure([], cards, {}, undefined, 1);
+    expect(structure.pills).toEqual([
+      { start: 300, end: 315, pxPerMin: PILL_MIN_PX / 3 },
+      { start: 315, end: 320, pxPerMin: PILL_MIN_PX / 5 },
+    ]);
+    const mapper = createDayYMapper([], 1, undefined, buildSpans(structure, null, 0, 0.5, 800));
+    expect(mapper.minToY(315) - mapper.minToY(312)).toBeCloseTo(20);
+  });
+
+  it('excludes a placed sunlight overlay when it is absent from the grid locks', () => {
+    const sun = { ...task('sun', 300, 7), sourceId: 'sunlight_morning' };
+    expect(buildGridStructure([], [sun, task('blocked', 305, 5)], {}).pills).toEqual([]);
+  });
+
+  it.each(['prayer', 'sleep', 'suhoor', 'system'] as const)('excludes cards overlapping a %s blocker', (kind) => {
+    const blocker = { ...locked(300, 307), kind, id: kind === 'system' ? 'sunlight_morning' : kind };
+    const overlay = { ...locked(312, 318), kind: 'system' as const, id: 'water_overlay' };
+    const result = buildGridStructure([blocker, overlay], [task('blocked', 305, 5), task('clear', 312, 5)], {});
+    expect(result.pills).toEqual([{ start: 312, end: 317, pxPerMin: 4 }]);
   });
 });
 
@@ -105,7 +129,7 @@ describe('createDayYMapper boundary clamping', () => {
 });
 
 describe('assignColumns and splitSystemSlices', () => {
-  it('enforces >= 18px visual height for overlapping 5-15 min blocks in side-by-side lanes', () => {
+  it('enforces >= 20px visual height for overlapping 5-15 min blocks in side-by-side lanes', () => {
     const slots = assignColumns([
       { key: 'a', topPx: 100, heightPx: 6 },
       { key: 'b', topPx: 112, heightPx: 8 },
@@ -191,50 +215,6 @@ describe('timelineCollision exact-minute locked clamping', () => {
       skippedLocked: true,
       clampedAtBoundary: false,
     });
-  });
-});
-
-const anchor = (id: string, kind: string, startMin: number, endMin: number) =>
-  ({ ...locked(startMin, endMin), id, kind }) as unknown as DayTimelineLockedBlock;
-const fajr = anchor('locked_prayer_fajr', 'prayer', 280, 325);
-const mapperFor = (blocks: DayTimelineLockedBlock[], placed: DayTimelinePlacedItem[] = []) => {
-  const structure = buildGridStructure(blocks, placed, {});
-  const y = createDayYMapper(blocks, 64 / 60, undefined, buildSpans(structure, null, 0, 1, 800));
-  return { structure, height: (a: number, b: number) => y.minToY(b) - y.minToY(a) };
-};
-
-describe('compact anchor heights', () => {
-  it('draws sleep slices at 44px, Suhoor (ending at Fajr) and prayers as slim ribbons', () => {
-    const { structure, height } = mapperFor([
-      anchor('locked_seasonal_sleep', 'sleep', 1320, 1440 + 240),
-      anchor('locked_suhoor', 'suhoor', 240, 285),
-      fajr,
-    ]);
-    expect(height(0, 240)).toBeCloseTo(44, 4);
-    expect(height(1320, 1440)).toBeCloseTo(44, 4);
-    expect(height(240, 280)).toBeCloseTo(SUHOOR_ANCHOR_PX, 4);
-    expect(height(280, 325)).toBeCloseTo(PRAYER_ANCHOR_PX, 4);
-    expect(structure.anchors.find((a) => a.id === 'locked_suhoor')?.end).toBe(280);
-  });
-});
-
-describe('<10m gap absorption before Fajr', () => {
-  const sleep = anchor('locked_seasonal_sleep', 'sleep', 1320, 1440 + 240);
-  const wake = (durationMin: number) => ({ ...task('w', 240, durationMin), title: 'استيقاظ الصباح' });
-
-  it('stretches a wake item up to Fajr', () => {
-    expect(mapperFor([sleep, fajr], [wake(33)]).structure.displayEnds).toEqual({ w: 280 });
-  });
-
-  it('squeezes the empty hole between sleep and Fajr', () => {
-    const { height } = mapperFor([anchor('locked_seasonal_sleep', 'sleep', 1320, 1440 + 273), fajr]);
-    expect(height(273, 280)).toBeLessThan(0.1);
-  });
-
-  it('leaves a 10m gap alone', () => {
-    const { structure } = mapperFor([sleep, fajr], [wake(30)]);
-    expect(structure.displayEnds).toEqual({});
-    expect(structure.absorbed).toEqual([]);
   });
 });
 

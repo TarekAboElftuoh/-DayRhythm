@@ -5,6 +5,7 @@ import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/ha
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { cleanCalendarText } from '../../services/api/blockDisplay';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
+import { calendarAlertText } from '../calendarAlertText';
 import { buildOccurrenceKey, isOccurrenceDismissed } from '../alarmOccurrenceGuard';
 import { hasMagnetRung, magnetOccurrenceKey, noteMagnetAlarm } from '../magnetRingLedger';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
@@ -12,8 +13,11 @@ import { resolveHabitSoundFamily, resolveSoundFamily } from '../../engines/audio
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
 /** Builds live schedule block and timed DayTask alarms. */
-export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx): ExactAlarmEntry[] {
+export type ItemSlots = Partial<Record<`event_${string}` | `daytask_${string}`, string>>;
+
+export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx) {
   const alarms: ExactAlarmEntry[] = [];
+  const itemSlots: ItemSlots = {};
   const { nowMs, snoozeMinutes, msForMinuteToday, isSilencedAt } = ctx;
 
   const deferCalendarAlarm = input.travelState.active && (input.travelState.deferredCategories?.includes('calendar') ?? false);
@@ -27,17 +31,17 @@ export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: Al
       (deferCalendarAlarm && block.source === 'google_calendar') ||
       (input.lowEnergyActive && !block.isAnchor && block.source !== 'google_calendar')
     ) continue;
+    const id = `event_${input.todayCairoIso}_${block.id}_${block.startMin}`;
+    itemSlots[`event_${block.id}`] = id;
     const triggerAtMs = msForMinuteToday(block.startMin);
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(block.startMin, triggerAtMs)) {
-      const emoji = (block.emojiPair || '📅').trim();
-      const titleText = cleanCalendarText(block.categoryAr) || 'موعد في التقويم';
-      const desc = cleanCalendarText(block.description || '').slice(0, 220);
+      const { emoji, title, description: desc } = calendarAlertText(block);
       const durMin = Math.max(5, block.durationMin || 30);
       alarms.push({
-        id: `event_${input.todayCairoIso}_${block.id}_${block.startMin}`,
+        id,
         occurrenceKey: buildOccurrenceKey(block.id, input.todayCairoIso, block.startMin),
         kind: 'event',
-        title: `${emoji} ${titleText}`,
+        title: `${emoji} ${title}`,
         body: `${desc ? `${desc}\n` : ''}📅 تقويم Google · ${formatMinutes12h(block.startMin, 'ar')} (المدة ${durMin} د)`,
         triggerAtMs,
         snoozeMinutes,
@@ -50,11 +54,13 @@ export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: Al
     // Timed DayTasks (مهامي): open + future only. No Google taskId: native "تم" must never hit the Google Tasks API.
     for (const dt of input.dayTasks ?? []) {
       if (dt.completed) continue;
+      const id = `daytask_${input.todayCairoIso}_${dt.id}_${dt.startMin}`;
+      itemSlots[`daytask_${dt.id}`] = id;
       const triggerAtMs = msForMinuteToday(dt.startMin);
       if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(dt.startMin, triggerAtMs)) {
         const emoji = dt.emoji || '☑️';
         alarms.push({
-          id: `daytask_${input.todayCairoIso}_${dt.id}_${dt.startMin}`,
+          id,
           occurrenceKey: buildOccurrenceKey(`daytask_${dt.id}`, input.todayCairoIso, dt.startMin),
           kind: 'task',
           title: `${emoji} ${cleanCalendarText(dt.title) || 'مهمة مطلوبة الآن'}`,
@@ -66,7 +72,7 @@ export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: Al
       }
     }
   }
-  return alarms;
+  return { alarms, itemSlots };
 }
 
 /** Builds due habit alarms. */

@@ -29,13 +29,14 @@ function setup(targetDate: string, tasks: DayTask[] = [task]) {
   };
   const spies = {
     patch: vi.fn(),
+    toast: vi.fn(),
     habit: vi.fn(),
     calendar: vi.fn(async () => ({ googleSynced: true, results: [] })),
   };
   const moves = useTimelineMoves({
     targetDate, calendarConnected: true, setIsSyncingAutoPlace: () => {},
     setAutoPlacedBlockStarts: setter('starts'), setAutoPlacedBlockDurations: setter('durations'), setUnplacedLocalBlockIds: setter('unplaced'),
-    onUpdateHabit: spies.habit, onExecuteCalendarActions: spies.calendar,
+    onUpdateHabit: spies.habit, onExecuteCalendarActions: spies.calendar, showToast: spies.toast,
     onPatchDayTask: spies.patch, getDayTaskDurationMin: (id) => tasks.find((t) => t.id === id)?.durationMin,
   });
   return { moves, state, spies };
@@ -115,7 +116,7 @@ describe('editing tomorrow', () => {
     expect(applyLocalMoves([block()], TOMORROW, s.state, 1380)[0]).toMatchObject({ startMin: 660, durationMin: 45 });
 
     await s.moves.handleCommitTimelineItemMove({ kind: 'event', title: 'e', durationMin: 45, scheduleBlock: block('g1') }, slot);
-    expect(s.spies.calendar).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'g1', dateIso: TOMORROW })]);
+    expect(s.spies.calendar).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'g1', dateIso: TOMORROW })], { silent: true });
     await s.moves.handleCommitTimelineItemMove({ kind: 'task', title: 'x', durationMin: 30, dayTaskId: 't1' }, slot);
     expect(s.spies.patch).toHaveBeenCalledWith('t1', expect.objectContaining({ scheduledDate: TOMORROW, scheduledTime: '11:00' }));
 
@@ -130,6 +131,24 @@ describe('editing tomorrow', () => {
     const localMoves = { starts: { [localMoveKey(TOMORROW, 'gcal_primary_g1')]: 960 }, durations: {}, unplaced: {} };
     const t = buildTomorrowTimeline({ tomorrowIso: TOMORROW, location, timeZone: TZ, profile, calendarEvents: [ev], localMoves });
     expect(t.model.placedBlocks.find((p) => p.title === 'e')?.startMin).toBe(960);
+  });
+
+  it('keeps a failed Google move locally and warns once', async () => {
+    const s = setup(TOMORROW);
+    s.spies.calendar.mockRejectedValueOnce(new Error('PATCH failed'));
+    await s.moves.handleCommitTimelineItemMove({ kind: 'event', title: 'e', durationMin: 45, scheduleBlock: block('g1') }, slot);
+    expect(s.state.starts[localMoveKey(TOMORROW, 'b1')]).toBe(660);
+    expect(s.state.durations[localMoveKey(TOMORROW, 'b1')]).toBe(45);
+    expect(s.spies.toast).toHaveBeenCalledExactlyOnceWith(expect.any(String), 'warning');
+  });
+
+  it('patches only event details and preserves its leading emoji', async () => {
+    const s = setup(TODAY);
+    const item = { kind: 'event' as const, title: '📅 Old', googleEventId: 'g1' };
+    await expect(s.moves.handleUpdateEventDetails(item, { title: 'New', description: '' })).resolves.toBe(true);
+    expect(s.spies.calendar).toHaveBeenCalledWith(
+      [{ operation: 'update', eventId: 'g1', title: '📅 New', description: '' }], { silent: true }
+    );
   });
 
   it('never alters adhan times or prayer durations', async () => {

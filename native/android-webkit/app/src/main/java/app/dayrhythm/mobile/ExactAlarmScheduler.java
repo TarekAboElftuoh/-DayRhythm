@@ -65,9 +65,7 @@ final class ExactAlarmScheduler {
 
     static void schedulePcBatchFromJson(Context context, String alarmsJson, long updatedAtMs, String habitScheduleJson) {
         try {
-            if (!habitScheduleJson.isEmpty() && !PcScheduleGate.phoneOwnsHabits(context)) {
-                alarmsJson = new JSONObject(habitScheduleJson).put("alarms", new JSONArray(alarmsJson)).toString();
-            }
+            alarmsJson = StaleItemSlots.wrapPcBatch(context, alarmsJson, habitScheduleJson);
         } catch (JSONException ignored) {
         }
         scheduleBatchInternal(context, alarmsJson, false, updatedAtMs);
@@ -95,8 +93,6 @@ final class ExactAlarmScheduler {
             JSONObject wrapper = trimmed.startsWith("{") ? new JSONObject(trimmed) : null;
             JSONArray arr = wrapper == null ? new JSONArray(trimmed) : wrapper.optJSONArray("alarms");
             if (arr == null) return;
-            JSONObject habitSlots = wrapper == null ? null : wrapper.optJSONObject("habitSlots");
-            String habitDate = wrapper == null ? "" : wrapper.optString("habitDate");
             String zoneId = wrapper == null ? "" : wrapper.optString("timeZone");
             if (pcUpdatedAtMs != null) {
                 if (!PcScheduleGate.accept(context, pcUpdatedAtMs)) return;
@@ -113,9 +109,9 @@ final class ExactAlarmScheduler {
             }
             alarmsArrayStr = arr.toString();
             int maxItems = Math.min(arr.length(), MAX_BATCH_ITEMS);
-            Predicate<String> staleHabits = StaleAlarmCleaner.staleHabits(arr, maxItems, habitSlots, habitDate);
+            Predicate<String> staleSlots = StaleItemSlots.stale(arr, maxItems, wrapper);
             JSONArray allocation = forceReschedule ? arr
-                    : StaleAlarmCleaner.reserveDueAlarms(arr, maxItems, prevMap, nextMap, nowMs, staleHabits);
+                    : StaleAlarmCleaner.reserveDueAlarms(arr, maxItems, prevMap, nextMap, nowMs, staleSlots);
             Map<String, Integer> codes = AlarmIds.allocate(context, allocation,
                     allocation == arr ? maxItems : allocation.length());
             List<Runnable> replacements = new ArrayList<>();
@@ -156,7 +152,7 @@ final class ExactAlarmScheduler {
                 }
             }
             anyAlarmChanged |= StaleAlarmCleaner.cancelStale(context, am, prevMap, nextMap, nowMs, zoneId);
-            StaleAlarmCleaner.closeStaleHabits(context, staleHabits);
+            StaleAlarmCleaner.closeStaleSlots(context, staleSlots);
             replacements.forEach(Runnable::run);
         } catch (JSONException ignored) {
             return;

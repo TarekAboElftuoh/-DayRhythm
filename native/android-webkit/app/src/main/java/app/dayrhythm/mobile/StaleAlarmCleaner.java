@@ -63,33 +63,6 @@ final class StaleAlarmCleaner {
         return signatures;
     }
 
-    private static String slotKey(String alarmId) {
-        if (alarmId == null || !alarmId.startsWith("habit_")) return "";
-        int end = alarmId.lastIndexOf('_');
-        if (end <= 17 || alarmId.charAt(16) != '_') return "";
-        return alarmId.substring(0, end);
-    }
-
-    /** The web batch includes today's slots even after their alarms have become due. */
-    static Predicate<String> staleHabits(JSONArray alarms, int maxItems, JSONObject slots, String date) {
-        Map<String, String> upcoming = new HashMap<>();
-        for (int i = 0; i < maxItems; i++) {
-            JSONObject item = alarms.optJSONObject(i);
-            if (item == null || !"habit".equals(item.optString("kind"))) continue;
-            String id = item.optString("id");
-            String key = slotKey(id);
-            if (!key.isEmpty()) upcoming.put(key, id);
-        }
-        String dayPrefix = "habit_" + date + "_";
-        return id -> {
-            String key = slotKey(id);
-            if (key.isEmpty()) return false;
-            String replacement = upcoming.get(key);
-            if (replacement != null) return !replacement.equals(id);
-            return slots != null && key.startsWith(dayPrefix) && !id.equals(slots.optString(key));
-        };
-    }
-
     private static String alarmId(String signature) {
         int end = signature.indexOf('|');
         return end < 0 ? "" : signature.substring(0, end);
@@ -101,12 +74,12 @@ final class StaleAlarmCleaner {
         return second < 0 ? signature : signature.substring(0, second);
     }
 
-    static void closeStaleHabits(Context context, Predicate<String> stale) {
-        SnoozeStore.cancelStaleHabits(context, stale);
+    static void closeStaleSlots(Context context, Predicate<String> stale) {
+        SnoozeStore.cancelStaleSlots(context, stale);
         for (ActiveAlertStore.Entry alert : ActiveAlertStore.all(context)) {
-            if ("habit".equals(alert.identity.kind) && stale.test(alert.identity.alertId)) {
+            if (stale.test(alert.identity.alertId)) {
                 ActiveAlertCloser.closeAlert(context, alert.notifId);
-                QuickActionProcessor.notifyWebDismissed("", alert.identity.signalAlertId(), "reschedule");
+                QuickActionProcessor.notifyWebDismissed(alert.identity.occurrenceKey, alert.identity.signalAlertId(), "reschedule");
             }
         }
     }
@@ -124,11 +97,11 @@ final class StaleAlarmCleaner {
 
     /** Keep due request codes allocated even when the refreshed batch has already dropped their ids. */
     static JSONArray reserveDueAlarms(JSONArray alarms, int maxItems, Map<Integer, String> previous,
-            Map<Integer, String> retained, long nowMs, Predicate<String> staleHabits) throws JSONException {
+            Map<Integer, String> retained, long nowMs, Predicate<String> staleSlots) throws JSONException {
         JSONArray allocation = alarms;
         for (Map.Entry<Integer, String> entry : previous.entrySet()) {
             String[] fields = entry.getValue().split("\\|", 4);
-            if (fields.length < 3 || staleHabits.test(fields[0])) continue;
+            if (fields.length < 3 || staleSlots.test(fields[0])) continue;
             long at;
             try {
                 at = Long.parseLong(fields[1]);
@@ -184,7 +157,7 @@ final class StaleAlarmCleaner {
             if (oldId.equals(alert.identity.alertId)
                     && (alert.notifId == code || alert.notifId == SnoozeStore.codeFor(code))) {
                 ActiveAlertCloser.closeAlert(context, alert.notifId);
-                QuickActionProcessor.notifyWebDismissed("", alert.identity.signalAlertId(), "reschedule");
+                QuickActionProcessor.notifyWebDismissed(alert.identity.occurrenceKey, alert.identity.signalAlertId(), "reschedule");
             }
         }
     }

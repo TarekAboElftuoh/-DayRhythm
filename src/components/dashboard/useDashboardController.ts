@@ -1,6 +1,6 @@
 import { busySpans } from '../tasks/taskScrub';
 import { isBackgroundTimelineItem } from '../timeline/types';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type {
   CreativeActivityPlacement,
   GmailDigestItem,
@@ -25,14 +25,14 @@ import { useNewEventFormState } from './useNewEventFormState';
 import { useMedicationFormState } from './useMedicationFormState';
 import { applyTime24To12hPicker } from './applyTime24To12hPicker';
 import { useDayTaskEditRequest } from './useDayTaskEditRequest';
+import { localBlockMovesSnapshot, setAutoPlacedBlockDurations, setAutoPlacedBlockStarts, subscribeLocalBlockMoves } from '../../app/localBlockMovesStore';
 
 export function useDashboardController(props: DashboardViewProps) {
   const activeTimeZone = props.activeTimeZone ?? 'Africa/Cairo';
   const todayCairoIso = getDateIsoInTimeZone(activeTimeZone);
 
   const [showTrash, setShowTrash] = useState(false);
-  const [autoPlacedBlockStarts, setAutoPlacedBlockStarts] = useState<Record<string, number>>({});
-  const [autoPlacedBlockDurations, setAutoPlacedBlockDurations] = useState<Record<string, number>>({});
+  const { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, details: localEventDetails } = useSyncExternalStore(subscribeLocalBlockMoves, localBlockMovesSnapshot);
   const [unplacedLocalBlockIds, setUnplacedLocalBlockIds] = useState<Record<string, boolean>>({});
   const [isSyncingAutoPlace, setIsSyncingAutoPlace] = useState(false);
   const [showSilentInbox, setShowSilentInbox] = useState(false);
@@ -102,7 +102,7 @@ export function useDashboardController(props: DashboardViewProps) {
   const moveDeps = {
     calendarConnected: props.calendarConnected, setIsSyncingAutoPlace,
     setAutoPlacedBlockStarts, setAutoPlacedBlockDurations, setUnplacedLocalBlockIds, onUpdateHabit: props.onUpdateHabit,
-    onExecuteCalendarActions: props.onExecuteCalendarActions, onPatchDayTask: dayTasks.patch,
+    onExecuteCalendarActions: props.onExecuteCalendarActions, onPatchDayTask: dayTasks.patch, showToast: props.showToast,
     getDayTaskDurationMin: (id: string) => allDayTasks.find((t) => t.id === id)?.durationMin,
   };
   const timelineMoves = useTimelineMoves({ ...moveDeps, targetDate: todayCairoIso });
@@ -218,7 +218,7 @@ export function useDashboardController(props: DashboardViewProps) {
     
     activeTimeZone, todayCairoIso, cardSurface,
     showTrash, setShowTrash, autoPlacedBlockStarts, setAutoPlacedBlockStarts, unplacedLocalBlockIds, setUnplacedLocalBlockIds,
-    autoPlacedBlockDurations, tomorrowMoves,
+    autoPlacedBlockDurations, localEventDetails, tomorrowMoves,
     isSyncingAutoPlace, setIsSyncingAutoPlace, showSilentInbox, setShowSilentInbox, confirmCancelSanctuary, setConfirmCancelSanctuary,
     showGmailDrawer, setShowGmailDrawer, showTaskScheduleRow, setShowTaskScheduleRow, creatingTaskNow, setCreatingTaskNow,
     showAllCreative, setShowAllCreative, showPlannedHabits, setShowPlannedHabits,

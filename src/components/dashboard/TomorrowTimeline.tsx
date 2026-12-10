@@ -1,10 +1,11 @@
 import { exactSlot, type DragMode } from '../../engines/rhythm/resizeClamp';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import { formatMinutes24h, getTimeZoneUtcOffsetHours } from '../../engines/prayerEngine';
 import { mapMinutesToHabitAnchor, nextDayTaskCompleted, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { BlockEditorSheet } from '../timeline/BlockEditorSheet';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
+import { eventOverlapSnapshot, subscribeEventOverlap } from '../../engines/rhythm/eventOverlapPrefs';
 import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
 import { isTravelActiveOn, resolveLocationOn } from '../../engines/schedule/travelPause';
 import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../../utils/specialFastDecisions';
@@ -25,7 +26,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   const {
     language, activeTimeZone, travelState, lifeProfile, habits, medications, calendarEvents, isSyncingAutoPlace, onDeleteDayTask,
     calendarConnected, dayTasks, sunlightSettings, tomorrowCairoIso, formatCairoDayHeading, onOpenAssistantWithPrompt,
-    autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, tomorrowMoves, onToggleHabitLockMerge,
+    autoPlacedBlockStarts, autoPlacedBlockDurations, localEventDetails, unplacedLocalBlockIds, tomorrowMoves, onToggleHabitLockMerge,
   } = d;
   const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -38,6 +39,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     return () => window.removeEventListener(SPECIAL_FAST_DECISION_EVENT, sync);
   }, []);
 
+  const eventOverlap = useSyncExternalStore(subscribeEventOverlap, eventOverlapSnapshot);
   const { model, prayers, plan } = useMemo(() => {
     const location = resolveLocationOn(travelState, {
       id: 'profile_loc',
@@ -51,11 +53,11 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     const built = buildTomorrowTimeline({
       tomorrowIso: tomorrowCairoIso, location, timeZone: activeTimeZone, profile: lifeProfile, habits, medications,
       calendarEvents, dayTasks: dayTasks.tasks, rolloverMode: dayTasks.rolloverMode, specialFastDecisions: decisions, sunSettings: sunlightSettings, travelState,
-      localMoves: { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, unplaced: unplacedLocalBlockIds },
+      localMoves: { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, details: localEventDetails, unplaced: unplacedLocalBlockIds },
     });
     // Finished items leave tomorrow's grid and list.
     return { ...built, model: { ...built.model, placedBlocks: built.model.placedBlocks.filter((p) => !p.completed) } };
-  }, [tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, calendarEvents, dayTasks.tasks, dayTasks.rolloverMode, decisions, sunlightSettings, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds]);
+  }, [eventOverlap, tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, calendarEvents, dayTasks.tasks, dayTasks.rolloverMode, decisions, sunlightSettings, autoPlacedBlockStarts, autoPlacedBlockDurations, localEventDetails, unplacedLocalBlockIds]);
 
   // Same exact minutes and routing as today's DayTimelineView, against tomorrow's prayers and plan.
   const commit = async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; mode?: DragMode; scope: 'today' | 'permanent' }) => {

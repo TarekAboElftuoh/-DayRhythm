@@ -1,5 +1,5 @@
 import { accountCacheId, type AccountHydrationRef } from './accountHydration';
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type {
@@ -19,25 +19,24 @@ import type {
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
-import type { AppSyncSettings, SyncedRhythmPayload } from '../firebase/typesAndDefaults';
+import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 import { sanitizeUiPrefs } from '../firebase/habitSanitizers';
-import { enqueueCloudSettingsSave, mergeUserSettingsPayloads } from '../services/cloudState/hydrationAndSettings';
+import { persistCloudSettingsPatch } from './persistCloudSettingsPatch';
+import { eventOverlapSnapshot } from '../engines/rhythm/eventOverlapPrefs';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { getSavedCloudApiUrl } from '../services/api/transport';
 import { persistToNativeSqlite, SPIRC_ACTION, SPIRC_ENTITY, type SpircClusterHandle } from '../services/spircClient';
-import { RHYTHM_FIELD_GROUPS } from '../utils/appHelpers/misc';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt, medSyncFields } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
 import { toCloudPayload } from '../utils/localOnlyPrefs';
 import { saveCompleted } from '../utils/completedStore';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
-import { sanitizeRhythmPayload } from './sanitizers';
 import { useIncomingRemoteSync } from './useIncomingRemoteSync';
 import type { ActiveAlertRef } from './alertMatch';
-import { isPlainRecord, toPlainRecord } from './syncBoundaryGuards';
+import { isPlainRecord } from './syncBoundaryGuards';
 import { readQuietSyncFields, readStoredQuiet, type QuietSyncFields } from './quietModeState';
 
 export interface UseCloudSyncHandlersParams {
@@ -128,6 +127,9 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           patch.deletedMedicationIds !== undefined;
         payload = {
           ...settingsPatch,
+          ...(settingsPatch.uiPrefs && {
+            uiPrefs: { eventOverlap: eventOverlapSnapshot(), ...settingsPatch.uiPrefs },
+          }),
           ...quietFields,
           ...(patch.habits && { habits: filterDeletedHabits(patch.habits) }),
           ...habitSyncFields(Boolean(patch.habits)),
@@ -182,6 +184,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           periodicRituals: p.periodicRituals,
           appSettings: { ...p.appSettingsRef.current },
           uiPrefs: sanitizeUiPrefs({
+            eventOverlap: eventOverlapSnapshot(),
             selectedLogoId: p.selectedLogoId,
             capsuleSoundKey: p.capsulePrefs.soundKey,
             cloudApiUrl: getSavedCloudApiUrl() || undefined,
@@ -218,53 +221,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
         p.spircClusterRef.current?.sendJsonState('state_v3', SPIRC_ENTITY.STATE_V3, SPIRC_ACTION.UPSERT, { ...mergedFullState, changedSettingKeys });
       }
 
-      p.recentCloudWriteTimestampsRef.current = p.recentCloudWriteTimestampsRef.current.filter((ts) => nowBurstMs - ts < 4000);
-      if (!urgent && p.recentCloudWriteTimestampsRef.current.length >= 6) {
-        p.pendingBurstPatchRef.current = mergeUserSettingsPayloads(p.pendingBurstPatchRef.current, payload);
-        if (p.pendingBurstFlushTimerRef.current === null) {
-          p.pendingBurstFlushTimerRef.current = window.setTimeout(() => {
-            if (p.account.current !== session) return;
-            flushBurst();
-          }, 1200);
-        }
-        return;
-      }
-      p.recentCloudWriteTimestampsRef.current.push(nowBurstMs);
-
-      flushBurst();
-      await persist(payload, urgent);
-
-      function flushBurst(): void {
-        if (p.pendingBurstFlushTimerRef.current !== null) window.clearTimeout(p.pendingBurstFlushTimerRef.current);
-        p.pendingBurstFlushTimerRef.current = null;
-        const queued = p.pendingBurstPatchRef.current;
-        p.pendingBurstPatchRef.current = null;
-        if (queued) void persist(queued, false);
-      }
-
-      async function persist(batch: Partial<UserSettingsPayload>, immediate: boolean) {
-        try {
-          const ok = await enqueueCloudSettingsSave(uid, batch, immediate);
-          if (p.account.current !== session) return;
-          if (ok) {
-            p.setFirestoreSynced(true);
-            try {
-              const present = toPlainRecord(batch);
-              const sanitized = sanitizeRhythmPayload(batch as SyncedRhythmPayload);
-              const sanitizedFull = toPlainRecord(sanitized);
-              const updatedFields: Record<string, string> = {};
-              for (const group of RHYTHM_FIELD_GROUPS) {
-                for (const key of group) {
-                  if (present[key] !== undefined) updatedFields[key] = JSON.stringify(sanitizedFull[key] ?? null);
-                }
-              }
-              p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, ...updatedFields };
-            } catch { /* ignore */ }
-          }
-        } catch (err) {
-          console.error('[CloudSync] enqueueCloudSettingsSave error:', err);
-        }
-      }
+      await persistCloudSettingsPatch(p, session, payload, urgent, nowBurstMs);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [

@@ -1,5 +1,5 @@
 import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
-import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useMemo, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react';
 import { FRIDAY_WEEKDAY } from '../engines/prayer/prayerWindows';
 import {
   CreativeActivityItem,
@@ -31,6 +31,8 @@ import { pausedHabitIdsOn } from '../engines/schedule/travelPause';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { isDoneOn } from '../utils/completedStore';
 import { useBaseLiveBlocks } from './useBaseLiveBlocks';
+import { applyLocalMoves } from '../engines/rhythm/localMoves';
+import { localBlockMovesSnapshot, subscribeLocalBlockMoves } from './localBlockMovesStore';
 
 export interface UseAppScheduleDerivedParams {
   lifeProfile: LifeProfile;
@@ -150,6 +152,7 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
     [habits, travelState, prayers, dailyRhythmPlan, baseLiveBlocks, timedDayTasks, calendarEvents, lifeProfile, todayCairoIso, activeTimeZone, sunlightSessions]
   );
 
+  const localMoves = useSyncExternalStore(subscribeLocalBlockMoves, localBlockMovesSnapshot);
   const liveBlocks: ScheduleBlock[] = useMemo(() => {
     const creativeBlocks: ScheduleBlock[] = creativePlacements
       .filter((cp) => !cp.doneToday && cp.suggestedSlot)
@@ -179,8 +182,9 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
         creativeActivityId: cp.activity.id,
       }));
 
-    return [...baseLiveBlocks, ...creativeBlocks].sort((a, b) => a.startMin - b.startMin);
-  }, [baseLiveBlocks, completedOverrides, creativePlacements, todayCairoIso]);
+    return applyLocalMoves([...baseLiveBlocks, ...creativeBlocks], todayCairoIso, { ...localMoves, unplaced: {} }, dailyRhythmPlan.bedtimeMin)
+      .sort((a, b) => a.startMin - b.startMin);
+  }, [baseLiveBlocks, completedOverrides, creativePlacements, todayCairoIso, localMoves, dailyRhythmPlan.bedtimeMin]);
 
   return {
     rebuildOfflineSchedule,

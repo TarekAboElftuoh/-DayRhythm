@@ -53,9 +53,10 @@ export function wallsFor(
 
 /** Cards allowed to share time with `item` anywhere it moves. */
 export function overlapPartnerIds(item: DayTimelinePlacedItem, placed: DayTimelinePlacedItem[]): Set<string> {
-  if (item.taskAllowOverlap) {
+  if (item.allowOverlap) {
     return new Set(placed.filter((p) => p.id !== item.id && (
-      p.kind === 'task' || (p.kind === 'habit' && !p.habit?.lockMerge && !isReminderItem(p))
+      p.kind === 'task' || (p.kind === 'habit' && !p.habit?.lockMerge && !isReminderItem(p)) ||
+      (item.kind === 'event' && p.kind === 'event' && p.allowOverlap)
     )).map((p) => p.id));
   }
   const habit = item.habit;

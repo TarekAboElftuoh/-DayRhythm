@@ -9,6 +9,8 @@ import { buildHabitMovePatch } from '../../engines/rhythm/habitMovePatch';
 import {
   dayTaskAutoPlacePatch, dayTaskMovePatch, dayTaskPostponePatch, dayTaskUnplacePatch, type DayTaskSchedulePatch,
 } from '../../engines/rhythm/dayTaskTimeline';
+import { splitLeadingEmoji } from '../../services/api/blockDisplay';
+import { setLocalEventDetails } from '../../app/localBlockMovesStore';
 import { localMoveKey } from '../../engines/rhythm/localMoves';
 
 export function useTimelineMoves({
@@ -22,6 +24,7 @@ export function useTimelineMoves({
   onExecuteCalendarActions,
   onPatchDayTask,
   getDayTaskDurationMin,
+  showToast,
 }: {
   onPatchDayTask?: (id: string, changes: DayTaskSchedulePatch) => void;
   /** Stored length of a day task before this edit. */
@@ -47,27 +50,25 @@ export function useTimelineMoves({
       magnet?: HabitMagnet;
     }
   ) => void;
+  showToast?: (message: string, tone: 'warning') => void;
   onExecuteCalendarActions: (
-    actions: CalendarActionProposal[]
+    actions: CalendarActionProposal[], options?: { silent?: true }
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
 }) {
   // Local moves are keyed by date, so editing one day never shifts the same block on another.
   const keyOf = (id: string) => localMoveKey(targetDate, id);
 
-  // Drops local auto-placed overrides for blocks whose time is now owned by the
-  // source (Google Calendar) or that were moved back to unplaced, so a stale slot
-  // (e.g. 5:00) can't keep overriding the block's real start/duration.
-  const clearAutoPlacedFor = (blockIds: string[]) => {
-    if (blockIds.length === 0) return;
-    const ids = blockIds.map(keyOf);
-    const drop = (prev: Record<string, number>) => {
-      if (!ids.some((id) => id in prev)) return prev;
+  // A delayed acknowledgement may only clear the values written for that request.
+  const clearAutoPlacedFor = (blockIds: string[], starts?: Record<string, number>, durations?: Record<string, number>) => {
+    const drop = (expected?: Record<string, number>) => (prev: Record<string, number>) => {
+      const keys = blockIds.map(keyOf).filter((key) => key in prev && (!expected || expected[key] === prev[key]));
+      if (!keys.length) return prev;
       const next = { ...prev };
-      for (const id of ids) delete next[id];
+      for (const key of keys) delete next[key];
       return next;
     };
-    setAutoPlacedBlockStarts(drop);
-    setAutoPlacedBlockDurations?.(drop);
+    setAutoPlacedBlockStarts(drop(starts));
+    setAutoPlacedBlockDurations?.(drop(durations));
   };
 
   const handleConfirmAutoPlace = async (items: DayTimelineUnplacedItem[]) => {
@@ -104,10 +105,9 @@ export function useTimelineMoves({
               startTime24: item.suggestedSlot.time24,
               durationMinutes: item.durationMin,
             });
-          } else {
-            localBlockMoves[keyOf(item.scheduleBlock.id)] = item.suggestedSlot.startMin;
-            localBlockDurations[keyOf(item.scheduleBlock.id)] = item.durationMin;
           }
+          localBlockMoves[keyOf(item.scheduleBlock.id)] = item.suggestedSlot.startMin;
+          localBlockDurations[keyOf(item.scheduleBlock.id)] = item.durationMin;
         }
       }
 
@@ -121,8 +121,7 @@ export function useTimelineMoves({
         });
       }
       if (calendarUpdates.length > 0) {
-        await onExecuteCalendarActions(calendarUpdates);
-        clearAutoPlacedFor(calendarBlockIds);
+        await syncCalendarMoves(calendarUpdates, calendarBlockIds, localBlockMoves, localBlockDurations);
       }
     } finally {
       setIsSyncingAutoPlace(false);
@@ -138,6 +137,18 @@ export function useTimelineMoves({
     onUpdateHabit(habit.id, buildHabitMovePatch(habit, scope, slot, targetDate));
   };
 
+  const syncCalendarMoves = async (
+    actions: CalendarActionProposal[], ids: string[], starts: Record<string, number>, durations: Record<string, number>
+  ) => {
+    try {
+      const result = await onExecuteCalendarActions(actions, { silent: true });
+      if (!result.googleSynced) throw new Error('Calendar move was not synced');
+      clearAutoPlacedFor(ids, starts, durations);
+    } catch {
+      showToast?.('تم نقل الموعد محلياً وتعذرت مزامنته مع Google Calendar', 'warning');
+    }
+  };
+
   const handleCommitTimelineItemMove = async (
     item: { kind: 'task' | 'event'; title: string; durationMin: number; scheduleBlock?: ScheduleBlock; dayTaskId?: string },
     slot: { startMin: number; time24: string }
@@ -146,31 +157,54 @@ export function useTimelineMoves({
       onPatchDayTask?.(item.dayTaskId, dayTaskMovePatch(targetDate, getDayTaskDurationMin?.(item.dayTaskId), item.durationMin, slot.time24));
       return;
     }
+    const block = item.scheduleBlock;
+    if (item.kind !== 'event' || !block) return;
+    const key = keyOf(block.id);
+    setUnplacedLocalBlockIds((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setAutoPlacedBlockStarts((prev) => ({ ...prev, [key]: slot.startMin }));
+    setAutoPlacedBlockDurations?.((prev) => ({ ...prev, [key]: item.durationMin }));
+
+    // A midnight tail can move locally without shortening the preceding day's event.
+    if (!calendarConnected || !block.googleEventId || block.isMidnightTail) return;
     setIsSyncingAutoPlace(true);
     try {
-      if (item.kind === 'event' && item.scheduleBlock) {
-        // A midnight tail is only part of its event: saving it would cut off the day before, so it moves locally.
-        if (item.scheduleBlock.googleEventId && calendarConnected && !item.scheduleBlock.isMidnightTail) {
-          await onExecuteCalendarActions([{
-            operation: 'update', eventId: item.scheduleBlock.googleEventId, calendarId: item.scheduleBlock.googleCalendarId,
-            title: item.title, dateIso: targetDate, startTime24: slot.time24, durationMinutes: item.durationMin,
-          }]);
-          clearAutoPlacedFor([item.scheduleBlock.id]);
-        } else {
-          const blkId = keyOf(item.scheduleBlock.id);
-          setUnplacedLocalBlockIds((prev) => {
-            if (!prev[blkId]) return prev;
-            const next = { ...prev };
-            delete next[blkId];
-            return next;
-          });
-          setAutoPlacedBlockStarts((prev) => ({ ...prev, [blkId]: slot.startMin }));
-          setAutoPlacedBlockDurations?.((prev) => ({ ...prev, [blkId]: item.durationMin }));
-        }
-      }
+      await syncCalendarMoves([{
+        operation: 'update', eventId: block.googleEventId, calendarId: block.googleCalendarId,
+        title: item.title, dateIso: targetDate, startTime24: slot.time24, durationMinutes: item.durationMin,
+      }], [block.id], { [key]: slot.startMin }, { [key]: item.durationMin });
     } finally {
       setIsSyncingAutoPlace(false);
     }
+  };
+
+  const handleUpdateEventDetails = async (
+    item: Pick<DayTimelinePlacedItem, 'kind' | 'title' | 'scheduleBlock' | 'googleEventId' | 'googleCalendarId'>,
+    details: { title: string; description: string }
+  ): Promise<boolean> => {
+    if (item.kind !== 'event' || !details.title.trim()) return false;
+    const { emoji } = splitLeadingEmoji(item.title, '');
+    const entered = splitLeadingEmoji(details.title, '');
+    const title = emoji && entered.emoji !== emoji ? `${emoji} ${details.title.trim()}` : details.title.trim();
+    const eventId = item.googleEventId ?? item.scheduleBlock?.googleEventId;
+    if (!eventId && item.scheduleBlock) {
+      setLocalEventDetails(keyOf(item.scheduleBlock.id), { title, description: details.description });
+      return true;
+    }
+    if (!eventId) return false;
+    try {
+      const result = await onExecuteCalendarActions([{
+        operation: 'update', eventId, calendarId: item.googleCalendarId ?? item.scheduleBlock?.googleCalendarId,
+        title, description: details.description,
+      }], { silent: true });
+      if (result.googleSynced) return true;
+    } catch { /* the editor can retry the same draft */ }
+    showToast?.('تعذر تحديث تفاصيل الموعد في Google Calendar', 'warning');
+    return false;
   };
 
   /** Skips the habit's occurrence on the edited day; other days are untouched. */
@@ -203,5 +237,5 @@ export function useTimelineMoves({
     }
   };
 
-  return { handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced };
+  return { handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced, handleUpdateEventDetails };
 }

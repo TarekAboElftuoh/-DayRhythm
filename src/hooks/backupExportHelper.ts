@@ -1,3 +1,4 @@
+import { applyEventOverlap, eventOverlapSnapshot } from '../engines/rhythm/eventOverlapPrefs';
 import { sanitizeUiPrefs } from '../firebase';
 import { dayTaskBackupFields, mergeDayTasksFromBackup } from '../components/dashboard/dayTaskBus';
 import type {
@@ -39,6 +40,7 @@ export function buildBackupJsonPayload(params: BackupJsonExportParams) {
     streaks: params.streaks,
     deviceSettings: params.deviceSettings,
     uiPrefs: sanitizeUiPrefs({
+      eventOverlap: eventOverlapSnapshot(),
       selectedLogoId: params.selectedLogoId,
       capsuleOrientation: params.capsulePrefs.orientation,
       capsuleSize: params.capsulePrefs.size,
@@ -79,5 +81,7 @@ export function sanitizeImportedStreaks(raw: unknown, fallback: DualStreaks): Du
 }
 
 export function importDayTasksFromBackup(parsed: Record<string, unknown>): number {
+  const prefs = sanitizeUiPrefs(parsed.uiPrefs);
+  if (prefs?.eventOverlap) applyEventOverlap(prefs.eventOverlap, true);
   return mergeDayTasksFromBackup(parsed.dayTasks, parsed.dayTaskLists);
 }

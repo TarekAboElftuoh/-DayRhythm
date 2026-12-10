@@ -9,6 +9,7 @@ export type CapsuleOrientation = 'horizontal' | 'vertical';
 export type CapsuleSize = 'sm' | 'md' | 'lg';
 
 export interface UiPrefs {
+  eventOverlap?: Record<string, true>;
   selectedLogoId?: string;
   /** Shape and size are device-only; only old documents carry them. */
   capsuleOrientation?: CapsuleOrientation;

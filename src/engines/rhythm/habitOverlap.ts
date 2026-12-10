@@ -53,7 +53,7 @@ export function findHabitClash<T extends TakenHabitSlot>(
 }
 
 export const habitClashReasonAr = (title: string, full: boolean): string =>
-  `يتداخل مع «${title}» ${full ? `(الحد ${MAX_MERGED_HABITS} عادات معاً)` : '(دمج مقفل)'}`;
+  `يتداخل مع «${title}» ${full ? `(الحد ${MAX_MERGED_HABITS} عادات معاً)` : '(لا يسمح بالتداخل)'}`;
 
 export function barredHabitIntervals(
   habit: Mergeable, taken: readonly TakenHabitSlot<{ id: string; title: string; lockMerge?: boolean }>[]

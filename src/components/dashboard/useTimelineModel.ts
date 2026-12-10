@@ -1,5 +1,5 @@
 import type { HabitSunSessions } from '../../types/dayrhythm';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type {
   AppLanguage,
   DailyRhythmPlan,
@@ -14,6 +14,7 @@ import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { useMinuteClock } from './HeroCountdownClock';
 import { buildDayTimelineModel, type DayTimelinePlacedItem, type TimedDayTask, type UntimedDayTask } from '../../engines/lifeRhythmEngine';
 import { cleanCalendarText } from '../../services/apiClient';
+import { eventOverlapSnapshot, subscribeEventOverlap } from '../../engines/rhythm/eventOverlapPrefs';
 import { applyLocalMoves } from '../../engines/rhythm/localMoves';
 import { advanceReopenedKeys, type ReopenedKeys } from './reopenedKeys';
 import { buildRoutineEventTest, selectNonRoutineUpcomingEvents } from './upcomingEvents';
@@ -93,7 +94,6 @@ export function useTimelineModel({
     () => applyLocalMoves(blocks, todayCairoIso, { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, unplaced: unplacedLocalBlockIds }, dailyRhythmPlan.bedtimeMin),
     [blocks, todayCairoIso, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, dailyRhythmPlan.bedtimeMin]
   );
-
   const effectiveActiveBlocks = useMemo(() => effectiveBlocksForTimeline.filter((b) => !b.deleted), [effectiveBlocksForTimeline]);
 
   // Biological day: starts at Wake-Up (not midnight). Pre-wake items belong to last night.
@@ -186,6 +186,7 @@ export function useTimelineModel({
     [finishedTodayBlocks, remainingTodayBlocks, timelineFilter]
   );
 
+  const eventOverlap = useSyncExternalStore(subscribeEventOverlap, eventOverlapSnapshot);
   const rawDayTimelineModel = useMemo(
     () =>
       buildDayTimelineModel({
@@ -193,7 +194,7 @@ export function useTimelineModel({
         blocks: effectiveBlocksForTimeline, dayTasks, untimedDayTasks, calendarEvents,
         todayIso: todayCairoIso, weekday: todayWeekday, timeZone: activeTimeZone, nowMin: nowMinutes, sunSessions,
       }),
-    [sunSessions, prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, dayTasks, untimedDayTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone, nowMinutes]
+    [eventOverlap, sunSessions, prayers, dailyRhythmPlan, lifeProfile, habits, medications, effectiveBlocksForTimeline, dayTasks, untimedDayTasks, calendarEvents, todayCairoIso, todayWeekday, activeTimeZone, nowMinutes]
   );
 
   useEffect(() => {

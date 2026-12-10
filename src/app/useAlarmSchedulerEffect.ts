@@ -6,6 +6,7 @@ import { syncScheduledAlarmsToCloud } from '../services/cloudState/liveSignals';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { cancelSnoozeTimersForTarget } from './alertSnoozeTimers';
 import { removeQueuedAlerts } from './alertQueue';
+import { purgeStaleSlots } from './purgeStaleSlots';
 import { buildExactAlarmBatch, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { buildTomorrowAlarmDay } from './exactAlarms/nextDayAlarms';
 import { buildPrayerSilenceWindows, buildSleepSilenceWindows } from './exactAlarms/prayerSilenceWindows';
@@ -25,7 +26,7 @@ export interface UseAlarmSchedulerEffectParams extends BuildExactAlarmsInput {
 
 export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void {
   const [resumeEpoch, setResumeEpoch] = useState(0);
-  const previousHabitSlots = useRef<{ habitDate: string; habitSlots: Record<string, string> } | null>(null);
+  const previousHabitSlots = useRef<Omit<ReturnType<typeof buildExactAlarmBatch>, 'alarms'> | null>(null);
   const { lastScheduledAlarmsJsonRef } = p;
 
   // A synced PC batch may have replaced the phone's alarms while hidden: re-send on return.
@@ -45,9 +46,10 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
     const androidBridge = getAndroidBridge();
 
     const batch = buildExactAlarmBatch({ ...p, tomorrow: buildTomorrowAlarmDay(p) });
-    const { alarms, ...habitSchedule } = batch;
+    const { alarms, ...slotSchedule } = batch;
     const previous = previousHabitSlots.current;
     if (previous?.habitDate === batch.habitDate) {
+      purgeStaleSlots(previous.itemSlots, batch.itemSlots, batch.habitDate, p.snoozeTimersRef);
       const prefix = `habit_${batch.habitDate}_`;
       for (const [key, oldSlot] of Object.entries(previous.habitSlots)) {
         if (batch.habitSlots[key] !== oldSlot) {
@@ -58,7 +60,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
         }
       }
     }
-    previousHabitSlots.current = habitSchedule;
+    previousHabitSlots.current = slotSchedule;
     const nativeBatchPayload = JSON.stringify({
       ...batch,
       isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
@@ -79,7 +81,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
     const cloudBatchJson = JSON.stringify(batch);
     if (p.firebaseUser?.uid && !p.firebaseUser.isAnonymous && cloudBatchJson !== p.lastSyncedCloudAlarmsJsonRef.current) {
       p.lastSyncedCloudAlarmsJsonRef.current = cloudBatchJson;
-      void syncScheduledAlarmsToCloud(p.firebaseUser.uid, JSON.stringify(alarms), p.clientIdRef.current, JSON.stringify(habitSchedule));
+      void syncScheduledAlarmsToCloud(p.firebaseUser.uid, JSON.stringify(alarms), p.clientIdRef.current, JSON.stringify(slotSchedule));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [

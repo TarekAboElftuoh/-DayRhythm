@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({
   token: vi.fn(),
   api: vi.fn(),
+  direct: vi.fn(),
   offline: vi.fn((prev: unknown[]) => prev),
 }));
 
@@ -16,7 +17,7 @@ vi.mock('../utils/appHelpers/googleActions', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   resolveCalendarActionTargets: (a: unknown) => a,
 }));
-vi.mock('./googleWorkspaceDirect', () => ({ executeCalendarDirect: vi.fn() }));
+vi.mock('./googleWorkspaceDirect', () => ({ executeCalendarDirect: m.direct }));
 vi.mock('./applyOfflineActionsHelper', () => ({ applyOfflineActionsToBlocks: m.offline }));
 vi.mock('./useAlertSnoozeHandler', () => ({ cancelTargetAlarms: vi.fn() }));
 
@@ -51,6 +52,16 @@ describe('calendar writes with an expired Google token', () => {
     await expect(s.executeCalendarActionsNow([update])).resolves.toMatchObject({ googleSynced: true });
     expect(m.api.mock.calls[0][1].headers.Authorization).toBe('Bearer renewed');
     expect(s.spies.setOfflineBlocks).not.toHaveBeenCalled();
+  });
+
+  it('executes silent timeline updates without a success toast or a second transport', async () => {
+    m.token.mockResolvedValue('renewed');
+    m.direct.mockResolvedValueOnce([{ operation: 'update', title: 'e', status: 'updated', id: 'g1' }]);
+    const s = setup();
+    await expect(s.executeCalendarActionsNow([update], { silent: true })).resolves.toMatchObject({ googleSynced: true });
+    expect(m.direct).toHaveBeenCalledTimes(1);
+    expect(m.api).not.toHaveBeenCalled();
+    expect(s.spies.showToast).not.toHaveBeenCalled();
   });
 
   it('failed renewal shows an error and leaves the demo list and events untouched', async () => {

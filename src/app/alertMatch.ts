@@ -7,6 +7,7 @@ export interface ActiveAlertRef {
   occurrenceKey?: string;
   category?: string;
   blockId?: string;
+  dayTaskId?: string;
   medicationId?: string;
   medicationDoseTime24?: string;
 }
@@ -55,13 +56,19 @@ export function shouldCloseActive(active: ActiveAlertRef | null | undefined, sig
  */
 export function dismissDecision(
   active: ActiveAlertRef | null | undefined,
-  detail: { remote?: boolean; occurrenceKey?: string; alertId?: string; action?: string } | null | undefined
+  detail: { remote?: boolean; occurrenceKey?: string; alertId?: string; action?: string; blockId?: string; dayTaskId?: string } | null | undefined
 ): 'ignore' | 'close' | 'ack' {
   const signal = {
     occurrenceKey: detail?.occurrenceKey || undefined,
     alertId: detail?.alertId || undefined,
     action: detail?.action,
   };
+  if (detail?.remote && detail.action === 'reschedule' && (detail.blockId || detail.dayTaskId)) {
+    if (!active) return 'ignore';
+    if (active.occurrenceKey) return active.occurrenceKey === detail.occurrenceKey ? 'close' : 'ignore';
+    const matches = detail.blockId ? active.blockId === detail.blockId : active.dayTaskId === detail.dayTaskId;
+    return matches ? 'close' : 'ignore';
+  }
   if (detail?.remote && detail.action !== 'win_dismiss') return shouldCloseActive(active, signal) ? 'close' : 'ignore';
   // A keyed late dismissal is still recorded; the acknowledge handler leaves other cards alone.
   if (signal.occurrenceKey) return 'ack';

@@ -6,6 +6,7 @@ import { isHabitCadenceDue, resolveHabitAlarmMin } from '../../engines/rhythm/ha
 import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { cleanCalendarText } from '../../services/api/blockDisplay';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
+import { calendarAlertText } from '../calendarAlertText';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { resolveHabitFallbackStartMin } from '../habitUpcoming';
 import { hasMagnetRung, magnetOccurrenceKey, noteMagnetAlarm } from '../magnetRingLedger';
@@ -30,12 +31,11 @@ export function checkLiveBlockReminders(p: UseRemindersEffectParams, ctx: Remind
     const key = `${ctx.todayIso}:event:${block.id}:${block.startMin}`;
     if (p.firedReminderKeysRef.current.has(key)) return;
     if (!ctx.canFireScheduled(occurrenceKey, block.startMin, 2)) return;
-    const emojiOnly = (block.emojiPair || '📅').trim();
-    const cleanTitle = cleanCalendarText(block.categoryAr) || 'موعد في التقويم';
+    const { emoji, title, description } = calendarAlertText(block);
     const soundCat = classifyTaskSound(block.categoryAr, block.emojiPair, block.isAnchor);
-    const fired = p.triggerTaskAlert(emojiOnly, soundCat, {
-      privacyEmoji: emojiOnly, displayTitle: cleanTitle, sourceLabel: 'تقويم Google',
-      description: block.description, blockId: block.id, occurrenceKey,
+    const fired = p.triggerTaskAlert(emoji, soundCat, {
+      privacyEmoji: emoji, displayTitle: title, sourceLabel: 'تقويم Google',
+      description, blockId: block.id, occurrenceKey,
     });
     if (fired !== false) p.firedReminderKeysRef.current.add(key);
   });

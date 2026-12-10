@@ -80,6 +80,7 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
   const sunlightDeferred = input.travelState.active && (input.travelState.deferredCategories?.includes('sunlight') ?? false);
   const habits = filterTravelPausedHabits(input.habits ?? [], input.travelState, input.todayCairoIso);
   const habitBatch = buildHabitAlarms({ ...input, habits }, ctx);
+  const calendarBatch = buildCalendarAndTaskAlarms(input, ctx);
   const wakeAlarms = buildWakeAndSuhoorAlarms(input, ctx);
   const nextDayAlarms = buildNextDayAlarms(input, ctx, wakeAlarms);
   const nextDayIds = new Set(nextDayAlarms.map((a) => a.id));
@@ -89,7 +90,7 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
     ...buildPrayerAndSolarAlarms(input, ctx),
     ...buildWaterAlarms(input, ctx),
     ...buildMedAlarms(input, ctx),
-    ...buildCalendarAndTaskAlarms(input, ctx),
+    ...calendarBatch.alarms,
     ...habitBatch.alarms,
     ...buildSunlightAlarms(input, ctx, sunlightDeferred),
     ...wakeAlarms,
@@ -119,5 +120,5 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
     title: sanitizeEmojis(alarm.title, 2),
     body: sanitizeEmojis(alarm.body, 2),
   }));
-  return { alarms: decorated, habitSlots: habitBatch.slots, habitDate: input.todayCairoIso };
+  return { alarms: decorated, habitSlots: habitBatch.slots, habitDate: input.todayCairoIso, itemSlots: calendarBatch.itemSlots };
 }

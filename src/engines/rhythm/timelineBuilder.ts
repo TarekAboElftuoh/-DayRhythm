@@ -13,6 +13,8 @@ import { placeTimelineHabits } from './timelineHabits';
 import { flexibleAddedToday, trimWindowsBefore } from './habitAddedToday';
 import { classifyScientificTaskEnergy, isSystemBlockId, type BuildDayTimelineInput, type DayTimelineModel, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
 
+import { getEventOverlap } from './eventOverlapPrefs';
+
 const MIN_DURATION_MIN = 5;
 
 export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimelineModel {
@@ -88,6 +90,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
       googleEventId: blk.googleEventId,
       googleCalendarId: blk.googleCalendarId,
       googleHtmlLink: blk.googleHtmlLink,
+      allowOverlap: getEventOverlap(blk.googleEventId ?? blk.id),
       scheduleBlockId: blk.id,
       scheduleBlock: blk,
     });

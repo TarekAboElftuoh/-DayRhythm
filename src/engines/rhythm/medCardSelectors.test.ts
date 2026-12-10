@@ -25,17 +25,16 @@ function medication(overrides: Partial<MedicationItem> = {}): MedicationItem {
 }
 
 describe('selectNextDoses', () => {
-  it('keeps the dose at the 15-minute cutoff, then advances to the next time', () => {
-    const med = medication({ times24: ['12:00', '08:00'] });
-    expect(selectNextDoses([med], day, 495)).toEqual([
-      { id: 'a', name: 'Medicine', doseTime24: '08:00', timeLabel: '08:00 ص', isFastingMoved: false },
-    ]);
-    expect(selectNextDoses([med], day, 496).map((dose) => dose.doseTime24)).toEqual(['12:00']);
-  });
+  it.each([[464, []], [465, ['08:00']], [600, ['08:00']], [601, []], [705, ['12:00']], [841, []]])(
+    'returns only doses within the inclusive window at minute %i',
+    (now, expected) => {
+      const med = medication({ times24: ['12:00', '08:00'] });
+      expect(selectNextDoses([med], day, now).map((dose) => dose.doseTime24)).toEqual(expected);
+    }
+  );
 
-  it('falls back to the earliest outstanding dose when all doses are overdue', () => {
-    const med = medication({ times24: ['12:00', '08:00'] });
-    expect(selectNextDoses([med], day, 800).map((dose) => dose.doseTime24)).toEqual(['08:00']);
+  it('omits a dose 15 hours ahead', () => {
+    expect(selectNextDoses([medication({ time24: '23:00' })], day, 480)).toEqual([]);
   });
 
   it('returns all untaken doses at the chosen minute in input order', () => {
@@ -51,7 +50,7 @@ describe('selectNextDoses', () => {
   it('groups fasting moves with timed ties and retains the original log key', () => {
     const shifted = medication({ time24: '12:00', fastingPolicy: 'after-maghrib' });
     const fixed = medication({ id: 'b', time24: '18:00' });
-    expect(selectNextDoses([shifted, fixed], fastingDay, 1000)).toEqual([
+    expect(selectNextDoses([shifted, fixed], fastingDay, 1065)).toEqual([
       { id: 'a', name: 'Medicine', doseTime24: '12:00', timeLabel: '06:00 م', isFastingMoved: true },
       { id: 'b', name: 'Medicine', doseTime24: '18:00', timeLabel: '06:00 م', isFastingMoved: false },
     ]);
@@ -67,12 +66,8 @@ describe('selectNextDoses', () => {
     expect(selectNextDoses(meds, fastingDay, 480)).toEqual([]);
   });
 
-  it('preserves a flexible quick action after timed candidates fall outside the cutoff', () => {
-    const flexible = medication({ id: 'flexible', time24: '' });
-    expect(selectNextDoses([flexible, medication()], day, 495).map((dose) => dose.id)).toEqual(['a']);
-    expect(selectNextDoses([flexible, medication()], day, 496)).toEqual([
-      { id: 'flexible', name: 'Medicine', isFastingMoved: false },
-    ]);
+  it('omits flexible doses without a scheduled minute', () => {
+    expect(selectNextDoses([medication({ time24: '' })], day, 480)).toEqual([]);
   });
 });
 

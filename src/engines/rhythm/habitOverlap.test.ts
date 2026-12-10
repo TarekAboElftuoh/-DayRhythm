@@ -57,7 +57,7 @@ describe('merging up to three habits', () => {
 describe('lockMerge', () => {
   it('blocks in both directions in the scheduler', () => {
     for (const pair of [[lock(a), b], [a, lock(b)]]) {
-      expect(slotsOf(pair).get('b')?.blocked?.reasonAr).toBe('يتداخل مع «a» (دمج مقفل)');
+      expect(slotsOf(pair).get('b')?.blocked?.reasonAr).toBe('يتداخل مع «a» (لا يسمح بالتداخل)');
     }
   });
 

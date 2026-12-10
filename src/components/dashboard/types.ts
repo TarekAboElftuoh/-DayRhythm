@@ -88,7 +88,7 @@ export interface DashboardViewProps {
   calendarEvents: GoogleCalendarEventItem[];
   onGoogleSignIn: () => Promise<void>;
   onExecuteCalendarActions: (
-    actions: CalendarActionProposal[]
+    actions: CalendarActionProposal[], options?: { silent?: true }
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
   onOpenAssistant: () => void;
   batteryGuard: BatteryGuardState;

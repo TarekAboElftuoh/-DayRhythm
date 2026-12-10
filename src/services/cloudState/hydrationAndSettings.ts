@@ -8,8 +8,6 @@ import {
   getDocs,
   onSnapshot,
   query,
-  serverTimestamp,
-  setDoc,
   updateDoc,
   where,
   Unsubscribe,
@@ -37,7 +35,7 @@ import {
 import { createPersistQueue, type PersistQueue } from './persistQueue';
 import type { UserSettingsPayload } from './types';
 import { mergeHydrationTodaySlots } from '../../engines/hydration/hydrationDays';
-import { toCloudPayload } from '../../utils/localOnlyPrefs';
+import { omitUndefined, saveCloudUserSettings } from './saveCloudUserSettings';
 import { noteSnapshots } from './syncDiagnostics';
 
 export { mergeHydrationTodaySlots };
@@ -178,38 +176,6 @@ export async function fetchCloudUserSettings(
 
   // Merge document data with subcollection profile data taking precedence
   return mergeUserSettingsPayloads(userData, profileData);
-}
-
-/**
- * Save user settings to Firestore with merge: true.
- * ONE document only (users/{uid}/settings/profile): it wins over the legacy users/{uid} copy on read,
- * so the old dual profile+user write is gone.
- */
-function omitUndefined<T extends object>(input: T): T {
-  const output = { ...input };
-  for (const key of Object.keys(output)) {
-    if (Object.getOwnPropertyDescriptor(output, key)?.value === undefined) Reflect.deleteProperty(output, key);
-  }
-  return output;
-}
-
-async function saveCloudUserSettings(
-  uid: string,
-  patch: Partial<UserSettingsPayload>
-): Promise<boolean> {
-  if (!uid) return false;
-  try {
-    const payload = {
-      ...toCloudPayload(omitUndefined(patch)),
-      updatedAtMs: Date.now(),
-      updatedAt: serverTimestamp(),
-    };
-    await setDoc(doc(db, 'users', uid, 'settings', 'profile'), payload, { merge: true });
-    return true;
-  } catch (error) {
-    console.error('[CloudSync] Failed saving user settings to cloud:', error);
-    return false;
-  }
 }
 
 /** Removes pruned completed items; a merge write alone would keep them forever. */

@@ -52,7 +52,7 @@ describe('Up Next at 03:30', () => {
 describe('Up Next ranking', () => {
   it('breaks a same-minute tie by kind', () => {
     const kinds: UpNextKind[] = ['cup', 'habit', 'task', 'event', 'sun', 'dose', 'wake', 'prayer'];
-    expect(rankUpNext(kinds.map((k) => item(k, 600)), 500).ordered.map((i) => i.kind)).toEqual([...kinds].reverse());
+    expect(rankUpNext(kinds.map((k) => item(k, 600)), 590).ordered.map((i) => i.kind)).toEqual([...kinds].reverse());
   });
 
   it.each([[91, null], [90, 'sun'], [89, 'sun']])('sun %i minutes away: second line %s', (away, second) => {
@@ -65,7 +65,7 @@ describe('Up Next ranking', () => {
     expect(rankUpNext(items, 600).main?.kind).toBe('event');
     expect(rankUpNext(items, 600).second?.kind).toBe('prayer');
     expect(rankUpNext(items, 725).second?.kind).toBe('prayer');
-    expect(rankUpNext(items, 745).second?.kind).toBe('dose');
+    expect(rankUpNext(items, 765).second?.kind).toBe('dose');
   });
 });
 
@@ -78,6 +78,19 @@ describe("tomorrow's Suhoor and wake-up across midnight", () => {
     expect(tomorrow(at(22, 59))).toEqual([]);
     expect(tomorrow(at(23))).toEqual([['suhoor', 1440 + at(0, 30)]]);
   });
+});
+
+describe('Up Next dose window', () => {
+  const medication = { id: 'm', name: 'Medicine', time24: '08:00', doseNote: '', takenDateKey: '', calendarEventId: '' };
+
+  it.each([[464, false], [465, true], [480, true], [600, true], [601, false]])(
+    'includes the same doses in candidate collection and ranking at minute %i',
+    (nowMin, included) => {
+      const candidates = collectUpNextItems(input({ nowMin, medications: [medication] }));
+      expect(candidates.some((candidate) => candidate.kind === 'dose')).toBe(included);
+      expect(rankUpNext([item('dose', 480)], nowMin).main?.kind === 'dose').toBe(included);
+    }
+  );
 });
 
 describe('Up Next sun sessions', () => {

@@ -5,6 +5,7 @@ import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engine
 import { isBackgroundTimelineItem } from './types';
 import { normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
 import type { PxSpan } from './dayYMapper';
+import { pillClusters } from './pillClusters';
 import { isReminderItem } from '../../engines/rhythm/reminderPins';
 
 export { computeDragDisplacement, snapTo5, type Displacement } from './dragDisplacement';
@@ -24,8 +25,8 @@ export const FOLDED_GAP_PX = 12;
 export const OPEN_GAP_MIN_PX = 20;
 /** An expanded gap fills this share of the viewport height, whatever its duration. */
 export const GAP_EXPAND_RATIO = 0.6;
-/** Standalone short blocks (5–17 min) are held to this many px so the pill stays readable. */
-export const PILL_MIN_PX = 18;
+/** Minimum rendered height for short active pills. */
+export const PILL_MIN_PX = 20;
 /** Shorter gaps never render a free slot. */
 export const MIN_VISIBLE_GAP_MIN = 10;
 export const PRAYER_ANCHOR_PX = 30;
@@ -53,8 +54,8 @@ export type GridGap = FreeWindow & { folded?: boolean };
 /** Everything that decides the grid's shape, computed in minutes (never from pixels). */
 export interface GridStructure {
   gaps: GridGap[];
-  /** Standalone active items too short for their own height: they get a PILL_MIN_PX floor. */
-  pills: LockedInterval[];
+  /** Shared scale for each cluster of short active items. */
+  pills: PxSpan[];
   anchors: AnchorSpan[];
   /** Wake items stretched (visually only) up to Fajr: item id → display end minute. */
   displayEnds: Record<string, number>;
@@ -152,12 +153,10 @@ export function buildGridStructure(
   }
   if (cursor < MINUTES_PER_DAY) pushGap(cursor, MINUTES_PER_DAY);
 
-  // A short item is only floored when nothing else touches its range, so the floor never overlaps a neighbour.
-  const pills = active.filter(
-    (r) =>
-      (r.end - r.start) * pxPerMin < PILL_MIN_PX &&
-      occupied.filter((o) => o.end > r.start && o.start < r.end).length === 1
-  );
+  const sunRanges = normalizeLockedIntervals(placed
+    .filter((item) => item.sourceId.startsWith('sunlight_') || item.sourceId.startsWith('sunrise_'))
+    .map((item) => ({ startMin: item.startMin, endMin: item.endMin })));
+  const pills = pillClusters(active, hardLocked, [...anchors, ...sunRanges], pxPerMin, PILL_MIN_PX);
   return { gaps, pills, anchors, displayEnds, absorbed };
 }
 
@@ -193,7 +192,7 @@ export function buildSpans(structure: GridStructure, range: FreeWindow | null, t
   }
   for (const p of structure.pills) {
     if (overlapsRange(range, p.start, p.end)) continue;
-    spans.push({ start: p.start, end: p.end, pxPerMin: PILL_MIN_PX / (p.end - p.start) });
+    spans.push(p);
   }
   return spans;
 }

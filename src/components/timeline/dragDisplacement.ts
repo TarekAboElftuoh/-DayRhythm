@@ -29,10 +29,9 @@ export function computeDragDisplacement(
   const locked = [...normalizeLockedIntervals(hardLocked), ...walls];
   const taken: LockedInterval[] = [{ start: startMin, end: startMin + spanOf(durationMin) }];
   const out: Displacement[] = [];
-  const draggingLockMerge = placed.find((p) => p.id === dragId)?.habit?.lockMerge;
   const movable = placed.filter((p) =>
     p.id !== dragId && !keep.has(p.id) && !p.completed && !isReminderItem(p) && !isBackgroundTimelineItem(p) &&
-    (!p.taskAllowOverlap || draggingLockMerge)
+    !(p.allowOverlap && (p.kind === 'event' || p.kind === 'task'))
   ).sort((a, b) => a.startMin - b.startMin);
   const hit = (s: number, e: number) => (iv: LockedInterval) => iv.start < e && iv.end > s;
   // A pushed exclusive habit must not land on the partners that stay.

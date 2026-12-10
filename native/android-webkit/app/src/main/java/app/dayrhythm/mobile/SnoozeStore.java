@@ -118,11 +118,11 @@ final class SnoozeStore {
         }
     }
 
-    static synchronized void cancelStaleHabits(Context context, Predicate<String> stale) {
+    static synchronized void cancelStaleSlots(Context context, Predicate<String> stale) {
         for (Map.Entry<String, ?> entry : prefs(context).getAll().entrySet()) {
             try {
                 JSONObject alarm = new JSONObject(String.valueOf(entry.getValue()));
-                if ("habit".equals(alarm.optString("kind")) && stale.test(alarm.optString("alarmId"))) {
+                if (stale.test(alarm.optString("alarmId"))) {
                     cancel(context, Integer.parseInt(entry.getKey()));
                 }
             } catch (Exception ignored) {

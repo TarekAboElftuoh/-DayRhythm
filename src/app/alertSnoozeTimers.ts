@@ -2,7 +2,7 @@ import type React from 'react';
 import { stopContinuousAlert } from '../engines/audioEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 
-type SnoozeTarget = { blockId?: string; taskId?: string; habitId?: string };
+export type SnoozeTarget = { blockId?: string; taskId?: string; habitId?: string; dayTaskId?: string };
 
 /** Maps pending JS snooze timer ids to the scheduled item they belong to. */
 export const snoozeTargetMap = new Map<number, SnoozeTarget>();
@@ -16,7 +16,8 @@ export function cancelSnoozeTimersForTarget(
     const matchesBlock = Boolean(target.blockId && meta.blockId === target.blockId);
     const matchesTask = Boolean(target.taskId && meta.taskId === target.taskId);
     const matchesHabit = Boolean(target.habitId && meta.habitId === target.habitId);
-    if (!matchesBlock && !matchesTask && !matchesHabit) continue;
+    const matchesDayTask = Boolean(target.dayTaskId && meta.dayTaskId === target.dayTaskId);
+    if (!matchesBlock && !matchesTask && !matchesHabit && !matchesDayTask) continue;
     window.clearTimeout(timerId);
     snoozeTargetMap.delete(timerId);
     if (snoozeTimersRef) {

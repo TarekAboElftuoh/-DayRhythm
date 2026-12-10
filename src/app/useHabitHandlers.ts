@@ -255,7 +255,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         })
       );
       if (targetTitle) {
-        p.showToast(nextLocked ? `تم تفعيل قفل الدمج لـ «${targetTitle}»` : `تم إلغاء قفل الدمج لـ «${targetTitle}»`);
+        p.showToast(nextLocked ? 'تم منع التداخل' : 'تم السماح بالتداخل');
       }
     },
     [persistHabitsNext, p.showToast]

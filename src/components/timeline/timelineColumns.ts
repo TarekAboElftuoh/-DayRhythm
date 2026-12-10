@@ -14,7 +14,7 @@ export interface ColumnSlot {
 }
 
 /** Minimum visual height enforced in lane clustering so overlapping 5–15 min blocks never crush. */
-export const MIN_LANE_HEIGHT_PX = 18;
+export const MIN_LANE_HEIGHT_PX = 20;
 /** Minimum host height required before docking system pills inside it. */
 export const MIN_DOCK_HOST_PX = 44;
 

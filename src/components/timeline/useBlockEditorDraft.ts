@@ -39,7 +39,8 @@ export function useBlockEditorDraft(p: {
   allowOverlap?: boolean;
 }) {
   const { item, model, prayers, plan, profile, todayIso, isSaving, onClose } = p;
-  const shares = p.allowOverlap ?? item?.taskAllowOverlap;
+  const liveItem = model.placedBlocks.find((b) => b.id === item?.id);
+  const shares = p.allowOverlap ?? (liveItem ? liveItem.allowOverlap : item?.allowOverlap);
   const [startMin, setStartMin] = useState(0);
   const [durationMin, setDurationMin] = useState(30);
 
@@ -62,7 +63,7 @@ export function useBlockEditorDraft(p: {
 
   const occupiedBlocks = useMemo(
     () => (item ? toOccupiedScheduleBlocks(model.placedBlocks.filter((b) => {
-      if (shares && (b.kind === 'task' || b.kind === 'habit')) return false;
+      if (shares) return false;
       return !(liveHabit && b.habit && canOverlap(liveHabit, b.habit));
     }), item.id) : []),
     [item, shares, liveHabit, model.placedBlocks]

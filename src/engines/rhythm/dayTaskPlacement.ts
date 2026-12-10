@@ -79,7 +79,7 @@ function placeTimed(input: PlaceDayTasksInput, dt: TimedDayTask): void {
     completed: dt.completed,
     energyCategory: energy,
     dayTaskId: dt.id,
-    ...(dt.allowOverlap && { taskAllowOverlap: true }),
+    ...(dt.allowOverlap && { allowOverlap: true }),
     ...(clashes && { taskClash: true }),
   });
 }

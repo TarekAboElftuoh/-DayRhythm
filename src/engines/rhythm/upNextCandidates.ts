@@ -11,6 +11,7 @@ import type { ComputedSunlightSession } from '../sunlightEngine';
 import { FRIDAY_WEEKDAY, resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { cleanCalendarText } from '../../services/api/blockDisplay';
 import { isDoneOn } from '../../utils/completedStore';
+import { isDoseInDueWindow } from './doseDueWindow';
 import { resolveMedicationDosesForDay } from './medicationSchedule';
 import { buildMedDayContext, isDoseTakenOn, isMedActiveOn } from './medDayContext';
 import type { TimedDayTask } from './dayTaskTimeline';
@@ -157,7 +158,7 @@ export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
   for (const med of medications) {
     if (!isMedActiveOn(med, today, travelState)) continue;
     for (const dose of resolveMedicationDosesForDay(med, medDay).doses) {
-      if (isDoseTakenOn(med, today, dose.originalTime24)) continue;
+      if (!isDoseInDueWindow(dose.effectiveMin, nowMin) || isDoseTakenOn(med, today, dose.originalTime24)) continue;
       items.push(point('dose', `dose_${med.id}_${dose.originalTime24}`, '💊', med.name, dose.effectiveMin, today));
     }
   }

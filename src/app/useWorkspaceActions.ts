@@ -11,7 +11,8 @@ import type {
 } from '../types/dayrhythm';
 import { getCalendarAccessToken, getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
-import { computeEventRangeInTimeZone, getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { applyQueuedCalendarActions, serializeCalendarPatches } from './applyQueuedCalendarActions';
 import { toastWriteError } from './googleWriteToken';
 import { useDayTaskActionExecutor } from './useDayTaskActionExecutor';
 import {
@@ -41,7 +42,7 @@ export interface UseWorkspaceActionsParams {
   setLastDeletedWorkspaceItem: React.Dispatch<React.SetStateAction<DeletedWorkspaceSnapshot | null>>;
   executeCalendarActionsNow: (
     actions: CalendarActionProposal[],
-    options?: { isUndoRestore?: boolean; alreadyResolved?: boolean }
+    options?: { isUndoRestore?: boolean; alreadyResolved?: boolean; silent?: true }
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
@@ -70,34 +71,16 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
   const handleExecuteCalendarActions = useCallback(
     async (
       actions: CalendarActionProposal[],
-      options?: { isUndoRestore?: boolean }
+      options?: { isUndoRestore?: boolean; silent?: true }
     ): Promise<{ googleSynced: boolean; results: CalendarExecutionResult[]; queued?: boolean }> => {
       if (actions.length === 0) return { googleSynced: false, results: [] };
       const queueNow = (resolved: CalendarActionProposal[], reason: 'offline' | 'auth' = 'offline') => {
         queueGoogleOp('calendar', resolved, reason);
-        const deleteIds = new Set(resolved.filter((a) => a.operation === 'delete').map((a) => a.eventId));
-        p.setCalendarEvents((prev) => {
-          const kept = prev.filter((e) => !deleteIds.has(e.id));
-          const created = resolved
-            .filter((a) => a.operation === 'create' && a.dateIso && a.startTime24)
-            .map((a, i) => {
-              const { startDateTime, endDateTime } = computeEventRangeInTimeZone(
-                a.dateIso, a.startTime24, a.durationMinutes, p.activeTimeZone
-              );
-              return {
-                id: `queued-${Date.now()}-${i}`,
-                calendarId: a.calendarId || 'primary',
-                summary: a.title,
-                description: a.description || '',
-                start: startDateTime,
-                end: endDateTime,
-                isAllDay: false,
-              } as GoogleCalendarEventItem;
-            });
-          return [...kept, ...created].sort((x, y) => x.start.localeCompare(y.start));
-        });
+        p.setCalendarEvents((prev) => applyQueuedCalendarActions(prev, resolved, p.activeTimeZone));
         return { googleSynced: false, results: [], queued: true };
       };
+      if (options?.silent) return serializeCalendarPatches(actions, () =>
+        p.executeCalendarActionsNow(actions, { ...options, alreadyResolved: true }));
       const resolved = options?.isUndoRestore
         ? actions
         : resolveCalendarActionTargets(resolveRelativeCalendarStarts(actions, p.activeTimeZone), p.calendarEvents);

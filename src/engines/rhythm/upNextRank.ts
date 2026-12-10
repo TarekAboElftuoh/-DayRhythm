@@ -1,3 +1,4 @@
+import { isDoseInDueWindow } from './doseDueWindow';
 import type { ScheduleBlock } from '../../types/dayrhythm';
 
 export type UpNextKind = 'prayer' | 'suhoor' | 'wake' | 'dose' | 'sun' | 'event' | 'task' | 'habit' | 'cup';
@@ -37,7 +38,9 @@ export function rankUpNext(
   items: UpNextItem[],
   nowMin: number
 ): { main: UpNextItem | null; second: UpNextItem | null; ordered: UpNextItem[] } {
-  const live = items.filter((i) => !isOver(i.block, nowMin)).sort(compareUpNext);
+  const live = items.filter((i) => i.kind === 'dose'
+    ? isDoseInDueWindow(i.block.startMin, nowMin)
+    : !isOver(i.block, nowMin)).sort(compareUpNext);
   const [main = null, ...rest] = live;
   if (!main) return { main, second: null, ordered: live };
   const running = main.block.startMin <= nowMin;

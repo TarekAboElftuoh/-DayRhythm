@@ -11,7 +11,7 @@ import { createDragSession } from './timelineDragTypes';
 const task = (id: string, startMin: number, durationMin: number, allowOverlap?: boolean): DayTimelinePlacedItem => ({
   id, sourceId: id, dayTaskId: id, kind: 'task', title: id, emoji: '', startMin,
   endMin: startMin + durationMin, durationMin, completed: false, energyCategory: 'light',
-  taskAllowOverlap: allowOverlap,
+  allowOverlap,
 });
 
 function habit(id: string, lockMerge = false, reminderOnly = false): DayTimelinePlacedItem {
@@ -90,7 +90,7 @@ describe('drag displacement', () => {
     ]);
     const exclusive = habit('drag', true);
     expect(computeDragDisplacement(exclusive.id, 600, 5, [exclusive, shared], []))
-      .toEqual([{ item: shared, startMin: 605 }]);
+      .toEqual([]);
   });
 
   it('shares lanes with tasks and habits unless a habit locks merging', () => {
@@ -100,6 +100,19 @@ describe('drag displacement', () => {
     expect(partners).toEqual(new Set(['other', 'flex']));
     expect(computeDragDisplacement(dragged.id, 600, 5, placed, [], [], partners))
       .toEqual([{ item: placed[3], startMin: 606 }]);
+  });
+
+  it('lets overlap-enabled events share only eligible partners and keeps hard walls', () => {
+    const event = { ...task('drag', 580, 10, true), kind: 'event' as const };
+    const shared = { ...task('shared', 601, 5, true), kind: 'event' as const };
+    const exclusive = { ...task('exclusive', 602, 5), kind: 'event' as const };
+    const placed = [event, shared, exclusive, task('task', 602, 5), habit('free'), habit('locked', true), habit('pin', false, true)];
+    const partners = overlapPartnerIds(event, placed);
+    expect(partners).toEqual(new Set(['shared', 'task', 'free']));
+    const prayer = { id: 'prayer', kind: 'prayer' as const, titleAr: '', emoji: '', startMin: 610, endMin: 620, durationMin: 10, isLocked: true as const };
+    expect(wallsFor(event, { placedBlocks: placed }, [prayer])).toEqual([{ start: 610, end: 620 }]);
+    expect(computeDragDisplacement(event.id, 600, 5, placed, [prayer]).map((move) => move.item.id))
+      .not.toContain('shared');
   });
 
   it('keeps displaced tasks outside their own hard intervals', () => {
