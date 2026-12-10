@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -9,12 +10,27 @@ namespace DayRhythm
     {
         private void CloseActiveScreenAlert()
         {
-            if (_activeScreenAlert != null && !_activeScreenAlert.IsDisposed)
-            {
-                _activeScreenAlert.Close();
-                _activeScreenAlert.Dispose();
-            }
+            var form = _activeScreenAlert;
             _activeScreenAlert = null;
+            if (form == null || form.IsDisposed) return;
+
+            try
+            {
+                form.Close();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[MainForm] alert close failed: " + ex.Message);
+            }
+
+            try
+            {
+                if (!form.IsDisposed) form.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[MainForm] alert disposal failed: " + ex.Message);
+            }
         }
 
         /// <summary>
@@ -24,6 +40,8 @@ namespace DayRhythm
         /// </summary>
         private void ShowSecondaryMonitorAlert(NativeAlertPayload payload)
         {
+            if (_isQuitting) return;
+
             Screen secondary = SecondaryScreenAlertForm.FindSecondaryScreen();
             bool fullScreen = _settings.AlertsOnSecondaryScreen && secondary != null;
             Screen target = fullScreen ? secondary : (Screen.PrimaryScreen ?? (Screen.AllScreens.Length > 0 ? Screen.AllScreens[0] : null));
@@ -32,11 +50,15 @@ namespace DayRhythm
                 CloseUnavailableAlert(payload);
                 return;
             }
+
+            CloseActiveScreenAlert();
+            if (_isQuitting || _activeScreenAlert != null) return;
+
+            SecondaryScreenAlertForm form = null;
             try
             {
-                CloseActiveScreenAlert();
                 int fallbackSnooze = payload != null && payload.snoozeMinutes > 0 ? payload.snoozeMinutes : 5;
-                var form = new SecondaryScreenAlertForm(
+                form = new SecondaryScreenAlertForm(
                     payload,
                     target,
                     onDone: alertPayload =>
@@ -91,8 +113,7 @@ namespace DayRhythm
             }
             catch
             {
-                CloseActiveScreenAlert();
-                CloseUnavailableAlert(payload);
+                HandleScreenAlertFailure(form, payload);
             }
         }
 
@@ -104,18 +125,16 @@ namespace DayRhythm
             }
             catch
             {
-                if (_activeScreenAlert != form) return;
-                try
-                {
-                    if (_activeScreenAlert == form) _activeScreenAlert = null;
-                    if (!form.IsDisposed) { form.Close(); form.Dispose(); }
-                }
-                catch
-                {
-                    // ignore
-                }
-                CloseUnavailableAlert(form.Payload);
+                HandleScreenAlertFailure(form, form.Payload);
             }
+        }
+
+        private void HandleScreenAlertFailure(SecondaryScreenAlertForm form, NativeAlertPayload payload)
+        {
+            if (_activeScreenAlert != form) return;
+
+            CloseActiveScreenAlert();
+            if (!_isQuitting && _activeScreenAlert == null) CloseUnavailableAlert(payload);
         }
 
         private void CloseUnavailableAlert(NativeAlertPayload payload)
