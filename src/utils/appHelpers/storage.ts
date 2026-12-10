@@ -45,15 +45,15 @@ export const OFFLINE_GMAIL_PREFIX = 'dayrhythm_offline_gmail_v1_';
 export const CAPSULE_PREFS_STORAGE_KEY = 'dayrhythm_capsule_prefs_v1';
 
 /**
- * Personal data owned by other modules. Theme, device id and Google auth keys are left alone
+ * Personal data cleared on sign-out and account switches. Theme, device id and Google auth keys are left alone
  * (auth is cleared by sign-out itself; on account switch it already belongs to the new user).
  */
-const OTHER_PERSONAL_KEYS = [
+const PERSONAL_KEYS = [
+  STORAGE_KEY, MEDS_STORAGE_KEY, CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY,
+  MEMORIES_STORAGE_KEY, CHAT_STORAGE_KEY, SILENT_NOTIFS_STORAGE_KEY, ACTIVE_UID_STORAGE_KEY,
   'dayrhythm_google_offline_queue_v1', // literal: googleActions imports this module
   'dayrhythm_google_failed_edits_v1',
-  'dr.dayTasks.v1',
-  'dr.dayTaskLists.v1',
-  'dr.dayTasksGuest.v1',
+  'dr.dayTasks.v1', 'dr.dayTaskLists.v1', 'dr.dayTaskListsSeeded.v1', 'dr.dayTasksGuest.v1',
   'dr.emojiCache.v1',
   'dayrhythm_chat_offline_queue_v1',
   'dayrhythm_gemini_api_key_v1',
@@ -76,7 +76,6 @@ const OTHER_PERSONAL_KEYS = [
 ];
 
 const PERSONAL_KEY_PREFIXES = [OFFLINE_CAL_PREFIX, OFFLINE_TASKS_PREFIX, OFFLINE_GMAIL_PREFIX, 'dayrhythm_spirc_pending_ops_'];
-
 /** Autosave of the core state; keeps `schemaVersion` and any field it doesn't own. */
 export function saveCoreStateSnapshot(snapshot: Record<string, unknown>): void {
   try {
@@ -141,15 +140,7 @@ export function hasActiveSignedInSession(): boolean {
 
 export function clearAllPersonalLocalStorage(): void {
   try {
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(MEDS_STORAGE_KEY);
-    localStorage.removeItem(CREATIVE_STORAGE_KEY);
-    localStorage.removeItem(HABITS_STORAGE_KEY);
-    localStorage.removeItem(MEMORIES_STORAGE_KEY);
-    localStorage.removeItem(CHAT_STORAGE_KEY);
-    localStorage.removeItem(SILENT_NOTIFS_STORAGE_KEY);
-    localStorage.removeItem(ACTIVE_UID_STORAGE_KEY);
-    OTHER_PERSONAL_KEYS.forEach((k) => localStorage.removeItem(k));
+    PERSONAL_KEYS.forEach((k) => localStorage.removeItem(k));
     const keysToRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -247,4 +238,3 @@ export function loadSavedSilentNotifications(): SilentNotificationItem[] {
   }
   return [];
 }
-

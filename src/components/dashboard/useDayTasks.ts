@@ -10,9 +10,10 @@ import {
   stampTask, toSpircPayload, visibleTasks,
 } from './dayTaskModel';
 import { applySpircTaskDelta, mergeBackupTasks, mergeFirestoreSnapshot, purgeExpiredTombstones } from './dayTaskLww';
+import { seedTaskLists } from './dayTaskListSeed';
 import {
-  LS_LISTS, LS_TASKS, dayTaskListsDoc, dayTasksCollection, deleteTaskDoc, loadLists, loadTasks, uploadGuestTasks,
-  writeCustomListsDoc, writeTaskDoc,
+  LS_LISTS, LS_TASKS, dayTaskListsDoc, dayTasksCollection, deleteTaskDoc, initializeCustomListsDoc,
+  loadLists, loadListsSeeded, loadTasks, markListsSeeded, uploadGuestTasks, writeCustomListsDoc, writeTaskDoc,
 } from './dayTaskStore';
 import { publishDayTask, registerDayTaskSink } from './dayTaskBus';
 import { loadRolloverMode, saveRolloverMode } from './rolloverMode';
@@ -28,7 +29,6 @@ export function useDayTasks(todayIso: string) {
   const [all, rawSetAll] = useState<DayTask[]>(loadTasks);
   const [setAll] = useState(() => persistedSetter(rawSetAll, saveJson(LS_TASKS)));
   const [customLists, rawSetCustomLists] = useState<string[]>(loadLists);
-  const [setCustomLists] = useState(() => persistedSetter(rawSetCustomLists, saveJson(LS_LISTS)));
   const [uid, setUid] = useState<string | null>(auth.currentUser?.uid ?? null);
   const [rolloverMode, setRolloverModeState] = useState(loadRolloverMode);
   const setRolloverMode = useCallback((mode: TaskRolloverMode) => {
@@ -44,14 +44,17 @@ export function useDayTasks(todayIso: string) {
   // Backups read/merge nothing until the account's tasks are loaded (signed out: localStorage is the truth).
   const hydratedRef = useRef(uid === null);
   const pendingBackupRef = useRef<{ rows: readonly unknown[]; lists: readonly unknown[] | undefined } | null>(null);
-
   // True only once auth has confirmed nobody is signed in (not while it is still restoring).
   const signedOutRef = useRef(false);
   const prevUidRef = useRef(uid);
 
   // Refs update eagerly so back-to-back writes (list rename loops, rollover) see each other.
   const commit = useCallback((next: DayTask[]) => { allRef.current = next; setAll(next); }, [setAll]);
-  const commitLists = useCallback((next: string[]) => { customListsRef.current = next; setCustomLists(next); }, [setCustomLists]);
+  const commitLists = useCallback((next: string[]) => {
+    customListsRef.current = next;
+    rawSetCustomLists(next);
+    saveJson(LS_LISTS)(next);
+  }, []);
 
   useEffect(() => onAuthStateChanged(auth, (u) => {
     const next = u?.uid ?? null;
@@ -64,16 +67,18 @@ export function useDayTasks(todayIso: string) {
     signedOutRef.current = next === null;
     hydratedRef.current = next === null;
     pendingBackupRef.current = null;
-    if (next === null) markGuestDayData();
+    if (next === null) {
+      markGuestDayData();
+      customListsRef.current = seedTaskLists(customListsRef.current, loadListsSeeded());
+      rawSetCustomLists(customListsRef.current);
+    }
     setUid(next);
   }), [commit, commitLists]);
-
   const saveLists = useCallback((next: string[]) => {
     commitLists(next);
-    const u = uidRef.current;
-    if (u) writeCustomListsDoc(u, next);
+    markListsSeeded();
+    if (uidRef.current) writeCustomListsDoc(uidRef.current, next);
   }, [commitLists]);
-
   /** Backup restore (LWW, merge-only). Signed in: deferred until the first snapshot so it never beats Firestore blind. */
   const mergeBackup = useCallback((rows: readonly unknown[], lists: readonly unknown[] | undefined): number => {
     const u = uidRef.current;
@@ -90,12 +95,19 @@ export function useDayTasks(todayIso: string) {
     if (res.listsGrew) saveLists(res.nextLists);
     return res.mergedCount;
   }, [commit, saveLists]);
-
   // Real-time sync: Firestore is the source of truth once signed in, merged per id by LWW.
   useEffect(() => {
     if (!uid) return undefined;
     // Work done while signed out is merged into the account on the first snapshot, not overwritten.
     const guest = takeGuestDayData();
+    let tasksLoaded = false, listsLoaded = false, initializing = false, active = true;
+    const finishHydration = () => {
+      if (!tasksLoaded || !listsLoaded) return;
+      hydratedRef.current = true;
+      const pending = pendingBackupRef.current;
+      pendingBackupRef.current = null;
+      if (pending) mergeBackup(pending.rows, pending.lists);
+    };
     const unsubTasks = onSnapshot(
       dayTasksCollection(uid),
       (snap) => {
@@ -111,31 +123,37 @@ export function useDayTasks(todayIso: string) {
           resurrectedIdsToDelete.forEach((id) => deleteTaskDoc(uid, id));
           commit(purgeExpiredTombstones(nextAll, Date.now()));
         }
-        hydratedRef.current = true;
-        const pending = pendingBackupRef.current;
-        pendingBackupRef.current = null;
-        if (pending) mergeBackup(pending.rows, pending.lists);
+        tasksLoaded = true;
+        finishHydration();
       },
       () => { /* offline/permission: keep local cache */ }
     );
     const unsubLists = onSnapshot(
       dayTaskListsDoc(uid),
+      { includeMetadataChanges: true },
       (snap) => {
-        const l = snap.data()?.lists;
-        const remote = Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : null;
-        if (guest.listsPending()) {
-          const merged = Array.from(new Set([...(remote ?? []), ...customListsRef.current]));
-          guest.listsDone();
-          if (merged.length > (remote?.length ?? 0)) writeCustomListsDoc(uid, merged);
-          return commitLists(merged);
+        const data = snap.data();
+        const mergingGuest = guest.listsPending();
+        if (data?.seeded === true && !mergingGuest) {
+          commitLists(seedTaskLists(Array.isArray(data.lists) ? data.lists : [], true));
+          listsLoaded = true;
+          return finishHydration();
         }
-        if (remote) commitLists(remote);
+        if (snap.metadata.fromCache || initializing) return;
+        initializing = true;
+        const current = customListsRef.current;
+        void initializeCustomListsDoc(uid, mergingGuest ? current : []).then((lists) => {
+          if (!active) return;
+          guest.listsDone();
+          if (customListsRef.current === current) commitLists(lists);
+          listsLoaded = true;
+          finishHydration();
+        }).catch(() => { /* Keep the local cache. */ }).finally(() => { initializing = false; });
       },
       () => { /* keep local */ }
     );
-    return () => { unsubTasks(); unsubLists(); };
+    return () => { active = false; unsubTasks(); unsubLists(); };
   }, [uid, commit, commitLists, mergeBackup]);
-
   /** Local user write → Firestore + Spirc. Signed out: local state + localStorage only. */
   const persist = useCallback((t: DayTask) => {
     const u = uidRef.current;
@@ -189,7 +207,6 @@ export function useDayTasks(todayIso: string) {
   const renameList = useCallback((from: string, to: string) => {
     applyListChange(applyRenameList(customListsRef.current, visibleTasks(allRef.current), from, to));
   }, [applyListChange]);
-
   const removeList = useCallback((name: string) => {
     applyListChange(applyRemoveList(customListsRef.current, visibleTasks(allRef.current), name));
   }, [applyListChange]);
@@ -218,6 +235,5 @@ export function useDayTasks(todayIso: string) {
     const extra = tasks.map((t) => t.listId).filter((l) => !DEFAULT_LISTS.includes(l) && !customLists.includes(l));
     return [...DEFAULT_LISTS, ...customLists, ...Array.from(new Set(extra))];
   }, [tasks, customLists]);
-
   return { tasks, lists, rolloverMode, setRolloverMode, upsert, patch, remove, addList, renameList, removeList };
 }

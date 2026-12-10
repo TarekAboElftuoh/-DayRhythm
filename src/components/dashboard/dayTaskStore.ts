@@ -1,13 +1,16 @@
-import { collection, deleteDoc, doc, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, runTransaction, setDoc } from 'firebase/firestore';
 import { db } from '../../firebase/core';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { migrateDayTask, toDoc } from './dayTaskModel';
 import { purgeExpiredTombstones } from './dayTaskLww';
+import { saveJson } from '../../utils/persistedSetter';
+import { cleanCustomLists, SEED_LISTS, seedTaskLists } from './dayTaskListSeed';
 
 /** DayTask storage I/O: localStorage cache reads + fire-and-forget Firestore writes. */
 
 export const LS_TASKS = 'dr.dayTasks.v1';
 export const LS_LISTS = 'dr.dayTaskLists.v1';
+const LS_LISTS_SEEDED = 'dr.dayTaskListsSeeded.v1';
 
 function readLs(key: string): unknown {
   try {
@@ -29,8 +32,11 @@ export function loadTasks(): DayTask[] {
 
 export function loadLists(): string[] {
   const rows = readLs(LS_LISTS);
-  return Array.isArray(rows) ? rows.filter((x): x is string => typeof x === 'string') : [];
+  return cleanCustomLists(Array.isArray(rows) ? rows : []);
 }
+
+export const loadListsSeeded = (): boolean => readLs(LS_LISTS_SEEDED) === true;
+export const markListsSeeded = (): void => saveJson(LS_LISTS_SEEDED)(true);
 
 const ignore = (): undefined => undefined;
 
@@ -50,7 +56,21 @@ export function writeTaskDoc(uid: string, t: DayTask): void {
 }
 
 export function writeCustomListsDoc(uid: string, lists: string[]): void {
-  void setDoc(dayTaskListsDoc(uid), { lists }).catch(ignore);
+  void setDoc(dayTaskListsDoc(uid), { lists, seeded: true }).catch(ignore);
+}
+
+/** Check the current marker inside the transaction so another device's deletion wins over seeding. */
+export function initializeCustomListsDoc(uid: string, guestLists: string[]): Promise<string[]> {
+  const ref = dayTaskListsDoc(uid);
+  return runTransaction(db, async (transaction) => {
+    const data = (await transaction.get(ref)).data();
+    const remote = cleanCustomLists(Array.isArray(data?.lists) ? data.lists : []);
+    const seeded = data?.seeded === true;
+    const additions = seeded ? guestLists.filter((name) => !SEED_LISTS.includes(name)) : guestLists;
+    const lists = seedTaskLists([...remote, ...additions], seeded);
+    if (!seeded || lists.length > remote.length) transaction.set(ref, { lists, seeded: true });
+    return lists;
+  });
 }
 
 /** Uploads tasks that only existed on this device while signed out. */

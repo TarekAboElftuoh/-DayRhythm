@@ -2,7 +2,7 @@ import type { DayTask, DayTaskDoc, Subtask, TaskPriority, TaskRecurrence, TaskRo
 
 /** Pure DayTask model: migration, serialization, stamping and list helpers. No I/O. */
 
-export const DEFAULT_LISTS = ['عام', 'شغل', 'بيت', 'مشتريات'];
+export const DEFAULT_LISTS = ['عام'];
 const PRIORITY_ORDER: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2 };
 const FREQS: readonly TaskRecurrence['freq'][] = ['daily', 'weekly', 'monthly'];
 

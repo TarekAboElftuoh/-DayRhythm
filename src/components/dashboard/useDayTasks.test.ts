@@ -27,15 +27,15 @@ describe('list rename / remove', () => {
     expect(r?.tasks.map((t) => t.listId)).toEqual(['رحلات', 'شغل', 'رحلات']);
   });
   it('rejects default, duplicate and empty renames', () => {
-    expect(applyRenameList(['سفر'], tasks, 'شغل', 'x')).toBeNull();
-    expect(applyRenameList(['سفر'], tasks, 'سفر', 'شغل')).toBeNull();
+    expect(applyRenameList(['سفر'], tasks, 'عام', 'x')).toBeNull();
+    expect(applyRenameList(['سفر', 'شغل'], tasks, 'سفر', 'شغل')).toBeNull();
     expect(applyRenameList(['سفر'], tasks, 'سفر', '  ')).toBeNull();
   });
   it('moves tasks to عام on delete and keeps defaults undeletable', () => {
     const r = applyRemoveList(['سفر'], tasks, 'سفر');
     expect(r?.customLists).toEqual([]);
     expect(r?.tasks.map((t) => t.listId)).toEqual(['عام', 'شغل', 'عام']);
-    expect(applyRemoveList(['سفر'], tasks, 'شغل')).toBeNull();
+    expect(applyRemoveList(['سفر'], tasks, 'عام')).toBeNull();
   });
 });
 

@@ -26,7 +26,7 @@ describe('sign-out', () => {
   it('clears personal keys but keeps theme and device id', () => {
     const kept = ['dayrhythm_surface_theme_v1', 'dayrhythm_sun_mode_v1', 'dayrhythm_device_id'];
     const personal = [
-      STORAGE_KEY, 'dayrhythm_google_offline_queue_v1', 'dr.dayTasks.v1', 'dr.dayTaskLists.v1',
+      STORAGE_KEY, 'dayrhythm_google_offline_queue_v1', 'dr.dayTasks.v1', 'dr.dayTaskLists.v1', 'dr.dayTaskListsSeeded.v1',
       'dayrhythm_chat_offline_queue_v1', 'dayrhythm_medications_v1', 'dayrhythm_offline_tasks_v1_u1',
       'dayrhythm_spirc_pending_ops_u1',
     ];

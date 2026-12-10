@@ -1,5 +1,6 @@
 import type { DayTask } from '../../types/rhythm/dayTask';
-import { DEFAULT_LISTS, insertTask, migrateDayTask, normalizeListName } from './dayTaskModel';
+import { insertTask, migrateDayTask } from './dayTaskModel';
+import { cleanCustomLists } from './dayTaskListSeed';
 
 /** Pure last-writer-wins merges keyed on `updatedAtMs`. Callers own all I/O. */
 
@@ -77,14 +78,10 @@ export function mergeBackupTasks(
     nextAll = insertTask(nextAll, incoming);
     (incoming.deleted ? changedTombstones : changedLive).push(incoming);
   }
-  const extra = (lists ?? [])
-    .filter((l): l is string => typeof l === 'string')
-    .map(normalizeListName)
-    .filter((l) => l && !DEFAULT_LISTS.includes(l));
-  const nextLists = Array.from(new Set([...localLists, ...extra]));
+  const nextLists = cleanCustomLists([...localLists, ...(lists ?? [])]);
   return {
     nextAll, changedLive, changedTombstones, nextLists,
-    listsGrew: nextLists.length > localLists.length,
+    listsGrew: nextLists.some((list) => !localLists.includes(list)),
     mergedCount: changedLive.length + changedTombstones.length,
   };
 }
