@@ -1,267 +1,79 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { pickActiveCountdownItem } from '../hooks/useCountdown';
-import { getWindowsWebView } from '../services/nativeBridgeTypes';
+import React, { useRef } from 'react';
+import '../styles/widget-glass-shimmer.css';
+import { resolveCapsuleView } from './capsuleModel';
+import { postCapsuleMessage, useCapsuleHost } from './useCapsuleHost';
 
 /**
- * The Windows desktop capsule, drawn with the app's own design system (same card surface,
- * aqua/green/coral accents, Cairo + JetBrains Mono fonts). Hosted in a tiny WebView2 window by
- * DesktopCapsuleForm.cs, which sends the state; this page sends back its size, drag, menu and
- * open requests.
+ * Windows desktop capsule drawn with DayRhythm's Dark/Sun glass system.
+ * Hosted in a tiny WebView2 window by DesktopCapsuleForm.cs; exchanges state,
+ * size, drag, menu and open messages via useCapsuleHost.
  */
 
-interface CapsuleQueueItem {
-  emoji: string;
-  title: string;
-  statusLabel?: string;
-  clockLabel?: string;
-  countdownText: string;
-  isNow: boolean;
-  isUrgent: boolean;
-  targetEpochMs: number;
-  durationSeconds?: number;
-}
-
-interface CapsuleState {
-  emoji: string;
-  title: string;
-  countdownText: string;
-  isNow: boolean;
-  isUrgent: boolean;
-  targetEpochMs: number;
-  hasSecondaryTimer: boolean;
-  secondaryEmoji: string;
-  secondaryTitle: string;
-  secondaryCountdownText: string;
-  secondaryTargetEpochMs: number;
-  secondaryIsNow: boolean;
-  secondaryIsUrgent: boolean;
-  upcomingQueue?: CapsuleQueueItem[];
-  phoneBatteryPct: number;
-  phoneCharging: boolean;
-  phoneChargeLimitPct: number;
-  phoneChargeEtaMin: number;
-  orientation: string;
-  size: string;
-  radius?: number;
-}
-
-const EMPTY_STATE: CapsuleState = {
-  emoji: '📅',
-  title: 'إيقاع اليوم',
-  countdownText: '--:--',
-  isNow: false,
-  isUrgent: false,
-  targetEpochMs: 0,
-  hasSecondaryTimer: false,
-  secondaryEmoji: '💧',
-  secondaryTitle: '',
-  secondaryCountdownText: '',
-  secondaryTargetEpochMs: 0,
-  secondaryIsNow: false,
-  secondaryIsUrgent: false,
-  upcomingQueue: [],
-  phoneBatteryPct: -1,
-  phoneCharging: false,
-  phoneChargeLimitPct: 90,
-  phoneChargeEtaMin: -1,
-  orientation: 'horizontal',
-  size: 'md',
-  radius: 16,
-};
-
-function post(msg: Record<string, unknown>) {
-  try {
-    getWindowsWebView()?.postMessage?.(JSON.stringify(msg));
-  } catch {
-    // not hosted in WebView2 (e.g. opened in a normal browser for preview)
-  }
-}
-
-function formatNumericCountdown(remainingMs: number): string {
-  if (!Number.isFinite(remainingMs) || remainingMs <= 0) return '00:00';
-  const totalSec = Math.ceil(remainingMs / 1000);
-  if (totalSec <= 0) return '00:00';
-  const h = Math.floor(totalSec / 3600);
-  const m = Math.floor((totalSec % 3600) / 60);
-  const s = totalSec % 60;
-  if (h > 0) {
-    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  }
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-/** Smooth clock from targetEpochMs: <H:MM:SS> when >= 1h, otherwise <MM:SS> down to 00:00. */
-function liveClock(targetEpochMs: number, fallback: string, baseUrgent: boolean, nowMs: number) {
-  if (!targetEpochMs || targetEpochMs <= 0) {
-    const cleanFallback = !fallback || fallback === 'الآن' ? '00:00' : fallback;
-    return { text: cleanFallback, urgent: baseUrgent };
-  }
-  const remMs = Math.max(0, targetEpochMs - nowMs);
-  return {
-    text: formatNumericCountdown(remMs),
-    urgent: remMs <= 60_000,
-  };
-}
+const SHAPE_RADIUS = 12;
 
 const accentClass = (urgent: boolean, now: boolean) =>
-  urgent ? 'text-[#FF6B6B]' : now ? 'text-[var(--dr-success)]' : 'text-[var(--dr-aqua)]';
+  urgent
+    ? 'text-[var(--status-danger)]'
+    : now
+      ? 'text-[var(--status-success)]'
+      : 'text-[var(--dr-aqua)]';
 
 export const DesktopCapsule: React.FC = () => {
-  const [state, setState] = useState<CapsuleState>(() => {
-    if (new URLSearchParams(window.location.search).get('demo') === '1') {
-      return {
-        ...EMPTY_STATE,
-        emoji: '🕌',
-        title: 'صلاة العصر',
-        targetEpochMs: Date.now() + 42 * 60_000,
-        hasSecondaryTimer: true,
-        secondaryEmoji: '💧',
-        secondaryTitle: 'كوب مية',
-        secondaryTargetEpochMs: Date.now() + 12 * 60_000,
-        phoneBatteryPct: 82,
-        phoneCharging: true,
-        phoneChargeEtaMin: 18,
-      };
-    }
-    return EMPTY_STATE;
-  });
-  const [nowMs, setNowMs] = useState(() => Date.now());
   const shellRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const b = getWindowsWebView();
-    if (!b) return;
-    const onMsg = (e: { data: unknown }) => {
-      const data = e.data as { type?: string; state?: Partial<CapsuleState> } | null;
-      if (data?.type === 'capsule-state' && data.state) {
-        setState((prev) => ({ ...prev, ...data.state }));
-      }
-    };
-    b.addEventListener?.('message', onMsg);
-    return () => b.removeEventListener?.('message', onMsg);
-  }, []);
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 500);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const shapeRadius = 12;
-  const shapeRadiusRef = useRef(shapeRadius);
-  shapeRadiusRef.current = shapeRadius;
-
-  useLayoutEffect(() => {
-    const el = shellRef.current;
-    if (!el) return;
-    const report = () => {
-      const r = el.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) return;
-      post({ type: 'capsule-size', w: Math.ceil(r.width), h: Math.ceil(r.height), radius: shapeRadiusRef.current });
-    };
-    report();
-    const ro = new ResizeObserver(report);
-    ro.observe(el);
-    void document.fonts?.ready.then(report);
-    return () => ro.disconnect();
-  }, [shapeRadius]);
+  const { state, nowMs, docVisible } = useCapsuleHost(shellRef, SHAPE_RADIUS);
 
   const vertical = state.orientation === 'vertical';
   const size = state.size === 'sm' || state.size === 'lg' ? state.size : 'md';
   const tokens = {
-    sm: { pad: vertical ? 'px-2.5 py-2' : 'px-3 py-1.5', gap: 'gap-2', emoji: 'text-sm', clock: 'text-xs', chip: 'text-xs' },
-    md: { pad: vertical ? 'px-3 py-2.5' : 'px-3.5 py-2', gap: 'gap-2.5', emoji: 'text-base', clock: 'text-[13.5px]', chip: 'text-xs' },
-    lg: { pad: vertical ? 'px-4 py-3' : 'px-4 py-2.5', gap: 'gap-3', emoji: 'text-lg', clock: 'text-base', chip: 'text-xs' },
+    sm: { pad: vertical ? 'px-2 py-2' : 'px-3 py-1', gap: 'gap-2', emoji: 'text-sm', clock: 'text-xs', chip: 'text-xs' },
+    md: { pad: vertical ? 'px-3 py-2' : 'px-3 py-2', gap: 'gap-2', emoji: 'text-base', clock: 'text-[13.5px]', chip: 'text-xs' },
+    lg: { pad: vertical ? 'px-4 py-3' : 'px-4 py-2', gap: 'gap-3', emoji: 'text-lg', clock: 'text-base', chip: 'text-xs' },
   }[size];
 
-  // Auto-roll to the next event in upcomingQueue immediately when primary finishes
-  const activePrimary = pickActiveCountdownItem(
-    {
-      emoji: state.emoji,
-      title: state.title,
-      countdownText: state.countdownText,
-      isNow: state.isNow,
-      isUrgent: state.isUrgent,
-      targetEpochMs: state.targetEpochMs,
-    },
-    state.upcomingQueue,
-    nowMs
-  );
+  const {
+    activePrimary,
+    primary,
+    secondaryCandidate,
+    secondary,
+    showBattery,
+    batteryFull,
+    tooltip,
+  } = resolveCapsuleView(state, nowMs);
 
-  const primary = liveClock(
-    activePrimary.targetEpochMs,
-    activePrimary.countdownText,
-    activePrimary.isUrgent,
-    nowMs
-  );
-
-  const secondaryCandidate = state.hasSecondaryTimer
-    ? pickActiveCountdownItem(
-        {
-          emoji: state.secondaryEmoji,
-          title: state.secondaryTitle,
-          countdownText: state.secondaryCountdownText,
-          isNow: state.secondaryIsNow,
-          isUrgent: state.secondaryIsUrgent,
-          targetEpochMs: state.secondaryTargetEpochMs,
-        },
-        state.upcomingQueue?.filter(
-          (q) => q.targetEpochMs > nowMs && q.targetEpochMs !== activePrimary.targetEpochMs
-        ),
-        nowMs
-      )
-    : null;
-
-  const secondary =
-    secondaryCandidate && (secondaryCandidate.targetEpochMs > nowMs || !secondaryCandidate.targetEpochMs)
-      ? liveClock(
-          secondaryCandidate.targetEpochMs,
-          secondaryCandidate.countdownText,
-          secondaryCandidate.isUrgent,
-          nowMs
-        )
-      : null;
-
-  const showBattery = state.phoneCharging && state.phoneBatteryPct >= 0;
-  const batteryFull = showBattery && state.phoneBatteryPct >= state.phoneChargeLimitPct;
-  const divider = vertical ? 'border-t border-white/[0.1] pt-2' : 'border-s border-white/[0.1] ps-2.5';
-
-  const tooltip = [
-    `${activePrimary.emoji} ${activePrimary.title || 'إيقاع اليوم'}`,
-    secondary && secondaryCandidate?.title ? `${secondaryCandidate.emoji} ${secondaryCandidate.title}` : '',
-    showBattery ? `⚡ بطارية الهاتف ${state.phoneBatteryPct}%` : '',
-  ]
-    .filter(Boolean)
-    .join('\n');
+  const divider = vertical
+    ? 'border-t border-[var(--border-subtle)] pt-2'
+    : 'border-s border-[var(--border-subtle)] ps-2';
 
   return (
     <div
       ref={shellRef}
       title={tooltip}
+      data-shimmer-paused={docVisible ? 'false' : 'true'}
       onMouseDown={(e) => {
-        if (e.button === 0 && e.detail === 1) post({ type: 'capsule-drag' });
+        if (e.button === 0 && e.detail === 1) postCapsuleMessage({ type: 'capsule-drag' });
       }}
-      onDoubleClick={() => post({ type: 'capsule-open' })}
+      onDoubleClick={() => postCapsuleMessage({ type: 'capsule-open' })}
       onContextMenu={(e) => {
         e.preventDefault();
-        post({ type: 'capsule-menu' });
+        postCapsuleMessage({ type: 'capsule-menu' });
       }}
-      style={{ borderRadius: shapeRadius }}
-      className={`inline-flex ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap} bg-black border border-white/10 cursor-grab active:cursor-grabbing whitespace-nowrap`}
+      style={{ borderRadius: SHAPE_RADIUS }}
+      className={`dr-capsule-surface dr-widget-shimmer inline-flex ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap} cursor-grab active:cursor-grabbing whitespace-nowrap`}
     >
-      <div className="inline-flex items-center gap-1.5">
+      <div className="inline-flex items-center gap-2">
         <span className={`${tokens.emoji} leading-none`}>{activePrimary.emoji}</span>
-        <span className={`font-digits font-bold tracking-tight ${tokens.clock} ${accentClass(primary.urgent, activePrimary.isNow)}`}>
-          {primary.text}
+        <span className={`font-digits font-semibold tabular-nums ${tokens.clock} ${accentClass(primary.urgent, activePrimary.isNow)}`}>
+          <bdi dir="ltr">{primary.text}</bdi>
         </span>
       </div>
 
       {secondary && secondaryCandidate && (
-        <div className={`inline-flex items-center gap-1.5 ${divider}`}>
+        <div className={`inline-flex items-center gap-2 ${divider}`}>
           <span className={`${tokens.emoji} leading-none`}>{secondaryCandidate.emoji}</span>
           <span
-            className={`font-digits font-bold tracking-tight ${tokens.clock} ${accentClass(secondary.urgent, secondaryCandidate.isNow)}`}
+            className={`font-digits font-semibold tabular-nums ${tokens.clock} ${accentClass(secondary.urgent, secondaryCandidate.isNow)}`}
           >
-            {secondary.text}
+            <bdi dir="ltr">{secondary.text}</bdi>
           </span>
         </div>
       )}
@@ -269,13 +81,14 @@ export const DesktopCapsule: React.FC = () => {
       {showBattery && (
         <div className={`inline-flex items-center ${divider}`}>
           <span
-            className={`rounded-full px-2 py-0.5 font-semibold ${tokens.chip} ${
+            className={`rounded-full px-2 py-0.5 font-semibold tabular-nums ${tokens.chip} ${
               batteryFull
-                ? 'bg-[#4ADE80]/15 text-[var(--dr-success)]'
-                : 'bg-[#7FFFD4]/10 text-[var(--dr-aqua)]'
+                ? 'bg-[var(--status-success)]/15 text-[var(--status-success)]'
+                : 'bg-[var(--dr-aqua)]/12 text-[var(--dr-aqua)]'
             }`}
           >
-            ⚡{state.phoneBatteryPct}%{state.phoneChargeEtaMin > 0 ? ` · ${state.phoneChargeEtaMin}د` : ''}
+            ⚡<bdi dir="ltr">{state.phoneBatteryPct}%</bdi>
+            {state.phoneChargeEtaMin > 0 ? <> · <bdi dir="ltr">{state.phoneChargeEtaMin}</bdi>د</> : ''}
           </span>
         </div>
       )}

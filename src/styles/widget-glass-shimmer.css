@@ -1,0 +1,115 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Visible-only GPU compositor shimmer for Quick Overlay & Windows Capsule.
+   Uses ::before so ::after remains free for useSweep's one-shot action flash.
+   Zero backdrop-filter; zero JS timers; pauses when hidden or reduced-motion.
+   ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  --dr-wshim-rim: linear-gradient(
+    90deg,
+    transparent 20%,
+    rgba(127, 255, 212, 0.36) 40%,
+    rgba(236, 255, 249, 0.85) 50%,
+    rgba(127, 255, 212, 0.36) 60%,
+    transparent 80%
+  );
+  --dr-wshim-sheen: linear-gradient(
+    108deg,
+    transparent 26%,
+    rgba(127, 255, 212, 0.07) 44%,
+    rgba(236, 255, 249, 0.16) 50%,
+    rgba(127, 255, 212, 0.06) 56%,
+    transparent 74%
+  );
+}
+
+html.theme-sun {
+  --dr-wshim-rim: linear-gradient(
+    90deg,
+    transparent 20%,
+    rgba(13, 148, 136, 0.34) 40%,
+    rgba(10, 122, 97, 0.78) 50%,
+    rgba(13, 148, 136, 0.34) 60%,
+    transparent 80%
+  );
+  --dr-wshim-sheen: linear-gradient(
+    108deg,
+    transparent 26%,
+    rgba(13, 148, 136, 0.09) 44%,
+    rgba(10, 122, 97, 0.2) 50%,
+    rgba(45, 212, 191, 0.08) 56%,
+    transparent 74%
+  );
+}
+
+@keyframes dr-widget-shimmer-rtl {
+  0% {
+    transform: translate3d(135%, 0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  36% {
+    opacity: 1;
+  }
+  46% {
+    transform: translate3d(-135%, 0, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(-135%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@layer components {
+  .dr-widget-shimmer {
+    position: relative;
+    overflow-x: clip;
+  }
+
+  .dr-widget-shimmer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+    will-change: transform, opacity;
+    background:
+      var(--dr-wshim-rim) top / 100% 1px no-repeat,
+      var(--dr-wshim-sheen);
+    animation: dr-widget-shimmer-rtl 7.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  [data-shimmer-paused="true"].dr-widget-shimmer::before {
+    animation-play-state: paused;
+    opacity: 0;
+  }
+
+  .dr-capsule-surface {
+    overflow: clip;
+    background:
+      linear-gradient(90deg, transparent 10%, rgba(127, 255, 212, 0.42) 50%, transparent 90%) top / 100% 1px no-repeat,
+      #000000;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    color: #eef1f4;
+  }
+
+  html.theme-sun .dr-capsule-surface {
+    background:
+      linear-gradient(90deg, transparent 10%, rgba(10, 122, 97, 0.34) 50%, transparent 90%) top / 100% 1px no-repeat,
+      #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    color: #0f172a;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-widget-shimmer::before {
+    animation: none;
+    opacity: 0;
+  }
+}
