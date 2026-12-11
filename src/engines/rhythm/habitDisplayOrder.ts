@@ -1,15 +1,19 @@
 import type { ResolvedHabitPlacement } from '../../types/dayrhythm';
 
-// Card order: due by time → flexible → not due → done.
-const rankOf = (r: ResolvedHabitPlacement): number =>
-  r.completedToday ? 3 : !r.dueToday ? 2 : r.slot ? 0 : 1;
+// Card order: due by time → flexible → not due → done (unless still held in place).
+const rankOf = (r: ResolvedHabitPlacement, held?: ReadonlySet<string>): number =>
+  r.completedToday && !held?.has(r.habit.id) ? 3 : !r.dueToday ? 2 : r.slot ? 0 : 1;
 
 /** Display order only. Times count from wake, so a 12:30 AM habit comes last; ties keep their input order. */
-export function orderHabitsForDisplay(items: ResolvedHabitPlacement[], wakeMin: number): ResolvedHabitPlacement[] {
+export function orderHabitsForDisplay(
+  items: ResolvedHabitPlacement[],
+  wakeMin: number,
+  held?: ReadonlySet<string>,
+): ResolvedHabitPlacement[] {
   const sinceWake = (min: number) => (((min - wakeMin) % 1440) + 1440) % 1440;
   return items
     .map((item, index) => {
-      const rank = rankOf(item);
+      const rank = rankOf(item, held);
       return { item, index, rank, at: rank === 0 ? sinceWake(item.slot!.startMin) : 0 };
     })
     .sort((a, b) => a.rank - b.rank || a.at - b.at || a.index - b.index)

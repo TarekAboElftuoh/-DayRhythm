@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
+import { clearSweepOnEnd, triggerSweep } from '../../hooks/useSweep';
 
 export type GlassButtonVariant = 'default' | 'primary' | 'ghost' | 'danger' | 'success' | 'pill' | 'pill-active';
 export type GlassButtonSize = 'sm' | 'md' | 'icon';
@@ -26,16 +27,37 @@ const SIZE_CLASSES: Record<GlassButtonSize, string> = {
 
 /** Unified frosted-glass button primitive supporting DayRhythm dark & sun themes. */
 export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>(
-  ({ variant = 'default', size = 'md', type = 'button', className = '', children, ...rest }, ref) => (
-    <button
-      ref={ref}
-      type={type}
-      className={`inline-flex items-center justify-center gap-1.5 cursor-pointer select-none disabled:opacity-45 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
-      {...rest}
-    >
-      {children}
-    </button>
-  ),
+  ({ variant = 'default', size = 'md', type = 'button', className = '', onClick, onAnimationEnd, children, ...rest }, ref) => {
+    const innerRef = useRef<HTMLButtonElement | null>(null);
+    const setRefs = useCallback((node: HTMLButtonElement | null) => {
+      innerRef.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    }, [ref]);
+
+    const handleClick: React.MouseEventHandler<HTMLButtonElement> = (e) => {
+      if (variant === 'primary') triggerSweep(innerRef.current);
+      onClick?.(e);
+    };
+
+    const handleAnimationEnd: React.AnimationEventHandler<HTMLButtonElement> = (e) => {
+      if (e.target === innerRef.current) clearSweepOnEnd(innerRef.current, e.animationName);
+      onAnimationEnd?.(e);
+    };
+
+    return (
+      <button
+        ref={setRefs}
+        type={type}
+        onClick={handleClick}
+        onAnimationEnd={handleAnimationEnd}
+        className={`inline-flex items-center justify-center gap-1.5 cursor-pointer select-none disabled:opacity-45 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
+        {...rest}
+      >
+        {children}
+      </button>
+    );
+  },
 );
 
 GlassButton.displayName = 'GlassButton';

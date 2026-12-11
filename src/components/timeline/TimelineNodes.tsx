@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
+import { FluentEmoji } from '../FluentEmoji';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { CheckCircle2, Circle, ExternalLink, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
@@ -67,9 +68,7 @@ const PlacedRow = React.memo<{
             )}
           </GlassButton>}
 
-          <span className="text-lg leading-none shrink-0" aria-hidden="true">
-            {item.emoji}
-          </span>
+          <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">

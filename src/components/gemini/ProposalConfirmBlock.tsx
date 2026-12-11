@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, Loader2, X } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
+import { FluentEmoji } from '../FluentEmoji';
 import type {
   AppLanguage,
   AppSettingsPatch,
@@ -130,12 +131,12 @@ export const ProposalConfirmBlock: React.FC<{
           )}
           {displayedWarnings.length > 0 && (
             <div className="pt-1 border-t border-amber-400/20 text-amber-300 space-y-0.5">
-              {displayedWarnings.map((w, idx) => <div key={`warn-${idx}`}>⚠️ {w}</div>)}
+              {displayedWarnings.map((w, idx) => <div key={`warn-${idx}`}><FluentEmoji emoji="⚠️" size={13} className="align-[-2px] me-1" />{w}</div>)}
             </div>
           )}
           {displayedErrors.length > 0 && (
             <div className="pt-1 border-t border-rose-400/20 text-rose-300 space-y-0.5">
-              {displayedErrors.map((errMsg, idx) => <div key={`err-${idx}`}>⛔ {errMsg}</div>)}
+              {displayedErrors.map((errMsg, idx) => <div key={`err-${idx}`}><FluentEmoji emoji="⛔" size={13} className="align-[-2px] me-1" />{errMsg}</div>)}
             </div>
           )}
         </div>

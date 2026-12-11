@@ -1,6 +1,7 @@
 import React from 'react';
 import { ARABIC_WEEKDAYS, DYNAMIC_HABIT_ANCHOR_LABELS, MEMORY_CATEGORY_LABELS } from '../../engines/lifeRhythmEngine';
 import { formatTime24To12h } from '../../engines/prayerEngine';
+import { FluentEmoji } from '../FluentEmoji';
 import type { AppLanguage, PersistedChatMessage } from '../../types/dayrhythm';
 
 type PendingProposal = NonNullable<PersistedChatMessage['pendingProposal']>;
@@ -14,7 +15,7 @@ export const ProposalActionLists: React.FC<{
       <ul className="divide-y divide-white/10 text-xs">
         {proposal.actions.map((act, idx) => (
           <li key={`cal-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-            <span className="text-white font-medium">📅 {act.title}</span>
+            <span className="text-white font-medium"><FluentEmoji emoji="📅" size={13} className="align-[-2px] me-1" />{act.title}</span>
             <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0 text-xs">
               {act.operation === 'delete'
                 ? 'حذف من التقويم'
@@ -38,7 +39,7 @@ export const ProposalActionLists: React.FC<{
           return (
             <li key={`med-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
               <span className="text-white font-medium">
-                💊 {mAct.name}
+                <FluentEmoji emoji="💊" size={13} className="align-[-2px] me-1" />{mAct.name}
                 {daysLabel ? <span className="text-xs text-zinc-400 me-1">({daysLabel})</span> : null}
               </span>
               <span className={`font-mono-tabular shrink-0 text-xs ${mAct.operation === 'remove' ? 'text-rose-400 font-bold' : 'text-[var(--dr-success)]'}`}>
@@ -60,7 +61,7 @@ export const ProposalActionLists: React.FC<{
       <ul className="divide-y divide-white/10 text-xs">
         {proposal.creativeActions.map((cAct, idx) => (
           <li key={`cr-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-            <span className="text-white font-medium">{cAct.emoji ?? '🎨'} {cAct.name}</span>
+            <span className="text-white font-medium"><FluentEmoji emoji={cAct.emoji ?? '🎨'} size={13} className="align-[-2px] me-1" />{cAct.name}</span>
             <span className="font-mono-tabular text-cyan-300 shrink-0 text-xs">
               {cAct.operation === 'remove' ? 'حذف نشاط' : `${cAct.goalCount ?? cAct.weeklyGoalSessions ?? 3}× · ${cAct.sessionMinutes ?? 30} د`}
             </span>
@@ -90,7 +91,7 @@ export const ProposalActionLists: React.FC<{
           return (
             <li key={`hab-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
               <span className="text-white font-medium">
-                {anchorMeta?.emoji ?? '✨'} {hAct.title}
+                <FluentEmoji emoji={anchorMeta?.emoji ?? '✨'} size={13} className="align-[-2px] me-1" />{hAct.title}
                 {anchorMeta ? <span className="text-zinc-400 font-normal"> · {anchorMeta.labelAr}</span> : null}
               </span>
               <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0 text-xs">
@@ -106,7 +107,7 @@ export const ProposalActionLists: React.FC<{
       <ul className="divide-y divide-white/10 text-xs">
         {proposal.taskActions.map((tAct, idx) => (
           <li key={`task-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-            <span className="text-white font-medium">☑️ {tAct.title}</span>
+            <span className="text-white font-medium"><FluentEmoji emoji="☑️" size={13} className="align-[-2px] me-1" />{tAct.title}</span>
             <span className="font-mono-tabular text-indigo-300 shrink-0 text-xs">
               {tAct.operation === 'delete' ? 'حذف مهمة' : tAct.operation === 'complete' ? 'تحديد كمكتملة' : tAct.operation === 'reopen' ? 'إعادة فتح' : tAct.operation === 'update' ? 'تعديل مهمة' : 'إضافة مهمة'}
             </span>

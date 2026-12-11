@@ -4,6 +4,8 @@ import { haptic } from '../../services/hapticBridge';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { schedulePatch } from '../dashboard/dayTaskModel';
 import { overdueDays, selectTriage } from './taskLenses';
+import { EmojiText } from '../EmojiText';
+import { FluentEmoji } from '../FluentEmoji';
 import { OverdueLabel } from './TaskMetaChips';
 
 const countLabel = (n: number): React.ReactNode => {
@@ -48,7 +50,10 @@ export const RolloverTriageBar: React.FC<{
             const late = overdueDays(task, todayIso);
             return (
               <li key={task.id} className="space-y-1 px-3 py-2">
-                <p className="truncate text-sm text-zinc-100">{task.emoji ? `${task.emoji} ` : ''}{task.title}</p>
+                <p className="truncate text-sm text-zinc-100">
+                  {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
+                  <EmojiText text={task.title} size={15} />
+                </p>
                 <div className="flex flex-wrap items-center gap-1">
                   <span className="me-auto text-xs text-amber-300">{late > 0 && <OverdueLabel days={late} />}</span>
                   <button type="button" onClick={() => { haptic('tick'); move(task, todayIso); }} className={action}>اليوم</button>

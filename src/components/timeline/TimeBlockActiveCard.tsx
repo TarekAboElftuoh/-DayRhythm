@@ -4,6 +4,7 @@ import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
+import { FluentEmoji } from '../FluentEmoji';
 import { CardGrip } from './CardGrip';
 import { DockedSystemPills, DOCKED_RESERVE_PX, type DockedSystemView } from './DockedSystemPills';
 import { cardHitZones, isCoarsePointer, isInRect, resizeHitPx } from './cardHitZones';
@@ -155,7 +156,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           )}
           <KindGlyph kind={item.kind} completed={item.completed} />
           {!isMicro && !narrow && item.emoji && (
-            <span className="text-xs leading-none shrink-0" aria-hidden="true">{item.emoji}</span>
+            <FluentEmoji emoji={item.emoji} size={13} className="shrink-0" />
           )}
           <span
             aria-label={`${KIND_MARKS[item.kind].labelAr}: ${title}`}

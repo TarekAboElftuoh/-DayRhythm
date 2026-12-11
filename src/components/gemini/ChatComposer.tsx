@@ -1,6 +1,7 @@
 import React from 'react';
 import { Mic, MicOff, Send, Square } from 'lucide-react';
 import { QUICK_ACTION_CHIPS, SUGGESTED_PROMPTS, type AssistantMode } from './types';
+import { FluentEmoji } from '../FluentEmoji';
 import { GlassButton } from '../ui/GlassButton';
 
 export const ChatComposer: React.FC<{
@@ -40,7 +41,7 @@ export const ChatComposer: React.FC<{
               onClick={() => onSendMessage(chip.prompt)}
               className="whitespace-nowrap shrink-0"
             >
-              <span>{chip.emoji}</span>
+              <FluentEmoji emoji={chip.emoji} size={14} className="shrink-0" />
               <span>{chip.label}</span>
             </GlassButton>
           ))

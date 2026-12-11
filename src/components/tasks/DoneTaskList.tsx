@@ -3,6 +3,8 @@ import { RotateCcw } from 'lucide-react';
 import { haptic } from '../../services/hapticBridge';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { ArmedDeleteButton } from './ArmedDeleteButton';
+import { EmojiText } from '../EmojiText';
+import { FluentEmoji } from '../FluentEmoji';
 import { createdAtMs, formatStampAr } from './taskViews';
 
 export interface DoneTaskListProps {
@@ -35,7 +37,8 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
         >
           <div className="min-w-0 flex-1 space-y-0.5">
             <p className="truncate text-sm font-medium text-zinc-400 line-through">
-              {task.emoji ? `${task.emoji} ` : ''}{task.title}
+              {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
+              <EmojiText text={task.title} size={15} />
             </p>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-zinc-500">
               {created !== null && (

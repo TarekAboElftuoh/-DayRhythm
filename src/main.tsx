@@ -1,10 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
-import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
-import { completePermanentLinkIfReturning } from './services/googleOfflineAccess';
-import { applyFreshAccessToken } from './services/googleCalendarAuth';
-import { initErrorTracking } from './services/errorTracking';
 // Fonts ship inside the app (work offline and don't block the first paint on a slow network).
 import '@fontsource/cairo/arabic-400.css';
 import '@fontsource/cairo/latin-400.css';
@@ -23,7 +19,44 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import './styles/tokens.css';
 import './index.css';
 
+export type AppSurface = 'main' | 'quick';
+
+/** Resolves the active surface from `location.search`; `'quick'` never mounts `App`. */
+export function resolveSurface(search: string): AppSurface {
+  const params = new URLSearchParams(search);
+  return params.get('surface') === 'quick' ? 'quick' : 'main';
+}
+
 async function boot() {
+  const rootEl = document.getElementById('root');
+  if (!rootEl) return;
+
+  if (resolveSurface(window.location.search) === 'quick') {
+    const { QuickOverlayRoot } = await import('./overlay/QuickOverlayRoot.tsx');
+    createRoot(rootEl).render(
+      <ErrorBoundary>
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion="user">
+            <QuickOverlayRoot />
+          </MotionConfig>
+        </LazyMotion>
+      </ErrorBoundary>,
+    );
+    return;
+  }
+
+  const [
+    { default: App },
+    { completePermanentLinkIfReturning },
+    { applyFreshAccessToken },
+    { initErrorTracking },
+  ] = await Promise.all([
+    import('./App.tsx'),
+    import('./services/googleOfflineAccess'),
+    import('./services/googleCalendarAuth'),
+    import('./services/errorTracking'),
+  ]);
+
   // No-op unless VITE_SENTRY_DSN is set; must run before anything can throw.
   initErrorTracking();
   // Finish the "permanent Google link" redirect (if we're coming back from Google) before the app reads tokens.
@@ -35,15 +68,17 @@ async function boot() {
     (window as Window & { __dayRhythmPermanentLinkResult?: unknown }).__dayRhythmPermanentLinkResult = linkResult;
   }
 
-  createRoot(document.getElementById('root')!).render(
+  createRoot(rootEl).render(
     <ErrorBoundary>
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="user">
           <App />
         </MotionConfig>
       </LazyMotion>
-    </ErrorBoundary>
+    </ErrorBoundary>,
   );
 }
 
-void boot();
+if (typeof document !== 'undefined' && document.getElementById('root')) {
+  void boot();
+}

@@ -46,6 +46,12 @@ describe('orderHabitsForDisplay', () => {
     orderHabitsForDisplay(list, WAKE);
     expect(list.map((r) => r.habit.id)).toEqual(['b', 'a']);
   });
+
+  it('keeps a completed habit in its active position while held, then sinks on release', () => {
+    const list = [item('a', 8 * 60), item('b', 9 * 60, { completedToday: true }), item('c', 10 * 60)];
+    expect(orderHabitsForDisplay(list, WAKE, new Set(['b'])).map((r) => r.habit.id)).toEqual(['a', 'b', 'c']);
+    expect(orderHabitsForDisplay(list, WAKE).map((r) => r.habit.id)).toEqual(['a', 'c', 'b']);
+  });
 });
 
 describe('countDueHabits', () => {

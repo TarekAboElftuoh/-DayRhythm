@@ -7,6 +7,9 @@ import type { TaskPriority } from '../../types/rhythm/dayTask';
 import { schedulePatch } from '../dashboard/dayTaskModel';
 import { subtaskProgress } from '../dashboard/subtaskOps';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
+import { EmojiText } from '../EmojiText';
+import { FluentEmoji } from '../FluentEmoji';
+import { useSweep } from '../../hooks/useSweep';
 import { QuickDeferRow } from './QuickDeferRow';
 import { SubtaskChecklist } from './SubtaskChecklist';
 import { TaskMetaChips } from './TaskMetaChips';
@@ -15,18 +18,27 @@ import { PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, rtlSwipeRevealSide, scrubP
 
 export const TaskCard: React.FC<TaskCardProps> = ({
   task, todayIso, tomorrowIso, showList, onPatch, onRemove,
-  onOpen, subtasksOpen, onToggleSubtasks, showDefer, onStartGridDrag,
+  onOpen, subtasksOpen, onToggleSubtasks, showDefer, onStartGridDrag, onCompleted, onReopened,
 }) => {
   const [stage, setStage] = useState<SwipeStage>('none');
   const [deferOpen, setDeferOpen] = useState(false);
   const controls = useDragControls();
+  const { ref: sweepRef, fireSweep } = useSweep<HTMLDivElement>();
+  const toggledRef = useRef(false);
   /** A mouse swipe ends in a click on whatever it started on; that click must not act. */
   const swiped = useRef(false);
   const prio = useRef<{ y: number; start: TaskPriority; moved: boolean } | null>(null);
 
   const toggleDone = () => {
+    toggledRef.current = true;
     haptic('click');
-    if (!task.completed) previewFamilyBurst('habit_done');
+    if (!task.completed) {
+      previewFamilyBurst('habit_done');
+      fireSweep();
+      onCompleted?.(task.id);
+    } else {
+      onReopened?.(task.id);
+    }
     setDeferOpen(false);
     onPatch(task.id, { completed: !task.completed });
   };
@@ -38,7 +50,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
     : 'bg-transparent text-transparent';
 
   return (
-    <div className="relative shrink-0 overflow-hidden rounded-2xl">
+    <div ref={sweepRef} className="relative shrink-0 overflow-hidden rounded-2xl">
       <div aria-hidden="true" className={`absolute inset-0 flex items-center gap-1.5 px-4 text-xs font-semibold transition-colors ${rtlSwipeRevealSide(stage) === 'end' ? 'justify-end' : 'justify-start'} ${bg}`}>
         {stage === 'done' && <><CheckCircle2 strokeWidth={1.75} className="h-4 w-4" />{task.completed ? 'إعادة فتح' : 'تم'}</>}
         {stage === 'snooze' && <><CalendarClock strokeWidth={1.75} className="h-4 w-4" />تأجيل لبكرة</>}
@@ -104,7 +116,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               className="min-h-[52px] min-w-0 flex-1 py-1.5 text-start cursor-pointer"
             >
               <span className={`block truncate text-sm font-medium ${task.completed ? 'text-zinc-400 line-through' : 'text-zinc-100'}`}>
-                {task.emoji ? `${task.emoji} ` : ''}{task.title}
+                {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
+                <EmojiText text={task.title} size={15} />
               </span>
               <TaskMetaChips task={task} todayIso={todayIso} tomorrowIso={tomorrowIso} showList={showList} />
             </button>
@@ -152,7 +165,15 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             )}
 
             <button type="button" onClick={toggleDone} className="flex min-w-[48px] shrink-0 items-center justify-center text-zinc-400 cursor-pointer" aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}>
-              {task.completed ? <CheckCircle2 strokeWidth={1.75} className="h-5 w-5 text-[var(--dr-success)]" /> : <Circle strokeWidth={1.75} className="h-5 w-5" />}
+              <m.span
+                key={String(task.completed)}
+                initial={toggledRef.current ? { scale: 0.6 } : false}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 700, damping: 24 }}
+                className="inline-flex"
+              >
+                {task.completed ? <CheckCircle2 strokeWidth={1.75} className="h-5 w-5 text-[var(--dr-success)]" /> : <Circle strokeWidth={1.75} className="h-5 w-5" />}
+              </m.span>
             </button>
           </div>
           {showDefer && deferOpen && <QuickDeferRow task={task} todayIso={todayIso} tomorrowIso={tomorrowIso} onPatch={onPatch} onClose={() => setDeferOpen(false)} />}

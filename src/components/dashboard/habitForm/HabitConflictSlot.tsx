@@ -1,5 +1,6 @@
 import React from 'react';
 import { CONFLICT } from './radialDialMath';
+import { FluentEmoji } from '../../FluentEmoji';
 
 /** Always 32px tall, empty or not, so a warning never moves anything. */
 export const HabitConflictSlot: React.FC<{
@@ -11,7 +12,7 @@ export const HabitConflictSlot: React.FC<{
     {message && (
       <>
         <p className="min-w-0 line-clamp-2 text-center text-[11px] leading-4 font-bold" style={{ color: CONFLICT }} title={message}>
-          ⚠ {message}
+          <FluentEmoji emoji="⚠️" size={12} className="align-[-2px] me-1" />{message}
         </p>
         {suggestionAr && (
           <button

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { SuhoorPolicy } from '../../types/rhythm/habits';
+import { FluentEmoji } from '../FluentEmoji';
 import { suggestionLabelAr, type HabitYearResult } from '../../engines/rhythm/habitYearCheck';
 
 const BTN = 'min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer';
@@ -37,7 +38,7 @@ export const HabitYearNote: React.FC<{
     <div dir="rtl" className="min-h-[44px] flex items-center justify-center gap-2 text-xs" aria-live="polite">
       {blocked ? (
         <>
-          <span className="min-w-0 truncate text-rose-400" title={year?.blockedReasonAr ?? undefined}>⛔ {year?.blockedReasonAr}</span>
+          <span className="min-w-0 truncate text-rose-400" title={year?.blockedReasonAr ?? undefined}><FluentEmoji emoji="⛔" size={13} className="align-[-2px] me-1" />{year?.blockedReasonAr}</span>
           {suggestion && (
             <button type="button" onClick={() => onApply(suggestion)} className={`${BTN} shrink-0 border-[var(--dr-aqua)]/50 text-[var(--dr-aqua)]`}>
               {suggestionLabelAr(suggestion)}

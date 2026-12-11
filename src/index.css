@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/glass.css";
+@import "./styles/horizon.css";
 @import "./styles/theme-sun.css";
 @import "./styles/theme-sweep.css";
 @custom-variant dark (&:where(.dark, .dark *));
@@ -99,16 +100,9 @@
     height: 5px;
   }
 
-  *::-webkit-scrollbar-button {
-    display: none;
-    width: 0;
-    height: 0;
-  }
-
+  *::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
   *::-webkit-scrollbar-track,
-  *::-webkit-scrollbar-corner {
-    background: transparent;
-  }
+  *::-webkit-scrollbar-corner { background: transparent; }
 
   *::-webkit-scrollbar-thumb {
     background-color: rgba(255, 255, 255, 0.14);

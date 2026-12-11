@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bell } from 'lucide-react';
 import { formatDurationAr } from '../../engines/rhythm/constants';
+import { FluentEmoji } from '../FluentEmoji';
 import type { ExternalGridDrag } from './useUnplacedTrayLayer';
 
 /** Pill that follows the pointer while a tray row is dragged onto the grid. */
@@ -9,7 +10,7 @@ export const UnplacedDragGhost: React.FC<{ drag: ExternalGridDrag | null }> = ({
   const { item } = drag;
   return (
     <div style={{ left: `${drag.clientX}px`, top: `${drag.clientY - 28}px` }} className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 glass-pill rounded-full px-3 py-1.5 text-xs font-bold text-[var(--dr-aqua)]">
-      <span>{item.emoji}</span>
+      <FluentEmoji emoji={item.emoji} size={14} className="shrink-0" />
       <span className="max-w-[160px] truncate text-white">{item.title}</span>
       <span className="font-mono-tabular text-[var(--dr-aqua)] inline-flex items-center">{item.habit?.reminderOnly ? <Bell size={16} strokeWidth={1.5} aria-hidden="true" /> : item.durationMin <= 0 ? 'تذكير' : formatDurationAr(item.durationMin)}</span>
     </div>

@@ -1,5 +1,9 @@
 import { emojiCacheKey, localEventEmoji } from '../../utils/emojiRules';
+import { BUNDLED_FLUENT_EMOJIS } from '../../utils/fluentEmojiKeys';
+import { coerceToBundled } from '../../utils/fluentEmojiResolver';
 import { getGeminiApiKey, markModelUnavailable, resolveGeminiModelOrder, withModelConfig } from './config';
+
+const BUNDLED_PICKER_LIST = BUNDLED_FLUENT_EMOJIS.join(' ');
 
 const GEMINI_EMOJI_TIMEOUT_MS = 2500;
 const EMOJI_RE = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*/u;
@@ -19,9 +23,10 @@ function loadCache(): Map<string, string> {
   return emojiCache;
 }
 
-/** 0ms lookup of a previously resolved emoji for this title. */
+/** 0ms lookup of a previously resolved emoji for this title (coerced to bundled without rewriting storage). */
 export function getCachedEventEmoji(title: string): string | null {
-  return loadCache().get(emojiCacheKey(title)) ?? null;
+  const cached = loadCache().get(emojiCacheKey(title));
+  return cached ? coerceToBundled(cached) : null;
 }
 
 function cacheSet(title: string, emoji: string): void {
@@ -98,11 +103,12 @@ export function pickEventEmojiWithGemini(title: string): Promise<string | null> 
   let pending = inFlight.get(key);
   if (!pending) {
     pending = requestGeminiText(
-      `Reply with exactly one emoji that best fits this title. No other text.\nTitle: ${title}`,
+      `Reply with exactly one emoji from this list that best fits this title. No other text.\nAllowed: ${BUNDLED_PICKER_LIST}\nTitle: ${title}`,
       new AbortController().signal
     )
       .then((text) => {
-        const emoji = text?.match(EMOJI_RE)?.[0] ?? null;
+        const raw = text?.match(EMOJI_RE)?.[0] ?? null;
+        const emoji = raw ? coerceToBundled(raw) : null;
         if (emoji) cacheSet(title, emoji);
         return emoji;
       })

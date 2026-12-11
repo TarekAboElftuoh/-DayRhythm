@@ -11,6 +11,7 @@ import {
   Rows2,
 } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
+import { FluentEmoji } from '../FluentEmoji';
 import { resolveDigitalClock, type CapsulePrefs, type CapsuleTrackInfo } from './types';
 
 export const CapsuleShapeControls: React.FC<{
@@ -168,7 +169,7 @@ export const CapsulePopover: React.FC<{
             className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.03] px-2.5 py-1.5"
           >
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-sm leading-none shrink-0">{item.emoji}</span>
+              <FluentEmoji emoji={item.emoji} size={15} className="shrink-0" />
               <div className="min-w-0">
                 <div className="text-xs font-medium text-zinc-100 truncate">{item.title}</div>
                 {item.clockLabel && (

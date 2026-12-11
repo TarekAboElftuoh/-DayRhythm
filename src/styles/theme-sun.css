@@ -144,15 +144,17 @@ html.theme-sun .bg-\[var\(--dr-success\)\] {
 /* layered so utilities (danger borders) still win in sun mode */
 @layer components {
 html.theme-sun .glass-card,
-html.theme-sun .glass-elevated,
-html.theme-sun .glass-bar,
-html.theme-sun .glass-btn,
-html.theme-sun .glass-pill {
-  background: #ffffff;
+html.theme-sun .glass-elevated {
+  background:
+    linear-gradient(90deg, transparent 10%, var(--dr-rim) 50%, transparent 90%) top / 100% 1px no-repeat,
+    #ffffff;
   border-color: rgba(15, 23, 42, 0.08);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
   color: inherit;
 }
+html.theme-sun .glass-bar,
+html.theme-sun .glass-btn,
+html.theme-sun .glass-pill { background: #ffffff; border-color: rgba(15, 23, 42, 0.08); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); color: inherit; }
 html.theme-sun .glass-btn--primary {
   background: #0a7a61;
   color: #ffffff;

@@ -76,11 +76,17 @@ const compareDue = (a: DayTask, b: DayTask): number =>
 
 const compareCompletedDesc = (a: DayTask, b: DayTask): number => (b.completedAt ?? -1) - (a.completedAt ?? -1);
 
-/** Selects and orders live tasks for a view using `scheduledDate`. */
+/** Selects and orders live tasks for a view using `scheduledDate`. Keeps held items visible during 2-beat completion. */
 export function selectView(
-  tasks: readonly DayTask[], view: TaskView, todayIso: string, now: number = Date.now(),
+  tasks: readonly DayTask[],
+  view: TaskView,
+  todayIso: string,
+  now: number = Date.now(),
+  held?: ReadonlySet<string>,
 ): DayTask[] {
   const live = tasks.filter((t) => !t.deleted);
+  const isHeld = (t: DayTask) => Boolean(held?.has(t.id));
+  const isSunk = (t: DayTask) => t.completed && !isHeld(t);
   if (view === 'done') {
     return live.filter((t) => t.completed && !isExpiredCompleted(t, now)).sort(compareCompletedDesc);
   }
@@ -88,26 +94,36 @@ export function selectView(
     const start = addDaysIso(todayIso, 1);
     const end = addDaysIso(todayIso, 7);
     return live
-      .filter((t) => !t.completed && Boolean(t.scheduledDate && t.scheduledDate >= start && t.scheduledDate <= end))
+      .filter((t) => (!t.completed || isHeld(t)) && Boolean(t.scheduledDate && t.scheduledDate >= start && t.scheduledDate <= end))
       .sort(compareDue);
   }
   if (view === 'all') {
-    return live.filter((t) => !t.completed).sort(compareDue);
+    return live.filter((t) => !t.completed || isHeld(t)).sort(compareDue);
   }
   return live
-    .filter((t) => Boolean(t.scheduledDate && t.scheduledDate <= todayIso && (!t.completed || isCompletedToday(t, todayIso))))
+    .filter((t) => Boolean(t.scheduledDate && t.scheduledDate <= todayIso && (!t.completed || isHeld(t) || isCompletedToday(t, todayIso))))
     .sort((a, b) => {
-      if (a.completed !== b.completed) return a.completed ? 1 : -1;
-      return a.completed ? compareCompletedDesc(a, b) : compareDue(a, b);
+      const aSunk = isSunk(a);
+      const bSunk = isSunk(b);
+      if (aSunk !== bSunk) return aSunk ? 1 : -1;
+      return aSunk ? compareCompletedDesc(a, b) : compareDue(a, b);
     });
 }
 
-/** Sorts a view list. No-op for `'done'`; keeps completed-today tasks sunk to the bottom in `'today'`. */
-export function sortView(tasks: DayTask[], sort: TaskSort, view: TaskView): DayTask[] {
+/** Sorts a view list. No-op for `'done'`; keeps completed tasks sunk only once released from `held`. */
+export function sortView(
+  tasks: DayTask[],
+  sort: TaskSort,
+  view: TaskView,
+  held?: ReadonlySet<string>,
+): DayTask[] {
   if (view === 'done') return tasks;
+  const isSunk = (t: DayTask) => t.completed && !held?.has(t.id);
   return [...tasks].sort((a, b) => {
-    if (a.completed !== b.completed) return a.completed ? 1 : -1;
-    if (a.completed) return compareCompletedDesc(a, b);
+    const aSunk = isSunk(a);
+    const bSunk = isSunk(b);
+    if (aSunk !== bSunk) return aSunk ? 1 : -1;
+    if (aSunk) return compareCompletedDesc(a, b);
     if (sort === 'priority') return comparePriority(a, b) || compareDate(a, b) || compareTime(a, b) || compareCreatedDesc(a, b);
     if (sort === 'created') return compareCreatedDesc(a, b) || comparePriority(a, b) || compareDate(a, b);
     return compareDue(a, b);

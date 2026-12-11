@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
 import { CheckSquare } from 'lucide-react';
 import { EmptyState } from '../ui/EmptyState';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
+import { useCompletionHold } from '../../hooks/useCompletionHold';
 import { dayTaskToUnplacedItem, useGridDragStart } from '../timeline/GridDragBridge';
 import { DayCapacityBar } from '../tasks/DayCapacityBar';
 import { DoneTaskList } from '../tasks/DoneTaskList';
@@ -20,6 +23,8 @@ import { countOpenTasks, type DayTask } from './useDayTasks';
 const EMPTY: Record<TaskView, string> = {
   today: 'لا توجد مهام لليوم.', upcoming: 'لا توجد مهام قادمة.', all: 'لا توجد مهام حالياً.', done: 'لا توجد مهام منجزة.',
 };
+const TASK_LAYOUT_TRANSITION = { layout: { type: 'spring' as const, stiffness: 420, damping: 38, mass: 0.9 } };
+const TASK_EXIT = { opacity: 0, scale: 0.98, transition: { duration: 0.18 } };
 
 export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (task: DayTask) => void }> = ({ d, onDeleteTask }) => {
   const { todayCairoIso: today, tomorrowCairoIso: tomorrow } = d;
@@ -29,6 +34,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
   const [filterOpen, setFilterOpen] = useState(false);
   /** Memory-only subtask expand toggles; cleared on view switch and never stored. */
   const [toggledSubtasks, setToggledSubtasks] = useState<Set<string>>(() => new Set());
+  const { held, hold, release } = useCompletionHold();
   const startGridDrag = useGridDragStart();
   const onStartGridDrag: TaskCardProps['onStartGridDrag'] = startGridDrag
     ? (task, e) => startGridDrag(dayTaskToUnplacedItem(task), e)
@@ -45,8 +51,8 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
   }, [tasks]);
 
   const matching = useMemo(
-    () => sortView(applyTaskFilters(selectView(tasks, view, today), filters), sort, view),
-    [tasks, view, today, filters, sort],
+    () => sortView(applyTaskFilters(selectView(tasks, view, today, undefined, held), filters), sort, view, held),
+    [tasks, view, today, filters, sort, held],
   );
   const groups = view === 'upcoming' ? groupUpcoming(matching, today, tomorrow) : null;
   const placedIds = useMemo(() => new Set(d.todayPlaced.map((p) => p.dayTaskId)), [d.todayPlaced]);
@@ -61,15 +67,23 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
     task.subtasks.length > 0 && (view === 'today' ? !toggledSubtasks.has(task.id) : toggledSubtasks.has(task.id));
 
   const renderTask = (task: DayTask) => (
-    <div key={task.id} data-task-id={task.id} className="shrink-0 scroll-my-24">
+    <m.div
+      key={task.id}
+      layout="position"
+      transition={TASK_LAYOUT_TRANSITION}
+      exit={TASK_EXIT}
+      data-task-id={task.id}
+      className="shrink-0 scroll-my-24"
+    >
       <TaskCard
         task={task} todayIso={today} tomorrowIso={tomorrow}
         showList={filters.listId === null} onPatch={patch} onRemove={deleteTask}
         onOpen={(id) => openEditor?.(id)}
         subtasksOpen={isSubtasksOpen(task)} onToggleSubtasks={toggleSubtasks}
         showDefer={view === 'today' && !task.completed} onStartGridDrag={onStartGridDrag}
+        onCompleted={hold} onReopened={release}
       />
-    </div>
+    </m.div>
   );
 
   return (
@@ -108,13 +122,17 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
           ? <EmptyState icon={CheckSquare} title="لا نتائج مطابقة." actionLabel="مسح التصفية" onAction={clearFilters} />
           : <EmptyState icon={CheckSquare} title={EMPTY[view]} />
       ) : (
-        <div className="flex max-h-[55dvh] flex-col gap-1.5 overflow-y-auto overflow-x-hidden sm:max-h-[360px]">
-          {view === 'done' ? (
-            <DoneTaskList tasks={matching} onReopen={(t) => patch(t.id, { completed: false })} onDelete={deleteTask} />
-          ) : (
-            groups ? <UpcomingGroups groups={groups} renderTask={renderTask} /> : matching.map(renderTask)
-          )}
-        </div>
+        <MotionMaxScope>
+          <m.div layoutScroll className="flex max-h-[55dvh] flex-col gap-1.5 overflow-y-auto overflow-x-hidden sm:max-h-[360px]">
+            {view === 'done' ? (
+              <DoneTaskList tasks={matching} onReopen={(t) => patch(t.id, { completed: false })} onDelete={deleteTask} />
+            ) : groups ? (
+              <UpcomingGroups groups={groups} renderTask={renderTask} />
+            ) : (
+              <AnimatePresence initial={false}>{matching.map(renderTask)}</AnimatePresence>
+            )}
+          </m.div>
+        </MotionMaxScope>
       )}
     </div>
   );

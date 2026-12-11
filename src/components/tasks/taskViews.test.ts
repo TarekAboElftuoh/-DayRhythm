@@ -93,12 +93,25 @@ describe('sortView', () => {
     expect(sortView([a, b, c], 'created', 'all').map((t) => t.id)).toEqual([b.id, 'a', 'c']);
   });
 
-  it('keeps completed-today tasks sunk to the bottom in today view', () => {
+  it('keeps completed-today tasks sunk to the bottom in today view unless held', () => {
     const list = [
       mk('doneHigh', { completed: true, completedAt: 9999, priority: 'high', scheduledDate: '2026-01-28' }),
       mk('openLow', { priority: 'low', scheduledDate: '2026-01-28' }),
     ];
     expect(sortView(list, 'priority', 'today').map((t) => t.id)).toEqual(['openLow', 'doneHigh']);
+    expect(sortView(list, 'priority', 'today', new Set(['doneHigh'])).map((t) => t.id)).toEqual(['doneHigh', 'openLow']);
+  });
+
+  it('keeps completed-but-held tasks visible in upcoming and all views until released', () => {
+    const todayIso = '2026-01-28';
+    const tasks = [
+      mk('upDone', { scheduledDate: '2026-01-29', completed: true, completedAt: 5000 }),
+      mk('allDone', { scheduledDate: '2026-02-15', completed: true, completedAt: 5000 }),
+    ];
+    expect(selectView(tasks, 'upcoming', todayIso, 5000).map((t) => t.id)).toEqual([]);
+    expect(selectView(tasks, 'upcoming', todayIso, 5000, new Set(['upDone'])).map((t) => t.id)).toEqual(['upDone']);
+    expect(selectView(tasks, 'all', todayIso, 5000).map((t) => t.id)).toEqual([]);
+    expect(selectView(tasks, 'all', todayIso, 5000, new Set(['allDone'])).map((t) => t.id)).toEqual(['allDone']);
   });
 });
 

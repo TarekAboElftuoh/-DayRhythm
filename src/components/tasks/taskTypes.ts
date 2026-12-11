@@ -55,4 +55,8 @@ export interface TaskCardProps {
   showDefer: boolean;
   /** Set only while a time grid can accept the drop (desktop split view). */
   onStartGridDrag?: (task: DayTask, e: React.PointerEvent<HTMLElement>) => void;
+  /** Fires immediately when a task transitions from open -> completed (beat 1 hold). */
+  onCompleted?: (id: string) => void;
+  /** Fires immediately when a task transitions from completed -> open (cancel hold). */
+  onReopened?: (id: string) => void;
 }

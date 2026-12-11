@@ -3,6 +3,7 @@ import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { BackgroundGridItem } from './types';
 import { MedDoseButtons } from './MedDoseButtons';
+import { FluentEmoji } from '../FluentEmoji';
 import { DOCKED_PILL_PX } from './timelineColumns';
 
 /** A system pill docked inside a user card (envelop case). Positioned relative to the card. */
@@ -36,7 +37,7 @@ export const DockedSystemPills: React.FC<{ pills?: DockedSystemView[]; language:
         }`}
       >
         {d.item.med ? <MedDoseButtons med={d.item.med} title={d.item.title} compact /> : (
-          <span className="text-xs leading-none shrink-0" aria-hidden="true">{d.item.emoji}</span>
+          <FluentEmoji emoji={d.item.emoji} size={12} className="shrink-0" />
         )}
         <span className="font-mono-tabular font-digits text-xs leading-none text-zinc-400 whitespace-nowrap">
           {formatMinutes12h(d.item.startMin, language)}

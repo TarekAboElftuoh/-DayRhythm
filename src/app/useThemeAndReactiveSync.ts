@@ -8,6 +8,7 @@ import {
   clearAutoSunOverride, computeSolarEpochWindow, msUntilNextSolarBoundary, readAutoSunOverride,
   resolveSolarMinutes, resolveSolarSunMode, setAutoSunOverride, useAutoSunThemeEnabled,
 } from './autoSunThemeStore';
+import { useSolarPhase } from '../hooks/useSolarPhase';
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
@@ -35,6 +36,7 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   } = p;
 
   const autoSunEnabled = useAutoSunThemeEnabled();
+  useSolarPhase({ prayers, dailyRhythmPlan, activeTimeZone, todayCairoIso });
   const { sunriseMin, maghribMin } = resolveSolarMinutes(prayers, dailyRhythmPlan);
   const sunModeRef = useRef(sunMode);
   sunModeRef.current = sunMode;

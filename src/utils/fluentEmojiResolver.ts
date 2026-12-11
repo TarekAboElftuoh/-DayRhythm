@@ -1,29 +1,15 @@
+import { FLUENT_3D_KEYS, keyToEmoji } from './fluentEmojiKeys';
+
 const rawBase = import.meta.env.BASE_URL || '/';
 const BASE_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
-const FLUENT_3D_KEYS = new Set<string>([
-  '1f303', '1f305', '1f307', '1f30c', '1f30d', '1f310', '1f315', '1f319', '1f321', '1f324',
-  '1f326', '1f327', '1f32b', '1f331', '1f334', '1f33f', '1f345', '1f34b', '1f34f', '1f372',
-  '1f373', '1f375', '1f37d', '1f399', '1f3a7', '1f3a8', '1f3ae', '1f3af', '1f3c3', '1f3cb',
-  '1f3e5', '1f3ee', '1f48a', '1f4a7', '1f4aa', '1f4ac', '1f4bb', '1f4bc', '1f4be', '1f4c5',
-  '1f4c8', '1f4cd', '1f4d6', '1f4da', '1f4de', '1f4e6', '1f4f1', '1f4f3', '1f4f4', '1f4fa',
-  '1f504', '1f507', '1f508', '1f50a', '1f50b', '1f50c', '1f50e', '1f510', '1f514', '1f515',
-  '1f517', '1f525', '1f534', '1f54a', '1f54c', '1f5d1', '1f5d3', '1f60c', '1f634', '1f6b6',
-  '1f6bf', '1f6cb', '1f6cc', '1f6cf', '1f6e0', '1f7e2', '1f91d', '1f932', '1f957', '1f963',
-  '1f9b7', '1f9e0', '1f9f9', '1f9fc', '1fa7a', '1fa9f', '1faa5', '2194', '21a9', '23ed',
-  '23f0', '23f1', '23f3', '2600', '2601', '2611', '2615', '2696', '2699', '26a0',
-  '26a1', '26c8', '26d4', '2702', '2705', '2708', '270f', '2728', '2744', '2b50',
-]);
-
-function getAssetUrl(key: string): string | null {
-  return FLUENT_3D_KEYS.has(key) ? `${BASE_URL}fluent-3d/${key}.png` : null;
-}
+export const DEFAULT_BUNDLED_EMOJI = '📍';
 
 const VARIANT_MAP: Record<string, string> = {
   '☀': '☀️',
   '✔': '✅',
   '☑': '☑️',
-  '\u{1F5D3}': '\u{1F5D3}️',
+  '\u{1F5D3}': '\u{1F5D3}\uFE0F',
   '⚡': '⚡',
   '\u{1F54B}': '\u{1F54C}',
   '\u{1F4FF}': '\u{1F54C}',
@@ -34,14 +20,41 @@ const VARIANT_MAP: Record<string, string> = {
   '\u{1F306}': '\u{1F307}',
   '\u{1F31E}': '☀️',
   '\u{1F4C6}': '\u{1F4C5}',
+  '📌': '📍',
+  '🧲': '🔗',
 };
 
-/** Removes U+FE0F (VS16) so bare and emoji-presentation forms share one key. */
+const COERCE_ALIASES: Record<string, string> = {
+  '🏦': '💼',
+  '🛒': '📦',
+  '🎉': '✨',
+  '🧘': '😌',
+  '🚗': '✈️',
+  '🧾': '📈',
+  '💰': '📈',
+  '🎹': '🎧',
+  '🎵': '🎧',
+  '🎶': '🎧',
+  '👨‍👩‍👧': '🤝',
+  '👪': '🤝',
+  '🏠': '🛋️',
+  '🛒️': '📦',
+  '📝': '✏️',
+  '📋': '☑️',
+  '📆': '📅',
+  '🌞': '☀️',
+  '🌙': '🌙',
+  '💡': '✨',
+  '🎯': '🎯',
+};
+
+const SKIN_TONE_RE = /[\u{1F3FB}-\u{1F3FF}]/gu;
+const EMOJI_SEQ_RE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
+
 function stripVariationSelectors(raw: string): string {
-  return raw.replace(/️/g, '');
+  return raw.replace(/\uFE0F/g, '');
 }
 
-/** Lowercase hex codepoints joined by '-', e.g. "2600-fe0f". */
 function toCodepointKey(value: string): string {
   return [...value]
     .map((c) => c.codePointAt(0)?.toString(16).toLowerCase())
@@ -49,35 +62,81 @@ function toCodepointKey(value: string): string {
     .join('-');
 }
 
+function baseCodepointKey(value: string): string {
+  const firstSegment = value.split('\u200D')[0] ?? '';
+  const cleaned = stripVariationSelectors(firstSegment.replace(SKIN_TONE_RE, ''));
+  const firstChar = [...cleaned][0];
+  const cp = firstChar?.codePointAt(0);
+  return cp !== undefined ? cp.toString(16).toLowerCase() : '';
+}
+
+function lookupKey(candidate: string): string | null {
+  return candidate && FLUENT_3D_KEYS.has(candidate) ? candidate : null;
+}
+
+/**
+ * Resolves any emoji or asset key to its bundled Fluent 3D key (110 assets) or `null`.
+ * Fallback chain: full key -> strip FE0F -> base codepoint (drop ZWJ tail & skin tones) -> null.
+ */
+export function emojiKeyFor(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const lower = trimmed.toLowerCase();
+  if (FLUENT_3D_KEYS.has(lower)) return lower;
+
+  const stripped = stripVariationSelectors(trimmed);
+  const canonical = VARIANT_MAP[stripped] ?? trimmed;
+  const canonicalStripped = stripVariationSelectors(canonical);
+
+  return (
+    lookupKey(toCodepointKey(canonical)) ??
+    lookupKey(toCodepointKey(canonicalStripped)) ??
+    lookupKey(baseCodepointKey(canonical)) ??
+    null
+  );
+}
+
+/** Coerces any emoji into one guaranteed to be in the bundled 110 Fluent 3D set. */
+export function coerceToBundled(raw: string | undefined | null, fallback = DEFAULT_BUNDLED_EMOJI): string {
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  const stripped = stripVariationSelectors(trimmed);
+  const mapped = VARIANT_MAP[stripped] ?? COERCE_ALIASES[stripped] ?? COERCE_ALIASES[trimmed] ?? trimmed;
+  const key = emojiKeyFor(mapped);
+  if (key) {
+    const base = VARIANT_MAP[stripped] ?? COERCE_ALIASES[stripped] ?? COERCE_ALIASES[trimmed];
+    if (base) return base;
+    // Keep clean glyph if full/FE0F-stripped matches, otherwise return base bundled glyph.
+    const direct = lookupKey(toCodepointKey(mapped)) ?? lookupKey(toCodepointKey(stripVariationSelectors(mapped)));
+    return direct ? mapped : keyToEmoji(key);
+  }
+  return fallback;
+}
+
 export function resolveFluentEmoji(raw: string): {
   canonical: string;
   assetUrl: string | null;
 } {
   if (!raw) return { canonical: '', assetUrl: null };
-
   const trimmed = raw.trim();
   const stripped = stripVariationSelectors(trimmed);
   const canonical = VARIANT_MAP[stripped] ?? trimmed;
-
-  const asset =
-    getAssetUrl(toCodepointKey(canonical)) ??
-    getAssetUrl(toCodepointKey(stripVariationSelectors(canonical))) ??
-    getAssetUrl(canonical) ??
-    getAssetUrl(stripped) ??
-    null;
-
-  return { canonical, assetUrl: asset };
+  const key = emojiKeyFor(canonical);
+  return {
+    canonical,
+    assetUrl: key ? `${BASE_URL}fluent-3d/${key}.png` : null,
+  };
 }
 
 export function resolveFluentEmojiString(raw: string, maxEmojis = 2): string {
   if (!raw) return '';
-  const emojiRe =
-    /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
   let count = 0;
-  return raw.replace(emojiRe, (match) => {
+  return raw.replace(EMOJI_SEQ_RE, (match) => {
     if (count >= maxEmojis) return match;
     count++;
-    const { canonical } = resolveFluentEmoji(match);
-    return canonical;
+    return resolveFluentEmoji(match).canonical;
   });
 }

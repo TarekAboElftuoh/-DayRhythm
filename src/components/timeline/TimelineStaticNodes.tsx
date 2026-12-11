@@ -7,6 +7,7 @@ import {
   type DayTimelineLockedBlock,
 } from '../../engines/lifeRhythmEngine';
 import { MedDoseButtons } from './MedDoseButtons';
+import { FluentEmoji } from '../FluentEmoji';
 
 export const TimelineLockedNode: React.FC<{
   blk: DayTimelineLockedBlock;
@@ -34,9 +35,7 @@ export const TimelineLockedNode: React.FC<{
       >
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="text-lg leading-none shrink-0" aria-hidden="true">
-              {blk.emoji}
-            </span>
+            <FluentEmoji emoji={blk.emoji} size={18} className="shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-xs sm:text-sm font-semibold text-zinc-300 truncate">

@@ -137,4 +137,21 @@ describe('buildWidgetSnapshot', () => {
     });
     expect(widgetSnapshotSignature(snap)).toBe(widgetSnapshotSignature(snap2));
   });
+
+  it('attaches optional emojiKey on task, habit, timeline, and nowCard items while keeping v: 1', () => {
+    const nowMs = zonedMinuteToEpochMs(TODAY, 15 * 60, TZ);
+    const snap = buildWidgetSnapshot({
+      nowMs, todayIso: TODAY, timeZone: TZ, sunMode: false, autoSun: false,
+      prayers: PRAYERS, dailyRhythmPlan: PLAN,
+      tasks: [mkTask({ id: 't1', title: 'تمرين', emoji: '🏋🏽‍♂️', scheduledDate: TODAY, scheduledTime: '16:00', durationMin: 30 })],
+      resolvedHabits: [mkHabit('h1', '📖 قراءة', 17 * 60)],
+      liveBlocks: [mkBlock({ id: 'b1', categoryAr: 'اجتماع', emojiPair: '💼', startMin: 15 * 60, durationMin: 30 })],
+    });
+    expect(snap.v).toBe(1);
+    expect(snap.tasks[0].emojiKey).toBe('1f3cb');
+    expect(snap.habits[0].emojiKey).toBe('1f4d6');
+    expect(snap.timeline.find((i) => i.id === 'b1')?.emojiKey).toBe('1f4bc');
+    expect(snap.timeline.find((i) => i.id === 'task_t1')?.emojiKey).toBe('1f3cb');
+    expect(snap.nowCard?.emojiKey).toBe('1f4bc');
+  });
 });

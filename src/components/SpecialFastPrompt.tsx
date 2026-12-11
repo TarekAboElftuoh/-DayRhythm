@@ -6,6 +6,7 @@ import {
   SPECIAL_FAST_DECISION_EVENT,
 } from '../utils/specialFastDecisions';
 import { GlassButton } from './ui/GlassButton';
+import { FluentEmoji } from './FluentEmoji';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 /** Blocking day-before prompt for Arafah / Ashura. No outside-click or Esc dismiss: user must answer. */
@@ -43,7 +44,7 @@ export const SpecialFastPrompt: React.FC<{ todayCairoIso: string; activeTimeZone
       dir="rtl"
     >
       <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-900 p-5 text-center">
-        <div className="text-4xl mb-2">{target.special.emoji}</div>
+        <div className="mb-2 flex justify-center"><FluentEmoji emoji={target.special.emoji} size={36} /></div>
         <p className="text-base font-bold text-zinc-100 mb-4">غداً يوم {name} — هل تنوي الصيام؟</p>
         <div className="flex gap-3">
           <GlassButton

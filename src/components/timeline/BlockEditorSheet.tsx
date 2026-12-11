@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { AnimatePresence, m, useDragControls } from 'framer-motion';
 import { Clock, Pencil, X } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
+import { FluentEmoji } from '../FluentEmoji';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
 import { HABIT_EDIT_EVENT } from '../../engines/rhythm/habitOverlap';
@@ -140,7 +141,7 @@ export const BlockEditorSheet: React.FC<{
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-lg shrink-0" aria-hidden="true">{item.emoji}</span>
+                      <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />
                       <div className="min-w-0">
                         <h3 id="block-editor-sheet-title" className="text-sm font-bold text-white truncate"><bdi>{shown.title}</bdi></h3>
                         <div className="font-mono-tabular text-xs text-[var(--dr-aqua)]">{timeLabel}</div>

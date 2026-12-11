@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getCachedEventEmoji, pickEventEmojiWithGemini } from '../services/gemini/eventEmoji';
 import { emojiCacheKey, pickShownEmoji, type EmojiAnswer } from '../utils/emojiRules';
+import { coerceToBundled } from '../utils/fluentEmojiResolver';
 
 const DEBOUNCE_MS = 300;
 const EMOJI_LEAD_RE = /^\p{Extended_Pictographic}/u;
@@ -33,6 +34,7 @@ export function useAutoEmoji(title: string, { active }: { active: boolean }): { 
   }, [key, skip]);
 
   const dismiss = useCallback(() => setDismissedKey(key), [key]);
-  const emoji = skip ? '' : pickShownEmoji({ key, remote, cached: getCachedEventEmoji(key) });
+  const rawEmoji = skip ? '' : pickShownEmoji({ key, remote, cached: getCachedEventEmoji(key) });
+  const emoji = rawEmoji ? coerceToBundled(rawEmoji) : '';
   return { emoji, dismiss };
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence } from 'framer-motion';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import type { UpcomingGroup } from './taskTypes';
 
@@ -13,7 +14,7 @@ export const UpcomingGroups: React.FC<{ groups: UpcomingGroup[]; renderTask: (ta
           <span aria-hidden="true" className="h-px flex-1 bg-white/15" />
           <span className="font-mono-tabular font-normal text-zinc-500">{group.tasks.length}</span>
         </h3>
-        {group.tasks.map(renderTask)}
+        <AnimatePresence initial={false}>{group.tasks.map(renderTask)}</AnimatePresence>
       </section>
     ))}
   </>

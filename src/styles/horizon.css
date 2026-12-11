@@ -1,0 +1,137 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Living Horizon Light sheen (WS-1) — solar-phase rim + one-shot GPU sweep.
+   Opaque compositor-only surfaces; never gated on hover:none.
+   ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  --dr-rim: rgba(127, 255, 212, 0.42);
+  --dr-rim-core: #7fffd4;
+  --dr-sweep-tint: rgba(127, 255, 212, 0.22);
+  --dr-sweep-peak: rgba(255, 255, 255, 0.16);
+}
+
+html[data-solar-phase="dawn"] {
+  --dr-rim: rgba(160, 255, 225, 0.5);
+  --dr-rim-core: #a0ffe1;
+  --dr-sweep-tint: rgba(160, 255, 225, 0.26);
+}
+
+html[data-solar-phase="day"] {
+  --dr-rim: rgba(140, 255, 220, 0.46);
+  --dr-rim-core: #7fffd4;
+  --dr-sweep-tint: rgba(140, 255, 220, 0.24);
+}
+
+html[data-solar-phase="dusk"] {
+  --dr-rim: rgba(160, 255, 225, 0.44);
+  --dr-rim-core: #7fffd4;
+  --dr-sweep-tint: rgba(160, 255, 225, 0.22);
+}
+
+html[data-solar-phase="night"] {
+  --dr-rim: rgba(127, 255, 212, 0.42);
+  --dr-rim-core: #7fffd4;
+  --dr-sweep-tint: rgba(127, 255, 212, 0.2);
+}
+
+html.theme-sun,
+html.theme-sun[data-solar-phase="dawn"],
+html.theme-sun[data-solar-phase="day"],
+html.theme-sun[data-solar-phase="dusk"],
+html.theme-sun[data-solar-phase="night"] {
+  --dr-rim: rgba(255, 255, 255, 0.9);
+  --dr-rim-core: #0a7a61;
+  --dr-sweep-tint: rgba(10, 122, 97, 0.14);
+  --dr-sweep-peak: rgba(255, 255, 255, 0.55);
+}
+
+@layer components {
+  .glass-card {
+    background:
+      linear-gradient(90deg, transparent 10%, var(--dr-rim) 50%, transparent 90%) top / 100% 1px no-repeat,
+      linear-gradient(160deg, rgba(127, 255, 212, 0.045) 0%, rgba(3, 7, 7, 0.96) 28%, #000000 100%);
+  }
+
+  .glass-elevated {
+    background:
+      linear-gradient(90deg, transparent 10%, var(--dr-rim) 50%, transparent 90%) top / 100% 1px no-repeat,
+      #09090B;
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .glass-elevated {
+      background:
+        linear-gradient(90deg, transparent 10%, var(--dr-rim) 50%, transparent 90%) top / 100% 1px no-repeat,
+        #000000;
+    }
+  }
+}
+
+@keyframes dr-sweep {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(110%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes dr-sweep-rtl {
+  0% {
+    transform: translate3d(110%, 0, 0);
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
+  }
+}
+
+:where([data-sweep]) {
+  position: relative;
+  overflow-x: clip;
+}
+
+[data-sweep]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    105deg,
+    transparent 24%,
+    var(--dr-sweep-tint) 46%,
+    var(--dr-sweep-peak) 52%,
+    var(--dr-sweep-tint) 58%,
+    transparent 76%
+  );
+  will-change: transform, opacity;
+  animation: dr-sweep 560ms cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+}
+
+[dir="rtl"] [data-sweep]::after,
+[data-sweep][dir="rtl"]::after {
+  animation-name: dr-sweep-rtl;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sweep]::after {
+    animation: none;
+    opacity: 0;
+  }
+}

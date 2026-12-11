@@ -3,6 +3,7 @@ import { Clock, PauseCircle, Pill, PlayCircle, Repeat } from 'lucide-react';
 import type { DynamicHabit, MedicationItem, TravelDeferrableCategory, TravelDurationMode } from '../../types/dayrhythm';
 import { CATEGORY_ITEMS, DURATION_CHIPS } from './constants';
 import { GlassButton } from '../ui/GlassButton';
+import { FluentEmoji } from '../FluentEmoji';
 
 export const TravelSections: React.FC<{
   durationMode: TravelDurationMode;
@@ -86,7 +87,7 @@ export const TravelSections: React.FC<{
         <div className="glass-card rounded-2xl border p-4 space-y-2">
           {/* Immutable Prayers badge */}
           <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
-            <span className="text-emerald-200 font-medium">🕌 الصلوات الخمس</span>
+            <span className="text-emerald-200 font-medium"><FluentEmoji emoji="🕌" size={13} className="align-[-2px] me-1" />الصلوات الخمس</span>
             <span className="text-xs text-emerald-300">مستمرة دائماً</span>
           </div>
 

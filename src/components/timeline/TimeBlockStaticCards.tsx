@@ -7,6 +7,7 @@ import type { BackgroundGridItem } from './types';
 import { MedDoseButtons } from './MedDoseButtons';
 import { DOSE_COLLISION_NOTE_AR } from '../../engines/rhythm/medicationSchedule';
 import { columnStyle, type ColumnSlot } from './timelineColumns';
+import { FluentEmoji } from '../FluentEmoji';
 import { compactRange, WAKE_BLOCK_ID } from './timeGridLayout';
 
 const HATCH_PATTERN =
@@ -73,9 +74,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
           {isSleep ? (
             <Moon strokeWidth={1.75} className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden="true" />
           ) : (
-            <span className="text-xs leading-none shrink-0 @max-[300px]:hidden" aria-hidden="true">
-              {block.emoji}
-            </span>
+            <FluentEmoji emoji={block.emoji} size={12} className="shrink-0 @max-[300px]:hidden" />
           )}
           <span className="truncate text-xs font-medium leading-4 text-zinc-100">{title}</span>
         </div>
@@ -139,7 +138,7 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
       <div className="flex w-full items-center justify-between gap-1.5 min-w-0">
         <div className="flex items-center gap-1 min-w-0">
           {item.med ? <MedDoseButtons med={item.med} title={item.title} compact /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-zinc-400" aria-hidden="true" />}
-          <span className="text-xs leading-none shrink-0" aria-hidden="true">{item.emoji}</span>
+          <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />
           <span className="truncate text-xs font-medium text-zinc-300">{item.title}</span>
           {item.med && item.med.doses.length > 1 && <span className="truncate text-xs text-amber-300">{DOSE_COLLISION_NOTE_AR}</span>}
         </div>

@@ -3,6 +3,7 @@ import type { AppLanguage } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { pinExtraLabel, type ReminderPinGroup } from '../../engines/rhythm/reminderPins';
+import { FluentEmoji } from '../FluentEmoji';
 import type { DayYMapper } from './dayYMapper';
 
 const PIN_PX = 20;
@@ -49,7 +50,7 @@ const ReminderPin: React.FC<PinHandlers & {
           dragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''
         } ${roomy ? "after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']" : ''}`}
       >
-        <span aria-hidden="true">{item.emoji}</span>
+        <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />
         <span className={`truncate font-semibold ${item.completed ? 'line-through' : ''}`}>{item.title}</span>
         {merged && <span className="font-bold text-[var(--dr-aqua)]">{pinExtraLabel(group.items.length)}</span>}
         <span className="font-mono-tabular text-[var(--dr-aqua)]">{time}</span>
@@ -61,7 +62,7 @@ const ReminderPin: React.FC<PinHandlers & {
               key={i.id} type="button" onClick={() => { setOpen(false); onSelect?.(i); }}
               className="min-h-[44px] px-3 text-right text-xs text-zinc-100 hover:bg-white/10 cursor-pointer"
             >
-              {i.emoji} {i.title}
+              <FluentEmoji emoji={i.emoji} size={13} className="align-[-2px] me-1" />{i.title}
             </button>
           ))}
         </div>

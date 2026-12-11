@@ -9,6 +9,7 @@ import {
   type FloatingPiPCapsuleProps,
 } from './types';
 import { CapsulePopover } from './CapsulePopover';
+import { FluentEmoji } from '../FluentEmoji';
 import type { getCapsuleSizeTokens } from '../capsule/capsuleHelpers';
 
 export interface ComputedCapsuleTimers {
@@ -147,7 +148,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
         }
       >
         <div className="flex items-center gap-1.5" title={`${activePrimary.title}${activePrimary.clockLabel ? ` (${activePrimary.clockLabel})` : ''} · ${activePrimary.statusLabel ?? statusLabel}`}>
-          <span className={sizeTokens.emojiCls}>{activePrimary.emoji}</span>
+          <FluentEmoji emoji={activePrimary.emoji} size={16} className="shrink-0" />
           <span dir="ltr" className={`${sizeTokens.clockCls} ${activePrimaryUrgent ? 'text-[#FF6B6B]' : activePrimary.isNow ? 'text-[var(--dr-success)]' : 'text-[var(--dr-aqua)]'}`}>
             {activePrimaryClock}
           </span>
@@ -157,7 +158,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
           <>
             <span className={isVertical ? 'w-full h-px bg-white/[0.08] shrink-0' : 'h-3.5 w-px bg-white/[0.12] shrink-0'} />
             <div className="flex items-center gap-1.5" title={`${activeTask.title}${activeTask.clockLabel ? ` — الساعة ${activeTask.clockLabel}` : ''} · ${activeTask.statusLabel ?? ''}`}>
-              <span className={sizeTokens.emojiCls}>{activeTask.emoji}</span>
+              <FluentEmoji emoji={activeTask.emoji} size={16} className="shrink-0" />
               <span dir="ltr" className={`${sizeTokens.clockCls} ${activeTaskUrgent ? 'text-[#FF6B6B]' : activeTask.isNow ? 'text-[var(--dr-success)]' : activeTask.emoji === '💧' ? 'text-sky-300' : 'text-amber-300'}`}>
                 {activeTaskClock}
               </span>

@@ -7,6 +7,7 @@ import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import type { HabitDragToastState } from './types';
 import { SCRUB_SPRING } from '../ui/scrub/tokens';
 import { useModalMotion } from '../ui/modalMotion';
+import { FluentEmoji } from '../FluentEmoji';
 import { GlassButton } from '../ui/GlassButton';
 
 export const TimelineSheets: React.FC<{
@@ -80,7 +81,7 @@ export const TimelineSheets: React.FC<{
                 <div key={`plan-${item.id}`} className="py-2.5 space-y-1 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-white truncate">
-                      {item.emoji} {item.title}
+                      <FluentEmoji emoji={item.emoji} size={14} className="align-[-2px] me-1" />{item.title}
                     </span>
                     {item.suggestedSlot && (
                       <span className="font-mono-tabular text-[var(--dr-aqua)] font-semibold shrink-0">
@@ -135,7 +136,7 @@ export const TimelineSheets: React.FC<{
           className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] md:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 glass-pill rounded-full px-3 py-1.5 text-xs"
         >
           <span className="truncate font-medium text-zinc-100">
-            {habitToast.emoji} {habitToast.habit.title}
+            <FluentEmoji emoji={habitToast.emoji} size={14} className="align-[-2px] me-1" />{habitToast.habit.title}
           </span>
           <span className="shrink-0 font-mono-tabular font-digits text-[var(--dr-aqua)]">
             {formatMinutes12h(habitToast.nextStartMin, language)}

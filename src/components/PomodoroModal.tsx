@@ -4,6 +4,8 @@ import { Drawer } from 'vaul';
 import { MotionMaxScope } from './ui/MotionMaxScope';
 import { PcModalFrame } from './ui/PcModalFrame';
 import { GlassButton } from './ui/GlassButton';
+import { EmojiText } from './EmojiText';
+import { FluentEmoji } from './FluentEmoji';
 import { PomodoroState } from '../types/dayrhythm';
 import { usePomodoroRemainingSeconds } from '../app/pomodoroTickStore';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
@@ -134,7 +136,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
               size="sm"
               onClick={() => onSelectPreset(p.min)}
             >
-              <span className="font-mono-tabular">{p.label}</span>
+              <span className="font-mono-tabular"><EmojiText text={p.label} size={13} /></span>
             </GlassButton>
           );
         })}
@@ -199,7 +201,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
             <div className="overflow-y-auto px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               {renderBody(
                 <Drawer.Title className="text-base font-bold text-white">
-                  ⏱️ محرك التركيز (Cirillo 25/5)
+                  <FluentEmoji emoji="⏱️" size={16} className="align-[-2px] me-1" />محرك التركيز (Cirillo 25/5)
                 </Drawer.Title>
               )}
             </div>
@@ -222,7 +224,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
     >
       <MotionMaxScope>
         {renderBody(
-          <h2 className="text-base font-bold text-white">⏱️ محرك التركيز (Cirillo 25/5)</h2>
+          <h2 className="text-base font-bold text-white"><FluentEmoji emoji="⏱️" size={16} className="align-[-2px] me-1" />محرك التركيز (Cirillo 25/5)</h2>
         )}
       </MotionMaxScope>
     </PcModalFrame>
