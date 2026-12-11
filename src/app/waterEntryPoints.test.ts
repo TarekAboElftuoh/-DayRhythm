@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyAppSettingsPatch, type ApplyAppSettingsCtx } from './applyAppSettingsHelper';
+import { buildExactAlarmBatch, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { useAppMiscHandlers, type UseAppMiscHandlersParams } from './useAppMiscHandlers';
 import { useHydrationHandlers } from './useHydrationHandlers';
 import { useScheduleAndTravelHandlers } from './useScheduleAndTravelHandlers';
@@ -134,5 +135,45 @@ describe('water reminder Done', () => {
     expect(logged.slotOpIds?.[3]).toBe('cup-four');
     expect(emitCrossDeviceSync).toHaveBeenCalledWith('alarm_dismiss', 'water_confirmed', undefined,
       expect.objectContaining({ occurrenceKey: alertKey, slotIndex: 3 }));
+  });
+});
+
+describe('water exact alarm batch', () => {
+  it('omits water_<date>_<cupIndex> immediately when slots[idx] becomes true', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-11T11:59:00.000Z'));
+    try {
+      const baseInput = {
+        activeTimeZone: 'UTC',
+        todayCairoIso: '2026-12-11',
+        lifeProfile: DEFAULT_LIFE_PROFILE,
+        dailyRhythmPlan: {
+          dayStartMin: 6 * 60, wakeMin: 6 * 60, bedtimeMin: 23 * 60, cupSizeMl: 250,
+          isFastingToday: false, isFastingTomorrow: false,
+          hydrationSlots: [
+            { cupIndex: 1, timeMinutes: 12 * 60, kind: 'regular' },
+            { cupIndex: 2, timeMinutes: 14 * 60, kind: 'regular' },
+          ],
+        },
+        quietMode: 'off', adhanOverrideSilent: false, sanctuaryOverrideUntilMs: 0, lowEnergyActive: false,
+        includePrayerAnchors: false, prayers: [], sunlightSettings: { enabled: false }, sunlightSessions: [],
+        waterRemindersEnabled: true, targetCups: 2, travelState: { active: false },
+        medications: [], liveBlocks: [], dayTasks: [], habits: [], resolvedHabits: [],
+        hydrationToday: { dateKey: '2026-12-11', labelAr: 'x', cupsLogged: 0, targetCups: 2, slots: [false, false] },
+      } as unknown as BuildExactAlarmsInput;
+
+      const beforeIds = buildExactAlarmBatch(baseInput).alarms.map((a) => a.id);
+      expect(beforeIds).toContain('water_2026-12-11_1');
+      expect(beforeIds).toContain('water_2026-12-11_2');
+
+      const afterIds = buildExactAlarmBatch({
+        ...baseInput,
+        hydrationToday: { ...baseInput.hydrationToday!, cupsLogged: 1, slots: [true, false] },
+      }).alarms.map((a) => a.id);
+      expect(afterIds).not.toContain('water_2026-12-11_1');
+      expect(afterIds).toContain('water_2026-12-11_2');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

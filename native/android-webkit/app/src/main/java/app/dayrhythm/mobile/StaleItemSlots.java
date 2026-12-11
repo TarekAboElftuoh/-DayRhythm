@@ -7,7 +7,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,10 +29,12 @@ final class StaleItemSlots {
 
     static Predicate<String> stale(JSONArray alarms, int maxItems, JSONObject wrapper) {
         Map<String, String> upcoming = new HashMap<>();
+        Set<String> activeWater = new HashSet<>();
         for (int i = 0; i < maxItems; i++) {
             JSONObject alarm = alarms.optJSONObject(i);
             if (alarm == null) continue;
             String id = alarm.optString("id");
+            if (id.startsWith("water_")) activeWater.add(id);
             Matcher match = SLOT.matcher(id);
             if (match.matches()) upcoming.put(datedKey(match), id);
         }
@@ -39,6 +43,7 @@ final class StaleItemSlots {
         JSONObject itemSlots = wrapper == null ? null : wrapper.optJSONObject("itemSlots");
         return id -> {
             if (id == null) return false;
+            if (id.startsWith("water_")) return !activeWater.contains(id);
             Matcher match = SLOT.matcher(id);
             if (!match.matches()) return false;
             String kind = match.group(1);

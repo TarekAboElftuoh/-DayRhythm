@@ -1,7 +1,9 @@
 package app.dayrhythm.mobile;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Every path that makes an alert ring: scheduled, live and relayed. */
@@ -58,17 +60,8 @@ final class AlarmFirePipeline {
         RECENT_FIRED_KEYS.keySet().removeIf(k -> !k.startsWith("occ:"));
     }
 
-    static void scheduleUnattendedAutoSnooze(
-            Context context,
-            int notifId,
-            String alarmId,
-            String kind,
-            String title,
-            String body,
-            String medId,
-            String doseTime,
-            String fusionJson
-    ) {
+    static void scheduleUnattendedAutoSnooze(Context context, int notifId, String alarmId, String kind,
+            String title, String body, String medId, String doseTime, String fusionJson) {
         if (context == null) return;
         final Context app = context.getApplicationContext();
         final AlertIdentity identity = new AlertIdentity(QuickActionProcessor.fusionOccurrenceKey(fusionJson), alarmId, kind, medId);
@@ -80,46 +73,21 @@ final class AlarmFirePipeline {
             if ("charge".equals(kind) || "water".equals(kind)) return; // close only
             if (isSunlightAlert(identity.occurrenceKey, kind, QuickActionProcessor.soundFamilyFrom(fusionJson))) return;
             long retryAtMs = System.currentTimeMillis() + 5L * 60_000L;
-            SnoozeStore.schedule(
-                    app,
-                    notifId,
-                    alarmId != null ? alarmId : ("autosnooze_" + notifId),
-                    kind != null ? kind : "general",
-                    title != null ? title : "تذكير · إيقاع اليوم",
-                    body != null ? body : "إعادة تنبيه تلقائية بعد 5 دقائق",
-                    medId != null ? medId : "",
-                    doseTime != null ? doseTime : "",
-                    retryAtMs,
-                    5,
-                    fusionJson
-            );
+            SnoozeStore.schedule(app, notifId, alarmId != null ? alarmId : ("autosnooze_" + notifId),
+                    kind != null ? kind : "general", title != null ? title : "تذكير · إيقاع اليوم",
+                    body != null ? body : "إعادة تنبيه تلقائية بعد 5 دقائق", medId != null ? medId : "",
+                    doseTime != null ? doseTime : "", retryAtMs, 5, fusionJson);
         });
     }
 
     public static void triggerImmediateNativeAlarm(
-            Context context,
-            String title,
-            String body,
-            String kind,
-            boolean continuous,
-            int snoozeMinutes
-    ) {
+            Context context, String title, String body, String kind, boolean continuous, int snoozeMinutes) {
         triggerImmediateNativeAlarm(context, title, body, kind, continuous, snoozeMinutes, null, "", "", "");
     }
 
     /** Full-payload immediate path: alarmId / medId / doseTime / fusion blob (habit + occurrenceKey) reach "تم" intact. */
-    public static void triggerImmediateNativeAlarm(
-            Context context,
-            String title,
-            String body,
-            String kind,
-            boolean continuous,
-            int snoozeMinutes,
-            String alarmIdIn,
-            String medIdIn,
-            String doseTimeIn,
-            String fusionJsonIn
-    ) {
+    public static void triggerImmediateNativeAlarm(Context context, String title, String body, String kind,
+            boolean continuous, int snoozeMinutes, String alarmIdIn, String medIdIn, String doseTimeIn, String fusionJsonIn) {
         if (context == null) return;
         synchronized (ExactAlarmScheduler.class) {
             final String medId = medIdIn != null ? medIdIn : "";
@@ -143,37 +111,18 @@ final class AlarmFirePipeline {
             try {
                 int notifId = 7100 + Math.abs((title != null ? title : "alarm").hashCode() % 1000);
                 final String alarmId = alarmIdIn != null && !alarmIdIn.isEmpty() ? alarmIdIn : "live_" + notifId;
-                boolean posted = AlarmNotifier.showInteractiveNotification(
-                        context,
-                        notifId,
-                        alarmId,
-                        kind != null ? kind : "general",
-                        title != null ? title : "تنبيه إيقاع اليوم",
-                        body != null ? body : "",
-                        medId,
-                        doseTime,
-                        ExactAlarmScheduler.sanitizeSnoozeMinutes(snoozeMinutes),
-                        fullScreen,
-                        fusionJson,
-                        false
-                );
+                boolean posted = AlarmNotifier.showInteractiveNotification(context, notifId, alarmId,
+                        kind != null ? kind : "general", title != null ? title : "تنبيه إيقاع اليوم",
+                        body != null ? body : "", medId, doseTime, ExactAlarmScheduler.sanitizeSnoozeMinutes(snoozeMinutes),
+                        fullScreen, fusionJson, false);
                 if (!posted) return;
                 scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
                 AlarmAudioEngine.ringForAlarm(context, notifId, continuous, kind, fusionJson);
                 if (fullScreen) {
                     AlarmScreen.wakeScreen(context, "DayRhythm:ImmediateAlarmWakeLock");
-                    AlarmScreen.launchAlarmCard(
-                            context,
-                            notifId,
-                            alarmId,
-                            kind != null ? kind : "general",
-                            title != null ? title : "تنبيه إيقاع اليوم",
-                            body != null ? body : "",
-                            medId,
-                            doseTime,
-                            snoozeMinutes,
-                            fusionJson
-                    );
+                    AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind != null ? kind : "general",
+                            title != null ? title : "تنبيه إيقاع اليوم", body != null ? body : "", medId, doseTime,
+                            snoozeMinutes, fusionJson);
                 }
                 CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis(),
                         new AlertIdentity(QuickActionProcessor.fusionOccurrenceKey(fusionJson), alarmId, kind, medId));
@@ -182,11 +131,39 @@ final class AlarmFirePipeline {
         }
     }
 
+    /** Drops relayed water alerts whose cup was already logged and removed from the local schedule. */
+    private static boolean isDroppedWaterRelay(Context context, String kind, String occurrenceKey, String alertId) {
+        if (context == null || !"water".equals(kind)) return false;
+        boolean hasWaterKey = (occurrenceKey != null && occurrenceKey.startsWith("water_"))
+                || (alertId != null && alertId.startsWith("water_"));
+        if (!hasWaterKey) return false;
+        SharedPreferences prefs = context.getSharedPreferences(ReminderAlarmReceiver.PREFS_ALARMS, Context.MODE_PRIVATE);
+        String cached = prefs.getString(ReminderAlarmReceiver.KEY_CACHED_SCHEDULE, "");
+        if (cached == null || cached.trim().isEmpty()) return false;
+        try {
+            JSONArray arr = new JSONArray(cached);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.optJSONObject(i);
+                if (item == null) continue;
+                String itemId = item.optString("id", "");
+                String itemOcc = item.optString("occurrenceKey", "");
+                if (occurrenceKey != null && !occurrenceKey.isEmpty()
+                        && (occurrenceKey.equals(itemOcc) || occurrenceKey.equals(itemId))) return false;
+                if (alertId != null && !alertId.isEmpty()
+                        && (alertId.equals(itemId) || alertId.equals(itemOcc))) return false;
+            }
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     /** Alert relayed from another device: keeps its key, sound family and silence rule. */
     static void triggerRemoteAlarm(
             Context context, String title, String body, String kind, int snoozeMinutes,
             String occurrenceKey, String alertId, String soundFamily, boolean muted
     ) {
+        if (isDroppedWaterRelay(context, kind, occurrenceKey, alertId)) return;
         String fusionJson = "";
         try {
             fusionJson = QuickActionProcessor.fusionJsonFrom(new JSONObject()
@@ -217,8 +194,7 @@ final class AlarmFirePipeline {
                 CloudSignalClient.sendAlarmTrigger(context, title, body, kind, snoozeMin, "", "", occ,
                         QuickActionProcessor.soundFamilyFrom(fusionJson), true);
                 DayRhythmSyncService.advanceScheduleIfExpired(context);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) {}
             return;
         }
 
@@ -249,8 +225,7 @@ final class AlarmFirePipeline {
                     trigEmoji = fj.optString("habitEmoji", "");
                     trigSource = fj.optString("sourceLabel", "");
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) {}
             CloudSignalClient.sendAlarmTrigger(context, title, body, kind, snoozeMin, trigEmoji, trigSource, trigOcc,
                     QuickActionProcessor.soundFamilyFrom(fusionJson), QuickActionProcessor.fusionMuted(fusionJson));
 
@@ -259,7 +234,6 @@ final class AlarmFirePipeline {
 
             // Immediately advance the background Live Alerts countdown to the next scheduled event
             DayRhythmSyncService.advanceScheduleIfExpired(context);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
     }
 }
