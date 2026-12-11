@@ -18,6 +18,8 @@ final class RemainingListFactory implements RemoteViewsService.RemoteViewsFactor
         String id;
         String kind;
         String title;
+        String emoji = "";
+        String emojiKey = "";
         String time = "";
         String deepLink;
         boolean active;
@@ -47,8 +49,9 @@ final class RemainingListFactory implements RemoteViewsService.RemoteViewsFactor
             Row row = new Row();
             row.id = item.optString("id");
             row.kind = item.optString("kind");
-            String emoji = item.optString("emoji");
-            row.title = (emoji.isEmpty() ? "" : emoji + " ") + item.optString("title");
+            row.emoji = item.optString("emoji");
+            row.emojiKey = item.optString("emojiKey");
+            row.title = item.optString("title");
             row.time = WidgetThemeBinder.time(item.optString("time12h"));
             row.active = start <= nowMs && nowMs < end;
             row.done = item.optBoolean("completed");
@@ -95,7 +98,9 @@ final class RemainingListFactory implements RemoteViewsService.RemoteViewsFactor
         WidgetThemeBinder.background(views, R.id.row_badge, theme.glowPill());
         WidgetThemeBinder.text(views, R.id.row_badge, "الآن", theme.accent);
         views.setViewVisibility(R.id.row_badge, hl ? View.VISIBLE : View.GONE);
-        WidgetThemeBinder.text(views, R.id.row_title, row.title,
+        boolean image = WidgetEmojiRenderer.bind(context, views, R.id.row_emoji_img, 0,
+                row.emojiKey, row.emoji, 18, row.done);
+        WidgetThemeBinder.text(views, R.id.row_title, WidgetEmojiRenderer.title(image, row.emoji, row.title),
                 row.done ? theme.muted : theme.text);
         WidgetThemeBinder.strike(views, R.id.row_title, row.done);
         WidgetThemeBinder.text(views, R.id.row_time, row.time, hl ? theme.accent : theme.muted);

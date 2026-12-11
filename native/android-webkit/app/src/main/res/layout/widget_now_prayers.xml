@@ -29,6 +29,14 @@
             android:layout_height="32dp"
             android:background="@drawable/widget_squircle_dark">
 
+            <ImageView
+                android:id="@+id/now_emoji_img"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/now_emoji"
                 android:layout_width="match_parent"

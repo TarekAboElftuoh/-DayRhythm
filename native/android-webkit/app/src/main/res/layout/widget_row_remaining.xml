@@ -67,6 +67,14 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
+        <ImageView
+            android:id="@+id/row_emoji_img"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="6dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/row_title"
             android:layout_width="0dp"

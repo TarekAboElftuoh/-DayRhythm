@@ -66,7 +66,7 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
                 compact ? R.layout.widget_now_prayers_compact : R.layout.widget_now_prayers);
         WidgetThemeBinder.background(views, R.id.widget_root, theme.card());
         views.setOnClickPendingIntent(R.id.widget_root, WidgetThemeBinder.openApp(context, "open_schedule"));
-        bindNow(views, theme, snap);
+        bindNow(context, views, theme, snap);
 
         JSONArray prayers = snap == null ? null : snap.optJSONArray("prayers");
         int next = nextPrayer(prayers);
@@ -122,7 +122,7 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
     }
 
     /** The pushed now-card while it is still ahead of us, else the first unfinished timeline item. */
-    private static void bindNow(RemoteViews views, WidgetThemeBinder theme, JSONObject snap) {
+    private static void bindNow(Context context, RemoteViews views, WidgetThemeBinder theme, JSONObject snap) {
         long now = System.currentTimeMillis();
         JSONObject item = snap == null ? null : snap.optJSONObject("nowCard");
         boolean isNow = item != null && item.optBoolean("isNow");
@@ -140,7 +140,8 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
         String emoji = item == null ? "" : item.optString("emoji");
         views.setViewVisibility(R.id.now_squircle, emoji.isEmpty() ? View.GONE : View.VISIBLE);
         WidgetThemeBinder.background(views, R.id.now_squircle, theme.squircle(false));
-        views.setTextViewText(R.id.now_emoji, emoji);
+        WidgetEmojiRenderer.bind(context, views, R.id.now_emoji_img, R.id.now_emoji,
+                item == null ? null : item.optString("emojiKey"), emoji, 28, false);
         String label = item == null ? "اليوم" : isNow ? "الآن" : "التالي";
         String title = item != null ? item.optString("title")
                 : snap == null ? "افتح إيقاع اليوم للمزامنة" : "مفيش حاجة جاية";

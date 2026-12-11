@@ -103,11 +103,11 @@ final class WidgetStore {
     }
 
     // ── Optimistic toggle + queue ───────────────────────────────────────────────────
-    /** Flips the cached item and queues the new state for the page. False if the item is unknown. */
-    static synchronized boolean toggle(Context c, String kind, String taskId, String subtaskId, String habitId) {
+    /** Flips the cached item and queues the new state: -1 unknown item, 0 unchecked, 1 completed. */
+    static synchronized int toggle(Context c, String kind, String taskId, String subtaskId, String habitId) {
         try {
             JSONObject snap = snapshot(c);
-            if (snap == null) return false;
+            if (snap == null) return -1;
             JSONObject action = new JSONObject();
             action.put("actionId", UUID.randomUUID().toString()).put("kind", kind);
             // Absent ids are left out: the page rejects entries holding null.
@@ -115,7 +115,7 @@ final class WidgetStore {
             if (subtaskId != null) action.put("subtaskId", subtaskId);
             if (habitId != null) action.put("habitId", habitId);
             JSONObject item = target(snap, action);
-            if (item == null) return false;
+            if (item == null) return -1;
             boolean completed = !item.optBoolean("toggle_subtask".equals(kind) ? "done" : "completed");
             action.put("completed", completed).put("timestampMs", System.currentTimeMillis());
             patch(snap, action);
@@ -123,10 +123,35 @@ final class WidgetStore {
             next.put(action);
             if ("toggle_task".equals(kind) && completed) rememberDone(c, snap.optString("todayIso"), taskId);
             prefs(c).edit().putString(KEY_SNAPSHOT, snap.toString()).putString(KEY_QUEUE, next.toString()).apply();
-            return true;
+            return completed ? 1 : 0;
         } catch (Exception e) {
-            return false;
+            return -1;
         }
+    }
+
+    static synchronized void hold(Context c, String key, long untilMs) {
+        WidgetHolds.put(prefs(c), key, untilMs);
+    }
+    static boolean isHeld(Context c, String key) {
+        return WidgetHolds.active(prefs(c), key);
+    }
+
+    /** Not synchronized: the widget refresh it ends with must run outside the store lock. */
+    static boolean enqueueAddTask(Context c, String title) {
+        return WidgetQuickAdd.add(c, title);
+    }
+
+    static synchronized void append(Context c, JSONObject action) throws org.json.JSONException {
+        // De-duplicated by actionId only: every add_task shares one target key.
+        JSONArray next = without(queue(c), action.optString("actionId"), false);
+        next.put(action);
+        SharedPreferences.Editor edit = prefs(c).edit().putString(KEY_QUEUE, next.toString());
+        JSONObject snap = snapshot(c);
+        if (snap != null) {
+            patch(snap, action);
+            edit.putString(KEY_SNAPSHOT, snap.toString());
+        }
+        edit.apply();
     }
 
     /** A peek, not a drain: entries leave on ack. One subtask tick per task per read, because the
@@ -135,9 +160,13 @@ final class WidgetStore {
         JSONArray queue = queue(c);
         JSONArray out = new JSONArray();
         Set<String> subtaskParents = new HashSet<>();
+        Set<String> unborn = new HashSet<>();
         for (int i = 0; i < queue.length(); i++) {
             JSONObject a = queue.optJSONObject(i);
             if (a == null) continue;
+            // A tick on a task the page has not created yet waits for the read after its add is acked.
+            if (WidgetQuickAdd.KIND.equals(a.optString("kind"))) unborn.add(WidgetQuickAdd.taskId(a.optString("actionId")));
+            else if (unborn.contains(a.optString("taskId"))) continue;
             if ("toggle_subtask".equals(a.optString("kind")) && !subtaskParents.add(a.optString("taskId"))) continue;
             out.put(a);
         }
@@ -180,6 +209,10 @@ final class WidgetStore {
     }
 
     private static void patch(JSONObject snap, JSONObject a) throws org.json.JSONException {
+        if (WidgetQuickAdd.KIND.equals(a.optString("kind"))) {
+            WidgetQuickAdd.insert(snap, a);
+            return;
+        }
         JSONObject item = target(snap, a);
         if (item == null) return;
         String kind = a.optString("kind");

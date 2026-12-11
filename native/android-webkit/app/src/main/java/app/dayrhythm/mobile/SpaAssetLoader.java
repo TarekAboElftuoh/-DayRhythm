@@ -77,7 +77,7 @@ final class SpaAssetLoader {
                 .build();
     }
 
-    private static InputStream tryOpenOtaOrAsset(Context context, String relativePath) {
+    static InputStream tryOpenOtaOrAsset(Context context, String relativePath) {
         try {
             if (GitHubUpdater.hasNewerOtaVersion(context)) {
                 File otaRoot = GitHubUpdater.getOtaWwwDir(context);

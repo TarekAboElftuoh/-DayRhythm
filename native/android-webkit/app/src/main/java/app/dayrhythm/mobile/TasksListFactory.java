@@ -18,10 +18,13 @@ final class TasksListFactory implements RemoteViewsService.RemoteViewsFactory {
         String taskId;
         String subtaskId;
         String title;
+        String emoji = "";
+        String emojiKey = "";
         String time = "";
         String priority = "";
         boolean done;
         boolean lastSub;
+        boolean held;
     }
 
     private final Context context;
@@ -57,10 +60,16 @@ final class TasksListFactory implements RemoteViewsService.RemoteViewsFactory {
             } else {
                 include = t.optBoolean("isToday") && !(completed && stale);
             }
-            if (include) (completed ? done : open).add(t);
+            // A just-completed task keeps its place until its hold expires.
+            if (include) (completed && !held(context, id, null) ? done : open).add(t);
         }
         open.addAll(done);
         return open;
+    }
+
+    private static boolean held(Context context, String taskId, String subtaskId) {
+        String op = subtaskId == null ? "toggle_task" : "toggle_subtask";
+        return WidgetStore.isHeld(context, WidgetHolds.key(op, taskId, subtaskId, null));
     }
 
     @Override
@@ -72,11 +81,13 @@ final class TasksListFactory implements RemoteViewsService.RemoteViewsFactory {
         for (JSONObject task : select(context, snap, widgetId)) {
             Row row = new Row();
             row.taskId = task.optString("id");
-            String emoji = task.optString("emoji");
-            row.title = (emoji.isEmpty() ? "" : emoji + " ") + task.optString("title");
+            row.emoji = task.optString("emoji");
+            row.emojiKey = task.optString("emojiKey");
+            row.title = task.optString("title");
             row.time = WidgetThemeBinder.time(task.optString("time12h"));
             row.priority = task.optString("priority");
             row.done = task.optBoolean("completed");
+            row.held = row.done && held(context, row.taskId, null);
             rows.add(row);
             if (withSubtasks) addSubtasks(row.taskId, task.optJSONArray("subtasks"));
         }
@@ -93,7 +104,8 @@ final class TasksListFactory implements RemoteViewsService.RemoteViewsFactory {
             row.subtaskId = s.optString("id");
             row.title = s.optString("title");
             row.done = s.optBoolean("done");
-            if (row.done) done.add(row);
+            row.held = row.done && held(context, taskId, row.subtaskId);
+            if (row.done && !row.held) done.add(row);
             else rows.add(row);
         }
         rows.addAll(done);
@@ -110,15 +122,19 @@ final class TasksListFactory implements RemoteViewsService.RemoteViewsFactory {
         RemoteViews views = new RemoteViews(context.getPackageName(),
                 sub ? R.layout.widget_row_subtask : R.layout.widget_row_task);
         views.setImageViewResource(R.id.row_check, theme.checkIcon(row.done));
-        WidgetThemeBinder.text(views, R.id.row_title, row.title, row.done ? theme.dim : theme.text);
+        boolean image = !sub && WidgetEmojiRenderer.bind(context, views, R.id.row_emoji_img, 0,
+                row.emojiKey, row.emoji, 18, row.done);
+        WidgetThemeBinder.text(views, R.id.row_title, WidgetEmojiRenderer.title(image, row.emoji, row.title),
+                row.done ? theme.dim : theme.text);
         WidgetThemeBinder.strike(views, R.id.row_title, row.done);
         if (sub) {
+            WidgetThemeBinder.background(views, R.id.row_body_hit, row.held ? theme.rowCard(true) : 0);
             views.setInt(R.id.row_thread_top, "setColorFilter", theme.line);
             views.setInt(R.id.row_thread_bottom, "setColorFilter", theme.line);
             views.setInt(R.id.row_elbow, "setColorFilter", theme.line);
             views.setViewVisibility(R.id.row_thread_bottom, row.lastSub ? View.INVISIBLE : View.VISIBLE);
         } else {
-            WidgetThemeBinder.background(views, R.id.row_card, theme.rowCard(false));
+            WidgetThemeBinder.background(views, R.id.row_card, theme.rowCard(row.held));
             views.setInt(R.id.row_rail, "setColorFilter", theme.prio(row.priority));
             views.setInt(R.id.row_rail, "setImageAlpha", row.done ? 77 : 255);
             WidgetThemeBinder.text(views, R.id.row_time, row.time, row.done ? theme.dimMuted : theme.muted);

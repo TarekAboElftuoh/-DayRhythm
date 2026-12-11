@@ -108,7 +108,7 @@ public class RemainingDayWidgetProvider extends AppWidgetProvider {
         int limit = Math.min(2, items.size());
         for (int i = 0; i < limit; i++) {
             if (i > 0) sb.append('\n');
-            sb.append(items.get(i).title);
+            sb.append(WidgetEmojiRenderer.title(false, items.get(i).emoji, items.get(i).title));
         }
         return sb.toString();
     }

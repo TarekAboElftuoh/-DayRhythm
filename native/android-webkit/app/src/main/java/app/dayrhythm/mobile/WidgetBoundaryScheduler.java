@@ -11,7 +11,7 @@ import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Battery-safe non-wakeup boundary scheduler and unified refresher for all four widgets. */
+/** Battery-safe non-wakeup boundary scheduler and unified refresher for all five widgets. */
 final class WidgetBoundaryScheduler {
     static final int REQUEST_CODE = 9450;
     private static final long BOUNDARY_GRACE_MS = 500L;
@@ -25,6 +25,7 @@ final class WidgetBoundaryScheduler {
         HabitsWidgetProvider.refresh(app);
         RemainingDayWidgetProvider.refresh(app);
         NowPrayersWidgetProvider.refresh(app);
+        GeminiWidgetProvider.refresh(app);
     }
 
     static void refreshAndRearm(Context context) {
@@ -78,7 +79,8 @@ final class WidgetBoundaryScheduler {
         return count(manager, context, TasksWidgetProvider.class)
                 + count(manager, context, HabitsWidgetProvider.class)
                 + count(manager, context, RemainingDayWidgetProvider.class)
-                + count(manager, context, NowPrayersWidgetProvider.class);
+                + count(manager, context, NowPrayersWidgetProvider.class)
+                + count(manager, context, GeminiWidgetProvider.class);
     }
 
     private static int count(AppWidgetManager manager, Context context, Class<?> provider) {

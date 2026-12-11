@@ -17,9 +17,11 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
     private static final class Row {
         String habitId;
         String emoji = "";
+        String emojiKey = "";
         String title;
         String time = "";
         boolean done;
+        boolean held;
     }
 
     private final Context context;
@@ -30,17 +32,23 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         this.context = context;
     }
 
-    static List<JSONObject> select(JSONObject snap) {
+    /** A just-completed habit keeps its place until its hold expires. */
+    static List<JSONObject> select(Context context, JSONObject snap) {
         List<JSONObject> open = new ArrayList<>();
         List<JSONObject> done = new ArrayList<>();
         JSONArray habits = snap == null ? null : snap.optJSONArray("habits");
         for (int i = 0; habits != null && i < habits.length(); i++) {
             JSONObject h = habits.optJSONObject(i);
             if (h == null) continue;
-            (h.optBoolean("completed") ? done : open).add(h);
+            boolean settled = h.optBoolean("completed") && !held(context, h.optString("id"));
+            (settled ? done : open).add(h);
         }
         open.addAll(done);
         return open;
+    }
+
+    private static boolean held(Context context, String habitId) {
+        return WidgetStore.isHeld(context, WidgetHolds.key("toggle_habit", null, null, habitId));
     }
 
     @Override
@@ -48,13 +56,15 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         JSONObject snap = WidgetStore.snapshot(context);
         theme = new WidgetThemeBinder(WidgetStore.isSun(snap));
         rows.clear();
-        for (JSONObject habit : select(snap)) {
+        for (JSONObject habit : select(context, snap)) {
             Row row = new Row();
             row.habitId = habit.optString("id");
             row.emoji = habit.optString("emoji").trim();
+            row.emojiKey = habit.optString("emojiKey");
             row.title = habit.optString("title");
             row.time = WidgetThemeBinder.time(habit.optString("time12h"));
             row.done = habit.optBoolean("completed");
+            row.held = row.done && held(context, row.habitId);
             rows.add(row);
         }
     }
@@ -66,13 +76,14 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         }
         Row row = rows.get(position);
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_row_habit);
-        WidgetThemeBinder.background(views, R.id.row_card, theme.rowCard(false));
+        WidgetThemeBinder.background(views, R.id.row_card, theme.rowCard(row.held));
         views.setImageViewResource(R.id.row_check, theme.checkIcon(row.done));
-        boolean hasEmoji = !row.emoji.isEmpty();
+        boolean hasEmoji = !row.emoji.isEmpty() || !row.emojiKey.isEmpty();
         views.setViewVisibility(R.id.row_squircle, hasEmoji ? View.VISIBLE : View.GONE);
         if (hasEmoji) {
             WidgetThemeBinder.background(views, R.id.row_squircle, theme.squircle(row.done));
-            views.setTextViewText(R.id.row_emoji, row.emoji);
+            WidgetEmojiRenderer.bind(context, views, R.id.row_emoji_img, R.id.row_emoji,
+                    row.emojiKey, row.emoji, 22, row.done);
         }
         WidgetThemeBinder.text(views, R.id.row_title, row.title, row.done ? theme.dim : theme.text);
         WidgetThemeBinder.strike(views, R.id.row_title, row.done);

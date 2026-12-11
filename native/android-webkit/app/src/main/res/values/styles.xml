@@ -6,4 +6,16 @@
         <item name="android:navigationBarColor">@color/amoled_black</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+
+    <!-- Quick-control overlay: dimmed home screen behind, no blur. -->
+    <style name="Theme.DayRhythm.FloatingOverlay" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.55</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>

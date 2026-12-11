@@ -7,6 +7,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 
@@ -52,15 +54,34 @@ public class WidgetActionReceiver extends BroadcastReceiver {
             return;
         }
         if (!op.startsWith("toggle_")) return;
-        boolean changed = WidgetStore.toggle(context, op, taskId,
-                intent.getStringExtra(EXTRA_SUBTASK_ID), intent.getStringExtra(EXTRA_HABIT_ID));
-        if (!changed) return;
+        String subtaskId = intent.getStringExtra(EXTRA_SUBTASK_ID);
+        String habitId = intent.getStringExtra(EXTRA_HABIT_ID);
+        int result = WidgetStore.toggle(context, op, taskId, subtaskId, habitId);
+        if (result < 0) return;
+        if (result == 1) {
+            WidgetStore.hold(context, WidgetHolds.key(op, taskId, subtaskId, habitId),
+                    System.currentTimeMillis() + WidgetHolds.HOLD_MS);
+        }
         WidgetBoundaryScheduler.refreshAndRearm(context);
         tick(context);
         MainActivity activity = MainActivity.activeInstance;
         if (activity != null) {
             activity.evaluateJavascriptInWebView("window.dispatchEvent(new Event('dayrhythm:widget-actions'))");
         }
+        if (result == 1) settleLater(context);
+    }
+
+    /** Stage 2: once the hold expires, redraw so the completed row settles to the bottom. */
+    private void settleLater(Context context) {
+        Context app = context.getApplicationContext();
+        PendingResult pending = goAsync();
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try {
+                WidgetBoundaryScheduler.refreshAll(app);
+            } finally {
+                pending.finish();
+            }
+        }, WidgetHolds.HOLD_MS);
     }
 
     private static void open(Context context, String deepLink) {

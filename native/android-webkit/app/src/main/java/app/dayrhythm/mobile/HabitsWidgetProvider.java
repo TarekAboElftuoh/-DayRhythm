@@ -45,7 +45,7 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
     static RemoteViews buildViews(Context context, int widgetId, boolean preview) {
         JSONObject snap = WidgetStore.snapshot(context);
         WidgetThemeBinder theme = new WidgetThemeBinder(WidgetStore.isSun(snap));
-        List<JSONObject> habits = HabitsListFactory.select(snap);
+        List<JSONObject> habits = HabitsListFactory.select(context, snap);
         int total = habits.size();
         int done = 0;
         for (JSONObject h : habits) if (h.optBoolean("completed")) done++;

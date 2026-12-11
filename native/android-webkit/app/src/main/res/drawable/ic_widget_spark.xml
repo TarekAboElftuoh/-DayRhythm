@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Four-point spark; tinted at runtime with the theme accent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#7FFFD4"
+        android:pathData="M11,3c0.9,5 3,7.100 8,8c-5,0.9 -7.100,3 -8,8c-0.900,-5 -3,-7.100 -8,-8c5,-0.900 7.100,-3 8,-8z" />
+    <path
+        android:fillColor="#7FFFD4"
+        android:pathData="M19,15c0.4,2.2 1.300,3.100 3.500,3.500c-2.200,0.400 -3.100,1.300 -3.500,3.500c-0.400,-2.200 -1.300,-3.100 -3.500,-3.500c2.200,-0.400 3.100,-1.300 3.500,-3.500z" />
+</vector>
