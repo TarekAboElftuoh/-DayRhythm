@@ -1,5 +1,5 @@
 import React from 'react';
-import { Repeat } from 'lucide-react';
+import { EyeOff, Repeat } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayer/formatting';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { overdueDays } from './taskLenses';
@@ -26,6 +26,15 @@ export const TaskMetaChips: React.FC<{ task: DayTask; todayIso: string; tomorrow
       )}
       {durationMin ? <span className="shrink-0"><bdi dir="ltr" className="font-mono-tabular">{durationMin}</bdi> د</span> : null}
       {task.recurrence && <Repeat strokeWidth={1.75} role="img" aria-label="متكررة" className="h-3 w-3 shrink-0" />}
+      {task.gridVisibility === 'hidden' && (
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] px-1.5 text-zinc-400">
+          <EyeOff strokeWidth={1.75} className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span>مخفية</span>
+        </span>
+      )}
+      {task.gridVisibility === 'system' && (
+        <span className="shrink-0 rounded-full bg-white/[0.06] px-1.5 text-zinc-400">مع النظام</span>
+      )}
       {!task.completed && (late > 0 || task.rolledOver) && (
         <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 text-amber-300">
           {late > 0 ? <OverdueLabel days={late} /> : 'مُرحّلة'}

@@ -16,6 +16,8 @@ import type { RippleShiftChange } from './timelineRipple';
 import { BlockEditorFooter } from './BlockEditorFooter';
 import { initialDraft, shouldSkipHabitSave, useBlockEditorDraft, willDetachHabitMagnet } from './useBlockEditorDraft';
 import { TaskBlockDetails } from './TaskBlockDetails';
+import { TaskGridVisibilityRow } from './TaskGridVisibilityRow';
+import { sheetBackdrop, sheetPanel } from '../ui/sheetTokens';
 import { useDayTaskStore } from '../tasks/DayTaskStoreContext';
 import { useTaskEditorHost } from '../tasks/TaskEditorHostContext';
 import { ConfirmCheckButton } from './ConfirmCheckButton';
@@ -79,7 +81,7 @@ export const BlockEditorSheet: React.FC<{
         {item && shown && (
           <m.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-0 sm:p-4"
+            className={sheetBackdrop}
             onPointerDown={(e) => { pressOnBackdropRef.current = e.target === e.currentTarget; }}
             onClick={() => { if (pressOnBackdropRef.current && !saving) onClose(); }}
           >
@@ -92,8 +94,8 @@ export const BlockEditorSheet: React.FC<{
               dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.5 }}
               onDragEnd={(_, info) => { if (!saving && (info.offset.y > 100 || info.velocity.y > 500)) onClose(); }}
               className={isEvent
-                ? 'w-full max-w-md'
-                : 'w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/[0.07] bg-black p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5 space-y-4'}
+                ? 'flex w-full max-w-md max-h-full'
+                : `${sheetPanel} overflow-y-auto p-4 space-y-4 sm:p-5`}
             >
               {isEvent ? (
                 <EventSheetLayout
@@ -167,6 +169,7 @@ export const BlockEditorSheet: React.FC<{
                     </div>
                   </div>
                   {item.dayTaskId && <TaskBlockDetails dayTaskId={item.dayTaskId} />}
+                  {item.dayTaskId && <TaskGridVisibilityRow dayTaskId={item.dayTaskId} onHide={onClose} />}
                   <div className="space-y-2">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
                       <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" /><span>وقت البداية</span>

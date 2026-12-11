@@ -10,7 +10,7 @@ export interface DeadlinePillProps {
   onChange: (dueDate: string | undefined) => void;
 }
 
-/** "آخر ميعاد" pill opening CreateEventDatePicker directly, with inline clear button when set. */
+/** "آخر ميعاد" pill opening CreateEventDatePicker directly, with 44x44 inline clear button when set. */
 export const DeadlinePill: React.FC<DeadlinePillProps> = ({ value, todayIso, onChange }) => {
   const hasDate = Boolean(value);
   const pickerTone = hasDate
@@ -18,8 +18,8 @@ export const DeadlinePill: React.FC<DeadlinePillProps> = ({ value, todayIso, onC
     : '[&_button]:border-white/10 [&_button]:bg-black [&_button]:text-zinc-400';
 
   return (
-    <div className="inline-flex shrink-0 items-center gap-1">
-      <div className={`h-11 shrink-0 [&>div]:h-full [&_button]:rounded-xl [&_button]:px-3 ${pickerTone}`}>
+    <div className="flex w-full min-w-0 items-center gap-1">
+      <div className={`h-11 min-w-0 flex-1 [&>div]:h-full [&_button]:w-full [&_button]:rounded-xl [&_button]:px-3 ${pickerTone}`}>
         <CreateEventDatePicker
           value={value ?? todayIso}
           todayIso={todayIso}
@@ -38,7 +38,7 @@ export const DeadlinePill: React.FC<DeadlinePillProps> = ({ value, todayIso, onC
             haptic('tick');
             onChange(undefined);
           }}
-          className={`${taskSheetTokens.chip} px-0`}
+          className={`${taskSheetTokens.chip} h-11 w-11 px-0`}
         >
           <X strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
         </button>

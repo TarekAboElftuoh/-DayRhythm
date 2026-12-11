@@ -20,6 +20,7 @@ import { EventSheetFooter } from '../eventSheet/EventSheetFooter';
 import { CreateEventConfirmStep } from '../eventSheet/CreateEventConfirmStep';
 import { buildConflictAssistPrompt } from '../eventSheet/buildConflictAssistPrompt';
 import { eventSheetTokens } from '../eventSheet/eventSheetTokens';
+import { sheetBackdrop } from '../ui/sheetTokens';
 
 const EMOJI_WAIT_MS = 1000;
 
@@ -75,8 +76,8 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   return (
     <PcModalFrame
       isOpen={newEventModalOpen} ariaLabel="إضافة حدث" onBack={closeModal}
-      backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-0 sm:p-4"
-      panelClassName="w-full max-w-md"
+      backdropClassName={sheetBackdrop}
+      panelClassName="flex w-full max-w-md max-h-full"
     >
       <EventSheetLayout
         titleId="create-event-sheet-title"

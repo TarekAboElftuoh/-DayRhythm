@@ -10,6 +10,7 @@ import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
 import { isTravelActiveOn, resolveLocationOn } from '../../engines/schedule/travelPause';
 import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../../utils/specialFastDecisions';
 import { TimeGrid } from '../timeline/TimeGrid';
+import { withSystemTasks } from '../timeline/gridVisibility';
 import { useShowSystemEvents, useTimelineViewMode } from '../timeline/useTimelineViewMode';
 import { TimelineNodes } from '../timeline/TimelineNodes';
 import { UnplacedTray } from '../timeline/UnplacedTray';
@@ -40,7 +41,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   }, []);
 
   const eventOverlap = useSyncExternalStore(subscribeEventOverlap, eventOverlapSnapshot);
-  const { model, prayers, plan } = useMemo(() => {
+  const { model: rawModel, prayers, plan } = useMemo(() => {
     const location = resolveLocationOn(travelState, {
       id: 'profile_loc',
       nameAr: lifeProfile.currentCityName,
@@ -85,7 +86,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     else if (calendarConnected) confirmDeleteEvent(placed);
   };
   const { gridHandleRef, externalDrag, trayProps, startExternalDrag } = useUnplacedTrayLayer({
-    model, language, dateIso: tomorrowCairoIso, nowMinutes: model.wakeMin, isSyncingAutoPlace, gridMode: viewMode === 'grid',
+    model: rawModel, language, dateIso: tomorrowCairoIso, nowMinutes: rawModel.wakeMin, isSyncingAutoPlace, gridMode: viewMode === 'grid',
     commit: (item, next) => commit(item, next), onConfirmAutoPlace: tomorrowMoves.handleConfirmAutoPlace,
     onPostponeUnplaced: tomorrowMoves.handlePostponeUnplaced, onEditItem: setEditingItem, onCancelItem: cancelUnplaced,
   });
@@ -94,10 +95,12 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   useRegisterGridDragStart(startExternalDrag);
   const picker = useFreeGapPicker(null);
 
+  const viewModel = useMemo(() => withSystemTasks(rawModel, showSystem), [rawModel, showSystem]);
+
   const nodes = useMemo<TimelineRenderNode[]>(() => [
-    ...model.lockedBlocks.filter((b) => showSystem || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - model.wakeMin + 1440) % 1440, data: b })),
-    ...model.placedBlocks.filter((p) => showSystem || !isBackgroundTimelineItem(p)).map((p) => ({ kind: 'placed' as const, sortMin: (p.startMin - model.wakeMin + 1440) % 1440, data: p })),
-  ].sort((a, b) => a.sortMin - b.sortMin), [model, showSystem]);
+    ...viewModel.lockedBlocks.filter((b) => showSystem || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - viewModel.wakeMin + 1440) % 1440, data: b })),
+    ...viewModel.placedBlocks.filter((p) => showSystem || !isBackgroundTimelineItem(p)).map((p) => ({ kind: 'placed' as const, sortMin: (p.startMin - viewModel.wakeMin + 1440) % 1440, data: p })),
+  ].sort((a, b) => a.sortMin - b.sortMin), [viewModel, showSystem]);
 
   const calendarPaused = isTravelActiveOn(travelState, tomorrowCairoIso) && travelState.deferredCategories?.includes('calendar');
   const allDayEvents = calendarPaused ? [] : d.tomorrowEvents.filter((ev) => ev.isAllDay);
@@ -146,7 +149,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
 
       {viewMode === 'grid' ? (
         <TimeGrid
-          futureDay model={model} language={language} nowMinutes={0}
+          futureDay model={viewModel} language={language} nowMinutes={0}
           onSelectActiveItem={setEditingItem} onCommitDragOrResize={(item, next) => commit(item, { ...next, scope: 'today' })}
           showBackgroundEvents={showSystem} onToggleBackgroundEvents={toggleSystem}
           externalDrag={externalDrag} gridHandleRef={gridHandleRef}
@@ -157,7 +160,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
       )}
 
       <BlockEditorSheet
-        item={editingItem} model={model} prayers={prayers} plan={plan} profile={lifeProfile} todayIso={tomorrowCairoIso} language={language}
+        item={editingItem} model={rawModel} prayers={prayers} plan={plan} profile={lifeProfile} todayIso={tomorrowCairoIso} language={language}
         futureDay isSaving={isSaving} onClose={() => setEditingItem(null)} onToggleHabitLockMerge={onToggleHabitLockMerge}
         onDeleteEvent={calendarConnected ? confirmDeleteEvent : undefined}
         onMoveToUnplaced={tomorrowMoves.handleMoveTimelineItemToUnplaced} onDeleteDayTask={onDeleteDayTask}

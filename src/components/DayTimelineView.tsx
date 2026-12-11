@@ -1,7 +1,6 @@
 import { exactSlot, type DragMode } from '../engines/rhythm/resizeClamp';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { MotionMaxScope } from './ui/MotionMaxScope';
-import { AlertTriangle } from 'lucide-react';
 import { formatMinutes24h } from '../engines/prayerEngine';
 import { mapMinutesToHabitAnchor, type DayTimelinePlacedItem } from '../engines/lifeRhythmEngine';
 import { isBlockingAnchor } from '../engines/rhythm/timelineTypes';
@@ -13,7 +12,8 @@ import {
 import { BlockEditorSheet } from './timeline/BlockEditorSheet';
 import { UnplacedTray } from './timeline/UnplacedTray';
 import { TimeGrid } from './timeline/TimeGrid';
-import { TimelineViewModeToggle } from './timeline/TimelineViewModeToggle';
+import { TimelineFilterBar } from './timeline/TimelineFilterBar';
+import { withSystemTasks } from './timeline/gridVisibility';
 import { useRegisterGridDragStart } from './timeline/GridDragBridge';
 import { UnplacedDragGhost } from './timeline/UnplacedDragGhost';
 import { RippleShiftToast, useRippleToast } from './timeline/RippleShiftToast';
@@ -41,7 +41,7 @@ const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boole
 
 export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boolean }> = (props) => {
   const {
-    model, prayers, plan, profile, todayIso, language, nowMinutes, isSyncingAutoPlace = false,
+    model: rawModel, prayers, plan, profile, todayIso, language, nowMinutes, isSyncingAutoPlace = false,
     onToggleBlockComplete, onToggleHabitToday, onToggleHabitLockMerge, onToggleDayTask, onConfirmAutoPlace,
     onCommitHabitMove, onCommitItemMove, onMoveToUnplaced, onRestoreItem, onDeleteEventBlock,
     onPostponeUnplaced, onSelectFreeGap, onDeleteDayTask, calendarConnected, onUpdateEventDetails, listOnly = false,
@@ -58,13 +58,15 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   const { habitToast, showHabitToast, clearHabitToast } = useHabitDragToast();
   const undoStackRef = useRef<TimelineUndoEntry[]>([]);
 
+  const viewModel = useMemo(() => withSystemTasks(rawModel, showBackgroundEvents), [rawModel, showBackgroundEvents]);
+
   const nodes = useMemo<TimelineRenderNode[]>(() => {
     const merged: TimelineRenderNode[] = [
-      ...model.lockedBlocks.filter((b) => showBackgroundEvents || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - model.wakeMin + 1440) % 1440, data: b })),
-      ...model.placedBlocks.filter((p) => showBackgroundEvents || !isBackgroundTimelineItem(p)).map((p) => ({ kind: 'placed' as const, sortMin: (p.startMin - model.wakeMin + 1440) % 1440, data: p })),
+      ...viewModel.lockedBlocks.filter((b) => showBackgroundEvents || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - viewModel.wakeMin + 1440) % 1440, data: b })),
+      ...viewModel.placedBlocks.filter((p) => showBackgroundEvents || !isBackgroundTimelineItem(p)).map((p) => ({ kind: 'placed' as const, sortMin: (p.startMin - viewModel.wakeMin + 1440) % 1440, data: p })),
     ];
     return merged.sort((a, b) => a.sortMin - b.sortMin);
-  }, [model.lockedBlocks, model.placedBlocks, model.wakeMin, showBackgroundEvents]);
+  }, [viewModel.lockedBlocks, viewModel.placedBlocks, viewModel.wakeMin, showBackgroundEvents]);
 
   const listNodes = useMemo(() => nodes.filter((node) => !isPassedAnchorOrSystem(node, nowMinutes)), [nodes, nowMinutes]);
 
@@ -116,7 +118,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   }, [rippleToast.clear, handleCommitBlockChange, onMoveToUnplaced]);
 
   const { gridHandleRef, placeableItems, externalDrag, trayProps, startExternalDrag } = useUnplacedTrayLayer({
-    model, language, dateIso: todayIso, nowMinutes, isSyncingAutoPlace, gridMode: mode === 'grid',
+    model: rawModel, language, dateIso: todayIso, nowMinutes, isSyncingAutoPlace, gridMode: mode === 'grid',
     commit: handleCommitBlockChange, onConfirmAutoPlace, onPostponeUnplaced, onEditItem: setEditingItem,
     onOpenAutoPlaceSheet: () => setConfirmSheetOpen(true),
     onCancelItem: (placed, item) => { if (item.kind === 'event') onDeleteEventBlock?.(placed); else handleToggleMovable(placed); },
@@ -130,8 +132,8 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
 
   useTimeGridKeyboard({
     enabled: mode === 'grid' && !editingItem && !confirmSheetOpen,
-    placedBlocks: model.placedBlocks,
-    lockedBlocks: model.lockedBlocks,
+    placedBlocks: rawModel.placedBlocks,
+    lockedBlocks: rawModel.lockedBlocks,
     focusedItemId,
     canUndo: undoCount > 0,
     onNudgeItem: (item, nextStartMin) => {
@@ -172,31 +174,17 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   return (
     <MotionMaxScope>
       <div className="mt-4 space-y-4" dir="rtl">
-        <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-xl border glass-card px-2.5 sm:px-3.5 py-2 text-xs">
-          {!listOnly && <TimelineViewModeToggle viewMode={viewMode} language={language} onChange={setViewMode} />}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {!listOnly && (
-              <button type="button" aria-pressed={showBackgroundEvents} onClick={handleToggleShowBackground} className={`glass-pill inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 max-sm:min-h-11 whitespace-nowrap text-[11px] sm:text-xs font-medium cursor-pointer ${showBackgroundEvents ? 'text-[var(--dr-aqua)]' : ''}`}>
-                <span>{language === 'ar' ? 'مواعيد النظام' : 'System items'}</span>
-              </button>
-            )}
-            {model.unplacedBlocks.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setConfirmSheetOpen(true)}
-                className="inline-flex max-sm:min-h-11 whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-amber-300"
-              >
-                <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0" /><span>تحتاج توظيف</span><span className="font-mono-tabular">· {model.unplacedBlocks.length}</span>
-              </button>
-            )}
-          </div>
-        </div>
+        <TimelineFilterBar
+          listOnly={listOnly} viewMode={viewMode} language={language} onViewModeChange={setViewMode}
+          showBackgroundEvents={showBackgroundEvents} onToggleBackground={handleToggleShowBackground}
+          unplacedCount={rawModel.unplacedBlocks.length} onOpenAutoPlace={() => setConfirmSheetOpen(true)}
+        />
 
         <UnplacedTray {...trayProps} />
 
         {mode === 'grid' ? (
           <TimeGrid
-            model={model} language={language} nowMinutes={nowMinutes} showBackgroundEvents={showBackgroundEvents}
+            model={viewModel} language={language} nowMinutes={nowMinutes} showBackgroundEvents={showBackgroundEvents}
             onToggleBackgroundEvents={handleToggleShowBackground} onSelectFreeGap={onSelectFreeGap} onSelectActiveItem={setEditingItem}
             externalDrag={externalDrag}
             gridHandleRef={gridHandleRef} onFocusItem={setFocusedItemId}
@@ -224,7 +212,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           onPinHabitDrag={() => { if (habitToast && onCommitHabitMove) { void onCommitHabitMove(habitToast.habit, 'permanent', { startMin: habitToast.nextStartMin, durationMin: habitToast.nextDurationMin, suggestedAnchor: habitToast.suggestedAnchor, mode: habitToast.mode }); clearHabitToast(); } }}
         />
         <BlockEditorSheet
-          item={editingItem} model={model} prayers={prayers} plan={plan} profile={profile} todayIso={todayIso} language={language} isSaving={isApplyingMove}
+          item={editingItem} model={rawModel} prayers={prayers} plan={plan} profile={profile} todayIso={todayIso} language={language} isSaving={isApplyingMove}
           onClose={() => setEditingItem(null)} onToggleComplete={handleToggleMovable} onToggleHabitLockMerge={onToggleHabitLockMerge} onRippleShiftFollowing={handleRippleShift} onDeleteEvent={onDeleteEventBlock}
           onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask} calendarConnected={calendarConnected} onUpdateEventDetails={onUpdateEventDetails}
           onSave={async (item, next) => { setIsApplyingMove(true); try { await handleCommitBlockChange(item, next); setEditingItem(null); } finally { setIsApplyingMove(false); } }}

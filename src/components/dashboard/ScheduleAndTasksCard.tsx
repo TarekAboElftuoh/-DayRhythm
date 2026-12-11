@@ -3,7 +3,8 @@ import { haptic } from '../../services/hapticBridge';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { DayTaskStoreProvider } from '../tasks/DayTaskStoreContext';
-import { TaskEditorHostProvider } from '../tasks/TaskEditorHostContext';
+import { TaskCreateHostProvider, TaskEditorHostProvider, type OpenTaskCreator } from '../tasks/TaskEditorHostContext';
+import type { TaskSheetSeed } from '../tasks/taskSheetDraft';
 import { UndoPill } from '../tasks/UndoPill';
 import { TaskSheetModal } from '../tasks/sheet/TaskSheetModal';
 import { useQuickDates } from '../tasks/sheet/useQuickDates';
@@ -18,7 +19,7 @@ import { TomorrowTimeline } from './TomorrowTimeline';
 import type { DashboardController } from './useDashboardController';
 import type { useScheduleSplit } from './useScheduleSplit';
 
-type SheetState = { mode: 'add' } | { mode: 'edit'; id: string } | null;
+type SheetState = { mode: 'add'; seed?: TaskSheetSeed } | { mode: 'edit'; id: string } | null;
 
 interface Props {
   d: DashboardController;
@@ -35,6 +36,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   const editTask = sheet?.mode === 'edit' ? (d.dayTasks.tasks.find((t) => t.id === sheet.id) ?? null) : null;
   const dates = useQuickDates(d.activeTimeZone, d.todayCairoIso);
   const openEdit = (id: string) => setSheet({ mode: 'edit', id });
+  const openCreate: OpenTaskCreator = (seed) => setSheet({ mode: 'add', seed });
   const deleteWithUndo = (task: DayTask) => {
     setSheet((cur) => (cur?.mode === 'edit' && cur.id === task.id ? null : cur));
     d.dayTasks.remove(task.id);
@@ -60,30 +62,33 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
             onAddTask={() => setSheet({ mode: 'add' })}
           />
           <DayTaskStoreProvider store={d.dayTasks}>
-            <TaskEditorHostProvider value={openEdit}>
-              <GridDragBridgeProvider>
-                <div dir={isSplit ? 'rtl' : undefined} className={isSplit ? 'flex items-start gap-4' : undefined}>
-                  <div className={isSplit ? 'min-w-0 flex-1' : undefined}>
-                    {isSplit || scheduleCardMode === 'schedule'
-                      ? schedule
-                      : <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} />}
+            <TaskCreateHostProvider value={openCreate}>
+              <TaskEditorHostProvider value={openEdit}>
+                <GridDragBridgeProvider>
+                  <div dir={isSplit ? 'rtl' : undefined} className={isSplit ? 'flex items-start gap-4' : undefined}>
+                    <div className={isSplit ? 'min-w-0 flex-1' : undefined}>
+                      {isSplit || scheduleCardMode === 'schedule'
+                        ? schedule
+                        : <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} />}
+                    </div>
+                    {isSplit && (
+                      <aside
+                        data-state={panel}
+                        onTransitionEnd={(e) => { if (e.target === e.currentTarget) finishClose(); }}
+                        className="w-[380px] shrink-0 pt-2.5 transition-[translate,opacity] duration-[240ms] ease-out data-[state=closing]:-translate-x-6 data-[state=closing]:opacity-0 starting:-translate-x-6 starting:opacity-0 motion-reduce:duration-0"
+                      >
+                        <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} />
+                      </aside>
+                    )}
                   </div>
-                  {isSplit && (
-                    <aside
-                      data-state={panel}
-                      onTransitionEnd={(e) => { if (e.target === e.currentTarget) finishClose(); }}
-                      className="w-[380px] shrink-0 pt-2.5 transition-[translate,opacity] duration-[240ms] ease-out data-[state=closing]:-translate-x-6 data-[state=closing]:opacity-0 starting:-translate-x-6 starting:opacity-0 motion-reduce:duration-0"
-                    >
-                      <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} />
-                    </aside>
-                  )}
-                </div>
-              </GridDragBridgeProvider>
-            </TaskEditorHostProvider>
+                </GridDragBridgeProvider>
+              </TaskEditorHostProvider>
+            </TaskCreateHostProvider>
 
             <TaskSheetModal
               isOpen={sheet !== null && (sheet.mode === 'add' || Boolean(editTask))}
               task={editTask}
+              seed={sheet?.mode === 'add' ? sheet.seed : undefined}
               lists={d.dayTasks.lists}
               dates={dates}
               todayIso={d.todayCairoIso}

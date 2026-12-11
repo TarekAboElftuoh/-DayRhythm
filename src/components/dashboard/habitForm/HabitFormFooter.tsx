@@ -58,7 +58,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
   };
 
   return (
-    <div dir="rtl" className="shrink-0 flex flex-wrap items-center gap-2 pt-1 pb-[max(12px,env(safe-area-inset-bottom))] sm:pb-0">
+    <div dir="rtl" className="shrink-0 flex flex-wrap items-center gap-2 pt-1 pb-3 sm:pb-0">
       <GlassButton
         variant="primary"
         size="md"

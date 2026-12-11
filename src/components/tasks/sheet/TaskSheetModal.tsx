@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { List, Repeat, Timer } from 'lucide-react';
 import type { AnchorLike } from '../../../engines/rhythm/dayTaskTimeline';
 import { useAutoEmoji } from '../../../hooks/useAutoEmoji';
 import { refineSavedEmoji } from '../../../services/gemini/eventEmoji';
@@ -9,23 +8,23 @@ import { GlassButton } from '../../ui/GlassButton';
 import { PcModalFrame } from '../../ui/PcModalFrame';
 import { ArmedDeleteButton } from '../ArmedDeleteButton';
 import type { BusySpan } from '../taskScrub';
+import type { TaskSheetSeed } from '../taskSheetDraft';
 import { useTaskSheetDraft } from '../useTaskSheetDraft';
-import { DeadlinePill } from './DeadlinePill';
 import { DurationTray } from './DurationTray';
 import { ListTray } from './ListTray';
-import { NotesPill, NotesTray } from './NotesTray';
+import { NotesTray } from './NotesTray';
 import { RepeatTray } from './RepeatTray';
-import { SubtasksPill, SubtasksTray } from './SubtasksTray';
+import { SubtasksTray } from './SubtasksTray';
+import { TaskSheetPillBar, type TaskSheetTrayId } from './TaskSheetPillBar';
 import { TaskSheetTitleRow } from './TaskSheetTitleRow';
 import { WhenTray } from './WhenTray';
-import { sheetChip, taskSheetTokens } from './taskSheetTokens';
-
-type TrayId = 'duration' | 'list' | 'repeat' | 'notes' | 'subtasks';
+import { taskSheetTokens } from './taskSheetTokens';
 
 export interface TaskSheetModalProps {
   isOpen: boolean;
   /** Absent/null = Add mode; DayTask = Edit mode. */
   task?: DayTask | null;
+  seed?: TaskSheetSeed;
   lists: string[];
   dates: string[];
   todayIso: string;
@@ -40,20 +39,20 @@ export interface TaskSheetModalProps {
 
 /** Unified pure-OLED Add/Edit Task Sheet hosted inside a single PcModalFrame. */
 export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
-  isOpen, task, lists, dates, todayIso, anchors, busy,
+  isOpen, task, seed, lists, dates, todayIso, anchors, busy,
   onClose, onCreate, onPatch, onDelete, onAddList,
 }) => {
   const { draft, isEdit, update, setDate, setTime, setRecurrence, dismissEmoji, planSave } =
-    useTaskSheetDraft({ isOpen, task, lists, todayIso });
-  const [tray, setTray] = useState<TrayId | null>(null);
+    useTaskSheetDraft({ isOpen, task, lists, todayIso, seed });
+  const [tray, setTray] = useState<TaskSheetTrayId | null>(null);
 
   const autoActive = isOpen && !isEdit && !draft.emoji && !draft.emojiDismissed;
   const { emoji: autoEmoji, dismiss: dismissAuto } = useAutoEmoji(draft.title, { active: autoActive });
   const shownEmoji = draft.emojiDismissed ? '' : (draft.emoji || (!isEdit ? autoEmoji : ''));
 
-  useEffect(() => { setTray(null); }, [isOpen, task?.id]);
+  useEffect(() => { setTray(null); }, [isOpen, task?.id, seed?.scheduledDate, seed?.scheduledTime]);
 
-  const toggleTray = (id: TrayId) => {
+  const toggleTray = (id: TaskSheetTrayId) => {
     haptic('tick');
     setTray((cur) => (cur === id ? null : id));
   };
@@ -77,14 +76,9 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
 
   return (
     <PcModalFrame
-      isOpen={isOpen}
-      dir="rtl"
-      ariaLabel={isEdit ? 'تعديل المهمة' : 'إضافة مهمة'}
-      onClose={onClose}
-      onEscape={onClose}
-      onBack={onClose}
-      backdropClassName={taskSheetTokens.backdrop}
-      panelClassName={taskSheetTokens.panel}
+      isOpen={isOpen} dir="rtl" ariaLabel={isEdit ? 'تعديل المهمة' : 'إضافة مهمة'}
+      onClose={onClose} onEscape={onClose} onBack={onClose}
+      backdropClassName={taskSheetTokens.backdrop} panelClassName={taskSheetTokens.panel}
     >
       <div className={taskSheetTokens.handle} aria-hidden="true" />
 
@@ -107,6 +101,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
           scheduledDate={draft.scheduledDate}
           scheduledTime={draft.scheduledTime}
           allowOverlap={draft.allowOverlap}
+          gridVisibility={draft.gridVisibility}
           todayIso={todayIso}
           editingTaskId={task?.id}
           anchors={anchors}
@@ -114,28 +109,15 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
           onDateChange={setDate}
           onTimeChange={setTime}
           onAllowOverlapChange={(allowOverlap) => update({ allowOverlap })}
+          onGridVisibilityChange={(gridVisibility) => update({ gridVisibility })}
         />
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-          <button type="button" aria-expanded={tray === 'duration'} onClick={() => toggleTray('duration')} className={sheetChip(tray === 'duration' || Boolean(draft.durationMin))}>
-            <Timer strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{draft.durationMin ? <><bdi dir="ltr" className="font-mono-tabular">{draft.durationMin}</bdi> د</> : 'مدة'}</span>
-          </button>
-
-          <button type="button" aria-expanded={tray === 'list'} onClick={() => toggleTray('list')} className={sheetChip(tray === 'list')}>
-            <List strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="max-w-[84px] truncate">{draft.listId || 'قائمة'}</span>
-          </button>
-
-          <button type="button" aria-expanded={tray === 'repeat'} onClick={() => toggleTray('repeat')} className={sheetChip(tray === 'repeat' || Boolean(draft.recurrence))}>
-            <Repeat strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{draft.recurrence ? 'متكررة' : 'تكرار'}</span>
-          </button>
-
-          <DeadlinePill value={draft.dueDate} todayIso={todayIso} onChange={(dueDate) => update({ dueDate })} />
-          <NotesPill hasNotes={draft.notes.trim().length > 0} open={tray === 'notes'} onToggle={() => toggleTray('notes')} />
-          <SubtasksPill count={draft.subtasks.length} open={tray === 'subtasks'} onToggle={() => toggleTray('subtasks')} />
-        </div>
+        <TaskSheetPillBar
+          tray={tray} onToggleTray={toggleTray} durationMin={draft.durationMin}
+          listId={draft.listId} hasRecurrence={Boolean(draft.recurrence)}
+          dueDate={draft.dueDate} todayIso={todayIso} onDueDateChange={(dueDate) => update({ dueDate })}
+          hasNotes={draft.notes.trim().length > 0} subtasksCount={draft.subtasks.length}
+        />
 
         {tray === 'duration' && <DurationTray value={draft.durationMin} onChange={(durationMin) => update({ durationMin })} />}
         {tray === 'list' && <ListTray lists={lists} value={draft.listId} onChange={(listId) => update({ listId })} onAddList={onAddList} />}

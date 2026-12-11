@@ -1,15 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, m, animate, useMotionValue } from 'framer-motion';
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
 import { CheckCircle2, Moon, Pin, X } from 'lucide-react';
 import { useHabitEmoji } from './habitForm/useHabitEmoji';
 import { isRangeMagnet } from '../../engines/rhythm/magnetRange';
 import { buildHabitPayload } from './habitForm/habitPayload';
 import { SCRUB_BORDER } from '../ui/scrub/tokens';
-import { haptic } from '../../services/hapticBridge';
+import { sheetBackdrop } from '../ui/sheetTokens';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
 import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
 import { HabitFormFooter } from './habitForm/HabitFormFooter';
+import { useHoldToSave } from './habitForm/useHoldToSave';
 import type { DynamicHabit } from '../../types/dayrhythm';
 import type { SuhoorPolicy } from '../../types/rhythm/habits';
 import { magnetBackupAnchor } from '../../engines/rhythm/habitMagnet';
@@ -18,8 +19,6 @@ import { draftHabitId, judgeHabitDraft, useHabitEditRequest, useHabitYearForm } 
 import { LockMergeToggle } from './habitForm/LockMergeToggle';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
-
-const HOLD_MS = 450;
 
 type SaveStatus = 'active' | 'planned';
 
@@ -36,13 +35,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const isEditing = Boolean(editingHabitId);
   const saved = habitList.find((h) => h.id === editingHabitId);
   const emoji = useHabitEmoji(habitTitle, habitModalOpen, saved?.title);
-  const holdTimer = useRef<number | null>(null);
-  const holdFired = useRef(false);
-  const holdProgress = useMotionValue(0);
-
-  useEffect(() => () => {
-    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
-  }, []);
 
   useEffect(() => {
     if (!habitModalOpen) return;
@@ -100,51 +92,22 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   };
   // Editing keeps the saved status on tap; new habits are active on tap.
   const tapStatus: SaveStatus = isEditing ? (habitStatus as SaveStatus) : 'active';
-
-  const clearHold = () => {
-    if (holdTimer.current !== null) {
-      window.clearTimeout(holdTimer.current);
-      holdTimer.current = null;
-    }
-    animate(holdProgress, 0, { duration: 0.15 });
-  };
-  const startHold = () => {
-    if (!habitTitle.trim()) return;
-    holdFired.current = false;
-    animate(holdProgress, 1, { duration: HOLD_MS / 1000, ease: 'linear' });
-    holdTimer.current = window.setTimeout(() => {
-      holdTimer.current = null;
-      holdFired.current = true;
-      haptic('click');
-      save('planned');
-    }, HOLD_MS);
-  };
+  const hold = useHoldToSave(Boolean(habitTitle.trim()), () => save(tapStatus), () => save('planned'));
 
   return (
     <AnimatePresence>
       {habitModalOpen && (
         <m.div
-          key="habit-modal-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.19, ease: 'easeOut' }}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setHabitModalOpen(false);
-          }}
+          key="habit-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          transition={{ duration: 0.19, ease: 'easeOut' }} className={sheetBackdrop}
+          role="dialog" aria-modal="true" aria-label={isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}
+          onClick={(e) => { if (e.target === e.currentTarget) setHabitModalOpen(false); }}
         >
           <m.div
-            key="habit-modal-panel"
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 12 }}
-            transition={{ duration: 0.19, ease: 'easeOut' }}
+            key="habit-modal-panel" initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }} transition={{ duration: 0.19, ease: 'easeOut' }}
             // Flexible mobile height so virtual keyboard does not crush the sheet.
-            className={`flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] max-h-[92dvh] sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-t-3xl sm:rounded-2xl ${SCRUB_BORDER} bg-black px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(560px,calc(92dvh_-_170px))]`}
+            className={`flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] max-h-full sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-[28px] sm:rounded-2xl ${SCRUB_BORDER} bg-black px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(560px,calc(92dvh_-_170px))]`}
           >
         <div className="mx-auto h-1 w-9 shrink-0 rounded-full bg-white/20 sm:hidden" aria-hidden />
         <div className="flex items-center justify-between gap-2">
@@ -243,32 +206,13 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           aside={<LockMergeToggle compact locked={habitLockMerge} onChange={setHabitLockMerge} />}
           isEditing={isEditing}
           canSave={Boolean(habitTitle.trim()) && !blocked}
-          holdProgress={holdProgress}
-          onSaveHoldStart={startHold}
-          onSaveHoldEnd={clearHold}
-          onSaveDeferred={() => {
-            clearHold();
-            haptic('tick');
-            save('planned');
-          }}
-          onSaveTap={() => {
-            if (holdFired.current) {
-              holdFired.current = false;
-              return;
-            }
-            clearHold();
-            haptic('tick');
-            save(tapStatus);
-          }}
+          holdProgress={hold.holdProgress}
+          onSaveHoldStart={hold.startHold}
+          onSaveHoldEnd={hold.clearHold}
+          onSaveDeferred={hold.onDeferred}
+          onSaveTap={hold.onTap}
           onCancel={() => setHabitModalOpen(false)}
-          onDelete={
-            isEditing && onDeleteHabit && editingHabitId
-              ? () => {
-                  onDeleteHabit(editingHabitId);
-                  setHabitModalOpen(false);
-                }
-              : undefined
-          }
+          onDelete={isEditing && onDeleteHabit && editingHabitId ? () => { onDeleteHabit(editingHabitId); setHabitModalOpen(false); } : undefined}
         />
           </m.div>
         </m.div>
