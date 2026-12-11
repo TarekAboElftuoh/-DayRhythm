@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { haptic } from '../../services/hapticBridge';
+import { subscribeWidgetDeepLink } from '../../services/widgetDeepLinkBus';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { DayTaskStoreProvider } from '../tasks/DayTaskStoreContext';
@@ -28,10 +29,17 @@ interface Props {
 }
 
 export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
-  const { cardSurface, scheduleCardMode, timelineFilter } = d;
+  const { cardSurface, scheduleCardMode, setScheduleCardMode, timelineFilter } = d;
   const { canSplit, isSplit, panel, toggleSplit, finishClose } = split;
   const [sheet, setSheet] = useState<SheetState>(null);
   const [undo, setUndo] = useState<DayTask | null>(null);
+
+  useEffect(() => subscribeWidgetDeepLink((link) => {
+    if (link.kind === 'add_task') { setSheet({ mode: 'add' }); return true; }
+    if (link.kind === 'open_task') { setSheet({ mode: 'edit', id: link.taskId }); return true; }
+    if (link.kind === 'open_schedule') { setScheduleCardMode('schedule'); return true; }
+    return false;
+  }), [setScheduleCardMode]);
 
   const editTask = sheet?.mode === 'edit' ? (d.dayTasks.tasks.find((t) => t.id === sheet.id) ?? null) : null;
   const dates = useQuickDates(d.activeTimeZone, d.todayCairoIso);

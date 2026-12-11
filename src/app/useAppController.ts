@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useAppBaseState } from './useAppBaseState';
 import { useAppSyncWorkspace } from './useAppSyncWorkspace';
 import { useAppSyncCloud } from './useAppSyncCloud';
@@ -6,6 +7,8 @@ import { useAppHealthActions } from './useAppHealthActions';
 import { useAppDeviceAndCapsuleLayer } from './useAppDeviceAndCapsuleLayer';
 import { useUpdatesAndSignOut } from './useUpdatesAndSignOut';
 import { useBatteryGuardHandlers } from './useBatteryGuardHandlers';
+import { useWidgetBridgeEffect } from './useWidgetBridgeEffect';
+import { onWidgetDeepLinkNav } from '../services/widgetDeepLinkBus';
 
 export function useAppController() {
   const b = useAppBaseState();
@@ -151,6 +154,14 @@ export function useAppController() {
     handleDismissTwoWay, handleToggleDailyCommitmentStreak, nextMedicationQuick, hasDailyWirdHabit, 
     capsuleTimerState, assistantContextSummary, handleExportBackupJson, handleImportBackupJson,
   } = dc;
+
+  useWidgetBridgeEffect({
+    sunMode, todayIso: todayCairoIso, timeZone: activeTimeZone, prayers, dailyRhythmPlan,
+    dayTasks, habits, resolvedHabits, liveBlocks, capsuleTimerState, handleToggleHabitToday,
+    nowTickMin: b.nowTickMin,
+  });
+
+  useEffect(() => onWidgetDeepLinkNav(() => handleSelectTab('dashboard')), [handleSelectTab]);
 
   return {
     surfaceTheme, themeWaveDirection, activeTab, handleSelectTab, 

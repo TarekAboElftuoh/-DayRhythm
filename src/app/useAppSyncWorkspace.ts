@@ -159,6 +159,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
   } = useThemeAndReactiveSync({
     sunMode, setSunMode, appSettingsRef, updateAppSettings, themeWaveTimerRef,
     setThemeWaveDirection, cloudPausedUntil, setCloudPausedUntil, setFirestoreSynced,
+    prayers: b.prayers, dailyRhythmPlan: b.dailyRhythmPlan, activeTimeZone, todayCairoIso: b.todayCairoIso,
   });
 
   const { hydrateGoogleDriveOnce, pushFullCloudBackupImmediately } = useDriveSync({

@@ -69,6 +69,10 @@ export interface AndroidNativeBridge {
   sqliteLoadAll?: () => string;
   requestPreciseLocation?: () => void;
   reverseGeocodeNative?: (lat: number, lng: number) => void;
+  syncWidgetSnapshot?: (json: string) => void;
+  consumePendingWidgetActions?: () => string;
+  ackWidgetAction?: (actionId: string) => void;
+  requestPinWidget?: (kind: string, taskId?: string) => void;
 }
 
 export interface WindowsWebViewBridge {

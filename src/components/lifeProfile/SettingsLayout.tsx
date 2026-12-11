@@ -6,6 +6,7 @@ import { isMobileDevice } from '../../services/platform';
 import { SunlightSettingsSection } from '../SunlightSettingsSection';
 import type { LifeProfileModalProps } from './types';
 import { DayModesSection } from './DayModesSection';
+import { AppearanceAndWidgetsCard } from './AppearanceAndWidgetsCard';
 import { PrayerSettingsSection } from './PrayerSettingsSection';
 import { SleepFastingSection } from './SleepFastingSection';
 import { ScreenShieldSettingsCard } from './ScreenShieldSettingsCard';
@@ -31,17 +32,20 @@ export const SettingsLayout: React.FC<{
 }> = ({ p, draft, updateDraft, previewPlan, headerTitle, onClose, onLeaveTo, twoPane }) => {
   const sections: SettingsPane[] = [
     { id: 'day', label: 'اليوم والأوضاع', node: (
-      <DayModesSection
-        language={p.language}
-        onToggleLanguage={p.onToggleLanguage}
-        lowEnergyActive={p.lowEnergyActive}
-        onToggleLowEnergyToday={p.onToggleLowEnergyToday}
-        travelActive={p.travelActive}
-        onOpenTravel={() => onLeaveTo(p.onOpenTravel)}
-        isMobile={isMobileDevice()}
-        includeBiweeklyPcCleanup={p.includeBiweeklyPcCleanup ?? true}
-        onToggleBiweeklyPcCleanup={p.onToggleBiweeklyPcCleanup}
-      />
+      <div className="space-y-4">
+        <DayModesSection
+          language={p.language}
+          onToggleLanguage={p.onToggleLanguage}
+          lowEnergyActive={p.lowEnergyActive}
+          onToggleLowEnergyToday={p.onToggleLowEnergyToday}
+          travelActive={p.travelActive}
+          onOpenTravel={() => onLeaveTo(p.onOpenTravel)}
+          isMobile={isMobileDevice()}
+          includeBiweeklyPcCleanup={p.includeBiweeklyPcCleanup ?? true}
+          onToggleBiweeklyPcCleanup={p.onToggleBiweeklyPcCleanup}
+        />
+        <AppearanceAndWidgetsCard prayers={p.prayers} previewPlan={previewPlan} />
+      </div>
     ) },
     { id: 'prayer', label: 'الصلاة', node: (
       <PrayerSettingsSection

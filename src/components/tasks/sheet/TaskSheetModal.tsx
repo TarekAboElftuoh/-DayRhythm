@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { Pin } from 'lucide-react';
 import type { AnchorLike } from '../../../engines/rhythm/dayTaskTimeline';
 import { useAutoEmoji } from '../../../hooks/useAutoEmoji';
+import { isAndroidNative } from '../../../services/androidPermissions';
 import { refineSavedEmoji } from '../../../services/gemini/eventEmoji';
 import { haptic } from '../../../services/hapticBridge';
+import { requestPinAndroidWidget } from '../../../services/widgetDeepLinkBus';
 import type { DayTask } from '../../../types/rhythm/dayTask';
 import { GlassButton } from '../../ui/GlassButton';
 import { PcModalFrame } from '../../ui/PcModalFrame';
@@ -141,6 +144,20 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
         <button type="button" onClick={onClose} className="glass-btn min-h-11 shrink-0 cursor-pointer rounded-xl px-4 text-sm font-medium text-zinc-200">
           إلغاء
         </button>
+        {isEdit && task && isAndroidNative() && (
+          <button
+            type="button"
+            onClick={() => {
+              haptic('tick');
+              requestPinAndroidWidget('tasks', task.id);
+            }}
+            className="glass-btn min-h-11 min-w-11 shrink-0 flex items-center justify-center rounded-xl text-zinc-300 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer"
+            aria-label="تثبيت المهمة كودجت"
+            title="تثبيت المهمة كودجت"
+          >
+            <Pin strokeWidth={1.75} className="w-4 h-4" />
+          </button>
+        )}
         {isEdit && task && onDelete && <ArmedDeleteButton label="حذف المهمة" onConfirm={() => onDelete(task)} />}
       </div>
     </PcModalFrame>

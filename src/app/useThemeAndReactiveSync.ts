@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { applyThemeSwitch, prefersReducedMotion } from './themeSwitch';
 import type { AppSyncSettings } from '../firebase/typesAndDefaults';
+import type { DailyRhythmPlan, PrayerTimeItem } from '../types/dayrhythm';
+import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { trueNowMs } from '../engines/trueClock';
+import {
+  clearAutoSunOverride, computeSolarEpochWindow, msUntilNextSolarBoundary, readAutoSunOverride,
+  resolveSolarMinutes, resolveSolarSunMode, setAutoSunOverride, useAutoSunThemeEnabled,
+} from './autoSunThemeStore';
+
+const MAX_TIMEOUT_MS = 2_147_483_647;
 
 export interface UseThemeAndReactiveSyncParams {
   sunMode: boolean;
@@ -12,43 +21,44 @@ export interface UseThemeAndReactiveSyncParams {
   cloudPausedUntil: number;
   setCloudPausedUntil: Dispatch<SetStateAction<number>>;
   setFirestoreSynced: Dispatch<SetStateAction<boolean>>;
-
+  prayers: PrayerTimeItem[];
+  dailyRhythmPlan: DailyRhythmPlan;
+  activeTimeZone: string;
+  todayCairoIso: string;
 }
 
 export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   const {
-    sunMode,
-    setSunMode,
-    appSettingsRef,
-    updateAppSettings,
-    themeWaveTimerRef,
-    setThemeWaveDirection,
-    cloudPausedUntil,
-    setCloudPausedUntil,
-    setFirestoreSynced,
+    sunMode, setSunMode, appSettingsRef, updateAppSettings, themeWaveTimerRef,
+    setThemeWaveDirection, cloudPausedUntil, setCloudPausedUntil, setFirestoreSynced,
+    prayers, dailyRhythmPlan, activeTimeZone, todayCairoIso,
   } = p;
+
+  const autoSunEnabled = useAutoSunThemeEnabled();
+  const { sunriseMin, maghribMin } = resolveSolarMinutes(prayers, dailyRhythmPlan);
+  const sunModeRef = useRef(sunMode);
+  sunModeRef.current = sunMode;
+  const prevAutoSunRef = useRef(autoSunEnabled);
+  const ambientPausedRef = useRef(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle('theme-sun', sunMode);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', sunMode ? '#eef1f4' : '#000000');
   }, [sunMode]);
 
-  const ambientPausedRef = useRef(false);
-
   const applySmoothTheme = useCallback(
     (nextSun: boolean, persistAndSync = true) => {
+      sunModeRef.current = nextSun;
       if (themeWaveTimerRef.current !== null) {
         window.clearTimeout(themeWaveTimerRef.current);
         themeWaveTimerRef.current = null;
       }
-
       const usedViewTransition = applyThemeSwitch(
         nextSun,
         () => (persistAndSync ? updateAppSettings({ sunMode: nextSun }) : setSunMode(nextSun)),
         prefersReducedMotion(),
       );
       if (usedViewTransition || prefersReducedMotion()) return;
-
       setThemeWaveDirection(nextSun ? 'sun' : 'night');
       themeWaveTimerRef.current = window.setTimeout(() => {
         themeWaveTimerRef.current = null;
@@ -58,31 +68,68 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     [setSunMode, setThemeWaveDirection, themeWaveTimerRef, updateAppSettings],
   );
 
+  useEffect(() => {
+    if (!autoSunEnabled) {
+      if (prevAutoSunRef.current) {
+        prevAutoSunRef.current = false;
+        const manualSun = Boolean(appSettingsRef.current.sunMode);
+        if (sunModeRef.current !== manualSun) applySmoothTheme(manualSun, false);
+      }
+      return;
+    }
+    prevAutoSunRef.current = true;
+    let timerId: number | null = null;
+    const syncSolarTheme = () => {
+      if (timerId !== null) { window.clearTimeout(timerId); timerId = null; }
+      const nowMs = trueNowMs();
+      const liveTodayIso = getDateIsoInTimeZone(activeTimeZone, new Date(nowMs)) || todayCairoIso;
+      const override = readAutoSunOverride(nowMs);
+      if (!override) clearAutoSunOverride();
+      const nowMin = getNowMinutesInTimeZone(activeTimeZone, new Date(nowMs));
+      const desiredSun = override ? override.sunMode : resolveSolarSunMode(nowMin, sunriseMin, maghribMin);
+      if (sunModeRef.current !== desiredSun) applySmoothTheme(desiredSun, false);
+      const waitMs = msUntilNextSolarBoundary({
+        todayIso: liveTodayIso, timeZone: activeTimeZone, sunriseMin, maghribMin, nowMs,
+      });
+      timerId = window.setTimeout(syncSolarTheme, Math.max(250, Math.min(waitMs + 50, MAX_TIMEOUT_MS)));
+    };
+    const onVisibility = () => { if (document.visibilityState === 'visible') syncSolarTheme(); };
+    syncSolarTheme();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      if (timerId !== null) window.clearTimeout(timerId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [activeTimeZone, appSettingsRef, applySmoothTheme, autoSunEnabled, maghribMin, sunriseMin, todayCairoIso]);
+
   const handleToggleSunMode = useCallback(() => {
     ambientPausedRef.current = true;
-    // appSettingsRef is written synchronously by updateAppSettings, so rapid taps stay consistent.
-    applySmoothTheme(!appSettingsRef.current.sunMode, true);
-  }, [appSettingsRef, applySmoothTheme]);
+    const nextSun = !sunModeRef.current;
+    if (autoSunEnabled) {
+      const nowMs = trueNowMs();
+      const liveTodayIso = getDateIsoInTimeZone(activeTimeZone, new Date(nowMs)) || todayCairoIso;
+      const { nextBoundaryEpochMs } = computeSolarEpochWindow({
+        todayIso: liveTodayIso, timeZone: activeTimeZone, sunriseMin, maghribMin, nowMs,
+      });
+      setAutoSunOverride(nextSun, nextBoundaryEpochMs);
+      applySmoothTheme(nextSun, false);
+      return;
+    }
+    applySmoothTheme(nextSun, true);
+  }, [activeTimeZone, applySmoothTheme, autoSunEnabled, maghribMin, sunriseMin, todayCairoIso]);
 
   useEffect(() => {
-    const onAmbientTheme = (ev: Event) => {
-      if (ambientPausedRef.current) return;
-      const detail = (ev as CustomEvent<{ theme?: string } | string>).detail;
-      const mode = typeof detail === 'string' ? detail : detail?.theme;
-      if (mode !== 'sun' && mode !== 'dark') return;
-      const nextSun = mode === 'sun';
-      if (appSettingsRef.current.sunMode === nextSun) return;
-      // Sensor-driven appearance stays local to this device.
-      applySmoothTheme(nextSun, false);
+    const onAmbientTheme = () => {
+      // Auto-Sun uses solar boundaries when ON; manual sunMode stays authoritative when OFF.
+      if (autoSunEnabled || ambientPausedRef.current || !autoSunEnabled) return;
     };
     window.addEventListener('dayrhythm:ambient-theme', onAmbientTheme);
     return () => window.removeEventListener('dayrhythm:ambient-theme', onAmbientTheme);
-  }, [appSettingsRef, applySmoothTheme]);
+  }, [autoSunEnabled]);
 
   useEffect(() => {
     const onQuota = (ev: Event) => {
-      const until = (ev as CustomEvent<{ until?: number }>).detail?.until ?? 0;
-      setCloudPausedUntil(until);
+      setCloudPausedUntil((ev as CustomEvent<{ until?: number }>).detail?.until ?? 0);
       setFirestoreSynced(false);
     };
     window.addEventListener('dayrhythm:cloud-quota', onQuota);
@@ -101,10 +148,7 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   const lastSyncedQuietSigRef = useRef('');
 
   return {
-    handleToggleSunMode,
-    lastSyncedCreativeSigRef,
-    lastSyncedHabitsSigRef,
-    lastSyncedMemoriesSigRef,
-    lastSyncedQuietSigRef,
+    handleToggleSunMode, lastSyncedCreativeSigRef, lastSyncedHabitsSigRef,
+    lastSyncedMemoriesSigRef, lastSyncedQuietSigRef,
   };
 }

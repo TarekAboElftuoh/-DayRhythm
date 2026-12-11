@@ -10,6 +10,7 @@ import { hasPermanentLink, startPermanentLink } from '../services/googleOfflineA
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
+import { parseWidgetDeepLink, publishWidgetDeepLink } from '../services/widgetDeepLinkBus';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 
 export interface UseAppMiscHandlersParams {
@@ -148,8 +149,24 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
       showToast('🎙️ اختصار سريع: فتح شات Gemini بالصوت');
     } else if (action === 'chat') {
       setActiveTab('assistant');
+    } else {
+      const widgetLink = parseWidgetDeepLink(action);
+      if (widgetLink) { setActiveTab('dashboard'); publishWidgetDeepLink(widgetLink); }
     }
   }, [handleSetQuietMode, handleLogWaterCup, setActiveTab, setAutoStartVoice, shortcutHandledRef, showToast]);
+
+  useEffect(() => {
+    const onWidgetAction = (ev: Event) => {
+      const d = (ev as CustomEvent<string | { action?: string; taskId?: string }>).detail;
+      const raw = typeof d === 'string' ? d : d?.action === 'open_task' && d.taskId ? `open_task:${d.taskId}` : d?.action;
+      const link = parseWidgetDeepLink(raw);
+      if (!link) return;
+      setActiveTab('dashboard');
+      publishWidgetDeepLink(link);
+    };
+    window.addEventListener('dayrhythm:widget-action', onWidgetAction);
+    return () => window.removeEventListener('dayrhythm:widget-action', onWidgetAction);
+  }, [setActiveTab]);
 
   useEffect(() => {
     const onOpenAssistant = (ev: Event) => {
