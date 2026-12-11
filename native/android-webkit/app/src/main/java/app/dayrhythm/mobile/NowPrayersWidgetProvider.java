@@ -4,7 +4,12 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
@@ -69,9 +74,12 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
             JSONObject p = next < 0 ? null : prayers.optJSONObject(next);
             String label = p == null ? "" : p.optString("nameAr") + " " + WidgetThemeBinder.time(p.optString("time12h"));
             WidgetThemeBinder.text(views, R.id.compact_prayer, label, theme.accent);
-            WidgetThemeBinder.background(views, R.id.compact_prayer, theme.aquaPill());
+            WidgetThemeBinder.background(views, R.id.compact_prayer, theme.glowPill());
+            views.setViewVisibility(R.id.compact_prayer, label.isEmpty() ? View.GONE : View.VISIBLE);
         } else {
-            views.setInt(R.id.now_hairline, "setBackgroundColor", theme.hairline);
+            WidgetThemeBinder.background(views, R.id.now_hero, theme.hero());
+            WidgetThemeBinder.background(views, R.id.prayer_dock, theme.dock());
+            WidgetThemeBinder.background(views, R.id.now_hairline, theme.divider());
             bindStrip(views, theme, snap, prayers, next);
         }
         return views;
@@ -102,11 +110,14 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
             JSONObject p = prayers == null ? null : prayers.optJSONObject(i);
             boolean isNext = i == next;
             boolean passed = p != null && !stale && p.optLong("epochMs") <= now;
-            int nameColor = isNext ? theme.accent : passed ? theme.muted : theme.text;
-            WidgetThemeBinder.text(views, NAMES[i], p == null ? "" : p.optString("nameAr"), nameColor);
+            int nameColor = isNext ? theme.accent : passed ? theme.dim : theme.text;
+            int timeColor = isNext ? theme.accent : passed ? theme.dimMuted : theme.muted;
+            String rawName = p == null ? "" : p.optString("nameAr");
+            CharSequence nameText = isNext && !rawName.isEmpty() ? bold(rawName) : rawName;
+            WidgetThemeBinder.text(views, NAMES[i], nameText, nameColor);
             WidgetThemeBinder.text(views, TIMES[i], p == null ? "" : WidgetThemeBinder.time(p.optString("time12h")),
-                    isNext ? theme.accent : theme.muted);
-            WidgetThemeBinder.background(views, CELLS[i], isNext ? theme.aquaPill() : 0);
+                    timeColor);
+            WidgetThemeBinder.background(views, CELLS[i], isNext ? theme.glowPill() : 0);
         }
     }
 
@@ -115,7 +126,10 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
         long now = System.currentTimeMillis();
         JSONObject item = snap == null ? null : snap.optJSONObject("nowCard");
         boolean isNow = item != null && item.optBoolean("isNow");
-        if (item != null && item.optLong("targetEpochMs") <= now) item = null;
+        if (item != null && item.optLong("targetEpochMs") <= now) {
+            item = null;
+            isNow = false;
+        }
         JSONArray timeline = snap == null ? null : snap.optJSONArray("timeline");
         for (int i = 0; item == null && timeline != null && i < timeline.length(); i++) {
             JSONObject entry = timeline.optJSONObject(i);
@@ -123,13 +137,23 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
             item = entry;
             isNow = entry.optLong("startEpochMs") <= now;
         }
+        String emoji = item == null ? "" : item.optString("emoji");
+        views.setViewVisibility(R.id.now_squircle, emoji.isEmpty() ? View.GONE : View.VISIBLE);
+        WidgetThemeBinder.background(views, R.id.now_squircle, theme.squircle(false));
+        views.setTextViewText(R.id.now_emoji, emoji);
         String label = item == null ? "اليوم" : isNow ? "الآن" : "التالي";
         String title = item != null ? item.optString("title")
                 : snap == null ? "افتح إيقاع اليوم للمزامنة" : "مفيش حاجة جاية";
         WidgetThemeBinder.text(views, R.id.now_label, label, theme.accent);
-        WidgetThemeBinder.background(views, R.id.now_label, theme.aquaPill());
+        WidgetThemeBinder.background(views, R.id.now_label, isNow ? theme.glowPill() : theme.aquaPill());
         WidgetThemeBinder.text(views, R.id.now_title, title, theme.text);
         WidgetThemeBinder.text(views, R.id.now_time,
                 item == null ? "" : WidgetThemeBinder.time(item.optString("time12h")), theme.muted);
+    }
+
+    private static CharSequence bold(String value) {
+        SpannableString span = new SpannableString(value);
+        span.setSpan(new StyleSpan(Typeface.BOLD), 0, value.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return span;
     }
 }

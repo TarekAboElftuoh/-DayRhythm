@@ -4,54 +4,75 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_card_dark"
+    android:gravity="center_vertical"
     android:layoutDirection="rtl"
     android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:paddingStart="12dp"
-    android:paddingEnd="12dp">
+    android:paddingEnd="10dp"
+    android:paddingStart="16dp">
+
+    <FrameLayout
+        android:id="@+id/now_squircle"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/widget_squircle_dark">
 
         <TextView
-            android:id="@+id/now_label"
-            android:layout_width="wrap_content"
-            android:layout_height="28dp"
-            android:background="@drawable/widget_pill_aqua_dark"
+            android:id="@+id/now_emoji"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:gravity="center"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:textColor="#7FFFD4"
-            android:textSize="12sp" />
+            android:includeFontPadding="false"
+            android:textSize="16sp" />
+    </FrameLayout>
 
-        <TextView
-            android:id="@+id/now_title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:textAlignment="viewStart"
-            android:textColor="#EEF1F4"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+    <TextView
+        android:id="@+id/now_label"
+        android:layout_width="wrap_content"
+        android:layout_height="22dp"
+        android:background="@drawable/widget_pill_aqua_dark"
+        android:gravity="center"
+        android:paddingEnd="8dp"
+        android:paddingStart="8dp"
+        android:textColor="#7FFFD4"
+        android:textSize="11sp"
+        android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/now_time"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="#8A929A"
-            android:textSize="12sp" />
+    <TextView
+        android:id="@+id/now_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:maxLines="1"
+        android:paddingEnd="8dp"
+        android:paddingStart="8dp"
+        android:textAlignment="viewStart"
+        android:textColor="#EEF1F4"
+        android:textSize="15sp"
+        android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/compact_prayer"
-            android:layout_width="wrap_content"
-            android:layout_height="28dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/widget_pill_aqua_dark"
-            android:gravity="center"
-            android:maxLines="1"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:textColor="#7FFFD4"
-            android:textSize="12sp" />
+    <TextView
+        android:id="@+id/now_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFeatureSettings="tnum"
+        android:textColor="#8A929A"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/compact_prayer"
+        android:layout_width="wrap_content"
+        android:layout_height="30dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_pill_glow_dark"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingEnd="10dp"
+        android:paddingStart="10dp"
+        android:textColor="#7FFFD4"
+        android:textSize="12sp"
+        android:textStyle="bold" />
 </LinearLayout>

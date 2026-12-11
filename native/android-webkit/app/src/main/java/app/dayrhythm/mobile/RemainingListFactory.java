@@ -16,6 +16,7 @@ import java.util.List;
 final class RemainingListFactory implements RemoteViewsService.RemoteViewsFactory {
     static final class Row {
         String id;
+        String kind;
         String title;
         String time = "";
         String deepLink;
@@ -45,12 +46,13 @@ final class RemainingListFactory implements RemoteViewsService.RemoteViewsFactor
             if (sleepEpochMs > 0 && start > sleepEpochMs) continue;
             Row row = new Row();
             row.id = item.optString("id");
+            row.kind = item.optString("kind");
             String emoji = item.optString("emoji");
             row.title = (emoji.isEmpty() ? "" : emoji + " ") + item.optString("title");
             row.time = WidgetThemeBinder.time(item.optString("time12h"));
             row.active = start <= nowMs && nowMs < end;
             row.done = item.optBoolean("completed");
-            row.deepLink = resolveDeepLink(item.optString("kind"), row.id);
+            row.deepLink = resolveDeepLink(row.kind, row.id);
             out.add(row);
         }
         return out;
@@ -80,15 +82,23 @@ final class RemainingListFactory implements RemoteViewsService.RemoteViewsFactor
         }
         Row row = rows.get(position);
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_row_remaining);
-        boolean highlight = row.active && !row.done;
-        WidgetThemeBinder.background(views, R.id.row_root, highlight ? theme.pill() : 0);
-        WidgetThemeBinder.background(views, R.id.row_badge, theme.aquaPill());
+        boolean hl = row.active && !row.done;
+        int nodeRes = hl ? R.drawable.widget_mask_node_glow
+                : (row.done ? R.drawable.widget_mask_node_hollow : R.drawable.widget_mask_node);
+        views.setImageViewResource(R.id.row_node, nodeRes);
+        views.setInt(R.id.row_node, "setColorFilter", theme.node(row.kind, hl, row.done));
+        views.setInt(R.id.row_line_top, "setBackgroundColor", theme.line);
+        views.setInt(R.id.row_line_bottom, "setBackgroundColor", theme.line);
+        views.setViewVisibility(R.id.row_line_top, position == 0 ? View.INVISIBLE : View.VISIBLE);
+        views.setViewVisibility(R.id.row_line_bottom, position == rows.size() - 1 ? View.INVISIBLE : View.VISIBLE);
+        WidgetThemeBinder.background(views, R.id.row_card, hl ? theme.rowCard(true) : 0);
+        WidgetThemeBinder.background(views, R.id.row_badge, theme.glowPill());
         WidgetThemeBinder.text(views, R.id.row_badge, "الآن", theme.accent);
-        views.setViewVisibility(R.id.row_badge, highlight ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.row_badge, hl ? View.VISIBLE : View.GONE);
         WidgetThemeBinder.text(views, R.id.row_title, row.title,
                 row.done ? theme.muted : theme.text);
         WidgetThemeBinder.strike(views, R.id.row_title, row.done);
-        WidgetThemeBinder.text(views, R.id.row_time, row.time, highlight ? theme.accent : theme.muted);
+        WidgetThemeBinder.text(views, R.id.row_time, row.time, hl ? theme.accent : theme.muted);
         views.setViewVisibility(R.id.row_time, row.time.isEmpty() ? View.GONE : View.VISIBLE);
 
         Intent open = new Intent()

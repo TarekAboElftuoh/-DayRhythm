@@ -6,25 +6,50 @@
     android:background="@drawable/widget_card_dark"
     android:layoutDirection="rtl"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingBottom="10dp"
+    android:paddingEnd="12dp"
+    android:paddingStart="12dp"
+    android:paddingTop="10dp">
 
     <LinearLayout
+        android:id="@+id/now_hero"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:background="@drawable/widget_hero_dark"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:paddingEnd="12dp"
+        android:paddingStart="8dp">
+
+        <FrameLayout
+            android:id="@+id/now_squircle"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/widget_squircle_dark">
+
+            <TextView
+                android:id="@+id/now_emoji"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:textSize="16sp" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/now_label"
             android:layout_width="wrap_content"
-            android:layout_height="28dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="8dp"
             android:background="@drawable/widget_pill_aqua_dark"
             android:gravity="center"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:paddingEnd="8dp"
+            android:paddingStart="8dp"
             android:textColor="#7FFFD4"
-            android:textSize="12sp" />
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/now_title"
@@ -32,9 +57,10 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:paddingStart="8dp"
             android:paddingEnd="8dp"
+            android:paddingStart="8dp"
             android:textAlignment="viewStart"
             android:textColor="#EEF1F4"
             android:textSize="15sp"
@@ -44,23 +70,30 @@
             android:id="@+id/now_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
             android:textColor="#8A929A"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
     </LinearLayout>
 
     <ImageView
         android:id="@+id/now_hairline"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#1FFFFFFF"
+        android:layout_marginBottom="4dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/widget_divider_dark"
         android:importantForAccessibility="no" />
 
     <LinearLayout
+        android:id="@+id/prayer_dock"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
         android:layout_weight="1"
-        android:orientation="horizontal">
+        android:background="@drawable/widget_dock_dark"
+        android:orientation="horizontal"
+        android:padding="3dp">
 
         <LinearLayout
             android:id="@+id/prayer_cell_0"
@@ -82,10 +115,12 @@
                 android:id="@+id/prayer_time_0"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:textColor="#8A929A"
                 android:textSize="11sp" />
         </LinearLayout>
+
         <LinearLayout
             android:id="@+id/prayer_cell_1"
             android:layout_width="0dp"
@@ -106,10 +141,12 @@
                 android:id="@+id/prayer_time_1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:textColor="#8A929A"
                 android:textSize="11sp" />
         </LinearLayout>
+
         <LinearLayout
             android:id="@+id/prayer_cell_2"
             android:layout_width="0dp"
@@ -130,10 +167,12 @@
                 android:id="@+id/prayer_time_2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:textColor="#8A929A"
                 android:textSize="11sp" />
         </LinearLayout>
+
         <LinearLayout
             android:id="@+id/prayer_cell_3"
             android:layout_width="0dp"
@@ -154,10 +193,12 @@
                 android:id="@+id/prayer_time_3"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:textColor="#8A929A"
                 android:textSize="11sp" />
         </LinearLayout>
+
         <LinearLayout
             android:id="@+id/prayer_cell_4"
             android:layout_width="0dp"
@@ -178,6 +219,7 @@
                 android:id="@+id/prayer_time_4"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:textColor="#8A929A"
                 android:textSize="11sp" />
