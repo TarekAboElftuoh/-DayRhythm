@@ -1,5 +1,0 @@
-dev-dist/
-dist-icons/
-bun.lock
-graphify-out/graph.json
-native/android-webkit/app/build/

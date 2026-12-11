@@ -1,6 +1,7 @@
 node_modules/
 build/
 dist/
+dev-dist/
 coverage/
 .DS_Store
 *.log
@@ -20,6 +21,7 @@ native/android-webkit/app/src/main/res/mipmap-xhdpi/
 native/android-webkit/.gradle/
 native/android-webkit/app/build/
 native/android-webkit/build/
+native/android-webkit/app/.cxx/
 native/android-webkit/app/src/main/assets/www/
 
 # Packaged releases & servers
@@ -41,8 +43,7 @@ extracted_subcollections.json
 *.db
 
 # Graphify generated graph viewer & cache
-graphify-out/graph.html
-graphify-out/cache/
+graphify-out/
 
 # Service account / admin credentials (never commit)
 *serviceAccount*.json
