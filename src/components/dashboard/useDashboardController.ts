@@ -25,7 +25,7 @@ import { useNewEventFormState } from './useNewEventFormState';
 import { useMedicationFormState } from './useMedicationFormState';
 import { applyTime24To12hPicker } from './applyTime24To12hPicker';
 import { localBlockMovesSnapshot, setAutoPlacedBlockDurations, setAutoPlacedBlockStarts, subscribeLocalBlockMoves } from '../../app/localBlockMovesStore';
-import { resolveCreatedEventDescription } from '../../utils/eventDefaultDescription';
+import { buildCreateEventAction } from '../eventSheet/buildCreateEventAction';
 
 export function useDashboardController(props: DashboardViewProps) {
   const activeTimeZone = props.activeTimeZone ?? 'Africa/Cairo';
@@ -169,15 +169,15 @@ export function useDashboardController(props: DashboardViewProps) {
   });
 
   const handleConfirmCreateGoogleEvent = async (titleOverride?: string) => {
-    const title = (typeof titleOverride === 'string' ? titleOverride : newEventForm.newEvTitle).trim();
-    if (!title) return;
+    const action = buildCreateEventAction({
+      title: typeof titleOverride === 'string' ? titleOverride : newEventForm.newEvTitle,
+      dateIso: newEventForm.newEvDate, startTime24: newEventForm.newEventTime24,
+      durationMinutes: newEventForm.newEvDuration, description: newEventForm.newEvDescription, allowOverlap: newEventForm.newEvAllowOverlap,
+    });
+    if (!action) return;
     setSyncLoading(true);
     try {
-      await props.onExecuteCalendarActions([{
-        operation: 'create', calendarId: 'primary', title, dateIso: newEventForm.newEvDate,
-        startTime24: newEventForm.newEventTime24, durationMinutes: newEventForm.newEvDuration,
-        description: resolveCreatedEventDescription(title, newEventForm.newEvDescription), ...(newEventForm.newEvAllowOverlap ? { allowOverlap: true } : {}),
-      }]);
+      await props.onExecuteCalendarActions([action]);
       newEventForm.setNewEventModalOpen(false); newEventForm.setNewEvConfirmStep(false); newEventForm.setNewEvTitle(''); newEventForm.setNewEvDescription(''); newEventForm.setNewEvAllowOverlap(false); newEventForm.setNewEvDuration(5);
     } finally { setSyncLoading(false); }
   };

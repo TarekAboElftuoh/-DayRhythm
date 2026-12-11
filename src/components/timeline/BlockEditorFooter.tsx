@@ -1,15 +1,12 @@
 import React, { useState } from 'react';
-import { m } from 'framer-motion';
-import { AlertTriangle, CalendarClock, CheckCircle2, FastForward, Repeat, Sparkles, Trash2, Undo2, Unlink } from 'lucide-react';
+import { CalendarClock, FastForward, Repeat, Trash2, Undo2, Unlink } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
-import { formatTime24To12h } from '../../engines/prayerEngine';
 import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { GlassButton } from '../ui/GlassButton';
+import { EventConflictBadge } from '../eventSheet/EventConflictBadge';
 import { EventDeleteRow } from './EventDeleteRow';
 import type { RippleShiftChange } from './timelineRipple';
-
-const MotionGlassButton = m.create(GlassButton);
 
 /** Conflict slot, save/ripple actions, and delete or return-to-tray rows for the block editor. */
 export const BlockEditorFooter: React.FC<{
@@ -37,27 +34,7 @@ export const BlockEditorFooter: React.FC<{
   const canReturn = Boolean(dayTaskId && onMoveToUnplaced && !item.id.startsWith('unplaced_'));
   return (
     <>
-      {/* Fixed-height slot above the save action: conflict note + magnetic pill, or a free-slot hint. Never resizes the sheet. */}
-      <div className="flex h-11 items-center gap-2" aria-live="polite">
-        {conflict.hasConflict ? (
-          <>
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-amber-200">
-              <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0 text-amber-300" aria-hidden="true" />
-              <span className="truncate" title={conflict.warnings.join(' · ')}>{conflict.warnings[0] ?? 'تعارض في الوقت'}</span>
-            </div>
-            {conflict.suggestedTime24 && (
-              <MotionGlassButton variant="pill" size="sm" whileTap={{ scale: 0.94 }} onClick={onApplySuggested} className="shrink-0">
-                <Sparkles strokeWidth={1.75} className="w-4 h-4" />
-                <span>تطبيق المقترح ({formatTime24To12h(conflict.suggestedTime24, language)})</span>
-              </MotionGlassButton>
-            )}
-          </>
-        ) : (
-          <div className="flex items-center gap-1.5 text-xs text-[#7FFFD4]/70">
-            <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" /><span>الوقت فاضي</span>
-          </div>
-        )}
-      </div>
+      <EventConflictBadge conflict={conflict} language={language} onApplySuggested={onApplySuggested} />
 
       {item.kind === 'habit' && item.habit ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -92,7 +69,7 @@ export const BlockEditorFooter: React.FC<{
         >
           <FastForward strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" /><span>إزاحة ما بعده +15د</span>
           {rippleChanges.length > 0 && (
-            <span className="rounded-full bg-[#7FFFD4]/15 px-1.5 py-0.5 font-mono-tabular text-[11px] text-[var(--dr-aqua)]">{rippleChanges.length}</span>
+            <span className="rounded-full bg-[var(--dr-aqua)]/15 px-1.5 py-0.5 font-mono-tabular text-[11px] text-[var(--dr-aqua)]">{rippleChanges.length}</span>
           )}
         </GlassButton>
       )}

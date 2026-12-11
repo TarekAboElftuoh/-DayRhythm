@@ -2,7 +2,7 @@ import React from 'react';
 import { GlassButton } from '../ui/GlassButton';
 
 export interface EventSheetFooterProps {
-  primaryLabel: string;
+  primaryLabel: React.ReactNode;
   onPrimary: () => void;
   disabled?: boolean;
   busy?: boolean;
