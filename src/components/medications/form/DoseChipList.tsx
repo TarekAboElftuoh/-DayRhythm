@@ -48,7 +48,7 @@ export const DoseChipList: React.FC<DoseChipListProps> = ({
         return (
           <div
             key={t24}
-            className="inline-flex items-center min-h-[44px] ps-3 rounded-xl border border-[#7FFFD4]/40 bg-[#7FFFD4]/10 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/40 [html.theme-sun_&]:bg-[#0a7a61]/10 [html.theme-sun_&]:text-[#0a6650]!"
+            className="inline-flex items-center min-h-[44px] ps-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] [html.theme-sun_&]:border-[#0a7a61]/40 [html.theme-sun_&]:bg-[#0a7a61]/10 [html.theme-sun_&]:text-[#0a6650]!"
           >
             {doseAnchors?.[t24] && (
               <Link2 role="img" aria-label="جرعة مرتبطة" className="me-1 h-3.5 w-3.5 text-[var(--text-muted)]" />

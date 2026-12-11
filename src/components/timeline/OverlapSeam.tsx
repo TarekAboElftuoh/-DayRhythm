@@ -39,9 +39,9 @@ export const OverlapSeams: React.FC<{
             key={`seam-${a.key}-${b.key}`}
             aria-hidden="true"
             style={{ ...column, top: `${topPx}px`, height: `${Math.max(2, yMap.minToY(to) - topPx)}px` }}
-            className="pointer-events-none absolute z-[34] bg-[#7FFFD4]"
+            className="pointer-events-none absolute z-[34] bg-[var(--dr-aqua)]"
           >
-            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full border border-[#7FFFD4] bg-[#000000] text-[var(--dr-aqua)]">
+            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--dr-aqua)] bg-[#000000] text-[var(--dr-aqua)]">
               <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />
             </span>
           </div>

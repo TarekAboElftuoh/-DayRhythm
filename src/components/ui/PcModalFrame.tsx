@@ -139,6 +139,7 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
           <m.div
             key="pc-modal-panel"
             ref={panelRef}
+            data-sweep-scope="modal"
             {...motion.panel}
             onAnimationEnd={(e) => { if (e.target === panelRef.current) clearSweepOnEnd(panelRef.current, e.animationName); }}
             className={panelClassName}

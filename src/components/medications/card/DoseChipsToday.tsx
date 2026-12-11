@@ -23,7 +23,7 @@ export function DoseChipsToday({ doses, onToggle, className = '' }: DoseChipsTod
         const tone = d.skipped
           ? 'border-white/10 bg-white/5 text-zinc-500'
           : d.taken
-            ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4]'
+            ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
             : 'border-white/15 bg-[var(--bg-surface)] text-zinc-200';
         return (
           <button

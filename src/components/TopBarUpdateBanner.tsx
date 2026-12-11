@@ -11,11 +11,11 @@ export const TopBarUpdateBanner: React.FC<{
 }> = ({ language, availableUpdate, isMobileEnv, onDismissUpdate }) => (
   <div
     dir={language === 'ar' ? 'rtl' : 'ltr'}
-    className="border-b border-[#7FFFD4]/25 bg-[#041210]/95"
+    className="border-b border-[var(--dr-aqua)]/25 bg-[#041210]/95"
   >
     <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-2 px-3 sm:px-6 py-1 sm:py-2 text-xs">
       <div className="flex items-center gap-2 min-w-0">
-        <span className="px-2 py-0.5 rounded-full bg-[#7FFFD4]/15 border border-[#7FFFD4]/30 font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] shrink-0">
+        <span className="px-2 py-0.5 rounded-full bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/30 font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] shrink-0">
           {availableUpdate.latestVersion}
         </span>
         <span className="text-zinc-200 truncate">

@@ -53,7 +53,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                 key={logo.id}
                 className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 transition-colors ${
                   isSelected
-                    ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/[0.07]'
+                    ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/[0.07]'
                     : 'border-white/10 bg-black/60 hover:border-white/25'
                 }`}
               >

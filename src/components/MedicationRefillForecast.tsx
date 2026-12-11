@@ -68,7 +68,7 @@ export const MedicationRefillForecast: React.FC<{
                     className={`font-bold flex items-center gap-1 rounded px-1.5 py-0.5 ${
                       item.urgency === 'soon'
                         ? 'bg-amber-400/15 text-amber-300'
-                        : 'bg-[#7FFFD4]/10 text-[var(--dr-aqua)]'
+                        : 'bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]'
                     }`}
                   >
                     <CalendarClock strokeWidth={1.75} className="w-4 h-4" />

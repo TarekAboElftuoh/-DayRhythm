@@ -19,5 +19,5 @@ export const SettingsCard: React.FC<{
 
 export const chipClass = (active: boolean) =>
   `min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-    active ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:text-white'
+    active ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:text-white'
   }`;

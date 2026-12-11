@@ -90,7 +90,7 @@ export const AlertMetaRow: React.FC<{
       </>
     )}
     {typeof queuedCount === 'number' && queuedCount > 0 && (
-      <span className="rounded-full border border-[#7FFFD4]/35 bg-[#7FFFD4]/15 px-1.5 py-0.5 text-xs font-bold text-[var(--dr-aqua)]">
+      <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/15 px-1.5 py-0.5 text-xs font-bold text-[var(--dr-aqua)]">
         +{queuedCount} في الانتظار
       </span>
     )}

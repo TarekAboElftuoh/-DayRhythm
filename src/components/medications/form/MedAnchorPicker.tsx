@@ -22,9 +22,9 @@ const OFFSETS = [5, 10, 15, 30, 45, 60] as const;
 const REF_LABEL = { ...PRAYER_DURATION_LABELS_AR, sleep: 'النوم', wake: 'الاستيقاظ' };
 
 const ACTIVE_CLS =
-  'border-[#7FFFD4]/60 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/60 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! font-semibold';
+  'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] [html.theme-sun_&]:border-[#0a7a61]/60 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! font-semibold';
 const IDLE_CLS =
-  'border-white/10 bg-black/60 text-[var(--text-primary)] hover:border-[#7FFFD4]/40 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-white [html.theme-sun_&]:hover:border-[#0a7a61]/40';
+  'border-white/10 bg-black/60 text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-white [html.theme-sun_&]:hover:border-[#0a7a61]/40';
 
 export interface MedAnchorPickerProps {
   anchorCtx: MedAnchorContext;
@@ -212,7 +212,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
                 <>
                   {effectiveEdge === 'before' ? 'قبل' : 'بعد'} {REF_LABEL[effectiveRef]}{' '}
                   <bdi dir="ltr" className="font-mono-tabular">{effectiveOffset}</bdi> د ·{' '}
-                  <bdi dir="ltr" className="font-mono-tabular font-semibold text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61]">
+                  <bdi dir="ltr" className="font-mono-tabular font-semibold text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a7a61]">
                     {resolvedTime12}
                   </bdi>
                   <span> اليوم</span>
@@ -226,7 +226,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
               type="button"
               disabled={!canAdd}
               onClick={() => add(anchor)}
-              className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <Plus strokeWidth={2} className="w-4 h-4 shrink-0" />
               <span>{collision ? 'أضف مع الترحيل الذكي' : 'أضف'}</span>

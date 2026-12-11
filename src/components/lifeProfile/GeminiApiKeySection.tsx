@@ -150,7 +150,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
           type="button"
           onClick={() => void handleTestGeminiKey()}
           disabled={isTestingKey}
-          className="px-3 py-1 rounded-xl border border-[#7FFFD4]/30 text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/10 cursor-pointer text-xs"
+          className="px-3 py-1 rounded-xl border border-[var(--dr-aqua)]/30 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10 cursor-pointer text-xs"
         >
           {isTestingKey ? 'جارٍ الفحص...' : 'فحص الاتصال بـ Google'}
         </button>

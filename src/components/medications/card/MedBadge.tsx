@@ -3,7 +3,7 @@ import React from 'react';
 export type MedBadgeState = 'due' | 'taken' | 'skipped' | 'upcoming' | 'low-stock';
 
 const TONE: Record<MedBadgeState, string> = {
-  due: 'border-[#7FFFD4]/60 bg-[#7FFFD4]/15 text-[#7FFFD4]',
+  due: 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]',
   taken: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300',
   skipped: 'border-white/10 bg-white/5 text-zinc-500',
   upcoming: 'border-white/15 bg-[var(--bg-surface)] text-zinc-300',

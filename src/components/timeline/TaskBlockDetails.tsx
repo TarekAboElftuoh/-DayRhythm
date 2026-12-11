@@ -8,7 +8,7 @@ import { LinkifiedText } from '../tasks/LinkifiedText';
 
 const PRIORITY: Partial<Record<TaskPriority, { dot: string; label: string }>> = {
   high: { dot: 'bg-amber-400', label: 'أولوية عالية' },
-  medium: { dot: 'bg-[#7FFFD4]', label: 'أولوية متوسطة' },
+  medium: { dot: 'bg-[var(--dr-aqua)]', label: 'أولوية متوسطة' },
 };
 
 const FREQ_AR: Record<TaskRecurrence['freq'], string> = { daily: 'يومياً', weekly: 'أسبوعياً', monthly: 'شهرياً' };

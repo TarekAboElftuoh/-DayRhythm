@@ -103,7 +103,7 @@ export const GeminiKeyModal: React.FC<{
               type="button"
               onClick={onProbe}
               disabled={isProbingKey}
-              className="min-h-[44px] px-3 py-2 rounded-xl border border-[#7FFFD4]/30 text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/10 text-xs cursor-pointer font-medium disabled:opacity-50"
+              className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--dr-aqua)]/30 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10 text-xs cursor-pointer font-medium disabled:opacity-50"
             >
               فحص الاتصال
             </button>

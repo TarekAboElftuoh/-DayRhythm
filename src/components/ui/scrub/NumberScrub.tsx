@@ -95,7 +95,7 @@ export const NumberScrub: React.FC<{
             cancelled.current = e.key === 'Escape';
             e.currentTarget.blur();
           }}
-          className="h-full w-full min-w-0 flex-1 bg-transparent text-center font-mono-tabular text-sm font-bold text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a6650] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#7FFFD4]"
+          className="h-full w-full min-w-0 flex-1 bg-transparent text-center font-mono-tabular text-sm font-bold text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a6650] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--dr-aqua)]"
         />
       )}
       {button(1)}

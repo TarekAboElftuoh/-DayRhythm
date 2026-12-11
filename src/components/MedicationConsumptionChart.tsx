@@ -195,7 +195,7 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
             onClick={() => setSelectedMedId('all')}
             className={`px-2 py-0.5 rounded-xl border text-xs transition-colors cursor-pointer ${
               effectiveMedId === 'all'
-                ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)] font-bold'
+                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                 : 'border-white/10 bg-black/40 text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -208,7 +208,7 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
               onClick={() => setSelectedMedId(med.id)}
               className={`px-2 py-0.5 rounded-xl border text-xs truncate max-w-[140px] transition-colors cursor-pointer ${
                 effectiveMedId === med.id
-                  ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)] font-bold'
+                  ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                   : 'border-white/10 bg-black/40 text-zinc-400 hover:text-zinc-200'
               }`}
               title={med.name}

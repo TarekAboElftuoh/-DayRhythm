@@ -41,9 +41,9 @@ describe('habit vs task vs event', () => {
     const marks = [KIND_MARKS.event, KIND_MARKS.habit, KIND_MARKS.task];
     expect(marks.map((m) => m.labelAr)).toEqual(['موعد', 'عادة', 'مهمة']);
     expect(new Set(marks.map((m) => m.Icon)).size).toBe(3);
-    expect(KIND_MARKS.event.barClass).toBe('bg-[#7FFFD4]');
+    expect(KIND_MARKS.event.barClass).toBe('bg-[var(--dr-aqua)]');
     expect(KIND_MARKS.habit.barStyle?.backgroundImage).toContain('repeating-linear-gradient');
-    expect(KIND_MARKS.task.barClass).toBe('border border-[#7FFFD4]');
+    expect(KIND_MARKS.task.barClass).toBe('border border-[var(--dr-aqua)]');
   });
 
   it("shows the habit's own emoji, once", () => {

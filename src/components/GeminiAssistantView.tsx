@@ -71,7 +71,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
               const active = mode === id;
               return (
                 <GlassButton key={id} variant={active ? 'pill-active' : 'pill'} size="sm" onClick={() => setMode(id)} className={`relative max-sm:px-1 min-w-0 whitespace-nowrap ${active ? 'font-bold' : ''}`}>
-                  {active && <m.span layoutId="gemini-mode-pill" transition={{ type: 'spring', stiffness: 460, damping: 35 }} className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25" />}
+                  {active && <m.span layoutId="gemini-mode-pill" transition={{ type: 'spring', stiffness: 460, damping: 35 }} className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25" />}
                   <Icon className="relative z-10 w-3.5 h-3.5 shrink-0 max-sm:hidden" /><span className="relative z-10">{label}</span>
                 </GlassButton>
               );

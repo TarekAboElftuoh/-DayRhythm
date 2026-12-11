@@ -83,7 +83,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                       onClick={() => onChange({ ...settings, skinTone: opt.value })}
                       className={`py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
                         active
-                          ? 'border-[#7FFFD4]/55 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]'
+                          ? 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                           : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
@@ -107,7 +107,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                       onClick={() => onChange({ ...settings, exposureMode: opt.value })}
                       className={`py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
                         active
-                          ? 'border-[#7FFFD4]/55 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]'
+                          ? 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                           : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
@@ -153,7 +153,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         onClick={() => playSunlightChime(id)}
                         aria-label={`تجربة صوت ${cfg.labelAr}`}
                         title="تجربة الصوت"
-                        className="px-2 py-1 rounded-xl border border-white/10 bg-white/[0.02] text-zinc-300 hover:text-[var(--dr-aqua)] hover:border-[#7FFFD4]/40 text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-2 py-1 rounded-xl border border-white/10 bg-white/[0.02] text-zinc-300 hover:text-[var(--dr-aqua)] hover:border-[var(--dr-aqua)]/40 text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Volume2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                         <span>تجربة</span>
@@ -166,7 +166,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                         title="تعديل العنوان والوصف"
                         className={`p-1.5 rounded-xl border cursor-pointer transition-colors ${
                           isEditingText
-                            ? 'border-[#7FFFD4]/50 bg-[#7FFFD4]/12 text-[var(--dr-aqua)]'
+                            ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/12 text-[var(--dr-aqua)]'
                             : 'border-white/10 text-zinc-400 hover:text-zinc-200'
                         }`}
                       >

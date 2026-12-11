@@ -46,7 +46,7 @@ export const SleepFastingSection: React.FC<{
               <button
                 key={day.id} type="button" aria-pressed={active} onClick={() => toggleFastingDay(day.id)}
                 className={`min-h-[44px] py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                  active ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-[var(--bg-surface)] text-zinc-400 hover:text-white'
+                  active ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-[var(--bg-surface)] text-zinc-400 hover:text-white'
                 }`}
               >
                 {day.shortAr}
@@ -73,7 +73,7 @@ export const SleepFastingSection: React.FC<{
           type="checkbox"
           checked={draft.enableWakeAlarm !== false}
           onChange={(e) => updateDraft((p) => ({ ...p, enableWakeAlarm: e.target.checked }))}
-          className="h-4 w-4 accent-[#7FFFD4] cursor-pointer"
+          className="h-4 w-4 accent-[var(--dr-aqua)] cursor-pointer"
         />
       </label>
 
@@ -86,7 +86,7 @@ export const SleepFastingSection: React.FC<{
           {napDuration > 0 && napStart !== null && (
             <span className="font-mono-tabular text-amber-300">قيلولة {formatMinutes12h(napStart)} ({napDuration} د)</span>
           )}
-          <span className="rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 px-2 py-0.5 font-semibold text-[var(--dr-aqua)]">{modeLabel}</span>
+          <span className="rounded-full border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 px-2 py-0.5 font-semibold text-[var(--dr-aqua)]">{modeLabel}</span>
         </div>
       </div>
 
@@ -103,7 +103,7 @@ export const SleepFastingSection: React.FC<{
                     key={id} type="button" aria-pressed={active}
                     onClick={() => { haptic('tick'); updateDraft((p) => ({ ...p, workDayNapPolicy: id })); }}
                     className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                      active ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-[var(--bg-surface)] text-zinc-400 hover:text-white'
+                      active ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-[var(--bg-surface)] text-zinc-400 hover:text-white'
                     }`}
                   >
                     {label}
@@ -118,7 +118,7 @@ export const SleepFastingSection: React.FC<{
               type="checkbox"
               checked={draft.sunnahNapMin === 20}
               onChange={(e) => updateDraft((p) => ({ ...p, sunnahNapMin: e.target.checked ? 20 : 0 }))}
-              className="h-4 w-4 accent-[#7FFFD4] cursor-pointer"
+              className="h-4 w-4 accent-[var(--dr-aqua)] cursor-pointer"
             />
           </label>
         </div>

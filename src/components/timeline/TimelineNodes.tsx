@@ -39,7 +39,7 @@ const PlacedRow = React.memo<{
             ? 'bg-[var(--dr-success)] border-[var(--dr-success)]'
             : isNow
               ? 'bg-[var(--dr-aqua)] border-[var(--dr-aqua)]'
-              : 'bg-black border-[#7FFFD4]/45'
+              : 'bg-black border-[var(--dr-aqua)]/45'
         }`}
       />
 
@@ -85,7 +85,7 @@ const PlacedRow = React.memo<{
             </div>
             <div className="font-mono-tabular text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
               <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className="h-3 w-3 shrink-0 text-zinc-500" />
-              <span className="text-[#7FFFD4]/90">
+              <span className="text-[var(--dr-aqua)]/90">
                 {item.habit?.reminderOnly ? reminderLabelAr(item.startMin) : `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`}
               </span>
               {!item.habit?.reminderOnly && <span className="text-zinc-500">· {formatDurationAr(item.durationMin)}</span>}
@@ -159,7 +159,7 @@ const PlacedRow = React.memo<{
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`فتح ${item.title} في Google Calendar`}
-            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-success)] hover:bg-[#7FFFD4]/[0.06] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-success)] hover:bg-[var(--dr-aqua)]/[0.06] transition-colors shrink-0"
             title="فتح في Google Calendar"
           >
             <ExternalLink strokeWidth={1.75} className="w-4 h-4" />

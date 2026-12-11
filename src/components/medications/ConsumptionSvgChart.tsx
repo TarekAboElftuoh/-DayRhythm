@@ -74,7 +74,7 @@ export const ConsumptionSvgChart: React.FC<{
                       onClick={() => setHoveredIdx(hoveredIdx === idx ? null : idx)}
                     >
                       {hoveredIdx === idx && (
-                        <rect x={cx - step * 0.48} y={14} width={step * 0.96} height={130} fill="rgba(127, 255, 212, 0.07)" rx={4} />
+                        <rect x={cx - step * 0.48} y={14} width={step * 0.96} height={130} style={{ fill: 'var(--dr-aqua)', fillOpacity: 0.07 }} rx={4} />
                       )}
                       <rect
                         x={cx - barW / 2}

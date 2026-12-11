@@ -53,9 +53,9 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   const label = freeGapLabel(gap, language, nowMin);
   const stacked = heightPx >= STACKED_MIN_PX;
   const offsetPx = stacked ? Math.max(0, Math.min(labelOffsetPx, heightPx - STACKED_CONTENT_PX)) : 0;
-  const className = `group absolute inset-x-1 z-10 flex justify-between gap-2 overflow-hidden border bg-[#000000] px-3 text-start transition-colors hover:border-[#7FFFD4]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] cursor-pointer ${
+  const className = `group absolute inset-x-1 z-10 flex justify-between gap-2 overflow-hidden border bg-[#000000] px-3 text-start transition-colors hover:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer ${
     stacked ? 'items-start rounded-2xl' : 'items-center rounded-lg'
-  } ${expanded ? 'border-solid border-[#7FFFD4]/50' : 'border-dashed border-[#7FFFD4]/20'}`;
+  } ${expanded ? 'border-solid border-[var(--dr-aqua)]/50' : 'border-dashed border-[var(--dr-aqua)]/20'}`;
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!onSelectGap) return;
@@ -107,7 +107,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
           </span>
         )}
         <span
-          className={`flex items-center justify-center rounded-full border border-[#7FFFD4]/30 text-[var(--dr-aqua)] transition-colors group-hover:bg-[#7FFFD4]/15 ${
+          className={`flex items-center justify-center rounded-full border border-[var(--dr-aqua)]/30 text-[var(--dr-aqua)] transition-colors group-hover:bg-[var(--dr-aqua)]/15 ${
             stacked ? 'h-7 w-7' : 'h-3.5 w-3.5'
           }`}
         >
@@ -125,9 +125,9 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         style={{ top: `${topPx}px`, height: `${heightPx}px` }}
         aria-label={rangeText}
         aria-expanded={false}
-        className="group absolute inset-x-1 z-10 flex items-center px-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] cursor-pointer"
+        className="group absolute inset-x-1 z-10 flex items-center px-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
       >
-        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.08] transition-colors group-hover:bg-[#7FFFD4]/50" />
+        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.08] transition-colors group-hover:bg-[var(--dr-aqua)]/50" />
       </button>
     );
   }

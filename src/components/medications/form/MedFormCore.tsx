@@ -42,7 +42,7 @@ export function MedFormCore({ form, onOpenAssistantWithPrompt }: MedFormCoreProp
           required
           value={name}
           onChange={(event) => form.changeField('name', event.currentTarget.value)}
-          className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-start text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7FFFD4] [html.theme-sun_&]:focus-visible:outline-[#0a7a61]"
+          className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-start text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--dr-aqua)] [html.theme-sun_&]:focus-visible:outline-[#0a7a61]"
         />
       </div>
       <DoseInstructionPicker

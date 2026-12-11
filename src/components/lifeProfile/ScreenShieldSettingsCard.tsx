@@ -107,7 +107,7 @@ export const ScreenShieldSettingsCard: React.FC<{
                 haptic('tick');
                 clearSnooze();
               }}
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[var(--dr-aqua)]/40 bg-[#7FFFD4]/15 text-[var(--dr-aqua)] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors hover:bg-[#7FFFD4]/25"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors hover:bg-[var(--dr-aqua)]/25"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>
@@ -121,7 +121,7 @@ export const ScreenShieldSettingsCard: React.FC<{
               <span
                 className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-semibold ${
                   nativeStatus.hasSecureSettings
-                    ? 'border-[var(--dr-aqua)]/40 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]'
+                    ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                     : 'border-zinc-700 bg-zinc-900/70 text-zinc-400'
                 }`}
               >
@@ -131,7 +131,7 @@ export const ScreenShieldSettingsCard: React.FC<{
               <span
                 className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-semibold ${
                   nativeStatus.hasWriteSettings
-                    ? 'border-[var(--dr-aqua)]/40 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]'
+                    ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                     : 'border-zinc-700 bg-zinc-900/70 text-zinc-400'
                 }`}
               >

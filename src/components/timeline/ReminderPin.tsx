@@ -32,7 +32,7 @@ const ReminderPin: React.FC<PinHandlers & {
 
   return (
     <div style={{ top: `${topPx}px` }} className={`pointer-events-none absolute inset-x-0 h-0 ${open ? 'z-40' : 'z-[36]'}`}>
-      <div aria-hidden="true" className="absolute inset-x-0 -top-px h-px bg-[#7FFFD4]/50" />
+      <div aria-hidden="true" className="absolute inset-x-0 -top-px h-px bg-[var(--dr-aqua)]/50" />
       {/* A tap opens the sheet, a 220ms hold drags the point. There is no resize strip. */}
       <button
         type="button"
@@ -46,7 +46,7 @@ const ReminderPin: React.FC<PinHandlers & {
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
         style={{ height: `${PIN_PX}px`, top: `-${PIN_PX / 2}px`, touchAction: dragging ? 'none' : 'pan-y' }}
-        className={`pointer-events-auto absolute end-1 inline-flex max-w-[75%] select-none items-center gap-1 whitespace-nowrap rounded-full border border-[#7FFFD4]/50 bg-[#18181B] px-2 text-[11px] leading-none text-zinc-100 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${
+        className={`pointer-events-auto absolute end-1 inline-flex max-w-[75%] select-none items-center gap-1 whitespace-nowrap rounded-full border border-[var(--dr-aqua)]/50 bg-[#18181B] px-2 text-[11px] leading-none text-zinc-100 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${
           dragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''
         } ${roomy ? "after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']" : ''}`}
       >
@@ -56,7 +56,7 @@ const ReminderPin: React.FC<PinHandlers & {
         <span className="font-mono-tabular text-[var(--dr-aqua)]">{time}</span>
       </button>
       {merged && open && (
-        <div className="pointer-events-auto absolute end-1 top-3 flex flex-col overflow-hidden rounded-xl border border-[#7FFFD4]/40 bg-[#18181B]">
+        <div className="pointer-events-auto absolute end-1 top-3 flex flex-col overflow-hidden rounded-xl border border-[var(--dr-aqua)]/40 bg-[#18181B]">
           {group.items.map((i) => (
             <button
               key={i.id} type="button" onClick={() => { setOpen(false); onSelect?.(i); }}

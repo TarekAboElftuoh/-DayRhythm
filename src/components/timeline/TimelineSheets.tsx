@@ -152,7 +152,7 @@ export const TimelineSheets: React.FC<{
             <button
               type="button"
               onClick={onPinHabitDrag}
-              className="rounded-full bg-[#7FFFD4]/15 px-2.5 py-1 text-xs font-bold text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/25 cursor-pointer"
+              className="rounded-full bg-[var(--dr-aqua)]/15 px-2.5 py-1 text-xs font-bold text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/25 cursor-pointer"
             >
               تثبيت دائم
             </button>

@@ -48,10 +48,10 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
       {!isChargingVisible && thermalGuard && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[#eef1f4]/15 bg-[#000000]/80 px-4 py-2 text-xs text-[#eef1f4]">
           <div className="flex items-center gap-2">
-            <Thermometer strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-[#7FFFD4]" />
+            <Thermometer strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-[var(--dr-aqua)]" />
             <span>تنبيه حرارة البطارية</span>
           </div>
-          <span dir="ltr" className="font-mono-tabular text-[#7FFFD4]">
+          <span dir="ltr" className="font-mono-tabular text-[var(--dr-aqua)]">
             {typeof temperatureC === 'number' ? `${Math.round(temperatureC)}°C` : '> 41°C'}
           </span>
         </div>

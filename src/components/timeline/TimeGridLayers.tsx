@@ -129,7 +129,7 @@ export const TimeGridHourLines = React.memo(function TimeGridHourLines({
           key={`gm-${t.min}`}
           style={{ top: `${yMap.minToY(t.min)}px` }}
           className={`pointer-events-none absolute inset-x-0 border-t ${
-            t.major ? 'border-[#7FFFD4]/30' : t.labeled ? 'border-[#7FFFD4]/20' : 'border-white/[0.04]'
+            t.major ? 'border-[var(--dr-aqua)]/30' : t.labeled ? 'border-[var(--dr-aqua)]/20' : 'border-white/[0.04]'
           }`}
         />
       ))}
@@ -157,7 +157,7 @@ export const TimeGridNowLine = React.memo(function TimeGridNowLine({
         className="pointer-events-none absolute inset-x-0 z-40 flex items-center"
       >
         <span className="h-2.5 w-2.5 -ms-[5px] shrink-0 rounded-full bg-[var(--dr-aqua)]" />
-        <div className="h-[1.5px] flex-1 bg-[#7FFFD4]/80" />
+        <div className="h-[1.5px] flex-1 bg-[var(--dr-aqua)]/80" />
       </div>
     </>
   );
@@ -185,16 +185,16 @@ export function TimeGridDragPreview({
   return (
     <>
     {wallMin !== null && (
-      <div aria-hidden="true" style={{ top: `${yMap.minToY(wallMin) - 1}px` }} className="pointer-events-none absolute inset-x-1 z-50 h-0.5 animate-pulse bg-[#7FFFD4]" />
+      <div aria-hidden="true" style={{ top: `${yMap.minToY(wallMin) - 1}px` }} className="pointer-events-none absolute inset-x-1 z-50 h-0.5 animate-pulse bg-[var(--dr-aqua)]" />
     )}
     <div
       style={{ top: `${topPx}px`, height: `${previewH}px`, maxHeight: `${previewH}px` }}
-      className="pointer-events-none absolute inset-x-1 z-50 rounded-xl border-2 border-[var(--dr-aqua)] bg-[#7FFFD4]/15"
+      className="pointer-events-none absolute inset-x-1 z-50 rounded-xl border-2 border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15"
     >
       <div
         className={`absolute end-2 ${
           topPx < 36 ? 'top-full mt-1.5' : '-top-8'
-        } inline-flex items-center gap-1.5 rounded-full border border-[#7FFFD4]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
+        } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
         <span className="font-digits">
           {formatMinutes12h(dragState.startMin, language)}

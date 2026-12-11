@@ -19,7 +19,7 @@ export interface WeekStripProps {
 }
 
 const TONE: Record<WeekCellState, string> = {
-  taken: 'border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4]',
+  taken: 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]',
   missed: 'border-rose-400/40 bg-rose-400/10 text-rose-300',
   pending: 'border-white/15 bg-transparent text-zinc-300',
   off: 'border-transparent bg-white/5 text-zinc-600',
@@ -38,7 +38,7 @@ export function WeekStrip({ cells, onToggle, className = '' }: WeekStripProps): 
           onClick={() => onToggle(c.dateIso)}
           aria-pressed={c.state === 'taken'}
           aria-label={`${c.dayLabel} ${c.dayOfMonth}`}
-          className={`flex min-h-[44px] flex-col items-center justify-center rounded-lg border text-[11px] transition-colors duration-150 disabled:cursor-default ${TONE[c.state]} ${c.isToday ? 'ring-1 ring-[#7FFFD4]/60' : ''}`}
+          className={`flex min-h-[44px] flex-col items-center justify-center rounded-lg border text-[11px] transition-colors duration-150 disabled:cursor-default ${TONE[c.state]} ${c.isToday ? 'ring-1 ring-[var(--dr-aqua)]/60' : ''}`}
         >
           <span>{c.dayLabel}</span>
           <span className="text-xs font-semibold"><bdi dir="ltr">{MARK[c.state]}</bdi></span>

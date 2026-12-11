@@ -24,7 +24,7 @@ export function AdherenceRing({ taken, due, className = '' }: AdherenceRingProps
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 ${
         isComplete
-          ? 'bg-[#7FFFD4]/12 [html.theme-sun_&]:bg-[#0d9488]/12'
+          ? 'bg-[var(--dr-aqua)]/12 [html.theme-sun_&]:bg-[#0d9488]/12'
           : 'bg-white/5 [html.theme-sun_&]:bg-black/5'
       } ${className}`.trim()}
       role="img"
@@ -49,13 +49,13 @@ export function AdherenceRing({ taken, due, className = '' }: AdherenceRingProps
             strokeLinecap="round"
             strokeDasharray={C}
             strokeDashoffset={dashOffset}
-            className="stroke-[#7FFFD4] [html.theme-sun_&]:stroke-[#0d9488] transition-[stroke-dashoffset] duration-200 ease-out"
+            className="stroke-[var(--dr-aqua)] [html.theme-sun_&]:stroke-[#0d9488] transition-[stroke-dashoffset] duration-200 ease-out"
           />
         </svg>
         {isComplete && (
           <Check
             strokeWidth={2.5}
-            className="absolute w-3 h-3 text-[#7FFFD4] [html.theme-sun_&]:text-[#0d9488]"
+            className="absolute w-3 h-3 text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0d9488]"
             aria-hidden="true"
           />
         )}

@@ -105,7 +105,7 @@ export const CloudBackupSection: React.FC<{
                     }
                   } finally { setIsSyncingDriveLocal(false); }
                 }}
-                className="px-3 py-1.5 rounded-xl border border-[#7FFFD4]/45 bg-[#7FFFD4]/15 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${isSyncingGoogleDrive || isSyncingDriveLocal ? 'animate-spin' : ''}`} />
                 <span>{isSyncingGoogleDrive || isSyncingDriveLocal ? 'جارٍ المزامنة...' : 'مزامنة الحساب الآن'}</span>
@@ -116,7 +116,7 @@ export const CloudBackupSection: React.FC<{
           </div>
         </div>
         {driveSyncNotice && (
-          <div className="text-xs text-zinc-200 bg-black/40 border border-[#7FFFD4]/30 rounded-xl p-3 space-y-2">
+          <div className="text-xs text-zinc-200 bg-black/40 border border-[var(--dr-aqua)]/30 rounded-xl p-3 space-y-2">
             <p className="flex items-start gap-2"><AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />{driveSyncNotice}</p>
             {driveEnableUrl && (
               <div>
@@ -145,7 +145,7 @@ export const CloudBackupSection: React.FC<{
                 <button
                   type="button"
                   onClick={() => { onExportBackupJson(); setBackupStatus({ tone: 'ok', text: 'تم تنزيل ملف النسخة الاحتياطية بنجاح ✓' }); }}
-                  className="px-3 py-1.5 rounded-xl border border-[#7FFFD4]/45 bg-[#7FFFD4]/15 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download strokeWidth={1.75} className="w-4 h-4" />
                   <span>تصدير نسخة</span>
@@ -156,7 +156,7 @@ export const CloudBackupSection: React.FC<{
                   <input ref={backupFileInputRef} type="file" accept=".json,application/json" onChange={handleSelectBackupFile} className="hidden" />
                   <button
                     type="button" onClick={() => backupFileInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[#7FFFD4]/50 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer"
                   >
                     <Upload strokeWidth={1.75} className="w-4 h-4" />
                     <span>استرجاع نسخة</span>

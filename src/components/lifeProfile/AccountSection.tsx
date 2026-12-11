@@ -73,7 +73,7 @@ export const AccountSection: React.FC<{
         <button
           type="button"
           onClick={onOpenLogoPicker}
-          className="px-3.5 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[#7FFFD4]/50 hover:text-[var(--dr-aqua)] cursor-pointer whitespace-nowrap"
+          className="px-3.5 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] cursor-pointer whitespace-nowrap"
         >
           تغيير اللوجو
         </button>
@@ -86,7 +86,7 @@ export const AccountSection: React.FC<{
           type="button"
           onClick={onCheckAppUpdates}
           disabled={isCheckingUpdates}
-          className="min-h-[44px] px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:text-[var(--dr-aqua)] hover:border-[#7FFFD4]/40 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          className="min-h-[44px] px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:text-[var(--dr-aqua)] hover:border-[var(--dr-aqua)]/40 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
         >
           <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${isCheckingUpdates ? 'animate-spin' : ''}`} />
           <span>

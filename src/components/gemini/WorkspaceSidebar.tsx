@@ -108,7 +108,7 @@ export const WorkspaceSidebar: React.FC<{
                 <m.span
                   layoutId="gemini-sidebar-tab-pill"
                   transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                  className="absolute inset-0 rounded-xl bg-[#7FFFD4]/12 border border-[#7FFFD4]/25"
+                  className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
                 />
               )}
               <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />

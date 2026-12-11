@@ -1,0 +1,44 @@
+/* Sun-mode semantic tokens + accent bridge. Dark theme untouched. */
+html.theme-sun {
+  /* accent family: every var(--dr-aqua) usage flips at once */
+  --dr-aqua: #0a7a61;
+  --dr-aqua-strong: #0a6650;
+  --dr-aqua-secondary: #0d9488;            /* non-text only */
+  --sun-accent-ink: #0a6650;               /* text on washes */
+  --sun-accent-wash: rgba(10, 122, 97, 0.11);
+  --sun-accent-wash-strong: rgba(10, 122, 97, 0.16);
+  --sun-accent-line: rgba(10, 122, 97, 0.38);
+  --sun-focus-ring: 0 0 0 3px rgba(10, 122, 97, 0.22);
+  /* surfaces */
+  --sun-hairline: rgba(15, 23, 42, 0.09);
+  --sun-hairline-strong: rgba(15, 23, 42, 0.14);
+  --sun-elev-1: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -14px rgba(15, 23, 42, 0.14);
+  --sun-elev-2: 0 1px 2px rgba(15, 23, 42, 0.07), 0 16px 40px -16px rgba(15, 23, 42, 0.22);
+  --sun-input-bg: #f8fafc;
+}
+
+/* Solid accent fills: emerald + white ink (black on #0A7A61 fails) */
+html.theme-sun :is(.bg-\[var\(--dr-aqua\)\], .bg-\[var\(--dr-aqua-strong\)\]) {
+  --color-black: #ffffff;   /* text-black → white */
+  --color-white: #ffffff;   /* text-white stays white */
+}
+
+/* Active/selected wash text: darker ink so it clears 4.5:1 on the wash */
+html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"]).text-\[var\(--dr-aqua\)\] { color: var(--sun-accent-ink); }
+
+/* Inputs: distinct surface + emerald focus ring (transparent inline editors excluded) */
+html.theme-sun :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):not(.bg-transparent) {
+  background-color: var(--sun-input-bg);
+  border-color: var(--sun-hairline-strong);
+}
+html.theme-sun :is(input, textarea, select):focus-visible {
+  border-color: var(--dr-aqua);
+  box-shadow: var(--sun-focus-ring);
+  outline: none;
+}
+html.theme-sun ::placeholder { color: #667085; opacity: 1; }
+
+/* Global focus ring (base rule is mint) */
+html.theme-sun *:focus-visible { outline-color: #0a7a61; }
+
+/* Timeline kind bar (inline style uses var(--dr-aqua)) — nothing else needed */

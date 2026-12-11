@@ -47,7 +47,7 @@ export const GeminiMemorySection: React.FC<{
           />
           <button
             type="button" onClick={add} disabled={!text.trim()}
-            className="px-3 py-2 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/45 text-[var(--dr-aqua)] font-semibold hover:bg-[#7FFFD4]/25 disabled:opacity-40 flex items-center justify-center gap-1 cursor-pointer shrink-0"
+            className="px-3 py-2 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/45 text-[var(--dr-aqua)] font-semibold hover:bg-[var(--dr-aqua)]/25 disabled:opacity-40 flex items-center justify-center gap-1 cursor-pointer shrink-0"
           >
             <Plus strokeWidth={1.75} className="w-4 h-4" />
             <span>حفظ</span>

@@ -114,7 +114,7 @@ export function MedRow({
             onPointerDown={handlePointerDown}
             onClick={handleRowClick}
             aria-expanded={isExpanded}
-            className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-start focus-visible:outline-2 focus-visible:outline-[#7FFFD4]"
+            className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-start focus-visible:outline-2 focus-visible:outline-[var(--dr-aqua)]"
           >
             <MedBadge name={name} state={badgeState} />
 
@@ -149,8 +149,8 @@ export function MedRow({
             aria-label={takenToday ? `تم أخذ ${name}` : `تأكيد أخذ ${name}`}
             className={`inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
               takenToday
-                ? 'border-[#7FFFD4]/60 bg-[#7FFFD4]/20 text-[#7FFFD4]'
-                : 'border-white/20 bg-white/5 text-zinc-300 hover:border-[#7FFFD4]/50 hover:text-[#7FFFD4]'
+                ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)]'
+                : 'border-white/20 bg-white/5 text-zinc-300 hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)]'
             }`}
           >
             <Check className="h-5 w-5" aria-hidden="true" />

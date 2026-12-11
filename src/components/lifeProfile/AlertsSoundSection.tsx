@@ -49,7 +49,7 @@ export const AlertsSoundSection: React.FC<{
           type="button"
           aria-expanded={isRingAccordionOpen}
           onClick={() => setIsRingAccordionOpen((open) => !open)}
-          className="glass-card w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-end hover:border-[#7FFFD4]/40 transition-colors cursor-pointer"
+          className="glass-card w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-end hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
         >
           <div className="min-w-0">
             <div className="text-xs font-bold text-white">إعدادات الرنين والتكرار</div>
@@ -114,7 +114,7 @@ export const AlertsSoundSection: React.FC<{
                             type="button"
                             onClick={() => onUpdateSoundRepeat(cat, opt)}
                             className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2 py-0.5 rounded-xl border text-xs cursor-pointer transition-colors ${
-                              selected ? 'border-[var(--dr-aqua)] bg-[#7FFFD4]/15 text-[var(--dr-aqua)] font-bold' : 'border-white/10 text-zinc-400 hover:text-zinc-200'
+                              selected ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold' : 'border-white/10 text-zinc-400 hover:text-zinc-200'
                             }`}
                           >
                             {opt === 'continuous' ? '∞' : `${opt}×`}
@@ -136,7 +136,7 @@ export const AlertsSoundSection: React.FC<{
       <button
         type="button"
         onClick={onOpenAndroidPermissions}
-        className="glass-card w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-zinc-200 hover:border-[#7FFFD4]/40 cursor-pointer"
+        className="glass-card w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-zinc-200 hover:border-[var(--dr-aqua)]/40 cursor-pointer"
       >
         <span className="flex items-center gap-1.5 font-semibold">
           <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />

@@ -85,7 +85,7 @@ export const ProposalConfirmBlock: React.FC<{
     (proposal.memoryActions?.length ?? 0);
 
   return (
-    <div dir="rtl" className="mt-3 pt-3 border-t border-[#7FFFD4]/30 space-y-2.5">
+    <div dir="rtl" className="mt-3 pt-3 border-t border-[var(--dr-aqua)]/30 space-y-2.5">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-bold text-[var(--dr-aqua)]">
           {hasSettingsInput ? 'تأكيد تعديل الإعدادات' : 'تأكيد التعديلات'} ({totalProposalCount})

@@ -28,7 +28,7 @@ export function PrayerEdgeChoices({ prayer, primary, options, onChoose }: Prayer
           disabled={options[side].disabled}
           onClick={() => onChoose(side)}
           className={`min-h-[44px] min-w-[44px] rounded-xl border px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 disabled:opacity-50 ${side === primary
-            ? 'border-[#7FFFD4]/60 bg-[#7FFFD4]/10 font-semibold text-[#7FFFD4] [html.theme-sun_&]:border-[#0a6650]/60 [html.theme-sun_&]:bg-[#0a6650]/10 [html.theme-sun_&]:text-[#0a6650]'
+            ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 font-semibold text-[var(--dr-aqua)] [html.theme-sun_&]:border-[#0a6650]/60 [html.theme-sun_&]:bg-[#0a6650]/10 [html.theme-sun_&]:text-[#0a6650]'
             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'}`}
         >
           {prayerSideLabel(prayer, side)} <bdi dir="ltr" className="font-mono-tabular">{options[side].time}</bdi>

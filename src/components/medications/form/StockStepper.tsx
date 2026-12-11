@@ -23,7 +23,7 @@ export interface StockStepperProps {
   className?: string;
 }
 
-const CHIP = 'min-h-[44px] min-w-[44px] inline-flex flex-col items-center justify-center rounded-xl border border-white/10 bg-black/60 px-1.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[#7FFFD4]/45 hover:text-[#7FFFD4] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03] [html.theme-sun_&]:hover:border-[#0a7a61]/45 [html.theme-sun_&]:hover:text-[#0a6650]! cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150';
+const CHIP = 'min-h-[44px] min-w-[44px] inline-flex flex-col items-center justify-center rounded-xl border border-white/10 bg-black/60 px-1.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03] [html.theme-sun_&]:hover:border-[#0a7a61]/45 [html.theme-sun_&]:hover:text-[#0a6650]! cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150';
 
 /** Stock stepper: `NumberScrub`, one quick-add row (-1, +1, strip, pack), custom sizes via gear, `غير متتبع` switch. */
 export const StockStepper: React.FC<StockStepperProps> = ({

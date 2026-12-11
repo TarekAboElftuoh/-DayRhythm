@@ -11,7 +11,7 @@ import { FluentEmoji } from '../FluentEmoji';
 import { compactRange, WAKE_BLOCK_ID } from './timeGridLayout';
 
 const HATCH_PATTERN =
-  'repeating-linear-gradient(-45deg, rgba(127,255,212,0.04) 0px, rgba(127,255,212,0.04) 4px, transparent 4px, transparent 10px)';
+  'repeating-linear-gradient(-45deg, color-mix(in srgb, var(--dr-aqua) 4%, transparent) 0px, color-mix(in srgb, var(--dr-aqua) 4%, transparent) 4px, transparent 4px, transparent 10px)';
 
 export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   block,
@@ -66,7 +66,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
             ? 'bg-[#000000] border-white/15'
             : isSuhoor
               ? 'bg-[#0A0803] border-amber-300/40'
-            : `bg-[#050B0A] ${isNow ? 'border-[#7FFFD4]/50' : 'border-[#7FFFD4]/25'}`
+            : `bg-[#050B0A] ${isNow ? 'border-[var(--dr-aqua)]/50' : 'border-[var(--dr-aqua)]/25'}`
       }`}
     >
       <div className="flex items-center justify-between gap-1.5 min-w-0 leading-none">

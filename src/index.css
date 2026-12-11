@@ -1,8 +1,10 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 @import "./styles/glass.css";
 @import "./styles/horizon.css";
 @import "./styles/theme-sun.css";
 @import "./styles/theme-sweep.css";
+@import "./styles/theme-sun-tokens.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {

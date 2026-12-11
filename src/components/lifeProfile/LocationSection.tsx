@@ -22,7 +22,7 @@ export const LocationSection: React.FC<{
         </span>
         <button
           type="button" onClick={() => void onDetectGpsLocation()} disabled={isDetectingGps}
-          className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#7FFFD4]/15 border border-[#7FFFD4]/40 text-[var(--dr-aqua)] font-semibold hover:bg-[#7FFFD4]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/40 text-[var(--dr-aqua)] font-semibold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <MapPin strokeWidth={1.75} className="w-4 h-4" />
           <span>{isDetectingGps ? 'جارٍ الكشف...' : 'تحديث الموقع الآن'}</span>
@@ -34,7 +34,7 @@ export const LocationSection: React.FC<{
         <input
           type="checkbox" checked={draft.autoLocationSync}
           onChange={(e) => updateDraft((p) => ({ ...p, autoLocationSync: e.target.checked }))}
-          className="w-4 h-4 accent-[#7FFFD4]"
+          className="w-4 h-4 accent-[var(--dr-aqua)]"
         />
       </label>
     </SettingsCard>

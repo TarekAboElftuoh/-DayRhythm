@@ -41,7 +41,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
 
   const etaLabel = formatRemainingTime(phoneBattery.chargeTimeRemainingMin);
   const etaText = etaLabel ? `متبقي ${etaLabel}` : 'جاري الحساب...';
-  const accent = 'text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61]';
+  const accent = 'text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a7a61]';
   const muted = 'text-[#eef1f4]/55 [html.theme-sun_&]:text-[#0b0d10]/55';
 
   return (
@@ -92,7 +92,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
         className="relative mt-3 h-1 w-full rounded-full bg-white/10 [html.theme-sun_&]:bg-black/10"
       >
         <div
-          className="h-full origin-left rounded-full bg-[#7FFFD4] motion-safe:transition-transform motion-safe:duration-500 rtl:origin-right [html.theme-sun_&]:bg-[#0a7a61]"
+          className="h-full origin-left rounded-full bg-[var(--dr-aqua)] motion-safe:transition-transform motion-safe:duration-500 rtl:origin-right [html.theme-sun_&]:bg-[#0a7a61]"
           style={{ transform: `scaleX(${levelPct / 100})` }}
         />
         {limitPct < 100 && (

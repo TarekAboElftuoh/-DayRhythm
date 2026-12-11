@@ -47,7 +47,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
       >
         <span className="flex items-center gap-2 min-w-0">
           {icon && (
-            <span className="shrink-0 text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61]" aria-hidden="true">
+            <span className="shrink-0 text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a7a61]" aria-hidden="true">
               {icon}
             </span>
           )}
@@ -57,7 +57,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
         </span>
         <span className="flex items-center gap-2 min-w-0 shrink-0">
           {summary !== undefined && summary !== null && summary !== '' && (
-            <span className="text-xs font-medium text-[#7FFFD4] [html.theme-sun_&]:text-[#0a7a61] truncate max-w-[160px]">
+            <span className="text-xs font-medium text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a7a61] truncate max-w-[160px]">
               <bdi>{summary}</bdi>
             </span>
           )}

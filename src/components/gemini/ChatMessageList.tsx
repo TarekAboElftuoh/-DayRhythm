@@ -105,7 +105,7 @@ export const ChatMessageList: React.FC<{
           <article
             className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed transition-colors ${
               m.role === 'user'
-                ? 'bg-[#7FFFD4]/[0.08] border border-[#7FFFD4]/20 text-zinc-50'
+                ? 'bg-[var(--dr-aqua)]/[0.08] border border-[var(--dr-aqua)]/20 text-zinc-50'
                 : m.error
                   ? 'bg-rose-500/10 border border-rose-500/30 text-rose-200'
                   : 'glass-card border text-zinc-100'
@@ -215,7 +215,7 @@ export const ChatMessageList: React.FC<{
                 <div className="text-xs font-semibold text-[var(--dr-aqua)]">الأماكن على خرائط جوجل:</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {m.places.map((p, idx) => (
-                    <a key={idx} href={p.uri} target="_blank" rel="noopener noreferrer" className="glass-card min-h-[44px] rounded-xl border px-3.5 py-3 hover:border-[#7FFFD4]/35 transition-colors block">
+                    <a key={idx} href={p.uri} target="_blank" rel="noopener noreferrer" className="glass-card min-h-[44px] rounded-xl border px-3.5 py-3 hover:border-[var(--dr-aqua)]/35 transition-colors block">
                       <div className="flex items-center justify-between gap-2 text-white font-semibold text-xs">
                         <span className="truncate">{p.title}</span>
                         <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
@@ -238,7 +238,7 @@ export const ChatMessageList: React.FC<{
               const gmapsUrl = `https://www.google.com/maps/search/${encodeURIComponent(fallbackKeyword)}/@${userCoords.lat.toFixed(6)},${userCoords.lng.toFixed(6)},18z`;
               return (
                 <div className="mt-2.5 pt-2.5 border-t border-white/[0.06] flex justify-start" dir="rtl">
-                  <a href={gmapsUrl} target="_blank" rel="noopener noreferrer" className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 rounded-xl border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 px-3.5 py-1.5 text-xs font-semibold text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/18 transition-colors">
+                  <a href={gmapsUrl} target="_blank" rel="noopener noreferrer" className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 px-3.5 py-1.5 text-xs font-semibold text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/18 transition-colors">
                     <MapPin strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                     <span>{isMosque ? 'افتح أقرب مسجد على خرائط جوجل' : 'افتح على خرائط جوجل (شارعك)'}</span>
                     <ExternalLink strokeWidth={1.75} className="w-4 h-4 shrink-0" />

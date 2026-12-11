@@ -105,7 +105,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
     return e.pointerType !== 'mouse' && Boolean(r) && !isInRect(e.clientX, e.clientY, { left: r!.left, right: r!.right, top: r!.bottom - resizeTouchPx, bottom: r!.bottom });
   };
   // One border colour at a time: a clash outranks "now", which outranks the kind.
-  const borderClass = item.taskClash ? 'border-amber-400/70' : isNow ? 'border-[#7FFFD4]/60' : `${surface.borderClass} hover:border-[#7FFFD4]/50`;
+  const borderClass = item.taskClash ? 'border-amber-400/70' : isNow ? 'border-[var(--dr-aqua)]/60' : `${surface.borderClass} hover:border-[var(--dr-aqua)]/50`;
   // Pills with three lanes keep glyph + title only; every other single row also carries range and duration.
   const showMeta = !(isPill && narrow);
   const halfPill = isPill && (slot?.cols ?? 1) === 2;
@@ -143,7 +143,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         ...(hasDocked ? { paddingInlineEnd: `${DOCKED_RESERVE_PX}px` } : {}),
       }}
       aria-label={`${title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right ${narrow ? 'max-sm:ps-2 max-sm:pe-0.5' : halfPill ? 'max-sm:ps-2.5 max-sm:pe-1' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} overflow-hidden ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#7FFFD4] ${borderClass} ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
+      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-2.5 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2.5'} text-right ${narrow ? 'max-sm:ps-2 max-sm:pe-0.5' : halfPill ? 'max-sm:ps-2.5 max-sm:pe-1' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} overflow-hidden ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${borderClass} ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
     >
       {surface.bar && <span aria-hidden="true" style={surface.bar.style} className={`pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full ${surface.bar.className}`} />}
       <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${halfPill ? 'max-sm:gap-1' : ''} ${isMicro ? 'h-full leading-none' : isTiny ? 'h-full' : ''}`}>
@@ -184,7 +184,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         )}
         {showMeta && (
           <span
-            className={`${dense} ${halfPill ? 'max-sm:border-0 max-sm:bg-transparent max-sm:px-0' : ''} shrink-0 rounded-full border border-[#7FFFD4]/30 bg-[#7FFFD4]/10 font-mono-tabular font-digits font-semibold text-[var(--dr-aqua)] ${
+            className={`${dense} ${halfPill ? 'max-sm:border-0 max-sm:bg-transparent max-sm:px-0' : ''} shrink-0 rounded-full border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 font-mono-tabular font-digits font-semibold text-[var(--dr-aqua)] ${
               isPill || isMicro ? 'px-1 py-0 text-[10px] leading-none' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
             }`}
           >
@@ -197,7 +197,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         <div className={`mt-0.5 flex items-center justify-between gap-2 w-full text-xs text-zinc-400 ${dense}`}>
           <span className="font-mono-tabular font-digits truncate">{rangeText}</span>
           {!isCompact && item.subtitleAr && (
-            <span className="truncate text-[#7FFFD4]/70">{item.subtitleAr}</span>
+            <span className="truncate text-[var(--dr-aqua)]/70">{item.subtitleAr}</span>
           )}
         </div>
       )}
@@ -218,7 +218,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
             }`
           }`}
         >
-          <span className="h-0.5 w-8 rounded-full bg-[#7FFFD4]/30 group-hover:bg-[#7FFFD4]/80 transition-colors" />
+          <span className="h-0.5 w-8 rounded-full bg-[var(--dr-aqua)]/30 group-hover:bg-[var(--dr-aqua)]/80 transition-colors" />
         </div>
       )}
 

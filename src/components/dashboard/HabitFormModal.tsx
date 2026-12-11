@@ -114,7 +114,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           onClick={(e) => { if (e.target === e.currentTarget) setHabitModalOpen(false); }}
         >
           <m.div
-            key="habit-modal-panel" ref={panelRef} initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            key="habit-modal-panel" ref={panelRef} data-sweep-scope="modal" initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }} transition={{ duration: 0.19, ease: 'easeOut' }}
             onAnimationEnd={(e) => { if (e.target === panelRef.current) clearSweepOnEnd(panelRef.current, e.animationName); }}
             // Flexible mobile height so virtual keyboard does not crush the sheet.

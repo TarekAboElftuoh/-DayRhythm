@@ -27,7 +27,7 @@ export const SettingsPanes: React.FC<{ sections: SettingsPane[]; twoPane: boolea
             aria-current={s.id === activeId ? 'page' : undefined}
             onClick={() => { setActiveId(s.id); paneRef.current?.scrollTo(0, 0); }}
             className={`w-full min-h-[40px] px-3 rounded-xl text-start text-xs font-semibold cursor-pointer transition-colors ${
-              s.id === activeId ? 'bg-[#7FFFD4]/15 text-[var(--dr-aqua)]' : 'text-zinc-400 hover:bg-white/[0.06] hover:text-white'
+              s.id === activeId ? 'bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'text-zinc-400 hover:bg-white/[0.06] hover:text-white'
             }`}
           >
             {s.label}

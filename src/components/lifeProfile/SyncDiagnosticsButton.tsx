@@ -22,7 +22,7 @@ export const SyncDiagnosticsButton: React.FC = () => {
     <div dir="rtl" className="pt-3 border-t border-white/10 flex items-center justify-between gap-2 text-xs">
       <button
         type="button" onClick={() => void copy()}
-        className="px-3 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[#7FFFD4]/50 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer"
+        className="px-3 py-1.5 rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer"
       >
         <ClipboardCopy strokeWidth={1.75} className="w-4 h-4" />
         <span>نسخ تشخيص المزامنة</span>

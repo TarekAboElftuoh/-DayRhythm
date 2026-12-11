@@ -110,11 +110,11 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
     variant === 'modal'
       ? `rounded-xl border transition-colors px-3 py-2.5 space-y-2 ${
           hasChanges || isFocused
-            ? 'border-[#7FFFD4]/55 bg-[#7FFFD4]/[0.05]'
+            ? 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/[0.05]'
             : 'border-white/10 bg-white/[0.03] hover:border-white/20'
         }`
       : `py-2.5 first:pt-0 space-y-1.5 rounded-xl transition-colors ${
-          hasChanges || isFocused ? 'px-2 bg-[#7FFFD4]/[0.05] -mx-1' : ''
+          hasChanges || isFocused ? 'px-2 bg-[var(--dr-aqua)]/[0.05] -mx-1' : ''
         }`;
 
   return (
@@ -127,7 +127,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               value={draftCategory}
               onChange={(e) => setDraftCategory(e.target.value as MemoryCategory)}
               aria-label="تصنيف القاعدة"
-              className="rounded-xl border border-[#7FFFD4]/35 bg-black px-2 py-0.5 text-xs text-[var(--dr-aqua)] focus:outline-none focus:border-[var(--dr-aqua)]"
+              className="rounded-xl border border-[var(--dr-aqua)]/35 bg-black px-2 py-0.5 text-xs text-[var(--dr-aqua)] focus:outline-none focus:border-[var(--dr-aqua)]"
             >
               {MEMORY_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -160,7 +160,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               onClick={focusEditor}
               aria-label="تحرير نص القاعدة"
               title="تحرير نص القاعدة مباشرة"
-              className="p-1 rounded-xl text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/10 transition-colors cursor-pointer"
+              className="p-1 rounded-xl text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10 transition-colors cursor-pointer"
             >
               <Pencil strokeWidth={1.75} className="w-4 h-4" />
             </button>
@@ -206,7 +206,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
         className={`w-full resize-none overflow-hidden rounded-xl text-xs leading-relaxed transition-colors focus:outline-none ${
           isEditable
             ? hasChanges || isFocused
-              ? 'border border-[#7FFFD4]/45 bg-black/80 px-2.5 py-1.5 text-white'
+              ? 'border border-[var(--dr-aqua)]/45 bg-black/80 px-2.5 py-1.5 text-white'
               : 'border border-transparent bg-transparent px-1 py-0.5 -mx-1 text-zinc-200 hover:border-white/15 hover:bg-white/[0.03] cursor-text'
             : 'border border-transparent bg-transparent text-zinc-200'
         }`}

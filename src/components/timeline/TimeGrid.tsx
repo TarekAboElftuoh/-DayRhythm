@@ -199,7 +199,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       onBlurCapture={(e) => {
         if (e.relatedTarget instanceof Node && !rootRef.current?.contains(e.relatedTarget)) onFocusItem?.(null);
       }}
-      className="rounded-2xl border border-[#7FFFD4]/20 bg-[#000000] overflow-x-clip"
+      className="rounded-2xl border border-[var(--dr-aqua)]/20 bg-[#000000] overflow-x-clip"
     >
       <TimeGridHeader language={language} showBackgroundEvents={showBackgroundEvents} backgroundCount={backgroundCount} onToggleBackgroundEvents={toggleBg} />
 

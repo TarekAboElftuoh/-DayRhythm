@@ -33,7 +33,7 @@ export const RippleShiftToast: React.FC<{ count: number | null; onUndo: () => vo
         className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] sm:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 glass-pill rounded-full px-3.5 py-2 text-xs"
       >
         <span className="font-medium text-zinc-100">تمت إزاحة {count} مواعيد <bdi dir="ltr">+15د</bdi></span>
-        <button type="button" onClick={() => { haptic('click'); onUndo(); }} className="inline-flex items-center gap-1 rounded-full bg-[#7FFFD4]/15 px-2.5 py-1 font-bold text-[var(--dr-aqua)] hover:bg-[#7FFFD4]/25 cursor-pointer">
+        <button type="button" onClick={() => { haptic('click'); onUndo(); }} className="inline-flex items-center gap-1 rounded-full bg-[var(--dr-aqua)]/15 px-2.5 py-1 font-bold text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/25 cursor-pointer">
           <Undo2 className="w-3.5 h-3.5" aria-hidden="true" /><span>تراجع</span>
         </button>
       </m.div>

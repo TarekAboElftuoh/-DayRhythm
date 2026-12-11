@@ -11,7 +11,7 @@ export interface StockGaugeProps {
 function toneOf(daysLeft: number): { bar: string; label: string } {
   if (daysLeft <= 3) return { bar: 'bg-rose-400', label: 'text-rose-300 [html.theme-sun_&]:text-rose-700' };
   if (daysLeft <= 7) return { bar: 'bg-amber-400', label: 'text-amber-300 [html.theme-sun_&]:text-amber-800' };
-  return { bar: 'bg-[#7FFFD4]', label: 'text-[#7FFFD4] [html.theme-sun_&]:text-[#0a6650]' };
+  return { bar: 'bg-[var(--dr-aqua)]', label: 'text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a6650]' };
 }
 
 /** Thin 4px stock bar; expanded adds detail row. */

@@ -13,17 +13,17 @@
 html.theme-sun {
   color-scheme: light;
   --bg-canvas: #eef1f4;
-  --backdrop-scrim: rgba(15, 23, 42, 0.45);
+  --backdrop-scrim: rgba(15, 23, 42, 0.36);
   --grid-past-veil: rgba(15, 23, 42, 0.06);
   --bg-surface: #ffffff;
   --bg-card: #ffffff;
-  --bg-card-elevated: #f8fafc;
+  --bg-card-elevated: #ffffff;
   --bg-locked: #f1f5f9;
-  --border-subtle: rgba(15, 23, 42, 0.08);
-  --border-active: rgba(10, 122, 97, 0.28);
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-active: rgba(10, 122, 97, 0.38);
   --border-locked: rgba(15, 23, 42, 0.07);
-  --text-primary: #0b0d10;
-  --text-muted: #52525b;
+  --text-primary: #0f172a;
+  --text-muted: #5b6474;
   --accent-primary: #0a7a61;
   --status-success: #15803d;
   --status-warning: #b45309;
@@ -31,18 +31,18 @@ html.theme-sun {
   --dr-dial-notch: #f4f5f7;
   --dr-dial-rim: #0a7a61;
   --color-black: #ffffff;
-  --color-white: #0b0d10;
-  --color-zinc-50: #18181b;
-  --color-zinc-100: #18181b;
-  --color-zinc-200: #27272a;
-  --color-zinc-300: #3f3f46;
-  --color-zinc-400: #4b4b55;
-  --color-zinc-500: #62626c;
-  --color-zinc-600: #9a9aa3;
-  --color-zinc-700: #cfcfd6;
-  --color-zinc-800: #e2e2e7;
-  --color-zinc-900: #f1f1f4;
-  --color-zinc-950: #f8f8fa;
+  --color-white: #0f172a;
+  --color-zinc-50: #0f172a;
+  --color-zinc-100: #0f172a;
+  --color-zinc-200: #1e293b;
+  --color-zinc-300: #334155;
+  --color-zinc-400: #475569;
+  --color-zinc-500: #5b6474;
+  --color-zinc-600: #667085;
+  --color-zinc-700: #cbd2dc;
+  --color-zinc-800: #e2e7ee;
+  --color-zinc-900: #eef1f5;
+  --color-zinc-950: #f6f8fa;
   /* pastel text colours used on dark → deep shades on light */
   --color-amber-100: #92400e;
   --color-amber-200: #92400e;
@@ -63,8 +63,8 @@ html.theme-sun {
   --color-cyan-200: #0e7490;
   --color-cyan-300: #0e7490;
   --color-purple-300: #7e22ce;
-  --dr-kind-bg: #e6f7f1;
-  --dr-kind-border: rgba(15, 118, 110, 0.28);
+  --dr-kind-bg: #ffffff;
+  --dr-kind-border: rgba(15, 23, 42, 0.10);
 }
 
 /* Task checkbox glyph: mint outlines vanish on light surfaces */
@@ -78,27 +78,17 @@ html.theme-sun .app-root {
 }
 
 /* Dark card surfaces (any bg-[#0…]/bg-[#1…] arbitrary colour) → white cards on the light page */
-html.theme-sun [class*="bg-[#0"],
-html.theme-sun [class*="bg-[#1"] {
+html.theme-sun [class*="bg-[#0"]:not([class*="theme-sun_&]:bg-"]),
+html.theme-sun [class*="bg-[#1"]:not([class*="theme-sun_&]:bg-"]) {
   background-color: #ffffff;
 }
-html.theme-sun [class*="from-[#0"],
-html.theme-sun [class*="from-[#1"] {
+html.theme-sun [class*="from-[#0"]:not([class*="theme-sun_&]:bg-"]),
+html.theme-sun [class*="from-[#1"]:not([class*="theme-sun_&]:bg-"]) {
   background-image: none;
   background-color: #ffffff;
 }
 
 /* Accent text: same hues, darker so they read on white */
-html.theme-sun .text-\[\#7FFFD4\],
-html.theme-sun .hover\:text-\[\#7FFFD4\]:hover {
-  color: #0a7a61;
-}
-html.theme-sun .text-\[\#4ADE80\] {
-  color: #15803d;
-}
-html.theme-sun .text-\[\#66eec2\] {
-  color: #0f766e;
-}
 html.theme-sun .text-\[\#FF6B6B\] {
   color: #dc2626;
 }
@@ -108,9 +98,7 @@ html.theme-sun .fixed.inset-0[class*="bg-black/"] {
   background-color: var(--backdrop-scrim);
 }
 
-/* Solid accent buttons keep black text on aqua/green; delete buttons keep white on rose */
-html.theme-sun .bg-\[\#7FFFD4\],
-html.theme-sun .bg-\[\#66eec2\],
+/* Solid green fills keep black text; delete buttons keep white on rose */
 html.theme-sun .bg-\[\#4ADE80\] {
   --color-black: #000000;
   --color-white: #ffffff;
@@ -119,23 +107,10 @@ html.theme-sun .bg-rose-500 {
   --color-white: #ffffff;
 }
 
-/* Same sun-mode overrides, keyed on the tokenized (var) class names used by src/components/dashboard */
-html.theme-sun .text-\[var\(--dr-aqua\)\],
-html.theme-sun .hover\:text-\[var\(--dr-aqua\)\]:hover {
-  color: #0a7a61;
-}
-/* hero eyebrow dot: mint on white is unreadable */
-html.theme-sun .rounded-full.bg-\[var\(--dr-aqua\)\]:not(.h-full) {
-  background-color: #0a7a61;
-}
+/* --dr-success is not re-pointed in sun: darker text, black ink on the solid fill */
 html.theme-sun .text-\[var\(--dr-success\)\] {
   color: #15803d;
 }
-html.theme-sun .text-\[var\(--dr-aqua-strong\)\] {
-  color: #0f766e;
-}
-html.theme-sun .bg-\[var\(--dr-aqua\)\],
-html.theme-sun .bg-\[var\(--dr-aqua-strong\)\],
 html.theme-sun .bg-\[var\(--dr-success\)\] {
   --color-black: #000000;
   --color-white: #ffffff;
@@ -148,13 +123,14 @@ html.theme-sun .glass-elevated {
   background:
     linear-gradient(90deg, transparent 10%, var(--dr-rim) 50%, transparent 90%) top / 100% 1px no-repeat,
     #ffffff;
-  border-color: rgba(15, 23, 42, 0.08);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  border-color: var(--sun-hairline);
+  box-shadow: var(--sun-elev-1);
   color: inherit;
 }
+html.theme-sun .glass-elevated { box-shadow: var(--sun-elev-2); }
 html.theme-sun .glass-bar,
 html.theme-sun .glass-btn,
-html.theme-sun .glass-pill { background: #ffffff; border-color: rgba(15, 23, 42, 0.08); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); color: inherit; }
+html.theme-sun .glass-pill { background: #ffffff; border-color: var(--sun-hairline); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); color: inherit; }
 html.theme-sun .glass-btn--primary {
   background: #0a7a61;
   color: #ffffff;
@@ -221,8 +197,8 @@ html.theme-sun .glass-switch[aria-checked="true"] .glass-switch__thumb {
   background: #0a7a61;
 }
 html.theme-sun .glass-pill-active {
-  background: rgba(10, 122, 97, 0.1);
-  border-color: rgba(10, 122, 97, 0.25);
+  background: var(--sun-accent-wash-strong);
+  border-color: var(--sun-accent-line); color: var(--sun-accent-ink);
   box-shadow: none;
 }
 html.theme-sun .glass-spotlight::after {

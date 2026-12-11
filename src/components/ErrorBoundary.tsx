@@ -62,12 +62,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       <div
         dir="rtl"
         role="alert"
-        className={`w-full rounded-2xl border border-[#7FFFD4]/35 bg-[var(--bg-card,#000000)]/95 p-5 space-y-3.5 text-zinc-100 shadow-lg ${
+        className={`w-full rounded-2xl border border-[var(--dr-aqua)]/35 bg-[var(--bg-card,#000000)]/95 p-5 space-y-3.5 text-zinc-100 shadow-lg ${
           compact ? '' : 'max-w-md'
         }`}
       >
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#7FFFD4]/10 border border-[#7FFFD4]/35 flex items-center justify-center shrink-0 text-[var(--dr-aqua)]">
+          <div className="w-9 h-9 rounded-xl bg-[var(--dr-aqua)]/10 border border-[var(--dr-aqua)]/35 flex items-center justify-center shrink-0 text-[var(--dr-aqua)]">
             <AlertTriangle strokeWidth={1.75} className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
@@ -94,7 +94,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="min-h-11 px-4 py-1.5 rounded-xl border border-[#7FFFD4]/35 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[#7FFFD4]/10 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-11 px-4 py-1.5 rounded-xl border border-[var(--dr-aqua)]/35 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[var(--dr-aqua)]/10 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
               <span>تحديث الصفحة</span>

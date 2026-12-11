@@ -75,7 +75,7 @@ export const WeeklyHydrationSvg: React.FC<{
                   onClick={() => setHoveredIdx(hoveredIdx === idx ? null : idx)}
                 >
                   {hoveredIdx === idx && (
-                    <rect x={cx - step * 0.45} y={14} width={step * 0.9} height={146} fill="rgba(127, 255, 212, 0.06)" rx={4} />
+                    <rect x={cx - step * 0.45} y={14} width={step * 0.9} height={146} style={{ fill: 'var(--dr-aqua)', fillOpacity: 0.06 }} rx={4} />
                   )}
                   <rect
                     x={cx - barW / 2}

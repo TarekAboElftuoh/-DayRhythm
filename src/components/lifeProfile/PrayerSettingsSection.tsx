@@ -63,7 +63,7 @@ export const PrayerSettingsSection: React.FC<{
               key={opt.id} type="button" aria-pressed={active}
               onClick={() => updateDraft((p) => ({ ...p, sanctuarySilenceMode: opt.id }))}
               className={`glass-card rounded-xl border p-2.5 text-end transition-colors cursor-pointer ${
-                active ? 'border-[#7FFFD4]/50 text-[var(--dr-aqua)]' : 'text-zinc-300 hover:border-white/20'
+                active ? 'border-[var(--dr-aqua)]/50 text-[var(--dr-aqua)]' : 'text-zinc-300 hover:border-white/20'
               }`}
             >
               <div className="font-semibold">{opt.title}</div>

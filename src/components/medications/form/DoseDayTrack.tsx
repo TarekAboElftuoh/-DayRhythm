@@ -34,7 +34,7 @@ export interface DoseDayTrackProps {
 }
 
 const NUDGE_BTN_CLS =
-  'min-h-[44px] min-w-[44px] shrink-0 px-2.5 rounded-xl border border-white/15 bg-zinc-900/80 text-[var(--text-primary)] hover:border-[#7FFFD4]/40 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-white [html.theme-sun_&]:hover:border-[#0a7a61]/40 text-xs font-medium cursor-pointer transition-colors';
+  'min-h-[44px] min-w-[44px] shrink-0 px-2.5 rounded-xl border border-white/15 bg-zinc-900/80 text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-white [html.theme-sun_&]:hover:border-[#0a7a61]/40 text-xs font-medium cursor-pointer transition-colors';
 
 /**
  * Awake-focused 5-minute-grid scrub track (84% awake / 16% sleep cap) with locked bands,
@@ -147,14 +147,14 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
           <span
             key={t24}
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 h-4 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#7FFFD4]/75 [html.theme-sun_&]:bg-[#0a7a61]/75"
+            className="pointer-events-none absolute top-1/2 h-4 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--dr-aqua)]/75 [html.theme-sun_&]:bg-[#0a7a61]/75"
             style={{ left: `${scale.toPos(min) * 100}%` }}
           />
         ))}
 
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 h-6 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#7FFFD4] [html.theme-sun_&]:bg-[#0a7a61]"
+          className="pointer-events-none absolute top-1/2 h-6 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--dr-aqua)] [html.theme-sun_&]:bg-[#0a7a61]"
           style={{ left: `${scale.toPos(clampedMin) * 100}%` }}
         />
       </ScrubTrack>
@@ -197,7 +197,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
               haptic('click');
               onAddDose(currentTime24);
             }}
-            className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#7FFFD4]/50 bg-[#7FFFD4]/15 text-[#7FFFD4] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             <Plus strokeWidth={2} className="w-4 h-4 shrink-0" />
             <span>أضف</span>

@@ -29,7 +29,7 @@ export const ScreenShieldPill: React.FC<{
     return (
       <div
         dir="rtl"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#7FFFD4]/25 bg-[#7FFFD4]/10 px-3 py-1.5 text-xs"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/10 px-3 py-1.5 text-xs"
       >
         <div className="flex items-center gap-2 text-zinc-200">
           <MoonStar strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
@@ -43,7 +43,7 @@ export const ScreenShieldPill: React.FC<{
             haptic('tick');
             clearSnooze();
           }}
-          className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[#7FFFD4]/15 text-[var(--dr-aqua)] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:bg-[#7FFFD4]/25"
+          className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:bg-[var(--dr-aqua)]/25"
         >
           <RotateCcw strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
           <span>استئناف الدرع</span>
@@ -60,7 +60,7 @@ export const ScreenShieldPill: React.FC<{
   return (
     <div
       dir="rtl"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#7FFFD4]/25 bg-[#7FFFD4]/10 px-3 py-1.5 text-xs"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/10 px-3 py-1.5 text-xs"
     >
       <div className="flex items-center gap-2 text-zinc-100">
         <MoonStar strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
@@ -75,7 +75,7 @@ export const ScreenShieldPill: React.FC<{
           haptic('tick');
           snoozeOneHour();
         }}
-        className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border border-white/15 bg-black/40 text-zinc-200 font-semibold cursor-pointer transition-colors hover:border-[#7FFFD4]/45 hover:text-[var(--dr-aqua)]"
+        className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border border-white/15 bg-black/40 text-zinc-200 font-semibold cursor-pointer transition-colors hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)]"
       >
         تجاوز ساعة
       </button>

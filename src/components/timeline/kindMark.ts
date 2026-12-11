@@ -13,14 +13,14 @@ export interface KindMark {
 }
 
 export const KIND_MARKS: Record<Kind, KindMark> = {
-  event: { Icon: Calendar, labelAr: 'موعد', barClass: 'bg-[#7FFFD4]' },
+  event: { Icon: Calendar, labelAr: 'موعد', barClass: 'bg-[var(--dr-aqua)]' },
   habit: {
     Icon: Repeat,
     labelAr: 'عادة',
     barClass: '',
-    barStyle: { backgroundImage: 'repeating-linear-gradient(to bottom, #7FFFD4 0 4px, transparent 4px 7px)' },
+    barStyle: { backgroundImage: 'repeating-linear-gradient(to bottom, var(--dr-aqua) 0 4px, transparent 4px 7px)' },
   },
-  task: { Icon: Check, labelAr: 'مهمة', barClass: 'border border-[#7FFFD4]' },
+  task: { Icon: Check, labelAr: 'مهمة', barClass: 'border border-[var(--dr-aqua)]' },
 };
 
 export interface KindSurface {
@@ -34,10 +34,10 @@ const SURFACE = { bgClass: 'bg-[var(--dr-kind-bg)]', borderClass: 'border-[var(-
 
 // The bars paint with the text colour, so the sun theme darkens them with the accent text.
 export const KIND_SURFACE: Record<Kind, KindSurface> = {
-  event: { ...SURFACE, bar: { className: 'text-[#7FFFD4] bg-current' } },
+  event: { ...SURFACE, bar: { className: 'text-[var(--dr-aqua)] bg-current' } },
   habit: {
     ...SURFACE,
-    bar: { className: 'text-[#7FFFD4]', style: { backgroundImage: 'repeating-linear-gradient(to bottom, currentColor 0 4px, transparent 4px 7px)' } },
+    bar: { className: 'text-[var(--dr-aqua)]', style: { backgroundImage: 'repeating-linear-gradient(to bottom, currentColor 0 4px, transparent 4px 7px)' } },
   },
   task: SURFACE,
 };
@@ -54,7 +54,7 @@ export function KindGlyph({ kind, completed }: { kind: Kind; completed?: boolean
       role: 'img',
       'aria-label': labelAr,
       'data-kind-glyph': completed ? 'done' : 'task',
-      className: `flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-[3px] border border-[#7FFFD4]/70 ${completed ? 'bg-[#7FFFD4]' : ''}`,
+      className: `flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-[3px] border border-[var(--dr-aqua)]/70 ${completed ? 'bg-[var(--dr-aqua)]' : ''}`,
     },
     completed ? createElement(Check, { 'aria-hidden': true, strokeWidth: 3.5, className: 'h-2 w-2 text-black' }) : null
   );

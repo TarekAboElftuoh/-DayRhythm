@@ -115,7 +115,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
               travelState.active
-                ? 'border-[#7FFFD4]/45 bg-[#7FFFD4]/15 text-[var(--dr-aqua)]'
+                ? 'border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                 : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300'
             }`}
           >
@@ -137,7 +137,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
 
       {/* One-Tap Return Banner when active */}
       {travelState.active && (
-        <div className="mt-4 rounded-2xl border border-[#7FFFD4]/30 bg-[#7FFFD4]/[0.07] p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-4 rounded-2xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/[0.07] p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs space-y-0.5">
             <div className="font-semibold text-[var(--dr-aqua)]">أنت الآن في وضع السفر</div>
             <div className="text-zinc-300 font-mono-tabular">

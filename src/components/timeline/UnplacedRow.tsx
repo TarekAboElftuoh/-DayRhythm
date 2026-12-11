@@ -150,7 +150,7 @@ export const UnplacedRow: React.FC<{
         </div>
         <div className="font-mono-tabular text-xs shrink-0">
           {slot ? (
-            <span className="inline-flex items-center gap-1 rounded-xl border border-[#7FFFD4]/25 bg-[#7FFFD4]/10 px-2 py-1 text-[var(--dr-aqua)] font-medium">
+            <span className="inline-flex items-center gap-1 rounded-xl border border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/10 px-2 py-1 text-[var(--dr-aqua)] font-medium">
               <span>المقترح:</span>
               <span>{formatMinutes12h(slot.startMin, language)}</span>
             </span>

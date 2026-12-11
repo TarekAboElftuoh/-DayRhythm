@@ -127,7 +127,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
               className={`rounded-xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${
                 showRevokedBanner
                   ? 'border-amber-400/35 bg-amber-400/[0.06]'
-                  : 'border-[#7FFFD4]/25 bg-[#7FFFD4]/[0.04]'
+                  : 'border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/[0.04]'
               }`}
             >
               <span className={showRevokedBanner ? 'text-amber-200 font-semibold' : 'text-zinc-300'}>
@@ -141,7 +141,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
                     type="button"
                     onClick={() => void handleStartPermanentLink()}
                     disabled={isStartingPermanentLink}
-                    className="min-h-[34px] px-3 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[#7FFFD4]/90 disabled:opacity-60 cursor-pointer"
+                    className="min-h-[34px] px-3 rounded-xl bg-[var(--dr-aqua)] text-black font-bold hover:bg-[var(--dr-aqua)]/90 disabled:opacity-60 cursor-pointer"
                   >
                     {isStartingPermanentLink ? 'جارٍ التحويل لـ Google…' : '🔗 ربط دائم'}
                   </button>

@@ -94,7 +94,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
             <button
               type="button"
               onClick={() => onSnooze(snoozeMinutes)}
-              className="flex min-h-[46px] cursor-pointer items-center justify-center gap-1 rounded-xl border border-[#7FFFD4]/45 bg-[#7FFFD4]/12 px-3 py-2 text-xs font-bold text-[var(--dr-aqua)] transition-colors hover:bg-[#7FFFD4]/22 sm:min-h-[40px]"
+              className="flex min-h-[46px] cursor-pointer items-center justify-center gap-1 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 px-3 py-2 text-xs font-bold text-[var(--dr-aqua)] transition-colors hover:bg-[var(--dr-aqua)]/22 sm:min-h-[40px]"
               title={`تأجيل التنبيه وإعادة التذكير بعد ${snoozeMinutes} دقيقة`}
             >
               <Clock strokeWidth={1.75} className="h-4 w-4" />
