@@ -2,6 +2,7 @@ package app.dayrhythm.mobile;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
 import android.speech.RecognizerIntent;
 import android.webkit.WebView;
 
@@ -25,23 +26,34 @@ final class VoiceAndWidgetHandler {
     }
 
     // ── Home-screen widget + native voice input ─────────────────────────────────────
-    static String readWidgetAction(Intent intent) {
+    private static String rawWidgetAction(Intent intent) {
         if (intent == null) return null;
         String a = intent.getStringExtra(MainActivity.EXTRA_WIDGET_ACTION);
-        return ("chat".equals(a) || "voice".equals(a)) ? a : null;
+        if (a == null) return null;
+        boolean known = "chat".equals(a) || "voice".equals(a) || "add_task".equals(a)
+                || "open_habits".equals(a) || "open_schedule".equals(a)
+                || ((a.startsWith("open_task:") || a.startsWith("open_task_")) && a.length() > 10);
+        return known ? a : null;
     }
 
-    /** App already open: switch to the chat (and start voice) without reloading the page. */
+    /** Encoded: MainActivity appends this straight to the cold-start URL as {@code ?action=}. */
+    static String readWidgetAction(Intent intent) {
+        String a = rawWidgetAction(intent);
+        return a == null ? null : Uri.encode(a);
+    }
+
+    /** App already open: hand the action to the page without reloading it. */
     void handleWidgetIntent(Intent intent, boolean appAlreadyRunning) {
-        String action = readWidgetAction(intent);
+        String action = rawWidgetAction(intent);
         WebView webView = activity.webView();
         if (action == null || webView == null || !appAlreadyRunning) return;
         intent.removeExtra(MainActivity.EXTRA_WIDGET_ACTION);
         boolean voice = "voice".equals(action);
-        webView.evaluateJavascript(
-                "window.dispatchEvent(new CustomEvent('dayrhythm:open-assistant',{detail:{voice:" + voice + "}}));",
-                null
-        );
+        String script = voice || "chat".equals(action)
+                ? "window.dispatchEvent(new CustomEvent('dayrhythm:open-assistant',{detail:{voice:" + voice + "}}));"
+                : "window.dispatchEvent(new CustomEvent('dayrhythm:widget-action',{detail:"
+                        + JSONObject.quote(action) + "}));";
+        webView.evaluateJavascript(script, null);
     }
 
     void launchVoiceRecognizer(String lang) {

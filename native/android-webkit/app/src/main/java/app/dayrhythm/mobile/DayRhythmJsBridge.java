@@ -30,27 +30,22 @@ final class DayRhythmJsBridge {
         location.requestPreciseLocation(
                 json -> BridgeUiCalls.deliverLocationResult(activity, "__onNativeLocationResult", json));
     }
-
     @JavascriptInterface
     public void reverseGeocodeNative(double lat, double lng) {
         location.reverseGeocode(lat, lng,
                 json -> BridgeUiCalls.deliverLocationResult(activity, "__onNativeGeocodeResult", json));
     }
-
     @JavascriptInterface
     public void setHighRefreshHint(boolean active) {
         activity.runOnUiThread(() -> applyHighRefreshHint(activity, active));
     }
-
     static void applyHighRefreshHint(MainActivity activity, boolean active) {
         BridgeUiCalls.applyHighRefreshHint(activity, active);
     }
-
     @JavascriptInterface
     public void setThemeChrome(boolean sun) {
         activity.runOnUiThread(() -> BridgeUiCalls.applyThemeChrome(activity, sun));
     }
-
     @JavascriptInterface
     public void checkForUpdates() {
         voice.checkForUpdates();
@@ -58,15 +53,8 @@ final class DayRhythmJsBridge {
     @JavascriptInterface
     public void triggerNativeAlarm(String title, String body, String kind, boolean continuous, int snoozeMinutes) {
         executor.execute(() -> ReminderAlarmReceiver.triggerImmediateNativeAlarm(
-                activity,
-                title,
-                body,
-                kind,
-                continuous,
-                snoozeMinutes
-        ));
+                activity, title, body, kind, continuous, snoozeMinutes));
     }
-
     /** Full-payload alarm: alarmId, medicationId, doseTime24, occurrenceKey + fusion fields reach native "تم" intact. */
     @JavascriptInterface
     public void triggerNativeAlarmEx(String payloadJson) {
@@ -80,60 +68,44 @@ final class DayRhythmJsBridge {
     public void setCloudAuth(String authJson) {
         CloudSignalClient.saveAuth(activity, authJson);
     }
-
     @JavascriptInterface
-    public boolean sqliteUpsert(
-            String entityId,
-            int entityKind,
-            long lamportSeq,
-            String clientId,
-            long timestampMs,
-            boolean deleted,
-            String payloadJson
-    ) {
+    public boolean sqliteUpsert(String entityId, int entityKind, long lamportSeq, String clientId,
+                                long timestampMs, boolean deleted, String payloadJson) {
         executor.execute(() -> LocalSqliteStore.getInstance(activity)
                 .upsertEntity(entityId, entityKind, lamportSeq, clientId, timestampMs, deleted, payloadJson));
         return true;
     }
-
     @JavascriptInterface
     public String sqliteLoadAll() {
         return LocalSqliteStore.getInstance(activity).loadAllJson();
     }
-
     @JavascriptInterface
     public void startVoiceInput(String lang) {
         activity.runOnUiThread(() -> voice.launchVoiceRecognizer(lang));
     }
-
     @JavascriptInterface
     public void setChargeLimit(int limitPct, boolean enabled) {
         DayRhythmSyncService.saveChargeLimitSettings(activity, limitPct, enabled);
     }
-
     @JavascriptInterface
     public void stopNativeAlarmSound() {
         ReminderAlarmReceiver.stopRinging();
     }
-
     /** Runs composition and fallback haptics on the UI thread. */
     @JavascriptInterface
     public void triggerHaptic(String type) {
         activity.runOnUiThread(() -> haptics.playHaptic(type));
     }
-
     /** Legacy per-step tick, kept so an older web bundle inside an updated APK still works. */
     @JavascriptInterface
     public void hapticTick() {
         activity.runOnUiThread(() -> haptics.playHaptic("tick"));
     }
-
     @JavascriptInterface
     public void scheduleExactAlarms(String alarmsJson) {
         PcScheduleGate.markLocalBatch(activity);
         executor.execute(() -> ReminderAlarmReceiver.scheduleBatchFromJson(activity, alarmsJson));
     }
-
     @JavascriptInterface
     public void scheduleFocusAlarm(String triggerAtMs, String title, String body, int snoozeMinutes) {
         executor.execute(() -> {
@@ -144,43 +116,34 @@ final class DayRhythmJsBridge {
             }
         });
     }
-
     @JavascriptInterface
     public void cancelFocusAlarm() {
         executor.execute(() -> ReminderAlarmReceiver.cancelFocusAlarm(activity));
     }
-
     /** Closes only the alert with this occurrenceKey (or alert id, for alerts without one). */
     @JavascriptInterface
     public void dismissAlertByKey(String ref) {
         if (ref == null || ref.isEmpty()) return;
         executor.execute(() -> ReminderAlarmReceiver.dismissFromPage(activity, ref));
     }
-
     @JavascriptInterface
     public void dismissActiveAlerts() {
-        executor.execute(() -> {
-            ReminderAlarmReceiver.cancelAllActiveAlarms(activity);
-        });
+        executor.execute(() -> ReminderAlarmReceiver.cancelAllActiveAlarms(activity));
     }
-
     /** Legacy name, kept so an older web bundle inside an updated APK still works. */
     @JavascriptInterface
     public void dismissAlarm() {
         dismissActiveAlerts();
     }
-
     @JavascriptInterface
     public void updateLiveStatus(String statusJson) {
         executor.execute(() -> BridgeAlarmCalls.pushLiveStatusFromJson(activity, statusJson));
     }
-
     @JavascriptInterface
     public void updateCapsule(String emoji, String title, String countdown, String statusLabel) {
         // Legacy 4-arg fallback mapped to persistent notification
         executor.execute(() -> BridgeAlarmCalls.pushLegacyCapsule(activity, emoji, title, statusLabel));
     }
-
     @JavascriptInterface
     public String getBatterySnapshotJson() {
         return battery.readStickySnapshotJson();
@@ -189,11 +152,9 @@ final class DayRhythmJsBridge {
     public String getRingerModeSnapshotJson() {
         return BridgeUiCalls.ringerModeSnapshotJson(activity);
     }
-
     static void dispatchRingerModeToWebView(MainActivity activity) {
         BridgeUiCalls.dispatchRingerModeToWebView(activity);
     }
-
     @JavascriptInterface
     public void syncScreenShield(String json) {
         executor.execute(() -> ScreenShieldScheduler.sync(activity, json));
@@ -241,5 +202,24 @@ final class DayRhythmJsBridge {
     @JavascriptInterface
     public void openAppSystemSettings() {
         permissions.openAppSystemSettings();
+    }
+
+    // Home-screen widgets. Saved on the bridge thread so snapshots keep their push order.
+    @JavascriptInterface
+    public void syncWidgetSnapshot(String json) {
+        WidgetStore.saveSnapshot(activity, json);
+        WidgetActionReceiver.refreshWidgets(activity);
+    }
+    @JavascriptInterface
+    public String consumePendingWidgetActions() {
+        return WidgetStore.consumeJson(activity);
+    }
+    @JavascriptInterface
+    public void ackWidgetAction(String actionId) {
+        WidgetStore.ack(activity, actionId);
+    }
+    /** No-op until the pin helper lands. */
+    @JavascriptInterface
+    public void requestPinWidget(String kind, String taskId) {
     }
 }

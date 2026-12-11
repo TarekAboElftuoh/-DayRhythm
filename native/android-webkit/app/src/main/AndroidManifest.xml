@@ -113,6 +113,46 @@
                 android:resource="@xml/widget_gemini_info" />
         </receiver>
 
+        <!-- Home-screen widgets: tasks, now + prayers -->
+        <receiver
+            android:name=".TasksWidgetProvider"
+            android:exported="true"
+            android:label="المهام · إيقاع اليوم">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tasks_info" />
+        </receiver>
+        <receiver
+            android:name=".NowPrayersWidgetProvider"
+            android:exported="true"
+            android:label="الآن والصلاة · إيقاع اليوم">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_now_prayers_info" />
+        </receiver>
+        <activity
+            android:name=".TasksWidgetConfigActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Theme.DayRhythm">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <receiver
+            android:name=".WidgetActionReceiver"
+            android:exported="false" />
+        <service
+            android:name=".WidgetListService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <!-- PackageInstaller results for in-app APK self-update (system fills in the extras) -->
         <receiver
             android:name=".ApkInstallResultReceiver"
