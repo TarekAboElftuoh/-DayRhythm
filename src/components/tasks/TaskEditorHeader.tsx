@@ -1,5 +1,6 @@
 import React from 'react';
 import { X } from 'lucide-react';
+import { ArmedDeleteButton } from './ArmedDeleteButton';
 
 /** Typed text that is committed on blur or close. */
 export interface TextDraft {
@@ -17,13 +18,18 @@ export const EditorSection: React.FC<{ label: string; children: React.ReactNode 
   </div>
 );
 
-export const TaskEditorHeader: React.FC<{ title: TextDraft; onClose: () => void }> = ({ title, onClose }) => (
-  <div className="flex items-center gap-2">
+export const TaskEditorHeader: React.FC<{
+  title: TextDraft;
+  onClose: () => void;
+  onDelete?: () => void;
+}> = ({ title, onClose, onDelete }) => (
+  <div className="flex items-center gap-1.5">
     <input
       type="text" aria-label="عنوان المهمة" value={title.value} onChange={(e) => title.onChange(e.target.value)} onBlur={title.onBlur}
       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
       className={`${editorField} min-h-[44px] min-w-0 flex-1 font-bold`}
     />
+    {onDelete && <ArmedDeleteButton label="حذف المهمة" onConfirm={onDelete} />}
     <button type="button" aria-label="إغلاق" onClick={onClose} className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-zinc-400">
       <X strokeWidth={1.75} className="h-4 w-4" />
     </button>

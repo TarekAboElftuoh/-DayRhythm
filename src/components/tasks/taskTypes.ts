@@ -1,10 +1,9 @@
-/** Phase 2 Tasks contracts shared by the selectors (WS-A), Tasks UI (WS-B) and timeline (WS-C). Types only. */
+/** Phase 2 Tasks contracts shared by selectors, Tasks UI, and timeline. Types only. */
 import type React from 'react';
 import type { DayTask, TaskPriority, TaskRecurrence } from '../../types/rhythm/dayTask';
 import type { AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
 import type { BusySpan } from './taskScrub';
-
-export type TaskLens = 'inbox' | 'today' | 'upcoming' | 'all';
+export type { TaskSort, TaskView } from './taskViews';
 
 export interface TaskFilters {
   query: string;
@@ -12,7 +11,6 @@ export interface TaskFilters {
   priority: TaskPriority | null;
   /** null = every list. */
   listId: string | null;
-  hideCompleted: boolean;
 }
 
 export interface UpcomingGroup { dateIso: string; labelAr: string; tasks: DayTask[] }
@@ -55,6 +53,11 @@ export interface TaskCardProps {
   open: boolean;
   /** Row tap. The panel owns which task is open so a re-dated task stays visible while edited. */
   onToggleOpen: (id: string) => void;
+  /** Whether inline subtask checklist is expanded under this card. */
+  subtasksOpen: boolean;
+  onToggleSubtasks: (id: string) => void;
+  /** Enables the quick-defer button and inline row (Today view only). */
+  showDefer: boolean;
   anchors?: AnchorLike[];
   busy?: BusySpan[];
   /** Set only while a time grid can accept the drop (desktop split view). */

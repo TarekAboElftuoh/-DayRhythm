@@ -1,7 +1,7 @@
 import type { DayTask } from '../../types/rhythm/dayTask';
-import type { TaskFilters, TaskLens, UpcomingGroup } from './taskTypes';
+import type { TaskFilters, UpcomingGroup } from './taskTypes';
 
-/** Pure Task Lenses, Filters, Overdue, Upcoming Grouping & Triage selectors. */
+/** Pure Task Filters, Overdue, Upcoming Grouping & Triage selectors. */
 
 const AR_WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] as const;
 const MS_PER_DAY = 86_400_000;
@@ -14,22 +14,10 @@ const diffDaysUtc = (fromIso: string, toIso: string): number =>
 const formatShortDateAr = (dt: Date): string =>
   new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(dt);
 
-/** Select live tasks belonging to a lens. */
-export function selectLens(tasks: readonly DayTask[], lens: TaskLens, todayIso: string): DayTask[] {
-  const live = tasks.filter((t) => !t.deleted);
-  if (lens === 'all') return live;
-  if (lens === 'inbox') return live.filter((t) => !t.scheduledDate);
-  if (lens === 'upcoming') return live.filter((t) => Boolean(t.scheduledDate && t.scheduledDate > todayIso));
-  return live.filter(
-    (t) => Boolean(t.scheduledDate && t.scheduledDate <= todayIso && (!t.completed || t.scheduledDate === todayIso)),
-  );
-}
-
-/** Case-folded search across title, notes & subtask titles, plus priority/list/completed filters. */
+/** Case-folded search across title, notes & subtask titles, plus priority/list filters. */
 export function applyTaskFilters(tasks: readonly DayTask[], filters: TaskFilters): DayTask[] {
   const q = filters.query.trim().toLowerCase();
   return tasks.filter((t) => {
-    if (filters.hideCompleted && t.completed) return false;
     if (filters.priority !== null && t.priority !== filters.priority) return false;
     if (filters.listId !== null && t.listId !== filters.listId) return false;
     if (!q) return true;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DayTask } from '../../types/rhythm/dayTask';
-import { applyTaskFilters, groupUpcoming, overdueDays, selectLens, selectTriage } from './taskLenses';
+import { applyTaskFilters, groupUpcoming, overdueDays, selectTriage } from './taskLenses';
 
 const TODAY = '2026-12-10'; // Thursday
 const TOMORROW = '2026-12-11';
@@ -17,26 +17,6 @@ const mk = (id: string, overrides: Partial<DayTask> = {}): DayTask => ({
   ...overrides,
 });
 
-describe('selectLens', () => {
-  const tasks = [
-    mk('inbox_open'),
-    mk('inbox_done', { completed: true }),
-    mk('today_open', { scheduledDate: TODAY }),
-    mk('today_done', { scheduledDate: TODAY, completed: true }),
-    mk('past_open', { scheduledDate: '2026-12-08' }),
-    mk('past_done', { scheduledDate: '2026-12-08', completed: true }),
-    mk('upcoming', { scheduledDate: TOMORROW }),
-    mk('deleted', { scheduledDate: TODAY, deleted: true }),
-  ];
-
-  it('selects inbox, today, upcoming, and all live tasks', () => {
-    expect(selectLens(tasks, 'inbox', TODAY).map((t) => t.id)).toEqual(['inbox_open', 'inbox_done']);
-    expect(selectLens(tasks, 'today', TODAY).map((t) => t.id)).toEqual(['today_open', 'today_done', 'past_open']);
-    expect(selectLens(tasks, 'upcoming', TODAY).map((t) => t.id)).toEqual(['upcoming']);
-    expect(selectLens(tasks, 'all', TODAY).map((t) => t.id)).toHaveLength(7);
-  });
-});
-
 describe('applyTaskFilters', () => {
   const tasks = [
     mk('a', { title: 'شراء حليب', priority: 'high', listId: 'مشتريات' }),
@@ -44,11 +24,11 @@ describe('applyTaskFilters', () => {
     mk('c', { title: 'تجهيز', subtasks: [{ id: 's1', title: 'حجز التذكرة', done: false }], listId: 'عام' }),
   ];
 
-  it('searches across title, notes, and subtasks and filters by priority/list/completed', () => {
-    expect(applyTaskFilters(tasks, { query: 'api', priority: null, listId: null, hideCompleted: false }).map((t) => t.id)).toEqual(['b']);
-    expect(applyTaskFilters(tasks, { query: 'التذكرة', priority: null, listId: null, hideCompleted: false }).map((t) => t.id)).toEqual(['c']);
-    expect(applyTaskFilters(tasks, { query: '', priority: 'high', listId: 'مشتريات', hideCompleted: true }).map((t) => t.id)).toEqual(['a']);
-    expect(applyTaskFilters(tasks, { query: '', priority: null, listId: null, hideCompleted: true }).map((t) => t.id)).toEqual(['a', 'c']);
+  it('searches across title, notes, and subtasks and filters by priority/list', () => {
+    expect(applyTaskFilters(tasks, { query: 'api', priority: null, listId: null }).map((t) => t.id)).toEqual(['b']);
+    expect(applyTaskFilters(tasks, { query: 'التذكرة', priority: null, listId: null }).map((t) => t.id)).toEqual(['c']);
+    expect(applyTaskFilters(tasks, { query: '', priority: 'high', listId: 'مشتريات' }).map((t) => t.id)).toEqual(['a']);
+    expect(applyTaskFilters(tasks, { query: '', priority: null, listId: 'عام' }).map((t) => t.id)).toEqual(['c']);
   });
 });
 

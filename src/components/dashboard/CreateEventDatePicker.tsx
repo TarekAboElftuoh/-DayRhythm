@@ -14,7 +14,8 @@ export const CreateEventDatePicker: React.FC<{
   value: string;
   todayIso: string;
   onPick: (iso: string) => void;
-}> = ({ value, todayIso, onPick }) => {
+  label?: string;
+}> = ({ value, todayIso, onPick, label }) => {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) });
   const rootRef = useRef<HTMLDivElement>(null);
@@ -61,7 +62,7 @@ export const CreateEventDatePicker: React.FC<{
         className="flex h-full w-full items-center justify-center gap-1 rounded-xl border border-white/[0.07] bg-black py-1.5 text-xs font-mono-tabular text-zinc-200 cursor-pointer hover:border-[var(--dr-aqua)]/60 focus-visible:border-[var(--dr-aqua)] focus-visible:outline-none"
       >
         <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-        <span>{selYear !== curYear ? value : value.slice(5)}</span>
+        <span>{label ?? <bdi dir="ltr">{selYear !== curYear ? value : value.slice(5)}</bdi>}</span>
       </button>
 
       {open && createPortal(

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronUp, Circle, Trash2 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, Circle } from 'lucide-react';
 import type { Subtask } from '../../types/rhythm/dayTask';
 import { newId } from '../dashboard/dayTaskModel';
+import { toggleSubtask } from '../dashboard/subtaskOps';
+import { ArmedDeleteButton } from './ArmedDeleteButton';
 
 const btn = 'flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-zinc-400 cursor-pointer disabled:opacity-25 disabled:cursor-default';
 const field = 'min-h-[44px] min-w-0 rounded-xl border border-white/15 bg-black px-3 text-xs text-white placeholder:text-zinc-500 focus:border-[var(--dr-aqua)] focus:outline-none';
@@ -31,7 +33,7 @@ export const SubtaskList: React.FC<{ subtasks: Subtask[]; onChange: (next: Subta
     <div className="space-y-1">
       {subtasks.map((s, i) => (
         <div key={s.id} className="flex items-center">
-          <button type="button" className={btn} aria-label={s.done ? `إعادة فتح ${s.title}` : `إتمام ${s.title}`} onClick={() => onChange(subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)))}>
+          <button type="button" className={btn} aria-label={s.done ? `إعادة فتح ${s.title}` : `إتمام ${s.title}`} onClick={() => onChange(toggleSubtask(subtasks, s.id))}>
             {s.done ? <CheckCircle2 strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-success)]" /> : <Circle strokeWidth={1.75} className="h-4 w-4" />}
           </button>
           {editing?.id === s.id ? (
@@ -58,9 +60,7 @@ export const SubtaskList: React.FC<{ subtasks: Subtask[]; onChange: (next: Subta
           <button type="button" className={btn} aria-label={`تأخير ${s.title}`} disabled={i === subtasks.length - 1} onClick={() => move(i, 1)}>
             <ChevronDown strokeWidth={1.75} className="h-4 w-4" />
           </button>
-          <button type="button" className={btn} aria-label={`حذف ${s.title}`} onClick={() => onChange(subtasks.filter((x) => x.id !== s.id))}>
-            <Trash2 strokeWidth={1.75} className="h-3.5 w-3.5" />
-          </button>
+          <ArmedDeleteButton label={`حذف ${s.title}`} onConfirm={() => onChange(subtasks.filter((x) => x.id !== s.id))} />
         </div>
       ))}
       <input

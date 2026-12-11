@@ -3,10 +3,10 @@ import { History, Search, SlidersHorizontal, X } from 'lucide-react';
 import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
-import type { TaskLens } from './taskTypes';
-import { TASK_LENSES } from './useTasksView';
+import type { TaskView } from './taskTypes';
+import { TASK_VIEWS } from './useTasksView';
 
-const LENS_LABEL: Record<TaskLens, string> = { inbox: 'الوارد', today: 'اليوم', upcoming: 'القادم', all: 'الكل' };
+const VIEW_LABEL: Record<TaskView, string> = { today: 'اليوم', upcoming: 'القادم', all: 'الكل', done: 'المنجزة' };
 const ROLLOVER: ReadonlyArray<{ mode: TaskRolloverMode; label: string }> = [
   { mode: 'tray', label: 'صامتة في الدرج' },
   { mode: 'keep_time', label: 'نفس الساعة' },
@@ -19,9 +19,9 @@ const tool = (on: boolean) =>
   }`;
 
 export const TasksHeader: React.FC<{
-  lens: TaskLens;
-  counts: Record<TaskLens, number>;
-  onLens: (lens: TaskLens) => void;
+  view: TaskView;
+  counts: { today: number; upcoming: number };
+  onView: (view: TaskView) => void;
   query: string;
   onQuery: (query: string) => void;
   filterOpen: boolean;
@@ -36,25 +36,28 @@ export const TasksHeader: React.FC<{
   useBackPressHandler(searching, closeSearch, 'tab');
   useBackPressHandler(rolloverOpen, () => setRolloverOpen(false), 'sheet');
 
+  const quietCount = (v: TaskView): number => (v === 'today' ? p.counts.today : v === 'upcoming' ? p.counts.upcoming : 0);
+
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label="عرض المهام" className="flex min-w-[216px] flex-1 rounded-xl border border-white/15 bg-zinc-900 p-0.5">
-          {TASK_LENSES.map((lens) => {
-            const on = p.lens === lens;
+          {TASK_VIEWS.map((view) => {
+            const on = p.view === view;
+            const count = quietCount(view);
             return (
               <button
-                key={lens}
+                key={view}
                 type="button"
                 role="tab"
                 aria-selected={on}
-                onClick={() => { haptic('tick'); p.onLens(lens); }}
+                onClick={() => { haptic('tick'); p.onView(view); }}
                 className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] text-xs cursor-pointer transition-colors ${
                   on ? 'bg-[var(--dr-aqua)]/12 font-semibold text-[var(--dr-aqua)]' : 'font-medium text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                {LENS_LABEL[lens]}
-                {p.counts[lens] > 0 && <span className="font-mono-tabular text-[10px] opacity-60">{p.counts[lens]}</span>}
+                {VIEW_LABEL[view]}
+                {count > 0 && <span className="font-mono-tabular text-[11px] opacity-60"><bdi dir="ltr">{count}</bdi></span>}
               </button>
             );
           })}
@@ -63,9 +66,9 @@ export const TasksHeader: React.FC<{
           <button type="button" aria-label="بحث" aria-expanded={searching} onClick={() => (searching ? closeSearch() : setSearching(true))} className={tool(searching)}>
             <Search strokeWidth={1.75} className="h-4 w-4" />
           </button>
-          <button type="button" aria-label="تصفية" aria-expanded={p.filterOpen} onClick={p.onToggleFilter} className={tool(p.filterOpen || p.filterCount > 0)}>
+          <button type="button" aria-label="تصفية وترتيب" aria-expanded={p.filterOpen} onClick={p.onToggleFilter} className={tool(p.filterOpen || p.filterCount > 0)}>
             <SlidersHorizontal strokeWidth={1.75} className="h-4 w-4" />
-            {p.filterCount > 0 && <span className="absolute top-1 end-1 font-mono-tabular text-[10px]">{p.filterCount}</span>}
+            {p.filterCount > 0 && <span className="absolute top-1 end-1 font-mono-tabular text-[10px]"><bdi dir="ltr">{p.filterCount}</bdi></span>}
           </button>
           <button type="button" aria-label="ترحيل المهام المتأخرة" aria-expanded={rolloverOpen} onClick={() => setRolloverOpen((v) => !v)} className={tool(rolloverOpen)}>
             <History strokeWidth={1.75} className="h-4 w-4" />

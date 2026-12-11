@@ -27,13 +27,14 @@ export interface TaskCardEditorProps {
   todayIso: string;
   onPatch: (id: string, changes: Partial<DayTask>) => void;
   onClose: () => void;
+  onDelete?: () => void;
   onAddList?: (name: string) => void;
   anchors?: AnchorLike[];
   busy?: BusySpan[];
 }
 
 /** Editor body only: inline under a card on phones, or inside TaskEditorOverlay. */
-export const TaskCardEditor: React.FC<TaskCardEditorProps> = ({ task, lists, dates, todayIso, onPatch, onClose, onAddList, anchors, busy }) => {
+export const TaskCardEditor: React.FC<TaskCardEditorProps> = ({ task, lists, dates, todayIso, onPatch, onClose, onDelete, onAddList, anchors, busy }) => {
   const patch = (changes: Partial<DayTask>) => onPatch(task.id, changes);
   const title = useDraft(task.title, (next) => { if (next.trim()) patch({ title: next.trim() }); });
   const notes = useDraft(task.notes ?? '', (next) => patch({ notes: next.trim() || undefined }));
@@ -51,7 +52,7 @@ export const TaskCardEditor: React.FC<TaskCardEditorProps> = ({ task, lists, dat
 
   return (
     <div className="space-y-3" data-task-editor="">
-      <TaskEditorHeader title={title} onClose={onClose} />
+      <TaskEditorHeader title={title} onClose={onClose} onDelete={onDelete} />
       <TaskEditorTimeGroup task={task} dates={dates} todayIso={todayIso} patch={patch} anchors={anchors} busy={busy} />
       <TaskEditorMeta task={task} lists={lists} todayIso={todayIso} notes={notes} patch={patch} onDone={onClose} onAddList={onAddList} />
     </div>

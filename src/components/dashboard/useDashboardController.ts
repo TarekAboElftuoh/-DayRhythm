@@ -18,7 +18,6 @@ import { useMedicationsSummary } from './useMedicationsSummary';
 import { useTimelineModel } from './useTimelineModel';
 import { useTimelineMoves } from './useTimelineMoves';
 import { useHeroAndWater } from './useHeroAndWater';
-import { countOpenTasks } from './useDayTasks';
 import { habitPlacementsToBlocks } from '../../app/habitUpcoming';
 import { useHabitFormState } from './useHabitFormState';
 import { useNewEventFormState } from './useNewEventFormState';
@@ -232,8 +231,8 @@ export function useDashboardController(props: DashboardViewProps) {
     handleConfirmCreateGoogleEvent, handleConfirmDeleteGoogleEvent,
     handleConfirmAddGmailEvent, handleConfirmScheduleCreative,
     ...medSummary, ...timelineModelData, ...timelineMoves, ...heroAndWater,
-    // DayTasks own the المهام tab: badge + header count must match them, not Google Tasks.
-    dayTasks, taskAnchors, taskBusy, openTasksCount: countOpenTasks(allDayTasks), onDeleteDayTask: dayTasks.remove,
+    // DayTasks own the المهام tab: live state and cue read from dayTasks.tasks.
+    dayTasks, taskAnchors, taskBusy, onDeleteDayTask: dayTasks.remove,
   };
 }
 

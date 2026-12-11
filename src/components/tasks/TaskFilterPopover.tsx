@@ -1,18 +1,25 @@
 import React, { useEffect } from 'react';
-import { GlassSwitch } from '../ui/GlassSwitch';
 import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import type { TaskPriority } from '../../types/rhythm/dayTask';
 import { ListStrip } from './ListStrip';
-import type { TaskFilters } from './taskTypes';
+import type { TaskFilters, TaskSort } from './taskTypes';
 import { PRIORITY_HEX, PRIORITY_LABEL } from './taskScrub';
 
 const PRIORITIES: ReadonlyArray<TaskPriority | null> = [null, 'high', 'medium', 'low'];
+const SORTS: ReadonlyArray<{ value: TaskSort; label: string }> = [
+  { value: 'due', label: 'الأقرب موعداً' },
+  { value: 'priority', label: 'الأولوية' },
+  { value: 'created', label: 'الأحدث إضافة' },
+];
 
 /** Anchored under the header; the parent must be `relative`. */
 export const TaskFilterPopover: React.FC<{
   filters: TaskFilters;
   onChange: (changes: Partial<Omit<TaskFilters, 'query'>>) => void;
+  sort: TaskSort;
+  onSort: (sort: TaskSort) => void;
+  sortDisabled?: boolean;
   onClose: () => void;
   lists: string[];
   counts: Record<string, number>;
@@ -20,7 +27,7 @@ export const TaskFilterPopover: React.FC<{
   onAdd: (name: string) => void;
   onRename: (from: string, to: string) => void;
   onRemove: (name: string) => void;
-}> = ({ filters, onChange, onClose, lists, counts, total, onAdd, onRename, onRemove }) => {
+}> = ({ filters, onChange, sort, onSort, sortDisabled = false, onClose, lists, counts, total, onAdd, onRename, onRemove }) => {
   useBackPressHandler(true, onClose, 'sheet');
   useEffect(() => {
     // A list name being typed owns its own Escape.
@@ -32,7 +39,7 @@ export const TaskFilterPopover: React.FC<{
   return (
     <>
       <div aria-hidden="true" className="fixed inset-0 z-20" onClick={onClose} />
-      <div role="dialog" aria-label="تصفية المهام" className="absolute inset-x-0 top-full z-30 mt-1 space-y-2 rounded-2xl border border-white/15 bg-zinc-900 p-3 shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
+      <div role="dialog" aria-label="تصفية وترتيب المهام" className="absolute inset-x-0 top-full z-30 mt-1 space-y-2.5 rounded-2xl border border-white/15 bg-zinc-900 p-3 shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
         <div className="flex gap-1" role="radiogroup" aria-label="الأولوية">
           {PRIORITIES.map((priority) => {
             const on = filters.priority === priority;
@@ -43,7 +50,7 @@ export const TaskFilterPopover: React.FC<{
                 role="radio"
                 aria-checked={on}
                 onClick={() => { haptic('tick'); onChange({ priority }); }}
-                className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border text-xs cursor-pointer transition-colors ${
+                className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border text-xs cursor-pointer transition-colors ${
                   on ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/12 text-[var(--dr-aqua)]' : 'border-white/15 text-zinc-400'
                 }`}
               >
@@ -63,11 +70,32 @@ export const TaskFilterPopover: React.FC<{
           onRename={onRename}
           onRemove={onRemove}
         />
-        <div className="flex min-h-[44px] items-center justify-between gap-2">
-          <span id="task-hide-done" className="text-xs text-zinc-300">إخفاء المنجزة</span>
-          <span className="flex min-h-[44px] min-w-[44px] items-center justify-center">
-            <GlassSwitch checked={filters.hideCompleted} onChange={(hideCompleted) => onChange({ hideCompleted })} ariaLabelledBy="task-hide-done" />
-          </span>
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium text-zinc-400">الترتيب</p>
+          <div className="flex gap-1" role="radiogroup" aria-label="الترتيب">
+            {SORTS.map((item) => {
+              const on = sort === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  disabled={sortDisabled}
+                  onClick={() => { haptic('tick'); onSort(item.value); }}
+                  className={`flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl border px-1.5 text-xs transition-colors ${
+                    sortDisabled
+                      ? 'cursor-not-allowed border-white/10 text-zinc-500 opacity-40'
+                      : on
+                        ? 'cursor-pointer border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/12 font-semibold text-[var(--dr-aqua)]'
+                        : 'cursor-pointer border-white/15 text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </>
