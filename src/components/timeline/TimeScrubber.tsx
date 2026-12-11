@@ -39,6 +39,7 @@ export const TimeScrubber = React.memo(function TimeScrubber({
   busy,
   locked,
   onChange,
+  onScrubbing,
 }: {
   startMin: number;
   language: AppLanguage;
@@ -46,6 +47,7 @@ export const TimeScrubber = React.memo(function TimeScrubber({
   busy: Span[];
   locked: Span[];
   onChange: (min: number) => void;
+  onScrubbing?: (scrubbing: boolean) => void;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const vwRef = useRef(320);
@@ -54,6 +56,8 @@ export const TimeScrubber = React.memo(function TimeScrubber({
   const draggingRef = useRef(false);
   const liveRef = useRef(startMin);
   const onChangeRef = useRef(onChange);
+  const onScrubbingRef = useRef(onScrubbing);
+  const wheelAccRef = useRef(0);
 
   // Minute m sits at screen x = vw/2 - m * PX_PER_MIN.
   const toX = (min: number) => vwRef.current / 2 - min * PX_PER_MIN;
@@ -62,7 +66,15 @@ export const TimeScrubber = React.memo(function TimeScrubber({
   useEffect(() => {
     liveRef.current = startMin;
     onChangeRef.current = onChange;
+    onScrubbingRef.current = onScrubbing;
   });
+
+  useEffect(
+    () => () => {
+      if (draggingRef.current) onScrubbingRef.current?.(false);
+    },
+    []
+  );
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -92,6 +104,24 @@ export const TimeScrubber = React.memo(function TimeScrubber({
     onChangeRef.current(next);
     haptic('tick');
   };
+
+  // Mouse wheel / trackpad: accumulate small deltas, step once per STEP.
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!delta) return;
+      e.preventDefault();
+      wheelAccRef.current += delta / (PX_PER_MIN * 3);
+      const steps = Math.trunc(wheelAccRef.current / STEP);
+      if (!steps) return;
+      wheelAccRef.current -= steps * STEP;
+      commit(snapStart(liveRef.current + steps * STEP));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -123,10 +153,12 @@ export const TimeScrubber = React.memo(function TimeScrubber({
         dragConstraints={{ left: toX(MAX_START), right: toX(0) }}
         onDragStart={() => {
           draggingRef.current = true;
+          onScrubbingRef.current?.(true);
         }}
         onDrag={() => commit(minuteAtCentre())}
         onDragEnd={() => {
           draggingRef.current = false;
+          onScrubbingRef.current?.(false);
           const snapped = minuteAtCentre();
           animate(x, toX(snapped), SCRUB_SPRING);
           commit(snapped);
