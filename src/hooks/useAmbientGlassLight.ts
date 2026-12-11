@@ -6,44 +6,33 @@ export interface AmbientPassParams { direction: AmbientSweepDir; durationMs: num
 export interface AmbientCandidate { el: HTMLElement; tier: AmbientGlassTier; }
 export interface AmbientPickerState { active: ReadonlySet<HTMLElement>; cooldownUntil: WeakMap<HTMLElement, number>; lastPickedEl: HTMLElement | null; maxActive?: number; }
 
-/** Modal/sheet containers are never hosts; `data-ambient-glass` opts a surface in (e.g. the quick overlay card). */
 export const AMBIENT_GLASS_SELECTOR = [
   '.glass-card', '.glass-elevated:not(.glass-bar)', '.glass-btn:not(.glass-btn--ghost)', '.glass-pill:not(.glass-pill-active)',
+  '[aria-modal="true"]:not(.inset-0)', '[aria-modal="true"].inset-0 > [class*="border"]', '[data-vaul-drawer]',
   '[data-ambient-glass]:not([data-ambient-glass="off"])',
 ].join(', ');
 
-export const AMBIENT_MIN_PASS_MS = 4000;
-const EXCLUDE_SELF = '.glass-switch, .pointer-events-none, :disabled, [aria-disabled="true"], .overflow-visible, .overflow-x-visible, [aria-modal="true"]:not([data-ambient-glass]), [data-vaul-drawer]';
+const EXCLUDE_SELF = '.glass-switch, .pointer-events-none, :disabled, [aria-disabled="true"], .overflow-visible, .overflow-x-visible';
 const OPEN_POPOVER = '[aria-expanded="true"], [role="menu"], [role="listbox"]';
-/** Any open non-opted-in modal/drawer pauses the engine (QuickOverlayRoot's permanent card opts in). */
-const MODAL_OPEN = '[aria-modal="true"]:not([data-ambient-glass]), [data-vaul-drawer]';
+const MODAL_ROOT = '[aria-modal="true"], [data-vaul-drawer]';
 const HERO_SURFACE = '[aria-modal="true"], [data-vaul-drawer], .glass-elevated';
 const AMB_ANIMATIONS = new Set(['dr-amb-sweep-ltr', 'dr-amb-sweep-rtl']);
 const MUTATION_ATTRS = ['class', 'disabled', 'aria-disabled', 'aria-expanded', 'aria-modal', 'data-ambient-glass', 'data-vaul-drawer'];
 const TIER_SPEC: Record<AmbientGlassTier, { gain: number; minMs: number; maxMs: number; weight: number }> = {
-  hero: { gain: 1.15, minMs: 5200, maxMs: 9800, weight: 3.0 },
-  card: { gain: 1.0, minMs: 4600, maxMs: 8600, weight: 2.0 },
-  cta: { gain: 0.92, minMs: 4100, maxMs: 6800, weight: 1.4 },
-  micro: { gain: 0.68, minMs: 4000, maxMs: 6200, weight: 0.35 },
+  hero: { gain: 1.15, minMs: 3000, maxMs: 3800, weight: 3.0 },
+  card: { gain: 1.0, minMs: 2500, maxMs: 3300, weight: 2.0 },
+  cta: { gain: 0.92, minMs: 2200, maxMs: 2700, weight: 1.4 },
+  micro: { gain: 0.68, minMs: 2200, maxMs: 2600, weight: 0.6 },
 };
 const finishers = new WeakMap<HTMLElement, () => void>();
 
 export function sampleAmbientDelayMs(rng: () => number = Math.random): number {
   const u = Math.max(0, Math.min(rng(), 0.9599));
-  return Math.round(Math.min(11500, Math.max(4200, 4200 - 2270 * Math.log(1 - u))));
-}
-
-/** Bimodal: 68% moderate glide (right-skewed, lower 60% of span), 32% dreamy drift (upper 45%). */
-export function sampleAmbientDurationMs(tier: AmbientGlassTier, rng: () => number = Math.random): number {
-  const { minMs, maxMs } = TIER_SPEC[tier];
-  const dreamy = rng() < 0.32;
-  const u = rng();
-  const t = dreamy ? 0.55 + 0.45 * Math.sqrt(u) : 0.6 * u ** 1.6;
-  return Math.max(AMBIENT_MIN_PASS_MS, Math.round(minMs + t * (maxMs - minMs)));
+  return Math.round(Math.min(6800, Math.max(2400, 2400 - 1650 * Math.log(1 - u))));
 }
 
 export function classifyGlassTier(el: Element, width: number): AmbientGlassTier {
-  if (el.getAttribute('data-ambient-glass') === 'hero' || el.matches(HERO_SURFACE)) return 'hero';
+  if (el.getAttribute('data-ambient-glass') === 'hero' || el.matches(HERO_SURFACE) || Boolean(el.parentElement?.matches('[aria-modal="true"].inset-0'))) return 'hero';
   if (el.classList.contains('glass-btn--primary')) return 'cta';
   return !el.matches('.glass-btn, .glass-pill') && width >= 140 ? 'card' : 'micro';
 }
@@ -51,7 +40,7 @@ export function classifyGlassTier(el: Element, width: number): AmbientGlassTier 
 export function samplePassParams(tier: AmbientGlassTier, dir: AmbientSweepDir, rng: () => number = Math.random): AmbientPassParams {
   const spec = TIER_SPEC[tier];
   return {
-    durationMs: sampleAmbientDurationMs(tier, rng),
+    durationMs: Math.round(spec.minMs + rng() * (spec.maxMs - spec.minMs)),
     tiltDeg: Number((16 + rng() * 14).toFixed(1)),
     gain: Number((spec.gain * (0.86 + rng() * 0.24)).toFixed(3)),
     direction: rng() < 0.85 ? dir : (dir === 'rtl' ? 'ltr' : 'rtl'),
@@ -64,15 +53,27 @@ export function isAmbientGlassEligible(el: Element): boolean {
   return el.getAttribute('aria-expanded') !== 'true' && !el.querySelector(OPEN_POPOVER);
 }
 
+function findTopModal(candidates: readonly AmbientCandidate[]): Element | null {
+  let top: Element | null = null;
+  for (const { el } of candidates) {
+    const modal = el.closest(MODAL_ROOT);
+    if (!modal || modal === top) continue;
+    if (!top || top.contains(modal) || (top.compareDocumentPosition(modal) & 4) !== 0) top = modal;
+  }
+  return top;
+}
+
 export function pickNextAmbientTarget(
   candidates: readonly AmbientCandidate[],
   state: AmbientPickerState,
   nowMs: number,
   rng: () => number = Math.random,
 ): AmbientCandidate | null {
-  if (state.active.size >= Math.min(state.maxActive ?? 2, candidates.length <= 3 ? 1 : 2)) return null;
+  const topModal = findTopModal(candidates);
+  const scoped = topModal ? candidates.filter((c) => topModal.contains(c.el)) : candidates;
+  if (state.active.size >= Math.min(state.maxActive ?? 2, scoped.length <= 3 ? 1 : 2)) return null;
 
-  const available = candidates.filter(({ el }) => {
+  const available = scoped.filter(({ el }) => {
     if (state.active.has(el) || (state.cooldownUntil.get(el) ?? 0) > nowMs) return false;
     for (const activeEl of state.active) if (activeEl.contains(el) || el.contains(activeEl)) return false;
     return true;
@@ -111,10 +112,9 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
 
   const visibleWidths = new Map<HTMLElement, number>(), observed = new Set<HTMLElement>();
   const active = new Map<HTMLElement, () => void>(), cooldownUntil = new WeakMap<HTMLElement, number>();
-  let lastPickedEl: HTMLElement | null = null, tickTimer: number | null = null, rescanRaf: number | null = null, disposed = false, paused = false;
+  let lastPickedEl: HTMLElement | null = null, tickTimer: number | null = null, rescanRaf: number | null = null, disposed = false;
 
   const graceMs = () => Math.round(1400 + rng() * 1000);
-  const modalOpen = () => Boolean(document.body.querySelector(MODAL_OPEN));
   const purgeAll = () => {
     if (tickTimer !== null) { window.clearTimeout(tickTimer); tickTimer = null; }
     for (const stop of [...active.values()]) stop();
@@ -138,7 +138,6 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
     for (const node of document.body.querySelectorAll(AMBIENT_GLASS_SELECTOR)) if (node instanceof HTMLElement) next.add(node);
     for (const el of observed) if (!next.has(el)) { io.unobserve(el); observed.delete(el); visibleWidths.delete(el); }
     for (const el of next) if (!observed.has(el)) { observed.add(el); io.observe(el); }
-    if (paused && !modalOpen()) { paused = false; if (document.visibilityState !== 'hidden') scheduleTick(graceMs()); }
   };
   const scheduleRescan = () => {
     if (rescanRaf !== null || disposed) return;
@@ -151,8 +150,6 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
     tickTimer = null;
     if (disposed || document.visibilityState === 'hidden') return;
     if (mql?.matches) { teardown(); return; }
-    // Paused, not purged: in-flight passes finish on their own; no DOM writes during modal entrance.
-    if (modalOpen()) { paused = true; return; }
     if (document.documentElement.classList.contains('theme-sweeping')) { scheduleTick(sampleAmbientDelayMs(rng)); return; }
 
     const candidates: AmbientCandidate[] = [];
@@ -172,7 +169,7 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
       el.style.setProperty('--dr-amb-gain', String(params.gain));
       el.setAttribute('data-ambient-sweep', params.direction);
       lastPickedEl = el;
-      cooldownUntil.set(el, now + Math.round(18000 + rng() * 10000));
+      cooldownUntil.set(el, now + Math.round(11000 + rng() * 5000));
 
       let fallbackId: number | null = null;
       const finish = () => {

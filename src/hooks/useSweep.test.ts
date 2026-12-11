@@ -38,7 +38,7 @@ describe('useSweep', () => {
     stubWindow();
     const el = sweepHost();
     el.setAttribute('data-ambient-sweep', 'rtl');
-    el.style.setProperty('--dr-amb-dur', '6800ms');
+    el.style.setProperty('--dr-amb-dur', '2500ms');
     triggerSweep(asEl(el));
     expect(el.getAttribute('data-ambient-sweep')).toBeNull();
     expect(el.style.getPropertyValue('--dr-amb-dur')).toBe('');

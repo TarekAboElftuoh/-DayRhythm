@@ -33,7 +33,7 @@ describe('ambient glass engine', () => {
     const stop = startAmbientGlassEngine(() => 0);
     vi.advanceTimersByTime(1400);
     expect(card.getAttribute('data-ambient-sweep')).toBe('rtl');
-    expect(card.style.getPropertyValue('--dr-amb-dur')).toBe('6800ms');
+    expect(card.style.getPropertyValue('--dr-amb-dur')).toBe('2500ms');
 
     visibilityState = 'hidden';
     docLs.get('visibilitychange')?.forEach((fn) => fn());
@@ -42,7 +42,7 @@ describe('ambient glass engine', () => {
 
     visibilityState = 'visible';
     docLs.get('visibilitychange')?.forEach((fn) => fn());
-    vi.advanceTimersByTime(17000);
+    vi.advanceTimersByTime(10000);
     expect(card.getAttribute('data-ambient-sweep')).toBeNull();
     vi.advanceTimersByTime(1500);
     expect(card.getAttribute('data-ambient-sweep')).toBe('rtl');
@@ -58,29 +58,17 @@ describe('ambient glass engine', () => {
     stopReduced();
   });
 
-  it('pauses while a non-opted-in modal is open and resumes after it closes', () => {
+  it('sweeps open modal panels instead of pausing the ambient engine', () => {
     vi.useFakeTimers();
     const body = new MockEl(), card = body.append(new MockEl(['glass-card']));
     const modal = body.append(new MockEl(['fixed', 'inset-0'], { 'aria-modal': 'true' }));
-    const env = stubEngineEnv(body);
-    const stop = startAmbientGlassEngine(() => 0);
-    vi.advanceTimersByTime(30000);
-    expect(card.getAttribute('data-ambient-sweep')).toBeNull();
-    modal.removeAttribute('aria-modal');
-    env.triggerMutation();
-    vi.advanceTimersByTime(16 + 1400);
-    expect(card.getAttribute('data-ambient-sweep')).toBe('rtl');
-    stop();
-  });
-
-  it('does not pause for an opted-in aria-modal surface (quick overlay card)', () => {
-    vi.useFakeTimers();
-    const body = new MockEl(), card = body.append(new MockEl(['glass-card']));
-    body.append(new MockEl(['glass-elevated'], { 'aria-modal': 'true', 'data-ambient-glass': 'hero' }));
+    const panel = modal.append(new MockEl(['border', 'rounded-2xl']));
     stubEngineEnv(body);
     const stop = startAmbientGlassEngine(() => 0);
     vi.advanceTimersByTime(1400);
-    expect(card.getAttribute('data-ambient-sweep')).toBe('rtl');
+    expect(panel.getAttribute('data-ambient-sweep')).toBe('rtl');
+    expect(panel.style.getPropertyValue('--dr-amb-dur')).toBe('3000ms');
+    expect(card.getAttribute('data-ambient-sweep')).toBeNull();
     stop();
   });
 
@@ -94,7 +82,7 @@ describe('ambient glass engine', () => {
     cancelAmbientPass(asEl(a));
     expect(a.getAttribute('data-ambient-sweep')).toBeNull();
     expect(a.style.getPropertyValue('--dr-amb-dur')).toBe('');
-    vi.advanceTimersByTime(4200);
+    vi.advanceTimersByTime(2400);
     expect(b.getAttribute('data-ambient-sweep')).toBe('rtl');
     stop();
   });

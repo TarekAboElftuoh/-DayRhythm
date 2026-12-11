@@ -11,9 +11,9 @@
   --dr-amb-tint: rgba(127, 255, 212, 0.085);
   --dr-amb-core: rgba(236, 255, 249, 0.135);
   --dr-amb-trail: rgba(127, 255, 212, 0.045);
-  --dr-sweep-dur: 1050ms;
-  --dr-sweep-ease: cubic-bezier(0.42, 0, 0.32, 1);
-  --dr-amb-ease: cubic-bezier(0.37, 0, 0.63, 1);
+  --dr-sweep-dur: 600ms;
+  --dr-sweep-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dr-amb-ease: cubic-bezier(0.36, 0.04, 0.22, 1);
 }
 
 html[data-solar-phase="dawn"] {
@@ -131,24 +131,26 @@ html.theme-sun .glass-btn--primary {
 
 @keyframes dr-amb-sweep-ltr {
   0% { transform: translate3d(-130%, 0, 0); opacity: 0; }
-  14%, 86% { opacity: calc(0.22 * var(--dr-amb-gain, 1)); }
-  32%, 68% { opacity: calc(0.78 * var(--dr-amb-gain, 1)); }
-  44%, 56% { opacity: var(--dr-amb-gain, 1); }
+  18% { opacity: calc(0.55 * var(--dr-amb-gain, 1)); }
+  42% { opacity: var(--dr-amb-gain, 1); }
+  58% { opacity: var(--dr-amb-gain, 1); }
+  82% { opacity: calc(0.55 * var(--dr-amb-gain, 1)); }
   100% { transform: translate3d(130%, 0, 0); opacity: 0; }
 }
 
 @keyframes dr-amb-sweep-rtl {
   0% { transform: translate3d(130%, 0, 0); opacity: 0; }
-  14%, 86% { opacity: calc(0.22 * var(--dr-amb-gain, 1)); }
-  32%, 68% { opacity: calc(0.78 * var(--dr-amb-gain, 1)); }
-  44%, 56% { opacity: var(--dr-amb-gain, 1); }
+  18% { opacity: calc(0.55 * var(--dr-amb-gain, 1)); }
+  42% { opacity: var(--dr-amb-gain, 1); }
+  58% { opacity: var(--dr-amb-gain, 1); }
+  82% { opacity: calc(0.55 * var(--dr-amb-gain, 1)); }
   100% { transform: translate3d(-130%, 0, 0); opacity: 0; }
 }
 
 /* Sweep hosts are static (never toggled); utilities (fixed/absolute/overflow-*) win by layer order.
    x-only clip: light is contained, vertical popovers (TaskFilterPopover, MedRow menu) stay visible. */
 @layer components {
-  :where(.glass-card, .glass-elevated:not(.glass-bar), .glass-btn, .glass-pill, [data-ambient-glass]:not([data-ambient-glass="off"])) {
+  :where(.glass-card, .glass-elevated:not(.glass-bar), .glass-btn, .glass-pill, [aria-modal="true"]:not(.inset-0), [aria-modal="true"].inset-0 > [class*="border"], [data-vaul-drawer], [data-ambient-glass]:not([data-ambient-glass="off"])) {
     position: relative;
     overflow-x: clip;
   }
@@ -191,12 +193,12 @@ html.theme-sun .glass-btn--primary {
 
   [data-ambient-sweep="ltr"]::after {
     --dr-amb-angle: calc(90deg + var(--dr-amb-tilt, 22deg));
-    animation: dr-amb-sweep-ltr var(--dr-amb-dur, 6400ms) var(--dr-amb-ease) 1 forwards;
+    animation: dr-amb-sweep-ltr var(--dr-amb-dur, 2900ms) var(--dr-amb-ease) 1 forwards;
   }
 
   [data-ambient-sweep="rtl"]::after {
     --dr-amb-angle: calc(270deg - var(--dr-amb-tilt, 22deg));
-    animation: dr-amb-sweep-rtl var(--dr-amb-dur, 6400ms) var(--dr-amb-ease) 1 forwards;
+    animation: dr-amb-sweep-rtl var(--dr-amb-dur, 2900ms) var(--dr-amb-ease) 1 forwards;
   }
 
   html.theme-sweeping [data-ambient-sweep]::after {
