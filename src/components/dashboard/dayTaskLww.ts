@@ -1,17 +1,20 @@
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { insertTask, migrateDayTask } from './dayTaskModel';
 import { cleanCustomLists } from './dayTaskListSeed';
+import { isExpiredCompleted, purgeStale, TOMBSTONE_TTL_MS } from './dayTaskPurge';
 
 /** Pure last-writer-wins merges keyed on `updatedAtMs`. Callers own all I/O. */
 
-export const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export { purgeStale, TOMBSTONE_TTL_MS };
 
 export interface RemoteTaskDoc { id: string; data: object }
 
 const isObject = (v: unknown): v is object => typeof v === 'object' && v !== null;
 
 /** One inbound Spirc `task:<id>` frame. Returns null when nothing changes (ties ignored). */
-export function applySpircTaskDelta(all: DayTask[], id: string, payload: object, deleted: boolean): DayTask[] | null {
+export function applySpircTaskDelta(
+  all: DayTask[], id: string, payload: object, deleted: boolean, now: number = Date.now(),
+): DayTask[] | null {
   const local = all.find((t) => t.id === id);
   if (deleted) {
     if (!local || local.deleted) return null;
@@ -20,6 +23,7 @@ export function applySpircTaskDelta(all: DayTask[], id: string, payload: object,
   if (Reflect.get(payload, 'id') !== id) return null;
   const incoming = migrateDayTask(payload, id);
   if (local && incoming.updatedAtMs <= local.updatedAtMs) return null;
+  if (isExpiredCompleted(incoming, now)) return local ? all.filter((t) => t.id !== id) : null;
   return insertTask(all, incoming);
 }
 
@@ -30,7 +34,7 @@ export function applySpircTaskDelta(all: DayTask[], id: string, payload: object,
  * missing from remote are dropped; local tombstones are kept until the 30-day purge.
  */
 export function mergeFirestoreSnapshot(
-  localAll: DayTask[], remoteDocs: RemoteTaskDoc[]
+  localAll: DayTask[], remoteDocs: RemoteTaskDoc[], now: number = Date.now(),
 ): { nextAll: DayTask[]; resurrectedIdsToDelete: string[] } {
   const local = new Map(localAll.map((t) => [t.id, t] as const));
   const seen = new Set<string>();
@@ -40,12 +44,14 @@ export function mergeFirestoreSnapshot(
     seen.add(id);
     const remote = migrateDayTask(data, id);
     const l = local.get(id);
-    if (!l || typeof Reflect.get(data, 'updatedAtMs') !== 'number' || l.updatedAtMs <= remote.updatedAtMs) {
-      nextAll.push(remote);
+    const remoteWins = !l || typeof Reflect.get(data, 'updatedAtMs') !== 'number' || l.updatedAtMs <= remote.updatedAtMs;
+    const winner = remoteWins ? remote : l;
+    if (isExpiredCompleted(winner, now)) {
+      resurrectedIdsToDelete.push(id);
       continue;
     }
-    nextAll.push(l);
-    if (l.deleted) resurrectedIdsToDelete.push(id);
+    nextAll.push(winner);
+    if (!remoteWins && l.deleted) resurrectedIdsToDelete.push(id);
   }
   for (const l of localAll) if (l.deleted && !seen.has(l.id)) nextAll.push(l);
   return { nextAll, resurrectedIdsToDelete };
@@ -62,7 +68,8 @@ export interface BackupMergeResult {
 
 /** Merge-only restore: never wipes. Unknown live rows insert; known rows replace only when strictly newer. */
 export function mergeBackupTasks(
-  localAll: DayTask[], rows: readonly unknown[] | undefined, lists: readonly unknown[] | undefined, localLists: string[]
+  localAll: DayTask[], rows: readonly unknown[] | undefined, lists: readonly unknown[] | undefined,
+  localLists: string[], now: number = Date.now(),
 ): BackupMergeResult {
   let nextAll = localAll;
   const changedLive: DayTask[] = [];
@@ -73,6 +80,7 @@ export function mergeBackupTasks(
     if (typeof id !== 'string' || !id) continue;
     const incoming = migrateDayTask(row, id);
     if (!incoming.deleted && !incoming.title.trim()) continue;
+    if (isExpiredCompleted(incoming, now)) continue;
     const local = nextAll.find((t) => t.id === id);
     if (local ? incoming.updatedAtMs <= local.updatedAtMs : incoming.deleted) continue;
     nextAll = insertTask(nextAll, incoming);
@@ -84,10 +92,4 @@ export function mergeBackupTasks(
     listsGrew: nextLists.some((list) => !localLists.includes(list)),
     mergedCount: changedLive.length + changedTombstones.length,
   };
-}
-
-/** Drops tombstones older than 30 days. Returns the same array when nothing expires. */
-export function purgeExpiredTombstones(all: DayTask[], nowMs: number): DayTask[] {
-  const kept = all.filter((t) => !(t.deleted && nowMs - t.updatedAtMs > TOMBSTONE_TTL_MS));
-  return kept.length === all.length ? all : kept;
 }

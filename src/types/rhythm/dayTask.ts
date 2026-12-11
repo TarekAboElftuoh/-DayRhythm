@@ -5,7 +5,7 @@ export type TaskPriority = 'high' | 'medium' | 'low';
 /** What midnight rollover does with an open task's time: silent in the tray, keep it timed, or drop the time. */
 export type TaskRolloverMode = 'tray' | 'keep_time' | 'unschedule';
 
-export interface Subtask { id: string; title: string; done: boolean }
+export interface Subtask { id: string; title: string; done: boolean; completedAt?: number }
 
 export interface TaskRecurrence {
   freq: 'daily' | 'weekly' | 'monthly';

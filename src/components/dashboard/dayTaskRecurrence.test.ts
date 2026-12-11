@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DayTask, TaskRecurrence } from '../../types/rhythm/dayTask';
-import { nextInstanceId, nextOccurrenceIso, spawnNextInstance } from './dayTaskRecurrence';
+import { addDaysIso, nextInstanceId, nextOccurrenceIso, spawnNextInstance } from './dayTaskRecurrence';
 
 const mkTask = (overrides: Partial<DayTask> = {}): DayTask => ({
   id: 't_root',
@@ -9,8 +9,8 @@ const mkTask = (overrides: Partial<DayTask> = {}): DayTask => ({
   listId: 'عام',
   priority: 'medium',
   subtasks: [
-    { id: 's1', title: 'خطوة 1', done: true },
-    { id: 's2', title: 'خطوة 2', done: true },
+    { id: 's1', title: 'خطوة 1', done: true, completedAt: 4000 },
+    { id: 's2', title: 'خطوة 2', done: true, completedAt: 4500 },
   ],
   createdAt: 1000,
   updatedAtMs: 2000,
@@ -119,5 +119,22 @@ describe('spawnNextInstance', () => {
     // Edge case (documented): once a tombstone is purged after TTL, `all` no longer contains
     // `t_root~1`, so re-completing `t_root` after tombstone purge would spawn `t_root~1` again.
     expect(spawnNextInstance(done, [done], '2026-12-07', 9000)?.id).toBe('t_root~1');
+  });
+
+  it('strips subtask completedAt on spawn and skips spawn when higher seq exists in series', () => {
+    const done = mkTask({ recurrence: { freq: 'daily', interval: 1 } });
+    const spawned = spawnNextInstance(done, [done], '2026-12-07', 9000);
+    expect(spawned?.subtasks).toEqual([
+      { id: 's1', title: 'خطوة 1', done: false },
+      { id: 's2', title: 'خطوة 2', done: false },
+    ]);
+    expect(spawned?.subtasks[0]).not.toHaveProperty('completedAt');
+
+    const laterInSeries = mkTask({ id: 't_root~2', seriesId: 't_root', seq: 2, completed: false });
+    expect(spawnNextInstance(done, [done, laterInSeries], '2026-12-07', 9000)).toBeNull();
+
+    const otherSeries = mkTask({ id: 't_other~5', seriesId: 't_other', seq: 5, completed: false });
+    expect(spawnNextInstance(done, [done, otherSeries], '2026-12-07', 9000)?.id).toBe('t_root~1');
+    expect(addDaysIso('2026-01-31', 1)).toBe('2026-02-01');
   });
 });

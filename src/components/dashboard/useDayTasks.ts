@@ -9,7 +9,7 @@ import {
   DEFAULT_LISTS, applyRemoveList, applyRenameList, insertTask, migrateDayTask, normalizeListName, rolloverScheduled,
   stampTask, toSpircPayload, visibleTasks,
 } from './dayTaskModel';
-import { applySpircTaskDelta, mergeBackupTasks, mergeFirestoreSnapshot, purgeExpiredTombstones } from './dayTaskLww';
+import { applySpircTaskDelta, mergeBackupTasks, mergeFirestoreSnapshot, purgeStale } from './dayTaskLww';
 import { seedTaskLists } from './dayTaskListSeed';
 import {
   LS_LISTS, LS_TASKS, dayTaskListsDoc, dayTasksCollection, deleteTaskDoc, initializeCustomListsDoc,
@@ -117,11 +117,11 @@ export function useDayTasks(todayIso: string) {
           const { merged, localOnly } = mergeDayTasksById(remoteTasks, visibleTasks(allRef.current));
           uploadGuestTasks(uid, localOnly);
           guest.tasksDone();
-          commit(merged);
+          commit(purgeStale(merged, Date.now()));
         } else {
           const { nextAll, resurrectedIdsToDelete } = mergeFirestoreSnapshot(allRef.current, remote);
           resurrectedIdsToDelete.forEach((id) => deleteTaskDoc(uid, id));
-          commit(purgeExpiredTombstones(nextAll, Date.now()));
+          commit(purgeStale(nextAll, Date.now()));
         }
         tasksLoaded = true;
         finishHydration();

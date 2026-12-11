@@ -2,7 +2,7 @@ import { collection, deleteDoc, doc, runTransaction, setDoc } from 'firebase/fir
 import { db } from '../../firebase/core';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { migrateDayTask, toDoc } from './dayTaskModel';
-import { purgeExpiredTombstones } from './dayTaskLww';
+import { purgeStale } from './dayTaskPurge';
 import { saveJson } from '../../utils/persistedSetter';
 import { cleanCustomLists, SEED_LISTS, seedTaskLists } from './dayTaskListSeed';
 
@@ -27,7 +27,7 @@ const isObject = (v: unknown): v is object => typeof v === 'object' && v !== nul
 export function loadTasks(): DayTask[] {
   const rows = readLs(LS_TASKS);
   if (!Array.isArray(rows)) return [];
-  return purgeExpiredTombstones(rows.filter(isObject).map((r, i) => migrateDayTask(r, `t_ls_${i}`)), Date.now());
+  return purgeStale(rows.filter(isObject).map((r, i) => migrateDayTask(r, `t_ls_${i}`)), Date.now());
 }
 
 export function loadLists(): string[] {

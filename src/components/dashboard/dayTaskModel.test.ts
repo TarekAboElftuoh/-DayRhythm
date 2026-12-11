@@ -67,6 +67,28 @@ describe('migrateDayTask', () => {
     expect(toDoc({ ...base, allowOverlap: false })).not.toHaveProperty('allowOverlap');
     expect(migrateDayTask({ ...base, allowOverlap: 'true' }, 'x')).not.toHaveProperty('allowOverlap');
   });
+
+  it('round-trips subtask completedAt when done, drops when open, and loads legacy subtasks', () => {
+    const raw = {
+      ...base,
+      subtasks: [
+        { id: 's1', title: 'done', done: true, completedAt: 777 },
+        { id: 's2', title: 'open', done: false, completedAt: 888 },
+        { id: 's3', title: 'legacy', done: true },
+      ],
+    };
+    const migrated = migrateDayTask(raw, 'x');
+    expect(migrated.subtasks).toEqual([
+      { id: 's1', title: 'done', done: true, completedAt: 777 },
+      { id: 's2', title: 'open', done: false },
+      { id: 's3', title: 'legacy', done: true },
+    ]);
+    expect(migrated.subtasks[1]).not.toHaveProperty('completedAt');
+    expect(migrated.subtasks[2]).not.toHaveProperty('completedAt');
+    expect(toDoc(migrated).subtasks).toEqual(migrated.subtasks);
+    expect(toDoc({ ...base, subtasks: [{ id: 's4', title: 'bad', done: false, completedAt: 999 }] }).subtasks[0])
+      .not.toHaveProperty('completedAt');
+  });
 });
 
 describe('stampTask', () => {
@@ -172,11 +194,12 @@ describe('buildNewDayTask / isInboxTask', () => {
     expect(buildNewDayTask({ ...full, dueDate: '2026-12-20' }, 50).dueDate).toBe('2026-12-20');
   });
 
-  it('omits absent optionals', () => {
-    const t = buildNewDayTask({ ...draft, durationMin: 0 }, 50);
+  it('omits absent optionals and accepts optional subtasks', () => {
+    const t = buildNewDayTask({ ...draft, durationMin: 0, subtasks: [{ id: 's1', title: 'خطوة', done: false }] }, 50);
     expect(Object.values(t).includes(undefined)).toBe(false);
     expect(t).not.toHaveProperty('dueDate');
     expect(t).not.toHaveProperty('durationMin');
+    expect(t.subtasks).toEqual([{ id: 's1', title: 'خطوة', done: false }]);
   });
 
   it('inbox = live, open and unscheduled', () => {

@@ -16,9 +16,11 @@ const isObject = (v: unknown): v is object => typeof v === 'object' && v !== nul
 
 function migrateSubtasks(v: unknown): Subtask[] {
   if (!Array.isArray(v)) return [];
-  return v.filter(isObject).map((s) => ({
-    id: String(field(s, 'id') ?? ''), title: String(field(s, 'title') ?? ''), done: field(s, 'done') === true,
-  }));
+  return v.filter(isObject).map((s) => {
+    const done = field(s, 'done') === true;
+    const completedAt = done ? finite(field(s, 'completedAt')) : undefined;
+    return { id: String(field(s, 'id') ?? ''), title: String(field(s, 'title') ?? ''), done, ...(completedAt !== undefined ? { completedAt } : {}) };
+  });
 }
 
 function migrateRecurrence(v: unknown): TaskRecurrence | undefined {
@@ -99,7 +101,9 @@ export const normalize = migrateDayTask;
 export function toDoc(t: DayTask): DayTaskDoc {
   const out: DayTaskDoc = {
     id: t.id, title: t.title, completed: t.completed, listId: t.listId, priority: t.priority,
-    subtasks: t.subtasks.map((s) => ({ id: s.id, title: s.title, done: s.done })),
+    subtasks: t.subtasks.map((s) => ({
+      id: s.id, title: s.title, done: s.done, ...(s.done && s.completedAt !== undefined ? { completedAt: s.completedAt } : {}),
+    })),
     createdAt: t.createdAt, updatedAtMs: t.updatedAtMs,
   };
   if (t.dueDate) out.dueDate = t.dueDate;

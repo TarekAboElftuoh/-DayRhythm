@@ -5,7 +5,7 @@ import type { DayTask, TaskRecurrence } from '../../types/rhythm/dayTask';
 const parseIsoUtc = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
 const toIsoUtc = (dt: Date): string => dt.toISOString().slice(0, 10);
 
-function addDaysIso(iso: string, days: number): string {
+export function addDaysIso(iso: string, days: number): string {
   const dt = parseIsoUtc(iso);
   dt.setUTCDate(dt.getUTCDate() + days);
   return toIsoUtc(dt);
@@ -98,8 +98,10 @@ export function spawnNextInstance(
   const nextDate = nextOccurrenceIso(done.recurrence, baseDate, completedIso);
   if (!nextDate) return null;
 
+  const seriesId = done.seriesId ?? done.id;
+  const doneSeq = done.seq ?? 0;
   const id = nextInstanceId(done);
-  if (all.some((t) => t.id === id)) return null;
+  if (all.some((t) => t.id === id || ((t.seriesId ?? t.id) === seriesId && (t.seq ?? 0) > doneSeq))) return null;
 
   const next: DayTask = {
     id,
@@ -107,13 +109,13 @@ export function spawnNextInstance(
     completed: false,
     listId: done.listId,
     priority: done.priority,
-    subtasks: done.subtasks.map((s) => ({ ...s, done: false })),
+    subtasks: done.subtasks.map((s) => ({ id: s.id, title: s.title, done: false })),
     recurrence: {
       ...done.recurrence,
       ...(done.recurrence.byWeekday ? { byWeekday: [...done.recurrence.byWeekday] } : {}),
     },
-    seriesId: done.seriesId ?? done.id,
-    seq: (done.seq ?? 0) + 1,
+    seriesId,
+    seq: doneSeq + 1,
     scheduledDate: nextDate,
     dueDate: nextDate,
     createdAt: now,

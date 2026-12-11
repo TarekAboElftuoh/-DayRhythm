@@ -1,4 +1,4 @@
-import type { DayTask } from '../../types/rhythm/dayTask';
+import type { DayTask, Subtask } from '../../types/rhythm/dayTask';
 import { newId } from '../dashboard/dayTaskModel';
 import type { NewTaskDraft } from './taskTypes';
 
@@ -6,10 +6,13 @@ import type { NewTaskDraft } from './taskTypes';
 export const isInboxTask = (t: DayTask): boolean => !t.deleted && !t.completed && !t.scheduledDate;
 
 /** The one way a new DayTask is built (composer, free-gap picker). Absent optionals are omitted. */
-export function buildNewDayTask(draft: NewTaskDraft, now: number = Date.now()): DayTask {
+export function buildNewDayTask(draft: NewTaskDraft & { subtasks?: Subtask[] }, now: number = Date.now()): DayTask {
+  const subtasks: Subtask[] = (draft.subtasks ?? []).map((s) => ({
+    id: s.id, title: s.title, done: s.done, ...(s.done && s.completedAt !== undefined ? { completedAt: s.completedAt } : {}),
+  }));
   const task: DayTask = {
     id: newId(), title: draft.title, completed: false, listId: draft.listId, priority: draft.priority,
-    subtasks: [], createdAt: now, updatedAtMs: now,
+    subtasks, createdAt: now, updatedAtMs: now,
   };
   const dueDate = draft.dueDate ?? draft.scheduledDate;
   if (draft.emoji) task.emoji = draft.emoji;

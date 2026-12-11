@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { toDoc, toSpircPayload } from './dayTaskModel';
+import { DONE_TTL_MS } from './dayTaskPurge';
 import {
-  TOMBSTONE_TTL_MS, applySpircTaskDelta, mergeBackupTasks, mergeFirestoreSnapshot, purgeExpiredTombstones,
+  TOMBSTONE_TTL_MS, applySpircTaskDelta, mergeBackupTasks, mergeFirestoreSnapshot, purgeStale,
 } from './dayTaskLww';
 
 const mk = (id: string, updatedAtMs: number, extra: Partial<DayTask> = {}): DayTask => ({
@@ -27,6 +28,14 @@ describe('applySpircTaskDelta', () => {
     expect(applySpircTaskDelta([mk('t_1', 5)], 't_1', {}, true)?.[0]).toMatchObject({ deleted: true, updatedAtMs: 6 });
     expect(applySpircTaskDelta([], 't_1', {}, true)).toBeNull();
   });
+
+  it('drops local row on winning expired completed delta and ignores expired server replays', () => {
+    const now = DONE_TTL_MS + 10_000;
+    const expired = mk('t_1', 20, { completed: true, completedAt: 1 });
+    expect(applySpircTaskDelta([mk('t_1', 5), mk('t_2', 5)], 't_1', toDoc(expired), false, now)?.map((t) => t.id))
+      .toEqual(['t_2']);
+    expect(applySpircTaskDelta([], 't_1', toDoc(expired), false, now)).toBeNull();
+  });
 });
 
 describe('mergeFirestoreSnapshot', () => {
@@ -47,6 +56,20 @@ describe('mergeFirestoreSnapshot', () => {
     const { nextAll, resurrectedIdsToDelete } = mergeFirestoreSnapshot(local, [{ id: 't_1', data: toDoc(mk('t_1', 10)) }]);
     expect(nextAll.map((t) => [t.id, t.title, t.deleted ?? false])).toEqual([['t_1', 'mine', false], ['t_3', 't_3', true]]);
     expect(resurrectedIdsToDelete).toEqual([]);
+  });
+
+  it('drops expired remote doc and queues id for delete, while local reopened copy beats expired remote', () => {
+    const now = DONE_TTL_MS + 10_000;
+    const expiredRemote = mk('t_old', 10, { completed: true, completedAt: 1 });
+    const expiredRemote2 = mk('t_reopen', 10, { completed: true, completedAt: 1 });
+    const localReopened = mk('t_reopen', 20, { completed: false });
+    const res = mergeFirestoreSnapshot(
+      [localReopened],
+      [{ id: 't_old', data: toDoc(expiredRemote) }, { id: 't_reopen', data: toDoc(expiredRemote2) }],
+      now,
+    );
+    expect(res.nextAll.map((t) => [t.id, t.completed])).toEqual([['t_reopen', false]]);
+    expect(res.resurrectedIdsToDelete).toEqual(['t_old']);
   });
 });
 
@@ -80,13 +103,22 @@ describe('mergeBackupTasks', () => {
     expect(res.changedTombstones.map((t) => t.id)).toEqual(['t_1']);
     expect(res.nextAll[0].deleted).toBe(true);
   });
+
+  it('old backup with expired completed task cannot resurrect', () => {
+    const now = DONE_TTL_MS + 10_000;
+    const expired = toDoc(mk('t_exp', 50, { completed: true, completedAt: 1 }));
+    const res = mergeBackupTasks([], [expired], undefined, [], now);
+    expect(res.nextAll).toEqual([]);
+    expect(res.mergedCount).toBe(0);
+  });
 });
 
-describe('purgeExpiredTombstones', () => {
-  it('drops tombstones older than 30 days and returns the same array when nothing expires', () => {
+describe('purgeStale re-export', () => {
+  it('drops tombstones and completed tasks older than 30 days and preserves ref when unchanged', () => {
     const now = TOMBSTONE_TTL_MS + 1000;
     const fresh = [mk('a', now - 10, { deleted: true }), mk('b', 1)];
-    expect(purgeExpiredTombstones(fresh, now)).toBe(fresh);
-    expect(purgeExpiredTombstones([mk('c', 1, { deleted: true }), mk('d', 1)], now).map((t) => t.id)).toEqual(['d']);
+    expect(purgeStale(fresh, now)).toBe(fresh);
+    expect(purgeStale([mk('c', 1, { deleted: true }), mk('d', 1), mk('e', 1, { completed: true, completedAt: 1 })], now).map((t) => t.id))
+      .toEqual(['d']);
   });
 });
