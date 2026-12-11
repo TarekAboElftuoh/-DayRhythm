@@ -27,6 +27,8 @@ android {
         resValue 'string', 'file_provider_authority', 'app.dayrhythm.mobile.fileprovider'
         resValue 'string', 'widget_gemini_description', 'اكتب أو كلّم Gemini من الشاشة الرئيسية'
         resValue 'string', 'widget_tasks_description', 'مهام اليوم أو مهمة معيّنة، وعلّم عليها من الشاشة الرئيسية'
+        resValue 'string', 'widget_habits_description', 'عاداتك اليومية وتعلّم عليها بلمسة من الشاشة الرئيسية'
+        resValue 'string', 'widget_remaining_description', 'الباقي من جدول يومك حتى وقت النوم'
         resValue 'string', 'widget_now_prayers_description', 'اللي دلوقتي، اللي جاي، ومواقيت الصلاة'
 
         ndk {

@@ -1,0 +1,119 @@
+package app.dayrhythm.mobile;
+
+import android.content.Context;
+import android.content.Intent;
+import android.view.View;
+import android.widget.RemoteViews;
+import android.widget.RemoteViewsService;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Rows of the Daily Habits widget: open habits first, completed muted and struck at the bottom. */
+final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
+    private static final class Row {
+        String habitId;
+        String title;
+        String time = "";
+        boolean done;
+    }
+
+    private final Context context;
+    private final List<Row> rows = new ArrayList<>();
+    private WidgetThemeBinder theme = new WidgetThemeBinder(false);
+
+    HabitsListFactory(Context context) {
+        this.context = context;
+    }
+
+    static List<JSONObject> select(JSONObject snap) {
+        List<JSONObject> open = new ArrayList<>();
+        List<JSONObject> done = new ArrayList<>();
+        JSONArray habits = snap == null ? null : snap.optJSONArray("habits");
+        for (int i = 0; habits != null && i < habits.length(); i++) {
+            JSONObject h = habits.optJSONObject(i);
+            if (h == null) continue;
+            (h.optBoolean("completed") ? done : open).add(h);
+        }
+        open.addAll(done);
+        return open;
+    }
+
+    @Override
+    public void onDataSetChanged() {
+        JSONObject snap = WidgetStore.snapshot(context);
+        theme = new WidgetThemeBinder(WidgetStore.isSun(snap));
+        rows.clear();
+        for (JSONObject habit : select(snap)) {
+            Row row = new Row();
+            row.habitId = habit.optString("id");
+            String emoji = habit.optString("emoji");
+            row.title = (emoji.isEmpty() ? "" : emoji + " ") + habit.optString("title");
+            row.time = WidgetThemeBinder.time(habit.optString("time12h"));
+            row.done = habit.optBoolean("completed");
+            rows.add(row);
+        }
+    }
+
+    @Override
+    public RemoteViews getViewAt(int position) {
+        if (position < 0 || position >= rows.size()) {
+            return new RemoteViews(context.getPackageName(), R.layout.widget_row_habit);
+        }
+        Row row = rows.get(position);
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_row_habit);
+        views.setImageViewResource(R.id.row_check, theme.checkIcon(row.done));
+        WidgetThemeBinder.text(views, R.id.row_title, row.title, row.done ? theme.muted : theme.text);
+        WidgetThemeBinder.strike(views, R.id.row_title, row.done);
+        WidgetThemeBinder.text(views, R.id.row_time, row.time, theme.muted);
+        views.setViewVisibility(R.id.row_time, row.time.isEmpty() ? View.GONE : View.VISIBLE);
+
+        Intent toggle = new Intent()
+                .putExtra(WidgetActionReceiver.EXTRA_OP, "toggle_habit")
+                .putExtra(WidgetActionReceiver.EXTRA_HABIT_ID, row.habitId);
+        Intent open = new Intent()
+                .putExtra(WidgetActionReceiver.EXTRA_OP, "open")
+                .putExtra(WidgetActionReceiver.EXTRA_DEEP_LINK, "open_habits");
+        views.setOnClickFillInIntent(R.id.row_check_hit, toggle);
+        views.setOnClickFillInIntent(R.id.row_body_hit, open);
+        return views;
+    }
+
+    @Override
+    public long getItemId(int position) {
+        if (position < 0 || position >= rows.size()) return position;
+        return rows.get(position).habitId.hashCode();
+    }
+
+    @Override
+    public int getCount() {
+        return rows.size();
+    }
+
+    @Override
+    public int getViewTypeCount() {
+        return 1;
+    }
+
+    @Override
+    public boolean hasStableIds() {
+        return true;
+    }
+
+    @Override
+    public RemoteViews getLoadingView() {
+        return null;
+    }
+
+    @Override
+    public void onCreate() {
+    }
+
+    @Override
+    public void onDestroy() {
+        rows.clear();
+    }
+}

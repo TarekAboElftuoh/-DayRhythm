@@ -208,7 +208,7 @@ final class DayRhythmJsBridge {
     @JavascriptInterface
     public void syncWidgetSnapshot(String json) {
         WidgetStore.saveSnapshot(activity, json);
-        WidgetActionReceiver.refreshWidgets(activity);
+        WidgetBoundaryScheduler.refreshAndRearm(activity);
     }
     @JavascriptInterface
     public String consumePendingWidgetActions() {
@@ -218,8 +218,8 @@ final class DayRhythmJsBridge {
     public void ackWidgetAction(String actionId) {
         WidgetStore.ack(activity, actionId);
     }
-    /** No-op until the pin helper lands. */
     @JavascriptInterface
     public void requestPinWidget(String kind, String taskId) {
+        activity.runOnUiThread(() -> WidgetPinHelper.requestPin(activity, kind, taskId));
     }
 }

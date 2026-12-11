@@ -113,7 +113,7 @@
                 android:resource="@xml/widget_gemini_info" />
         </receiver>
 
-        <!-- Home-screen widgets: tasks, now + prayers -->
+        <!-- Home-screen widgets: tasks, habits, remaining day, now + prayers -->
         <receiver
             android:name=".TasksWidgetProvider"
             android:exported="true"
@@ -124,6 +124,28 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_tasks_info" />
+        </receiver>
+        <receiver
+            android:name=".HabitsWidgetProvider"
+            android:exported="true"
+            android:label="العادات اليومية · إيقاع اليوم">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_habits_info" />
+        </receiver>
+        <receiver
+            android:name=".RemainingDayWidgetProvider"
+            android:exported="true"
+            android:label="المتبقي من اليوم · إيقاع اليوم">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_remaining_info" />
         </receiver>
         <receiver
             android:name=".NowPrayersWidgetProvider"

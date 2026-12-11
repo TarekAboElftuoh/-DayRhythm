@@ -182,9 +182,17 @@ final class WidgetStore {
     private static void patch(JSONObject snap, JSONObject a) throws org.json.JSONException {
         JSONObject item = target(snap, a);
         if (item == null) return;
-        boolean subtask = "toggle_subtask".equals(a.optString("kind"));
-        item.put(subtask ? "done" : "completed", a.optBoolean("completed"));
-        if (!subtask) return;
+        String kind = a.optString("kind");
+        boolean completed = a.optBoolean("completed");
+        boolean subtask = "toggle_subtask".equals(kind);
+        item.put(subtask ? "done" : "completed", completed);
+        if (!subtask) {
+            String tlId = "toggle_habit".equals(kind) ? "habit_" + a.optString("habitId")
+                    : "toggle_task".equals(kind) ? "task_" + a.optString("taskId") : null;
+            JSONObject tl = tlId == null ? null : find(snap.optJSONArray("timeline"), tlId);
+            if (tl != null) tl.put("completed", completed);
+            return;
+        }
         JSONObject task = find(snap.optJSONArray("tasks"), a.optString("taskId"));
         JSONArray subs = task.getJSONArray("subtasks");
         int done = 0;

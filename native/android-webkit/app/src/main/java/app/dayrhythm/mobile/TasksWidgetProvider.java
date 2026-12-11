@@ -16,20 +16,65 @@ public class TasksWidgetProvider extends AppWidgetProvider {
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
         for (int id : appWidgetIds) render(context, manager, id);
-        manager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widget_list);
-        WidgetActionReceiver.scheduleBoundary(context);
+        if (appWidgetIds.length > 0) manager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widget_list);
+        WidgetBoundaryScheduler.rearm(context);
+    }
+
+    @Override
+    public void onEnabled(Context context) {
+        WidgetBoundaryScheduler.refreshAndRearm(context);
     }
 
     @Override
     public void onDeleted(Context context, int[] appWidgetIds) {
         for (int id : appWidgetIds) WidgetStore.clearConfig(context, id);
+        WidgetBoundaryScheduler.refreshAndRearm(context);
     }
 
     static void refresh(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, TasksWidgetProvider.class));
         for (int id : ids) render(context, manager, id);
-        manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list);
+        if (ids.length > 0) manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list);
+    }
+
+    static RemoteViews buildPreview(Context context, String taskId) {
+        JSONObject snap = WidgetStore.snapshot(context);
+        WidgetThemeBinder theme = new WidgetThemeBinder(WidgetStore.isSun(snap));
+        String title = "مهام اليوم";
+        String count = "";
+        String empty = snap == null ? "افتح إيقاع اليوم للمزامنة" : "مفيش مهام النهارده";
+        boolean hasItems = false;
+        if (snap != null && taskId != null && !taskId.isEmpty()) {
+            JSONObject task = WidgetStore.find(snap.optJSONArray("tasks"), taskId);
+            if (task != null) {
+                title = task.optString("title", title);
+                int totalSub = task.optInt("totalSubtasks");
+                count = totalSub == 0 ? "" : "\u2066" + task.optInt("doneSubtasks") + "/" + totalSub + "\u2069";
+                empty = "مهمة مثبّتة من إيقاع اليوم";
+                hasItems = true;
+            }
+        } else if (snap != null) {
+            List<JSONObject> tasks = TasksListFactory.select(context, snap, AppWidgetManager.INVALID_APPWIDGET_ID);
+            int open = 0;
+            for (JSONObject t : tasks) if (!t.optBoolean("completed")) open++;
+            count = String.valueOf(open);
+            if (!tasks.isEmpty()) {
+                empty = tasks.get(0).optString("title");
+                hasItems = true;
+            }
+        }
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_tasks);
+        WidgetThemeBinder.background(views, R.id.widget_root, theme.card());
+        WidgetThemeBinder.text(views, R.id.widget_title, title, theme.text);
+        WidgetThemeBinder.text(views, R.id.widget_count, count, theme.text);
+        WidgetThemeBinder.background(views, R.id.widget_count, theme.pill());
+        views.setViewVisibility(R.id.widget_count, count.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        views.setImageViewResource(R.id.widget_add, theme.addIcon());
+        WidgetThemeBinder.text(views, R.id.widget_empty, empty, hasItems ? theme.text : theme.muted);
+        views.setViewVisibility(R.id.widget_list, android.view.View.GONE);
+        views.setViewVisibility(R.id.widget_empty, android.view.View.VISIBLE);
+        return views;
     }
 
     static void render(Context context, AppWidgetManager manager, int widgetId) {

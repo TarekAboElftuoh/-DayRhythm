@@ -39,6 +39,10 @@ public class BootReceiver extends BroadcastReceiver {
             try {
                 ScreenShieldScheduler.rearmFromCache(appContext);
             } catch (Throwable ignored) {
+            }
+            try {
+                WidgetBoundaryScheduler.refreshAndRearm(appContext);
+            } catch (Throwable ignored) {
             } finally {
                 pendingResult.finish();
             }

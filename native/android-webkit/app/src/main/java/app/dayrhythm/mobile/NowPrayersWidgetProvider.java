@@ -23,7 +23,17 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
         for (int id : appWidgetIds) render(context, manager, id);
-        WidgetActionReceiver.scheduleBoundary(context);
+        WidgetBoundaryScheduler.rearm(context);
+    }
+
+    @Override
+    public void onEnabled(Context context) {
+        WidgetBoundaryScheduler.refreshAndRearm(context);
+    }
+
+    @Override
+    public void onDeleted(Context context, int[] appWidgetIds) {
+        WidgetBoundaryScheduler.refreshAndRearm(context);
     }
 
     @Override
@@ -41,6 +51,10 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
     private static void render(Context context, AppWidgetManager manager, int widgetId) {
         int minHeight = manager.getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
         boolean compact = minHeight > 0 && minHeight < COMPACT_BELOW_DP;
+        manager.updateAppWidget(widgetId, buildViews(context, compact));
+    }
+
+    static RemoteViews buildViews(Context context, boolean compact) {
         JSONObject snap = WidgetStore.snapshot(context);
         WidgetThemeBinder theme = new WidgetThemeBinder(WidgetStore.isSun(snap));
         RemoteViews views = new RemoteViews(context.getPackageName(),
@@ -60,7 +74,7 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
             views.setInt(R.id.now_hairline, "setBackgroundColor", theme.hairline);
             bindStrip(views, theme, snap, prayers, next);
         }
-        manager.updateAppWidget(widgetId, views);
+        return views;
     }
 
     /** The next prayer by time of day, so it stays right after isha and on a day-old snapshot. */

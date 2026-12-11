@@ -1,0 +1,92 @@
+package app.dayrhythm.mobile;
+
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.view.View;
+import android.widget.RemoteViews;
+
+import org.json.JSONObject;
+
+import java.util.List;
+
+/** Home-screen Daily Habits widget: done/total Aqua pill and 1-tap habit checklist. */
+public class HabitsWidgetProvider extends AppWidgetProvider {
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
+        for (int id : appWidgetIds) render(context, manager, id);
+        if (appWidgetIds.length > 0) manager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widget_list);
+        WidgetBoundaryScheduler.rearm(context);
+    }
+
+    @Override
+    public void onEnabled(Context context) {
+        WidgetBoundaryScheduler.refreshAndRearm(context);
+    }
+
+    @Override
+    public void onDeleted(Context context, int[] appWidgetIds) {
+        WidgetBoundaryScheduler.refreshAndRearm(context);
+    }
+
+    static void refresh(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, HabitsWidgetProvider.class));
+        for (int id : ids) render(context, manager, id);
+        if (ids.length > 0) manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list);
+    }
+
+    static void render(Context context, AppWidgetManager manager, int widgetId) {
+        manager.updateAppWidget(widgetId, buildViews(context, widgetId, false));
+    }
+
+    static RemoteViews buildViews(Context context, int widgetId, boolean preview) {
+        JSONObject snap = WidgetStore.snapshot(context);
+        WidgetThemeBinder theme = new WidgetThemeBinder(WidgetStore.isSun(snap));
+        List<JSONObject> habits = HabitsListFactory.select(snap);
+        int total = habits.size();
+        int done = 0;
+        for (JSONObject h : habits) if (h.optBoolean("completed")) done++;
+
+        String count = snap != null && total > 0 ? "\u2066" + done + "/" + total + "\u2069" : "";
+        String empty = snap == null ? "افتح إيقاع اليوم للمزامنة" : "مفيش عادات النهارده";
+        if (preview && total > 0) {
+            empty = previewSummary(habits);
+        }
+
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_habits);
+        WidgetThemeBinder.background(views, R.id.widget_root, theme.card());
+        WidgetThemeBinder.text(views, R.id.widget_title, "العادات اليومية", theme.text);
+        WidgetThemeBinder.text(views, R.id.widget_count, count, theme.accent);
+        WidgetThemeBinder.background(views, R.id.widget_count, theme.aquaPill());
+        views.setViewVisibility(R.id.widget_count, count.isEmpty() ? View.GONE : View.VISIBLE);
+        WidgetThemeBinder.text(views, R.id.widget_empty, empty, preview && total > 0 ? theme.text : theme.muted);
+
+        if (preview) {
+            views.setViewVisibility(R.id.widget_list, View.GONE);
+            views.setViewVisibility(R.id.widget_empty, View.VISIBLE);
+            return views;
+        }
+        views.setOnClickPendingIntent(R.id.widget_header, WidgetThemeBinder.openApp(context, "open_habits"));
+        views.setOnClickPendingIntent(R.id.widget_empty, WidgetThemeBinder.openApp(context, "open_habits"));
+        views.setRemoteAdapter(R.id.widget_list,
+                WidgetListService.intentFor(context, WidgetListService.KIND_HABITS, widgetId));
+        views.setEmptyView(R.id.widget_list, R.id.widget_empty);
+        views.setPendingIntentTemplate(R.id.widget_list, WidgetThemeBinder.rowTemplate(context, widgetId));
+        return views;
+    }
+
+    private static String previewSummary(List<JSONObject> habits) {
+        StringBuilder sb = new StringBuilder();
+        int limit = Math.min(2, habits.size());
+        for (int i = 0; i < limit; i++) {
+            JSONObject h = habits.get(i);
+            if (i > 0) sb.append('\n');
+            String emoji = h.optString("emoji");
+            sb.append(emoji.isEmpty() ? "" : emoji + " ").append(h.optString("title"));
+        }
+        return sb.toString();
+    }
+}
