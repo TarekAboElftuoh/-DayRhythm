@@ -5,8 +5,48 @@
     android:layout_height="wrap_content"
     android:layoutDirection="rtl"
     android:minHeight="44dp"
-    android:orientation="horizontal"
-    android:paddingStart="28dp">
+    android:orientation="horizontal">
+
+    <FrameLayout
+        android:layout_width="40dp"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/row_thread_top"
+                android:layout_width="1.5dp"
+                android:layout_height="0dp"
+                android:layout_marginStart="30.5dp"
+                android:layout_weight="1"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_mask_rail" />
+
+            <ImageView
+                android:id="@+id/row_thread_bottom"
+                android:layout_width="1.5dp"
+                android:layout_height="0dp"
+                android:layout_marginStart="30.5dp"
+                android:layout_weight="1"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_mask_rail" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/row_elbow"
+            android:layout_width="9.5dp"
+            android:layout_height="1.5dp"
+            android:layout_gravity="center_vertical|start"
+            android:layout_marginStart="30.5dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_mask_rail" />
+    </FrameLayout>
 
     <FrameLayout
         android:id="@+id/row_check_hit"
@@ -15,8 +55,8 @@
 
         <ImageView
             android:id="@+id/row_check"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
             android:layout_gravity="center"
             android:contentDescription="تم"
             android:src="@drawable/ic_widget_check_off_dark" />
@@ -30,8 +70,8 @@
         android:gravity="center_vertical"
         android:minHeight="44dp"
         android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingEnd="8dp">
+        android:paddingEnd="10dp"
+        android:paddingStart="2dp">
 
         <TextView
             android:id="@+id/row_title"
@@ -43,23 +83,5 @@
             android:textAlignment="viewStart"
             android:textColor="#EEF1F4"
             android:textSize="13sp" />
-
-        <ImageView
-            android:id="@+id/row_dot"
-            android:layout_width="8dp"
-            android:layout_height="8dp"
-            android:layout_marginStart="8dp"
-            android:contentDescription="أولوية عالية"
-            android:src="@drawable/widget_dot_high"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/row_time"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:textColor="#8A929A"
-            android:textSize="12sp"
-            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

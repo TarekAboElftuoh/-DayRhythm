@@ -16,6 +16,7 @@ import java.util.List;
 final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
     private static final class Row {
         String habitId;
+        String emoji = "";
         String title;
         String time = "";
         boolean done;
@@ -50,8 +51,8 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         for (JSONObject habit : select(snap)) {
             Row row = new Row();
             row.habitId = habit.optString("id");
-            String emoji = habit.optString("emoji");
-            row.title = (emoji.isEmpty() ? "" : emoji + " ") + habit.optString("title");
+            row.emoji = habit.optString("emoji").trim();
+            row.title = habit.optString("title");
             row.time = WidgetThemeBinder.time(habit.optString("time12h"));
             row.done = habit.optBoolean("completed");
             rows.add(row);
@@ -65,10 +66,17 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         }
         Row row = rows.get(position);
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_row_habit);
+        WidgetThemeBinder.background(views, R.id.row_card, theme.rowCard(false));
         views.setImageViewResource(R.id.row_check, theme.checkIcon(row.done));
-        WidgetThemeBinder.text(views, R.id.row_title, row.title, row.done ? theme.muted : theme.text);
+        boolean hasEmoji = !row.emoji.isEmpty();
+        views.setViewVisibility(R.id.row_squircle, hasEmoji ? View.VISIBLE : View.GONE);
+        if (hasEmoji) {
+            WidgetThemeBinder.background(views, R.id.row_squircle, theme.squircle(row.done));
+            views.setTextViewText(R.id.row_emoji, row.emoji);
+        }
+        WidgetThemeBinder.text(views, R.id.row_title, row.title, row.done ? theme.dim : theme.text);
         WidgetThemeBinder.strike(views, R.id.row_title, row.done);
-        WidgetThemeBinder.text(views, R.id.row_time, row.time, theme.muted);
+        WidgetThemeBinder.text(views, R.id.row_time, row.time, row.done ? theme.dimMuted : theme.muted);
         views.setViewVisibility(R.id.row_time, row.time.isEmpty() ? View.GONE : View.VISIBLE);
 
         Intent toggle = new Intent()

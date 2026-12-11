@@ -19,8 +19,9 @@ final class TasksListFactory implements RemoteViewsService.RemoteViewsFactory {
         String subtaskId;
         String title;
         String time = "";
+        String priority = "";
         boolean done;
-        boolean high;
+        boolean lastSub;
     }
 
     private final Context context;
@@ -74,14 +75,15 @@ final class TasksListFactory implements RemoteViewsService.RemoteViewsFactory {
             String emoji = task.optString("emoji");
             row.title = (emoji.isEmpty() ? "" : emoji + " ") + task.optString("title");
             row.time = WidgetThemeBinder.time(task.optString("time12h"));
+            row.priority = task.optString("priority");
             row.done = task.optBoolean("completed");
-            row.high = "high".equals(task.optString("priority"));
             rows.add(row);
             if (withSubtasks) addSubtasks(row.taskId, task.optJSONArray("subtasks"));
         }
     }
 
     private void addSubtasks(String taskId, JSONArray subtasks) {
+        int start = rows.size();
         List<Row> done = new ArrayList<>();
         for (int i = 0; subtasks != null && i < subtasks.length(); i++) {
             JSONObject s = subtasks.optJSONObject(i);
@@ -95,6 +97,7 @@ final class TasksListFactory implements RemoteViewsService.RemoteViewsFactory {
             else rows.add(row);
         }
         rows.addAll(done);
+        if (rows.size() > start) rows.get(rows.size() - 1).lastSub = true;
     }
 
     @Override
@@ -107,11 +110,21 @@ final class TasksListFactory implements RemoteViewsService.RemoteViewsFactory {
         RemoteViews views = new RemoteViews(context.getPackageName(),
                 sub ? R.layout.widget_row_subtask : R.layout.widget_row_task);
         views.setImageViewResource(R.id.row_check, theme.checkIcon(row.done));
-        WidgetThemeBinder.text(views, R.id.row_title, row.title, row.done ? theme.muted : theme.text);
+        WidgetThemeBinder.text(views, R.id.row_title, row.title, row.done ? theme.dim : theme.text);
         WidgetThemeBinder.strike(views, R.id.row_title, row.done);
-        WidgetThemeBinder.text(views, R.id.row_time, row.time, theme.muted);
-        views.setViewVisibility(R.id.row_time, row.time.isEmpty() ? View.GONE : View.VISIBLE);
-        views.setViewVisibility(R.id.row_dot, row.high && !row.done ? View.VISIBLE : View.GONE);
+        if (sub) {
+            views.setInt(R.id.row_thread_top, "setColorFilter", theme.line);
+            views.setInt(R.id.row_thread_bottom, "setColorFilter", theme.line);
+            views.setInt(R.id.row_elbow, "setColorFilter", theme.line);
+            views.setViewVisibility(R.id.row_thread_bottom, row.lastSub ? View.INVISIBLE : View.VISIBLE);
+        } else {
+            WidgetThemeBinder.background(views, R.id.row_card, theme.rowCard(false));
+            views.setInt(R.id.row_rail, "setColorFilter", theme.prio(row.priority));
+            views.setInt(R.id.row_rail, "setImageAlpha", row.done ? 77 : 255);
+            WidgetThemeBinder.text(views, R.id.row_time, row.time, row.done ? theme.dimMuted : theme.muted);
+            WidgetThemeBinder.background(views, R.id.row_time, theme.pill());
+            views.setViewVisibility(R.id.row_time, row.time.isEmpty() ? View.GONE : View.VISIBLE);
+        }
         views.setOnClickFillInIntent(R.id.row_check_hit, fill(row, sub ? "toggle_subtask" : "toggle_task"));
         views.setOnClickFillInIntent(R.id.row_body_hit, fill(row, "open"));
         return views;

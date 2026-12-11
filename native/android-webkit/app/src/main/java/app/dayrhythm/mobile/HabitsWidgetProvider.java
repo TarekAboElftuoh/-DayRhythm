@@ -11,7 +11,7 @@ import org.json.JSONObject;
 
 import java.util.List;
 
-/** Home-screen Daily Habits widget: done/total Aqua pill and 1-tap habit checklist. */
+/** Home-screen Daily Habits widget: done/total Aqua pill, progress bar and 1-tap checklist. */
 public class HabitsWidgetProvider extends AppWidgetProvider {
 
     @Override
@@ -57,11 +57,12 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
         }
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_habits);
-        WidgetThemeBinder.background(views, R.id.widget_root, theme.card());
+        theme.chrome(views);
         WidgetThemeBinder.text(views, R.id.widget_title, "العادات اليومية", theme.text);
         WidgetThemeBinder.text(views, R.id.widget_count, count, theme.accent);
         WidgetThemeBinder.background(views, R.id.widget_count, theme.aquaPill());
         views.setViewVisibility(R.id.widget_count, count.isEmpty() ? View.GONE : View.VISIBLE);
+        theme.progress(views, R.id.widget_progress, done, total);
         WidgetThemeBinder.text(views, R.id.widget_empty, empty, preview && total > 0 ? theme.text : theme.muted);
 
         if (preview) {
