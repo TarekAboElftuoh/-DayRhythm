@@ -11,7 +11,7 @@ import { calendarEventsToBlocks } from './calendarEventBlocks';
 import { buildDayContext } from './dayContext';
 import { isMedActiveOn } from './medDayContext';
 import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
-import { selectTimedDayTasksOn, selectUntimedDayTasksOn, type DayTaskLike } from './dayTaskTimeline';
+import { gridTasks, selectTimedDayTasksOn, selectUntimedDayTasksOn, type DayTaskLike } from './dayTaskTimeline';
 import { applyLocalMoves, type LocalMoves } from './localMoves';
 import { buildDayTimelineModel } from './timelineBuilder';
 import type { DayTimelineModel } from './timelineTypes';
@@ -76,8 +76,8 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
     habits: filterTravelPausedHabits(input.habits ?? [], input.travelState, tomorrowIso),
     medications: (input.medications ?? []).filter((m) => isMedActiveOn(m, tomorrowIso, input.travelState)),
     blocks: applyLocalMoves([...blocks, ...sunBlocks], tomorrowIso, input.localMoves, plan.bedtimeMin),
-    dayTasks: selectTimedDayTasksOn(input.dayTasks ?? [], tomorrowIso, input.rolloverMode),
-    untimedDayTasks: selectUntimedDayTasksOn(input.dayTasks ?? [], tomorrowIso, input.rolloverMode),
+    dayTasks: gridTasks(selectTimedDayTasksOn(input.dayTasks ?? [], tomorrowIso, input.rolloverMode)),
+    untimedDayTasks: gridTasks(selectUntimedDayTasksOn(input.dayTasks ?? [], tomorrowIso, input.rolloverMode)),
     calendarEvents,
     todayIso: tomorrowIso,
     weekday,

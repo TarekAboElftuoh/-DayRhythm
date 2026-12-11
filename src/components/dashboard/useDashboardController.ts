@@ -9,11 +9,10 @@ import type {
   TaskSoundCategory,
 } from '../../types/dayrhythm';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
-import { buildLockedIntervalsAndBlocks, ringableDayTasks, selectTimedDayTasksOn, selectUntimedDayTasksOn } from '../../engines/lifeRhythmEngine';
-import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { isMedActiveOn } from '../../engines/rhythm/medDayContext';
 import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
 import type { DashboardViewProps } from './types';
+import { useDayTaskTimelineFeed } from './useDayTaskTimelineFeed';
 import { useMedicationsSummary } from './useMedicationsSummary';
 import { useTimelineModel } from './useTimelineModel';
 import { useTimelineMoves } from './useTimelineMoves';
@@ -61,16 +60,10 @@ export function useDashboardController(props: DashboardViewProps) {
 
   const dayTasks = props.dayTasks;
   const { tasks: allDayTasks, rolloverMode } = dayTasks;
-  const timedDayTasks = useMemo(() => selectTimedDayTasksOn(allDayTasks, todayCairoIso, rolloverMode), [allDayTasks, todayCairoIso, rolloverMode]);
-  const untimedDayTasks = useMemo(() => selectUntimedDayTasksOn(allDayTasks, todayCairoIso, rolloverMode), [allDayTasks, todayCairoIso, rolloverMode]);
-  const collisionIntervals = useMemo(
-    () => buildLockedIntervalsAndBlocks(props.prayers, props.dailyRhythmPlan, props.lifeProfile, weekdayOfIso(todayCairoIso)).collisionIntervals,
-    [props.prayers, props.dailyRhythmPlan, props.lifeProfile, todayCairoIso]
-  );
-  // Same anchor source as الجدول: prayers + sleep only (advisory whisper in the task time scrub).
-  const taskAnchors = useMemo(() => collisionIntervals.filter((i) => i.kind === 'prayer' || i.kind === 'sleep'), [collisionIntervals]);
-  // القادم skips tasks blocked by any prayer, sleep, Suhoor or nap window: those sit in the tray.
-  const ringable = useMemo(() => ringableDayTasks(timedDayTasks, collisionIntervals), [timedDayTasks, collisionIntervals]);
+  const { gridTimed, gridUntimed, taskAnchors, ringable } = useDayTaskTimelineFeed({
+    allDayTasks, rolloverMode, todayCairoIso,
+    prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan, lifeProfile: props.lifeProfile,
+  });
 
   const scheduledHabits = useMemo(
     () => filterTravelPausedHabits(props.habits ?? [], props.travelState, todayCairoIso),
@@ -83,7 +76,7 @@ export function useDashboardController(props: DashboardViewProps) {
   );
 
   const timelineModelData = useTimelineModel({
-    dayTasks: timedDayTasks, untimedDayTasks,
+    dayTasks: gridTimed, untimedDayTasks: gridUntimed,
     blocks: props.blocks, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
     lifeProfile: props.lifeProfile, habits: scheduledHabits, medications: scheduledMeds,
     calendarEvents: props.calendarEvents, todayCairoIso,

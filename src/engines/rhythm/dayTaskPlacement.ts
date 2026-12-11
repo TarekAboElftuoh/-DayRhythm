@@ -81,6 +81,7 @@ function placeTimed(input: PlaceDayTasksInput, dt: TimedDayTask): void {
     dayTaskId: dt.id,
     ...(dt.allowOverlap && { allowOverlap: true }),
     ...(clashes && { taskClash: true }),
+    ...(dt.gridVisibility === 'system' && { systemTask: true }),
   });
 }
 

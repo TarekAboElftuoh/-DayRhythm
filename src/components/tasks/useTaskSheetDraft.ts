@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DayTask, TaskRecurrence } from '../../types/rhythm/dayTask';
-import { draftFromTask, emptyDraft, planTaskSave, type TaskSavePlan, type TaskSheetDraft } from './taskSheetDraft';
+import {
+  draftFromTask, emptyDraft, planTaskSave,
+  type TaskSavePlan, type TaskSheetDraft, type TaskSheetSeed,
+} from './taskSheetDraft';
 
 export interface UseTaskSheetDraftParams {
   isOpen: boolean;
@@ -8,15 +11,16 @@ export interface UseTaskSheetDraftParams {
   task?: DayTask | null;
   lists: readonly string[];
   todayIso: string;
+  seed?: TaskSheetSeed;
 }
 
 /**
  * Buffered draft state for Add and Edit task sheets.
  * Keyed by open session + task id so remote sync updates never clobber an open draft.
  */
-export function useTaskSheetDraft({ isOpen, task, lists, todayIso }: UseTaskSheetDraftParams) {
-  const sessionKey = isOpen ? (task ? `edit:${task.id}` : 'add') : 'closed';
-  const [draft, setDraft] = useState<TaskSheetDraft>(() => (isOpen && task ? draftFromTask(task) : emptyDraft(lists)));
+export function useTaskSheetDraft({ isOpen, task, lists, todayIso, seed }: UseTaskSheetDraftParams) {
+  const sessionKey = isOpen ? (task ? `edit:${task.id}` : `add:${seed?.scheduledDate ?? ''}T${seed?.scheduledTime ?? ''}`) : 'closed';
+  const [draft, setDraft] = useState<TaskSheetDraft>(() => (isOpen && task ? draftFromTask(task) : emptyDraft(lists, seed)));
   const originalRef = useRef<DayTask | null>(isOpen ? (task ?? null) : null);
   const lastKeyRef = useRef<string>(sessionKey);
 
@@ -24,8 +28,8 @@ export function useTaskSheetDraft({ isOpen, task, lists, todayIso }: UseTaskShee
     if (sessionKey === lastKeyRef.current) return;
     lastKeyRef.current = sessionKey;
     originalRef.current = isOpen ? (task ?? null) : null;
-    setDraft(isOpen && task ? draftFromTask(task) : emptyDraft(lists));
-  }, [sessionKey, isOpen, task, lists]);
+    setDraft(isOpen && task ? draftFromTask(task) : emptyDraft(lists, seed));
+  }, [sessionKey, isOpen, task, lists, seed]);
 
   const update = useCallback((patch: Partial<TaskSheetDraft>) => {
     setDraft((prev) => ({ ...prev, ...patch }));
@@ -61,8 +65,8 @@ export function useTaskSheetDraft({ isOpen, task, lists, todayIso }: UseTaskShee
   }, []);
 
   const reset = useCallback(() => {
-    setDraft(originalRef.current ? draftFromTask(originalRef.current) : emptyDraft(lists));
-  }, [lists]);
+    setDraft(originalRef.current ? draftFromTask(originalRef.current) : emptyDraft(lists, seed));
+  }, [lists, seed]);
 
   const planSave = useCallback(
     (autoEmoji?: string): TaskSavePlan => planTaskSave(originalRef.current, draft, todayIso, autoEmoji),

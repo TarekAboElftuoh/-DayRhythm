@@ -89,6 +89,8 @@ export function migrateDayTask(raw: object, fallbackId: string): DayTask {
   if (seq !== undefined && Number.isInteger(seq) && seq >= 0) t.seq = seq;
   if (actualDurationMin) t.actualDurationMin = actualDurationMin;
   if (completedAt !== undefined) t.completedAt = completedAt;
+  const gv = field(raw, 'gridVisibility');
+  if (gv === 'system' || gv === 'hidden') t.gridVisibility = gv;
   if (field(raw, 'rolledOver') === true) t.rolledOver = true;
   if (emoji) t.emoji = emoji;
   if (field(raw, 'deleted') === true) t.deleted = true;
@@ -119,6 +121,7 @@ export function toDoc(t: DayTask): DayTaskDoc {
   if (t.actualDurationMin && t.actualDurationMin > 0) out.actualDurationMin = t.actualDurationMin;
   if (t.completed && t.completedAt !== undefined) out.completedAt = t.completedAt;
   if (t.rolledOver) out.rolledOver = true;
+  if (t.gridVisibility === 'system' || t.gridVisibility === 'hidden') out.gridVisibility = t.gridVisibility;
   if (t.emoji) out.emoji = t.emoji;
   return out;
 }

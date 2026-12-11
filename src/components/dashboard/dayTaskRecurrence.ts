@@ -125,5 +125,6 @@ export function spawnNextInstance(
   if (done.durationMin && done.durationMin > 0) next.durationMin = done.durationMin;
   if (done.scheduledTime) next.scheduledTime = done.scheduledTime;
   if (done.notes) next.notes = done.notes;
+  if (done.gridVisibility) next.gridVisibility = done.gridVisibility;
   return next;
 }

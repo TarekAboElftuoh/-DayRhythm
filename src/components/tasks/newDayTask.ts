@@ -23,5 +23,8 @@ export function buildNewDayTask(draft: NewTaskDraft & { subtasks?: Subtask[] }, 
   if (draft.notes) task.notes = draft.notes;
   if (draft.recurrence) task.recurrence = draft.recurrence;
   if (draft.allowOverlap && draft.scheduledTime) task.allowOverlap = true;
+  if (draft.scheduledDate && (draft.gridVisibility === 'system' || draft.gridVisibility === 'hidden')) {
+    task.gridVisibility = draft.gridVisibility;
+  }
   return task;
 }

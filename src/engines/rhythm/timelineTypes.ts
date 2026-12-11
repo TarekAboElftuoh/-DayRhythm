@@ -85,6 +85,7 @@ export interface DayTimelinePlacedItem {
   dayTaskId?: string;
   allowOverlap?: boolean;
   taskClash?: boolean;
+  systemTask?: true;
 }
 
 export type DayTimelineConflictKind =

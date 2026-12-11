@@ -141,3 +141,48 @@ describe('planTaskSave — edit diffing', () => {
     });
   });
 });
+
+describe('seeded draft & gridVisibility', () => {
+  it('seeds emptyDraft with date/time and creates a scheduled task from seed', () => {
+    const seeded = emptyDraft(LISTS, { scheduledDate: '2026-12-12', scheduledTime: '14:30' });
+    expect(seeded).toMatchObject({ scheduledDate: '2026-12-12', scheduledTime: '14:30', gridVisibility: 'grid' });
+    const plan = planTaskSave(null, { ...seeded, title: 'مراجعة' }, TODAY);
+    expect(plan.kind).toBe('create');
+    if (plan.kind === 'create') {
+      expect(plan.task).toMatchObject({ scheduledDate: '2026-12-12', scheduledTime: '14:30' });
+      expect('gridVisibility' in plan.task).toBe(false);
+    }
+  });
+
+  it('omits gridVisibility for grid/inbox and sets hidden or system when scheduled', () => {
+    const hiddenPlan = planTaskSave(
+      null,
+      { ...emptyDraft(LISTS, { scheduledDate: TODAY }), title: 'دواء', gridVisibility: 'hidden' },
+      TODAY,
+    );
+    expect(hiddenPlan.kind).toBe('create');
+    if (hiddenPlan.kind === 'create') expect(hiddenPlan.task.gridVisibility).toBe('hidden');
+
+    const inboxHidden = planTaskSave(
+      null,
+      { ...emptyDraft(LISTS), title: 'بريد', gridVisibility: 'hidden' },
+      TODAY,
+    );
+    expect(inboxHidden.kind).toBe('create');
+    if (inboxHidden.kind === 'create') expect('gridVisibility' in inboxHidden.task).toBe(false);
+  });
+
+  it('patches hidden -> grid as undefined, preserves visibility on date clear, and noops when unchanged', () => {
+    const hiddenTask = makeTask({ scheduledDate: TODAY, gridVisibility: 'hidden' });
+    expect(planTaskSave(hiddenTask, draftFromTask(hiddenTask), TODAY)).toEqual({ kind: 'noop' });
+
+    expect(planTaskSave(hiddenTask, { ...draftFromTask(hiddenTask), gridVisibility: 'grid' }, TODAY)).toEqual({
+      kind: 'patch', changes: { gridVisibility: undefined },
+    });
+
+    const clearedDate = planTaskSave(hiddenTask, { ...draftFromTask(hiddenTask), scheduledDate: '' }, TODAY);
+    expect(clearedDate).toEqual({
+      kind: 'patch', changes: { scheduledDate: undefined, scheduledTime: undefined, rolledOver: undefined },
+    });
+  });
+});

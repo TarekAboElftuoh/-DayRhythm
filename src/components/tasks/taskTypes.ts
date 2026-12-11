@@ -1,6 +1,6 @@
 /** Phase 2 Tasks contracts shared by selectors, Tasks UI, and timeline. Types only. */
 import type React from 'react';
-import type { DayTask, TaskPriority, TaskRecurrence } from '../../types/rhythm/dayTask';
+import type { DayTask, TaskGridVisibility, TaskPriority, TaskRecurrence } from '../../types/rhythm/dayTask';
 export type { TaskSort, TaskView } from './taskViews';
 
 export interface TaskFilters {
@@ -36,6 +36,7 @@ export interface NewTaskDraft {
   notes?: string;
   recurrence?: TaskRecurrence;
   allowOverlap?: boolean;
+  gridVisibility?: TaskGridVisibility;
 }
 
 export interface TaskCardProps {

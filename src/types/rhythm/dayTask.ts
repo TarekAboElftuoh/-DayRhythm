@@ -5,6 +5,9 @@ export type TaskPriority = 'high' | 'medium' | 'low';
 /** What midnight rollover does with an open task's time: silent in the tray, keep it timed, or drop the time. */
 export type TaskRolloverMode = 'tray' | 'keep_time' | 'unschedule';
 
+/** Timeline visibility: 'grid' (default, omitted in storage), 'system' (soft/toggleable), or 'hidden' (excluded from grid/tray). */
+export type TaskGridVisibility = 'grid' | 'system' | 'hidden';
+
 export interface Subtask { id: string; title: string; done: boolean; completedAt?: number }
 
 export interface TaskRecurrence {
@@ -50,6 +53,8 @@ export interface DayTask {
   /** Epoch ms; set on completed false→true, cleared on reopen. */
   completedAt?: number;
   rolledOver?: boolean;
+  /** Absent means 'grid' (never stored as 'grid' so legacy docs stay byte-identical). */
+  gridVisibility?: 'system' | 'hidden';
   emoji?: string;
   /** LWW clock (epoch ms). Legacy rows migrate to createdAt, never Date.now(). */
   updatedAtMs: number;

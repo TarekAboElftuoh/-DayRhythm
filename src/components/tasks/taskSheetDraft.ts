@@ -1,6 +1,8 @@
-import type { DayTask, Subtask, TaskPriority, TaskRecurrence } from '../../types/rhythm/dayTask';
+import type { DayTask, Subtask, TaskGridVisibility, TaskPriority, TaskRecurrence } from '../../types/rhythm/dayTask';
 import { schedulePatch } from '../dashboard/dayTaskModel';
 import { buildNewDayTask } from './newDayTask';
+
+export type TaskSheetSeed = { scheduledDate: string; scheduledTime?: string };
 
 export interface TaskSheetDraft {
   title: string;
@@ -15,6 +17,7 @@ export interface TaskSheetDraft {
   dueDate?: string;
   notes: string;
   allowOverlap: boolean;
+  gridVisibility: TaskGridVisibility;
   subtasks: Subtask[];
 }
 
@@ -24,9 +27,10 @@ export type TaskSavePlan =
   | { kind: 'create'; task: DayTask }
   | { kind: 'patch'; changes: Partial<DayTask> };
 
-export const emptyDraft = (lists: readonly string[]): TaskSheetDraft => ({
+export const emptyDraft = (lists: readonly string[], seed?: TaskSheetSeed): TaskSheetDraft => ({
   title: '', emojiDismissed: false, priority: 'medium', listId: lists[0] ?? 'عام',
-  scheduledDate: '', scheduledTime: '', notes: '', allowOverlap: false, subtasks: [],
+  scheduledDate: seed?.scheduledDate ?? '', scheduledTime: seed?.scheduledTime ?? '',
+  notes: '', allowOverlap: false, gridVisibility: 'grid', subtasks: [],
 });
 
 export const draftFromTask = (task: DayTask): TaskSheetDraft => ({
@@ -44,6 +48,7 @@ export const draftFromTask = (task: DayTask): TaskSheetDraft => ({
   dueDate: task.dueDate,
   notes: task.notes ?? '',
   allowOverlap: Boolean(task.allowOverlap),
+  gridVisibility: task.gridVisibility ?? 'grid',
   subtasks: task.subtasks.map((s) => ({ ...s })),
 });
 
@@ -90,12 +95,13 @@ export function planTaskSave(
     const scheduledTime = scheduledDate && rawTime ? rawTime : undefined;
     const emoji = draft.emojiDismissed ? undefined : (draft.emoji || autoEmoji || undefined);
     const allowOverlap = scheduledTime && draft.allowOverlap ? true : undefined;
+    const gridVisibility = draft.gridVisibility !== 'grid' ? draft.gridVisibility : undefined;
     return {
       kind: 'create',
       task: buildNewDayTask({
         title, listId: draft.listId, priority: draft.priority, emoji,
         scheduledDate, scheduledTime, dueDate, durationMin, notes,
-        recurrence: draft.recurrence, allowOverlap, subtasks: normalizeSubtasks(draft.subtasks),
+        recurrence: draft.recurrence, allowOverlap, gridVisibility, subtasks: normalizeSubtasks(draft.subtasks),
       }),
     };
   }
@@ -121,6 +127,10 @@ export function planTaskSave(
 
   const nextOverlap = nextTime && draft.allowOverlap ? true : undefined;
   if (nextOverlap !== (original.allowOverlap ? true : undefined)) changes.allowOverlap = nextOverlap;
+
+  if (draft.gridVisibility !== (original.gridVisibility ?? 'grid')) {
+    changes.gridVisibility = draft.gridVisibility === 'grid' ? undefined : draft.gridVisibility;
+  }
 
   const nextSubs = normalizeSubtasks(draft.subtasks, original.subtasks);
   if (!sameSubtasks(original.subtasks, nextSubs)) changes.subtasks = nextSubs;

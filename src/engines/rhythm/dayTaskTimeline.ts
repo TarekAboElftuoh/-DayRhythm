@@ -12,6 +12,7 @@ export interface DayTaskLike {
   durationMin?: number;
   allowOverlap?: boolean;
   rolledOver?: boolean;
+  gridVisibility?: 'system' | 'hidden';
   emoji?: string;
 }
 
@@ -22,6 +23,7 @@ export interface TimedDayTask {
   startMin: number;
   durationMin?: number;
   allowOverlap?: boolean;
+  gridVisibility?: 'system' | 'hidden';
   completed: boolean;
 }
 
@@ -33,6 +35,7 @@ export interface UntimedDayTask {
   durationMin?: number;
   requestedStartMin: number | null;
   rolledOver?: boolean;
+  gridVisibility?: 'system' | 'hidden';
 }
 
 export interface DayTaskSchedulePatch {
@@ -70,6 +73,7 @@ export function selectTimedDayTasksOn(tasks: DayTaskLike[], dateIso: string, rol
     out.push({
       id: t.id, title: t.title, emoji: t.emoji, startMin, durationMin: t.durationMin,
       completed: t.completed, allowOverlap: t.allowOverlap,
+      ...(t.gridVisibility ? { gridVisibility: t.gridVisibility } : {}),
     });
   }
   return out;
@@ -86,10 +90,15 @@ export function selectUntimedDayTasksOn(tasks: DayTaskLike[], dateIso: string, r
     out.push({
       id: t.id, title: t.title, emoji: t.emoji, durationMin: t.durationMin,
       requestedStartMin: parseTimeMin(t.scheduledTime), rolledOver: t.rolledOver,
+      ...(t.gridVisibility ? { gridVisibility: t.gridVisibility } : {}),
     });
   }
   return out;
 }
+
+/** Exclude tasks marked `'hidden'` from timeline grid/tray feeds while keeping `'grid'` and `'system'`. */
+export const gridTasks = <T extends { gridVisibility?: string }>(l: T[]): T[] =>
+  l.filter((t) => t.gridVisibility !== 'hidden');
 
 /** Tasks that may ring or show as up next: one inside a prayer, sleep, Suhoor or nap window stays silent. */
 export const ringableDayTasks = (timed: TimedDayTask[], collisionIntervals: LockedInterval[]): TimedDayTask[] =>
