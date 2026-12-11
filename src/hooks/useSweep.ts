@@ -1,14 +1,34 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '../app/themeSwitch';
+import { cancelAmbientPass } from './useAmbientGlassLight';
 
 const SWEEP_ANIMATIONS = new Set(['dr-sweep', 'dr-sweep-rtl']);
+const pendingFrame = new WeakMap<HTMLElement, number>();
 
-/** Triggers a one-shot Living Horizon sweep on an element; respects `prefers-reduced-motion`. */
-export function triggerSweep(el: HTMLElement | null): void {
-  if (!el || prefersReducedMotion()) return;
+/** Drops a pending or running sweep without touching layout. */
+export function cancelSweep(el: HTMLElement | null): void {
+  if (!el) return;
+  const id = pendingFrame.get(el);
+  if (id !== undefined && typeof window !== 'undefined') window.cancelAnimationFrame(id);
+  pendingFrame.delete(el);
   el.removeAttribute('data-sweep');
-  void el.offsetWidth;
-  el.setAttribute('data-sweep', '');
+}
+
+/**
+ * One-shot Living Horizon sweep. `armed` (no paint) blocks the ambient engine at once;
+ * `run` lands two frames later so a re-tap restarts the animation with zero forced reflow.
+ */
+export function triggerSweep(el: HTMLElement | null): void {
+  if (!el || typeof window === 'undefined' || prefersReducedMotion()) return;
+  cancelSweep(el);
+  cancelAmbientPass(el);
+  el.setAttribute('data-sweep', 'armed');
+  pendingFrame.set(el, window.requestAnimationFrame(() => {
+    pendingFrame.set(el, window.requestAnimationFrame(() => {
+      pendingFrame.delete(el);
+      if (el.isConnected) el.setAttribute('data-sweep', 'run');
+    }));
+  }));
 }
 
 /** Clears `data-sweep` once the sweep animation completes. */
@@ -31,7 +51,7 @@ export function useSweep<T extends HTMLElement = HTMLElement>(autoOnMount = fals
     if (autoOnMount) triggerSweep(el);
     return () => {
       el.removeEventListener('animationend', onEnd);
-      el.removeAttribute('data-sweep');
+      cancelSweep(el);
     };
   }, [autoOnMount]);
 

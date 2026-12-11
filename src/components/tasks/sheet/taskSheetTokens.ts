@@ -1,4 +1,4 @@
-import { sheetBackdrop, sheetFooter, sheetHandle, sheetPanel, sheetRail } from '../../ui/sheetTokens';
+import { dashSheetBackdrop, sheetFooter, sheetHandle, sheetPanel, sheetRail } from '../../ui/sheetTokens';
 
 const CHIP_BASE = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-[background-color,border-color,color] duration-150';
 const CHIP_OFF = 'border-white/10 bg-black text-zinc-400 hover:border-white/20 hover:text-zinc-200';
@@ -6,7 +6,7 @@ const CHIP_ON = 'border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 text-[var(--d
 
 /** Pure-OLED visual tokens for the unified Add/Edit Task Sheet. */
 export const taskSheetTokens = {
-  backdrop: sheetBackdrop,
+  backdrop: dashSheetBackdrop,
   panel: sheetPanel,
   handle: sheetHandle,
   body: 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-3 space-y-3',

@@ -99,6 +99,7 @@ export const QuickOverlayRoot: React.FC = () => {
         ref={cardRef}
         role="dialog"
         aria-modal="true"
+        data-ambient-glass="hero"
         aria-label="التحكم السريع — إيقاع اليوم"
         className="w-full max-w-md glass-elevated rounded-[28px] border p-4 space-y-3 text-zinc-100"
       >

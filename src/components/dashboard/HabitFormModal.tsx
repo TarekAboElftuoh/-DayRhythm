@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { CheckCircle2, Moon, Pin, X } from 'lucide-react';
 import { useHabitEmoji } from './habitForm/useHabitEmoji';
 import { isRangeMagnet } from '../../engines/rhythm/magnetRange';
 import { buildHabitPayload } from './habitForm/habitPayload';
 import { SCRUB_BORDER } from '../ui/scrub/tokens';
-import { sheetBackdrop } from '../ui/sheetTokens';
+import { dashSheetBackdrop } from '../ui/sheetTokens';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
 import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
@@ -94,12 +95,14 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const tapStatus: SaveStatus = isEditing ? (habitStatus as SaveStatus) : 'active';
   const hold = useHoldToSave(Boolean(habitTitle.trim()), () => save(tapStatus), () => save('planned'));
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {habitModalOpen && (
         <m.div
           key="habit-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={{ duration: 0.19, ease: 'easeOut' }} className={sheetBackdrop}
+          transition={{ duration: 0.19, ease: 'easeOut' }} className={dashSheetBackdrop}
           role="dialog" aria-modal="true" aria-label={isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}
           onClick={(e) => { if (e.target === e.currentTarget) setHabitModalOpen(false); }}
         >
@@ -217,6 +220,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           </m.div>
         </m.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };

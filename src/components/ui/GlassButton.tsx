@@ -7,6 +7,8 @@ export type GlassButtonSize = 'sm' | 'md' | 'icon';
 export interface GlassButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: GlassButtonVariant;
   size?: GlassButtonSize;
+  /** One-shot light sweep on tap. Off by default; never on modal-opening/closing triggers. */
+  sweep?: boolean;
 }
 
 const VARIANT_CLASSES: Record<GlassButtonVariant, string> = {
@@ -27,7 +29,7 @@ const SIZE_CLASSES: Record<GlassButtonSize, string> = {
 
 /** Unified frosted-glass button primitive supporting DayRhythm dark & sun themes. */
 export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>(
-  ({ variant = 'default', size = 'md', type = 'button', className = '', onClick, onAnimationEnd, children, ...rest }, ref) => {
+  ({ variant = 'default', size = 'md', sweep = false, type = 'button', className = '', onClick, onAnimationEnd, children, ...rest }, ref) => {
     const innerRef = useRef<HTMLButtonElement | null>(null);
     const setRefs = useCallback((node: HTMLButtonElement | null) => {
       innerRef.current = node;
@@ -36,7 +38,7 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
     }, [ref]);
 
     const handleClick: React.MouseEventHandler<HTMLButtonElement> = (e) => {
-      if (variant === 'primary') triggerSweep(innerRef.current);
+      if (sweep) triggerSweep(innerRef.current);
       onClick?.(e);
     };
 

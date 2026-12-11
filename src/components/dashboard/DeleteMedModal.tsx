@@ -20,7 +20,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
       isOpen={Boolean(pendingDeleteMed)}
       ariaLabel="تأكيد حذف العلاج على مرحلتين"
       onBack={cancel}
-      backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] p-2 sm:p-4"
+      backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] p-2 sm:p-4 text-sm md:text-base"
       panelClassName="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-rose-500/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4"
     >
       {pendingDeleteMed && (
