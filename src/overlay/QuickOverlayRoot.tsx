@@ -4,6 +4,7 @@ import { EmojiText } from '../components/EmojiText';
 import { FluentEmoji } from '../components/FluentEmoji';
 import { GlassButton } from '../components/ui/GlassButton';
 import { useSweep } from '../hooks/useSweep';
+import { useAmbientGlassLight } from '../hooks/useAmbientGlassLight';
 import type { WidgetSnapshotV1 } from '../app/widgetSnapshotBuilder';
 import { askTodayFromSnapshot } from './askToday';
 import {
@@ -24,6 +25,7 @@ export const QuickOverlayRoot: React.FC = () => {
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const { ref: cardRef, fireSweep } = useSweep<HTMLDivElement>(true);
+  useAmbientGlassLight();
 
   useEffect(() => {
     const isSun = snapshot?.theme === 'sun';

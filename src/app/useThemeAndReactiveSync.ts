@@ -9,6 +9,7 @@ import {
   resolveSolarMinutes, resolveSolarSunMode, setAutoSunOverride, useAutoSunThemeEnabled,
 } from './autoSunThemeStore';
 import { useSolarPhase } from '../hooks/useSolarPhase';
+import { useAmbientGlassLight } from '../hooks/useAmbientGlassLight';
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
@@ -37,6 +38,7 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
 
   const autoSunEnabled = useAutoSunThemeEnabled();
   useSolarPhase({ prayers, dailyRhythmPlan, activeTimeZone, todayCairoIso });
+  useAmbientGlassLight();
   const { sunriseMin, maghribMin } = resolveSolarMinutes(prayers, dailyRhythmPlan);
   const sunModeRef = useRef(sunMode);
   sunModeRef.current = sunMode;
