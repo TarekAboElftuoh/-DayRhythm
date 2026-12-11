@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { AnimatePresence, m, useDragControls } from 'framer-motion';
+import { m, useDragControls } from 'framer-motion';
 import { CalendarClock, CheckCircle2, ChevronDown, Circle, GripVertical, Trash2 } from 'lucide-react';
 import { previewFamilyBurst } from '../../engines/audio/tones';
 import { haptic } from '../../services/hapticBridge';
@@ -9,14 +9,13 @@ import { subtaskProgress } from '../dashboard/subtaskOps';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { QuickDeferRow } from './QuickDeferRow';
 import { SubtaskChecklist } from './SubtaskChecklist';
-import { TaskCardEditor } from './TaskCardEditor';
 import { TaskMetaChips } from './TaskMetaChips';
 import type { TaskCardProps } from './taskTypes';
 import { PRIORITY_HEX, PRIORITY_LABEL, PRIORITY_NEXT, rtlSwipeRevealSide, scrubPriority, swipeStage, type SwipeStage } from './taskScrub';
 
 export const TaskCard: React.FC<TaskCardProps> = ({
-  task, lists, dates, todayIso, tomorrowIso, showList, onPatch, onRemove, onAddList,
-  open, onToggleOpen, subtasksOpen, onToggleSubtasks, showDefer, anchors, busy, onStartGridDrag,
+  task, todayIso, tomorrowIso, showList, onPatch, onRemove,
+  onOpen, subtasksOpen, onToggleSubtasks, showDefer, onStartGridDrag,
 }) => {
   const [stage, setStage] = useState<SwipeStage>('none');
   const [deferOpen, setDeferOpen] = useState(false);
@@ -101,8 +100,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
 
             <button
               type="button"
-              aria-expanded={open}
-              onClick={() => { setDeferOpen(false); onToggleOpen(task.id); }}
+              onClick={() => { setDeferOpen(false); onOpen(task.id); }}
               className="min-h-[52px] min-w-0 flex-1 py-1.5 text-start cursor-pointer"
             >
               <span className={`block truncate text-sm font-medium ${task.completed ? 'text-zinc-400 line-through' : 'text-zinc-100'}`}>
@@ -154,40 +152,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             )}
 
             <button type="button" onClick={toggleDone} className="flex min-w-[48px] shrink-0 items-center justify-center text-zinc-400 cursor-pointer" aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}>
-              {task.completed
-                ? <CheckCircle2 strokeWidth={1.75} className="h-5 w-5 text-[var(--dr-success)]" />
-                : <Circle strokeWidth={1.75} className="h-5 w-5" />}
+              {task.completed ? <CheckCircle2 strokeWidth={1.75} className="h-5 w-5 text-[var(--dr-success)]" /> : <Circle strokeWidth={1.75} className="h-5 w-5" />}
             </button>
           </div>
-
-          {showDefer && deferOpen && (
-            <QuickDeferRow task={task} todayIso={todayIso} tomorrowIso={tomorrowIso} onPatch={onPatch} onClose={() => setDeferOpen(false)} />
-          )}
-
-          {subtasksOpen && !open && progress.total > 0 && (
-            <SubtaskChecklist task={task} onPatch={onPatch} />
-          )}
-
-          <AnimatePresence initial={false}>
-            {open && (
-              <m.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 38 }}
-                className="overflow-hidden"
-                onPointerDown={(e) => e.stopPropagation()}
-              >
-                <div className="px-3 pb-3">
-                  <TaskCardEditor
-                    task={task} lists={lists} dates={dates} todayIso={todayIso}
-                    onPatch={onPatch} onClose={() => onToggleOpen(task.id)} onDelete={() => onRemove(task)}
-                    onAddList={onAddList} anchors={anchors} busy={busy}
-                  />
-                </div>
-              </m.div>
-            )}
-          </AnimatePresence>
+          {showDefer && deferOpen && <QuickDeferRow task={task} todayIso={todayIso} tomorrowIso={tomorrowIso} onPatch={onPatch} onClose={() => setDeferOpen(false)} />}
+          {subtasksOpen && progress.total > 0 && <SubtaskChecklist task={task} onPatch={onPatch} />}
         </m.div>
       </MotionMaxScope>
     </div>

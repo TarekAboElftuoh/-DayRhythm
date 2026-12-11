@@ -1,0 +1,26 @@
+import React from 'react';
+import { LayoutGroup } from 'framer-motion';
+import { CreateEventDatePicker } from '../../dashboard/CreateEventDatePicker';
+import { DateScrubTrack } from '../ScrubTracks';
+
+export interface AnyDateRowProps {
+  id: string;
+  dates: string[];
+  value: string;
+  todayIso: string;
+  onChange: (iso: string) => void;
+}
+
+/** Quick date scrub track with inline 44x44 calendar trigger. `''` = no date. */
+export const AnyDateRow: React.FC<AnyDateRowProps> = ({ id, dates, value, todayIso, onChange }) => (
+  <div className="flex items-center gap-1.5">
+    <div className="min-w-0 flex-1">
+      <LayoutGroup id={id}>
+        <DateScrubTrack dates={dates} value={value} onChange={onChange} />
+      </LayoutGroup>
+    </div>
+    <div className="h-11 w-11 shrink-0 [&>div]:h-full" aria-label="اختر تاريخاً من التقويم">
+      <CreateEventDatePicker value={value || todayIso} todayIso={todayIso} onPick={onChange} label="" />
+    </div>
+  </div>
+);
