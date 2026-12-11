@@ -22,5 +22,6 @@ export function buildNewDayTask(draft: NewTaskDraft & { subtasks?: Subtask[] }, 
   if (draft.durationMin && draft.durationMin > 0) task.durationMin = draft.durationMin;
   if (draft.notes) task.notes = draft.notes;
   if (draft.recurrence) task.recurrence = draft.recurrence;
+  if (draft.allowOverlap && draft.scheduledTime) task.allowOverlap = true;
   return task;
 }

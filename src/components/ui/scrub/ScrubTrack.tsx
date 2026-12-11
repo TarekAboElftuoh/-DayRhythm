@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import {
-  absoluteValue, clampSnap, fineEngaged, fineValue, offTrack, pointerRatio, resolveStep, type Resolve,
+  absoluteValue, canFineScrub, clampSnap, fineEngaged, fineFrac, fineValue, offTrack, pointerRatio, resolveStep, type Resolve,
 } from './scrubMath';
 import { SCRUB_TRACK_CLS } from './tokens';
 
@@ -13,8 +13,10 @@ export interface ScrubTrackProps {
   span?: number;
   /** Right edge = min. Only for RTL segmented pickers; sliders stay physical LTR. */
   rtl?: boolean;
-  /** Custom absolute fraction→value (segmented pickers). Disables fine-scrub. */
+  /** Custom absolute fraction→value. Fine-scrub requires `fromValue`. */
   toValue?: (frac: number) => number;
+  /** Inverse of `toValue` (value→fraction [0, 1]) enabling fine-scrub on custom scales. */
+  fromValue?: (v: number) => number;
   resolve?: Resolve;
   /** Fires on pointer release with the final value. */
   onRelease?: (v: number) => void;
@@ -27,9 +29,9 @@ export interface ScrubTrackProps {
 
 /** Pointer-captured scrub track: 1:1 absolute tap/drag, vertical pull-away = fine scrub, arrows = ±step. */
 export const ScrubTrack: React.FC<ScrubTrackProps> = ({
-  value, min, max, step, span, rtl, toValue, resolve, onRelease, onChange, className = '', children, ...aria
+  value, min, max, step, span, rtl, toValue, fromValue, resolve, onRelease, onChange, className = '', children, ...aria
 }) => {
-  const st = useRef<{ v: number; fine: { x: number; v: number } | null } | null>(null);
+  const st = useRef<{ v: number; fine: { x: number; v: number; f: number } | null } | null>(null);
   const emit = (next: number, prev: number) => {
     const r = resolveStep(prev, next, min, max, step, resolve);
     if (r !== prev) onChange(r);
@@ -60,9 +62,12 @@ export const ScrubTrack: React.FC<ScrubTrackProps> = ({
         const s = st.current;
         if (!s) return;
         const rect = e.currentTarget.getBoundingClientRect();
-        if (!rtl && !toValue && fineEngaged(!!s.fine, offTrack(e.clientY, rect))) {
-          s.fine ??= { x: e.clientX, v: s.v };
-          s.v = emit(fineValue(s.fine.v, e.clientX - s.fine.x, rect.width, min, max, step, span), s.v);
+        if (canFineScrub(rtl, Boolean(toValue), Boolean(fromValue)) && fineEngaged(!!s.fine, offTrack(e.clientY, rect))) {
+          s.fine ??= { x: e.clientX, v: s.v, f: fromValue ? fromValue(s.v) : 0 };
+          const next = toValue
+            ? toValue(fineFrac(s.fine.f, e.clientX - s.fine.x, rect.width))
+            : fineValue(s.fine.v, e.clientX - s.fine.x, rect.width, min, max, step, span);
+          s.v = emit(next, s.v);
           return;
         }
         s.fine = null;

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { absoluteValue, clampSnap, fineEngaged, fineValue, offTrack, pointerRatio, resolveStep } from './scrubMath';
+import {
+  absoluteValue, canFineScrub, clamp01, clampSnap, fineEngaged, fineFrac, fineValue, offTrack, pointerRatio, resolveStep,
+} from './scrubMath';
 
 const rect = { left: 100, width: 300, top: 200, bottom: 244 };
 const at = (x: number, min = 0, max = 150, step = 5) => absoluteValue(pointerRatio(x, rect), min, max, step);
@@ -62,5 +64,28 @@ describe('resolve hook', () => {
   it('re-clamps and snaps the resolved value', () => {
     expect(resolveStep(0, 5, 0, 1435, 5, () => 9999)).toBe(1435);
     expect(resolveStep(0, 5, 0, 1435, 5, () => 12)).toBe(10);
+  });
+});
+
+describe('fineFrac and fine-scrub gate', () => {
+  it('moves at 0.25x in fraction space and clamps to [0, 1]', () => {
+    expect(clamp01(-0.2)).toBe(0);
+    expect(clamp01(1.5)).toBe(1);
+    expect(fineFrac(0.5, 0, 400)).toBe(0.5);
+    expect(fineFrac(0.5, 40, 400)).toBeCloseTo(0.525, 6);
+    expect(fineFrac(0.5, -80, 400)).toBeCloseTo(0.45, 6);
+    expect(fineFrac(0.95, 400, 400)).toBe(1);
+    expect(fineFrac(0.05, -400, 400)).toBe(0);
+    expect(fineFrac(0.5, 1, 0)).toBeCloseTo(0.75, 6);
+  });
+
+  it('matches the gate truth table across rtl, toValue, and fromValue', () => {
+    expect(canFineScrub(false, false, false)).toBe(true);
+    expect(canFineScrub(false, false, true)).toBe(true);
+    expect(canFineScrub(false, true, false)).toBe(false);
+    expect(canFineScrub(false, true, true)).toBe(true);
+    expect(canFineScrub(true, false, false)).toBe(false);
+    expect(canFineScrub(true, true, false)).toBe(false);
+    expect(canFineScrub(true, true, true)).toBe(false);
   });
 });

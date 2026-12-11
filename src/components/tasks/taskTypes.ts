@@ -37,6 +37,7 @@ export interface NewTaskDraft {
   durationMin?: number;
   notes?: string;
   recurrence?: TaskRecurrence;
+  allowOverlap?: boolean;
 }
 
 export interface TaskCardProps {
