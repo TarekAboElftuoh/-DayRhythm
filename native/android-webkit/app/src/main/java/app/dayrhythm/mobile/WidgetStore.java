@@ -116,7 +116,8 @@ final class WidgetStore {
             if (habitId != null) action.put("habitId", habitId);
             JSONObject item = target(snap, action);
             if (item == null) return -1;
-            boolean completed = !item.optBoolean("toggle_subtask".equals(kind) ? "done" : "completed");
+            boolean completed = "toggle_habit".equals(kind) ? !HabitsListFactory.done(item)
+                    : !item.optBoolean("toggle_subtask".equals(kind) ? "done" : "completed");
             action.put("completed", completed).put("timestampMs", System.currentTimeMillis());
             patch(snap, action);
             JSONArray next = without(queue(c), key(action), true);
@@ -202,7 +203,10 @@ final class WidgetStore {
     }
     private static JSONObject target(JSONObject snap, JSONObject a) {
         String kind = a.optString("kind");
-        if ("toggle_habit".equals(kind)) return find(snap.optJSONArray("habits"), a.optString("habitId"));
+        if ("toggle_habit".equals(kind)) {
+            JSONObject h = find(snap.optJSONArray("habits"), a.optString("habitId"));
+            return h != null && HabitsListFactory.status(h).isEmpty() ? h : null;
+        }
         JSONObject task = find(snap.optJSONArray("tasks"), a.optString("taskId"));
         if (task == null || !"toggle_subtask".equals(kind)) return task;
         return find(task.optJSONArray("subtasks"), a.optString("subtaskId"));
@@ -219,6 +223,7 @@ final class WidgetStore {
         boolean completed = a.optBoolean("completed");
         boolean subtask = "toggle_subtask".equals(kind);
         item.put(subtask ? "done" : "completed", completed);
+        if ("toggle_habit".equals(kind)) item.put("state", completed ? "done" : "due");
         if (!subtask) {
             String tlId = "toggle_habit".equals(kind) ? "habit_" + a.optString("habitId")
                     : "toggle_task".equals(kind) ? "task_" + a.optString("taskId") : null;

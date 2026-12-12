@@ -37,6 +37,8 @@ final class LiveCountdownTicker implements Runnable {
         long liveRemainingMs = state.liveTargetEpochMs - nowMs;
         long schedRemainingMs = state.schedTargetEpochMs - nowMs;
         long nextWake = Math.min(nextMinuteOrTarget(liveRemainingMs), nextMinuteOrTarget(schedRemainingMs));
+        FocusSession focus = FocusAlarm.active(service, nowMs);
+        if (focus != null && !focus.paused()) nextWake = Math.min(nextWake, nextMinuteOrTarget(focus.end - nowMs));
         if (state.liveAlertsEnabled && !state.liveAlertsAlwaysOn) {
             long untilLeadWindow = liveRemainingMs - state.getEffectiveLeadWindowMs();
             if (untilLeadWindow > 0L) nextWake = Math.min(nextWake, untilLeadWindow);

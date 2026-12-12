@@ -56,43 +56,18 @@ final class QuickActionProcessor {
         }
     }
 
-    static String soundFamilyFrom(String fusionJson) {
-        if (fusionJson == null || fusionJson.isEmpty()) return "";
+    private static JSONObject fusion(String json) {
         try {
-            return new JSONObject(fusionJson).optString("soundFamily", "");
-        } catch (Exception e) {
-            return "";
+            return json == null || json.isEmpty() ? new JSONObject() : new JSONObject(json);
+        } catch (org.json.JSONException invalid) {
+            return new JSONObject();
         }
     }
 
-    /** Exact web occurrenceKey carried inside the fusion blob so native "تم" never guesses it. "" when absent. */
-    static String fusionOccurrenceKey(String fusionJson) {
-        if (fusionJson == null || fusionJson.isEmpty()) return "";
-        try {
-            return new JSONObject(fusionJson).optString("occurrenceKey", "");
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    /** Silent / vibrate-only / prayer-silence rule carried with the alarm. */
-    static boolean fusionMuted(String fusionJson) {
-        if (fusionJson == null || fusionJson.isEmpty()) return false;
-        try {
-            return new JSONObject(fusionJson).optBoolean("muted", false);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    static String fusionHabitId(String fusionJson) {
-        if (fusionJson == null || fusionJson.isEmpty()) return "";
-        try {
-            return new JSONObject(fusionJson).optString("habitId", "");
-        } catch (Exception e) {
-            return "";
-        }
-    }
+    static String soundFamilyFrom(String json) { return fusion(json).optString("soundFamily", ""); }
+    static String fusionOccurrenceKey(String json) { return fusion(json).optString("occurrenceKey", ""); }
+    static boolean fusionMuted(String json) { return fusion(json).optBoolean("muted", false); }
+    static String fusionHabitId(String json) { return fusion(json).optString("habitId", ""); }
 
     static void setActiveZone(Context context, String zone) {
         java.time.ZoneId.of(zone);
@@ -106,6 +81,24 @@ final class QuickActionProcessor {
     }
 
     private static final String KEY_PENDING_ACTIONS = "pending_quick_actions_json";
+
+    static synchronized void onFocus(Context context, Intent intent, long tap) {
+        FocusSession current = FocusAlarm.active(context, tap);
+        String action = intent.getStringExtra("action");
+        FocusSession next = current == null ? null : current.apply(action, tap);
+        if (next == null || !FocusNotification.identity(current, action).equals(intent.getData())) return;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
+        try {
+            JSONArray queue = new JSONArray(prefs.getString(KEY_PENDING_ACTIONS, "[]"));
+            queue.put(new JSONObject().put("action", action).put("sessionId", current.id)
+                    .put("actionId", java.util.UUID.randomUUID().toString()));
+            if (!FocusAlarm.save(context, prefs.edit().putString(KEY_PENDING_ACTIONS, queue.toString()), next, tap)) return;
+            DayRhythmSyncService.refreshServiceNotification(context);
+            broadcastPendingQueueUpdated(context);
+        } catch (org.json.JSONException invalid) {
+            android.util.Log.e("QuickActionProcessor", "Could not persist focus action");
+        }
+    }
 
     static void onDismiss(Context context, int notifId, String kind, AlertIdentity identity) {
         ActiveAlertCloser.closeAlert(context, notifId);

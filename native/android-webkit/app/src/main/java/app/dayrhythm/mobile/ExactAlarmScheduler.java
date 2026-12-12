@@ -136,16 +136,8 @@ final class ExactAlarmScheduler {
                 String oldSig = prevMap.get(reqCode);
                 if (forceReschedule || !sig.equals(oldSig)) {
                     anyAlarmChanged = true;
-                    replacements.add(() -> scheduleSingleExactAlarm(
-                            context, reqCode, alarmId, kind,
-                            title,
-                            body,
-                            medId,
-                            doseTime,
-                            triggerAtMs,
-                            snoozeMin,
-                            fusionJson
-                    ));
+                    replacements.add(() -> scheduleSingleExactAlarm(context, reqCode, alarmId, kind,
+                            title, body, medId, doseTime, triggerAtMs, snoozeMin, fusionJson));
                 }
             }
             anyAlarmChanged |= StaleAlarmCleaner.cancelStale(context, am, prevMap, nextMap, nowMs, zoneId);
@@ -170,6 +162,14 @@ final class ExactAlarmScheduler {
         if (anyAlarmChanged || !alarmsArrayStr.equals(prevCached) || forceReschedule) {
             DayRhythmSyncService.onScheduleUpdated(context);
         }
+    }
+
+    static synchronized void updateFocusSession(Context context, Object raw) throws JSONException {
+        FocusAlarm.accept(context, raw);
+    }
+
+    static synchronized void onFocusAction(Context context, Intent intent, long tap) {
+        QuickActionProcessor.onFocus(context, intent, tap);
     }
 
     public static synchronized void scheduleFocusAlarm(Context context, long at, String title, String body, int minutes) {

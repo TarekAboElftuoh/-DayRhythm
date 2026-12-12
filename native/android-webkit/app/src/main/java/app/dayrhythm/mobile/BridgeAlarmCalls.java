@@ -50,6 +50,7 @@ final class BridgeAlarmCalls {
             String scheduleClockLabel = obj.optString("scheduleClockLabel", "");
             long scheduleTargetEpochMs = obj.optLong("scheduleTargetEpochMs", 0L);
             String scheduleNextUpSummary = obj.optString("scheduleNextUpSummary", "");
+            if (obj.has("focusSession")) ExactAlarmScheduler.updateFocusSession(context, obj.opt("focusSession"));
             SyncServiceIntents.pushLiveStatus(
                     context,
                     emoji,

@@ -46,11 +46,8 @@ final class LiveStatusNotificationBuilder {
                 Log.w(TAG, "delete legacy channels failed", e);
             }
 
-            NotificationChannel liveAlerts = new NotificationChannel(
-                    DayRhythmSyncService.CHANNEL_LIVE_ALERTS,
-                    "العد التنازلي للمهمة القادمة (Live Alert)",
-                    NotificationManager.IMPORTANCE_DEFAULT
-            );
+            NotificationChannel liveAlerts = new NotificationChannel(DayRhythmSyncService.CHANNEL_LIVE_ALERTS,
+                    "العد التنازلي للمهمة القادمة (Live Alert)", NotificationManager.IMPORTANCE_DEFAULT);
             liveAlerts.setDescription("يعرض اسم المهمة القادمة والعد التنازلي التفاعلي بجوار ثقب الكاميرا (OnePlus 12R)");
             liveAlerts.setShowBadge(false);
             liveAlerts.setSound(null, null);
@@ -67,6 +64,8 @@ final class LiveStatusNotificationBuilder {
         LiveState s = service.state;
         BatteryChargeMonitor b = service.battery;
         long nowMs = System.currentTimeMillis();
+        FocusSession focus = s.persistentCountdownEnabled ? FocusAlarm.active(service, nowMs) : null;
+        if (focus != null) return "focus|" + focus.revision() + "|" + focus.title + "|" + focus.summary(nowMs);
         long schedMinutes = remainingMinutes(s.schedTargetEpochMs - nowMs);
         return schedMinutes + "|" + s.liveEmoji + "|" + s.liveTitle + "|" + s.liveStatusLabel + "|" + s.liveKind
                 + "|" + s.liveTargetEpochMs + "|" + s.liveAlertsEnabled + "|" + s.liveAlertsLeadMinutes
@@ -111,12 +110,8 @@ final class LiveStatusNotificationBuilder {
         BatteryChargeMonitor b = service.battery;
         Intent openIntent = new Intent(service, MainActivity.class);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(
-                service,
-                0,
-                openIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        PendingIntent pi = PendingIntent.getActivity(service, 0, openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         long nowMs = System.currentTimeMillis();
         boolean isChargingNow = b.lastBroadcastCharging && b.lastBroadcastBatteryLevel >= 0;
@@ -138,6 +133,8 @@ final class LiveStatusNotificationBuilder {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(pi);
 
+        FocusSession focus = s.persistentCountdownEnabled ? FocusAlarm.active(service, nowMs) : null;
+        if (focus != null) return new FocusNotification(service, focus, nowMs).build(builder);
         String chargeTag = "";
         if (isChargingNow) {
             String etaStr = b.lastBroadcastEtaMinutes > 0

@@ -63,6 +63,10 @@ final class MedicationDose {
         }
     }
 
+    static boolean requiresConfirmation(long tappedAtMs, long earliestSafeDoseAtMs) {
+        return earliestSafeDoseAtMs > 0 && tappedAtMs < earliestSafeDoseAtMs;
+    }
+
     static long safeTime(String fusion) {
         if (fusion == null) return 0;
         try {

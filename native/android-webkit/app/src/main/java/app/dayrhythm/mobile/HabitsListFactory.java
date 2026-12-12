@@ -12,7 +12,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Rows of the Daily Habits widget: open habits first, completed muted and struck at the bottom. */
+/** Due habits first, then neutral days and finally completed habits. */
 final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
     private static final class Row {
         String habitId;
@@ -20,6 +20,7 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         String emojiKey = "";
         String title;
         String time = "";
+        boolean neutral;
         boolean done;
         boolean held;
     }
@@ -32,17 +33,37 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         this.context = context;
     }
 
+    static boolean done(JSONObject habit) {
+        Object state = habit.opt("state");
+        if ("done".equals(state)) return true;
+        if ("due".equals(state) || !status(habit).isEmpty()) return false;
+        return habit.optBoolean("completed"); // Legacy snapshots.
+    }
+
+    static String status(JSONObject habit) {
+        Object state = habit.opt("state");
+        if ("paused".equals(state)) return "متوقفة مؤقتًا";
+        if ("skipped".equals(state)) return "تم التخطي";
+        return "";
+    }
+
     /** A just-completed habit keeps its place until its hold expires. */
     static List<JSONObject> select(Context context, JSONObject snap) {
         List<JSONObject> open = new ArrayList<>();
+        List<JSONObject> neutral = new ArrayList<>();
         List<JSONObject> done = new ArrayList<>();
         JSONArray habits = snap == null ? null : snap.optJSONArray("habits");
         for (int i = 0; habits != null && i < habits.length(); i++) {
             JSONObject h = habits.optJSONObject(i);
             if (h == null) continue;
-            boolean settled = h.optBoolean("completed") && !held(context, h.optString("id"));
+            if (!status(h).isEmpty()) {
+                neutral.add(h);
+                continue;
+            }
+            boolean settled = done(h) && !held(context, h.optString("id"));
             (settled ? done : open).add(h);
         }
+        open.addAll(neutral);
         open.addAll(done);
         return open;
     }
@@ -62,8 +83,10 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
             row.emoji = habit.optString("emoji").trim();
             row.emojiKey = habit.optString("emojiKey");
             row.title = habit.optString("title");
-            row.time = WidgetThemeBinder.time(habit.optString("time12h"));
-            row.done = habit.optBoolean("completed");
+            String label = status(habit);
+            row.neutral = !label.isEmpty();
+            row.time = row.neutral ? label : WidgetThemeBinder.time(habit.optString("time12h"));
+            row.done = done(habit);
             row.held = row.done && held(context, row.habitId);
             rows.add(row);
         }
@@ -77,6 +100,7 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         Row row = rows.get(position);
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_row_habit);
         WidgetThemeBinder.background(views, R.id.row_card, theme.rowCard(row.held));
+        views.setViewVisibility(R.id.row_check_hit, row.neutral ? View.GONE : View.VISIBLE);
         views.setImageViewResource(R.id.row_check, theme.checkIcon(row.done));
         views.setContentDescription(R.id.row_check_hit, WidgetThemeBinder.toggleDescription(row.title, row.done));
         boolean hasEmoji = !row.emoji.isEmpty() || !row.emojiKey.isEmpty();
@@ -97,7 +121,7 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         Intent open = new Intent()
                 .putExtra(WidgetActionReceiver.EXTRA_OP, "open")
                 .putExtra(WidgetActionReceiver.EXTRA_DEEP_LINK, "open_habits");
-        views.setOnClickFillInIntent(R.id.row_check_hit, toggle);
+        views.setOnClickFillInIntent(R.id.row_check_hit, row.neutral ? open : toggle);
         views.setOnClickFillInIntent(R.id.row_body_hit, open);
         return views;
     }

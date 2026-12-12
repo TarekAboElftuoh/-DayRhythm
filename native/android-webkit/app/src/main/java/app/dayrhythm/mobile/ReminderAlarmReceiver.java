@@ -52,6 +52,10 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         if (context == null || intent == null) return;
         String action = intent.getAction();
         if (action == null) return;
+        if (FocusNotification.ACTION.equals(action)) {
+            ExactAlarmScheduler.onFocusAction(context, intent, tap);
+            return;
+        }
         if (ACTION_DISMISS_CHARGE.equals(action)) {
             dismissMatching(context, "", "charge", "native_dismiss", 0L);
             notifyWebDismissed("", "charge", "native_dismiss");

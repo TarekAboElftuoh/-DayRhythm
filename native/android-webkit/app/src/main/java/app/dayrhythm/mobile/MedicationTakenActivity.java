@@ -47,7 +47,7 @@ public final class MedicationTakenActivity extends Activity {
             }
             if (host != null) host.finish();
         };
-        if (!requiresConfirmation(tap, safe)) {
+        if (!MedicationDose.requiresConfirmation(tap, safe)) {
             record.run();
             return;
         }
@@ -56,8 +56,7 @@ public final class MedicationTakenActivity extends Activity {
             unavailable(context);
             return;
         }
-        String warning = safe == 0 ? "تعذّر التحقق من وقت الجرعة الآمن."
-                : "هذا أبكر من الوقت الآمن المحدد للجرعة (" +
+        String warning = "هذا أبكر من الوقت الآمن المحدد للجرعة (" +
                 new SimpleDateFormat("dd/MM hh:mm a", new Locale("ar")).format(new Date(safe)) + ").";
         new AlertDialog.Builder(host)
                 .setTitle("تأكيد تسجيل الجرعة")
@@ -67,10 +66,6 @@ public final class MedicationTakenActivity extends Activity {
                 .setOnDismissListener(dialog -> {
                     if (host instanceof MedicationTakenActivity) host.finish();
                 }).show();
-    }
-
-    static boolean requiresConfirmation(long tap, long safe) {
-        return safe <= 0 || tap < safe;
     }
 
     private static void unavailable(Context context) {

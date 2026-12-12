@@ -81,11 +81,8 @@ final class AlarmNotifier {
         NotificationChannel existing = nm.getNotificationChannel(CHANNEL_ID);
         if (existing != null) return;
 
-        NotificationChannel ch = new NotificationChannel(
-                CHANNEL_ID,
-                "تنبيهات إيقاع اليوم",
-                NotificationManager.IMPORTANCE_HIGH
-        );
+        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات إيقاع اليوم",
+                NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("تنبيهات الصلاة وشرب الماء والعلاجات والمهام — بصوت التطبيق نفسه لكل نوع");
         ch.enableVibration(true);
         ch.setVibrationPattern(AlarmAudioEngine.VIBRATION_PATTERN);
@@ -141,7 +138,9 @@ final class AlarmNotifier {
         doneIntent.putExtra(EXTRA_DOSE_TIME, doseTime);
         doneIntent.putExtra(EXTRA_FUSION, fusion);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent donePi = "medication".equals(kind)
+        boolean mayNeedConfirmation = "medication".equals(kind)
+                && MedicationDose.requiresConfirmation(System.currentTimeMillis(), MedicationDose.safeTime(fusion));
+        PendingIntent donePi = mayNeedConfirmation
                 ? PendingIntent.getActivity(context, notifId + 100_000,
                         doneIntent.setClass(context, MedicationTakenActivity.class), flags)
                 : PendingIntent.getBroadcast(context, notifId + 100_000, doneIntent, flags);

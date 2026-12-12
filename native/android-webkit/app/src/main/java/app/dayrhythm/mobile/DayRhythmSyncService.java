@@ -71,7 +71,7 @@ public class DayRhythmSyncService extends Service {
             }
             SharedPreferences alarms = context.getSharedPreferences(ReminderAlarmReceiver.PREFS_ALARMS, MODE_PRIVATE);
             String cached = alarms.getString(ReminderAlarmReceiver.KEY_CACHED_SCHEDULE, "");
-            return cached != null && !cached.trim().isEmpty();
+            return (cached != null && !cached.trim().isEmpty()) || FocusAlarm.active(context, System.currentTimeMillis()) != null;
         } catch (Exception ignored) {
             return false;
         }
@@ -176,6 +176,7 @@ public class DayRhythmSyncService extends Service {
         battery.reevaluate();
         if (intent != null && ACTION_REFRESH_NOTIF.equals(intent.getAction())) {
             startForegroundCompat(notifications.build());
+            ticker.restart();
             return START_STICKY;
         }
 

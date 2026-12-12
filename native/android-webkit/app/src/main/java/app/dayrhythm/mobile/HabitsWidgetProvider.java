@@ -56,10 +56,12 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
         boolean narrow = !preview && WidgetThemeBinder.narrowerThan(AppWidgetManager.getInstance(context), widgetId, 210);
         boolean stale = snap != null && WidgetStore.isStaleDay(snap);
         List<JSONObject> habits = HabitsListFactory.select(context, snap);
-        int total = habits.size();
+        int total = 0;
         int done = 0;
         for (JSONObject habit : habits) {
-            if (habit.optBoolean("completed") && (!stale || HabitsListFactory.held(context, habit.optString("id")))) {
+            if (!HabitsListFactory.status(habit).isEmpty()) continue;
+            total++;
+            if (HabitsListFactory.done(habit) && (!stale || HabitsListFactory.held(context, habit.optString("id")))) {
                 done++;
             }
         }
@@ -67,7 +69,7 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
         String count = snap != null && total > 0 ? "\u2066" + done + "/" + total + "\u2069" : "";
         if (stale) count = "أمس";
         String empty = snap == null ? "افتح إيقاع اليوم للمزامنة" : "مفيش عادات النهارده";
-        if (preview && total > 0) {
+        if (preview && !habits.isEmpty()) {
             empty = previewSummary(habits);
         }
 
@@ -79,7 +81,8 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
         WidgetThemeBinder.background(views, R.id.widget_count, stale ? theme.warnPill() : theme.aquaPill());
         views.setViewVisibility(R.id.widget_count, count.isEmpty() ? View.GONE : View.VISIBLE);
         theme.progress(views, R.id.widget_progress, done, total);
-        WidgetThemeBinder.text(views, R.id.widget_empty, empty, preview && total > 0 ? theme.text : theme.muted);
+        views.setViewVisibility(R.id.widget_progress, total > 0 ? View.VISIBLE : View.GONE);
+        WidgetThemeBinder.text(views, R.id.widget_empty, empty, preview && !habits.isEmpty() ? theme.text : theme.muted);
 
         if (preview) {
             views.setViewVisibility(R.id.widget_list, View.GONE);
@@ -105,6 +108,8 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
             if (i > 0) sb.append('\n');
             String emoji = h.optString("emoji");
             sb.append(emoji.isEmpty() ? "" : emoji + " ").append(h.optString("title"));
+            String label = HabitsListFactory.status(h);
+            if (!label.isEmpty()) sb.append(" · ").append(label);
         }
         return sb.toString();
     }

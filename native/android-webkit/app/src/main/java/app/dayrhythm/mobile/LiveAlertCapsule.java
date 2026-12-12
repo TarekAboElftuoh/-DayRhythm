@@ -55,19 +55,20 @@ final class LiveAlertCapsule {
         BatteryChargeMonitor b = service.battery;
         long nowMs = System.currentTimeMillis();
         long remainingMs = s.liveTargetEpochMs - nowMs;
-        boolean inLeadWindow = s.liveAlertsEnabled && remainingMs > 0L
+        FocusSession focus = s.liveAlertsEnabled ? FocusAlarm.active(service, nowMs) : null;
+        boolean inLeadWindow = focus == null && s.liveAlertsEnabled && remainingMs > 0L
                 && (s.liveAlertsAlwaysOn || remainingMs <= s.getEffectiveLeadWindowMs());
         boolean isChargingNow = b.lastBroadcastCharging && b.lastBroadcastBatteryLevel >= 0;
-        boolean chargePromote = s.liveAlertsEnabled && s.liveAlertsShowCharging && isChargingNow;
+        boolean chargePromote = focus == null && s.liveAlertsEnabled && s.liveAlertsShowCharging && isChargingNow;
 
         // A promoted Live Alert posted while the primary alarm notification is up steals its
         // heads-up slot on OxygenOS — stand down for that alert's 60s active window.
         boolean primaryAlertActive = nowMs - ReminderAlarmReceiver.lastPrimaryAlertPostedMs < 60_000L;
-        if ((!inLeadWindow && !chargePromote) || primaryAlertActive) {
+        if ((focus == null && !inLeadWindow && !chargePromote) || primaryAlertActive) {
             if (liveIslandCurrentlyShown || !lastLiveAlertStateKey.isEmpty()) {
                 cancel();
             }
-            if (primaryAlertActive && (chargePromote || inLeadWindow)) {
+            if (primaryAlertActive && (focus != null || chargePromote || inLeadWindow)) {
                 service.handler.postDelayed(retryAfterAlarm, ReminderAlarmReceiver.lastPrimaryAlertPostedMs + 60_000L - nowMs);
             }
             return;
@@ -81,7 +82,15 @@ final class LiveAlertCapsule {
         String iconKind;
         long countdownTargetMs = 0L;
 
-        if (inLeadWindow) {
+        if (focus != null) {
+            capsuleEmoji = "";
+            compactPill = focus.paused() ? "متوقف" : "";
+            expandedTitle = focus.title;
+            expandedText = focus.summary(nowMs);
+            accentColor = 0xFF7FFFD4;
+            iconKind = "task";
+            countdownTargetMs = focus.end;
+        } else if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
             // Static critical text takes precedence over SystemUI's ticking chronometer.
@@ -111,7 +120,7 @@ final class LiveAlertCapsule {
         String nextKey = inLeadWindow + "|" + countdownTargetMs + "|" + chargePromote
                 + "|" + capsuleEmoji + "|" + (compactPill != null ? compactPill : "")
                 + "|" + expandedTitle + "|" + (expandedText != null ? expandedText : "")
-                + "|" + accentColor + "|" + iconKind;
+                + "|" + accentColor + "|" + iconKind + "|" + (focus == null ? "" : focus.revision());
         if (nextKey.equals(lastLiveAlertStateKey) && liveIslandCurrentlyShown) {
             return;
         }
@@ -130,6 +139,7 @@ final class LiveAlertCapsule {
                 : Icon.createWithResource(service, LiveAlertStyleHelper.getSmallIconForKind(iconKind));
 
         Bundle liveExtras = new Bundle();
+        boolean ticking = countdownTargetMs > 0;
         Notification.Builder builder = new Notification.Builder(service, DayRhythmSyncService.CHANNEL_LIVE_ALERTS)
                 .setSmallIcon(smallIcon)
                 .setOngoing(true)
@@ -140,14 +150,13 @@ final class LiveAlertCapsule {
                 .setContentText(expandedText)
                 .setSubText(null)
                 .setColor(accentColor)
-                .setShowWhen(inLeadWindow)
-                .setUsesChronometer(inLeadWindow)
-                .setChronometerCountDown(inLeadWindow)
+                .setShowWhen(ticking)
+                .setUsesChronometer(ticking)
+                .setChronometerCountDown(ticking)
                 .setCategory(Notification.CATEGORY_PROGRESS);
 
-        if (inLeadWindow) {
-            builder.setWhen(countdownTargetMs);
-        }
+        if (ticking) builder.setWhen(countdownTargetMs);
+        if (focus != null) new FocusNotification(service, focus, nowMs).addActions(builder);
 
         applyPlatformLiveAlertFlags(builder, liveExtras, true, compactPill);
         builder.addExtras(liveExtras);
