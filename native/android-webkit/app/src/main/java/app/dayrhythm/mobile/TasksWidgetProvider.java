@@ -125,7 +125,7 @@ public class TasksWidgetProvider extends AppWidgetProvider {
         bindHeader(views, theme, title, count, done, total, narrow, stale);
         WidgetThemeBinder.text(views, R.id.widget_empty, empty, theme.muted);
         views.setOnClickPendingIntent(R.id.widget_title, WidgetThemeBinder.openApp(context, headerLink));
-        views.setOnClickPendingIntent(R.id.widget_add, WidgetThemeBinder.openApp(context, "add_task"));
+        views.setOnClickPendingIntent(R.id.widget_add, WidgetThemeBinder.quickAdd(context));
         views.setOnClickPendingIntent(R.id.widget_empty, WidgetThemeBinder.openApp(context, null));
         views.setRemoteAdapter(R.id.widget_list,
                 WidgetListService.intentFor(context, WidgetListService.KIND_TASKS, widgetId));

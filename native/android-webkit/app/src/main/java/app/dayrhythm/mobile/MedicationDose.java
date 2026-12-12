@@ -101,6 +101,12 @@ final class MedicationDose {
         edit.putString(TAKEN, recent(context).put(key, tap).toString());
     }
 
+    /** An undone widget tap: the occurrence may alert again. */
+    static void forget(Context context, String key) {
+        JSONObject taken = recent(context);
+        if (taken.remove(key) != null) prefs(context).edit().putString(TAKEN, taken.toString()).commit();
+    }
+
     static void close(Context context, String key) {
         for (ActiveAlertStore.Entry entry : ActiveAlertStore.all(context)) {
             if ("medication".equals(entry.identity.kind) && key.equals(entry.identity.occurrenceKey)) {

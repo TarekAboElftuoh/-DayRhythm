@@ -200,7 +200,7 @@ public class AlarmActivity extends Activity implements SensorEventListener {
         View root = cardScreen.build();
         elapsedView = cardScreen.elapsedView;
         setContentView(root);
-
+        AmbientLight.dimIfDark(this);
         // Start live elapsed timer
         handler.post(elapsedRunnable);
 

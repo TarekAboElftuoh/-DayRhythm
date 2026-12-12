@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -18,6 +20,10 @@ public final class MedicationTakenActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         long tap = System.currentTimeMillis();
         super.onCreate(state);
+        if (state == null && HealthActions.ACTION_WIDGET_DOSE.equals(getIntent().getAction())) {
+            fromWidget(tap);
+            return;
+        }
         if (state != null || !ACTION_MARK_DONE.equals(getIntent().getAction())) {
             finish();
             return;
@@ -56,6 +62,10 @@ public final class MedicationTakenActivity extends Activity {
             unavailable(context);
             return;
         }
+        confirmEarly(host, safe, record);
+    }
+
+    private static void confirmEarly(Activity host, long safe, Runnable record) {
         String warning = "هذا أبكر من الوقت الآمن المحدد للجرعة (" +
                 new SimpleDateFormat("dd/MM hh:mm a", new Locale("ar")).format(new Date(safe)) + ").";
         new AlertDialog.Builder(host)
@@ -66,6 +76,23 @@ public final class MedicationTakenActivity extends Activity {
                 .setOnDismissListener(dialog -> {
                     if (host instanceof MedicationTakenActivity) host.finish();
                 }).show();
+    }
+
+    /** A widget / overlay tap: no ringing alert, so the snapshot's dose is the authority. */
+    private void fromWidget(long tap) {
+        JSONObject dose = HealthActions.dose(WidgetStore.snapshot(this));
+        if (dose == null || !dose.optString("occurrenceKey")
+                .equals(getIntent().getStringExtra(HealthActions.EXTRA_KEY))) {
+            unavailable(this);
+            return;
+        }
+        long safe = Math.max(dose.optLong(MedicationDose.SAFE), getIntent().getLongExtra(HealthActions.EXTRA_SAFE, 0));
+        Runnable record = () -> {
+            if (!HealthActions.record(this, dose, tap)) unavailable(this);
+            else finish();
+        };
+        if (MedicationDose.requiresConfirmation(tap, safe)) confirmEarly(this, safe, record);
+        else record.run();
     }
 
     private static void unavailable(Context context) {

@@ -36,7 +36,7 @@ final class QuickOverlayBridge {
 
     @JavascriptInterface
     public boolean enqueueAction(String actionJson) {
-        return WidgetQuickAdd.addJson(activity, actionJson);
+        return QuickActions.fromOverlay(activity, actionJson);
     }
 
     @JavascriptInterface

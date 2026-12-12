@@ -28,6 +28,8 @@ final class ScreenShieldController {
     private static final String KEY_SAVED_BRIGHTNESS = "saved_brightness";
     private static final String KEY_SAVED_BRIGHTNESS_MODE = "saved_brightness_mode";
     private static final String KEY_MAX_BRIGHTNESS = "max_brightness";
+    private static final String KEY_DARK_ROOM = "dark_room";
+    private static final float DARK_ROOM_DIM = 0.6f;
     private static final int MIN_BRIGHTNESS_PCT = 15;
     private static final int EXTRA_DIM_BRIGHTNESS_PCT = 25;
 
@@ -59,7 +61,8 @@ final class ScreenShieldController {
         // Every app resume re-syncs; rewriting an unchanged stage would undo the user's manual adjustments.
         String signature = stage + "|" + kelvin + "|" + brightnessPct + "|" + grayscale + "|" + extraDim
                 + "|" + secure + "|" + write;
-        if (!signature.equals(prefs.getString(KEY_SIGNATURE, ""))) {
+        boolean transition = !signature.equals(prefs.getString(KEY_SIGNATURE, ""));
+        if (transition) {
             if (secure) {
                 if (stage > 0) ScreenShieldCompositor.apply(app, prefs, kelvin, grayscale, extraDim);
                 else ScreenShieldCompositor.restore(app, prefs);
@@ -69,11 +72,29 @@ final class ScreenShieldController {
                 if (stage > 0) dim(app, prefs, extraDim ? Math.max(brightnessPct, EXTRA_DIM_BRIGHTNESS_PCT) : brightnessPct);
                 else restoreBrightness(app, prefs);
             }
-            prefs.edit().putString(KEY_SIGNATURE, signature).putInt(KEY_ACTIVE_STAGE, stage).apply();
+            prefs.edit().putString(KEY_SIGNATURE, signature).putInt(KEY_ACTIVE_STAGE, stage)
+                    .putBoolean(KEY_DARK_ROOM, false).apply();
         }
         // The overlay dies with the process, so it is re-checked even when the signature is unchanged.
         // WRITE_SETTINGS can dim the backlight but cannot supply the compositor's warm tint.
-        syncOverlay(app, secure ? 0 : stage, extraDim);
+        syncOverlay(app, secure ? 0 : stage, extraDim, prefs.getBoolean(KEY_DARK_ROOM, false));
+        // The light is read once per stage change, never on a plain re-sync.
+        if (transition && stage > 0) {
+            int level = extraDim ? Math.max(brightnessPct, EXTRA_DIM_BRIGHTNESS_PCT) : brightnessPct;
+            AmbientLight.sample(app, lux -> {
+                if (lux < AmbientLight.DARK_LUX) darken(app, signature, level, secure ? 0 : stage, extraDim);
+            });
+        }
+    }
+
+    /** Dims further for a dark room, unless the stage has moved on since the light was read. */
+    private static synchronized void darken(Context app, String signature, int level, int overlayStage,
+                                            boolean extraDim) {
+        SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!signature.equals(prefs.getString(KEY_SIGNATURE, ""))) return;
+        prefs.edit().putBoolean(KEY_DARK_ROOM, true).apply();
+        if (hasWriteSettings(app)) dim(app, prefs, Math.round(level * DARK_ROOM_DIM));
+        syncOverlay(app, overlayStage, extraDim, true);
     }
 
     static String buildStatusJson(Context context) {
@@ -157,7 +178,7 @@ final class ScreenShieldController {
     }
 
     // shortcut: the overlay lasts only while the process lives, grant WRITE_SECURE_SETTINGS for a durable shield.
-    private static void syncOverlay(Context app, int stage, boolean extraDim) {
+    private static void syncOverlay(Context app, int stage, boolean extraDim, boolean darkRoom) {
         new Handler(Looper.getMainLooper()).post(() -> {
             WindowManager windows = (WindowManager) app.getSystemService(Context.WINDOW_SERVICE);
             if (windows == null) return;
@@ -179,7 +200,7 @@ final class ScreenShieldController {
                                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                         PixelFormat.TRANSLUCENT);
                 // Must stay under Android 12's 0.8 limit or touches underneath get blocked.
-                params.alpha = extraDim ? 0.45f : stage >= 2 ? 0.22f : 0.12f;
+                params.alpha = (extraDim ? 0.45f : stage >= 2 ? 0.22f : 0.12f) + (darkRoom ? 0.1f : 0f);
                 boolean attached = overlay != null;
                 if (!attached) overlay = new View(app);
                 overlay.setBackgroundColor(extraDim ? 0xFF1A0A00 : 0xFFFF8A00);

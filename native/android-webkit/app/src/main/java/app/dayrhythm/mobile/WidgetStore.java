@@ -166,7 +166,7 @@ final class WidgetStore {
             JSONObject a = queue.optJSONObject(i);
             if (a == null) continue;
             // A tick on a task the page has not created yet waits for the read after its add is acked.
-            if (WidgetQuickAdd.KIND.equals(a.optString("kind"))) unborn.add(WidgetQuickAdd.taskId(a.optString("actionId")));
+            if (WidgetQuickAdd.creates(a)) unborn.add(WidgetQuickAdd.taskId(a.optString("actionId")));
             else if (unborn.contains(a.optString("taskId"))) continue;
             if ("toggle_subtask".equals(a.optString("kind")) && !subtaskParents.add(a.optString("taskId"))) continue;
             out.put(a);
@@ -176,7 +176,7 @@ final class WidgetStore {
     static synchronized void ack(Context c, String actionId) {
         prefs(c).edit().putString(KEY_QUEUE, without(queue(c), actionId, false).toString()).apply();
     }
-    private static JSONArray queue(Context c) {
+    static synchronized JSONArray queue(Context c) {
         try {
             return new JSONArray(prefs(c).getString(KEY_QUEUE, "[]"));
         } catch (Exception e) {
@@ -213,7 +213,7 @@ final class WidgetStore {
     }
 
     private static void patch(JSONObject snap, JSONObject a) throws org.json.JSONException {
-        if (WidgetQuickAdd.KIND.equals(a.optString("kind"))) {
+        if (WidgetQuickAdd.creates(a)) {
             WidgetQuickAdd.insert(snap, a);
             return;
         }

@@ -18,6 +18,7 @@ import org.json.JSONObject;
 /** Now/Next row plus the five prayers (4x2), or one line (4x1). */
 public class NowPrayersWidgetProvider extends AppWidgetProvider {
     private static final int COMPACT_BELOW_DP = 96;
+    private static final int ACTIONS_FROM_DP = 150;
     private static final int[] CELLS = {R.id.prayer_cell_0, R.id.prayer_cell_1, R.id.prayer_cell_2,
             R.id.prayer_cell_3, R.id.prayer_cell_4};
     private static final int[] NAMES = {R.id.prayer_name_0, R.id.prayer_name_1, R.id.prayer_name_2,
@@ -57,7 +58,11 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
         int minHeight = manager.getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
         boolean compact = minHeight > 0 && minHeight < COMPACT_BELOW_DP;
         boolean hideTime = compact && WidgetThemeBinder.narrowerThan(manager, widgetId, 275);
-        manager.updateAppWidget(widgetId, buildViews(context, compact, hideTime));
+        RemoteViews views = buildViews(context, compact, hideTime);
+        // Portrait height is MAX_HEIGHT; a short widget keeps its prayers instead of the buttons.
+        int tall = manager.getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+        if (!compact && tall > 0 && tall < ACTIONS_FROM_DP) views.setViewVisibility(R.id.health_row, View.GONE);
+        manager.updateAppWidget(widgetId, views);
     }
 
     static RemoteViews buildViews(Context context, boolean compact) {
@@ -87,6 +92,7 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
             WidgetThemeBinder.background(views, R.id.prayer_dock, theme.dock());
             WidgetThemeBinder.background(views, R.id.now_hairline, theme.divider());
             bindStrip(views, theme, prayers, next, stale);
+            WidgetHealthRow.bind(context, views, theme, snap);
         }
         return views;
     }

@@ -20,15 +20,10 @@ final class WidgetQuickAdd {
         return add(c, "w-" + UUID.randomUUID(), title, System.currentTimeMillis());
     }
 
-    /** The page's own payload: {actionId, kind, title, timestampMs}. */
-    static boolean addJson(Context c, String json) {
-        try {
-            JSONObject a = new JSONObject(json);
-            if (!KIND.equals(a.optString("kind"))) return false;
-            return add(c, a.getString("actionId"), a.getString("title"), a.getLong("timestampMs"));
-        } catch (JSONException | NullPointerException e) {
-            return false;
-        }
+    /** Both kinds make a task row. */
+    static boolean creates(JSONObject action) {
+        String kind = action.optString("kind");
+        return KIND.equals(kind) || "capture_task".equals(kind);
     }
 
     private static boolean add(Context c, String actionId, String rawTitle, long timestampMs) {
@@ -48,10 +43,10 @@ final class WidgetQuickAdd {
         return true;
     }
 
-    /** The id the page gives this task (widgetActionApply.ts), so both sides converge on one row. */
+    /** The id the page gives this task (widgetActionValidation.ts), so both sides converge on one row. */
     static String taskId(String actionId) {
         String safe = actionId.replaceAll("[^a-zA-Z0-9_-]", "");
-        return "t_w_" + safe.substring(0, Math.min(24, safe.length()));
+        return "t_w_" + safe.substring(0, Math.min(32, safe.length()));
     }
 
     /** Also run on every snapshot push, so a not-yet-applied task does not vanish. */
@@ -63,8 +58,8 @@ final class WidgetQuickAdd {
         }
         String id = taskId(action.optString("actionId"));
         if (WidgetStore.find(tasks, id) != null) return;
-        tasks.put(new JSONObject().put("id", id).put("title", action.optString("title"))
-                .put("completed", false).put("priority", "medium").put("isToday", true)
+        tasks.put(new JSONObject().put("id", id).put("title", action.optString("title", action.optString("text")))
+                .put("completed", false).put("priority", action.optString("priority", "medium")).put("isToday", true)
                 .put("subtasks", new JSONArray()));
     }
 }

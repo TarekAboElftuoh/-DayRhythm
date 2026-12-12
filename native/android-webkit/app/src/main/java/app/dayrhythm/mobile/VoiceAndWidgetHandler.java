@@ -32,6 +32,7 @@ final class VoiceAndWidgetHandler {
         if (a == null) return null;
         boolean known = "chat".equals(a) || "voice".equals(a) || "add_task".equals(a)
                 || "open_habits".equals(a) || "open_schedule".equals(a)
+                || "water".equals(a) || "focus".equals(a) || "next_dose".equals(a)
                 || ((a.startsWith("open_task:") || a.startsWith("open_task_")) && a.length() > 10);
         return known ? a : null;
     }
@@ -39,7 +40,11 @@ final class VoiceAndWidgetHandler {
     /** Encoded: MainActivity appends this straight to the cold-start URL as {@code ?action=}. */
     static String readWidgetAction(Intent intent) {
         String a = rawWidgetAction(intent);
-        return a == null ? null : Uri.encode(a);
+        if (a == null) return null;
+        // Consumed once: a recreate or a relaunch from Recents must not log another cup.
+        intent.removeExtra(MainActivity.EXTRA_WIDGET_ACTION);
+        boolean replay = (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        return replay && "water".equals(a) ? null : Uri.encode(a);
     }
 
     /** App already open: hand the action to the page without reloading it. */

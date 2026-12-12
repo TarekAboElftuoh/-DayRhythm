@@ -17,6 +17,7 @@ public class WidgetActionReceiver extends BroadcastReceiver {
     static final String ACTION_WIDGET_ROW = "app.dayrhythm.mobile.ACTION_WIDGET_ROW";
     static final String ACTION_WIDGET_PINNED = "app.dayrhythm.mobile.ACTION_WIDGET_PINNED";
     static final String ACTION_WIDGET_BOUNDARY = "app.dayrhythm.mobile.ACTION_WIDGET_BOUNDARY";
+    static final String ACTION_WIDGET_HEALTH = "app.dayrhythm.mobile.ACTION_WIDGET_HEALTH";
     static final String EXTRA_OP = "op";
     static final String EXTRA_TASK_ID = "task_id";
     static final String EXTRA_SUBTASK_ID = "subtask_id";
@@ -28,6 +29,12 @@ public class WidgetActionReceiver extends BroadcastReceiver {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_WIDGET_ROW.equals(action)) {
             onRow(context, intent);
+        } else if (ACTION_WIDGET_HEALTH.equals(action)) {
+            if ("undo".equals(intent.getStringExtra(EXTRA_OP))) {
+                HealthActions.undo(context, intent.getStringExtra(HealthActions.EXTRA_KEY));
+            }
+            else HealthActions.addWater(context);
+            tick(context);
         } else if (ACTION_WIDGET_PINNED.equals(action)) {
             int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
                     AppWidgetManager.INVALID_APPWIDGET_ID);

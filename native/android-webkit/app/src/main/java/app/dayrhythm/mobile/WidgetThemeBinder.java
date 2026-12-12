@@ -171,6 +171,15 @@ final class WidgetThemeBinder {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    /** The floating quick overlay with its input focused, over the home screen. */
+    static PendingIntent quickAdd(Context c) {
+        Intent intent = new Intent(c, QuickOverlayActivity.class)
+                .putExtra(QuickOverlayActivity.EXTRA_MODE, "type")
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(c, 7104, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     /** List-row template. Mutable so each row's fill-in extras reach the (explicit) receiver. */
     static PendingIntent rowTemplate(Context c, int widgetId) {
         Intent intent = new Intent(c, WidgetActionReceiver.class)
