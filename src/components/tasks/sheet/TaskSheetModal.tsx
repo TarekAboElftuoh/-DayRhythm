@@ -41,9 +41,7 @@ export interface TaskSheetModalProps {
   onAddList?: (name: string) => void;
 }
 
-// The important border utility takes precedence over the unlayered .aqua-sheet border.
-const panelClassName = 'aqua-sheet flex w-full max-w-md max-h-full min-h-0 flex-col overflow-hidden rounded-[28px] border border-[var(--border-locked)]! text-[var(--text-primary)] sm:max-h-[88dvh] sm:rounded-2xl';
-const bodyClassName = 'flex-1 min-h-0 overflow-y-auto overflow-x-clip px-5 sm:px-4 divide-y divide-[var(--border-locked)] [&_:is(input,textarea)]:bg-black [html.theme-sun_&_:is(input,textarea)]:bg-white';
+const bodyClassName = 'flex-1 min-h-0 overflow-y-auto overflow-x-clip px-5 sm:px-4 divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)]';
 
 /** Unified Add/Edit Task Sheet hosted inside a single PcModalFrame. */
 export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
@@ -88,7 +86,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
     <PcModalFrame
       isOpen={isOpen} dir="rtl" ariaLabel={heading}
       onClose={onClose} onEscape={onClose} onBack={onClose}
-      backdropClassName={taskSheetTokens.backdrop} panelClassName={panelClassName}
+      backdropClassName={taskSheetTokens.backdrop} panelClassName={taskSheetTokens.panel}
     >
       <div className={taskSheetTokens.handle} aria-hidden="true" />
 

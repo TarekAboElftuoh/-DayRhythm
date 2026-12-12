@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { haptic } from '../../services/hapticBridge';
+import { eventSheetBorder, eventSheetSurface } from '../eventSheet/eventSheetTokens';
 
 const STEP = 5; // minutes per snapped step
 const DURATION_MAX = 480; // matches the create-event clamp
@@ -35,7 +36,7 @@ export const DurationStepper: React.FC<{ value: number; onChange: (v: number) =>
   return (
     <div
       dir="ltr"
-      className="flex min-h-[44px] sm:min-h-[34px] flex-[1.6] items-stretch overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] select-none"
+      className={`flex min-h-[44px] sm:min-h-[34px] flex-[1.6] items-stretch overflow-hidden rounded-xl border select-none ${eventSheetBorder} ${eventSheetSurface}`}
     >
       <button
         type="button"
@@ -76,7 +77,7 @@ export const DurationStepper: React.FC<{ value: number; onChange: (v: number) =>
           e.preventDefault();
           setDuration(clampDuration(value + (e.key === 'ArrowRight' ? STEP : -STEP), min));
         }}
-        className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] focus:outline-none focus-visible:bg-[var(--accent-primary)]/10"
+        className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--text-muted)]"
       >
         {formatDuration(value)}
       </div>

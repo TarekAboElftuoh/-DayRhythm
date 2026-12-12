@@ -6,7 +6,7 @@ import { formatDurationAr } from '../../engines/lifeRhythmEngine';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { DAY_MIN, TimeScrubber, type Span } from '../timeline/TimeScrubber';
 import { DurationChips, type DurationMinFloor } from './DurationChips';
-import { eventSheetTokens } from './eventSheetTokens';
+import { eventSheetBorder, eventSheetSurface, eventSheetTokens } from './eventSheetTokens';
 
 export interface EventTimeStripProps {
   startMin: number;
@@ -39,9 +39,10 @@ export const EventTimeStrip: React.FC<EventTimeStripProps> = ({
   const startLabel = formatMinutes12h(startMin, language);
   const endLabel = formatMinutes12h((startMin + durationMin) % DAY_MIN, language);
   const durationLabel = durationMin <= 0 ? 'بدون مدة' : formatDurationAr(durationMin);
+  const rulerBorder = conflict ? '' : '[&>[role=slider]:not(:focus-visible)]:border-white/10 [html.theme-sun_&>[role=slider]:not(:focus-visible)]:border-[var(--sun-hairline)]';
 
   return (
-    <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] py-3">
+    <div className={`space-y-3 rounded-xl border py-3 ${eventSheetBorder} ${eventSheetSurface}`}>
       <div className="flex items-center justify-between gap-2 px-3">
         <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
           <Clock strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
@@ -56,7 +57,7 @@ export const EventTimeStrip: React.FC<EventTimeStripProps> = ({
         </div>
       </div>
 
-      <div className={eventSheetTokens.rail}>
+      <div className={`${eventSheetTokens.rail} ${rulerBorder} [html.theme-sun_&>[role=slider]]:bg-[#ffffff] [html.theme-sun_&]:[--dr-tick:rgb(15_23_42_/_0.2)]`}>
         <MotionMaxScope>
           <TimeScrubber
             startMin={startMin}

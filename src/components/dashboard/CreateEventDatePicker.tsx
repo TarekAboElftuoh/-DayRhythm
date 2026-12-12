@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
+import { eventSheetBorder, eventSheetSurface } from '../eventSheet/eventSheetTokens';
 
 const WEEKDAYS = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -54,9 +55,9 @@ export const CreateEventDatePicker: React.FC<{
   const curYear = Number(todayIso.slice(0, 4));
   const selYear = Number(value.slice(0, 4));
   const scrubCls =
-    'flex min-h-[44px] flex-1 cursor-ew-resize items-center justify-center rounded-xl text-sm font-bold text-[var(--text-primary)] focus-visible:border-[var(--dr-aqua)] focus-visible:outline-none';
+    `flex min-h-[44px] flex-1 cursor-ew-resize items-center justify-center rounded-xl text-sm font-bold text-[var(--text-primary)] ${eventSheetBorder} ${eventSheetSurface}`;
   const navBtnCls =
-    'min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/15 cursor-pointer transition-colors';
+    'min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors';
 
   return (
     <div ref={rootRef} className="relative">
@@ -68,7 +69,7 @@ export const CreateEventDatePicker: React.FC<{
           if (!open) setView({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) });
           setOpen((o) => !o);
         }}
-        className="flex h-full min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-card-elevated)] px-2 py-1.5 text-xs font-mono-tabular text-[var(--text-primary)] cursor-pointer transition-colors hover:border-[var(--dr-aqua)]/60 focus-visible:border-[var(--dr-aqua)] focus-visible:outline-none"
+        className="flex h-full min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-white/10 bg-black [:where(html.theme-sun)_&]:border-[var(--sun-hairline)] [:where(html.theme-sun)_&]:bg-[#ffffff] px-2 py-1.5 text-xs font-mono-tabular text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
       >
         <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
         <span>{label ?? <bdi dir="ltr">{selYear !== curYear ? value : value.slice(5)}</bdi>}</span>
@@ -81,7 +82,7 @@ export const CreateEventDatePicker: React.FC<{
             aria-modal="true"
             aria-label="اختر تاريخ"
             dir="rtl"
-            className="w-full max-w-[352px] max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--border-locked)] glass-elevated text-[var(--text-primary)] p-3"
+            className={`glass-card w-full max-w-[352px] max-h-[90vh] overflow-y-auto rounded-2xl border bg-none text-[var(--text-primary)] p-3 ${eventSheetBorder} ${eventSheetSurface}`}
           >
             <div className="mb-2 flex items-center gap-1.5">
               <button type="button" aria-label="الشهر السابق" onClick={() => shift(-1)} className={navBtnCls}>
@@ -118,6 +119,7 @@ export const CreateEventDatePicker: React.FC<{
                   <button
                     key={iso}
                     type="button"
+                    aria-current={isToday ? 'date' : undefined}
                     onClick={() => {
                       onPick(iso);
                       setOpen(false);
@@ -126,8 +128,8 @@ export const CreateEventDatePicker: React.FC<{
                       selected
                         ? 'border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                         : isToday
-                          ? 'border border-[var(--dr-aqua)]/60 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/15'
-                          : 'text-[var(--text-primary)] hover:bg-[var(--dr-aqua)]/15 hover:text-[var(--dr-aqua)]'
+                          ? `border font-bold text-[var(--text-primary)] ${eventSheetBorder}`
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {day}
