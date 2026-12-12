@@ -55,7 +55,12 @@
     "vitest": "^5.1.1"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["ffmpeg-static", "esbuild"],
+    "onlyBuiltDependencies": [
+      "ffmpeg-static",
+      "esbuild",
+      "@firebase/util",
+      "protobufjs"
+    ],
     "overrides": {
       "@babel/traverse": "7.29.15"
     }
