@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEntityDelta, removeById, upsertById, type EntityDeltaCtx } from './applyEntityDelta';
+import { resetEntityUpsertClock } from '../utils/entityTombstones';
 
 const ref = <T,>(current: T) => ({ current });
 
@@ -33,6 +34,7 @@ function makeCtx(over: Partial<Record<string, unknown>> = {}) {
 }
 
 beforeEach(() => {
+  resetEntityUpsertClock();
   const mem = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => mem.get(k) ?? null,
@@ -125,5 +127,35 @@ describe('applyEntityDelta', () => {
     expect(ctx.onWorkspaceSignal).not.toHaveBeenCalled();
     applyEntityDelta('setting:calendar_sync_signal', { clientId: 'x' }, false, ctx);
     expect(ctx.onWorkspaceSignal).toHaveBeenLastCalledWith({ scope: 'calendar', clientId: 'x' });
+  });
+
+  it('med tombstones block late/tied upserts, keep unknown deletes, allow newer undo, reject older deletes', () => {
+    const ctx = makeCtx();
+    // Delete with no local copy records tombstone at ts=100.
+    expect(applyEntityDelta('med:m_gone', {}, true, ctx, 100)).toBe(true);
+    // Older (90), tied (100), and untimestamped upserts are blocked.
+    applyEntityDelta('med:m_gone', { id: 'm_gone', name: 'Vit D', time24: '08:00' }, false, ctx, 90);
+    applyEntityDelta('med:m_gone', { id: 'm_gone', name: 'Vit D', time24: '08:00' }, false, ctx, 100);
+    applyEntityDelta('med:m_gone', { id: 'm_gone', name: 'Vit D', time24: '08:00' }, false, ctx);
+    expect(ctx.medicationsRef.current).toEqual([]);
+    // Strictly newer undo (120) resurrects the med.
+    applyEntityDelta('med:m_gone', { id: 'm_gone', name: 'Vit D', time24: '08:00' }, false, ctx, 120);
+    expect((ctx.medicationsRef.current as Array<{ id: string }>).map((m) => m.id)).toEqual(['m_gone']);
+    // Older delete (110) cannot beat newer edit (120).
+    applyEntityDelta('med:m_gone', {}, true, ctx, 110);
+    expect((ctx.medicationsRef.current as Array<{ id: string }>).map((m) => m.id)).toEqual(['m_gone']);
+  });
+
+  it('memory tombstones block late/tied upserts, keep unknown deletes, allow newer undo, reject older deletes', () => {
+    const ctx = makeCtx();
+    expect(applyEntityDelta('memory:mem_1', {}, true, ctx, 200)).toBe(true);
+    applyEntityDelta('memory:mem_1', { id: 'mem_1', category: 'general', ruleText: 'Late', source: 'user' }, false, ctx, 150);
+    applyEntityDelta('memory:mem_1', { id: 'mem_1', category: 'general', ruleText: 'Tie', source: 'user' }, false, ctx, 200);
+    applyEntityDelta('memory:mem_1', { id: 'mem_1', category: 'general', ruleText: 'Legacy', source: 'user' }, false, ctx);
+    expect(ctx.memoriesRef.current).toEqual([]);
+    applyEntityDelta('memory:mem_1', { id: 'mem_1', category: 'general', ruleText: 'Restored', source: 'user' }, false, ctx, 250);
+    expect((ctx.memoriesRef.current as Array<{ id: string; ruleText: string }>)).toMatchObject([{ id: 'mem_1', ruleText: 'Restored' }]);
+    applyEntityDelta('memory:mem_1', {}, true, ctx, 240);
+    expect((ctx.memoriesRef.current as Array<{ id: string }>).map((m) => m.id)).toEqual(['mem_1']);
   });
 });

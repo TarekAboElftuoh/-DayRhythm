@@ -5,12 +5,13 @@ import { sanitizeMedicationItem } from '../firebase/medSanitizers';
 import { sanitizeMemoryItem } from '../firebase/memoriesRepo';
 import { mergeRemoteDay } from '../engines/hydration/hydrationRemoteDays';
 import { parseEntityId } from '../services/spirc/codec';
-import { addDeletedHabitIds, loadDeletedHabitIds } from '../utils/deletedHabits';
+import { addDeletedHabitIds, clearDeletedHabitIds, loadDeletedHabitIds } from '../utils/deletedHabits';
+import { evaluateEntityUpsert, finitePositiveMs, shouldApplyEntityDelete } from '../utils/entityTombstones';
 import { loadDeletedMedicationIds, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY } from '../hooks/useMedications';
 import { sanitizeTravelState } from './sanitizers';
 import { TASK_SIGNAL_ID, applyRemoteDayTask } from '../components/dashboard/dayTaskBus';
 import type { ApplyRemoteFullCtx } from './applyRemote';
-import type { PomodoroState, TravelState } from '../types/dayrhythm';
+import type { DynamicHabit, MedicationItem, MemoryItem, PomodoroState, TravelState } from '../types/dayrhythm';
 
 /** Lightweight per-entity reducer ctx: a slice of the full-apply ctx plus two escape hatches. */
 export type EntityDeltaCtx = Pick<
@@ -62,19 +63,27 @@ export function applyEntityDelta(
   entityId: string,
   payload: Record<string, unknown>,
   deleted: boolean,
-  ctx: EntityDeltaCtx
+  ctx: EntityDeltaCtx,
+  timestampMs?: number
 ): boolean {
   const parsed = parseEntityId(entityId);
   if (!parsed) return false;
   const { name, id } = parsed;
+  const frameTs = finitePositiveMs(payload.updatedAtMs) ?? finitePositiveMs(timestampMs);
 
   switch (name) {
     case 'habit': {
-      if (deleted) addDeletedHabitIds([id]);
-      else if (loadDeletedHabitIds().includes(id)) return true; // deleted here: never resurrect
+      if (deleted) {
+        if (!shouldApplyEntityDelete('habit', id, frameTs)) return true;
+        addDeletedHabitIds([id]);
+      } else {
+        const verdict = evaluateEntityUpsert('habit', id, frameTs, loadDeletedHabitIds());
+        if (verdict === 'blocked') return true;
+        if (verdict === 'resurrect') clearDeletedHabitIds([id]);
+      }
       const next = deleted
         ? removeById(ctx.habitsRef.current, id, (h) => h.id)
-        : upsertById(ctx.habitsRef.current, sanitizeDynamicHabit(payload as never), (h) => h.id);
+        : upsertById(ctx.habitsRef.current, sanitizeDynamicHabit({ id, ...(payload as Partial<DynamicHabit>) }), (h) => h.id);
       ctx.habitsRef.current = next;
       ctx.setHabits(next);
       store(ctx.HABITS_STORAGE_KEY, next);
@@ -82,12 +91,20 @@ export function applyEntityDelta(
       return true;
     }
     case 'med': {
+      const deletedMeds = loadDeletedMedicationIds();
+      if (deleted) {
+        if (!shouldApplyEntityDelete('med', id, frameTs)) return true;
+        store(MEDS_DELETED_IDS_STORAGE_KEY, Array.from(new Set([...deletedMeds, id])).slice(-100));
+      } else {
+        const verdict = evaluateEntityUpsert('med', id, frameTs, deletedMeds);
+        if (verdict === 'blocked') return true;
+        if (verdict === 'resurrect' && deletedMeds.includes(id)) {
+          store(MEDS_DELETED_IDS_STORAGE_KEY, deletedMeds.filter((mid) => mid !== id));
+        }
+      }
       const next = deleted
         ? removeById(ctx.medicationsRef.current, id, (m) => m.id)
-        : upsertById(ctx.medicationsRef.current, sanitizeMedicationItem(payload as never), (m) => m.id);
-      if (deleted) {
-        store(MEDS_DELETED_IDS_STORAGE_KEY, Array.from(new Set([...loadDeletedMedicationIds(), id])).slice(-100));
-      }
+        : upsertById(ctx.medicationsRef.current, sanitizeMedicationItem({ id, ...(payload as Partial<MedicationItem>) }), (m) => m.id);
       ctx.medicationsRef.current = next;
       ctx.setMedications(next);
       store(MEDS_STORAGE_KEY, next);
@@ -95,9 +112,14 @@ export function applyEntityDelta(
       return true;
     }
     case 'memory': {
+      if (deleted) {
+        if (!shouldApplyEntityDelete('memory', id, frameTs)) return true;
+      } else if (evaluateEntityUpsert('memory', id, frameTs) === 'blocked') {
+        return true;
+      }
       const next = deleted
         ? removeById(ctx.memoriesRef.current, id, (m) => m.id)
-        : upsertById(ctx.memoriesRef.current, sanitizeMemoryItem(payload as never), (m) => m.id);
+        : upsertById(ctx.memoriesRef.current, sanitizeMemoryItem({ id, ...(payload as Partial<MemoryItem>) }), (m) => m.id);
       ctx.memoriesRef.current = next;
       ctx.setMemories(next);
       store(ctx.MEMORIES_STORAGE_KEY, next);
@@ -170,7 +192,9 @@ export function applyEntityDelta(
     case 'task': {
       // Acknowledge retired Google Tasks signals without applying them as DayTasks.
       if (id === TASK_SIGNAL_ID) return true;
-      return applyRemoteDayTask(id, payload, deleted);
+      return timestampMs !== undefined
+        ? applyRemoteDayTask(id, payload, deleted, timestampMs)
+        : applyRemoteDayTask(id, payload, deleted);
     }
     case 'setting': {
       if (id === 'calendar_sync_signal') {
@@ -187,5 +211,5 @@ export function applyEntityDelta(
 }
 
 export type ApplyEntityDeltaRef = React.MutableRefObject<
-  (entityId: string, payload: Record<string, unknown>, deleted: boolean) => boolean
+  (entityId: string, payload: Record<string, unknown>, deleted: boolean, timestampMs?: number) => boolean
 >;

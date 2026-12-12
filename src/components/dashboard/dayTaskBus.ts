@@ -8,7 +8,7 @@ export interface DayTaskBackupFields { dayTasks: DayTaskDoc[]; dayTaskLists: str
 
 /** Implemented by the single useDayTasks instance; remote applies must not re-persist or re-publish. */
 export interface DayTaskSink {
-  applyRemote(id: string, payload: Record<string, unknown>, deleted: boolean): void;
+  applyRemote(id: string, payload: Record<string, unknown>, deleted: boolean, timestampMs?: number): void;
   mergeBackup(rows: readonly unknown[], lists: readonly unknown[] | undefined): number;
   /** null until hydrated, so a backup never captures an unloaded (empty) task list. */
   backupFields(): DayTaskBackupFields | null;
@@ -33,8 +33,10 @@ export function registerDayTaskSink(sink: DayTaskSink): () => void {
 }
 
 /** Always true: a `task:*` frame is fully handled here (no sink → Firestore covers it). */
-export function applyRemoteDayTask(id: string, payload: Record<string, unknown>, deleted: boolean): boolean {
-  activeSink?.applyRemote(id, payload, deleted);
+export function applyRemoteDayTask(
+  id: string, payload: Record<string, unknown>, deleted: boolean, timestampMs?: number,
+): boolean {
+  activeSink?.applyRemote(id, payload, deleted, timestampMs);
   return true;
 }
 

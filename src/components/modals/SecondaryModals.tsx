@@ -57,11 +57,13 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
             }
             onReset={() =>
               setPomodoro((p) => {
+                const focusMin = p.presetMinutes === 50 ? 50 : 25;
+                const sec = p.phase === 'break' ? 5 * 60 : focusMin * 60;
                 const next: PomodoroState = {
                   ...p,
-                  phase: 'focus',
-                  remainingSeconds: p.presetMinutes * 60,
-                  totalSeconds: p.presetMinutes * 60,
+                  presetMinutes: focusMin,
+                  remainingSeconds: sec,
+                  totalSeconds: sec,
                   isRunning: false,
                 };
                 sendEntity('timer', 'pomodoro', next);
@@ -74,7 +76,7 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
                 const next: PomodoroState = {
                   ...p,
                   phase: minutes === 5 ? 'break' : 'focus',
-                  presetMinutes: minutes,
+                  presetMinutes: minutes === 5 ? (p.presetMinutes === 50 ? 50 : 25) : minutes,
                   remainingSeconds: minutes * 60,
                   totalSeconds: minutes * 60,
                   isRunning: false,
@@ -83,15 +85,6 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
                 void pushToTasksVaultImmediately({ pomodoro: next });
                 return next;
               })
-            }
-            onFastForwardTest={() =>
-              setPomodoro((p) => ({
-                ...p,
-                phase: 'focus',
-                remainingSeconds: 3,
-                totalSeconds: p.presetMinutes * 60,
-                isRunning: true,
-              }))
             }
           />
         </Suspense>

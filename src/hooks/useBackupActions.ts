@@ -10,6 +10,7 @@ import {
   MemoryItem,
   QuietModeType,
   SurfaceTheme,
+  TravelState,
   UiPrefs,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
@@ -29,7 +30,15 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { CAPSULE_PREFS_STORAGE_KEY, rollOverHydrationHistoryIfNeeded } from '../utils/appHelpers';
 
 import { bumpHabitsUpdatedAt, reissueDeletedHabitIds } from '../utils/deletedHabits';
-import { downloadBackupJsonFile, importDayTasksFromBackup, sanitizeImportedStreaks } from './backupExportHelper';
+import { TRAVEL_STATE_STORAGE_KEY } from '../app/coreStorage';
+import { saveCompleted } from '../utils/completedStore';
+import {
+  downloadBackupJsonFile,
+  importDayTasksFromBackup,
+  sanitizeImportedCompletedOverrides,
+  sanitizeImportedStreaks,
+  sanitizeImportedTravelState,
+} from './backupExportHelper';
 
 export interface UseBackupActionsParams {
   activeTimeZone: string;
@@ -63,57 +72,30 @@ export interface UseBackupActionsParams {
   streaks: DualStreaks;
   surfaceTheme: SurfaceTheme;
   targetCups: number;
+  travelState?: TravelState;
+  setTravelState?: Dispatch<SetStateAction<TravelState>>;
+  completedOverrides?: Record<string, boolean>;
+  setCompletedOverrides?: Dispatch<SetStateAction<Record<string, boolean>>>;
 }
 
 export function useBackupActions(params: UseBackupActionsParams) {
   const {
-    activeTimeZone,
-    adhanOverrideSilent,
-    capsulePrefs,
-    creativeActivities,
-    habits = [],
-    deviceSettings,
-    firebaseUser,
-    firestoreSynced,
-    hydrationHistory,
-    lifeProfile,
-    localWriteLockUntilRef,
-    medications,
-    memories,
-    pushFullCloudBackupImmediately,
-    pushToTasksVaultImmediately,
-    quietMode,
-    selectedLogoId,
-    setCapsulePrefs,
-    setCreativeActivities,
-    setHabits,
-    setDeviceSettings,
-    setHydrationHistory,
-    setLifeProfile,
-    setMedications,
-    setMemories,
-    setSelectedLogoId,
-    setStreaks,
-    showToast,
-    streaks,
-    surfaceTheme,
-    targetCups,
+    activeTimeZone, adhanOverrideSilent, capsulePrefs, creativeActivities, habits = [],
+    deviceSettings, firebaseUser, firestoreSynced, hydrationHistory, lifeProfile,
+    localWriteLockUntilRef, medications, memories, pushFullCloudBackupImmediately,
+    pushToTasksVaultImmediately, quietMode, selectedLogoId, setCapsulePrefs,
+    setCreativeActivities, setHabits, setDeviceSettings, setHydrationHistory,
+    setLifeProfile, setMedications, setMemories, setSelectedLogoId, setStreaks,
+    showToast, streaks, surfaceTheme, targetCups, travelState, setTravelState,
+    completedOverrides, setCompletedOverrides,
   } = params;
 
   const handleExportBackupJson = useCallback(() => {
     const todayIso = getDateIsoInTimeZone(activeTimeZone);
     const ok = downloadBackupJsonFile({
-      todayIso,
-      lifeProfile,
-      medications,
-      memories,
-      creativeActivities,
-      habits,
-      hydrationHistory,
-      streaks,
-      deviceSettings,
-      selectedLogoId,
-      capsulePrefs,
+      todayIso, lifeProfile, medications, memories, creativeActivities, habits,
+      hydrationHistory, streaks, deviceSettings, selectedLogoId, capsulePrefs,
+      travelState, completedOverrides,
     });
     showToast(
       ok
@@ -121,19 +103,9 @@ export function useBackupActions(params: UseBackupActionsParams) {
         : 'تعذر تنزيل ملف النسخة الاحتياطية — حاول مرة أخرى'
     );
   }, [
-    activeTimeZone,
-    capsulePrefs.orientation,
-    capsulePrefs.size,
-    creativeActivities,
-    deviceSettings,
-    habits,
-    hydrationHistory,
-    lifeProfile,
-    medications,
-    memories,
-    selectedLogoId,
-    showToast,
-    streaks,
+    activeTimeZone, capsulePrefs.orientation, capsulePrefs.size, completedOverrides,
+    creativeActivities, deviceSettings, habits, hydrationHistory, lifeProfile,
+    medications, memories, selectedLogoId, showToast, streaks, travelState,
   ]);
 
   const handleImportBackupJson = useCallback(
@@ -174,7 +146,10 @@ export function useBackupActions(params: UseBackupActionsParams) {
             capsuleSize: capsulePrefs.size,
           };
         const nextStreaks = sanitizeImportedStreaks(parsed.streaks, streaks);
+        const nextTravel = sanitizeImportedTravelState(parsed.travelState, travelState);
+        const nextCompleted = sanitizeImportedCompletedOverrides(parsed.completedOverrides, completedOverrides);
         const restoreTz = nextProfile.currentTimeZone || activeTimeZone;
+        const restoreTodayIso = getDateIsoInTimeZone(restoreTz);
         const nextHydration =
           Array.isArray(parsed.hydrationHistory) && parsed.hydrationHistory.length === 7
             ? rollOverHydrationHistoryIfNeeded(
@@ -194,6 +169,11 @@ export function useBackupActions(params: UseBackupActionsParams) {
         if (Array.isArray(parsed.habits)) bumpHabitsUpdatedAt();
         setHabits?.(nextHabits);
         setStreaks(nextStreaks);
+        if (parsed.travelState && nextTravel) setTravelState?.(nextTravel);
+        if (parsed.completedOverrides && nextCompleted) {
+          const saved = saveCompleted(nextCompleted, restoreTodayIso).map;
+          setCompletedOverrides?.(saved);
+        }
         setHydrationHistory(nextHydration);
         if (nextUi.selectedLogoId) setSelectedLogoId(nextUi.selectedLogoId);
         const nextCapsule = {
@@ -205,13 +185,16 @@ export function useBackupActions(params: UseBackupActionsParams) {
         try {
           if (nextUi.selectedLogoId) window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, nextUi.selectedLogoId);
           window.localStorage.setItem(CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(nextCapsule));
+          if (parsed.travelState && nextTravel) {
+            window.localStorage.setItem(TRAVEL_STATE_STORAGE_KEY, JSON.stringify(nextTravel));
+          }
         } catch {
           // ignore storage errors
         }
 
         const todayEntry = nextHydration[nextHydration.length - 1];
         void pushToTasksVaultImmediately({
-          hydrationDateKey: getDateIsoInTimeZone(restoreTz),
+          hydrationDateKey: restoreTodayIso,
           cupsLogged: todayEntry?.cupsLogged ?? 0,
           targetCups: todayEntry?.targetCups ?? targetCups,
           hydrationWeeklyCounts: nextHydration.map((d) => d.cupsLogged),
@@ -227,6 +210,8 @@ export function useBackupActions(params: UseBackupActionsParams) {
           habits: nextHabits,
           memories: nextMems,
           uiPrefs: nextUi,
+          ...(parsed.travelState && nextTravel ? { travelState: nextTravel } : {}),
+          ...(parsed.completedOverrides && nextCompleted ? { completedOverrides: nextCompleted } : {}),
         });
         void pushFullCloudBackupImmediately();
 
@@ -241,39 +226,15 @@ export function useBackupActions(params: UseBackupActionsParams) {
       }
     },
     [
-      activeTimeZone,
-      adhanOverrideSilent,
-      capsulePrefs.orientation,
-      capsulePrefs.size,
-      creativeActivities,
-      habits,
-      deviceSettings,
-      firebaseUser?.emailVerified,
-      firebaseUser?.uid,
-      firestoreSynced,
-      hydrationHistory,
-      lifeProfile,
-      localWriteLockUntilRef,
-      medications,
-      memories,
-      pushFullCloudBackupImmediately,
-      pushToTasksVaultImmediately,
-      quietMode,
-      selectedLogoId,
-      setCapsulePrefs,
-      setCreativeActivities,
-      setHabits,
-      setDeviceSettings,
-      setHydrationHistory,
-      setLifeProfile,
-      setMedications,
-      setMemories,
-      setSelectedLogoId,
-      setStreaks,
-      showToast,
-      streaks,
-      surfaceTheme,
-      targetCups,
+      activeTimeZone, adhanOverrideSilent, capsulePrefs.orientation, capsulePrefs.size,
+      completedOverrides, creativeActivities, habits, deviceSettings,
+      firebaseUser?.emailVerified, firebaseUser?.uid, firestoreSynced, hydrationHistory,
+      lifeProfile, localWriteLockUntilRef, medications, memories,
+      pushFullCloudBackupImmediately, pushToTasksVaultImmediately, quietMode,
+      selectedLogoId, setCapsulePrefs, setCompletedOverrides, setCreativeActivities,
+      setHabits, setDeviceSettings, setHydrationHistory, setLifeProfile, setMedications,
+      setMemories, setSelectedLogoId, setStreaks, setTravelState, showToast, streaks,
+      surfaceTheme, targetCups, travelState,
     ]
   );
 

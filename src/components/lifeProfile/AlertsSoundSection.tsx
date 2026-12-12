@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ChevronDown, ShieldCheck, Volume2 } from 'lucide-react';
 import type {
   LifeProfile,
@@ -6,12 +6,14 @@ import type {
   SoundRepeatSetting,
   TaskSoundCategory,
 } from '../../types/dayrhythm';
+import type { AlarmFamily } from '../../services/nativeBridgeTypes';
 import { PillGroup } from '../ui/scrub/PillGroup';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { haptic } from '../../services/hapticBridge';
 import { TASK_SOUND_META } from '../../engines/audioEngine';
 import { SettingsCard } from './SettingsCard';
 import { AlertExtraPreviews, type PreviewAlertOptions } from './AlertExtraPreviews';
+import { VibrateSoundChips } from './VibrateSoundChips';
 
 export const AlertsSoundSection: React.FC<{
   draft: LifeProfile;
@@ -27,6 +29,10 @@ export const AlertsSoundSection: React.FC<{
   onOpenAndroidPermissions?: () => void;
 }> = ({ draft, updateDraft, soundRepeats, onUpdateSoundRepeat, onTriggerTaskAlert, onOpenAndroidPermissions }) => {
   const [isRingAccordionOpen, setIsRingAccordionOpen] = useState(false);
+  const handleVibrateChange = useCallback(
+    (next: AlarmFamily[]) => updateDraft((p) => ({ ...p, vibrateSoundFamilies: next })),
+    [updateDraft],
+  );
 
   return (
     <SettingsCard title="التنبيهات والصوت" Icon={Volume2}>
@@ -42,6 +48,8 @@ export const AlertsSoundSection: React.FC<{
         onChange={(mins) => updateDraft((p) => ({ ...p, defaultSnoozeMinutes: mins }))}
       />
     </div>
+
+    <VibrateSoundChips value={draft.vibrateSoundFamilies} onChange={handleVibrateChange} />
 
     {soundRepeats && onUpdateSoundRepeat && (
       <div className="pt-2 border-t border-white/10">

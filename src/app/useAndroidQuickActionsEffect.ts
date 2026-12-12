@@ -4,7 +4,7 @@ import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { SoundRepeatMap, TaskSoundCategory } from '../types/dayrhythm';
 import { nativeRingPrefs } from './alertAudioPolicy';
-import { getAndroidBridge } from '../services/nativeBridgeTypes';
+import { DEFAULT_VIBRATE_SOUND_FAMILIES, getAndroidBridge, setVibrateSoundFamilies, type AlarmFamily } from '../services/nativeBridgeTypes';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { EmitCrossDeviceSync } from '../types/appTypes';
 import { auth } from '../firebase/core';
@@ -66,14 +66,15 @@ export interface UseAndroidQuickActionsEffectParams {
   hydrationLoaded?: boolean;
   soundRepeats?: SoundRepeatMap;
   ringPauseSeconds?: number;
+  vibrateSoundFamilies?: readonly AlarmFamily[];
 }
 
-async function persistAction(item: QuickAction, p: UseAndroidQuickActionsEffectParams): Promise<boolean> {
+export async function persistQuickAction(item: QuickAction, p: UseAndroidQuickActionsEffectParams): Promise<boolean> {
   if (item.kind === 'snooze_dismiss') return true; // SnoozeStore already scheduled the re-ring.
   const at = new Date(item.timestampMs ?? Date.now());
   const date = getDateIsoInTimeZone(p.activeTimeZone, at);
   const habit = item.habitId || (item.blockId?.startsWith('habit_') ? item.blockId.slice(6) : '');
-  const dayTask = item.dayTaskId || parseDayTaskAlarmId(item.alarmId);
+  const dayTask = item.dayTaskId || parseDayTaskAlarmId(item.alarmId) || item.taskId;
   let saved: () => boolean;
   let apply: () => void;
   if (habit) {
@@ -103,8 +104,6 @@ async function persistAction(item: QuickAction, p: UseAndroidQuickActionsEffectP
     saved = () => { const rows: unknown = JSON.parse(localStorage.getItem('dr.dayTasks.v1') ?? '[]');
       return Array.isArray(rows) && rows.some(t => t?.id === dayTask && t.completed === true); };
     apply = () => p.onCompleteDayTask?.(dayTask);
-  } else if (item.taskId) {
-    return true;
   } else if (item.blockId) {
     const id = item.blockId;
     const today = getDateIsoInTimeZone(p.activeTimeZone);
@@ -125,15 +124,15 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
   latest.current = p;
   const processing = useRef(new Set<string>());
 
-  // Keep native alarm paths in sync with the configured ring counts + gap (works while app is closed).
+  // Keep native alarm paths in sync with ring counts, gap & Alert Slider vibrate policy.
   useEffect(() => {
     const nat = getAndroidBridge();
-    if (!nat?.setRingPrefs) return;
-    const gap = Math.min(6, Math.max(1, p.ringPauseSeconds ?? 2));
-    for (const [kind, rep] of nativeRingPrefs(p.soundRepeats)) {
-      try { nat.setRingPrefs(kind, rep, gap); } catch { /* ignore */ }
+    if (nat?.setRingPrefs) {
+      const gap = Math.min(6, Math.max(1, p.ringPauseSeconds ?? 2));
+      for (const [kind, rep] of nativeRingPrefs(p.soundRepeats)) try { nat.setRingPrefs(kind, rep, gap); } catch { /* ignore */ }
     }
-  }, [p.soundRepeats, p.ringPauseSeconds]);
+    setVibrateSoundFamilies(p.vibrateSoundFamilies ?? DEFAULT_VIBRATE_SOUND_FAMILIES);
+  }, [p.soundRepeats, p.ringPauseSeconds, p.vibrateSoundFamilies]);
 
   useEffect(() => {
     let retryTimer: number | undefined;
@@ -157,7 +156,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         if (id) processing.current.add(id);
         try {
           if (!id || !readReceipts().includes(id)) {
-            if (!await persistAction(item, latest.current)) { if (id) retry(); continue; }
+            if (!await persistQuickAction(item, latest.current)) { if (id) retry(); continue; }
             const key = item.kind === 'snooze_dismiss' ? undefined : item.occurrenceKey;
             const uid = p.firebaseUser?.uid || p.authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
             const ref = { occurrenceKey: key, alertId: item.kind === 'water' ? 'water' : item.medicationId || item.alarmId,

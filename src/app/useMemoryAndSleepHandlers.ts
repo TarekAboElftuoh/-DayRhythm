@@ -20,6 +20,7 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { MEMORIES_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile } from './sanitizers';
 import { sendEntityDiff } from '../services/spircClient';
+import { recordEntityTombstone } from '../utils/entityTombstones';
 
 export interface UseMemoryAndSleepHandlersParams {
   activeTimeZone: string;
@@ -117,6 +118,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
 
   const handleDeleteMemory = useCallback(
     (id: string) => {
+      recordEntityTombstone('memory', id, Date.now());
       p.setMemories((prev) => {
         const next = prev.filter((m) => m.id !== id);
         sendEntityDiff('memory', prev, next, (m) => m.id);

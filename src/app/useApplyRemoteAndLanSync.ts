@@ -158,8 +158,8 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
   }, [applyOrDefer]);
 
   // v2 per-entity reducer: patches one entity instead of running the full applyRemotePayload.
-  const applyEntityDeltaRef = useRef<(entityId: string, payload: Record<string, unknown>, deleted: boolean) => boolean>(() => false);
-  applyEntityDeltaRef.current = (entityId, payload, deleted) => {
+  const applyEntityDeltaRef = useRef<(entityId: string, payload: Record<string, unknown>, deleted: boolean, timestampMs?: number) => boolean>(() => false);
+  applyEntityDeltaRef.current = (entityId, payload, deleted, timestampMs) => {
     return applyEntityDelta(entityId, payload, deleted, {
       ...applyCtxRef.current,
       applySetting: (patch) => {
@@ -168,7 +168,7 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
       onWorkspaceSignal: (signal) => {
         if (isRemoteSyncPayload(signal)) callRemoteSync(signal);
       },
-    });
+    }, timestampMs);
   };
 
   return {

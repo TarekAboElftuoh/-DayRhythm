@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Play, Pause, RotateCcw, FastForward, X } from 'lucide-react';
+import { Play, Pause, RotateCcw, X } from 'lucide-react';
 import { Drawer } from 'vaul';
 import { MotionMaxScope } from './ui/MotionMaxScope';
 import { PcModalFrame } from './ui/PcModalFrame';
@@ -32,7 +32,6 @@ interface PomodoroModalProps {
   onToggleRun: () => void;
   onReset: () => void;
   onSelectPreset: (minutes: 25 | 50 | 5) => void;
-  onFastForwardTest: () => void;
 }
 
 export const PomodoroModal: React.FC<PomodoroModalProps> = ({
@@ -42,7 +41,6 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
   onToggleRun,
   onReset,
   onSelectPreset,
-  onFastForwardTest,
 }) => {
   const isMobile = useIsMobileViewport();
   const remainingSeconds = usePomodoroRemainingSeconds(state);
@@ -128,7 +126,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
             { min: 5, label: '5 د استراحة' },
           ] as const
         ).map((p) => {
-          const active = state.presetMinutes === p.min && isFocus;
+          const active = p.min === 5 ? !isFocus : state.presetMinutes === p.min && isFocus;
           return (
             <GlassButton
               key={p.min}
@@ -163,16 +161,6 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
 
         <GlassButton size="icon" onClick={onReset} title="إعادة ضبط" aria-label="إعادة ضبط">
           <RotateCcw className="w-4 h-4" />
-        </GlassButton>
-
-        <GlassButton
-          size="sm"
-          onClick={onFastForwardTest}
-          className="font-mono-tabular"
-          title="اختبار الانتقال التلقائي للاستراحة خلال 3 ثوانٍ"
-        >
-          <FastForward className="w-3.5 h-3.5" />
-          <span>3ث</span>
         </GlassButton>
       </div>
     </>

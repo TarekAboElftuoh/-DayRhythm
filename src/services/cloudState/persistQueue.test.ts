@@ -39,4 +39,33 @@ describe('persistQueue', () => {
     expect(write).toHaveBeenLastCalledWith({ a: 1, b: 2 });
     expect(write.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
+
+  it('caps retries with bounded backoff and settles waiting callers as false', async () => {
+    const write = vi.fn().mockResolvedValue(false);
+    const q = createPersistQueue<Record<string, unknown>>({ write, delayMs: 500, maxRetries: 3, maxBackoffMs: 2500 });
+    const p = q.enqueue({ a: 1 });
+    // Initial (500) + retry 1 (1000) + retry 2 (2000) + retry 3 (capped 2500) = 6000ms total.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(write).toHaveBeenCalledTimes(4);
+    await expect(p).resolves.toBe(false);
+    // No infinite loop after cap is reached.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(write).toHaveBeenCalledTimes(4);
+  });
+
+  it('dispose() settles pending callers instead of hanging, and a new enqueue resets retries', async () => {
+    const write = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    const q = createPersistQueue<Record<string, unknown>>({ write, delayMs: 500, maxRetries: 0 });
+    const failed = q.enqueue({ a: 1 });
+    await vi.advanceTimersByTimeAsync(500);
+    await expect(failed).resolves.toBe(false);
+
+    const recovered = q.enqueue({ b: 2 });
+    await vi.advanceTimersByTimeAsync(500);
+    await expect(recovered).resolves.toBe(true);
+
+    const disposed = q.enqueue({ c: 3 });
+    q.dispose();
+    await expect(disposed).resolves.toBe(false);
+  });
 });

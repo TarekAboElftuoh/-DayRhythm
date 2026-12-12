@@ -5,6 +5,8 @@
  */
 
 export const PERSIST_FLUSH_DELAY_MS = 500;
+export const PERSIST_MAX_RETRIES = 5;
+export const PERSIST_MAX_BACKOFF_MS = 30_000;
 
 export interface PersistQueue<T extends object> {
   /** Merge a patch into the pending batch and restart the quiet-window timer. */
@@ -21,21 +23,30 @@ export interface PersistQueueOptions<T extends object> {
   /** later wins; default is a shallow spread. */
   merge?: (base: T, incoming: T) => T;
   delayMs?: number;
+  maxRetries?: number;
+  maxBackoffMs?: number;
 }
 
 export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T>): PersistQueue<T> {
   const delayMs = opts.delayMs ?? PERSIST_FLUSH_DELAY_MS;
+  const maxRetries = Math.max(0, opts.maxRetries ?? PERSIST_MAX_RETRIES);
+  const maxBackoffMs = Math.max(delayMs, opts.maxBackoffMs ?? PERSIST_MAX_BACKOFF_MS);
   const merge = opts.merge ?? ((base: T, incoming: T) => ({ ...base, ...incoming }));
   let pending: T | null = null;
   let acknowledgements: Array<(saved: boolean) => void> = [];
   let inFlight: Promise<boolean> | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let consecutiveFailures = 0;
 
   const clearTimer = () => {
     if (timer !== null) {
       clearTimeout(timer);
       timer = null;
     }
+  };
+
+  const settleAcknowledgements = (list: Array<(saved: boolean) => void>, saved: boolean) => {
+    list.forEach((acknowledge) => acknowledge(saved));
   };
 
   const flush = async (): Promise<boolean> => {
@@ -52,25 +63,41 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
     inFlight = Promise.resolve().then(() => opts.write(batch)).then((saved) => saved !== false, () => false);
     const ok = await inFlight;
     inFlight = null;
-    if (!ok) {
-      // Failed batch goes UNDER anything queued while the write was in flight (newer wins).
-      pending = pending ? merge(batch, pending) : batch;
-      acknowledgements = [...batchAcknowledgements, ...acknowledgements];
-      if (timer === null) timer = setTimeout(() => void flush(), delayMs * 4);
+    if (ok) {
+      consecutiveFailures = 0;
+      settleAcknowledgements(batchAcknowledgements, true);
+      return true;
     }
-    if (ok) batchAcknowledgements.forEach((acknowledge) => acknowledge(true));
-    return ok;
+    // Failed batch goes UNDER anything queued while the write was in flight (newer wins).
+    consecutiveFailures += 1;
+    pending = pending ? merge(batch, pending) : batch;
+    if (consecutiveFailures <= maxRetries) {
+      acknowledgements = [...batchAcknowledgements, ...acknowledgements];
+      const backoffMs = Math.min(maxBackoffMs, delayMs * 2 ** consecutiveFailures);
+      if (timer === null) timer = setTimeout(() => void flush(), backoffMs);
+    } else {
+      const waiting = [...batchAcknowledgements, ...acknowledgements];
+      acknowledgements = [];
+      settleAcknowledgements(waiting, false);
+    }
+    return false;
   };
 
   return {
     enqueue: (patch) => {
       pending = pending ? merge(pending, patch) : { ...patch };
+      consecutiveFailures = 0;
       clearTimer();
       timer = setTimeout(() => void flush(), delayMs);
       return new Promise((resolve) => acknowledgements.push(resolve));
     },
     flush,
     hasPending: () => pending !== null,
-    dispose: clearTimer,
+    dispose: () => {
+      clearTimer();
+      const waiting = acknowledgements;
+      acknowledgements = [];
+      settleAcknowledgements(waiting, false);
+    },
   };
 }

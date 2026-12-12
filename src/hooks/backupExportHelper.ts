@@ -1,6 +1,8 @@
 import { applyEventOverlap, eventOverlapSnapshot } from '../engines/rhythm/eventOverlapPrefs';
 import { sanitizeUiPrefs } from '../firebase/habitSanitizers';
 import { dayTaskBackupFields, mergeDayTasksFromBackup } from '../components/dashboard/dayTaskBus';
+import { sanitizeTravelState } from '../app/sanitizers';
+import { keyDate } from '../utils/completedStore';
 import type {
   CreativeActivityItem,
   DualStreaks,
@@ -9,8 +11,11 @@ import type {
   LifeProfile,
   MedicationItem,
   MemoryItem,
+  TravelState,
 } from '../types/dayrhythm';
 import type { OnePlusDeviceSettings } from '../firebase';
+
+export const BACKUP_SCHEMA_VERSION = 2;
 
 export interface BackupJsonExportParams {
   todayIso: string;
@@ -24,12 +29,14 @@ export interface BackupJsonExportParams {
   deviceSettings: OnePlusDeviceSettings;
   selectedLogoId: string;
   capsulePrefs: { orientation: 'horizontal' | 'vertical'; size: 'sm' | 'md' | 'lg' };
+  travelState?: TravelState;
+  completedOverrides?: Record<string, boolean>;
 }
 
 export function buildBackupJsonPayload(params: BackupJsonExportParams) {
   return {
     app: 'DayRhythm',
-    version: 1,
+    version: BACKUP_SCHEMA_VERSION,
     exportedAtIso: new Date().toISOString(),
     lifeProfile: params.lifeProfile,
     medications: params.medications,
@@ -39,6 +46,8 @@ export function buildBackupJsonPayload(params: BackupJsonExportParams) {
     hydrationHistory: params.hydrationHistory,
     streaks: params.streaks,
     deviceSettings: params.deviceSettings,
+    ...(params.travelState ? { travelState: params.travelState } : {}),
+    ...(params.completedOverrides ? { completedOverrides: params.completedOverrides } : {}),
     uiPrefs: sanitizeUiPrefs({
       eventOverlap: eventOverlapSnapshot(),
       selectedLogoId: params.selectedLogoId,
@@ -78,6 +87,26 @@ export function sanitizeImportedStreaks(raw: unknown, fallback: DualStreaks): Du
     waterTargetDays: Math.max(0, Math.min(3650, Number(obj.waterTargetDays) || 0)),
     waterTargetDoneToday: Boolean(obj.waterTargetDoneToday),
   };
+}
+
+export function sanitizeImportedTravelState(
+  raw: unknown,
+  fallback?: TravelState,
+): TravelState | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback;
+  return sanitizeTravelState(raw as Partial<TravelState>);
+}
+
+export function sanitizeImportedCompletedOverrides(
+  raw: unknown,
+  fallback?: Record<string, boolean>,
+): Record<string, boolean> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback;
+  const out: Record<string, boolean> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === 'boolean' && keyDate(key)) out[key] = value;
+  }
+  return out;
 }
 
 export function importDayTasksFromBackup(parsed: Record<string, unknown>): number {

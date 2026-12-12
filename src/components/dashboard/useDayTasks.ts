@@ -219,8 +219,8 @@ export function useDayTasks(todayIso: string) {
 
   // Sync/backup planes reach this single instance through the bus. Remote applies never re-persist.
   useEffect(() => registerDayTaskSink({
-    applyRemote: (id, payload, deleted) => {
-      const next = applySpircTaskDelta(allRef.current, id, payload, deleted);
+    applyRemote: (id, payload, deleted, timestampMs) => {
+      const next = applySpircTaskDelta(allRef.current, id, payload, deleted, Date.now(), timestampMs);
       if (next) commit(next);
     },
     mergeBackup,

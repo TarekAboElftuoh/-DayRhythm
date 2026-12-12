@@ -151,37 +151,15 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
 
   // Feature #4: One-Click Full JSON Backup Export & Restore (zero OAuth tokens or secrets!)
   const { handleExportBackupJson, handleImportBackupJson } = useBackupActions({
-    activeTimeZone,
-    adhanOverrideSilent,
-    capsulePrefs,
-    creativeActivities,
-    habits,
-    deviceSettings,
-    firebaseUser,
-    firestoreSynced,
-    hydrationHistory,
-    lifeProfile,
-    localWriteLockUntilRef,
-    medications,
-    memories,
-    pushFullCloudBackupImmediately,
-    pushToTasksVaultImmediately,
-    quietMode,
-    selectedLogoId,
-    setCapsulePrefs,
-    setCreativeActivities,
-    setHabits,
-    setDeviceSettings,
-    setHydrationHistory,
-    setLifeProfile,
-    setMedications,
-    setMemories,
-    setSelectedLogoId,
-    setStreaks,
-    showToast,
-    streaks,
-    surfaceTheme,
-    targetCups,
+    activeTimeZone, adhanOverrideSilent, capsulePrefs, creativeActivities, habits,
+    deviceSettings, firebaseUser, firestoreSynced, hydrationHistory, lifeProfile,
+    localWriteLockUntilRef, medications, memories, pushFullCloudBackupImmediately,
+    pushToTasksVaultImmediately, quietMode, selectedLogoId, setCapsulePrefs,
+    setCreativeActivities, setHabits, setDeviceSettings, setHydrationHistory,
+    setLifeProfile, setMedications, setMemories, setSelectedLogoId, setStreaks,
+    showToast, streaks, surfaceTheme, targetCups, travelState,
+    setTravelState: b.setTravelState, completedOverrides: b.completedOverrides,
+    setCompletedOverrides: b.setCompletedOverrides,
   });
 
   // Confirm hydration, medication, snooze & Android background quick actions (Windows Screen 2, Android Notifications, Desktop Capsule)
@@ -208,6 +186,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     hydrationLoaded: hydrationHistory.length > 0,
     soundRepeats: lifeProfile.soundRepeats,
     ringPauseSeconds: lifeProfile.ringPauseSeconds,
+    vibrateSoundFamilies: lifeProfile.vibrateSoundFamilies,
   });
 
   // capsuleNowMs, hasDailyWirdHabit, nextActiveBlock, capsuleTimerState moved to useAppCapsuleAndContext

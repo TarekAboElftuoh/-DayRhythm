@@ -10,19 +10,35 @@ export { purgeStale, TOMBSTONE_TTL_MS };
 export interface RemoteTaskDoc { id: string; data: object }
 
 const isObject = (v: unknown): v is object => typeof v === 'object' && v !== null;
+const finitePositive = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
 
-/** One inbound Spirc `task:<id>` frame. Returns null when nothing changes (ties ignored). */
+/** Unified LWW delete rule: newest change wins; tie goes to the delete; unknown tombstones are kept. */
+function shouldIncomingWin(local: DayTask | undefined, incoming: DayTask): boolean {
+  if (!local) return true;
+  if (incoming.updatedAtMs !== local.updatedAtMs) return incoming.updatedAtMs > local.updatedAtMs;
+  return Boolean(incoming.deleted) && !local.deleted;
+}
+
+/** One inbound Spirc `task:<id>` frame. Returns null when nothing changes. */
 export function applySpircTaskDelta(
-  all: DayTask[], id: string, payload: object, deleted: boolean, now: number = Date.now(),
+  all: DayTask[], id: string, payload: object, deleted: boolean, now: number = Date.now(), frameTimestampMs?: number,
 ): DayTask[] | null {
   const local = all.find((t) => t.id === id);
   if (deleted) {
-    if (!local || local.deleted) return null;
-    return insertTask(all, { ...local, deleted: true, updatedAtMs: local.updatedAtMs + 1 });
+    // Real delete timestamp from payload or Spirc frame; legacy untimestamped frames tie local or stamp now.
+    const deleteTs = finitePositive(Reflect.get(payload, 'updatedAtMs'))
+      ?? finitePositive(frameTimestampMs)
+      ?? (local ? local.updatedAtMs : now);
+    const incoming: DayTask = local
+      ? { ...local, deleted: true, updatedAtMs: deleteTs }
+      : { ...migrateDayTask(payload, id), id, deleted: true, updatedAtMs: deleteTs };
+    if (!shouldIncomingWin(local, incoming)) return null;
+    return insertTask(all, incoming);
   }
   if (Reflect.get(payload, 'id') !== id) return null;
   const incoming = migrateDayTask(payload, id);
-  if (local && incoming.updatedAtMs <= local.updatedAtMs) return null;
+  if (!shouldIncomingWin(local, incoming)) return null;
   if (isExpiredCompleted(incoming, now)) return local ? all.filter((t) => t.id !== id) : null;
   return insertTask(all, incoming);
 }
@@ -44,7 +60,8 @@ export function mergeFirestoreSnapshot(
     seen.add(id);
     const remote = migrateDayTask(data, id);
     const l = local.get(id);
-    const remoteWins = !l || typeof Reflect.get(data, 'updatedAtMs') !== 'number' || l.updatedAtMs <= remote.updatedAtMs;
+    const remoteWins = !l || typeof Reflect.get(data, 'updatedAtMs') !== 'number'
+      || (l.deleted ? remote.updatedAtMs > l.updatedAtMs : l.updatedAtMs <= remote.updatedAtMs);
     const winner = remoteWins ? remote : l;
     if (isExpiredCompleted(winner, now)) {
       resurrectedIdsToDelete.push(id);
@@ -82,7 +99,7 @@ export function mergeBackupTasks(
     if (!incoming.deleted && !incoming.title.trim()) continue;
     if (isExpiredCompleted(incoming, now)) continue;
     const local = nextAll.find((t) => t.id === id);
-    if (local ? incoming.updatedAtMs <= local.updatedAtMs : incoming.deleted) continue;
+    if (!shouldIncomingWin(local, incoming)) continue;
     nextAll = insertTask(nextAll, incoming);
     (incoming.deleted ? changedTombstones : changedLive).push(incoming);
   }

@@ -11,11 +11,19 @@ const mk = (id: string, updatedAtMs: number, extra: Partial<DayTask> = {}): DayT
 });
 
 describe('applySpircTaskDelta', () => {
-  it('a newer tombstone blocks an older upsert; ties are ignored', () => {
-    const all = [mk('t_1', 10, { deleted: true })];
-    expect(applySpircTaskDelta(all, 't_1', toDoc(mk('t_1', 9)), false)).toBeNull();
-    expect(applySpircTaskDelta(all, 't_1', toSpircPayload(mk('t_1', 10)), false)).toBeNull();
-    expect(applySpircTaskDelta(all, 't_1', toDoc(mk('t_1', 11)), false)?.[0].deleted).toBeUndefined();
+  it('a newer tombstone blocks an older upsert; tie goes to delete; newer undo wins', () => {
+    const deletedLocal = [mk('t_1', 10, { deleted: true })];
+    expect(applySpircTaskDelta(deletedLocal, 't_1', toDoc(mk('t_1', 9)), false)).toBeNull();
+    expect(applySpircTaskDelta(deletedLocal, 't_1', toSpircPayload(mk('t_1', 10)), false)).toBeNull();
+    expect(applySpircTaskDelta(deletedLocal, 't_1', toDoc(mk('t_1', 11)), false)?.[0].deleted).toBeUndefined();
+
+    // Soft-delete payload: older loses, tie goes to delete, newer wins.
+    const liveLocal = [mk('t_1', 10)];
+    expect(applySpircTaskDelta(liveLocal, 't_1', toSpircPayload(mk('t_1', 9, { deleted: true })), false)).toBeNull();
+    expect(applySpircTaskDelta(liveLocal, 't_1', toSpircPayload(mk('t_1', 10, { deleted: true })), false)?.[0])
+      .toMatchObject({ deleted: true, updatedAtMs: 10 });
+    expect(applySpircTaskDelta(liveLocal, 't_1', toSpircPayload(mk('t_1', 12, { deleted: true })), false)?.[0])
+      .toMatchObject({ deleted: true, updatedAtMs: 12 });
   });
 
   it('accepts unknown ids, rejects id mismatch and empty payloads', () => {
@@ -24,9 +32,19 @@ describe('applySpircTaskDelta', () => {
     expect(applySpircTaskDelta([], 't_1', {}, false)).toBeNull();
   });
 
-  it('a hard delete frame tombstones the local copy at updatedAtMs + 1, or no-ops', () => {
-    expect(applySpircTaskDelta([mk('t_1', 5)], 't_1', {}, true)?.[0]).toMatchObject({ deleted: true, updatedAtMs: 6 });
-    expect(applySpircTaskDelta([], 't_1', {}, true)).toBeNull();
+  it('hard delete respects timestamps, ties go to delete, keeps unknown tombstones, legacy fallback works', () => {
+    const live = [mk('t_1', 10)];
+    // Older delete vs newer local edit -> local edit stays.
+    expect(applySpircTaskDelta(live, 't_1', {}, true, 100, 9)).toBeNull();
+    // Tie -> delete wins at real timestamp 10.
+    expect(applySpircTaskDelta(live, 't_1', {}, true, 100, 10)?.[0]).toMatchObject({ deleted: true, updatedAtMs: 10 });
+    // Newer delete -> delete wins at real timestamp 15.
+    expect(applySpircTaskDelta(live, 't_1', {}, true, 100, 15)?.[0]).toMatchObject({ deleted: true, updatedAtMs: 15 });
+    // Delete with no local copy -> tombstone kept at real timestamp.
+    expect(applySpircTaskDelta([], 't_1', {}, true, 100, 12)?.[0]).toMatchObject({ id: 't_1', deleted: true, updatedAtMs: 12 });
+    // Legacy untimestamped delete -> ties local without inflating clock, or stamps now when missing.
+    expect(applySpircTaskDelta([mk('t_1', 5)], 't_1', {}, true, 50)?.[0]).toMatchObject({ deleted: true, updatedAtMs: 5 });
+    expect(applySpircTaskDelta([], 't_1', {}, true, 50)?.[0]).toMatchObject({ id: 't_1', deleted: true, updatedAtMs: 50 });
   });
 
   it('drops local row on winning expired completed delta and ignores expired server replays', () => {
@@ -45,10 +63,13 @@ describe('mergeFirestoreSnapshot', () => {
     expect(nextAll[0].title).toBe('remote');
   });
 
-  it('a newer local tombstone stays hidden and is returned for re-deletion', () => {
+  it('a newer or tied local tombstone stays hidden and is returned for re-deletion', () => {
     const res = mergeFirestoreSnapshot([mk('t_1', 20, { deleted: true })], [{ id: 't_1', data: toDoc(mk('t_1', 10)) }]);
     expect(res.nextAll[0].deleted).toBe(true);
     expect(res.resurrectedIdsToDelete).toEqual(['t_1']);
+    const tie = mergeFirestoreSnapshot([mk('t_1', 10, { deleted: true })], [{ id: 't_1', data: toDoc(mk('t_1', 10)) }]);
+    expect(tie.nextAll[0].deleted).toBe(true);
+    expect(tie.resurrectedIdsToDelete).toEqual(['t_1']);
   });
 
   it('keeps a newer local live copy, drops live ids missing remotely, retains tombstones', () => {
@@ -84,21 +105,26 @@ describe('mergeBackupTasks', () => {
     }
   });
 
-  it('inserts unknown live rows, replaces only strictly newer, keeps original updatedAtMs', () => {
+  it('inserts unknown live rows and tombstones, replaces only when winning, keeps original updatedAtMs', () => {
     const local = [mk('t_1', 10, { title: 'local' }), mk('t_2', 10)];
     const rows = [toDoc(mk('t_1', 9, { title: 'old' })), toDoc(mk('t_2', 30, { title: 'newer' })), toDoc(mk('t_3', 7)),
       toSpircPayload(mk('t_4', 50, { deleted: true }))];
     const res = mergeBackupTasks(local, rows, ['سفر', 'عام', 3], ['شغل2']);
     expect(res.nextAll.find((t) => t.id === 't_1')?.title).toBe('local');
     expect(res.nextAll.find((t) => t.id === 't_2')).toMatchObject({ title: 'newer', updatedAtMs: 30 });
-    expect(res.nextAll.some((t) => t.id === 't_4')).toBe(false);
+    expect(res.nextAll.find((t) => t.id === 't_4')).toMatchObject({ deleted: true, updatedAtMs: 50 });
     expect(res.changedLive.map((t) => t.id).sort()).toEqual(['t_2', 't_3']);
-    expect(res.mergedCount).toBe(2);
+    expect(res.changedTombstones.map((t) => t.id)).toEqual(['t_4']);
+    expect(res.mergedCount).toBe(3);
     expect(res.nextLists).toEqual(['شغل2', 'سفر']);
     expect(res.listsGrew).toBe(true);
   });
 
-  it('a newer backup tombstone replaces a local live task', () => {
+  it('a newer or tied backup tombstone replaces a local live task; an older one does not', () => {
+    expect(mergeBackupTasks([mk('t_1', 10)], [toSpircPayload(mk('t_1', 9, { deleted: true }))], undefined, []).mergedCount).toBe(0);
+    const tie = mergeBackupTasks([mk('t_1', 10)], [toSpircPayload(mk('t_1', 10, { deleted: true }))], undefined, []);
+    expect(tie.changedTombstones.map((t) => t.id)).toEqual(['t_1']);
+    expect(tie.nextAll[0].deleted).toBe(true);
     const res = mergeBackupTasks([mk('t_1', 5)], [toSpircPayload(mk('t_1', 9, { deleted: true }))], undefined, []);
     expect(res.changedTombstones.map((t) => t.id)).toEqual(['t_1']);
     expect(res.nextAll[0].deleted).toBe(true);

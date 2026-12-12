@@ -36,7 +36,7 @@ export interface UseSpircAndAlarmsListenerParams {
   handledDismissedAlarmIdsRef: React.MutableRefObject<Set<string>>;
   isLoadingSettingsRef: React.MutableRefObject<boolean>;
   applyOrDeferRef: React.MutableRefObject<(remote: SyncedRhythmPayload) => void>;
-  applyEntityDeltaRef: React.MutableRefObject<(entityId: string, payload: Record<string, unknown>, deleted: boolean) => boolean>;
+  applyEntityDeltaRef: React.MutableRefObject<(entityId: string, payload: Record<string, unknown>, deleted: boolean, timestampMs?: number) => boolean>;
   handleLogWaterCupRef: React.MutableRefObject<(opts?: LogWaterCupOptions) => void>;
   handleToggleMedicationRef: React.MutableRefObject<(medId: string, doseTime?: string, opts?: { fromRemote?: boolean; dateIso?: string }) => void>;
   showToastRef: React.MutableRefObject<(msg: string) => void>;
@@ -65,7 +65,7 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
       // v2 entity frames (habit:/med:/water:/...): patch one entity, no full applyRemotePayload.
       if (parseEntityId(entityId)) {
         session.entity(entityId, frame.timestampMs, () =>
-          isCurrent() && p.applyEntityDeltaRef.current(entityId, payload, frame.deleted));
+          isCurrent() && p.applyEntityDeltaRef.current(entityId, payload, frame.deleted, frame.timestampMs));
         return;
       }
 

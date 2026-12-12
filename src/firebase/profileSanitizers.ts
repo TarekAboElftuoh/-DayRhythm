@@ -62,10 +62,9 @@ import { DEFAULT_DEVICE_SETTINGS, VALID_LEAD_MINUTES, VALID_QUIET_MODES, VALID_S
 import { clampFloat, clampInt, sanitizeSoundRepeats, sanitizeWeekdayList } from './fieldSanitizers';
 import { DATE_KEY_RE, TIME_24_RE } from './sanitizeShared';
 import { sanitizePrayerDurations } from '../engines/prayer/prayerWindows';
+import { sanitizeVibrateSoundFamilies } from '../app/vibrateSoundFamilies';
 
-export function sanitizeLifeProfile(
-  raw: Partial<LifeProfile> | undefined
-): LifeProfile {
+export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): LifeProfile {
   const rawStart = String(raw?.workStart24 ?? DEFAULT_LIFE_PROFILE.workStart24).trim();
   const workStart24 = TIME_24_RE.test(rawStart) ? rawStart : '';
   const rawEnd = String(raw?.workEnd24 ?? DEFAULT_LIFE_PROFILE.workEnd24).trim();
@@ -158,11 +157,9 @@ export function sanitizeLifeProfile(
     oneTimeSilenceMinutes: clampInt(raw?.oneTimeSilenceMinutes, 0, 120, 0),
     oneTimeSilenceDateKey,
     lowEnergyDateKey,
-    defaultSnoozeMinutes:
-      raw?.defaultSnoozeMinutes === 10 || raw?.defaultSnoozeMinutes === 15
-        ? raw.defaultSnoozeMinutes
-        : 5,
+    defaultSnoozeMinutes: raw?.defaultSnoozeMinutes === 10 || raw?.defaultSnoozeMinutes === 15 ? raw.defaultSnoozeMinutes : 5,
     soundRepeats: sanitizeSoundRepeats(raw?.soundRepeats),
+    vibrateSoundFamilies: sanitizeVibrateSoundFamilies(raw?.vibrateSoundFamilies),
     ringPauseSeconds: (() => {
       const n = Number(raw?.ringPauseSeconds);
       if (!Number.isFinite(n)) return DEFAULT_LIFE_PROFILE.ringPauseSeconds ?? 2;

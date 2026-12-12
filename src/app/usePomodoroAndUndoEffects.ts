@@ -46,19 +46,23 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
     p.showToast(`تم التراجع واسترجاع الحدث بنجاح (${p.lastDeletedBlock.emojiPair})`);
   }, [p.lastDeletedBlock, p.setLastDeletedBlock, p.setOfflineBlocks, p.setShakeUndoSecondsLeft, p.shakeUndoSecondsLeft, p.showToast]);
 
+  const shakeUndoActive = p.shakeUndoSecondsLeft > 0;
+  const shakeUndoHandlerRef = useRef(handleTriggerShakeUndo);
+  shakeUndoHandlerRef.current = handleTriggerShakeUndo;
+
   useEffect(() => {
-    if (p.shakeUndoSecondsLeft <= 0 || typeof window === 'undefined') return;
+    if (!shakeUndoActive || typeof window === 'undefined') return;
     const onMotion = (e: DeviceMotionEvent) => {
       const acc = e.accelerationIncludingGravity;
       if (!acc) return;
       const gx = (acc.x ?? 0) / 9.81;
       const gy = (acc.y ?? 0) / 9.81;
       const gz = (acc.z ?? 0) / 9.81;
-      if (Math.sqrt(gx * gx + gy * gy + gz * gz) > 2.6) handleTriggerShakeUndo();
+      if (Math.sqrt(gx * gx + gy * gy + gz * gz) > 2.6) shakeUndoHandlerRef.current();
     };
     window.addEventListener('devicemotion', onMotion);
     return () => window.removeEventListener('devicemotion', onMotion);
-  }, [p.shakeUndoSecondsLeft, handleTriggerShakeUndo]);
+  }, [shakeUndoActive]);
 
   const pomodoroRef = useRef(p.pomodoro);
   pomodoroRef.current = p.pomodoro;

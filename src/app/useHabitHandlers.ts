@@ -180,13 +180,12 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
           targetTitle = h.title;
           const has = h.completedDates.includes(todayIso);
           completedNow = !has;
-          const nextDates = has ? h.completedDates.filter((d) => d !== todayIso) : [...h.completedDates, todayIso].slice(-60);
+          // 60-day cap is safe: all readers check single-day includes(dateIso); DualStreaks is independent.
+          const nextDates = has ? h.completedDates.filter((d) => d !== todayIso) : [...h.completedDates, todayIso].sort().slice(-60);
           return { ...h, completedDates: nextDates };
         })
       );
-      if (targetTitle) {
-        p.showToast(completedNow ? `✓ تم إنجاز «${targetTitle}» اليوم` : `تم إلغاء إنجاز «${targetTitle}»`);
-      }
+      if (targetTitle) p.showToast(completedNow ? `✓ تم إنجاز «${targetTitle}» اليوم` : `تم إلغاء إنجاز «${targetTitle}»`);
     },
     [p.activeTimeZone, persistHabitsNext, p.showToast]
   );

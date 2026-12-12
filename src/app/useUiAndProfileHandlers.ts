@@ -14,6 +14,7 @@ import { getSavedCloudApiUrl } from '../services/api/transport';
 import { CAPSULE_PREFS_STORAGE_KEY, STORAGE_KEY } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile } from './sanitizers';
 import { sendEntity } from '../services/spircClient';
+import { DEFAULT_VIBRATE_SOUND_FAMILIES, setVibrateSoundFamilies } from '../services/nativeBridgeTypes';
 import {
   readStoredShowSystemEvents,
   readStoredViewMode,
@@ -192,6 +193,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
         const current = currentRaw ? JSON.parse(currentRaw) : {};
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, lifeProfile: nextProfile }));
       } catch { /* ignore */ }
+      setVibrateSoundFamilies(nextProfile.vibrateSoundFamilies ?? DEFAULT_VIBRATE_SOUND_FAMILIES);
       p.showToast('تم حفظ وتحديث «الدستور الشخصي» ومزامنته سحابياً ✓', 'success');
       void p.pushFullCloudBackupImmediately(undefined, { lifeProfile: nextProfile });
       sendEntity('setting', 'lifeProfile', { value: nextProfile });
@@ -240,16 +242,9 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
   }, [p.activeTimeZone, p.lifeProfile.lowEnergyDateKey, p.pushFullCloudBackupImmediately, p.saveCloudUserSettingsImmediately, p.showToast, p.updateLifeProfileLocal]);
 
   return {
-    syncUiPrefsCloud,
-    handleSaveCloudApiUrl,
-    handleUpdateCapsulePrefs,
-    handleSelectBrandLogo,
-    handleResetBrandLogo,
-    handleChangeFastingOverride,
-    handleToggleSurfaceTheme,
-    handleUpdateDeviceSettings,
-    handleUpdateLifeProfile,
-    handleQuickUpdateWeight,
-    handleToggleLowEnergyToday,
+    syncUiPrefsCloud, handleSaveCloudApiUrl, handleUpdateCapsulePrefs,
+    handleSelectBrandLogo, handleResetBrandLogo, handleChangeFastingOverride,
+    handleToggleSurfaceTheme, handleUpdateDeviceSettings, handleUpdateLifeProfile,
+    handleQuickUpdateWeight, handleToggleLowEnergyToday,
   };
 }
