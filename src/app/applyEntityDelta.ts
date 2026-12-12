@@ -7,11 +7,12 @@ import { mergeRemoteDay } from '../engines/hydration/hydrationRemoteDays';
 import { parseEntityId } from '../services/spirc/codec';
 import { addDeletedHabitIds, clearDeletedHabitIds, loadDeletedHabitIds } from '../utils/deletedHabits';
 import { evaluateEntityUpsert, finitePositiveMs, shouldApplyEntityDelete } from '../utils/entityTombstones';
+import { mergeSyncedPomodoro } from '../utils/waveOneSyncFields';
 import { loadDeletedMedicationIds, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY } from '../hooks/useMedications';
 import { sanitizeTravelState } from './sanitizers';
 import { TASK_SIGNAL_ID, applyRemoteDayTask } from '../components/dashboard/dayTaskBus';
 import type { ApplyRemoteFullCtx } from './applyRemote';
-import type { DynamicHabit, MedicationItem, MemoryItem, PomodoroState, TravelState } from '../types/dayrhythm';
+import type { MemoryItem, TravelState } from '../types/dayrhythm';
 
 /** Lightweight per-entity reducer ctx: a slice of the full-apply ctx plus two escape hatches. */
 export type EntityDeltaCtx = Pick<
@@ -83,7 +84,9 @@ export function applyEntityDelta(
       }
       const next = deleted
         ? removeById(ctx.habitsRef.current, id, (h) => h.id)
-        : upsertById(ctx.habitsRef.current, sanitizeDynamicHabit({ id, ...(payload as Partial<DynamicHabit>) }), (h) => h.id);
+        : upsertById(ctx.habitsRef.current, sanitizeDynamicHabit(
+            { ...payload, id }, ctx.habitsRef.current.find((h) => h.id === id),
+          ), (h) => h.id);
       ctx.habitsRef.current = next;
       ctx.setHabits(next);
       store(ctx.HABITS_STORAGE_KEY, next);
@@ -104,7 +107,9 @@ export function applyEntityDelta(
       }
       const next = deleted
         ? removeById(ctx.medicationsRef.current, id, (m) => m.id)
-        : upsertById(ctx.medicationsRef.current, sanitizeMedicationItem({ id, ...(payload as Partial<MedicationItem>) }), (m) => m.id);
+        : upsertById(ctx.medicationsRef.current, sanitizeMedicationItem(
+            { ...payload, id }, ctx.medicationsRef.current.find((m) => m.id === id),
+          ), (m) => m.id);
       ctx.medicationsRef.current = next;
       ctx.setMedications(next);
       store(MEDS_STORAGE_KEY, next);
@@ -169,10 +174,9 @@ export function applyEntityDelta(
       return true;
     }
     case 'timer': {
-      // A running local focus timer stays authoritative (matches applyRemotePayload).
-      if (deleted || ctx.pomodoroRef.current.isRunning) return true;
-      const incoming = payload as unknown as PomodoroState;
-      if (JSON.stringify(incoming) === JSON.stringify(ctx.pomodoroRef.current)) return true;
+      if (deleted) return true;
+      const incoming = mergeSyncedPomodoro(ctx.pomodoroRef.current, payload);
+      if (!incoming) return true;
       ctx.pomodoroRef.current = incoming;
       ctx.setPomodoro(incoming);
       recordFull(ctx, { pomodoro: incoming });

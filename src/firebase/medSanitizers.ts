@@ -65,6 +65,7 @@ import { DOSE_LOG_DAYS, materializeDoseLog } from '../engines/rhythm/medDayConte
 import { addDaysIso } from '../engines/schedule/travelPause';
 import { clampInt, sanitizeWeekdayList } from './fieldSanitizers';
 import { DATE_KEY_RE, TIME_24_RE, sanitizeIdToken } from './sanitizeShared';
+import { medicationSafetyFields } from '../utils/waveOneSyncFields';
 
 export function sanitizeMedicationId(rawId: string): string {
   return sanitizeIdToken(rawId, 'med');
@@ -150,7 +151,7 @@ export function sanitizeMedicationFastingPolicy(raw: unknown): MedicationFasting
     : 'auto-nearest';
 }
 
-export function sanitizeMedicationItem(raw: Partial<MedicationItem>): MedicationItem {
+export function sanitizeMedicationItem(raw: Partial<MedicationItem>, previous?: MedicationItem): MedicationItem {
   const id = sanitizeMedicationId(raw.id || `med_${Date.now().toString(36)}`);
   const name = String(raw.name ?? '').trim().slice(0, 80) || 'علاج / مكمل';
   const rawTime = String(raw.time24 ?? '').trim();
@@ -203,6 +204,8 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>): Medication
   const courseEndSource = courseEndDate && (raw.courseEndSource === 'user' || raw.courseEndSource === 'gemini') ? raw.courseEndSource : undefined;
   const createdDate = DATE_KEY_RE.test(String(raw.createdDate ?? '')) ? raw.createdDate : undefined;
   const item: MedicationItem = {
+    ...(previous && medicationSafetyFields(previous)),
+    ...medicationSafetyFields(raw),
     id,
     name,
     time24,

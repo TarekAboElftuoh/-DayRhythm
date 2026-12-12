@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { registerDayTaskSink, type DayTaskSink } from '../components/dashboard/dayTaskBus';
+import { migrateDayTask, toSpircPayload } from '../components/dashboard/dayTaskModel';
+import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
+import { sanitizeDynamicHabit, sanitizeLifeProfile, sanitizeMedicationItem } from '../firebase';
 import type { DayTaskDoc } from '../types/rhythm/dayTask';
 import {
   BACKUP_SCHEMA_VERSION,
   buildBackupJsonPayload,
   importDayTasksFromBackup,
+  readBackupJsonPayload,
   sanitizeImportedCompletedOverrides,
+  sanitizeImportedPomodoro,
   sanitizeImportedTravelState,
   type BackupJsonExportParams,
 } from './backupExportHelper';
@@ -71,7 +76,7 @@ describe('backupExportHelper DayTask integration', () => {
     expect(payload.dayTaskLists).toEqual(['inbox', 'work']);
   });
 
-  it('round-trips travelState and completedOverrides in v2 backups', () => {
+  it('round-trips travelState and completedOverrides in the current format', () => {
     const travelState: TravelState = {
       active: true,
       location: { id: 'ruh', nameAr: 'الرياض', nameEn: 'Riyadh', lat: 24.7136, lng: 46.6753, tzOffsetHours: 3, timeZone: 'Asia/Riyadh' },
@@ -87,7 +92,7 @@ describe('backupExportHelper DayTask integration', () => {
     };
     const completedOverrides = { '2026-12-10:blk_1': true, '2026-12-10:blk_2': false };
     const payload = buildBackupJsonPayload({ ...BASE_PARAMS, travelState, completedOverrides });
-    expect(payload.version).toBe(2);
+    expect(payload.version).toBe(3);
     expect(sanitizeImportedTravelState(payload.travelState)).toEqual(travelState);
     expect(sanitizeImportedCompletedOverrides({ ...payload.completedOverrides, legacy_undated: true }))
       .toEqual(completedOverrides);
@@ -109,6 +114,61 @@ describe('backupExportHelper DayTask integration', () => {
     const fallbackCompleted = { '2026-12-10:blk_keep': true };
     expect(sanitizeImportedTravelState(undefined, fallbackTravel)).toBe(fallbackTravel);
     expect(sanitizeImportedCompletedOverrides(undefined, fallbackCompleted)).toBe(fallbackCompleted);
+  });
+
+  it.each([1, 2])('reads v%i backups with legacy dose logs and no focus snapshot', (version) => {
+    const parsed = readBackupJsonPayload(JSON.stringify({
+      app: 'DayRhythm', version, medications: [{ id: 'm1', name: 'Med', time24: '08:00' }],
+    }));
+    expect(parsed).toMatchObject({ version, medications: [{ id: 'm1' }] });
+    expect(sanitizeImportedPomodoro(parsed?.pomodoro)).toBeUndefined();
+    expect(sanitizeMedicationItem({ id: 'm1', takenDosesToday: ['08:00'] })).not.toHaveProperty('doseLedger');
+  });
+
+  it('round-trips 1A0 fields through the exported JSON and restore sanitizers', () => {
+    const day = '2026-12-12';
+    const block = { blockId: 'blk_1', dateKey: day };
+    const lifeProfile: BackupJsonExportParams['lifeProfile'] = {
+      ...DEFAULT_LIFE_PROFILE, autoStartFocusBlockIds: [block.blockId],
+      focusBlockResults: { [`${day}:${block.blockId}`]: {
+        sessionId: 'focus_1', actualMinutes: 20, outcome: 'partial', completedAtMs: 1_201_000,
+      } },
+      habitPause: { kind: 'illness', startDate: day, endDate: day },
+      dailyCapacityHours: 6.5, hideDailyCapacity: false,
+    };
+    const pomodoro: BackupJsonExportParams['pomodoro'] = {
+      phase: 'focus', presetMinutes: 25, remainingSeconds: 0, totalSeconds: 1500,
+      isRunning: false, completedCycles: 1,
+      focusSession: { id: 'focus_1', title: 'Write', block, plannedMinutes: 25, elapsedMinutes: 20,
+        startedAtMs: 1_000, updatedAtMs: 1_201_000, endsAtMs: 1_201_000, phase: 'finished', outcome: 'partial' },
+    };
+    const medication = sanitizeMedicationItem({
+      id: 'm1', name: 'Med', time24: '08:00', remainingDoses: 5,
+      doseAnchors: { '08:00': { ref: 'fajr', edge: 'after', offsetMin: 20 } },
+      doseLedger: { [`med_m1_${day}_480`]: { dateKey: day, doseKey: '08:00', takenAtMs: 123_000 } },
+      minimumDoseIntervalMinutes: 240, doseFollowUp: { occurrenceKey: 'next', dueAtMs: 2_000_000 },
+    });
+    const habit = sanitizeDynamicHabit({ id: 'h1', title: 'Read', dayOutcomes: { [day]: 'skipped' },
+      consistency30Day: { windowEndDate: day, completedDays: 17, dueDays: 20 } });
+    const task: DayTaskDoc = { ...SAMPLE_TASK, prayerAnchor: { ref: 'asr', edge: 'after', offsetMin: 15 } };
+    const sink = mountSink({ backupFields: () => ({ dayTasks: [toSpircPayload(task)], dayTaskLists: ['inbox'] }) });
+    const payload = buildBackupJsonPayload({ ...BASE_PARAMS, lifeProfile, pomodoro, medications: [medication], habits: [habit] });
+    const parsed = readBackupJsonPayload(JSON.stringify(payload));
+    if (!parsed) throw new Error('Expected a DayRhythm backup');
+    expect(parsed).toMatchObject({ version: 3, lifeProfile, medications: [medication], habits: [habit] });
+    expect(sanitizeImportedPomodoro(parsed.pomodoro)).toEqual(pomodoro);
+    expect(sanitizeLifeProfile(lifeProfile)).toMatchObject({
+      autoStartFocusBlockIds: lifeProfile.autoStartFocusBlockIds, focusBlockResults: lifeProfile.focusBlockResults,
+      habitPause: lifeProfile.habitPause, dailyCapacityHours: 6.5, hideDailyCapacity: false,
+    });
+    expect(sanitizeMedicationItem(medication)).toMatchObject({
+      doseAnchors: medication.doseAnchors, doseLedger: medication.doseLedger, minimumDoseIntervalMinutes: 240,
+      doseFollowUp: medication.doseFollowUp, remainingDoses: 5,
+    });
+    expect(sanitizeDynamicHabit(habit)).toMatchObject({ dayOutcomes: habit.dayOutcomes, consistency30Day: habit.consistency30Day });
+    expect(importDayTasksFromBackup(parsed)).toBe(1);
+    expect(sink.mergeBackup).toHaveBeenCalledWith([task], ['inbox']);
+    expect(migrateDayTask(toSpircPayload(task), task.id).prayerAnchor).toEqual(task.prayerAnchor);
   });
 
   it('returns 0 merges when dayTasks key is missing', () => {

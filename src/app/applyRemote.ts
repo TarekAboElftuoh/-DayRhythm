@@ -9,6 +9,7 @@ import { applyRemoteAlertsAndSettings, type ApplyRemoteCtx } from './applyRemote
 import { applyRemoteListsAndHydration, type ApplyRemoteListsCtx } from './applyRemoteLists';
 import { applyRemoteAccountExtras } from './applyRemoteAccountExtras';
 import { takeLocalOnlyOnce } from '../utils/localOnlyPrefs';
+import { mergeSyncedPomodoro } from '../utils/waveOneSyncFields';
 import { toPlainRecord } from './syncBoundaryGuards';
 import type {
   CreativeActivityItem,
@@ -98,15 +99,10 @@ export function applyRemotePayload(
       try { localStorage.setItem(ctx.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(cleanRemoteTravel)); } catch { /* ignore */ }
     }
   }
-  // A running local focus timer is authoritative: a (stale) remote snapshot must not stop or rewind it.
-  const localPomodoroRunning = ctx.pomodoroRef.current.isRunning;
-  if (
-    remote.pomodoro &&
-    !localPomodoroRunning &&
-    JSON.stringify(remote.pomodoro) !== JSON.stringify(ctx.pomodoroRef.current)
-  ) {
-    ctx.pomodoroRef.current = remote.pomodoro;
-    ctx.setPomodoro(remote.pomodoro);
+  const pomodoro = mergeSyncedPomodoro(ctx.pomodoroRef.current, remote.pomodoro);
+  if (pomodoro) {
+    ctx.pomodoroRef.current = pomodoro;
+    ctx.setPomodoro(pomodoro);
   }
   if (Array.isArray(remote.periodicRituals) && JSON.stringify(remote.periodicRituals) !== JSON.stringify(ctx.periodicRitualsRef.current)) {
     ctx.periodicRitualsRef.current = remote.periodicRituals;

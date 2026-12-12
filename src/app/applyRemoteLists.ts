@@ -88,7 +88,9 @@ export function applyRemoteListsAndHydration(
         !(remote.medications.length === 0 && ctx.medicationsRef.current.length > 0)) ||
       (remoteMedsUpdatedAt > 0 && remoteMedsUpdatedAt >= localMedsUpdatedAt);
     if (shouldApplyMeds) {
-      const cleanMeds = remote.medications.map((m) => sanitizeMedicationItem(m)).filter((m) => !deletedSet.has(m.id));
+      const cleanMeds = remote.medications
+        .map((med) => sanitizeMedicationItem(med, ctx.medicationsRef.current.find((local) => local.id === med.id)))
+        .filter((med) => !deletedSet.has(med.id));
       const sig = JSON.stringify(cleanMeds);
       if (sig !== JSON.stringify(ctx.medicationsRef.current)) {
         ctx.medicationsRef.current = cleanMeds;
@@ -137,7 +139,9 @@ export function applyRemoteListsAndHydration(
   // A stale or missing list still has to honour deletions made elsewhere.
   if (freshHabits || deletedHabitIds.length > 0) {
     const cleanHabits = filterDeletedHabits(
-      freshHabits ? freshHabits.map((h) => sanitizeDynamicHabit(h)) : ctx.habitsRef.current,
+      freshHabits
+        ? freshHabits.map((habit) => sanitizeDynamicHabit(habit, ctx.habitsRef.current.find((local) => local.id === habit.id)))
+        : ctx.habitsRef.current,
       deletedHabitIds
     );
     const sig = JSON.stringify(cleanHabits);

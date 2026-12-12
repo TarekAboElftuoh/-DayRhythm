@@ -1,6 +1,7 @@
 import type { CreativeCadence } from './integrations';
 import type { CreativeActivityItem } from './integrations';
 import type { DayTask } from './dayTask';
+import type { HabitConsistency30Day, HabitDayOutcome } from './waveOne';
 
 export type DynamicHabitStatus = 'active' | 'planned';
 
@@ -103,6 +104,8 @@ export interface DynamicHabit extends HabitScheduleFields {
   daysOfWeek?: number[];
   skipOnFasting?: boolean;
   completedDates: string[];
+  dayOutcomes?: Record<string, HabitDayOutcome>;
+  consistency30Day?: HabitConsistency30Day | null;
   /** Date-keyed (YYYY-MM-DD) today-only overrides; preserves permanent dynamic anchor */
   dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
 }

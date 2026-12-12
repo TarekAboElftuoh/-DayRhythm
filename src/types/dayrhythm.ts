@@ -5,3 +5,4 @@ export * from './rhythm/profile';
 export * from './rhythm/plan';
 export * from './rhythm/settingsPatch';
 export * from './rhythm/dayTask';
+export * from './rhythm/waveOne';

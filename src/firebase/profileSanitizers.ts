@@ -63,7 +63,7 @@ import { clampFloat, clampInt, sanitizeSoundRepeats, sanitizeWeekdayList } from 
 import { DATE_KEY_RE, TIME_24_RE } from './sanitizeShared';
 import { sanitizePrayerDurations } from '../engines/prayer/prayerWindows';
 import { sanitizeVibrateSoundFamilies } from '../app/vibrateSoundFamilies';
-
+import { profileWaveOneFields } from '../utils/waveOneSyncFields';
 export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): LifeProfile {
   const rawStart = String(raw?.workStart24 ?? DEFAULT_LIFE_PROFILE.workStart24).trim();
   const workStart24 = TIME_24_RE.test(rawStart) ? rawStart : '';
@@ -104,6 +104,7 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
       : undefined;
 
   return {
+    ...profileWaveOneFields(raw),
     weightKg: clampFloat(raw?.weightKg, 30, 250, DEFAULT_LIFE_PROFILE.weightKg),
     heightCm: !raw?.heightCm
       ? DEFAULT_LIFE_PROFILE.heightCm
@@ -151,7 +152,6 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
       DEFAULT_LIFE_PROFILE.adhanLeadMinutes
     ),
     prayerDurations,
-    // Legacy mirrors for older builds.
     prayerSilenceMinutes: prayerDurations.dhuhr,
     fajrSilenceMinutes: prayerDurations.fajr,
     oneTimeSilenceMinutes: clampInt(raw?.oneTimeSilenceMinutes, 0, 120, 0),

@@ -1,5 +1,7 @@
 /** Canonical DayTask contract (Phase 1A). One model for app state, Firestore, Spirc, SQLite, backups and AI. */
 
+import type { PrayerAnchor } from './waveOne';
+
 export type TaskPriority = 'high' | 'medium' | 'low';
 
 /** What midnight rollover does with an open task's time: silent in the tray, keep it timed, or drop the time. */
@@ -40,6 +42,8 @@ export interface DayTask {
   scheduledDate?: string;
   /** Live schedule time (HH:mm 24h); absent = untimed. */
   scheduledTime?: string;
+  /** Resolver reads current prayer timings when placing this task. */
+  prayerAnchor?: PrayerAnchor | null;
   /** Length on the timeline; absent = point in time. */
   durationMin?: number;
   /** May share time with tasks and habits while still respecting hard locks. */

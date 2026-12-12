@@ -8,6 +8,7 @@ import {
   LifeProfile,
   MedicationItem,
   MemoryItem,
+  PomodoroState,
   QuietModeType,
   SurfaceTheme,
   TravelState,
@@ -35,7 +36,9 @@ import { saveCompleted } from '../utils/completedStore';
 import {
   downloadBackupJsonFile,
   importDayTasksFromBackup,
+  readBackupJsonPayload,
   sanitizeImportedCompletedOverrides,
+  sanitizeImportedPomodoro,
   sanitizeImportedStreaks,
   sanitizeImportedTravelState,
 } from './backupExportHelper';
@@ -76,6 +79,8 @@ export interface UseBackupActionsParams {
   setTravelState?: Dispatch<SetStateAction<TravelState>>;
   completedOverrides?: Record<string, boolean>;
   setCompletedOverrides?: Dispatch<SetStateAction<Record<string, boolean>>>;
+  pomodoro?: PomodoroState;
+  setPomodoro?: Dispatch<SetStateAction<PomodoroState>>;
 }
 
 export function useBackupActions(params: UseBackupActionsParams) {
@@ -87,7 +92,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
     setCreativeActivities, setHabits, setDeviceSettings, setHydrationHistory,
     setLifeProfile, setMedications, setMemories, setSelectedLogoId, setStreaks,
     showToast, streaks, surfaceTheme, targetCups, travelState, setTravelState,
-    completedOverrides, setCompletedOverrides,
+    completedOverrides, setCompletedOverrides, pomodoro, setPomodoro,
   } = params;
 
   const handleExportBackupJson = useCallback(() => {
@@ -95,7 +100,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
     const ok = downloadBackupJsonFile({
       todayIso, lifeProfile, medications, memories, creativeActivities, habits,
       hydrationHistory, streaks, deviceSettings, selectedLogoId, capsulePrefs,
-      travelState, completedOverrides,
+      travelState, completedOverrides, pomodoro,
     });
     showToast(
       ok
@@ -105,20 +110,19 @@ export function useBackupActions(params: UseBackupActionsParams) {
   }, [
     activeTimeZone, capsulePrefs.orientation, capsulePrefs.size, completedOverrides,
     creativeActivities, deviceSettings, habits, hydrationHistory, lifeProfile,
-    medications, memories, selectedLogoId, showToast, streaks, travelState,
+    medications, memories, pomodoro, selectedLogoId, showToast, streaks, travelState,
   ]);
 
   const handleImportBackupJson = useCallback(
     async (rawText: string): Promise<{ ok: boolean; summaryAr: string }> => {
       try {
-        const parsed = JSON.parse(rawText) as Record<string, unknown>;
-        if (!parsed || parsed.app !== 'DayRhythm') {
+        const parsed = readBackupJsonPayload(rawText);
+        if (!parsed) {
           return {
             ok: false,
             summaryAr: 'الملف غير صالح — تأكد أنه ملف نسخة احتياطية مُصدّر من «إيقاع اليوم».',
           };
         }
-
         const nextProfile = parsed.lifeProfile
           ? sanitizeLifeProfile(parsed.lifeProfile as Partial<LifeProfile>)
           : lifeProfile;
@@ -150,16 +154,14 @@ export function useBackupActions(params: UseBackupActionsParams) {
         const nextCompleted = sanitizeImportedCompletedOverrides(parsed.completedOverrides, completedOverrides);
         const restoreTz = nextProfile.currentTimeZone || activeTimeZone;
         const restoreTodayIso = getDateIsoInTimeZone(restoreTz);
-        const nextHydration =
-          Array.isArray(parsed.hydrationHistory) && parsed.hydrationHistory.length === 7
+        const nextHydration = Array.isArray(parsed.hydrationHistory) && parsed.hydrationHistory.length === 7
             ? rollOverHydrationHistoryIfNeeded(
-                parsed.hydrationHistory as HydrationDayLog[],
-                targetCups,
-                restoreTz
+                parsed.hydrationHistory as HydrationDayLog[], targetCups, restoreTz
               )
             : hydrationHistory;
-
+        const nextPomodoro = sanitizeImportedPomodoro(parsed.pomodoro);
         localWriteLockUntilRef.current = Date.now() + 800;
+        if (nextPomodoro) setPomodoro?.(nextPomodoro);
         setLifeProfile(nextProfile);
         setDeviceSettings(nextDevice);
         setMedications(nextMeds);
@@ -185,13 +187,10 @@ export function useBackupActions(params: UseBackupActionsParams) {
         try {
           if (nextUi.selectedLogoId) window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, nextUi.selectedLogoId);
           window.localStorage.setItem(CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(nextCapsule));
-          if (parsed.travelState && nextTravel) {
-            window.localStorage.setItem(TRAVEL_STATE_STORAGE_KEY, JSON.stringify(nextTravel));
-          }
+          if (parsed.travelState && nextTravel) window.localStorage.setItem(TRAVEL_STATE_STORAGE_KEY, JSON.stringify(nextTravel));
         } catch {
           // ignore storage errors
         }
-
         const todayEntry = nextHydration[nextHydration.length - 1];
         void pushToTasksVaultImmediately({
           hydrationDateKey: restoreTodayIso,
@@ -233,7 +232,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
       pushFullCloudBackupImmediately, pushToTasksVaultImmediately, quietMode,
       selectedLogoId, setCapsulePrefs, setCompletedOverrides, setCreativeActivities,
       setHabits, setDeviceSettings, setHydrationHistory, setLifeProfile, setMedications,
-      setMemories, setSelectedLogoId, setStreaks, setTravelState, showToast, streaks,
+      setMemories, setPomodoro, setSelectedLogoId, setStreaks, setTravelState, showToast, streaks,
       surfaceTheme, targetCups, travelState,
     ]
   );

@@ -1,6 +1,7 @@
 import type { CalendarActionProposal } from './integrations';
 import type { DayMode, GeoLocation } from './core';
 import type { AlarmFamily } from '../../services/nativeBridgeTypes';
+import type { FocusBlockResult, HabitPause } from './waveOne';
 
 export type SleepStrategy = 'night_only_strict' | 'biphasic_qailulah' | 'anchor_early_bed';
 
@@ -76,6 +77,12 @@ export interface PrayerDurations {
 }
 
 export interface LifeProfile {
+  autoStartFocusBlockIds?: string[];
+  /** Write-back keyed by `${dateKey}:${blockId}`. */
+  focusBlockResults?: Record<string, FocusBlockResult>;
+  habitPause?: HabitPause | null;
+  dailyCapacityHours?: number | null;
+  hideDailyCapacity?: boolean;
   weightKg: number;
   heightCm: number;
   cupSizeMl: number;

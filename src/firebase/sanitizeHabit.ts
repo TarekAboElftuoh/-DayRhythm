@@ -3,6 +3,7 @@ import { clampInt } from './fieldSanitizers';
 import { anchorSides, clampHabitDuration, clampMagnetGap, sanitizeAllowOverlapWith, sanitizeSuhoorPolicy } from '../engines/rhythm/habitLimits';
 import { migrateSunHabit } from '../engines/rhythm/migrateSunHabits';
 import { DATE_KEY_RE, sanitizeIdToken } from './sanitizeShared';
+import { habitResilienceFields } from '../utils/waveOneSyncFields';
 
 const VALID_HABIT_ANCHORS: ReadonlyArray<DynamicHabitAnchor> = [
   'after-wake',
@@ -48,7 +49,7 @@ export function sanitizeHabitId(rawId: string): string {
   return sanitizeIdToken(rawId, 'hab');
 }
 
-export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
+export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>, previous?: DynamicHabit): DynamicHabit {
   const id = sanitizeHabitId(String(raw.id ?? '').trim() || `hab_${Date.now().toString(36)}`);
   const title = String(raw.title ?? '').trim().slice(0, 100) || 'عادة يومية';
   const status: DynamicHabitStatus = raw.status === 'planned' ? 'planned' : 'active';
@@ -154,6 +155,8 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>): DynamicHabit {
     ...(allowOverlapWith ? { allowOverlapWith } : {}),
     ...(suhoorPolicy ? { suhoorPolicy } : {}),
     completedDates: completedDates.slice(-60),
+    ...(previous && habitResilienceFields(previous)),
+    ...habitResilienceFields(raw),
     ...(cleanDailyOverrides ? { dailyOverrides: cleanDailyOverrides } : {}),
   };
 }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEntityDelta, removeById, upsertById, type EntityDeltaCtx } from './applyEntityDelta';
 import { resetEntityUpsertClock } from '../utils/entityTombstones';
+import type { FocusSession } from '../types/dayrhythm';
 
 const ref = <T,>(current: T) => ({ current });
 
@@ -91,6 +92,54 @@ describe('applyEntityDelta', () => {
     applyEntityDelta('timer:pomodoro', remote, false, ctx);
     expect(ctx.setPomodoro).toHaveBeenCalledWith(remote);
     expect(ctx.lastSpircFullStateRef.current.pomodoro).toEqual(remote);
+  });
+
+  it('accepts newer updates to the same focus session while the timer is running', () => {
+    const ctx = makeCtx();
+    const focusSession: FocusSession = {
+      id: 'focus_1', block: { blockId: 'blk_1', dateKey: '2026-12-12' }, title: 'Write',
+      plannedMinutes: 25, elapsedMinutes: 0, startedAtMs: 1_000, updatedAtMs: 1_000,
+      endsAtMs: 1_501_000, phase: 'running',
+    };
+    const timer = { ...ctx.pomodoroRef.current, isRunning: true, focusSession };
+    const paused = { ...timer, isRunning: false, focusSession: {
+      ...focusSession, phase: 'paused', elapsedMinutes: 5, endsAtMs: null, updatedAtMs: 301_000,
+    } };
+    const setItem = vi.spyOn(localStorage, 'setItem');
+    applyEntityDelta('timer:pomodoro', timer, false, ctx);
+    applyEntityDelta('timer:pomodoro', paused, false, ctx);
+    applyEntityDelta('timer:pomodoro', timer, false, ctx);
+    expect(ctx.pomodoroRef.current).toEqual(paused);
+    expect(ctx.setPomodoro).toHaveBeenCalledTimes(2);
+    expect(ctx.lastSpircFullStateRef.current.pomodoro).toEqual(paused);
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it('keeps dose safety and habit history on legacy deltas and accepts explicit clears', () => {
+    const ctx = makeCtx();
+    const day = '2026-12-12';
+    const occurrenceKey = `med_m1_${day}_480`;
+    const med = { id: 'm1', name: 'Med', time24: '08:00', remainingDoses: 5 };
+    const safety = {
+      doseLedger: { [occurrenceKey]: { dateKey: day, doseKey: '08:00', takenAtMs: 1_000_000 } },
+      minimumDoseIntervalMinutes: 240,
+      doseFollowUp: { occurrenceKey: `med_m1_${day}_720`, dueAtMs: 2_000_000 },
+    };
+    applyEntityDelta('med:m1', { ...med, ...safety }, false, ctx, 1);
+    applyEntityDelta('med:m1', med, false, ctx, 2);
+    expect(ctx.lastSpircFullStateRef.current.medications).toMatchObject([{ ...safety, remainingDoses: 5 }]);
+    applyEntityDelta('med:m1', { ...med, doseFollowUp: null }, false, ctx, 3);
+    expect(ctx.medicationsRef.current).toMatchObject([{ ...safety, doseFollowUp: null }]);
+
+    const habit = { title: 'Read', anchor: 'any-free-slot', durationMin: 10 };
+    const history = {
+      dayOutcomes: { '2026-12-11': 'skipped', [day]: 'missed' },
+      consistency30Day: { windowEndDate: day, completedDays: 20, dueDays: 25 },
+    };
+    applyEntityDelta('habit:h1', { ...habit, ...history }, false, ctx, 1);
+    applyEntityDelta('habit:h1', habit, false, ctx, 2);
+    expect(ctx.habitsRef.current).toMatchObject([history]);
+    expect(ctx.lastSpircFullStateRef.current.habits).toMatchObject([history]);
   });
 
   it('travel respects the local write lock and older updatedAt', () => {

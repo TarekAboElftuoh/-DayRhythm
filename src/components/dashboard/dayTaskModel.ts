@@ -1,4 +1,5 @@
 import type { DayTask, DayTaskDoc, Subtask, TaskPriority, TaskRecurrence, TaskRolloverMode } from '../../types/rhythm/dayTask';
+import { sanitizePrayerAnchor } from '../../utils/waveOneSyncFields';
 
 /** Pure DayTask model: migration, serialization, stamping and list helpers. No I/O. */
 
@@ -82,6 +83,8 @@ export function migrateDayTask(raw: object, fallbackId: string): DayTask {
   if (notes) t.notes = notes.slice(0, 2000);
   if (scheduledDate) t.scheduledDate = scheduledDate;
   if (scheduledTime) t.scheduledTime = scheduledTime;
+  const prayerAnchor = sanitizePrayerAnchor(field(raw, 'prayerAnchor'));
+  if (prayerAnchor !== undefined) t.prayerAnchor = prayerAnchor;
   if (durationMin) t.durationMin = durationMin;
   if (field(raw, 'allowOverlap') === true) t.allowOverlap = true;
   if (recurrence) t.recurrence = recurrence;
@@ -113,6 +116,7 @@ export function toDoc(t: DayTask): DayTaskDoc {
   if (t.notes) out.notes = t.notes;
   if (t.scheduledDate) out.scheduledDate = t.scheduledDate;
   if (t.scheduledTime) out.scheduledTime = t.scheduledTime;
+  if (t.prayerAnchor !== undefined) out.prayerAnchor = t.prayerAnchor;
   if (t.durationMin && t.durationMin > 0) out.durationMin = t.durationMin;
   if (t.allowOverlap) out.allowOverlap = true;
   if (t.recurrence) out.recurrence = { ...t.recurrence };

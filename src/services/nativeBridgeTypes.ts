@@ -4,6 +4,45 @@
  */
 
 import type { SoundFamily } from '../engines/audio/soundRegistry';
+import type { FocusSession, HabitWidgetState, MedicationDoseFollowUp } from '../types/rhythm/waveOne';
+
+export type NativeFocusActionKind = 'focus_pause' | 'focus_resume' | 'focus_extend_5' | 'focus_complete';
+
+export interface NativeFocusAction {
+  action: NativeFocusActionKind;
+  actionId: string;
+  sessionId: string;
+}
+
+/** Focus fields for the JSON passed to AndroidNativeBridge.updateLiveStatus. */
+export interface AndroidLiveStatusFocusFields {
+  focusSession?: FocusSession | null;
+}
+
+/** Focus fields for the Windows WebView2 message. */
+export interface WindowsCapsuleFocusFields {
+  type: 'capsule-state';
+  focusSession?: FocusSession | null;
+}
+
+/** Shared medication fields for Android alarm JSON and the Windows `native-alert` message. */
+export interface NativeMedicationSafetyFields {
+  /** Occurrence-specific epoch ms calculated by the app. */
+  earliestSafeDoseAtMs?: number;
+  minimumDoseIntervalMinutes?: number;
+  remainingDoses?: number;
+  doseFollowUp?: MedicationDoseFollowUp | null;
+}
+
+export interface NativeMedicationTakenActionFields {
+  occurrenceKey: string;
+  /** Capture when the user taps Done. */
+  tappedAtMs: number;
+}
+
+export interface NativeWidgetHabitFields {
+  state?: HabitWidgetState;
+}
 
 export type NativeHapticKind = 'tick' | 'click' | 'heavy' | 'thud';
 

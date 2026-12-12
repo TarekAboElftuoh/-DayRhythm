@@ -11,11 +11,14 @@ import type {
   LifeProfile,
   MedicationItem,
   MemoryItem,
+  PomodoroState,
   TravelState,
 } from '../types/dayrhythm';
 import type { OnePlusDeviceSettings } from '../firebase';
 
-export const BACKUP_SCHEMA_VERSION = 2;
+export { sanitizeSyncedPomodoro as sanitizeImportedPomodoro } from '../utils/waveOneSyncFields';
+
+export const BACKUP_SCHEMA_VERSION = 3;
 
 export interface BackupJsonExportParams {
   todayIso: string;
@@ -31,6 +34,7 @@ export interface BackupJsonExportParams {
   capsulePrefs: { orientation: 'horizontal' | 'vertical'; size: 'sm' | 'md' | 'lg' };
   travelState?: TravelState;
   completedOverrides?: Record<string, boolean>;
+  pomodoro?: PomodoroState;
 }
 
 export function buildBackupJsonPayload(params: BackupJsonExportParams) {
@@ -48,6 +52,7 @@ export function buildBackupJsonPayload(params: BackupJsonExportParams) {
     deviceSettings: params.deviceSettings,
     ...(params.travelState ? { travelState: params.travelState } : {}),
     ...(params.completedOverrides ? { completedOverrides: params.completedOverrides } : {}),
+    ...(params.pomodoro ? { pomodoro: params.pomodoro } : {}),
     uiPrefs: sanitizeUiPrefs({
       eventOverlap: eventOverlapSnapshot(),
       selectedLogoId: params.selectedLogoId,
@@ -56,6 +61,13 @@ export function buildBackupJsonPayload(params: BackupJsonExportParams) {
     }),
     ...dayTaskBackupFields(),
   };
+}
+
+/** File backups use additive fields. V1 and V2 have no Pomodoro snapshot. */
+export function readBackupJsonPayload(rawText: string): Record<string, unknown> | undefined {
+  const raw: unknown = JSON.parse(rawText);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !('app' in raw) || raw.app !== 'DayRhythm') return;
+  return Object.fromEntries(Object.entries(raw));
 }
 
 export function downloadBackupJsonFile(params: BackupJsonExportParams): boolean {

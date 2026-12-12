@@ -4,6 +4,7 @@ import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
 import { stopContinuousAlert } from '../engines/audioEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
+import { profileWaveOneFields } from '../utils/waveOneSyncFields';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 import { alertRef } from './nativeCard';
@@ -214,7 +215,7 @@ function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: Synced
     }
   }
   if (remote.lifeProfile) {
-    const cleanProfile = sanitizeLifeProfile(migratedRemote.lifeProfile);
+    const cleanProfile = sanitizeLifeProfile({ ...profileWaveOneFields(ctx.lifeProfileRef.current), ...migratedRemote.lifeProfile });
     if (JSON.stringify(cleanProfile) !== JSON.stringify(ctx.lifeProfileRef.current) && Date.now() >= ctx.localWriteLockUntilRef.current) {
       ctx.lifeProfileRef.current = cleanProfile;
       ctx.setLifeProfile(cleanProfile);

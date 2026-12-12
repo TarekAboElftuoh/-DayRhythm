@@ -1,4 +1,5 @@
 import type { DayTask } from './dayTask';
+import type { MedicationDoseFollowUp, MedicationDoseLedgerEntry, PrayerAnchorRef } from './waveOne';
 
 export interface GoogleCalendarInfo {
   id: string;
@@ -92,12 +93,12 @@ export type MedicationFastingPolicy =
   | 'unchanged';
 
 /** What a medication dose can stick to: an obligatory prayer, this morning's wake, or bedtime. */
-export type MedAnchorRef = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha' | 'wake' | 'sleep';
+export type MedAnchorRef = PrayerAnchorRef | 'wake' | 'sleep';
 
 export type MedDoseAnchor = {
-  ref: MedAnchorRef;
-  edge: 'before' | 'after';
-  offsetMin: number; // 0..120, step 5
+  readonly ref: MedAnchorRef;
+  readonly edge: 'before' | 'after';
+  readonly offsetMin: number; // 0..120, step 5
 };
 
 export interface MedicationItem {
@@ -117,6 +118,11 @@ export interface MedicationItem {
   refillAlertDays?: number; // 1..14 lead days before running out (default 3)
   takenDates?: string[]; // Up to 31 recent YYYY-MM-DD Cairo date keys when taken (adherence history)
   doseLog?: Record<string, string[]>; // Last 31 days: Cairo date -> logged dose keys ('~' suffix = no pill was removed)
+  /** Actual tap times keyed by occurrence key. Legacy doseLog rows have no known timestamp. */
+  doseLedger?: Record<string, MedicationDoseLedgerEntry>;
+  minimumDoseIntervalMinutes?: number | null;
+  /** At most one pending follow-up, cleared on logging or cancellation. */
+  doseFollowUp?: MedicationDoseFollowUp | null;
   packSize?: number; // Pills in one pack; never inflated by leftovers
   stripSize?: number; // Pills in one blister strip, 1..100
   doseAnchors?: Record<string, MedDoseAnchor>; // Keyed by times24 string so dose keys stay stable

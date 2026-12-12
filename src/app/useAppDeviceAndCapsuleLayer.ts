@@ -159,7 +159,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     setLifeProfile, setMedications, setMemories, setSelectedLogoId, setStreaks,
     showToast, streaks, surfaceTheme, targetCups, travelState,
     setTravelState: b.setTravelState, completedOverrides: b.completedOverrides,
-    setCompletedOverrides: b.setCompletedOverrides,
+    setCompletedOverrides: b.setCompletedOverrides, pomodoro: b.pomodoro, setPomodoro: b.setPomodoro,
   });
 
   // Confirm hydration, medication, snooze & Android background quick actions (Windows Screen 2, Android Notifications, Desktop Capsule)

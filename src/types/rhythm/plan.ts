@@ -5,6 +5,7 @@ import type { DayMode, FastingExemption, PrayerTimeItem, QuietModeType, Schedule
 import type { CreativeActivityPlacement, DynamicHabit, FreeTimeSlot, FreeWindow, ResolvedHabitPlacement, TodayCalendarMeta, TomorrowAlertInfo } from './habits';
 import type { CreativeActivityActionProposal, CreativeActivityItem, GoogleCalendarEventItem, MedicationActionProposal, MedicationItem, TaskActionProposal, CalendarActionProposal } from './integrations';
 import type { ActiveSanctuaryState, GmailDigestItem, HydrationScheduleSlot, LifeProfile, MemoryActionProposal, MemoryItem, SilentNotificationItem, WeatherHydrationInfo } from './profile';
+import type { FocusSession } from './waveOne';
 
 import type { SeasonalSleepGuidance, SeasonalSleepMode } from './sleepPlanTypes';
 export type * from './sleepPlanTypes';
@@ -146,6 +147,7 @@ export interface PomodoroState {
   totalSeconds: number;
   isRunning: boolean;
   completedCycles: number;
+  focusSession?: FocusSession | null;
 }
 
 export interface CalendarTombstone {
