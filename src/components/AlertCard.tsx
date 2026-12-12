@@ -37,7 +37,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
       style={{ borderColor: `${accent}bf` }}
     >
       {typeof progressPct === 'number' && (
-        <div className="relative h-1 w-full bg-white/10 [html.theme-sun_&]:bg-black/10 overflow-hidden">
+        <div className="relative h-1 w-full bg-white/10 [html.theme-sun_&]:bg-[var(--sun-track)] overflow-hidden">
           <div
             className="h-full w-full origin-right transition-transform duration-1000 ease-linear"
             style={{ transform: `scaleX(${Math.max(0, Math.min(1, progressPct / 100))})`, background: accent }}
@@ -56,7 +56,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
               <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="text-xs" />
               <p className="mt-1 break-words text-sm font-bold leading-snug text-[var(--text-primary)]">{data.title || 'تنبيه إيقاع اليوم'}</p>
               {bodyText && (
-                <p className="mt-1.5 whitespace-pre-line break-words rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-black/[0.03] px-2.5 py-2 text-xs leading-relaxed text-[var(--text-muted)]">
+                <p className="mt-1.5 whitespace-pre-line break-words rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] px-2.5 py-2 text-xs leading-relaxed text-[var(--text-muted)]">
                   {bodyText}
                 </p>
               )}
@@ -67,7 +67,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
             <button
               type="button"
               onClick={onClose}
-              className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl p-1.5 text-[var(--text-muted)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 hover:text-[var(--text-primary)] sm:min-h-[36px] sm:min-w-[36px] transition-colors"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl p-1.5 text-[var(--text-muted)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] hover:text-[var(--text-primary)] transition-colors"
               aria-label="إغلاق التنبيه"
               title="إغلاق وإيقاف الصوت على أجهزتك"
             >

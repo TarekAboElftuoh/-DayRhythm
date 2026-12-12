@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { MicOff } from 'lucide-react';
 import type { QuietModeType } from '../types/dayrhythm';
@@ -18,15 +19,65 @@ export const MeetingModeButton: React.FC<{
 }> = ({ quietMode, onSetQuietMode }) => {
   const [open, setOpen] = useState(false);
   const active = quietMode !== 'normal';
-  useBackPressHandler(open && !active, () => setOpen(false));
+  const visible = open && !active;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useBackPressHandler(visible, () => setOpen(false));
+
+  useLayoutEffect(() => {
+    const button = trigger.current;
+    const popover = panel.current;
+    if (!visible || !button || !popover) return;
+
+    const position = () => {
+      const rect = button.getBoundingClientRect();
+      const { width, height } = popover.getBoundingClientRect();
+      const edge = 12;
+      const maxLeft = document.documentElement.clientWidth - width - edge;
+      const maxTop = window.innerHeight - height - edge;
+      const left = rect.right - width;
+      const below = rect.bottom + 8;
+      const above = rect.top - height - 8;
+      const top = below > maxTop && above >= edge ? above : below;
+      popover.style.left = Math.max(edge, Math.min(left, maxLeft)) + 'px';
+      popover.style.top = Math.max(edge, Math.min(top, maxTop)) + 'px';
+    };
+    const outside = (event: PointerEvent) => {
+      const path = event.composedPath();
+      if (!path.includes(button) && !path.includes(popover)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      setOpen(false);
+      button.focus({ preventScroll: true });
+    };
+
+    position();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(position);
+    observer?.observe(popover);
+    observer?.observe(button);
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', escape, true);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', escape, true);
+    };
+  }, [visible]);
   const label = active ? 'إنهاء الاجتماع' : 'وضع الاجتماع';
 
   return (
     <div className="relative">
       <button
         type="button"
+        ref={trigger}
         aria-pressed={active}
-        aria-expanded={open}
+        aria-expanded={visible}
         aria-label={label}
         title={label}
         onClick={() => {
@@ -42,49 +93,53 @@ export const MeetingModeButton: React.FC<{
         <MicOff strokeWidth={1.75} className="w-4 h-4" />
       </button>
 
-      <AnimatePresence>
-        {open && !active && (
-          <m.div
-            dir="rtl"
-            role="dialog"
-            aria-label="مدة وضع الاجتماع"
-            initial={{ opacity: 0, y: -4, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.98 }}
-            transition={{ duration: 0.16 }}
-            className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+56px)] sm:absolute sm:inset-x-auto sm:right-0 sm:left-auto sm:top-full sm:mt-2 z-50 sm:w-72 max-w-[calc(100vw-24px)] glass-card rounded-2xl border p-3.5 space-y-2.5 [.theme-sun_&]:text-zinc-900"
-          >
-            <div className="text-xs text-zinc-400">اختر المدة والطريقة، وهتخلص لوحدها تلقائياً</div>
-            {ROWS.map((row) => (
-              <div key={row.mode} className="space-y-1">
-                <div className="text-xs font-medium text-zinc-300">{row.label}</div>
-                <div className="grid grid-cols-5 gap-1">
-                  {MEETING_DURATIONS.map((mins) => (
-                    <button
-                      key={mins}
-                      type="button"
-                      onClick={() => {
-                        onSetQuietMode(row.mode, mins);
-                        setOpen(false);
-                      }}
-                      className="min-h-[44px] sm:min-h-[34px] rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-xs font-mono-tabular text-zinc-200 cursor-pointer transition-colors"
-                    >
-                      {meetingDurationLabel(mins)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="w-full min-h-[44px] sm:min-h-[34px] text-xs text-zinc-500 hover:text-zinc-300 cursor-pointer pt-1"
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {visible && (
+            <m.div
+              ref={panel}
+              dir="rtl"
+              role="dialog"
+              aria-label="مدة وضع الاجتماع"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              className="fixed z-[80] w-[calc(100%-24px)] sm:max-w-72 max-h-[calc(100dvh-24px)] overflow-y-auto glass-card rounded-2xl border p-3 space-y-3 text-[var(--text-primary)]"
             >
-              إلغاء
-            </button>
-          </m.div>
-        )}
-      </AnimatePresence>
+              <div className="text-xs text-zinc-400">اختر المدة والطريقة، وهتخلص لوحدها تلقائياً</div>
+              {ROWS.map((row) => (
+                <div key={row.mode} className="space-y-1">
+                  <div className="text-xs font-medium text-zinc-300">{row.label}</div>
+                  <div className="grid grid-cols-5 gap-1">
+                    {MEETING_DURATIONS.map((mins) => (
+                      <button
+                        key={mins}
+                        type="button"
+                        onClick={() => {
+                          onSetQuietMode(row.mode, mins);
+                          setOpen(false);
+                        }}
+                        className="min-h-[44px] rounded-xl bg-white/[0.04] hover:bg-white/[0.1] [html.theme-sun_&]:hover:bg-[var(--sun-hover)] border border-[var(--border-subtle)] text-xs font-mono-tabular text-[var(--text-primary)] cursor-pointer transition-colors"
+                      >
+                        {meetingDurationLabel(mins)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="w-full min-h-[44px] text-xs text-zinc-500 hover:text-zinc-300 cursor-pointer pt-1"
+              >
+                إلغاء
+              </button>
+            </m.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </div>
   );
 };

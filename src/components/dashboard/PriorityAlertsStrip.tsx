@@ -1,14 +1,15 @@
 import React from 'react';
-import { RotateCcw, VolumeX, X, BatteryCharging, BellOff } from 'lucide-react';
+import { RotateCcw, VolumeX, X } from 'lucide-react';
 import { TASK_SOUND_META } from '../../engines/audioEngine';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
+import { ChargeCompleteBanner } from './ChargeCompleteBanner';
 import { FluentEmoji } from '../FluentEmoji';
 
 export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    language, lastDeletedBlock, shakeUndoSecondsLeft, onTriggerShakeUndo, onLogWaterCup, onSetQuietMode, batteryGuard, phoneBattery, phoneChargeLimitPct, phoneChargeAlertDismissed, onDismissPhoneChargeAlert, smartChargeAudioActive, activeSanctuary, onCancelActiveSanctuaryEarly, silentNotifications, onClearSilentNotifications, activeAudioAlert, hasPersistentAlert, onAcknowledgeAudioAlert, lastDeletedWorkspaceItem, onUndoWorkspaceDelete, onDismissWorkspaceUndo, showSilentInbox, setShowSilentInbox, confirmCancelSanctuary, setConfirmCancelSanctuary,
+    language, lastDeletedBlock, shakeUndoSecondsLeft, onTriggerShakeUndo, onLogWaterCup, onSetQuietMode, batteryGuard, activeSanctuary, onCancelActiveSanctuaryEarly, silentNotifications, onClearSilentNotifications, activeAudioAlert, hasPersistentAlert, onAcknowledgeAudioAlert, lastDeletedWorkspaceItem, onUndoWorkspaceDelete, onDismissWorkspaceUndo, showSilentInbox, setShowSilentInbox, confirmCancelSanctuary, setConfirmCancelSanctuary,
   } = d;
   return (
     <>
@@ -65,29 +66,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
         </div>
       )}
 
-      {(smartChargeAudioActive ||
-        (phoneBattery &&
-          phoneBattery.charging &&
-          phoneBattery.levelPct >= phoneChargeLimitPct &&
-          !phoneChargeAlertDismissed)) && (
-        <div className="rounded-xl border border-[var(--dr-success)]/45 bg-[var(--dr-success)]/10 px-4 py-2.5 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
-            <span className="font-medium text-white">
-              اكتمال الشحن ({phoneBattery?.levelPct ?? phoneChargeLimitPct}%) · افصل الشاحن عن{' '}
-              {phoneBattery?.deviceLabel || 'الهاتف'}
-            </span>
-          </div>
-          <GlassButton
-            variant="ghost" size="sm"
-            onClick={onDismissPhoneChargeAlert}
-            className="shrink-0"
-          >
-            <BellOff strokeWidth={1.75} className="w-4 h-4" />
-            <span>إيقاف التنبيه</span>
-          </GlassButton>
-        </div>
-      )}
+      {!hasPersistentAlert && <ChargeCompleteBanner d={d} />}
 
       {batteryGuard.bedtimeGuardTriggered && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200 flex items-center justify-between gap-3">

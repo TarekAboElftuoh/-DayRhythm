@@ -59,7 +59,7 @@ export const SpecialFastPrompt: React.FC<{ todayCairoIso: string; activeTimeZone
           <button
             type="button"
             onClick={() => saveSpecialFastDecision(target.tomorrowIso, 'normal')}
-            className="flex-1 min-h-[44px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)] font-semibold hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 cursor-pointer transition-colors"
+            className="flex-1 min-h-[44px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)] font-semibold hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] cursor-pointer transition-colors"
           >
             لا
           </button>

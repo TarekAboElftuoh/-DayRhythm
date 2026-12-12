@@ -34,7 +34,7 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
         <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="justify-center text-base" />
         <p className="break-words text-4xl font-bold leading-snug text-[var(--text-primary)]">{data.title || 'تنبيه إيقاع اليوم'}</p>
         {bodyText && (
-          <p className="max-w-2xl whitespace-pre-line break-words rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-black/[0.03] px-6 py-3 text-lg leading-relaxed text-[var(--text-muted)]">
+          <p className="max-w-2xl whitespace-pre-line break-words rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] px-6 py-3 text-lg leading-relaxed text-[var(--text-muted)]">
             {bodyText}
           </p>
         )}
@@ -63,7 +63,7 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
               key={m}
               type="button"
               onClick={() => onSnooze(m)}
-              className="cursor-pointer rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[#ffffff] px-3 py-3.5 text-lg font-semibold text-[var(--text-primary)] hover:border-white/25 [html.theme-sun_&]:hover:border-black/25 transition-colors"
+              className="cursor-pointer rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[#ffffff] px-3 py-3.5 text-lg font-semibold text-[var(--text-primary)] hover:border-white/25 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] transition-colors"
             >
               تأجيل {m} د
             </button>

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { Check, Droplets, Pill } from 'lucide-react';
 import { hasPlayedAlertId, playTaskSignature, unlockAudioContext } from '../engines/audioEngine';
@@ -103,21 +104,26 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
       vibratePattern([0, 180, 90, 260, 90, 180]);
     }
 
-    const id = window.setInterval(() => {
+    // Keep deadlines running even when the document is hidden.
+    const tick = () => {
       const t = Date.now();
       setNowMs(t);
       if (alert.id.startsWith('charge_') && t - alert.createdAtMs >= alert.durationMs) {
         onDismissRef.current();
+        return;
       }
       const shownKey = `${alert.id}:${alert.createdAtMs}`;
       if (autoSnoozedRef.current !== shownKey && onAutoSnoozeRef.current && shouldAutoSnooze(alert, t, isAndroidNative)) {
         autoSnoozedRef.current = shownKey;
         onAutoSnoozeRef.current(alert, snoozeMin);
+        return;
       }
-    }, 1000);
+      id = window.setTimeout(tick, 1000);
+    };
+    let id = window.setTimeout(tick, 1000);
 
     return () => {
-      window.clearInterval(id);
+      window.clearTimeout(id);
       cancelVibration();
     };
   }, [alert?.id, alert?.createdAtMs, alert?.durationMs, alert?.isContinuous]);
@@ -149,7 +155,8 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
         ? { label: 'أنجزت المهمة', icon: <Check strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-emerald-400 text-black hover:bg-emerald-300' }
         : null;
 
-  return (
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <AnimatePresence>
       {alert && (
         <m.div
@@ -159,7 +166,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
           exit={{ opacity: 0, y: 10, scale: 0.97 }}
           transition={{ duration: 0.19, ease: 'easeOut' }}
           className={[
-            'fixed z-50',
+            'fixed z-[90] pointer-events-auto',
             'top-[calc(0.75rem+env(safe-area-inset-top))] inset-x-3',
             'md:top-auto md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
           ].join(' ')}
@@ -190,6 +197,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
           />
         </m.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };
