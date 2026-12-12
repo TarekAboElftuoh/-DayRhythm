@@ -1,6 +1,8 @@
 package app.dayrhythm.mobile;
 
+import android.app.Activity;
 import android.content.Context;
+import android.media.AudioAttributes;
 import android.os.Build;
 import android.os.SystemClock;
 import android.os.VibrationAttributes;
@@ -10,14 +12,18 @@ import android.os.VibratorManager;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 
-/** Web-triggered haptics. Call on the UI thread. */
+import java.util.function.Supplier;
+
+/** Touch haptics for the app, the overlay and widgets. playHaptic runs on the UI thread. */
 final class HapticPlayer {
     private static final long TICK_INTERVAL_MS = 30L;
-    private final MainActivity activity;
+    private final Activity activity;
+    private final Supplier<View> webView;
     private long lastTickMs = -TICK_INTERVAL_MS;
 
-    HapticPlayer(MainActivity activity) {
+    HapticPlayer(Activity activity, Supplier<View> webView) {
         this.activity = activity;
+        this.webView = webView;
     }
 
     @android.annotation.SuppressLint("NewApi")
@@ -42,14 +48,15 @@ final class HapticPlayer {
                         ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
                         : HapticFeedbackConstants.CLOCK_TICK;
             }
-            View target = activity.webView() != null ? activity.webView() : activity.getWindow().getDecorView();
+            View web = webView.get();
+            View target = web != null ? web : activity.getWindow().getDecorView();
             if (target.performHapticFeedback(viewConstant)) {
                 return;
             }
         } catch (Exception ignored) {
         }
         try {
-            Vibrator vibrator = getVibrator();
+            Vibrator vibrator = getVibrator(activity);
             if (vibrator == null || !vibrator.hasVibrator()) {
                 return;
             }
@@ -73,7 +80,7 @@ final class HapticPlayer {
                 : Build.VERSION.SDK_INT >= 31 ? VibrationEffect.Composition.PRIMITIVE_LOW_TICK
                 : VibrationEffect.Composition.PRIMITIVE_TICK;
         try {
-            Vibrator vibrator = getVibrator();
+            Vibrator vibrator = getVibrator(activity);
             if (vibrator != null && vibrator.hasVibrator() && vibrator.areAllPrimitivesSupported(primitive)) {
                 vibrateTouch(vibrator, VibrationEffect.startComposition().addPrimitive(primitive).compose());
                 return true;
@@ -83,23 +90,24 @@ final class HapticPlayer {
         return false;
     }
 
-    private Vibrator getVibrator() {
+    static Vibrator getVibrator(Context context) {
         if (Build.VERSION.SDK_INT >= 31) {
-            VibratorManager manager = activity.getSystemService(VibratorManager.class);
+            VibratorManager manager = context.getSystemService(VibratorManager.class);
             if (manager != null) return manager.getDefaultVibrator();
         }
-        return (Vibrator) activity.getSystemService(Context.VIBRATOR_SERVICE);
+        return (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
     }
 
     @android.annotation.TargetApi(26)
-    private static void vibrateTouch(Vibrator vibrator, VibrationEffect effect) {
+    static void vibrateTouch(Vibrator vibrator, VibrationEffect effect) {
         if (Build.VERSION.SDK_INT >= 33) {
             VibrationAttributes attrs = new VibrationAttributes.Builder()
                     .setUsage(VibrationAttributes.USAGE_TOUCH)
                     .build();
             vibrator.vibrate(effect, attrs);
         } else {
-            vibrator.vibrate(effect);
+            vibrator.vibrate(effect, new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build());
         }
     }
 }

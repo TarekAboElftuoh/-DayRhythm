@@ -1,7 +1,6 @@
 package app.dayrhythm.mobile;
 
 import android.content.Intent;
-import android.view.HapticFeedbackConstants;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONException;
@@ -13,9 +12,11 @@ import org.json.JSONObject;
  */
 final class QuickOverlayBridge {
     private final QuickOverlayActivity activity;
+    private final HapticPlayer haptics;
 
     QuickOverlayBridge(QuickOverlayActivity activity) {
         this.activity = activity;
+        this.haptics = new HapticPlayer(activity, () -> null);
     }
 
     @JavascriptInterface
@@ -82,8 +83,6 @@ final class QuickOverlayBridge {
 
     @JavascriptInterface
     public void triggerHaptic(String kind) {
-        int effect = "click".equals(kind)
-                ? HapticFeedbackConstants.CONTEXT_CLICK : HapticFeedbackConstants.CLOCK_TICK;
-        activity.runOnUiThread(() -> activity.getWindow().getDecorView().performHapticFeedback(effect));
+        activity.runOnUiThread(() -> haptics.playHaptic(kind));
     }
 }

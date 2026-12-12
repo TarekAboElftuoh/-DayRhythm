@@ -18,6 +18,11 @@ import java.util.concurrent.RejectedExecutionException;
 public final class LocalSqliteStore extends SQLiteOpenHelper {
     private static final String DB_NAME = "dayrhythm_v2.db";
     private static final int DB_VERSION = 1;
+    /** Longest expected offline period; mirrors TOMBSTONE_TTL_MS in dayTaskPurge.ts. */
+    private static final long TOMBSTONE_RETENTION_MS = 30L * 24 * 60 * 60 * 1000;
+    /** Only dated tombstones age out. Live rows (the cached account state) never do. */
+    private static final String PRUNE_TOMBSTONES_SQL =
+            "DELETE FROM spirc_entities WHERE deleted = 1 AND timestamp_ms > 0 AND timestamp_ms < ?";
     private static volatile LocalSqliteStore instance;
 
     public static LocalSqliteStore getInstance(Context context) {
@@ -57,10 +62,25 @@ public final class LocalSqliteStore extends SQLiteOpenHelper {
 
     private final ExecutorService queue = Executors.newSingleThreadExecutor();
 
+    private boolean pruned; // queue thread only
+
+    /** Once per process, on the first write, so launch and bridge reads never wait for it. */
+    private void pruneTombstonesOnce() {
+        if (pruned) return;
+        pruned = true;
+        try {
+            getWritableDatabase().execSQL(PRUNE_TOMBSTONES_SQL,
+                    new Object[]{System.currentTimeMillis() - TOMBSTONE_RETENTION_MS});
+        } catch (RuntimeException failure) {
+            android.util.Log.e("DayRhythmDb", "Tombstone prune failed", failure);
+        }
+    }
+
     boolean queueUpsert(String id, int kind, long seq, String client, long timestamp, boolean deleted, String json) {
         if (id == null || id.isEmpty()) return false;
         try {
             queue.execute(() -> {
+                pruneTombstonesOnce();
                 try {
                     upsertEntity(id, kind, seq, client, timestamp, deleted, json);
                 } catch (RuntimeException failure) {

@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioAttributes;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -105,13 +104,12 @@ public class WidgetActionReceiver extends BroadcastReceiver {
     }
 
     private static void tick(Context context) {
-        Vibrator vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+        Vibrator vibrator = HapticPlayer.getVibrator(context);
         if (vibrator == null || !vibrator.hasVibrator()) return;
         VibrationEffect effect = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
                 ? VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
                 : VibrationEffect.createOneShot(12, VibrationEffect.DEFAULT_AMPLITUDE);
-        vibrator.vibrate(effect, new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).build());
+        HapticPlayer.vibrateTouch(vibrator, effect);
     }
 
     /** Redraws every placed widget and re-arms the next boundary alarm. */

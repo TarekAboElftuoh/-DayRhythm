@@ -21,7 +21,7 @@ final class DayRhythmJsBridge {
         this.permissions = permissions;
         this.voice = voice;
         this.battery = battery;
-        this.haptics = new HapticPlayer(activity);
+        this.haptics = new HapticPlayer(activity, activity::webView);
         this.location = new PreciseLocationHelper(activity.getApplicationContext(), executor);
     }
 
