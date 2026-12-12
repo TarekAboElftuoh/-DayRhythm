@@ -5,6 +5,7 @@ import { getDosesTakenOnDate } from '../../components/medications/chartHelpers';
 import { applyDose } from '../../hooks/medications/doseMath';
 import { presentAudioAlert } from '../../app/presentAudioAlert';
 import { DEFAULT_LIFE_PROFILE } from './constants';
+import { isDoseTakenOn } from './medDayContext';
 import { buildMedicationAlarmEntries } from './nativeAlarms';
 import {
   buildNativeMedicationSafetyFields,
@@ -59,6 +60,7 @@ describe('1A2 medicationSafety', () => {
 
   it('LEAD-2: counts partial past-day doses from doseLog and doseLedger consistently with daily card', () => {
     const med = baseMed({
+      remainingDoses: 10,
       takenDates: [], // partial day is NOT in takenDates
       doseLog: { '2026-12-11': ['08:00'] },
       doseLedger: {
@@ -68,6 +70,12 @@ describe('1A2 medicationSafety', () => {
     expect(countDosesTakenOnDate(med, '2026-12-11')).toBe(1);
     expect(countDosesTakenOnDate(med, '2026-12-10')).toBe(1);
     expect(countDosesTakenOnDate(med, '2026-12-09')).toBe(0);
+    expect(isDoseTakenOn(med, '2026-12-10', '20:00')).toBe(true);
+    expect(isDoseTakenOn(med, '2026-12-10', '08:00')).toBe(false);
+    const undone = applyDose(med, { dateIso: '2026-12-10', todayIso: '2026-12-12', doseKey: '20:00', action: 'undo' });
+    expect(countDosesTakenOnDate(undone, '2026-12-10')).toBe(0);
+    expect(isDoseTakenOn(undone, '2026-12-10', '20:00')).toBe(false);
+    expect(undone.remainingDoses).toBe(10); // ledger-only undo never inflates stock
   });
 
   it('computes earliestSafeDoseAtMs as max(scheduledAtMs, lastTaken + spacing) and returns undefined when spacing unset', () => {

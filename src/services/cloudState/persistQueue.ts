@@ -7,6 +7,7 @@
 export const PERSIST_FLUSH_DELAY_MS = 500;
 export const PERSIST_MAX_RETRIES = 5;
 export const PERSIST_MAX_BACKOFF_MS = 30_000;
+export const PERSIST_WRITE_TIMEOUT_MS = 10_000;
 
 export interface PersistQueue<T extends object> {
   /** Merge a patch into the pending batch and restart the quiet-window timer. */
@@ -25,18 +26,22 @@ export interface PersistQueueOptions<T extends object> {
   delayMs?: number;
   maxRetries?: number;
   maxBackoffMs?: number;
+  writeTimeoutMs?: number;
 }
 
 export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T>): PersistQueue<T> {
   const delayMs = opts.delayMs ?? PERSIST_FLUSH_DELAY_MS;
   const maxRetries = Math.max(0, opts.maxRetries ?? PERSIST_MAX_RETRIES);
   const maxBackoffMs = Math.max(delayMs, opts.maxBackoffMs ?? PERSIST_MAX_BACKOFF_MS);
+  const writeTimeoutMs = Math.max(1, opts.writeTimeoutMs ?? PERSIST_WRITE_TIMEOUT_MS);
   const merge = opts.merge ?? ((base: T, incoming: T) => ({ ...base, ...incoming }));
   let pending: T | null = null;
   let acknowledgements: Array<(saved: boolean) => void> = [];
   let inFlight: Promise<boolean> | null = null;
+  let cancelInFlight: (() => void) | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let consecutiveFailures = 0;
+  let disposedCycle = 0;
 
   const clearTimer = () => {
     if (timer !== null) {
@@ -60,7 +65,30 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
     pending = null;
     const batchAcknowledgements = acknowledgements;
     acknowledgements = [];
-    inFlight = Promise.resolve().then(() => opts.write(batch)).then((saved) => saved !== false, () => false);
+    const cycle = disposedCycle;
+    inFlight = new Promise<boolean>((resolve) => {
+      let settled = false;
+      let writeTimer: ReturnType<typeof setTimeout> | null = null;
+      const finish = (saved: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (writeTimer !== null) {
+          clearTimeout(writeTimer);
+          writeTimer = null;
+        }
+        if (cancelInFlight === abort) cancelInFlight = null;
+        resolve(saved);
+      };
+      const abort = () => finish(false);
+      cancelInFlight = abort;
+      writeTimer = setTimeout(abort, writeTimeoutMs);
+      Promise.resolve()
+        .then(() => opts.write(batch))
+        .then(
+          (saved) => finish(saved !== false),
+          () => finish(false)
+        );
+    });
     const ok = await inFlight;
     inFlight = null;
     if (ok) {
@@ -68,9 +96,13 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
       settleAcknowledgements(batchAcknowledgements, true);
       return true;
     }
-    // Failed batch goes UNDER anything queued while the write was in flight (newer wins).
-    consecutiveFailures += 1;
+    // Failed or timed-out batch goes UNDER anything queued while the write was in flight (newer wins).
     pending = pending ? merge(batch, pending) : batch;
+    if (cycle !== disposedCycle) {
+      settleAcknowledgements(batchAcknowledgements, false);
+      return false;
+    }
+    consecutiveFailures += 1;
     if (consecutiveFailures <= maxRetries) {
       acknowledgements = [...batchAcknowledgements, ...acknowledgements];
       const backoffMs = Math.min(maxBackoffMs, delayMs * 2 ** consecutiveFailures);
@@ -94,7 +126,9 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
     flush,
     hasPending: () => pending !== null,
     dispose: () => {
+      disposedCycle += 1;
       clearTimer();
+      cancelInFlight?.();
       const waiting = acknowledgements;
       acknowledgements = [];
       settleAcknowledgements(waiting, false);

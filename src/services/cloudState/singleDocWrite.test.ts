@@ -49,4 +49,24 @@ describe('cloud settings persistence', () => {
     // Device-only settings never reach the account.
     expect(setDoc.mock.calls[0][1]).not.toHaveProperty('deviceSettings');
   });
+
+  it('APP-9: short-circuits offline writes and bounds hanging Firestore promises with timeout', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { saveCloudUserSettings } = await import('./saveCloudUserSettings');
+    const origNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+    try {
+      await expect(saveCloudUserSettings('u3', { quietMode: 'normal' })).resolves.toBe(false);
+      expect(setDoc).not.toHaveBeenCalled();
+    } finally {
+      if (origNav) Object.defineProperty(globalThis, 'navigator', origNav);
+      else Reflect.deleteProperty(globalThis, 'navigator');
+    }
+
+    setDoc.mockImplementationOnce(() => new Promise<void>(() => {}));
+    const hanging = saveCloudUserSettings('u3', { quietMode: 'normal' }, 250);
+    await vi.advanceTimersByTimeAsync(250);
+    await expect(hanging).resolves.toBe(false);
+    warn.mockRestore();
+  });
 });

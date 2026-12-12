@@ -104,13 +104,30 @@ export function medDoseKeys(med: MedicationItem): string[] {
 
 export const doseKeyOf = (entry: string): string => (entry.endsWith(UNCHARGED) ? entry.slice(0, -1) : entry);
 
-/** Logged entries of one date; dates missing from doseLog fall back to the legacy fields. */
-export function doseEntriesOn(med: MedicationItem, dateIso: string): string[] {
+function baseDoseEntriesOn(med: MedicationItem, dateIso: string): string[] {
   const logged = med.doseLog?.[dateIso];
   if (logged) return logged;
   const keys = medDoseKeys(med);
   if (dateIso && med.takenDateKey === dateIso) return keys.length > 1 ? med.takenDosesToday ?? [] : keys;
   return (med.takenDates ?? []).includes(dateIso) ? keys : [];
+}
+
+/** Logged entries of one date; merges doseLog/legacy fields with valid doseLedger entries (LEAD-2 parity). */
+export function doseEntriesOn(med: MedicationItem, dateIso: string): string[] {
+  const base = baseDoseEntriesOn(med, dateIso);
+  if (!dateIso || !med.doseLedger) return base;
+  const seen = new Set(base.map(doseKeyOf).filter(Boolean));
+  let merged: string[] | null = null;
+  for (const entry of Object.values(med.doseLedger)) {
+    if (!entry || entry.dateKey !== dateIso || !entry.doseKey) continue;
+    if (!Number.isFinite(entry.takenAtMs) || entry.takenAtMs <= 0) continue;
+    const key = doseKeyOf(entry.doseKey);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    if (!merged) merged = [...base];
+    merged.push(`${key}${UNCHARGED}`);
+  }
+  return merged ?? base;
 }
 
 export function isDoseTakenOn(med: MedicationItem, dateIso: string, doseKey?: string): boolean {
@@ -126,10 +143,18 @@ export function skippedDoseKeys(med: MedicationItem, ctx?: ResolveMedicationDose
   return medDoseKeys(med).filter((k) => k !== NO_TIME_DOSE_KEY && !due.includes(k));
 }
 
-/** 31-day dose log, with the legacy fields of older app versions folded in. */
+/** 31-day dose log, with legacy fields and doseLedger folded in. */
 export function materializeDoseLog(med: MedicationItem, todayIso: string): Record<string, string[]> {
   const cutoff = addDaysIso(todayIso, -(DOSE_LOG_DAYS - 1));
-  const dates = new Set([...Object.keys(med.doseLog ?? {}), ...(med.takenDates ?? []), ...(med.takenDateKey ? [med.takenDateKey] : [])]);
+  const ledgerDates = Object.values(med.doseLedger ?? {})
+    .filter((e) => Boolean(e?.dateKey && e?.doseKey) && Number.isFinite(e.takenAtMs) && e.takenAtMs > 0)
+    .map((e) => e.dateKey);
+  const dates = new Set([
+    ...Object.keys(med.doseLog ?? {}),
+    ...(med.takenDates ?? []),
+    ...(med.takenDateKey ? [med.takenDateKey] : []),
+    ...ledgerDates,
+  ]);
   const out: Record<string, string[]> = {};
   for (const d of [...dates].sort()) {
     const entries = d >= cutoff ? doseEntriesOn(med, d) : [];

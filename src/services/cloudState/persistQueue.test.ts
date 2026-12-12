@@ -68,4 +68,57 @@ describe('persistQueue', () => {
     q.dispose();
     await expect(disposed).resolves.toBe(false);
   });
+
+  it('APP-9: bounds hanging offline writes, preserves newer patches, and settles callers without stalling', async () => {
+    let call = 0;
+    const write = vi.fn().mockImplementation(() => {
+      call += 1;
+      if (call === 1) return new Promise<boolean>(() => {}); // simulates offline Firestore hang
+      return Promise.resolve(true);
+    });
+    const q = createPersistQueue<Record<string, unknown>>({
+      write,
+      delayMs: 100,
+      writeTimeoutMs: 500,
+      maxRetries: 2,
+      maxBackoffMs: 400,
+    });
+
+    const first = q.enqueue({ a: 1, b: 1 });
+    await vi.advanceTimersByTimeAsync(100); // first flush starts and hangs
+    expect(write).toHaveBeenCalledTimes(1);
+
+    const second = q.enqueue({ b: 2 }); // arrives while first write is hung
+    await vi.advanceTimersByTimeAsync(500); // writeTimeoutMs expires -> fails & merges under newer patch
+    await vi.advanceTimersByTimeAsync(300); // retry runs with merged payload and succeeds
+
+    await expect(first).resolves.toBe(true);
+    await expect(second).resolves.toBe(true);
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(write).toHaveBeenLastCalledWith({ a: 1, b: 2 });
+    expect(q.hasPending()).toBe(false);
+  });
+
+  it('APP-9: settles callers as false when every attempt hangs, and dispose() cancels in-flight hang immediately', async () => {
+    const hanging = vi.fn(() => new Promise<boolean>(() => {}));
+    const q = createPersistQueue<Record<string, unknown>>({
+      write: hanging,
+      delayMs: 100,
+      writeTimeoutMs: 400,
+      maxRetries: 1,
+      maxBackoffMs: 400,
+    });
+
+    const p = q.enqueue({ x: 1 });
+    // initial delay 100 + timeout 400 + retry backoff 200 + timeout 400 = 1100ms
+    await vi.advanceTimersByTimeAsync(1200);
+    await expect(p).resolves.toBe(false);
+    expect(hanging).toHaveBeenCalledTimes(2);
+
+    const q2 = createPersistQueue<Record<string, unknown>>({ write: hanging, delayMs: 50, writeTimeoutMs: 10_000 });
+    const p2 = q2.enqueue({ y: 2 });
+    await vi.advanceTimersByTimeAsync(50);
+    q2.dispose();
+    await expect(p2).resolves.toBe(false);
+  });
 });

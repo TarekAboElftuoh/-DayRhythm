@@ -46,6 +46,33 @@ describe('buildMedRowModel', () => {
     const row = buildMedRowModel(input(med({ remainingDoses: 10, totalDoses: 30 }), 400));
     expect(row.stock).toMatchObject({ remaining: 10, total: 30 });
   });
+
+  it('LEAD-2: renders ledger-only doses as taken on daily card, week cells, and next-dose strip', () => {
+    const partial = med({
+      times24: ['08:00', '20:00'],
+      doseLedger: {
+        [`${today}|08:00`]: { dateKey: today, doseKey: '08:00', takenAtMs: Date.UTC(2026, 11, 2, 6, 5) },
+      },
+    });
+    const partialRow = buildMedRowModel(input(partial, 510));
+    expect(partialRow.takenToday).toBe(false);
+    expect(partialRow.badgeState).toBe('upcoming');
+    expect(partialRow.todayDoses.map((d) => [d.id, d.taken])).toEqual([['08:00', true], ['20:00', false]]);
+    expect(buildNextDoseModels([partial], ctx, 510)).toEqual([]);
+
+    const single = med({
+      time24: '08:00',
+      doseLedger: {
+        '2026-12-01|08:00': { dateKey: '2026-12-01', doseKey: '08:00', takenAtMs: Date.UTC(2026, 11, 1, 6, 0) },
+        [`${today}|08:00`]: { dateKey: today, doseKey: '08:00', takenAtMs: Date.UTC(2026, 11, 2, 6, 0) },
+      },
+    });
+    const singleRow = buildMedRowModel(input(single, 510));
+    expect(singleRow.takenToday).toBe(true);
+    expect(singleRow.badgeState).toBe('taken');
+    expect(singleRow.todayDoses).toEqual([expect.objectContaining({ id: '08:00', taken: true })]);
+    expect(singleRow.weekCells.map((c) => c.state)).toEqual(['taken', 'taken']);
+  });
 });
 
 describe('buildNextDoseModels', () => {

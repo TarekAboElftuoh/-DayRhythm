@@ -74,14 +74,10 @@ export function getLastTakenDoseEntry(
 
 /**
  * Unified dose count for one date (LEAD-2 parity between chart and daily card).
- * Reads doseLog/legacy fields AND doseLedger so partial days are always counted accurately.
+ * Delegates directly to doseEntriesOn so chart and daily card share one source of truth.
  */
 export function countDosesTakenOnDate(med: MedicationItem, dateIso: string): number {
-  const keys = new Set(doseEntriesOn(med, dateIso).map(doseKeyOf).filter(Boolean));
-  for (const entry of Object.values(med.doseLedger ?? {})) {
-    if (entry.dateKey === dateIso && entry.doseKey) keys.add(doseKeyOf(entry.doseKey));
-  }
-  return keys.size;
+  return new Set(doseEntriesOn(med, dateIso).map(doseKeyOf).filter(Boolean)).size;
 }
 
 /**
