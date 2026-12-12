@@ -68,7 +68,7 @@ namespace DayRhythm
                 SystemEvents.SessionSwitch += OnSessionSwitch;
                 _subscribed = true;
             }
-            catch (InvalidOperationException) { /* Session notifications can be unavailable outside an interactive desktop. */ }
+            catch (Exception ex) when (ex is InvalidOperationException or ExternalException) { /* Session notifications can be unavailable outside an interactive desktop. */ }
             ReadSessionLock();
             Refresh();
             _timer.Start();
@@ -77,19 +77,24 @@ namespace DayRhythm
         private void ReadSessionLock()
         {
             const int sessionInfoEx = 25;
-            if (!WTSQuerySessionInformationW(IntPtr.Zero, uint.MaxValue, sessionInfoEx, out var buffer, out uint bytes)) return;
             try
             {
-                if (bytes < Marshal.SizeOf<SessionInfoHeader>()) return;
-                var info = Marshal.PtrToStructure<SessionInfoHeader>(buffer);
-                if (info.Level == 1 && info.SessionFlags is 0 or 1) _locked = info.SessionFlags == 0;
+                if (!WTSQuerySessionInformationW(IntPtr.Zero, uint.MaxValue, sessionInfoEx, out var buffer, out uint bytes)) return;
+                try
+                {
+                    if (bytes < Marshal.SizeOf<SessionInfoHeader>()) return;
+                    var info = Marshal.PtrToStructure<SessionInfoHeader>(buffer);
+                    if (info.Level == 1 && info.SessionFlags is 0 or 1) _locked = info.SessionFlags == 0;
+                }
+                finally { WTSFreeMemory(buffer); }
             }
-            finally { WTSFreeMemory(buffer); }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }
         }
 
         private void OnSessionSwitch(object sender, SessionSwitchEventArgs args)
         {
             if (args.Reason is not (SessionSwitchReason.SessionLock or SessionSwitchReason.SessionUnlock)) return;
+            if (!_owner.IsHandleCreated || _owner.IsDisposed) return;
             try
             {
                 _owner.BeginInvoke(new Action(() =>
@@ -99,7 +104,7 @@ namespace DayRhythm
                     Refresh();
                 }));
             }
-            catch (InvalidOperationException) { /* The form is closing. */ }
+            catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException) { /* The form is closing. */ }
         }
 
         internal void Refresh()
@@ -107,30 +112,38 @@ namespace DayRhythm
             if (!_started) return;
             if (!_subscribed) ReadSessionLock();
             bool presenting = _current.Presenting;
-            if (SHQueryUserNotificationState(out var state) == 0)
+            try
             {
-                // Shell reports LOCK as NOT_PRESENT. Preserve the last presentation state until unlock.
-                if (state != NotificationState.NotPresent)
-                    presenting = state is NotificationState.Busy or NotificationState.FullScreen or NotificationState.Presentation;
+                if (SHQueryUserNotificationState(out var state) == 0)
+                {
+                    // Shell reports LOCK as NOT_PRESENT. Preserve the last presentation state until unlock.
+                    if (state != NotificationState.NotPresent)
+                        presenting = state is NotificationState.Busy or NotificationState.FullScreen or NotificationState.Presentation;
+                }
             }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }
 
             var input = new LastInputInfo { Size = (uint)Marshal.SizeOf<LastInputInfo>() };
             long? idleSince = _current.IdleSinceMs;
-            if (GetLastInputInfo(ref input))
+            try
             {
-                uint elapsed = unchecked((uint)Environment.TickCount - input.Tick);
-                if (elapsed >= IdleThresholdMs && elapsed < int.MaxValue)
+                if (GetLastInputInfo(ref input))
                 {
-                    if (_idleInputTick != input.Tick)
-                        idleSince = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - elapsed;
-                    _idleInputTick = input.Tick;
-                }
-                else
-                {
-                    idleSince = null;
-                    _idleInputTick = null;
+                    uint elapsed = unchecked((uint)Environment.TickCount - input.Tick);
+                    if (elapsed >= IdleThresholdMs && elapsed < int.MaxValue)
+                    {
+                        if (_idleInputTick != input.Tick)
+                            idleSince = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - elapsed;
+                        _idleInputTick = input.Tick;
+                    }
+                    else
+                    {
+                        idleSince = null;
+                        _idleInputTick = null;
+                    }
                 }
             }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }
 
             var next = new Snapshot(_locked, presenting, idleSince);
             if (next == _current) return;

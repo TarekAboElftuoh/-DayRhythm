@@ -38,7 +38,7 @@ namespace DayRhythm
 
         private void RegisterSavedHotkeys()
         {
-            string[] combos = _settings.Hotkeys is { Length: 4 } saved && Array.TrueForAll(saved, value => value != null && value.Length <= 48)
+            string[] combos = _settings?.Hotkeys is { Length: 4 } saved && Array.TrueForAll(saved, value => value != null && value.Length <= 48)
                 ? saved : new[] { GlobalHotkeyService.DefaultCapture, "", "", "" };
             _hotkeyStatus = _hotkeys.Apply(Handle, combos, false, null);
         }
@@ -155,11 +155,11 @@ namespace DayRhythm
 
         private void HandleGlobalHotkey(string slot)
         {
-            if (_isQuitting || _presence.Locked) return;
+            if (_isQuitting || _presence?.Locked == true) return;
             switch (slot)
             {
                 case "capture":
-                    if (_presence.Presenting) return;
+                    if (_presence?.Presenting == true) return;
                     if (_captureForm == null)
                     {
                         _captureForm = new QuickCaptureForm(SaveQuickCapture);
