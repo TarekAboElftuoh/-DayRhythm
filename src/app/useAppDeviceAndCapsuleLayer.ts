@@ -69,7 +69,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     handleExecuteHabitActions,
   } = useHabitHandlers({
     activeTimeZone,
-    habitsRef: b.habitsRef,
+    habitsRef: b.habitsRef, lifeProfileRef: b.lifeProfileRef, updateLifeProfileLocal: b.updateLifeProfileLocal,
     setHabits,
     pushToTasksVaultImmediately,
     pushFullCloudBackupImmediately,

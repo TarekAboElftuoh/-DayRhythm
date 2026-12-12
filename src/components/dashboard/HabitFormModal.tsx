@@ -10,7 +10,7 @@ import { dashSheetBackdrop } from '../ui/sheetTokens';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
 import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
-import { HabitFormFooter } from './habitForm/HabitFormFooter';
+import { HabitFormFooter, HabitPauseControls } from './habitForm/HabitFormFooter';
 import { useHoldToSave } from './habitForm/useHoldToSave';
 import type { DynamicHabit } from '../../types/dayrhythm';
 import type { SuhoorPolicy } from '../../types/rhythm/habits';
@@ -64,13 +64,11 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     suhoorPolicy: habitSuhoorPolicy, allowOverlapWith: saved?.allowOverlapWith,
   };
   const { year, blocked } = useHabitYearForm(JSON.stringify({ ...draft, title: '' }), editingHabitId, habitList, habitModalOpen);
-  /** The status waiting for the Suhoor answer. */
   const [suhoorFor, setSuhoorFor] = useState<SaveStatus | null>(null);
   useBackPressHandler(habitModalOpen, () => (suhoorFor ? setSuhoorFor(null) : setHabitModalOpen(false)));
   useEffect(() => setSuhoorFor(null), [habitModalOpen, habitMagnet, habitFixedTime24, habitDurationMin, habitReminderOnly]);
   const skipsFasting = habitSkipOnFasting || habitSuhoorPolicy === 'skip-fasting';
 
-  // ---- Save: tap = active, hold = planned ------------------------------------
   const save = (status: SaveStatus, suhoorPolicy: SuhoorPolicy | undefined = habitSuhoorPolicy) => {
     const clean = habitTitle.trim();
     if (!clean) return;
@@ -98,7 +96,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     }
     setHabitModalOpen(false);
   };
-  // Editing keeps the saved status on tap; new habits are active on tap.
   const tapStatus: SaveStatus = isEditing ? (habitStatus as SaveStatus) : 'active';
   const hold = useHoldToSave(Boolean(habitTitle.trim()), () => save(tapStatus), () => save('planned'));
 
@@ -190,8 +187,11 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             habitDayOfMonth={habitDayOfMonth} setHabitDayOfMonth={setHabitDayOfMonth}
             habitBiweeklyStartIso={habitBiweeklyStartIso}
           />
-          {/* Phone and tablet: end of the form. PC: in the footer, so it never needs a scroll. */}
           <div className="lg:hidden"><LockMergeToggle locked={habitLockMerge} onChange={setHabitLockMerge} /></div>
+          {saved && onUpdateHabit && (
+            <HabitPauseControls key={saved.id} habit={saved} today={todayCairoIso} pause={lifeProfile.habitPause}
+              onHabitDayAction={(habitDayAction) => { const patch = { ...saved, habitDayAction }; onUpdateHabit(saved.id, patch); }} />
+          )}
         </div>
         </div>
 

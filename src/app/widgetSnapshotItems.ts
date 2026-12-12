@@ -1,6 +1,8 @@
 import type { DayTask, ResolvedHabitPlacement, ScheduleBlock, TaskPriority } from '../types/dayrhythm';
 import { formatMinutes12h, formatTime24To12h } from '../engines/prayerEngine';
 import { zonedMinuteToEpochMs } from '../engines/rhythm/zonedAlarmTime';
+import { HABIT_PAUSE_LABELS, habitWidgetState } from '../engines/rhythm/habitPause';
+import type { HabitPause } from '../types/rhythm/waveOne';
 import { resolveBlockDisplayInfo, splitLeadingEmoji } from '../services/api/blockDisplay';
 import { emojiKeyFor } from '../utils/fluentEmojiResolver';
 import type { WidgetHabitItem, WidgetTaskItem, WidgetTimelineItem } from './widgetSnapshotBuilder';
@@ -46,18 +48,25 @@ export function buildWidgetTasks(tasks: readonly DayTask[], todayIso: string): W
     });
 }
 
-export function buildWidgetHabits(resolvedHabits: readonly ResolvedHabitPlacement[], todayIso: string): WidgetHabitItem[] {
+export function buildWidgetHabits(
+  resolvedHabits: readonly ResolvedHabitPlacement[], todayIso: string, pause?: HabitPause, fasting = false,
+): WidgetHabitItem[] {
   return resolvedHabits
-    .filter((r) => r.dueToday && r.habit.status === 'active')
-    .map((r) => {
+    .flatMap((r) => {
+      const state = habitWidgetState(r.habit, todayIso, r.dueToday, r.completedToday, pause, fasting);
+      if (!state) return [];
       const { emoji, cleanTitle } = splitLeadingEmoji(r.habit.title, '✨');
-      const startMin = r.slot ? r.slot.startMin : null;
-      return {
+      const neutral = state === 'paused' || state === 'skipped';
+      const startMin = neutral ? null : r.slot?.startMin ?? null;
+      const labelAr = state === 'paused' && pause ? `متوقفة مؤقتاً · ${HABIT_PAUSE_LABELS[pause.kind]}`
+        : state === 'skipped' ? 'تم تخطي اليوم' : r.labelAr;
+      return [{
         id: r.habit.id, title: cleanTitle || r.habit.title, emoji, ...withEmojiKey(emoji),
-        completed: r.completedToday || r.habit.completedDates.includes(todayIso),
-        startMin, time12h: startMin !== null ? formatMinutes12h(startMin, 'ar') : (r.labelAr ?? ''),
-        durationMin: r.habit.durationMin, ...(r.labelAr ? { labelAr: r.labelAr } : {}),
-      };
+        completed: state === 'done', state,
+        ...(state === 'paused' && pause ? { pauseKind: pause.kind } : {}),
+        startMin, time12h: startMin !== null ? formatMinutes12h(startMin, 'ar') : (labelAr ?? ''),
+        durationMin: r.habit.durationMin, ...(labelAr ? { labelAr } : {}),
+      }];
     })
     .sort((a, b) => (a.startMin ?? 9999) - (b.startMin ?? 9999) || a.title.localeCompare(b.title));
 }
@@ -70,6 +79,7 @@ export function buildWidgetTimeline(params: {
   timeZone: string;
   nowMs: number;
   sleepEpochMs: number;
+  neutralHabitIds?: ReadonlySet<string>;
 }): WidgetTimelineItem[] {
   const { liveBlocks, resolvedHabits, tasks, todayIso, timeZone, nowMs, sleepEpochMs } = params;
   const seenHabitIds = new Set<string>();
@@ -86,6 +96,7 @@ export function buildWidgetTimeline(params: {
 
   for (const b of liveBlocks) {
     if (b.deleted || b.isAllDay || (b.dateIso && b.dateIso !== todayIso)) continue;
+    if (b.id.startsWith('habit_') && params.neutralHabitIds?.has(b.id.slice(6))) continue;
     if (b.id.startsWith('habit_')) seenHabitIds.add(b.id.slice(6));
     const display = resolveBlockDisplayInfo(b);
     const kind = b.source === 'prayer' ? 'prayer' : b.source === 'creative' ? 'creative' : b.id.startsWith('habit_') ? 'habit' : 'event';
@@ -99,7 +110,7 @@ export function buildWidgetTimeline(params: {
   }
 
   for (const r of resolvedHabits) {
-    if (!r.dueToday || r.habit.status !== 'active' || !r.slot || seenHabitIds.has(r.habit.id)) continue;
+    if (!r.dueToday || r.habit.status !== 'active' || !r.slot || seenHabitIds.has(r.habit.id) || params.neutralHabitIds?.has(r.habit.id)) continue;
     const { emoji, cleanTitle } = splitLeadingEmoji(r.habit.title, '✨');
     pushItem({
       id: `habit_${r.habit.id}`, kind: 'habit', title: cleanTitle || r.habit.title, emoji,

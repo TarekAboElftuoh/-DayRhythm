@@ -1,0 +1,99 @@
+import type { DynamicHabit } from '../../types/rhythm/habits';
+import type { HabitConsistency30Day, HabitDayOutcome, HabitPause, HabitPauseKind, HabitWidgetState } from '../../types/rhythm/waveOne';
+import { isHabitCadenceDue } from './habitSchedule';
+
+export const HABIT_PAUSE_LABELS: Record<HabitPauseKind, string> = {
+  travel: 'سفر',
+  illness: 'مرض',
+  fasting: 'صيام',
+  rest: 'راحة',
+};
+
+export function shiftHabitDate(date: string, days: number): string {
+  const at = new Date(`${date}T00:00:00Z`);
+  at.setUTCDate(at.getUTCDate() + days);
+  return at.toISOString().slice(0, 10);
+}
+
+export function activeHabitPause(pause: HabitPause | null | undefined, date?: string): HabitPause | undefined {
+  return date && pause && pause.startDate <= date && date <= pause.endDate ? pause : undefined;
+}
+
+function isScheduled(habit: DynamicHabit, date: string): boolean {
+  return habit.status === 'active' && isHabitCadenceDue(habit, date, new Date(`${date}T00:00:00Z`).getUTCDay());
+}
+
+type HabitDayState = 'done' | 'due' | 'off' | HabitDayOutcome;
+
+export function habitDayState(
+  habit: DynamicHabit, date: string, today: string, pause?: HabitPause | null, fasting = false,
+): HabitDayState {
+  if (habit.completedDates.includes(date)) return 'done';
+  const recorded = habit.dayOutcomes?.[date];
+  if (recorded === 'skipped') return 'skipped';
+  if (!isScheduled(habit, date) && recorded !== 'missed') return 'off';
+  if (activeHabitPause(pause, date) || (fasting && (habit.skipOnFasting || habit.suhoorPolicy === 'skip-fasting'))) return 'skipped';
+  return recorded === 'missed' || date < today ? 'missed' : 'due';
+}
+
+export function habitConsistency(habit: DynamicHabit, today: string, pause?: HabitPause | null): HabitConsistency30Day {
+  let completedDays = 0;
+  let dueDays = 0;
+  for (let daysAgo = 29; daysAgo >= 0; daysAgo--) {
+    const state = habitDayState(habit, shiftHabitDate(today, -daysAgo), today, pause);
+    if (state === 'done') completedDays++;
+    if (state === 'missed' || state === 'done') dueDays++;
+  }
+  return { windowEndDate: today, completedDays, dueDays };
+}
+
+export function habitConsistencyRatio({ completedDays, dueDays }: HabitConsistency30Day): number | null {
+  return dueDays ? completedDays / dueDays : null;
+}
+
+export function recordHabitCompletion(
+  habit: DynamicHabit, date: string, today: string, done: boolean, pause?: HabitPause | null,
+): DynamicHabit {
+  const completed = habit.completedDates.includes(date);
+  if (completed === done || habit.dayOutcomes?.[date] === 'skipped' || (done && activeHabitPause(pause, date))) return habit;
+  const completedDates = done
+    ? [...habit.completedDates, date].sort().slice(-60)
+    : habit.completedDates.filter((day) => day !== date);
+  const next = { ...habit, completedDates };
+  return { ...next, consistency30Day: habitConsistency(next, today, pause) };
+}
+
+export function habitWidgetState(
+  habit: DynamicHabit, date: string, due: boolean, done: boolean, pause?: HabitPause, fasting = false,
+): HabitWidgetState | undefined {
+  if (habit.status !== 'active') return undefined;
+  if (done || habit.completedDates.includes(date)) return due ? 'done' : undefined;
+  if (activeHabitPause(pause, date) && (due || isScheduled(habit, date))) return 'paused';
+  if (habitDayState(habit, date, date, undefined, fasting) === 'skipped') return 'skipped';
+  return due ? 'due' : undefined;
+}
+
+export type HabitDayAction =
+  | { kind: 'skip' | 'unskip' }
+  | { kind: 'set-pause'; pause: HabitPause | null };
+
+type HabitOutcomeAction =
+  | { kind: 'skip' | 'unskip' }
+  | { kind: 'archive-pause'; pause: HabitPause };
+
+export function applyHabitDayAction(habit: DynamicHabit, today: string, action: HabitOutcomeAction, currentPause?: HabitPause | null): DynamicHabit {
+  const dayOutcomes = { ...habit.dayOutcomes };
+  if (action.kind === 'archive-pause') {
+    for (let offset = 29; offset >= 1; offset--) {
+      const date = shiftHabitDate(today, -offset);
+      if (activeHabitPause(action.pause, date) && habitDayState(habit, date, today) === 'missed') dayOutcomes[date] = 'skipped';
+    }
+  } else if (action.kind === 'skip' && habitDayState(habit, today, today, currentPause) === 'due') {
+    dayOutcomes[today] = 'skipped';
+  } else if (action.kind === 'unskip' && dayOutcomes[today] === 'skipped') {
+    delete dayOutcomes[today];
+  }
+  const next = { ...habit, dayOutcomes };
+  if (JSON.stringify(dayOutcomes) === JSON.stringify(habit.dayOutcomes ?? {})) return habit;
+  return { ...next, consistency30Day: habitConsistency(next, today, currentPause) };
+}

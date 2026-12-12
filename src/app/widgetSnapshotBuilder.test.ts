@@ -154,4 +154,34 @@ describe('buildWidgetSnapshot', () => {
     expect(snap.timeline.find((i) => i.id === 'task_t1')?.emojiKey).toBe('1f3cb');
     expect(snap.nowCard?.emojiKey).toBe('1f4bc');
   });
+
+  it('keeps neutral habits in the habit widget and out of the timeline', () => {
+    const paused = mkHabit('paused', 'قراءة', 18 * 60, false, false);
+    const done = mkHabit('done', 'تمرين', 19 * 60, true);
+    const skipped = mkHabit('skipped', 'مشي', 20 * 60);
+    skipped.habit.dayOutcomes = { [TODAY]: 'skipped' };
+    const fasting = mkHabit('fasting', 'جري', 17 * 60, false, false);
+    fasting.habit.skipOnFasting = true;
+    const input = {
+      nowMs: zonedMinuteToEpochMs(TODAY, 15 * 60, TZ), todayIso: TODAY, timeZone: TZ,
+      sunMode: false, autoSun: false, prayers: PRAYERS, tasks: [], resolvedHabits: [paused, done, skipped, fasting],
+      liveBlocks: [mkBlock({ id: 'habit_skipped', categoryAr: 'مشي', startMin: 20 * 60, durationMin: 20 })],
+    };
+    const snapshot = buildWidgetSnapshot({ ...input, dailyRhythmPlan: PLAN });
+    expect(snapshot.habits).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'skipped', state: 'skipped', completed: false, startMin: null, labelAr: 'تم تخطي اليوم' }),
+      expect.objectContaining({ id: 'done', state: 'done', completed: true }),
+    ]));
+    expect(snapshot.timeline.map((item) => item.id)).toEqual(['habit_done']);
+    const whileFasting = buildWidgetSnapshot({ ...input, dailyRhythmPlan: { ...PLAN, isFastingToday: true } });
+    expect(whileFasting.habits.find((item) => item.id === 'fasting')?.state).toBe('skipped');
+    const withPause = buildWidgetSnapshot({
+      ...input,
+      dailyRhythmPlan: { ...PLAN, habitPause: { kind: 'travel', startDate: TODAY, endDate: TODAY } },
+    });
+    expect(withPause.habits).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'paused', state: 'paused', pauseKind: 'travel', completed: false, startMin: null }),
+    ]));
+    expect(withPause.timeline.map((item) => item.id)).toEqual(['habit_done']);
+  });
 });

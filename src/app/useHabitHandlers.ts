@@ -1,14 +1,8 @@
 import { useCallback, useEffect } from 'react';
 import type React from 'react';
-import type {
-  DynamicHabit,
-  DynamicHabitAnchor,
-  DynamicHabitDailyOverride,
-  DynamicHabitStatus,
-  HabitActionProposal,
-  HabitExecutionResult,
-  HabitScheduleFields,
-} from '../types/dayrhythm';
+import type { DynamicHabit, DynamicHabitAnchor, DynamicHabitDailyOverride, DynamicHabitStatus, HabitScheduleFields } from '../types/rhythm/habits';
+import type { HabitActionProposal, HabitExecutionResult } from '../types/rhythm/habits';
+import type { LifeProfile } from '../types/rhythm/profile';
 import type { TasksVaultPayload } from '../types/appTypes';
 import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase/habitSanitizers';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
@@ -19,13 +13,15 @@ import { applyHabitActions } from './applyHabitActions';
 import { overridesAfterSave } from '../engines/rhythm/habitMovePatch';
 import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
 import { habitSaveBlockReason } from '../engines/rhythm/habitYearCheck';
+import { applyHabitDayAction, recordHabitCompletion, type HabitDayAction } from '../engines/rhythm/habitPause';
 import { sendEntityDiff } from '../services/spircClient';
 import { addDeletedHabitIds, bumpHabitsUpdatedAt, clearDeletedHabitIds } from '../utils/deletedHabits';
 
 export interface UseHabitHandlersParams {
   activeTimeZone: string;
-  /** The app's live habits list (also written by remote sync). */
   habitsRef: React.MutableRefObject<DynamicHabit[]>;
+  lifeProfileRef?: React.MutableRefObject<LifeProfile>;
+  updateLifeProfileLocal?: (update: (prev: LifeProfile) => LifeProfile) => LifeProfile;
   setHabits: React.Dispatch<React.SetStateAction<DynamicHabit[]>>;
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
   pushFullCloudBackupImmediately: (customToken?: string, overrides?: { habits?: DynamicHabit[] }) => Promise<boolean>;
@@ -36,7 +32,7 @@ export interface UseHabitHandlersParams {
 export function useHabitHandlers(p: UseHabitHandlersParams) {
   const persistHabitsNext = useCallback(
     (updater: (prev: DynamicHabit[]) => DynamicHabit[]) => {
-      // Computed from the ref, not inside setState: callers and the sync pushes see the result right away.
+      // Sync reads the new list immediately from this ref.
       const before = p.habitsRef.current;
       const next = updater(before);
       if (JSON.stringify(next) === JSON.stringify(before)) return;
@@ -48,7 +44,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       clearDeletedHabitIds([...nextIds].filter((id) => !beforeIds.has(id)));
       bumpHabitsUpdatedAt();
       try { localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-      // Record server-known habits BEFORE pushing so the echo of our own write is not treated as remote.
+      // Record our write before the server can echo it back.
       if (p.lastServerFieldsRef) {
         try { p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, habits: JSON.stringify(next) }; } catch { /* ignore */ }
       }
@@ -93,7 +89,6 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         return;
       }
       persistHabitsNext((prev) => [...prev, created]);
-      // Saved with the offline guess: swap in Gemini's emoji if the habit is still as saved.
       const { emoji, cleanTitle } = splitLeadingEmoji(created.title, '');
       void refineSavedEmoji(cleanTitle, emoji, (next) =>
         persistHabitsNext((prev) =>
@@ -121,8 +116,23 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         skipOnFasting?: boolean;
         dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
         completedDates?: string[];
-      } & HabitScheduleFields
+      } & HabitScheduleFields & { habitDayAction?: HabitDayAction }
     ) => {
+      const action = patch.habitDayAction;
+      if (action) {
+        const today = getDateIsoInTimeZone(p.activeTimeZone);
+        const pause = p.lifeProfileRef?.current.habitPause;
+        if (action.kind === 'set-pause') {
+          if (!p.updateLifeProfileLocal || JSON.stringify(pause ?? null) === JSON.stringify(action.pause)) return;
+          p.updateLifeProfileLocal((profile) => ({ ...profile, habitPause: action.pause }));
+          if (pause) persistHabitsNext((prev) => prev.map((h) =>
+            applyHabitDayAction(h, today, { kind: 'archive-pause', pause }),
+          ));
+        } else {
+          persistHabitsNext((prev) => prev.map((h) => h.id === id ? applyHabitDayAction(h, today, action, pause) : h));
+        }
+        return;
+      }
       let refused: string | null = null;
       const oldTitle = p.habitsRef.current.find((h) => h.id === id)?.title;
       persistHabitsNext((prev) =>
@@ -155,7 +165,6 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         p.showToast(refused, 'error');
         return;
       }
-      // Renamed: swap in the refined emoji if the habit is still as saved.
       if (oldTitle !== undefined && patch.title !== oldTitle) {
         const { emoji, cleanTitle } = splitLeadingEmoji(patch.title, '');
         void refineSavedEmoji(cleanTitle, emoji, (nextEmoji) =>
@@ -166,28 +175,28 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       }
       p.showToast('✓ تم تحديث العادة', 'success');
     },
-    [persistHabitsNext, p.habitsRef, p.showToast, p.activeTimeZone]
+    [persistHabitsNext, p.habitsRef, p.showToast, p.activeTimeZone, p.lifeProfileRef, p.updateLifeProfileLocal]
   );
 
   const handleToggleHabitToday = useCallback(
     (habitId: string) => {
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
+      const pause = p.lifeProfileRef?.current.habitPause;
       let completedNow = false;
       let targetTitle = '';
       persistHabitsNext((prev) =>
         prev.map((h) => {
           if (h.id !== habitId) return h;
+          completedNow = !h.completedDates.includes(todayIso);
+          const next = recordHabitCompletion(h, todayIso, todayIso, completedNow, pause);
+          if (next === h) return h;
           targetTitle = h.title;
-          const has = h.completedDates.includes(todayIso);
-          completedNow = !has;
-          // 60-day cap is safe: all readers check single-day includes(dateIso); DualStreaks is independent.
-          const nextDates = has ? h.completedDates.filter((d) => d !== todayIso) : [...h.completedDates, todayIso].sort().slice(-60);
-          return { ...h, completedDates: nextDates };
+          return next;
         })
       );
       if (targetTitle) p.showToast(completedNow ? `✓ تم إنجاز «${targetTitle}» اليوم` : `تم إلغاء إنجاز «${targetTitle}»`);
     },
-    [p.activeTimeZone, persistHabitsNext, p.showToast]
+    [p.activeTimeZone, p.lifeProfileRef, persistHabitsNext, p.showToast]
   );
 
   // Habit alert "تم" (web card or native): complete the habit for the day it was tapped, idempotently.
@@ -196,19 +205,15 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       const detail = (ev as CustomEvent<{ habitId?: string; atMs?: number }>).detail;
       const habitId = detail?.habitId;
       if (!habitId) return;
-      // A queued phone "تم" may only be consumed the next day: count it where it was tapped.
+      const today = getDateIsoInTimeZone(p.activeTimeZone);
       const doneIso = getDateIsoInTimeZone(p.activeTimeZone, new Date(detail.atMs || Date.now()));
       persistHabitsNext((prev) =>
-        prev.map((h) =>
-          h.id === habitId && !h.completedDates.includes(doneIso)
-            ? { ...h, completedDates: [...h.completedDates, doneIso].sort().slice(-60) }
-            : h
-        )
+        prev.map((h) => h.id === habitId ? recordHabitCompletion(h, doneIso, today, true, p.lifeProfileRef?.current.habitPause) : h)
       );
     };
     window.addEventListener('dayrhythm:habit-complete-today', onComplete);
     return () => window.removeEventListener('dayrhythm:habit-complete-today', onComplete);
-  }, [p.activeTimeZone, persistHabitsNext]);
+  }, [p.activeTimeZone, p.lifeProfileRef, persistHabitsNext]);
 
   const handleDeleteHabit = useCallback(
     (habitId: string) => {
@@ -263,20 +268,13 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
   const handleExecuteHabitActions = useCallback(
     async (habitActions: HabitActionProposal[]): Promise<HabitExecutionResult[]> => {
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
-      const results: HabitExecutionResult[] = [];
-      const refused: string[] = [];
-
-      persistHabitsNext((prev) => {
-        const applied = applyHabitActions(prev, habitActions, todayIso, habitSaveBlockReason);
-        results.push(...applied.results);
-        refused.push(...applied.refused);
-        return applied.next;
-      });
+      const { next, results, refused } = applyHabitActions(p.habitsRef.current, habitActions, todayIso, habitSaveBlockReason);
+      persistHabitsNext(() => next);
       if (refused.length > 0) p.showToast(refused.join(' · '), 'error');
 
       return results;
     },
-    [p.activeTimeZone, p.showToast, persistHabitsNext]
+    [p.activeTimeZone, p.habitsRef, p.showToast, persistHabitsNext]
   );
 
   return {

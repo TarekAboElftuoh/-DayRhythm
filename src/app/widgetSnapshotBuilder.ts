@@ -1,6 +1,7 @@
 import type {
   DailyRhythmPlan, DayTask, PrayerTimeItem, ResolvedHabitPlacement, ScheduleBlock, TaskPriority,
 } from '../types/dayrhythm';
+import type { HabitPause, HabitPauseKind, HabitWidgetState } from '../types/rhythm/waveOne';
 import { formatMinutes12h, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { zonedMinuteToEpochMs } from '../engines/rhythm/zonedAlarmTime';
 import { resolveSolarMinutes } from './autoSunThemeStore';
@@ -19,6 +20,7 @@ export interface WidgetTaskItem {
 
 export interface WidgetHabitItem {
   id: string; title: string; emoji: string; emojiKey?: string; completed: boolean;
+  state: HabitWidgetState; pauseKind?: HabitPauseKind;
   startMin: number | null; time12h: string; durationMin: number; labelAr?: string;
 }
 
@@ -55,7 +57,8 @@ export interface WidgetCapsuleLike {
 export interface BuildWidgetSnapshotInput {
   nowMs?: number; todayIso: string; timeZone: string; sunMode: boolean; autoSun: boolean;
   prayers: readonly PrayerTimeItem[];
-  dailyRhythmPlan: Pick<DailyRhythmPlan, 'bedtimeMin' | 'bedtimeAbsMin' | 'sunriseMin' | 'maghribMin'>;
+  dailyRhythmPlan: Pick<DailyRhythmPlan, 'bedtimeMin' | 'bedtimeAbsMin' | 'sunriseMin' | 'maghribMin'>
+    & Partial<Pick<DailyRhythmPlan, 'isFastingToday'>> & { habitPause?: HabitPause };
   tasks: readonly DayTask[];
   resolvedHabits: readonly ResolvedHabitPlacement[];
   liveBlocks: readonly ScheduleBlock[];
@@ -87,10 +90,11 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
   const sleepEpochMs = resolveSleepEpochMs(todayIso, timeZone, nowMin, sunriseMin, dailyRhythmPlan);
 
   const tasks = buildWidgetTasks(input.tasks, todayIso);
-  const habits = buildWidgetHabits(input.resolvedHabits, todayIso);
+  const habits = buildWidgetHabits(input.resolvedHabits, todayIso, dailyRhythmPlan.habitPause, dailyRhythmPlan.isFastingToday);
+  const neutralHabitIds = new Set(habits.filter((h) => h.state === 'paused' || h.state === 'skipped').map((h) => h.id));
   const timeline = buildWidgetTimeline({
     liveBlocks: input.liveBlocks, resolvedHabits: input.resolvedHabits,
-    tasks: input.tasks, todayIso, timeZone, nowMs, sleepEpochMs,
+    tasks: input.tasks, todayIso, timeZone, nowMs, sleepEpochMs, neutralHabitIds,
   });
 
   const obligatory = input.prayers.filter(isObligatoryPrayer);

@@ -11,23 +11,24 @@ import { resolveDailyFasting, type DailyFastingOptions } from './dailyFasting';
 import { buildDailyHydrationSchedule } from './dailyHydration';
 import { buildPrayerBlockedWindows } from '../hydration/prayerAwareScheduler';
 import { buildSeasonalSleepGuidance } from './seasonalGuidanceBuilder';
+import { activeHabitPause } from './habitPause';
+import type { HabitPause } from '../../types/rhythm/waveOne';
 export function computeDailyRhythmPlan(
   profile: LifeProfile,
   prayers: PrayerTimeItem[],
   /** Fasting inputs (see `DailyFastingOptions`), weather heat bonus and optional sleep context. */
   options: DailyFastingOptions & { heatBonusMl?: number } &
     Pick<PlanAnchorsInput, 'yesterdayPrayers' | 'tomorrowPrayers' | 'sunGate' | 'extraBusy' | 'yesterdayExtraBusy' | 'tomorrowExtraBusy'>
-): DailyRhythmPlan {
+): DailyRhythmPlan & { habitPause?: HabitPause } {
   const fajr = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   const sunrise = prayers.find((p) => p.id === 'sunrise')?.adhanMinutes ?? 6 * 60 + 15;
   const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
 
-  const { isFastingToday, isFastingTomorrow, isRamadanToday, isRamadanTomorrow, fastingReasonAr } =
-    resolveDailyFasting(profile, options);
+  const habitPause = activeHabitPause(profile.habitPause, options.todayIso);
+  const { isFastingToday, isFastingTomorrow, isRamadanToday, isRamadanTomorrow, fastingReasonAr } = resolveDailyFasting(profile, options);
+  const fastingForHydration = isFastingToday || habitPause?.kind === 'fasting';
+  const hydration = computeScientificHydration(profile, fastingForHydration, options.heatBonusMl ?? 0);
 
-  const hydration = computeScientificHydration(profile, isFastingToday, options.heatBonusMl ?? 0);
-
-  // --- Unified Dynamic Sleep Solver, dual pass ---
   const rules = sleepRulesFor({
     targetSleepMin: profile.sleepTargetMinutes || undefined,
     suhoorLeadMinutes: profile.suhoorLeadMinutes,
@@ -39,7 +40,6 @@ export function computeDailyRhythmPlan(
     ...options, profile, prayers, isFastingToday, isFastingTomorrow, isRamadanToday, isRamadanTomorrow,
   });
   const previous = solveSleepDay(yesterday, today, rules, { nextDay: tomorrow });
-  // Tonight -> tomorrow morning: bedtime, tomorrow's wake and Suhoor.
   const tonight = solveSleepDay(today, tomorrow, rules, { previousNight: previous.night });
   const solvedSleep = toSeasonalPlan(tonight, isFastingTomorrow, isRamadanTomorrow, rules.targetSleepMin);
   const clock = nightTimeline(today, tomorrow);
@@ -51,7 +51,6 @@ export function computeDailyRhythmPlan(
   const suhoorStartMin = isFastingTomorrow ? wakeMin : null;
   const dayStartMin = previous.night.wakeMin;
   const todaySuhoorStartMin = isFastingToday ? dayStartMin : null;
-  // Tonight's recovery (lands tomorrow): used by the evening texts, guidance and total.
   const {
     postDhuhrNapStartMin: nextNapStartMin,
     postDhuhrNapDurationMin: nextNapDurationMin,
@@ -103,7 +102,6 @@ export function computeDailyRhythmPlan(
     conflictWarningAr = [conflictWarningAr, tonight.conflictWarningAr].filter(Boolean).join(' ');
   }
 
-  // --- Smooth Sleep Debt Recovery (only when Long Night has earlier slack before bedtime) ---
   const sleepDebtMinutes = Math.max(0, Math.min(480, Math.round(profile.sleepDebtMinutes ?? 0)));
   let nightlyRecoveryMin = 0;
   let sleepDebtPlanAr: string | null = null;
@@ -141,7 +139,6 @@ export function computeDailyRhythmPlan(
     solveSleepDay(yesterday, today, rules, { nextBedAbs: bedAbsMin, nextDay: tomorrow }), isFastingToday, isRamadanToday, rules.targetSleepMin
   );
 
-  // --- Year-Round Seasonal Sleep Intelligence (Circadian Cycles + Diurnal Sunrise/Sunset Protection) ---
   const maxNightWindowMin = solvedSleep.availableNightMin;
   const seasonalSleep = buildSeasonalSleepGuidance({
     coreNightSleepMin,
@@ -173,7 +170,7 @@ export function computeDailyRhythmPlan(
     options.yesterdayPrayers, profile, (options.todayWeekday + 6) % 7,
   ).find((window) => window.prayerId === 'isha');
   const { slots: hydrationSlots, capDeficitCups } = buildDailyHydrationSchedule({
-    isFastingToday,
+    isFastingToday: fastingForHydration,
     activeTargetCups: hydration.activeTargetCups,
     cupSizeMl: hydration.cupMl,
     fajr,
@@ -199,6 +196,7 @@ export function computeDailyRhythmPlan(
     isFastingTomorrow,
     isRamadan: isRamadanToday,
     fastingReasonAr,
+    ...(habitPause ? { habitPause } : {}),
     heatBonusMl: hydration.appliedHeatBonusMl,
     normalTargetMl: hydration.normalTargetMl,
     fastingMinTargetMl: hydration.fastingMinTargetMl,

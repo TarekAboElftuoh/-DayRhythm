@@ -11,6 +11,9 @@ import { applyRemoteListsAndHydration, type ApplyRemoteListsCtx } from './applyR
 import { hydrateDriveBackup, type HydrateDriveCtx } from './hydrateDriveBackup';
 import { useHabitHandlers } from './useHabitHandlers';
 import { useBackupActions, type UseBackupActionsParams } from '../hooks/useBackupActions';
+import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
+import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { shiftHabitDate } from '../engines/rhythm/habitPause';
 
 const drive = vi.hoisted(() => ({ backup: {} as Record<string, unknown> }));
 vi.mock('react', () => ({ useCallback: (f: unknown) => f, useRef: (v: unknown) => ({ current: v }), useEffect: () => {} }));
@@ -69,8 +72,9 @@ const driveRestore = (backup: Record<string, unknown>) => {
 };
 
 const push = vi.fn(async (_patch?: unknown) => {});
-const handlers = () =>
+const handlers = (profileWiring?: Pick<Parameters<typeof useHabitHandlers>[0], 'lifeProfileRef' | 'updateLifeProfileLocal'>) =>
   useHabitHandlers({
+    ...profileWiring,
     activeTimeZone: 'Africa/Cairo', habitsRef, setHabits, showToast: vi.fn(),
     pushToTasksVaultImmediately: push, pushFullCloudBackupImmediately: async () => true,
   });
@@ -139,6 +143,39 @@ describe('incoming lists', () => {
 });
 
 describe('local changes', () => {
+  it('keeps an intentional skip through edits, remote payloads and reload', () => {
+    const action = { ...habits[0], habitDayAction: { kind: 'skip' as const } };
+    handlers().handleUpdateHabit('keep', action);
+    const outcomes = habits[0].dayOutcomes;
+    expect(Object.values(outcomes ?? {})).toEqual(['skipped']);
+    handlers().handleUpdateHabit('keep', { ...habits[0], title: 'edited' });
+    expect(habits[0].dayOutcomes).toEqual(outcomes);
+    const clean = sanitizeRhythmPayload({
+      hydrationDateKey: '2026-12-01', habits, cupsLogged: 0, targetCups: 8,
+      hydrationWeeklyCounts: [], adhanOverrideSilent: false, lifeProfile: DEFAULT_LIFE_PROFILE,
+    });
+    expect(clean.habits?.[0].dayOutcomes).toEqual(outcomes);
+    expect(loadSavedHabits()[0].dayOutcomes).toEqual(outcomes);
+  });
+  it('saves a profile pause on action and archives elapsed dates when resumed', async () => {
+    const { sanitizeLifeProfile } = await vi.importActual<typeof import('./sanitizers')>('./sanitizers');
+    const lifeProfileRef = { current: { ...DEFAULT_LIFE_PROFILE } };
+    const h = handlers({ lifeProfileRef, updateLifeProfileLocal: (update) => {
+      lifeProfileRef.current = sanitizeLifeProfile(update(lifeProfileRef.current));
+      return lifeProfileRef.current;
+    } });
+    expect(loadHabitsUpdatedAt()).toBe(0);
+    const today = getDateIsoInTimeZone('Africa/Cairo');
+    const yesterday = shiftHabitDate(today, -1);
+    const pause = { kind: 'rest', startDate: yesterday, endDate: today } as const;
+    h.handleUpdateHabit('keep', { ...habits[0], habitDayAction: { kind: 'set-pause', pause } });
+    expect(lifeProfileRef.current.habitPause).toEqual(pause);
+    h.handleToggleHabitToday('keep');
+    expect(habits[0].completedDates).toEqual([]);
+    h.handleUpdateHabit('keep', { ...habits[0], habitDayAction: { kind: 'set-pause', pause: null } });
+    expect(lifeProfileRef.current.habitPause ?? null).toBeNull();
+    expect(habits.map((habit) => habit.dayOutcomes)).toEqual([{ [yesterday]: 'skipped' }, { [yesterday]: 'skipped' }]);
+  });
   it('an assistant delete is pushed at once and results are returned', async () => {
     push.mockClear();
     const results = await handlers().handleExecuteHabitActions([{ operation: 'remove', habitId: 'gone', title: 'gone' }]);

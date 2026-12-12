@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { DynamicHabit, GeoLocation, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 import { checkProposedSlotConstraints } from '../../services/geminiSanitizer/guardConstraints';
-import { buildDayTimelineModel, computeDailyRhythmPlan, computeFreeWindows, computeSeasonalSleepPlan, DEFAULT_LIFE_PROFILE } from '../lifeRhythmEngine';
+import { buildDayTimelineModel, computeFreeWindows, computeSeasonalSleepPlan, DEFAULT_LIFE_PROFILE } from '../lifeRhythmEngine';
+import { computeDailyRhythmPlan } from './dailyPlan';
 import { resolveHabitAlarmMin } from './habitSchedule';
 import { buildTomorrowTimeline } from './tomorrowTimeline';
 
@@ -11,6 +12,20 @@ const prayer = (id: PrayerTimeItem['id'], adhanMinutes: number): PrayerTimeItem 
 const prayers = [prayer('fajr', 248), prayer('sunrise', 350), prayer('dhuhr', 775), prayer('asr', 990), prayer('maghrib', 1200), prayer('isha', 1295)];
 const FAJR = 248;
 const profile = (lead: number): LifeProfile => ({ ...DEFAULT_LIFE_PROFILE, workEnabled: false, fastingDays: [], suhoorLeadMinutes: lead });
+
+it('uses the Maghrib–Fajr water window during a fasting pause and keeps the regular fasting flag', () => {
+  const todayIso = '2026-06-15';
+  const habitPause: LifeProfile['habitPause'] = { kind: 'fasting', startDate: todayIso, endDate: todayIso };
+  const options = { todayIso, todayWeekday: 1, tomorrowWeekday: 2, timeZone: 'Africa/Cairo' };
+  const active = computeDailyRhythmPlan({ ...profile(60), habitPause }, prayers, options);
+  expect(active.habitPause).toEqual(habitPause);
+  expect(active.isFastingToday).toBe(false);
+  expect(active.hydrationSlots.length).toBeGreaterThan(0);
+  expect(active.hydrationSlots.every((slot) => slot.timeMinutes < FAJR || slot.timeMinutes >= 1200)).toBe(true);
+  const expired = computeDailyRhythmPlan({ ...profile(60), habitPause }, prayers, { ...options, todayIso: '2026-06-16' });
+  expect(expired.habitPause).toBeUndefined();
+  expect(active.hydrationSlots).not.toEqual(expired.hydrationSlots);
+});
 
 const planFor = (lead: number, today: boolean, tomorrow: boolean) =>
   computeDailyRhythmPlan(profile(lead), prayers, {
