@@ -1,37 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import type {
-  DayMode,
-  GmailDigestItem,
-  GoogleCalendarEventItem,
-  GoogleCalendarInfo,
-  LifeProfile,
-  PersistedChatMessage,
-  QuietModeType,
-  TodayCalendarMeta,
-  TomorrowAlertInfo,
-  TravelState,
-  WeatherHydrationInfo,
+  DayMode, GmailDigestItem, GoogleCalendarEventItem, GoogleCalendarInfo, LifeProfile,
+  PersistedChatMessage, QuietModeType, TodayCalendarMeta, TomorrowAlertInfo, TravelState, WeatherHydrationInfo,
 } from '../types/dayrhythm';
 import { sleepContextFor, storedSunGate } from './sleepContext';
-import type { TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { computeDailyRhythmPlan } from '../engines/lifeRhythmEngine';
 import {
-  calculateEgyptianPrayerTimes,
-  getDateIsoInTimeZone,
-  getSpecialFastDay,
-  getTimeZoneUtcOffsetHours,
-  getTodayCalendarMeta,
-  getWeekdayInTimeZone,
+  calculateEgyptianPrayerTimes, getDateIsoInTimeZone, getSpecialFastDay,
+  getTimeZoneUtcOffsetHours, getTodayCalendarMeta, getWeekdayInTimeZone,
 } from '../engines/prayerEngine';
 import { fetchOpenMeteoWeather, loadCachedWeather } from '../engines/weatherEngine';
 import { loadSavedChats } from '../utils/appHelpers/storage';
 import { computeTomorrowAlert } from './computeTomorrowAlert';
-import {
-  loadSpecialFastDecisions,
-  SPECIAL_FAST_DECISION_EVENT,
-} from '../utils/specialFastDecisions';
+import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../utils/specialFastDecisions';
 import { loadCompleted, saveCompleted } from '../utils/completedStore';
 import { sanitizeLifeProfile } from './sanitizers';
 import { useActiveSanctuary } from './useActiveSanctuary';
@@ -54,7 +37,6 @@ export interface UseRhythmDerivedStateParams {
   lastScheduledAlarmsJsonRef: React.MutableRefObject<string>;
   lastSyncedCloudAlarmsJsonRef: React.MutableRefObject<string>;
   saveCloudUserSettingsRef: React.MutableRefObject<(patch?: Partial<UserSettingsPayload>) => Promise<void>>;
-  pushToTasksVaultRef: React.MutableRefObject<(patch?: Partial<TasksVaultPayload>) => Promise<void>>;
   updateLifeProfileLocal: (updater: (prev: LifeProfile) => LifeProfile) => LifeProfile;
 }
 
@@ -212,28 +194,18 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     () => computeTomorrowAlert(calendarEvents, tomorrowInfo.tomorrowIso, tomorrowInfo.tomorrowW, specialFastTomorrow),
     [calendarEvents, tomorrowInfo.tomorrowIso, tomorrowInfo.tomorrowW, specialFastTomorrow]
   );
-
   const lowEnergyActive = p.lifeProfile.lowEnergyDateKey === todayCairoIso;
-  const activeOneTimeSilenceMinutes =
-    p.lifeProfile.oneTimeSilenceDateKey === todayCairoIso ? p.lifeProfile.oneTimeSilenceMinutes ?? 0 : 0;
+  const activeOneTimeSilenceMinutes = p.lifeProfile.oneTimeSilenceDateKey === todayCairoIso ? p.lifeProfile.oneTimeSilenceMinutes ?? 0 : 0;
 
   const {
     sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs, sanctuaryOverrideUntilMsRef,
     activeSanctuary, handleCancelActiveSanctuaryEarly,
   } = useActiveSanctuary({
-    nowTickMin: p.nowTickMin,
-    prayers,
-    bedtimeMin: dailyRhythmPlan.bedtimeMin,
-    wakeMin: dailyRhythmPlan.wakeMin,
-    todaySuhoorStartMin: dailyRhythmPlan.todaySuhoorStartMin,
-    lifeProfile: p.lifeProfile,
-    oneTimeSilenceMinutes: activeOneTimeSilenceMinutes,
-    quietMode: p.quietMode,
-    weekday: tomorrowInfo.todayW,
-    lastScheduledAlarmsJsonRef: p.lastScheduledAlarmsJsonRef,
-    lastSyncedCloudAlarmsJsonRef: p.lastSyncedCloudAlarmsJsonRef,
+    nowTickMin: p.nowTickMin, prayers, bedtimeMin: dailyRhythmPlan.bedtimeMin, wakeMin: dailyRhythmPlan.wakeMin,
+    todaySuhoorStartMin: dailyRhythmPlan.todaySuhoorStartMin, lifeProfile: p.lifeProfile,
+    oneTimeSilenceMinutes: activeOneTimeSilenceMinutes, quietMode: p.quietMode, weekday: tomorrowInfo.todayW,
+    lastScheduledAlarmsJsonRef: p.lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef: p.lastSyncedCloudAlarmsJsonRef,
     saveCloudUserSettingsRef: p.saveCloudUserSettingsRef,
-    pushToTasksVaultRef: p.pushToTasksVaultRef,
   });
 
   useEffect(() => {

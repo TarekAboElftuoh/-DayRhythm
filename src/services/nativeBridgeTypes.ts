@@ -175,7 +175,6 @@ export interface WindowsWebViewBridge {
 
 export interface DayRhythmBridgeWindow extends Window {
   DayRhythmNative?: AndroidNativeBridge;
-  DayRhythmAndroid?: AndroidNativeBridge;
   __dayRhythmNativeBattery?: NativeBatterySnapshot;
   __onNativeLocationResult?: (json: string) => void;
   __onNativeGeocodeResult?: (json: string) => void;
@@ -189,8 +188,7 @@ export function getBridgeWindow(): DayRhythmBridgeWindow | undefined {
 }
 
 export function getAndroidBridge(): AndroidNativeBridge | undefined {
-  const win = getBridgeWindow();
-  return win?.DayRhythmNative ?? win?.DayRhythmAndroid;
+  return getBridgeWindow()?.DayRhythmNative;
 }
 
 export function getWindowsWebView(): WindowsWebViewBridge | undefined {

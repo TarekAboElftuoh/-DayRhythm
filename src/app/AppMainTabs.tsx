@@ -89,17 +89,15 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             batteryGuard={batteryGuard}
             quietMode={quietMode}
             stealthAudioOnly={stealthAudioOnly}
-            onToggleStealthAudioOnly={() =>
-              setStealthAudioOnly((v: boolean) => {
-                const next = !v;
-                try {
-                  localStorage.setItem('dayrhythm_stealth_audio_only_v1', next ? '1' : '0');
-                } catch {
-                  // ignore
-                }
-                return next;
-              })
-            }
+            onToggleStealthAudioOnly={() => {
+              const next = !stealthAudioOnly;
+              setStealthAudioOnly(next);
+              try {
+                localStorage.setItem('dayrhythm_stealth_audio_only_v1', next ? '1' : '0');
+              } catch {
+                // ignore
+              }
+            }}
             alarmRinging={alarmRinging}
             onTriggerRing={handleTriggerRing}
             onDismissTwoWay={handleDismissTwoWay}

@@ -79,10 +79,10 @@ function firstSummary(calls: RegistryFunctionCall[]): string | undefined {
 function listMapper<K extends keyof PendingProposal>(
   argKey: string,
   proposalKey: K,
-  transform?: (item: never, ctx: ProposalMapContext) => unknown
+  transform?: (item: Record<string, unknown>, ctx: ProposalMapContext) => unknown
 ): NonNullable<ActionDefinition['toProposal']> {
   return (calls, ctx) => {
-    const items = calls.flatMap((c) => asArray<never>(c.args?.[argKey]));
+    const items = calls.flatMap((c) => asArray<Record<string, unknown>>(c.args?.[argKey]));
     const mapped = transform ? items.map((i) => transform(i, ctx)) : items;
     return {
       summaryAr: firstSummary(calls),
@@ -111,7 +111,7 @@ function seed(
 seed('propose_calendar_actions', GEMINI_CORE_TOOLS, {
   riskLevel: 'confirm',
   toProposal: (calls, ctx) => {
-    const frag = listMapper('actions', 'actions', fillCalendarDate as never)(calls, ctx);
+    const frag = listMapper('actions', 'actions', fillCalendarDate)(calls, ctx);
     // `actions` is always present on a PendingProposal, even when empty.
     return { ...frag, actions: frag.actions ?? [] };
   },

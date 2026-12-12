@@ -14,6 +14,7 @@ import type {
 import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 import type { SyncedRhythmPayload } from '../firebase';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
+import { createShakeUndoGate, isShakeUndoGesture } from './shakeUndoDebounce';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { getPomodoroTickRemaining, setPomodoroTickRemaining } from './pomodoroTickStore';
 import { completeFocusPomodoro } from '../engines/focus/focusSession';
@@ -60,8 +61,11 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
     return () => window.clearTimeout(id);
   }, [p.setShakeUndoSecondsLeft, p.shakeUndoSecondsLeft]);
 
+  const shakeUndoGateRef = useRef(createShakeUndoGate());
+
   const handleTriggerShakeUndo = useCallback(() => {
     if (!p.lastDeletedBlock || p.shakeUndoSecondsLeft <= 0) return;
+    if (!shakeUndoGateRef.current.tryAcquire()) return;
     const targetId = p.lastDeletedBlock.id;
     p.setOfflineBlocks((prev) => prev.map((b) => (b.id === targetId ? { ...b, deleted: false } : b)));
     p.setLastDeletedBlock(null);
@@ -77,12 +81,7 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
   useEffect(() => {
     if (!shakeUndoActive || typeof window === 'undefined') return;
     const onMotion = (e: DeviceMotionEvent) => {
-      const acc = e.accelerationIncludingGravity;
-      if (!acc) return;
-      const gx = (acc.x ?? 0) / 9.81;
-      const gy = (acc.y ?? 0) / 9.81;
-      const gz = (acc.z ?? 0) / 9.81;
-      if (Math.sqrt(gx * gx + gy * gy + gz * gz) > 2.6) shakeUndoHandlerRef.current();
+      if (isShakeUndoGesture(e.accelerationIncludingGravity)) shakeUndoHandlerRef.current();
     };
     window.addEventListener('devicemotion', onMotion);
     return () => window.removeEventListener('devicemotion', onMotion);

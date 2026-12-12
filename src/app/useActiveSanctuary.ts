@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import type { ActiveSanctuaryState, LifeProfile, PrayerTimeItem, QuietModeType } from '../types/dayrhythm';
-import type { TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { evaluateAudioSanctuary } from '../engines/audioEngine';
-import { readMigratedStorageBundle } from './coreStorage';
+import { readSanctuaryOverrideUntilMs, writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
 
 /** Ending prayer/sleep silence early falls back to a running meeting, not to normal. */
 export function resolveActiveSanctuary(
@@ -40,22 +39,12 @@ export interface UseActiveSanctuaryParams {
   lastScheduledAlarmsJsonRef: React.MutableRefObject<string>;
   lastSyncedCloudAlarmsJsonRef: React.MutableRefObject<string>;
   saveCloudUserSettingsRef: React.MutableRefObject<(patch?: Partial<UserSettingsPayload>) => Promise<void>>;
-  pushToTasksVaultRef: React.MutableRefObject<(patch?: Partial<TasksVaultPayload>) => Promise<void>>;
 }
 
 export function useActiveSanctuary(p: UseActiveSanctuaryParams) {
-  const [sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs] = useState<number>(() => {
-    try {
-      const raw = localStorage.getItem('dayrhythm_sanctuary_override_until_v1');
-      if (raw !== null) {
-        const parsed = Number(raw);
-        return Number.isFinite(parsed) && parsed > Date.now() ? parsed : 0;
-      }
-      const migrated = readMigratedStorageBundle();
-      if (migrated && migrated.sanctuaryOverrideUntilMs > Date.now()) return migrated.sanctuaryOverrideUntilMs;
-    } catch { return 0; }
-    return 0;
-  });
+  const [sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs] = useState<number>(() =>
+    readSanctuaryOverrideUntilMs()
+  );
   const sanctuaryOverrideUntilMsRef = useRef<number>(sanctuaryOverrideUntilMs);
   sanctuaryOverrideUntilMsRef.current = sanctuaryOverrideUntilMs;
 
@@ -90,14 +79,12 @@ export function useActiveSanctuary(p: UseActiveSanctuaryParams) {
       endsAtMin !== undefined
         ? endsAtMin >= p.nowTickMin ? endsAtMin - p.nowTickMin : 1440 - p.nowTickMin + endsAtMin
         : 60;
-    const untilMs = Date.now() + Math.max(1, deltaMin) * 60_000;
+    const untilMs = writeSanctuaryOverrideUntilMs(Date.now() + Math.max(1, deltaMin) * 60_000);
     sanctuaryOverrideUntilMsRef.current = untilMs;
     setSanctuaryOverrideUntilMs(untilMs);
-    try { localStorage.setItem('dayrhythm_sanctuary_override_until_v1', String(untilMs)); } catch { /* ignore */ }
     p.lastScheduledAlarmsJsonRef.current = '';
     p.lastSyncedCloudAlarmsJsonRef.current = '';
     void p.saveCloudUserSettingsRef.current({ sanctuaryOverrideUntilMs: untilMs });
-    void p.pushToTasksVaultRef.current({ sanctuaryOverrideUntilMs: untilMs });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rawActiveSanctuary.endsAtMin, p.nowTickMin]);
 

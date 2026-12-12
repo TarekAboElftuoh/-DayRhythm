@@ -10,6 +10,7 @@ import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 import { alertRef } from './nativeCard';
 import { sanitizeLifeProfile } from './sanitizers';
 import { pickIncomingQuiet, quietSig, readQuietSyncFields, readStoredQuiet, resolveQuiet, writeStoredQuiet } from './quietModeState';
+import { normalizeSanctuaryOverrideUntilMs, writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { applyThemeSwitch, prefersReducedMotion } from './themeSwitch';
 import type {
@@ -184,17 +185,13 @@ function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: Synced
   }
   const remoteSanctuaryOverride = (remote as { sanctuaryOverrideUntilMs?: number }).sanctuaryOverrideUntilMs;
   if (typeof remoteSanctuaryOverride === 'number' && Date.now() >= ctx.localWriteLockUntilRef.current) {
-    const incomingUntil = Math.max(0, Math.round(remoteSanctuaryOverride));
-    const effectiveUntil = incomingUntil > Date.now() ? incomingUntil : 0;
+    const effectiveUntil = normalizeSanctuaryOverrideUntilMs(remoteSanctuaryOverride);
     if (effectiveUntil !== ctx.sanctuaryOverrideUntilMsRef.current) {
       ctx.sanctuaryOverrideUntilMsRef.current = effectiveUntil;
       ctx.setSanctuaryOverrideUntilMs(effectiveUntil);
       ctx.lastScheduledAlarmsJsonRef.current = '';
       ctx.lastSyncedCloudAlarmsJsonRef.current = '';
-      try {
-        if (effectiveUntil > 0) localStorage.setItem('dayrhythm_sanctuary_override_until_v1', String(effectiveUntil));
-        else localStorage.removeItem('dayrhythm_sanctuary_override_until_v1');
-      } catch { /* ignore */ }
+      writeSanctuaryOverrideUntilMs(effectiveUntil);
     }
   }
   if (remote.surfaceTheme && remote.surfaceTheme !== ctx.surfaceThemeRef.current && Date.now() >= ctx.localWriteLockUntilRef.current) {

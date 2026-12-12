@@ -19,7 +19,6 @@ export function useAppBaseState() {
     lastScheduledAlarmsJsonRef: core.lastScheduledAlarmsJsonRef,
     lastSyncedCloudAlarmsJsonRef: core.lastSyncedCloudAlarmsJsonRef,
     saveCloudUserSettingsRef: core.saveCloudUserSettingsRef,
-    pushToTasksVaultRef: core.pushToTasksVaultRef,
     updateLifeProfileLocal: core.updateLifeProfileLocal,
   });
 

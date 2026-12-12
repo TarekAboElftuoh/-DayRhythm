@@ -1,20 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import type React from 'react';
 import type {
-  AppLanguage,
-  AppSettingsPatch,
-  DailyRhythmPlan,
-  FreeWindow,
-  LifeProfile,
-  MedicationActionProposal,
-  MedicationExecutionResult,
-  MedicationItem,
-  QuietModeType,
-  SettingsSnapshotContext,
-  SoundRepeatSetting,
-  TaskSoundCategory,
-  TravelState,
-  UnifiedSettingsPatch,
+  AppLanguage, AppSettingsPatch, DailyRhythmPlan, FreeWindow, LifeProfile, MedicationActionProposal,
+  MedicationExecutionResult, MedicationItem, QuietModeType, SettingsSnapshotContext, SoundRepeatSetting,
+  TaskSoundCategory, TravelState, UnifiedSettingsPatch,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import type { AppSyncSettings, OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
@@ -26,6 +15,7 @@ import { validateAndNormalizeSettingsPatch } from '../utils/settingsPatchValidat
 import { sanitizeLifeProfile } from './sanitizers';
 import { applyAppSettingsPatch } from './applyAppSettingsHelper';
 import { buildTravelFromPatch } from './buildTravelFromPatch';
+import { writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
 
 export interface UseSettingsPatchHandlerParams {
   lifeProfile: LifeProfile;
@@ -89,28 +79,16 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
     () => ({
       lifeProfile: p.lifeProfile,
       appSettings: {
-        phoneChargeLimitPct: p.phoneChargeLimitPct,
-        chargeAlertEnabled: p.smartChargeAlertEnabled,
-        chargeAlertKeepUntilUnplugged: p.smartChargeKeepUntilUnplugged,
-        waterRemindersEnabled: p.waterRemindersEnabled,
-        quietMode: p.quietMode,
-        adhanSoundInSilent: p.adhanOverrideSilent,
-        sunMode: p.sunMode,
-        language: p.language,
-        capsuleOrientation: p.capsulePrefs.orientation,
-        capsuleSize: p.capsulePrefs.size,
-        liveAlertsEnabled: p.deviceSettings.liveAlertsEnabled,
-        liveAlertsLeadMinutes: p.deviceSettings.liveAlertsLeadMinutes,
-        liveAlertsAlwaysOn: p.deviceSettings.liveAlertsAlwaysOn,
-        liveAlertsShowCharging: p.deviceSettings.liveAlertsShowCharging,
-        persistentCountdownNotif: p.deviceSettings.persistentCountdownNotif,
-        includePrayerAnchors: p.includePrayerAnchors,
+        phoneChargeLimitPct: p.phoneChargeLimitPct, chargeAlertEnabled: p.smartChargeAlertEnabled,
+        chargeAlertKeepUntilUnplugged: p.smartChargeKeepUntilUnplugged, waterRemindersEnabled: p.waterRemindersEnabled,
+        quietMode: p.quietMode, adhanSoundInSilent: p.adhanOverrideSilent, sunMode: p.sunMode, language: p.language,
+        capsuleOrientation: p.capsulePrefs.orientation, capsuleSize: p.capsulePrefs.size,
+        liveAlertsEnabled: p.deviceSettings.liveAlertsEnabled, liveAlertsLeadMinutes: p.deviceSettings.liveAlertsLeadMinutes,
+        liveAlertsAlwaysOn: p.deviceSettings.liveAlertsAlwaysOn, liveAlertsShowCharging: p.deviceSettings.liveAlertsShowCharging,
+        persistentCountdownNotif: p.deviceSettings.persistentCountdownNotif, includePrayerAnchors: p.includePrayerAnchors,
       },
-      fastingOverride: p.fastingOverride,
-      travelState: p.travelState,
-      sanctuaryOverrideUntilMs: p.sanctuaryOverrideUntilMs,
-      freeWindows: p.freeSlotsToday,
-      seasonalSleepMode: p.dailyRhythmPlan.sleepMode ?? 'long_night',
+      fastingOverride: p.fastingOverride, travelState: p.travelState, sanctuaryOverrideUntilMs: p.sanctuaryOverrideUntilMs,
+      freeWindows: p.freeSlotsToday, seasonalSleepMode: p.dailyRhythmPlan.sleepMode ?? 'long_night',
       medications: p.medications.map((m) => ({ id: m.id, name: m.name, fastingPolicy: m.fastingPolicy })),
     }),
     [
@@ -159,46 +137,37 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
           ...(typeof appP.includePrayerAnchors === 'boolean' ? { includePrayerAnchors: appP.includePrayerAnchors } : {}),
         };
         p.updateAppSettings({
-          phoneChargeLimitPct: nextAppSettings.phoneChargeLimitPct,
-          smartChargeAlertEnabled: nextAppSettings.smartChargeAlertEnabled,
-          smartChargeKeepUntilUnplugged: nextAppSettings.smartChargeKeepUntilUnplugged,
-          waterRemindersEnabled: nextAppSettings.waterRemindersEnabled,
-          sunMode: nextAppSettings.sunMode,
-          includePrayerAnchors: nextAppSettings.includePrayerAnchors,
+          phoneChargeLimitPct: nextAppSettings.phoneChargeLimitPct, smartChargeAlertEnabled: nextAppSettings.smartChargeAlertEnabled,
+          smartChargeKeepUntilUnplugged: nextAppSettings.smartChargeKeepUntilUnplugged, waterRemindersEnabled: nextAppSettings.waterRemindersEnabled,
+          sunMode: nextAppSettings.sunMode, includePrayerAnchors: nextAppSettings.includePrayerAnchors,
         });
-        if (appP.chargeAlertEnabled === false) {
-          stopSmartChargeCompleteAlert();
-          p.setSmartChargeAudioActive(false);
-        }
+        if (appP.chargeAlertEnabled === false) { stopSmartChargeCompleteAlert(); p.setSmartChargeAudioActive(false); }
         cloudPatch.appSettings = nextAppSettings;
-        driveOverrides.phoneChargeLimitPct = nextAppSettings.phoneChargeLimitPct;
-        driveOverrides.smartChargeAlertEnabled = nextAppSettings.smartChargeAlertEnabled;
-        driveOverrides.smartChargeKeepUntilUnplugged = nextAppSettings.smartChargeKeepUntilUnplugged;
-        driveOverrides.waterRemindersEnabled = nextAppSettings.waterRemindersEnabled;
+        Object.assign(driveOverrides, {
+          phoneChargeLimitPct: nextAppSettings.phoneChargeLimitPct, smartChargeAlertEnabled: nextAppSettings.smartChargeAlertEnabled,
+          smartChargeKeepUntilUnplugged: nextAppSettings.smartChargeKeepUntilUnplugged, waterRemindersEnabled: nextAppSettings.waterRemindersEnabled,
+        });
 
         if (appP.quietMode) {
           p.handleSetQuietMode(appP.quietMode, appP.quietMode === 'normal' ? 0 : Math.max(0, appP.quietModeMinutes ?? 0));
-          cloudPatch.quietMode = appP.quietMode;
-          driveOverrides.quietMode = appP.quietMode;
+          cloudPatch.quietMode = appP.quietMode; driveOverrides.quietMode = appP.quietMode;
         }
         if (typeof appP.adhanSoundInSilent === 'boolean') {
-          p.adhanOverrideSilentRef.current = appP.adhanSoundInSilent;
-          p.setAdhanOverrideSilent(appP.adhanSoundInSilent);
-          cloudPatch.adhanOverrideSilent = appP.adhanSoundInSilent;
-          driveOverrides.adhanOverrideSilent = appP.adhanSoundInSilent;
+          p.adhanOverrideSilentRef.current = appP.adhanSoundInSilent; p.setAdhanOverrideSilent(appP.adhanSoundInSilent);
+          cloudPatch.adhanOverrideSilent = appP.adhanSoundInSilent; driveOverrides.adhanOverrideSilent = appP.adhanSoundInSilent;
         }
         if (appP.language === 'ar' || appP.language === 'en') p.setLanguage(appP.language);
         if (appP.capsuleOrientation || appP.capsuleSize) {
           const nextCaps = { ...p.capsulePrefs, orientation: appP.capsuleOrientation ?? p.capsulePrefs.orientation, size: appP.capsuleSize ?? p.capsulePrefs.size };
-          p.handleUpdateCapsulePrefs(nextCaps);
-          driveOverrides.capsulePrefs = nextCaps;
+          p.handleUpdateCapsulePrefs(nextCaps); driveOverrides.capsulePrefs = nextCaps;
         }
-        const devPatch: Partial<OnePlusDeviceSettings> = {};
-        if (typeof appP.liveAlertsEnabled === 'boolean') devPatch.liveAlertsEnabled = appP.liveAlertsEnabled;
-        if (appP.liveAlertsLeadMinutes) devPatch.liveAlertsLeadMinutes = appP.liveAlertsLeadMinutes;
-        if (typeof appP.liveAlertsAlwaysOn === 'boolean') devPatch.liveAlertsAlwaysOn = appP.liveAlertsAlwaysOn;
-        if (typeof appP.liveAlertsShowCharging === 'boolean') devPatch.liveAlertsShowCharging = appP.liveAlertsShowCharging;
-        if (typeof appP.persistentCountdownNotif === 'boolean') devPatch.persistentCountdownNotif = appP.persistentCountdownNotif;
+        const devPatch: Partial<OnePlusDeviceSettings> = {
+          ...(typeof appP.liveAlertsEnabled === 'boolean' ? { liveAlertsEnabled: appP.liveAlertsEnabled } : {}),
+          ...(appP.liveAlertsLeadMinutes ? { liveAlertsLeadMinutes: appP.liveAlertsLeadMinutes } : {}),
+          ...(typeof appP.liveAlertsAlwaysOn === 'boolean' ? { liveAlertsAlwaysOn: appP.liveAlertsAlwaysOn } : {}),
+          ...(typeof appP.liveAlertsShowCharging === 'boolean' ? { liveAlertsShowCharging: appP.liveAlertsShowCharging } : {}),
+          ...(typeof appP.persistentCountdownNotif === 'boolean' ? { persistentCountdownNotif: appP.persistentCountdownNotif } : {}),
+        };
         if (Object.keys(devPatch).length > 0) p.handleUpdateDeviceSettings(devPatch);
         if (appP.soundRepeats) {
           for (const [category, value] of Object.entries(appP.soundRepeats)) {
@@ -218,10 +187,9 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
       if (validated.cancelActiveSanctuaryEarly) {
         p.handleCancelActiveSanctuaryEarly();
       } else if (validated.sanctuaryOverrideUntilMs !== undefined) {
-        const untilMs = validated.sanctuaryOverrideUntilMs;
+        const untilMs = writeSanctuaryOverrideUntilMs(validated.sanctuaryOverrideUntilMs);
         p.sanctuaryOverrideUntilMsRef.current = untilMs;
         p.setSanctuaryOverrideUntilMs(untilMs);
-        try { localStorage.setItem('dayrhythm_sanctuary_override_until_v1', String(untilMs)); } catch { /* ignore */ }
         cloudPatch.sanctuaryOverrideUntilMs = untilMs;
       }
 
@@ -243,16 +211,12 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
       }
 
       if (validated.medicationFastingPolicies.length > 0) {
-        await p.handleExecuteMedicationActions(
-          validated.medicationFastingPolicies.map((m) => ({
-            operation: 'update', medicationId: m.medicationId, name: m.name, fastingPolicy: m.fastingPolicy,
-          }))
-        );
+        await p.handleExecuteMedicationActions(validated.medicationFastingPolicies.map((m) => ({
+          operation: 'update', medicationId: m.medicationId, name: m.name, fastingPolicy: m.fastingPolicy,
+        })));
       }
-
       if (validated.affectsAlarms) {
-        p.lastScheduledAlarmsJsonRef.current = '';
-        p.lastSyncedCloudAlarmsJsonRef.current = '';
+        p.lastScheduledAlarmsJsonRef.current = ''; p.lastSyncedCloudAlarmsJsonRef.current = '';
         p.setSettingsAlarmEpoch((n) => n + 1);
       }
 

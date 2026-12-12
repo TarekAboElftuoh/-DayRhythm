@@ -19,6 +19,8 @@ import { UnplacedDragGhost } from '../timeline/UnplacedDragGhost';
 import { useUnplacedTrayLayer } from '../timeline/useUnplacedTrayLayer';
 import { useRegisterGridDragStart } from '../timeline/GridDragBridge';
 import { FreeGapActionSheet } from '../timeline/FreeGapActionSheet';
+import { HabitDragToast } from '../timeline/HabitDragToast';
+import { useHabitDragToast } from '../timeline/useHabitDragToast';
 import { isBackgroundTimelineItem, type TimelineRenderNode } from '../timeline/types';
 import type { DashboardController } from './useDashboardController';
 import { useFreeGapPicker } from './useFreeGapPicker';
@@ -35,6 +37,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   const [viewMode, setViewMode] = useTimelineViewMode();
   const [showSystem, setShowSystem] = useShowSystemEvents();
   const [decisions, setDecisions] = useState(loadSpecialFastDecisions);
+  const { habitToast, showHabitToast, clearHabitToast } = useHabitDragToast();
   useEffect(() => {
     const sync = () => setDecisions(loadSpecialFastDecisions());
     window.addEventListener(SPECIAL_FAST_DECISION_EVENT, sync);
@@ -52,6 +55,26 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     // Finished items leave tomorrow's visual grid/list, while fullModel keeps them occupied for the editor.
     return { ...built, fullModel: built.model, model: buildVisibleTomorrowModel(built.model) };
   }, [eventOverlap, tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, calendarEvents, dayTasks.tasks, dayTasks.rolloverMode, decisions, sunlightSettings, autoPlacedBlockStarts, autoPlacedBlockDurations, localEventDetails, unplacedLocalBlockIds]);
+
+  const offerHabitEveryDay = (
+    item: DayTimelinePlacedItem,
+    slot: { startMin: number; durationMin: number; mode?: DragMode }
+  ) => {
+    if (item.kind !== 'habit' || !item.habit) return;
+    const prevAnchor = item.habit.dailyOverrides?.[tomorrowCairoIso]?.anchor ?? item.habit.anchor;
+    showHabitToast({
+      id: Date.now(),
+      habit: item.habit,
+      emoji: item.emoji,
+      prevStartMin: item.startMin,
+      prevDurationMin: item.durationMin,
+      prevAnchor,
+      nextStartMin: slot.startMin,
+      nextDurationMin: slot.durationMin,
+      mode: slot.mode,
+      suggestedAnchor: mapMinutesToHabitAnchor(slot.startMin, prayers, plan),
+    });
+  };
 
   // Same exact minutes and routing as today's DayTimelineView, against tomorrow's prayers and plan.
   const commit = async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; mode?: DragMode; scope: 'today' | 'permanent' }) => {
@@ -80,7 +103,11 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   };
   const { gridHandleRef, externalDrag, trayProps, startExternalDrag } = useUnplacedTrayLayer({
     model: rawModel, language, dateIso: tomorrowCairoIso, captureTodayIso: d.todayCairoIso, nowMinutes: rawModel.wakeMin, isSyncingAutoPlace, gridMode: viewMode === 'grid',
-    commit: (item, next) => commit(item, next), onConfirmAutoPlace: tomorrowMoves.handleConfirmAutoPlace,
+    commit: (item, next) => {
+      offerHabitEveryDay(item, next);
+      return commit(item, next);
+    },
+    onConfirmAutoPlace: tomorrowMoves.handleConfirmAutoPlace,
     onPostponeUnplaced: tomorrowMoves.handlePostponeUnplaced, onEditItem: setEditingItem, onCancelItem: cancelUnplaced,
   });
 
@@ -143,7 +170,12 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
       {viewMode === 'grid' ? (
         <TimeGrid
           futureDay model={viewModel} language={language} nowMinutes={0}
-          onSelectActiveItem={setEditingItem} onCommitDragOrResize={(item, next) => commit(item, { ...next, scope: 'today' })}
+          onSelectActiveItem={setEditingItem}
+          onCommitDragOrResize={(item, next) => {
+            const slot = exactSlot(item, next);
+            offerHabitEveryDay(item, slot);
+            return commit(item, { ...slot, scope: 'today' });
+          }}
           showBackgroundEvents={showSystem} onToggleBackgroundEvents={toggleSystem}
           externalDrag={externalDrag} gridHandleRef={gridHandleRef}
           onSelectFreeGap={picker.openGap}
@@ -159,6 +191,27 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
         onMoveToUnplaced={tomorrowMoves.handleMoveTimelineItemToUnplaced} onDeleteDayTask={onDeleteDayTask}
         calendarConnected={calendarConnected} onUpdateEventDetails={tomorrowMoves.handleUpdateEventDetails}
         onSave={async (item, next) => { setIsSaving(true); try { await commit(item, next); setEditingItem(null); } finally { setIsSaving(false); } }}
+      />
+      <HabitDragToast
+        language={language}
+        habitToast={habitToast}
+        pinLabel="كل يوم"
+        onUndoHabitDrag={() => {
+          if (!habitToast) return;
+          void tomorrowMoves.handleCommitHabitMove(habitToast.habit, 'today', {
+            startMin: habitToast.prevStartMin, durationMin: habitToast.prevDurationMin,
+            suggestedAnchor: habitToast.prevAnchor, mode: 'resize',
+          });
+          clearHabitToast();
+        }}
+        onPinHabitDrag={() => {
+          if (!habitToast) return;
+          void tomorrowMoves.handleCommitHabitMove(habitToast.habit, 'permanent', {
+            startMin: habitToast.nextStartMin, durationMin: habitToast.nextDurationMin,
+            suggestedAnchor: habitToast.suggestedAnchor, mode: habitToast.mode,
+          });
+          clearHabitToast();
+        }}
       />
       <UnplacedDragGhost drag={externalDrag} />
       <FreeGapActionSheet d={d} dateIso={tomorrowCairoIso} slot={picker.slot} onClose={picker.closeGap} />

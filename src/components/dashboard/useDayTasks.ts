@@ -4,7 +4,7 @@ import { onSnapshot } from 'firebase/firestore';
 import { auth } from '../../firebase/core';
 import type { DayTask, TaskRolloverMode } from '../../types/rhythm/dayTask';
 import { markGuestDayData, mergeDayTasksById, takeGuestDayData } from './dayTaskSync';
-import { persistedSetter, saveJson } from '../../utils/persistedSetter';
+import { saveJson } from '../../utils/persistedSetter';
 import {
   DEFAULT_LISTS, applyRemoveList, applyRenameList, applyTaskPatchesBatch, insertTask, migrateDayTask, normalizeListName, rolloverScheduled,
   stampTask, toSpircPayload, visibleTasks,
@@ -25,7 +25,6 @@ export { DEFAULT_LISTS, applyRemoveList, applyRenameList, applyTaskPatchesBatch,
 export function useDayTasks(todayIso: string) {
   // `all` keeps tombstones (state + localStorage); the public `tasks` never does.
   const [all, rawSetAll] = useState<DayTask[]>(loadTasks);
-  const [setAll] = useState(() => persistedSetter(rawSetAll, saveJson(LS_TASKS)));
   const [customLists, rawSetCustomLists] = useState<string[]>(loadLists);
   const [uid, setUid] = useState<string | null>(auth.currentUser?.uid ?? null);
   const [rolloverMode, setRolloverModeState] = useState(loadRolloverMode);
@@ -47,11 +46,12 @@ export function useDayTasks(todayIso: string) {
   const prevUidRef = useRef(uid);
 
   // Refs update eagerly so back-to-back writes (list rename loops, rollover) see each other.
-  const commit = useCallback((next: DayTask[]) => { allRef.current = next; setAll(next); }, [setAll]);
+  const commit = useCallback((next: DayTask[]) => {
+    if (Object.is(next, allRef.current)) return;
+    allRef.current = next; rawSetAll(next); saveJson(LS_TASKS)(next);
+  }, []);
   const commitLists = useCallback((next: string[]) => {
-    customListsRef.current = next;
-    rawSetCustomLists(next);
-    saveJson(LS_LISTS)(next);
+    customListsRef.current = next; rawSetCustomLists(next); saveJson(LS_LISTS)(next);
   }, []);
 
   useEffect(() => onAuthStateChanged(auth, (u) => {

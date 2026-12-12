@@ -53,19 +53,6 @@ export interface CalendarExecutionResult {
   end?: string;
 }
 
-/** @deprecated Legacy Google Tasks item. New code uses DayTask. */
-export interface GoogleTaskItem {
-  id: string;
-  taskListId: string;
-  taskListTitle: string;
-  title: string;
-  notes?: string;
-  status: 'needsAction' | 'completed';
-  due?: string;
-  completed?: string;
-  updated?: string;
-}
-
 export interface TaskActionProposal {
   operation: 'create' | 'update' | 'complete' | 'reopen' | 'delete';
   taskId?: string;

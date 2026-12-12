@@ -87,7 +87,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         {brandLogoSrc && (
           <img
             src={brandLogoSrc}
-            alt="شعار إيقاع اليوم"
+            alt={language === 'ar' ? 'شعار إيقاع اليوم' : 'DayRhythm logo'}
             referrerPolicy="no-referrer"
             className={hasBorderlessWindow ? 'w-6 h-6 rounded-[6px] object-cover ring-1 ring-white/10 shrink-0' : 'w-7 h-7 rounded-xl object-cover ring-1 ring-white/10 shrink-0'}
           />

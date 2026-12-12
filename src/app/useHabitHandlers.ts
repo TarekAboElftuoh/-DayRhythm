@@ -1,21 +1,21 @@
 import { useCallback, useEffect } from 'react';
 import type React from 'react';
-import type { DynamicHabit, DynamicHabitAnchor, DynamicHabitDailyOverride, DynamicHabitStatus, HabitScheduleFields } from '../types/rhythm/habits';
-import type { HabitActionProposal, HabitExecutionResult } from '../types/rhythm/habits';
+import type { DynamicHabit, DynamicHabitStatus, HabitActionProposal, HabitExecutionResult } from '../types/rhythm/habits';
 import type { LifeProfile } from '../types/rhythm/profile';
 import type { TasksVaultPayload } from '../types/appTypes';
-import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase/habitSanitizers';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { HABITS_STORAGE_KEY } from '../utils/appHelpers/storage';
-import { refineSavedEmoji } from '../services/gemini/eventEmoji';
-import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { applyHabitActions } from './applyHabitActions';
-import { overridesAfterSave } from '../engines/rhythm/habitMovePatch';
 import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
 import { habitSaveBlockReason } from '../engines/rhythm/habitYearCheck';
-import { applyHabitDayAction, recordHabitCompletion, type HabitDayAction } from '../engines/rhythm/habitPause';
-import { sendEntityDiff } from '../services/spircClient';
-import { addDeletedHabitIds, bumpHabitsUpdatedAt, clearDeletedHabitIds } from '../utils/deletedHabits';
+import { applyHabitDayAction, recordHabitCompletion } from '../engines/rhythm/habitPause';
+import {
+  buildPatchedHabit,
+  createSanitizedHabit,
+  scheduleHabitEmojiRefine,
+  syncHabitStorageAndDiff,
+  type HabitCreateInput,
+  type HabitUpdatePatch,
+} from './habitHandlerHelpers';
 
 export interface UseHabitHandlersParams {
   activeTimeZone: string;
@@ -38,17 +38,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       if (JSON.stringify(next) === JSON.stringify(before)) return;
       p.habitsRef.current = next;
       p.setHabits(next);
-      const beforeIds = new Set(before.map((h) => h.id));
-      const nextIds = new Set(next.map((h) => h.id));
-      addDeletedHabitIds([...beforeIds].filter((id) => !nextIds.has(id)));
-      clearDeletedHabitIds([...nextIds].filter((id) => !beforeIds.has(id)));
-      bumpHabitsUpdatedAt();
-      try { localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-      // Record our write before the server can echo it back.
-      if (p.lastServerFieldsRef) {
-        try { p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, habits: JSON.stringify(next) }; } catch { /* ignore */ }
-      }
-      sendEntityDiff('habit', before, next, (h) => h.id);
+      syncHabitStorageAndDiff(before, next, p.lastServerFieldsRef);
       void p.pushToTasksVaultImmediately({ habits: next });
       void p.pushFullCloudBackupImmediately(undefined, { habits: next });
     },
@@ -56,45 +46,15 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
   );
 
   const handleAddHabit = useCallback(
-    (input: {
-      title: string;
-      status: DynamicHabitStatus;
-      anchor: DynamicHabitAnchor;
-      durationMin: number;
-      daysOfWeek?: number[];
-      skipOnFasting?: boolean;
-    } & HabitScheduleFields) => {
-      const created = sanitizeDynamicHabit({
-        id: sanitizeHabitId(`hab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`),
-        cadence: input.cadence,
-        dayOfMonth: input.dayOfMonth,
-        biweeklyStartIso: input.biweeklyStartIso,
-        fixedTime24: input.fixedTime24,
-        magnet: input.magnet,
-        reminderOnly: input.reminderOnly,
-        allowOverlapWith: input.allowOverlapWith,
-        lockMerge: input.lockMerge,
-        suhoorPolicy: input.suhoorPolicy,
-        title: input.title,
-        status: input.status,
-        anchor: input.anchor,
-        durationMin: input.durationMin,
-        daysOfWeek: input.daysOfWeek,
-        skipOnFasting: input.skipOnFasting,
-        completedDates: [],
-      });
+    (input: HabitCreateInput) => {
+      const created = createSanitizedHabit(input);
       const reason = habitSaveBlockReason(undefined, created, p.habitsRef.current);
       if (reason) {
         p.showToast(reason, 'error');
         return;
       }
       persistHabitsNext((prev) => [...prev, created]);
-      const { emoji, cleanTitle } = splitLeadingEmoji(created.title, '');
-      void refineSavedEmoji(cleanTitle, emoji, (next) =>
-        persistHabitsNext((prev) =>
-          prev.map((h) => (h.id === created.id && h.title === created.title ? { ...h, title: `${next} ${cleanTitle}` } : h))
-        )
-      );
+      scheduleHabitEmojiRefine(created.id, created.title, persistHabitsNext);
       p.showToast(
         created.status === 'active'
           ? `✓ تمت إضافة العادة «${created.title}» وتسكينها تلقائياً في أوقاتك الفاضية`
@@ -105,19 +65,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
   );
 
   const handleUpdateHabit = useCallback(
-    (
-      id: string,
-      patch: {
-        title: string;
-        status: DynamicHabitStatus;
-        anchor: DynamicHabitAnchor;
-        durationMin: number;
-        daysOfWeek?: number[];
-        skipOnFasting?: boolean;
-        dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
-        completedDates?: string[];
-      } & HabitScheduleFields & { habitDayAction?: HabitDayAction }
-    ) => {
+    (id: string, patch: HabitUpdatePatch) => {
       const action = patch.habitDayAction;
       if (action) {
         const today = getDateIsoInTimeZone(p.activeTimeZone);
@@ -138,25 +86,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       persistHabitsNext((prev) =>
         prev.map((h) => {
           if (h.id !== id) return h;
-          const next = sanitizeDynamicHabit({
-            ...h,
-            // Schedule fields only change when the form sends them (drag moves omit them).
-            ...('cadence' in patch ? { cadence: patch.cadence, dayOfMonth: patch.dayOfMonth, biweeklyStartIso: patch.biweeklyStartIso } : {}),
-            ...('fixedTime24' in patch ? { fixedTime24: patch.fixedTime24 } : {}),
-            ...('magnet' in patch ? { magnet: patch.magnet } : {}),
-            ...('reminderOnly' in patch ? { reminderOnly: patch.reminderOnly } : {}),
-            ...('lockMerge' in patch ? { lockMerge: patch.lockMerge } : {}),
-            ...('allowOverlapWith' in patch ? { allowOverlapWith: patch.allowOverlapWith } : {}),
-            ...('suhoorPolicy' in patch ? { suhoorPolicy: patch.suhoorPolicy } : {}),
-            ...(patch.completedDates ? { completedDates: patch.completedDates } : {}),
-            title: patch.title,
-            status: patch.status,
-            anchor: patch.anchor,
-            durationMin: patch.durationMin,
-            daysOfWeek: patch.daysOfWeek,
-            skipOnFasting: patch.skipOnFasting,
-            dailyOverrides: overridesAfterSave(h, patch, getDateIsoInTimeZone(p.activeTimeZone)),
-          });
+          const next = buildPatchedHabit(h, patch, getDateIsoInTimeZone(p.activeTimeZone));
           refused = habitSaveBlockReason(h, next, prev);
           return refused ? h : next;
         })
@@ -166,12 +96,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         return;
       }
       if (oldTitle !== undefined && patch.title !== oldTitle) {
-        const { emoji, cleanTitle } = splitLeadingEmoji(patch.title, '');
-        void refineSavedEmoji(cleanTitle, emoji, (nextEmoji) =>
-          persistHabitsNext((prev) =>
-            prev.map((h) => (h.id === id && h.title === patch.title ? { ...h, title: `${nextEmoji} ${cleanTitle}` } : h))
-          )
-        );
+        scheduleHabitEmojiRefine(id, patch.title, persistHabitsNext);
       }
       p.showToast('✓ تم تحديث العادة', 'success');
     },

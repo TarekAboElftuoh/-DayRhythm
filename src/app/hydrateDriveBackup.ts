@@ -1,15 +1,8 @@
 import type { AccountHydrationRef } from './accountHydration';
 import type React from 'react';
 import type {
-  CreativeActivityItem,
-  DynamicHabit,
-  HydrationDayLog,
-  LifeProfile,
-  MedicationItem,
-  MemoryItem,
-  PersistedChatMessage,
-  QuietModeType,
-  TravelState,
+  CreativeActivityItem, DynamicHabit, HydrationDayLog, LifeProfile, MedicationItem, MemoryItem,
+  PersistedChatMessage, QuietModeType, TravelState,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { normalizeCapsuleSoundKey } from '../components/pip/types';
@@ -19,21 +12,18 @@ import { sanitizeMedicationItem } from '../firebase/medSanitizers';
 import { sanitizeMemoryItem } from '../firebase/memoriesRepo';
 import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { loadFromGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
-import { migrateAppState } from '../utils/schemaMigration';
-import { SCHEMA_VERSION } from '../utils/schemaMigration';
+import { migrateAppState, SCHEMA_VERSION } from '../utils/schemaMigration';
 import { SELECTED_LOGO_STORAGE_KEY } from '../components/logoRegistry';
 import { CAPSULE_PREFS_STORAGE_KEY, CHAT_STORAGE_KEY, CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY, MEMORIES_STORAGE_KEY, STORAGE_KEY } from '../utils/appHelpers/storage';
 import {
-  loadDeletedMedicationIds,
-  loadMedicationsUpdatedAt,
-  MEDS_DELETED_IDS_STORAGE_KEY,
-  MEDS_STORAGE_KEY,
+  loadDeletedMedicationIds, loadMedicationsUpdatedAt, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY,
   MEDS_UPDATED_AT_STORAGE_KEY,
 } from '../hooks/medications/storage';
 import { filterDeletedHabits, isStaleHabitList, mergeDeletedHabitIds, storeHabitsUpdatedAt } from '../utils/deletedHabits';
 import { mergeHydrationHistory } from '../engines/hydration/hydrationRemoteDays';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
 import { pickIncomingQuiet, readQuietSyncFields, readStoredQuiet, writeStoredQuiet } from './quietModeState';
+import { normalizeSanctuaryOverrideUntilMs, writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
 import { isLocalOnlyMigrated } from '../utils/localOnlyPrefs';
 import { mergeDayTasksFromBackup } from '../components/dashboard/dayTaskBus';
 
@@ -220,16 +210,12 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
   if (typeof backup.adhanOverrideSilent === 'boolean') ctx.setAdhanOverrideSilent(backup.adhanOverrideSilent);
   const backupWithSanctuary = backup as FullDayRhythmCloudBackup & { sanctuaryOverrideUntilMs?: number };
   if (typeof backupWithSanctuary.sanctuaryOverrideUntilMs === 'number' && Date.now() >= ctx.localWriteLockUntilRef.current) {
-    const incomingUntil = Math.max(0, Math.round(backupWithSanctuary.sanctuaryOverrideUntilMs));
-    const effectiveUntil = incomingUntil > Date.now() ? incomingUntil : 0;
+    const effectiveUntil = normalizeSanctuaryOverrideUntilMs(backupWithSanctuary.sanctuaryOverrideUntilMs);
     if (effectiveUntil !== ctx.sanctuaryOverrideUntilMsRef.current) {
       ctx.sanctuaryOverrideUntilMsRef.current = effectiveUntil;
       ctx.setSanctuaryOverrideUntilMs(effectiveUntil);
       ctx.lastScheduledAlarmsJsonRef.current = '';
-      try {
-        if (effectiveUntil > 0) localStorage.setItem('dayrhythm_sanctuary_override_until_v1', String(effectiveUntil));
-        else localStorage.removeItem('dayrhythm_sanctuary_override_until_v1');
-      } catch { /* ignore */ }
+      writeSanctuaryOverrideUntilMs(effectiveUntil);
     }
   }
   const backupWithTravel = backup as FullDayRhythmCloudBackup & { travelState?: TravelState };
