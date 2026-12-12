@@ -164,7 +164,7 @@ final class WidgetStore {
         Set<String> unborn = new HashSet<>();
         for (int i = 0; i < queue.length(); i++) {
             JSONObject a = queue.optJSONObject(i);
-            if (a == null) continue;
+            if (a == null || HealthActions.expired(c, a)) continue;
             // A tick on a task the page has not created yet waits for the read after its add is acked.
             if (WidgetQuickAdd.creates(a)) unborn.add(WidgetQuickAdd.taskId(a.optString("actionId")));
             else if (unborn.contains(a.optString("taskId"))) continue;

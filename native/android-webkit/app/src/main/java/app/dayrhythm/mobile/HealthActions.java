@@ -45,6 +45,12 @@ final class HealthActions {
         return queued(c, "med_confirm", "occurrenceKey", key);
     }
 
+    /** The page applies an undo to its current day, so one left over from an earlier day must not reach it. */
+    static boolean expired(Context c, JSONObject a) {
+        return a.optBoolean("undo") && "med_confirm".equals(a.optString("kind"))
+                && !QuickActions.today(c).equals(a.optString("dateKey"));
+    }
+
     /** Cups tapped here that the page has not applied to its snapshot yet. */
     static int pendingCups(Context c) {
         JSONArray queue = WidgetStore.queue(c);
@@ -191,6 +197,7 @@ final class HealthActions {
                     QuickActions.push(c, new JSONObject().put("actionId", "u-" + now).put("kind", "med_confirm")
                             .put("source", "widget").put("medicationId", medicationId).put("doseTime24", doseTime)
                             .put("occurrenceKey", key).put("undo", true).put("tappedAtMs", now)
+                            .put("dateKey", QuickActions.today(c))
                             .put("timestampMs", now));
                 }
             } catch (JSONException e) {
