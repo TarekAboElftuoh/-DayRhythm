@@ -79,7 +79,7 @@ export interface OnePlusDeviceSettings {
 }
 
 export const DEFAULT_DEVICE_SETTINGS: OnePlusDeviceSettings = {
-  alertSliderLinked: false,
+  alertSliderLinked: true,
   liveAlertsEnabled: true,
   liveAlertsLeadMinutes: 10,
   liveAlertsAlwaysOn: false,

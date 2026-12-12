@@ -26,6 +26,18 @@ export interface AndroidLiveStatusFocusFields {
 export interface WindowsCapsuleFocusFields {
   type: 'capsule-state';
   focusSession?: FocusSession | null;
+  shimmerEnabled?: boolean;
+}
+
+/** Frozen Windows host preference event & message contracts. */
+export const WIN_PREFS_EVENT = 'dayrhythm:win-prefs' as const;
+export type WindowsWinPrefKey = 'capsuleShimmer' | 'capsuleVisible' | 'secondaryAlerts';
+export interface WindowsSetWinPrefMessage { type: 'set-win-pref'; key: WindowsWinPrefKey; enabled: boolean; }
+export interface WindowsWinPrefsDetail {
+  autoLaunch?: boolean;
+  capsuleVisible?: boolean;
+  capsuleShimmer?: boolean;
+  secondaryAlerts?: boolean;
 }
 
 /** Shared medication fields for Android alarm JSON and the Windows `native-alert` message. */
@@ -105,7 +117,6 @@ export interface AndroidNativeBridge {
   cancelFocusAlarm?: () => void;
   consumePendingNativeActions?: () => string;
   getBatterySnapshotJson?: () => string;
-  getRingerModeSnapshotJson?: () => string;
   setChargeLimit?: (limitPct: number, enabled: boolean) => void;
   setCloudAuth?: (json: string) => void;
   setThemeChrome?: (sun: boolean) => void;
