@@ -27,10 +27,10 @@ const TASK_LAYOUT_TRANSITION = { layout: { type: 'spring' as const, stiffness: 4
 const TASK_EXIT = { opacity: 0, scale: 0.98, transition: { duration: 0.18 } };
 
 const filterPopoverSurface = [
-  '[&_[role=dialog]]:border-[var(--border-locked)] [&_[role=dialog]]:bg-black [&_[role=dialog]]:bg-none [&_[role=dialog]]:shadow-none',
-  '[&_[role=dialog]_[role=radio]]:bg-[var(--bg-surface)]',
-  '[&_[role=dialog]_[role=radio][aria-checked=true]:enabled]:border-[var(--dr-aqua)]',
-  '[&_[role=dialog]_[role=radio][aria-checked=true]:enabled]:bg-[var(--dr-aqua)]/15',
+  '[html:not(.theme-sun)_&_[role=dialog]]:border-[var(--border-locked)] [html:not(.theme-sun)_&_[role=dialog]]:bg-black [html:not(.theme-sun)_&_[role=dialog]]:bg-none [html:not(.theme-sun)_&_[role=dialog]]:shadow-none',
+  '[html:not(.theme-sun)_&_[role=dialog]_[role=radio]]:bg-[var(--bg-surface)]',
+  '[html:not(.theme-sun)_&_[role=dialog]_[role=radio][aria-checked=true]:enabled]:border-[var(--dr-aqua)]',
+  '[html:not(.theme-sun)_&_[role=dialog]_[role=radio][aria-checked=true]:enabled]:bg-[var(--dr-aqua)]/15',
 ].join(' ');
 
 export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (task: DayTask) => void }> = ({ d, onDeleteTask }) => {
@@ -94,7 +94,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
   );
 
   return (
-    <div className="space-y-3 [&_.glass-card]:bg-black [&_.glass-card]:bg-none [&_.glass-card]:shadow-none" dir="rtl">
+    <div className="space-y-3 [html:not(.theme-sun)_&_.glass-card]:bg-black [html:not(.theme-sun)_&_.glass-card]:bg-none [html:not(.theme-sun)_&_.glass-card]:shadow-none" dir="rtl">
       <div className={`relative ${filterPopoverSurface}`}>
         <TasksHeader
           view={view} counts={counts}
