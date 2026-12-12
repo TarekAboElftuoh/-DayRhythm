@@ -1,8 +1,9 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { PersistentAlertOverlay } from './PersistentAlertOverlay';
 import { OfflineIndicator } from './OfflineIndicator';
 import { DEFAULT_LOGO_ID } from './logoRegistry';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
+import { setBackRootState } from '../services/nativeBridgeTypes';
 import { isAndroidNativeApp } from '../services/platform';
 import { isWindowsWebView } from '../app/alertMatch';
 import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT } from '../app/completeAlertItem';
@@ -96,6 +97,16 @@ export function AppModals(props: AppModalsProps) {
     completeBlock: (blockId: string) => handleToggleComplete(blockId, true),
   };
   useNativeCardDone({ persistentAlert, completeDeps, handleAcknowledgeAudioAlert, handleStopSmartChargeAlert });
+
+  const atRoot =
+    !isLifeProfileModalOpen &&
+    !isTravelModalOpen &&
+    !isPomodoroModalOpen &&
+    !isLogoPickerOpen &&
+    (!persistentAlert || isWindowsWebView());
+  useEffect(() => {
+    setBackRootState(atRoot);
+  }, [atRoot]);
 
   return (
     <>

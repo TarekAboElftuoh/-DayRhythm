@@ -1,5 +1,6 @@
 import type { CalendarActionProposal } from './integrations';
 import type { DayMode, GeoLocation } from './core';
+import type { AlarmFamily } from '../../services/nativeBridgeTypes';
 
 export type SleepStrategy = 'night_only_strict' | 'biphasic_qailulah' | 'anchor_early_bed';
 
@@ -101,6 +102,7 @@ export interface LifeProfile {
   lowEnergyDateKey?: string; // YYYY-MM-DD when soft/low-energy day mode is active
   defaultSnoozeMinutes?: number; // 5 | 10 | 15 minutes for alert snooze button (default 5)
   soundRepeats?: SoundRepeatMap; // Ring repeats per category (1..4 or 'continuous')
+  vibrateSoundFamilies?: AlarmFamily[]; // Families that still sound in Alert Slider Vibrate mode (default ['wake', 'fajr'])
   ringPauseSeconds?: number; // Pause in seconds between consecutive rings (1..6 step 0.5, default 2)
   careerTrack: string;
   workEnabled: boolean;

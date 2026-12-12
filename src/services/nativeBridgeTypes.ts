@@ -3,12 +3,21 @@
  * bridges attached to `window`.
  */
 
+import type { SoundFamily } from '../engines/audio/soundRegistry';
+
 export type NativeHapticKind = 'tick' | 'click' | 'heavy' | 'thud';
+
+/** Alarm families used by Alert Slider Vibrate policy (`fajr` is the Fajr-specific prayer key). */
+export type AlarmFamily = SoundFamily | 'fajr';
+
+/** Default families that still sound when the Alert Slider is in Vibrate mode. */
+export const DEFAULT_VIBRATE_SOUND_FAMILIES: readonly AlarmFamily[] = ['wake', 'fajr'];
 
 export interface NativeBatterySnapshot {
   levelPct?: number;
   charging?: boolean;
   chargeTimeRemainingMin?: number;
+  currentMa?: number;
   deviceLabel?: string;
   chargeLimitPct?: number;
   temperatureC?: number;
@@ -43,6 +52,11 @@ export interface AndroidNativeBridge {
   setHighRefreshHint?: (enabled: boolean) => void;
   syncScreenShield?: (payloadJson: string) => void;
   getScreenShieldStatus?: () => string;
+  snoozeScreenShield?: (minutes: number) => void;
+  setBackRootState?: (atRoot: boolean) => void;
+  setVibrateSoundFamilies?: (familiesJson: string) => void;
+  openWriteSettings?: () => void;
+  openOverlaySettings?: () => void;
   checkForUpdates?: () => void;
   updateLiveStatus?: (payloadJson: string) => void;
   updateCapsule?: (emoji: string, title: string, countdown: string, sourceLabel: string) => void;
@@ -57,6 +71,7 @@ export interface AndroidNativeBridge {
   openDndSettings?: () => void;
   openLiveAlertSettings?: () => void;
   openAppSystemSettings?: () => void;
+  /** Returns `true` when the write is queued on the native SQLite executor. */
   sqliteUpsert?: (
     id: string,
     kind: number,
@@ -73,6 +88,13 @@ export interface AndroidNativeBridge {
   consumePendingWidgetActions?: () => string;
   ackWidgetAction?: (actionId: string) => void;
   requestPinWidget?: (kind: string, taskId?: string) => void;
+}
+
+export interface WindowsScreenShieldStatus {
+  type: 'screenShieldStatus';
+  hdrBypassed: boolean;
+  brightnessMethod: 'hardware' | 'software' | 'none' | string;
+  activeStage: number;
 }
 
 export interface WindowsWebViewBridge {
@@ -112,6 +134,22 @@ export function getNativeBatterySnapshotRaw(): NativeBatterySnapshot | undefined
 export function setHighRefreshHint(enabled: boolean): void {
   try {
     getAndroidBridge()?.setHighRefreshHint?.(enabled);
+  } catch {
+    // non-Android or unsupported WebView
+  }
+}
+
+export function setBackRootState(atRoot: boolean): void {
+  try {
+    getAndroidBridge()?.setBackRootState?.(atRoot);
+  } catch {
+    // non-Android or unsupported WebView
+  }
+}
+
+export function setVibrateSoundFamilies(families: readonly AlarmFamily[]): void {
+  try {
+    getAndroidBridge()?.setVibrateSoundFamilies?.(JSON.stringify(families));
   } catch {
     // non-Android or unsupported WebView
   }
