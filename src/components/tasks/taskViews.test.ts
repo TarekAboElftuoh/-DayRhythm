@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { DONE_TTL_MS } from '../dashboard/dayTaskPurge';
 import { createdAtMs, formatStampAr, selectView, sortView, taskTabCue } from './taskViews';
+import { countOpenTasks } from '../dashboard/dayTaskModel';
+import { ARCHIVE_LIST } from '../rituals/ritualWindow';
 
 const mk = (id: string, extra: Partial<DayTask> = {}): DayTask => ({
   id, title: id, completed: false, listId: 'عام', priority: 'medium', subtasks: [], createdAt: 1000, updatedAtMs: 1000, ...extra,
@@ -148,5 +150,15 @@ describe('createdAtMs & formatStampAr', () => {
     expect(formatStampAr(new Date(2026, 11, 11, 0, 5).getTime())).toBe('11 ديسمبر · 12:05 ص');
     expect(formatStampAr(new Date(2026, 0, 4, 15, 30).getTime())).toBe('4 يناير · 3:30 م');
     expect(formatStampAr(Number.NaN)).toBe('');
+  });
+});
+
+describe('archived tasks', () => {
+  it('stay out of the open-task badge count', () => {
+    const live = mk('live', { scheduledDate: '2026-01-31' });
+    const old = mk('old', { scheduledDate: '2026-01-31', listId: ARCHIVE_LIST });
+    expect(taskTabCue([live, old], '2026-01-31')).toEqual({ kind: 'count', count: 1 });
+    expect(taskTabCue([old], '2026-01-31')).toEqual({ kind: 'none' });
+    expect(countOpenTasks([live, old])).toBe(1);
   });
 });

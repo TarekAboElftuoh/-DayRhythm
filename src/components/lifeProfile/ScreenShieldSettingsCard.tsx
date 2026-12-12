@@ -6,6 +6,7 @@ import { haptic } from '../../services/hapticBridge';
 import { getAndroidBridge } from '../../services/nativeBridgeTypes';
 import { GlassSwitch } from '../ui/GlassSwitch';
 import { SettingsCard } from './SettingsCard';
+import { ShieldCapabilityStatus } from './ShieldCapabilityStatus';
 
 interface ScreenShieldNativeStatus {
   hasSecureSettings: boolean;
@@ -37,7 +38,8 @@ export const ScreenShieldSettingsCard: React.FC<{
   bedtimeMin: number;
   wakeMin: number;
   timeZone: string;
-}> = ({ bedtimeMin, wakeMin, timeZone }) => {
+  canRequestStatus?: boolean;
+}> = ({ bedtimeMin, wakeMin, timeZone, canRequestStatus = false }) => {
   const { prefs, payload, state, updatePrefs, clearSnooze } = useScreenShield({
     bedtimeMin,
     wakeMin,
@@ -63,6 +65,8 @@ export const ScreenShieldSettingsCard: React.FC<{
           }}
         />
       </div>
+
+      <ShieldCapabilityStatus payload={payload} canRequest={canRequestStatus} />
 
       {prefs.enabled && (
         <>

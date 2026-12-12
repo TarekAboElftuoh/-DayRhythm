@@ -12,9 +12,11 @@ import {
   dismissQuickOverlay,
   readQuickSnapshot,
   requestQuickVoice,
-  submitQuickTask,
   triggerQuickHaptic,
 } from './quickBridge';
+import { QuickCaptureChips } from './QuickCaptureChips';
+import { QuickHealthRow } from './QuickHealthRow';
+import { readOverlayPayload, submitQuickCapture, type QuickCaptureOptions } from './quickPayload';
 
 const DAY_MS = 86_400_000;
 const SUN_MODE_KEY = 'dayrhythm_sun_mode_v1';
@@ -37,6 +39,8 @@ export function resolveQuickOverlaySun(snapshot: WidgetSnapshotV1 | null, nowMs 
 
 export const QuickOverlayRoot: React.FC = () => {
   const [snapshot] = useState<WidgetSnapshotV1 | null>(() => readQuickSnapshot());
+  const [payload] = useState(() => readOverlayPayload());
+  const [capture, setCapture] = useState<QuickCaptureOptions>({});
   const [input, setInput] = useState('');
   const [statusMsg, setStatusMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [answer, setAnswer] = useState<string>('');
@@ -79,12 +83,13 @@ export const QuickOverlayRoot: React.FC = () => {
     const text = input.trim();
     if (!text) { inputRef.current?.focus(); return; }
     triggerQuickHaptic('click');
-    const res = submitQuickTask(text);
+    const res = submitQuickCapture(text, capture, payload?.defaultPriority);
     if (res.ok) {
       fireSweep();
       setInput('');
       setAnswer('');
-      setStatusMsg({ tone: 'ok', text: 'تمت إضافة المهمة إلى يومك' });
+      setCapture({});
+      setStatusMsg({ tone: 'ok', text: res.dropped ? 'حُفظت المهمة دون الأولوية والمدة (حدّث التطبيق)' : 'تمت إضافة المهمة إلى يومك' });
     } else {
       setStatusMsg({ tone: 'err', text: 'تعذر حفظ المهمة عبر الجسر السريع' });
     }
@@ -124,7 +129,7 @@ export const QuickOverlayRoot: React.FC = () => {
         aria-modal="true"
         data-shimmer-paused={docVisible ? 'false' : 'true'}
         aria-label="التحكم السريع — إيقاع اليوم"
-        className="w-full max-w-md glass-elevated dr-widget-shimmer rounded-[28px] border border-[var(--border-subtle)] p-4 space-y-3 text-[var(--text-primary)]"
+        className="w-full max-w-md max-h-[calc(100dvh-44px)] overflow-y-auto glass-elevated dr-widget-shimmer rounded-[28px] border border-[var(--border-subtle)] p-4 space-y-3 text-[var(--text-primary)]"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-center gap-2">
@@ -162,6 +167,8 @@ export const QuickOverlayRoot: React.FC = () => {
           </GlassButton>
         </form>
 
+        <QuickCaptureChips payload={payload} value={capture} onChange={setCapture} />
+
         <div className="grid grid-cols-2 gap-2">
           <GlassButton variant="primary" size="md" onClick={handleAddTask} disabled={!input.trim()}>
             <CheckSquare strokeWidth={1.75} className="w-4 h-4 shrink-0" />
@@ -172,6 +179,8 @@ export const QuickOverlayRoot: React.FC = () => {
             <span>اسأل عن يومي</span>
           </GlassButton>
         </div>
+
+        <QuickHealthRow payload={payload} snapshot={snapshot} onStatus={setStatusMsg} onDone={fireSweep} />
 
         {statusMsg && (
           <div

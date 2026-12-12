@@ -1,6 +1,7 @@
 import type { DayTask, TaskPriority } from '../../types/rhythm/dayTask';
 import { isExpiredCompleted } from '../dashboard/dayTaskPurge';
 import { addDaysIso } from '../dashboard/dayTaskRecurrence';
+import { ARCHIVE_LIST } from '../rituals/ritualWindow';
 
 /** Pure task view selectors, sorters, tab cue logic, and Arabic timestamp formatting. */
 
@@ -138,7 +139,7 @@ export function taskTabCue(tasks: readonly DayTask[], todayIso: string): TaskTab
   let hasTomorrow = false;
   let hasSoon = false;
   for (const t of tasks) {
-    if (t.deleted || t.completed || !t.scheduledDate) continue;
+    if (t.deleted || t.completed || !t.scheduledDate || t.listId === ARCHIVE_LIST) continue;
     if (t.scheduledDate <= todayIso) todayCount += 1;
     else if (t.scheduledDate === tomorrowIso) hasTomorrow = true;
     else if (t.scheduledDate <= plus7Iso) hasSoon = true;

@@ -17,6 +17,7 @@ import { GeminiMemorySection } from './GeminiMemorySection';
 import { AccountSection } from './AccountSection';
 import { SettingsPanes, type SettingsPane } from './SettingsPanes';
 import { CapacityToggle } from '../rituals/CapacityToggle';
+import { HotkeySettingsCard } from './HotkeySettingsCard';
 
 /** Header plus the nine sections, in their fixed order. */
 export const SettingsLayout: React.FC<{
@@ -46,6 +47,7 @@ export const SettingsLayout: React.FC<{
           onToggleBiweeklyPcCleanup={p.onToggleBiweeklyPcCleanup}
         />
         <CapacityToggle draft={draft} updateDraft={updateDraft} />
+        <HotkeySettingsCard />
         <AppearanceAndWidgetsCard prayers={p.prayers} previewPlan={previewPlan} />
       </div>
     ) },
@@ -66,6 +68,7 @@ export const SettingsLayout: React.FC<{
           bedtimeMin={previewPlan.bedtimeMin}
           wakeMin={previewPlan.wakeMin}
           timeZone={draft.currentTimeZone}
+          canRequestStatus={JSON.stringify(draft) === JSON.stringify(p.profile)}
         />
       </div>
     ) },

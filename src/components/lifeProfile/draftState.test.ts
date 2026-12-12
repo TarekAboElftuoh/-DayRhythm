@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LIFE_PROFILE } from '../../engines/lifeRhythmEngine';
 import type { LifeProfile } from '../../types/dayrhythm';
-import { applySleepHours, changedKeys, isDraftDirty, mergeIncomingProfile, sleepHoursOf } from './draftState';
+import { applyCeilingHours, applySleepHours, changedKeys, isDraftDirty, mergeIncomingProfile, sleepHoursOf } from './draftState';
 
 const saved: LifeProfile = { ...DEFAULT_LIFE_PROFILE, weightKg: 80, cupSizeMl: 250, sleepTargetMinutes: 450 };
 
@@ -34,5 +34,11 @@ describe('settings draft', () => {
     expect(applySleepHours(saved, 2).sleepTargetMinutes).toBe(240);
     expect(applySleepHours(saved, 14).sleepTargetMinutes).toBe(720);
     expect(sleepHoursOf(next)).toBe(8);
+  });
+
+  it('the ceiling input writes one value, 2 to 16 hours, default 8', () => {
+    const next = applyCeilingHours(saved, 10);
+    expect(changedKeys(saved, next)).toEqual(['dailyCapacityHours']);
+    expect([1, 40, NaN].map((h) => applyCeilingHours(saved, h).dailyCapacityHours)).toEqual([2, 16, 8]);
   });
 });

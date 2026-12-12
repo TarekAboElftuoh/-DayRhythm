@@ -3,6 +3,7 @@ import type { NativeHapticKind } from '../services/nativeBridgeTypes';
 
 export interface DayRhythmQuickBridge {
   getSnapshotJson?: () => string;
+  getQuickOverlayPayload?: () => string;
   enqueueAction?: (actionJson: string) => boolean | void;
   addTask?: (title: string) => boolean | void;
   startVoiceInput?: (lang: string) => void;
