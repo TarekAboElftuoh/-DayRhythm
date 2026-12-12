@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
-import { m } from 'framer-motion';
 import { History, Search, SlidersHorizontal, X } from 'lucide-react';
 import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
-import { GlassButton } from '../ui/GlassButton';
 import type { TaskView } from './taskTypes';
 import { TASK_VIEWS } from './useTasksView';
 
@@ -50,26 +48,19 @@ export const TasksHeader: React.FC<{
             const on = p.view === view;
             const count = quietCount(view);
             return (
-              <GlassButton
+              <button
                 key={view}
-                variant={on ? 'pill-active' : 'pill'}
-                size="sm"
+                type="button"
                 role="tab"
                 aria-selected={on}
                 onClick={() => { haptic('tick'); p.onView(view); }}
-                className={`relative overflow-visible min-w-0 flex-1 sm:min-h-[44px]! px-1! gap-1! whitespace-nowrap border-0 bg-transparent bg-none shadow-none ${on ? 'font-semibold' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
+                className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] text-xs cursor-pointer transition-colors ${
+                  on ? 'border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-aqua)]' : 'border border-transparent font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
               >
-                {on && (
-                  <m.span
-                    aria-hidden="true"
-                    layoutId="tasks-view-pill"
-                    transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                    className="pointer-events-none absolute inset-0 rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 [html.theme-sun_&]:border-[var(--sun-accent-line)] [html.theme-sun_&]:bg-[var(--sun-accent-wash-strong)]"
-                  />
-                )}
-                <span className="relative z-10">{VIEW_LABEL[view]}</span>
-                {count > 0 && <bdi dir="ltr" className="relative z-10 font-mono-tabular text-[11px] opacity-60">{count}</bdi>}
-              </GlassButton>
+                {VIEW_LABEL[view]}
+                {count > 0 && <span className="font-mono-tabular text-[11px] opacity-60"><bdi dir="ltr">{count}</bdi></span>}
+              </button>
             );
           })}
         </div>

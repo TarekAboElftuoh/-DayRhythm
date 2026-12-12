@@ -31,14 +31,13 @@ export const ScheduleFilterBar: React.FC<{ d: DashboardController }> = ({ d }) =
                 variant={active ? 'pill-active' : 'pill'}
                 size="sm"
                 onClick={() => setTimelineFilter(tab.id)}
-                className={`relative overflow-visible min-w-0 sm:min-h-[44px]! px-1! sm:px-3! gap-1! whitespace-nowrap border-0 bg-transparent bg-none shadow-none ${active ? 'font-semibold' : ''}`}
+                className={`relative overflow-visible min-w-0 sm:min-h-[36px] px-1! sm:px-3! gap-1! whitespace-nowrap ${active ? 'font-semibold text-[var(--dr-aqua)]' : ''}`}
               >
                 {active && (
                   <m.span
-                    aria-hidden="true"
                     layoutId="schedule-filter-pill"
                     transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                    className="pointer-events-none absolute inset-0 rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 [html.theme-sun_&]:border-[var(--sun-accent-line)] [html.theme-sun_&]:bg-[var(--sun-accent-wash-strong)]"
+                    className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>
