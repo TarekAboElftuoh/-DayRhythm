@@ -1,5 +1,4 @@
 import React, { useRef } from 'react';
-import { m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Pressable } from '../ui/Pressable';
 import { PomodoroHeroButton } from './PomodoroHeroButton';
@@ -16,12 +15,14 @@ import { FluentEmoji } from '../FluentEmoji';
 
 const EMPTY_SUNLIGHT_SESSIONS: ComputedSunlightSession[] = [];
 
-/** Display-only formatter for engine prayer lead labels (e.g. `أذان -3 د · العصر` -> `أذان العصر · قبل 3 د`). */
-function formatHeroPrayerLabel(title: string): string {
-  const match = title.match(/^أذان\s*-\s*(\d+)\s*د(?:\s*·\s*(.+))?$/);
+function formatHeroPrayerLabel(title: string, prayers: readonly PrayerTimeItem[]): string {
+  const match = title.match(/^أذان\s*-\s*\d+\s*د(?:\s*·\s*(.+))?$/);
   if (!match) return title;
-  const [, mins, prayerName] = match;
-  return prayerName ? `أذان ${prayerName} · قبل ${mins} د` : `قبل الأذان بـ ${mins} د`;
+  const name = match[1];
+  const prayer = prayers.find((p) => p.nameAr === name);
+  const lead = prayer ? prayer.adhanMinutes - prayer.alarmMinutes : 0;
+  const label = name ? `أذان ${name}` : 'أذان';
+  return lead > 0 ? `${label} · قبل ${lead} د` : label;
 }
 
 export interface FocalHeroCardProps {
@@ -101,44 +102,48 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                 <div className="flex items-start gap-3">
                   <FluentEmoji emoji={nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair ?? '✅'} size={32} className="shrink-0 mt-0.5" />
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug break-words text-balance">
+                    <h2 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] leading-snug break-words text-balance">
                       {nextAlarmBlock
-                        ? formatHeroPrayerLabel(nextAlarmDisplay.title)
+                        ? formatHeroPrayerLabel(nextAlarmDisplay.title, prayers)
                         : calendarConnected
                           ? 'أنجزت مهام اليوم'
                           : guestNextPrayer
                             ? language === 'ar'
                               ? `أذان ${guestNextPrayer.prayer.nameAr}`
                               : `${guestNextPrayer.prayer.nameEn} adhan`
-                            : 'اربط حساب Google للبدء'}
+                            : <>اربط حساب <bdi dir="ltr">Google</bdi> للبدء</>}
                     </h2>
                     {nextAlarmBlock && nextAlarmDisplay.detail && (
-                      <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed line-clamp-1">
+                      <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed line-clamp-1">
                         {nextAlarmDisplay.detail}
                       </p>
                     )}
-                    <div className="font-mono-tabular text-xs text-zinc-400 mt-1">
+                    <div className="font-mono-tabular text-xs text-[var(--text-muted)] mt-1">
                       {nextAlarmBlock
                         ? nextAlarmBlock.isAllDay
                           ? 'طوال اليوم'
-                          : nextAlarmBlock.durationMin === 0
-                            ? `${formatMinutes12h(nextAlarmBlock.startMin, language)} · ${formatDurationLabel(0)}`
-                            : `${formatMinutes12h(nextAlarmBlock.startMin, language)} – ${formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)} · ${formatDurationLabel(nextAlarmBlock.durationMin)}`
+                          : <>
+                            <bdi>{formatMinutes12h(nextAlarmBlock.startMin, language)}</bdi>
+                            {nextAlarmBlock.durationMin !== 0 && (
+                              <> – <bdi>{formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}</bdi></>
+                            )}
+                            {' · '}{formatDurationLabel(nextAlarmBlock.durationMin)}
+                          </>
                         : guestNextPrayer
-                          ? [
-                              formatMinutes12h(guestNextPrayer.prayer.adhanMinutes, language),
-                              guestNextPrayer.prayer.alarmMinutes !== guestNextPrayer.prayer.adhanMinutes
-                                ? `${language === 'ar' ? 'التنبيه' : 'alarm'} ${formatMinutes12h(guestNextPrayer.prayer.alarmMinutes, language)}`
-                                : '',
-                              language === 'ar' ? 'سجّل الدخول لعرض جدولك' : 'sign in for your schedule',
-                            ].filter(Boolean).join(' · ')
+                          ? <>
+                            <bdi>{formatMinutes12h(guestNextPrayer.prayer.adhanMinutes, language)}</bdi>
+                            {guestNextPrayer.prayer.alarmMinutes !== guestNextPrayer.prayer.adhanMinutes && (
+                              <> · {language === 'ar' ? 'التنبيه' : 'alarm'} <bdi>{formatMinutes12h(guestNextPrayer.prayer.alarmMinutes, language)}</bdi></>
+                            )}
+                            {' · '}{language === 'ar' ? 'سجّل الدخول لعرض جدولك' : 'sign in for your schedule'}
+                          </>
                           : 'سجّل الدخول لعرض جدولك الفعلي'}
                     </div>
                     {upNextSecond && (
-                      <div className="flex items-center gap-1.5 min-w-0 text-xs text-zinc-500 mt-1">
+                      <div className="flex items-center gap-1.5 min-w-0 text-xs text-[var(--text-muted)] mt-1">
                         <FluentEmoji emoji={upNextSecond.emoji} size={14} className="shrink-0" />
                         <span className="truncate">
-                          {formatHeroPrayerLabel(upNextSecond.title)} · {upNextSecond.inMin > 0 ? `بعد ${formatDurationLabel(upNextSecond.inMin)}` : 'الآن'}
+                          {formatHeroPrayerLabel(upNextSecond.title, prayers)} · {upNextSecond.inMin > 0 ? `بعد ${formatDurationLabel(upNextSecond.inMin)}` : 'الآن'}
                         </span>
                       </div>
                     )}
@@ -158,17 +163,15 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
 
             {/* Ultra-Thin Swiss-Watch Progress Bar */}
             <div
-              className="h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 overflow-hidden"
+              className="h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 [html.theme-sun_&]:bg-[var(--sun-track)] overflow-hidden"
               role="progressbar"
               aria-valuenow={heroProgressPct}
               aria-valuemin={0}
               aria-valuemax={100}
             >
-              <m.div
-                className={`h-full w-full rounded-full bg-[var(--dr-aqua)] ${language === 'ar' ? 'origin-right' : 'origin-left'}`}
-                initial={false}
-                animate={{ scaleX: Math.max(0, Math.min(1, heroProgressPct / 100)) }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
+              <div
+                className={`h-full w-full rounded-full bg-[var(--dr-aqua)] transition-transform duration-[600ms] ease-out motion-reduce:transition-none ${language === 'ar' ? 'origin-right' : 'origin-left'}`}
+                style={{ transform: `scaleX(${Math.max(0, Math.min(1, heroProgressPct / 100))})` }}
               />
             </div>
 
@@ -196,8 +199,8 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                 }`}
               >
                 <MessageSquare strokeWidth={1.75} className="w-4 h-4 shrink-0" />
-                <span className="sm:hidden">Gemini</span>
-                <span className="hidden sm:inline">شات Gemini</span>
+                <span className="sm:hidden"><bdi dir="ltr">Gemini</bdi></span>
+                <span className="hidden sm:inline">شات <bdi dir="ltr">Gemini</bdi></span>
               </Pressable>
             </div>
           </div>

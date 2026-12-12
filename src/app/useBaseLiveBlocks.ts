@@ -30,6 +30,21 @@ export interface UseBaseLiveBlocksParams {
   lowEnergyActive: boolean;
 }
 
+function alignDemoPrayer(block: ScheduleBlock, prayers: readonly PrayerTimeEntry[]): ScheduleBlock {
+  if (!block.id.startsWith('prayer_')) return block;
+  const friday = block.id === 'prayer_jumuah';
+  const id = friday ? 'dhuhr' : block.id.slice('prayer_'.length);
+  const prayer = prayers.find((entry) => entry.id === id);
+  if (!prayer) return block;
+  const lead = prayer.adhanMinutes - prayer.alarmMinutes;
+  return {
+    ...block,
+    startMin: prayer.alarmMinutes,
+    categoryAr: friday ? block.categoryAr
+      : lead > 0 ? `أذان -${lead} د · ${prayer.nameAr}` : `أذان ${prayer.nameAr}`,
+  };
+}
+
 export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
   return useMemo(() => {
     let todaysGoogleBlocks: ScheduleBlock[] = [];
@@ -67,7 +82,11 @@ export function useBaseLiveBlocks(p: UseBaseLiveBlocksParams): ScheduleBlock[] {
 
     if (p.useOfflineDemo) {
       return [
-        ...p.offlineBlocks.map((b) => ({ ...b, completed: isDoneOn(p.completedOverrides, p.todayCairoIso, b.id) ?? b.completed, source: b.source ?? 'offline' })),
+        ...p.offlineBlocks.map((b) => ({
+          ...alignDemoPrayer(b, p.prayers),
+          completed: isDoneOn(p.completedOverrides, p.todayCairoIso, b.id) ?? b.completed,
+          source: b.source ?? 'offline',
+        })),
         ...sunlightBlocks,
       ].sort((a, b) => a.startMin - b.startMin);
     }

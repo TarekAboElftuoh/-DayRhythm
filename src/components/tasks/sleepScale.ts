@@ -11,9 +11,7 @@ export interface SleepScale {
 
 const DAY = 1440, MAX_MIN = 1435, STEP = 5;
 const FALLBACK: SleepSeg[] = [{ startMin: 0, endMin: 360 }, { startMin: 1380, endMin: 1440 }];
-const AR = '٠١٢٣٤٥٦٧٨٩';
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
-const toAr = (s: string): string => s.replace(/\d/g, (d) => AR[Number(d)]);
 const snapMin = (m: number): number => clamp(Math.round(m / STEP) * STEP, 0, MAX_MIN);
 
 function normalizeSegments(raw: readonly SleepSeg[]): SleepSeg[] {
@@ -89,9 +87,9 @@ export function buildSleepScale(segs: readonly SleepSeg[]): SleepScale {
   return { minToFrac, fracToMin, seams, wakeMin, bedMin };
 }
 
-/** Compact Arabic 12h clock: `٧ص` on the hour, `٦:٤٥ص` with minutes. */
+/** Compact Arabic 12h clock: `7ص` on the hour, `6:45ص` with minutes. */
 export function shortClockAr(min: number): string {
   const m = ((Math.round(min) % DAY) + DAY) % DAY, h24 = Math.floor(m / 60), mm = m % 60;
-  const h = toAr(String(h24 % 12 || 12)), p = h24 >= 12 ? 'م' : 'ص';
-  return mm === 0 ? `${h}${p}` : `${h}:${toAr(String(mm).padStart(2, '0'))}${p}`;
+  const h = h24 % 12 || 12, p = h24 >= 12 ? 'م' : 'ص';
+  return mm === 0 ? `${h}${p}` : `${h}:${String(mm).padStart(2, '0')}${p}`;
 }

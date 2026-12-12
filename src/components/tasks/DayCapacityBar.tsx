@@ -15,7 +15,7 @@ export const DayCapacityBar: React.FC<DayCapacityInput> = (input) => {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.min(100, pct)}
-        className="h-1 overflow-hidden rounded-full bg-white/10 [html.theme-sun_&]:bg-black/10"
+        className="h-1 overflow-hidden rounded-full bg-white/10 [html.theme-sun_&]:bg-[var(--sun-track)]"
       >
         <div
           className={`h-full rounded-full transition-[width] ${over ? 'bg-amber-400' : 'bg-[var(--dr-aqua)]'}`}
@@ -23,10 +23,10 @@ export const DayCapacityBar: React.FC<DayCapacityInput> = (input) => {
         />
       </div>
       {over ? (
-        <p className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-700">اليوم مزدحم بـ <bdi dir="ltr" className="font-mono-tabular">{clock(overMin)}</bdi></p>
+        <p className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-700">اليوم مزدحم بـ <bdi className="font-mono-tabular">{clock(overMin)}</bdi></p>
       ) : (
         <p className="text-xs text-[var(--text-muted)]">
-          فاضي <bdi dir="ltr" className="font-mono-tabular">{clock(freeMin)}</bdi> · مخطط <bdi dir="ltr" className="font-mono-tabular">{clock(plannedMin)}</bdi>
+          فاضي <bdi className="font-mono-tabular">{clock(freeMin)}</bdi> · مخطط <bdi className="font-mono-tabular">{clock(plannedMin)}</bdi>
         </p>
       )}
     </div>

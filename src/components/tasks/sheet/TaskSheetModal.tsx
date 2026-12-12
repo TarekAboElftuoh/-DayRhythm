@@ -88,7 +88,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
       onClose={onClose} onEscape={onClose} onBack={onClose}
       backdropClassName={taskSheetTokens.backdrop} panelClassName={taskSheetTokens.panel}
     >
-      <div className={taskSheetTokens.handle} aria-hidden="true" />
+      <div className={`${taskSheetTokens.handle} [html.theme-sun_&]:bg-[var(--sun-track)]`} aria-hidden="true" />
 
       <div className={bodyClassName}>
         <section className="space-y-3 py-3">
@@ -158,7 +158,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
         >
           {isEdit ? 'حفظ' : 'إضافة'}
         </button>
-        <button type="button" onClick={onClose} className={taskSheetTokens.chip}>
+        <button type="button" onClick={onClose} className={`${taskSheetTokens.chip} [html.theme-sun_&]:hover:bg-[var(--sun-hover)]`}>
           إلغاء
         </button>
         {isEdit && task && isAndroidNative() && (
@@ -168,7 +168,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
               haptic('tick');
               requestPinAndroidWidget('tasks', task.id);
             }}
-            className={taskSheetTokens.chip}
+            className={`${taskSheetTokens.chip} [html.theme-sun_&]:hover:bg-[var(--sun-hover)]`}
             aria-label="تثبيت المهمة كودجت"
             title="تثبيت المهمة كودجت"
           >

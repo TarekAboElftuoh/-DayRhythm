@@ -129,13 +129,13 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   return (
     <div className="mt-3.5 space-y-3" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs font-semibold text-zinc-200">{formatCairoDayHeading(tomorrowCairoIso)}</div>
+        <div className="text-xs font-semibold text-[var(--text-primary)]">{formatCairoDayHeading(tomorrowCairoIso)}</div>
         <button
           type="button"
           onClick={() => onOpenAssistantWithPrompt(`راجع مواعيد الغد (${tomorrowCairoIso}) من تقويمي وساعدني في التجهيز المسبق وترتيب الأولويات بهدوء.`)}
           className="inline-flex items-center min-h-[44px] px-1 text-xs text-[var(--dr-aqua)] font-semibold hover:underline cursor-pointer whitespace-nowrap"
         >
-          جهّز الغد مع Gemini ←
+          جهّز الغد مع <bdi dir="ltr">Gemini</bdi> ←
         </button>
       </div>
 
@@ -149,7 +149,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
       {allDayEvents.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {allDayEvents.map((ev) => (
-            <span key={`${ev.calendarId ?? 'primary'}-${ev.id}`} className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-zinc-200">
+            <span key={`${ev.calendarId ?? 'primary'}-${ev.id}`} className="rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-white/[0.03] [html.theme-sun_&]:bg-[var(--sun-hover)] px-2.5 py-1 text-xs text-[var(--text-primary)]">
               {d.resolveCalendarEventText(ev).title} · طوال اليوم
             </span>
           ))}

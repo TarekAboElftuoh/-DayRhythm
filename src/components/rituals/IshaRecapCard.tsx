@@ -4,9 +4,9 @@ import { RitualCardShell } from './RitualCardShell';
 import type { DaySummary } from './ritualWindow';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="rounded-xl border border-white/10 px-3 py-2">
-    <dt className="text-xs text-zinc-400">{label}</dt>
-    <dd className="text-sm font-bold text-white"><bdi dir="ltr" className="font-mono-tabular">{value}</bdi></dd>
+  <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-2">
+    <dt className="text-xs text-[var(--text-muted)]">{label}</dt>
+    <dd className="text-sm font-bold text-[var(--text-primary)]"><bdi className="font-mono-tabular">{value}</bdi></dd>
   </div>
 );
 
@@ -24,14 +24,14 @@ export const IshaRecapCard: React.FC<{
       <Stat label="أكواب الماء" value={`${cups}/${targetCups}`} />
     </dl>
     {summary.open > 0 && (
-      <p className="text-xs text-zinc-400">
-        مهام باقية: <bdi dir="ltr" className="font-mono-tabular">{summary.open}</bdi>. الغد يتّسع لها.
+      <p className="text-xs text-[var(--text-muted)]">
+        مهام باقية: <bdi className="font-mono-tabular">{summary.open}</bdi>. الغد يتّسع لها.
       </p>
     )}
     {fajrMin !== undefined && (
-      <p className="text-sm text-zinc-300">
+      <p className="text-sm text-[var(--text-primary)]">
         فجر الغد{' '}
-        <bdi dir="ltr" className="font-mono-tabular font-bold text-[var(--dr-aqua)]">{formatMinutes12h(fajrMin, 'ar')}</bdi>
+        <bdi className="font-mono-tabular font-bold text-[var(--dr-aqua)]">{formatMinutes12h(fajrMin, 'ar')}</bdi>
       </p>
     )}
   </RitualCardShell>

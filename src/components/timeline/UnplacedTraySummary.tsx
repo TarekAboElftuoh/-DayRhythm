@@ -1,12 +1,10 @@
 import { AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 
-const arabicNumber = new Intl.NumberFormat('ar-EG');
-
 function summaryLabel(total: number): string {
   if (total === 1) return 'عنصر واحد يحتاج توظيف';
   if (total === 2) return 'عنصران يحتاجان توظيف';
-  return `${arabicNumber.format(total)} ${total <= 10 ? 'عناصر' : 'عنصراً'} تحتاج توظيف`;
+  return `${total} ${total <= 10 ? 'عناصر' : 'عنصراً'} تحتاج توظيف`;
 }
 
 interface UnplacedTraySummaryProps {
@@ -49,7 +47,7 @@ export function UnplacedTraySummary({
         >
           توزيع الكل
           <span className="rounded-full bg-current/10 px-1 tabular-nums">
-            {arabicNumber.format(placeableCount)}
+            {placeableCount}
           </span>
         </GlassButton>
       )}

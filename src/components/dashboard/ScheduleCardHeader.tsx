@@ -15,7 +15,6 @@ interface Props {
   onAddTask: () => void;
 }
 
-/** Title (right) · dynamic CTA + الجدول | المهام switch (left). Split View shows both panes, so switch and CTA hide. */
 export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onToggleSplit, onAddTask }) => {
   const {
     calendarConnected, scheduleCardMode, setScheduleCardMode, timelineFilter, setNewEventModalOpen,
@@ -24,13 +23,10 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onTo
   const isSchedule = isSplit || scheduleCardMode === 'schedule';
   const cue = useMemo(() => taskTabCue(d.dayTasks.tasks, todayCairoIso), [d.dayTasks.tasks, todayCairoIso]);
 
-  const cta: 'task' | 'event' | null = isSplit
-    ? null
-    : scheduleCardMode === 'tasks'
-      ? 'task'
-      : calendarConnected
-        ? 'event'
-        : null;
+  const title = { today: 'جدول اليوم', tomorrow: 'جدول غداً', special: 'المميز', done: 'المنتهي' }[timelineFilter];
+  const actions: ('event' | 'task')[] = [];
+  if (isSchedule && calendarConnected) actions.push('event');
+  if (isSplit || !isSchedule) actions.push('task');
 
   const addEvent = () => {
     setNewEvConfirmStep(false);
@@ -47,15 +43,14 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onTo
         role="tab"
         aria-selected={active}
         onClick={() => setScheduleCardMode(mode)}
-        className={`relative min-h-[44px] min-w-0 sm:min-h-[30px] px-2.5 sm:px-3 py-1 rounded-xl text-xs md:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap select-none ${
-          active ? 'text-[var(--dr-aqua)] font-semibold' : 'text-zinc-400 hover:text-zinc-200'
-        }`}
+        className={`px-3 relative flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-xl py-1 text-xs md:text-sm cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-aqua)] font-semibold' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] [html.theme-sun_&]:hover:bg-[var(--sun-hover)]'}`}
       >
         {active && (
           <m.span
             layoutId="schedule-tasks-switch-pill"
+            layoutDependency={scheduleCardMode}
             transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-            className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
+            className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
           />
         )}
         <span className="relative z-10">{label}</span>
@@ -65,21 +60,21 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onTo
   };
 
   return (
-    <div className="flex flex-nowrap items-center justify-between gap-2 min-h-[44px] pb-3 border-b border-[var(--border-subtle)]">
+    <div className="flex flex-nowrap items-center justify-between gap-2 min-h-[44px] pb-3 border-b border-[var(--border-subtle)] [html.theme-sun_&]:border-[var(--sun-hairline)]">
       <h2 className="font-bold text-[var(--text-primary)] flex items-center min-w-0 truncate text-[15px] sm:text-base md:text-lg gap-1.5 sm:gap-2">
         {isSchedule ? (
           <Calendar strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
         ) : (
           <CheckSquare strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
         )}
-        <span className="truncate">{!isSchedule ? 'المهام' : timelineFilter === 'tomorrow' ? 'جدول غداً' : 'جدول اليوم'}</span>
+        <span className="truncate">{!isSchedule ? 'المهام' : title}</span>
       </h2>
 
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <AnimatePresence initial={false}>
-          {cta && (
+          {actions.map((cta) => (
             <m.div
-              key="header-cta"
+              key={cta}
               initial={{ opacity: 0, scale: 0.85 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.85 }}
@@ -92,13 +87,13 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onTo
                 aria-label={cta === 'task' ? 'إضافة مهمة' : 'إضافة حدث'}
                 title={cta === 'task' ? 'إضافة مهمة' : 'إضافة حدث'}
                 onClick={cta === 'task' ? onAddTask : addEvent}
-                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] whitespace-nowrap"
+                className="min-h-[44px] min-w-[44px] whitespace-nowrap"
               >
                 <Plus strokeWidth={2} className="w-4 h-4" aria-hidden="true" />
                 <span className="hidden sm:inline">{cta === 'task' ? 'مهمة' : 'حدث'}</span>
               </GlassButton>
             </m.div>
-          )}
+          ))}
         </AnimatePresence>
         {canSplit && (
           <GlassButton
@@ -108,13 +103,13 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onTo
             aria-label="عرض الجدول والمهام معاً"
             title="عرض الجدول والمهام معاً"
             onClick={onToggleSplit}
-            className="min-h-[36px] min-w-[36px]"
+            className="min-h-11 min-w-11"
           >
             <Columns2 strokeWidth={1.75} className="w-4 h-4" />
           </GlassButton>
         )}
         {!isSplit && (
-          <div role="tablist" aria-label="عرض الجدول أو المهام" className="inline-flex items-center p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+          <div role="tablist" aria-label="عرض الجدول أو المهام" className="inline-flex items-center p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] [html.theme-sun_&]:border-[var(--sun-hairline)]">
             {tab('schedule', 'الجدول')}
             {tab('tasks', 'المهام')}
           </div>

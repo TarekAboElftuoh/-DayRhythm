@@ -12,7 +12,7 @@ interface CascadePreviewListProps {
 }
 
 export const CascadePreviewList: React.FC<CascadePreviewListProps> = ({ plan, language, overflowToTomorrow }) => (
-  <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-3 [html.theme-sun_&]:divide-black/[0.06]">
+  <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[var(--bg-surface)] px-3 [html.theme-sun_&]:divide-[var(--sun-hairline)]">
     {plan.moves.map((mv) => (
       <div key={`mv-${mv.item.id}`} className="py-2.5 space-y-1 text-xs">
         <div className="flex items-center justify-between gap-2">
@@ -26,11 +26,11 @@ export const CascadePreviewList: React.FC<CascadePreviewListProps> = ({ plan, la
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-muted)]">
           <span className="font-mono-tabular line-through opacity-75">
-            {formatMinutes12h(mv.prevStartMin, language)}
+            <bdi>{formatMinutes12h(mv.prevStartMin, language)}</bdi>
           </span>
           <ArrowLeft strokeWidth={1.75} className="w-3 h-3 shrink-0" aria-hidden="true" />
           <span className="font-mono-tabular font-semibold text-[var(--text-primary)]">
-            {formatMinutes12h(mv.nextStartMin, language)}
+            <bdi>{formatMinutes12h(mv.nextStartMin, language)}</bdi>
           </span>
           {mv.hoppedLocked.length > 0 && (
             <span className="ms-auto rounded-full bg-[var(--border-locked)] px-2 py-0.5 text-[11px] text-[var(--text-primary)]">
@@ -52,7 +52,7 @@ export const CascadePreviewList: React.FC<CascadePreviewListProps> = ({ plan, la
           </span>
         </div>
         <div className="text-[var(--text-muted)]">
-          كان <span className="font-mono-tabular">{formatMinutes12h(ov.prevStartMin, language)}</span> · {ov.reasonAr}
+          كان <span className="font-mono-tabular"><bdi>{formatMinutes12h(ov.prevStartMin, language)}</bdi></span> · {ov.reasonAr}
         </div>
       </div>
     ))}

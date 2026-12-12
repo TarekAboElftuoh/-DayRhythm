@@ -33,6 +33,7 @@ export function HeroPrayerStrip({
                 {isNextPrayer && (
                   <m.div
                     layoutId="hero-next-prayer"
+                    layoutDependency={nextObligatoryPrayerId}
                     transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     className="absolute -inset-px -z-10 rounded-xl glass-pill-active pointer-events-none"
                   />
@@ -40,25 +41,25 @@ export function HeroPrayerStrip({
                 <FluentEmoji emoji={p.emojiPair.split(' ')[1] ?? p.emojiPair} size={16} />
                 <div
                   className={`text-xs mt-1.5 truncate ${
-                    isNextPrayer ? 'font-bold text-white' : isPassed ? 'font-medium text-zinc-400' : 'font-medium text-zinc-300'
+                    isNextPrayer ? 'font-bold text-[var(--text-primary)]' : isPassed ? 'font-medium text-[var(--text-muted)]' : 'font-medium text-[var(--text-primary)]'
                   }`}
                 >
                   {language === 'ar' ? p.nameAr : p.nameEn}
                 </div>
                 <div
-                  className={`font-mono-tabular text-xs sm:text-sm font-semibold mt-0.5 whitespace-nowrap tracking-tight sm:tracking-normal ${
+                  className={`font-mono-tabular text-xs sm:text-sm font-semibold mt-0.5 whitespace-nowrap ${
                     showLivePrayer
                       ? isNextPrayer
                         ? 'text-[var(--dr-aqua)]'
-                        : isPassed ? 'text-zinc-400' : 'text-zinc-200'
-                      : 'text-zinc-500'
+                        : isPassed ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
+                      : 'text-[var(--text-muted)]'
                   }`}
                 >
-                  {showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}
+                  <bdi>{showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}</bdi>
                 </div>
                 {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
-                  <div className="font-mono-tabular text-[11px] text-zinc-400 mt-0.5 whitespace-nowrap">
-                    {formatMinutes12h(p.adhanMinutes, language)}
+                  <div className="font-mono-tabular text-[11px] text-[var(--text-muted)] mt-0.5 whitespace-nowrap">
+                    <bdi>{formatMinutes12h(p.adhanMinutes, language)}</bdi>
                   </div>
                 )}
               </div>
@@ -67,7 +68,7 @@ export function HeroPrayerStrip({
       </div>
 
       {!showLivePrayer && (
-        <div className="mt-2 text-xs text-zinc-500 text-center">
+        <div className="mt-2 text-xs text-[var(--text-muted)] text-center">
           {locationResolutionState === 'resolving_gps'
             ? 'جارٍ تحديد الموقع لحساب المواقيت...'
             : 'بانتظار تحديد الموقع'}

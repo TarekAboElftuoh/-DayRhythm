@@ -23,7 +23,7 @@ const toolbarButton = 'glass-pill inline-flex h-11 w-11 shrink-0 items-center ju
 export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
   listOnly, viewMode, language, onViewModeChange,
   showBackgroundEvents, onToggleBackground, unplacedCount, onOpenAutoPlace, canCascade, onOpenCascade,
-}) => (
+}) => listOnly && unplacedCount <= 0 ? null : (
   <div className={`flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-xl border px-2.5 sm:px-3.5 py-2 text-xs ${glassSurface}`}>
     {!listOnly && (
       <div className="flex flex-1 flex-nowrap items-center justify-between gap-1.5 max-sm:basis-full sm:gap-2">
@@ -61,7 +61,7 @@ export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
       >
         <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span>تحتاج توظيف</span>
-        <span className="font-mono-tabular">· <bdi dir="ltr">{unplacedCount}</bdi></span>
+        <span className="font-mono-tabular">· <bdi>{unplacedCount}</bdi></span>
       </button>
     )}
   </div>

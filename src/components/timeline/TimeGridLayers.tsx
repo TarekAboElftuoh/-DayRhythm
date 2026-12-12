@@ -53,7 +53,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
   clampedNow: number;
 }) {
   return (
-    <div className="relative w-11 sm:w-14 shrink-0 select-none" style={{ height: `${gridHeightPx}px` }}>
+    <div className="relative w-14 sm:w-16 shrink-0 select-none" style={{ height: `${gridHeightPx}px` }}>
       {HOURS.map((hour) => {
         const top = yMap.minToY(hour * 60);
         const h = yMap.minToY((hour + 1) * 60) - top;
@@ -69,7 +69,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end sm:ps-1.5">
             {showLabel && (
               <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-xs font-medium text-[var(--text-muted)]">
-                {formatHourRulerLabel(hour, language)}
+                <bdi>{formatHourRulerLabel(hour, language)}</bdi>
               </span>
             )}
           </div>
@@ -83,7 +83,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           return (
             <div key={`gl-${t.min}`} style={{ top: `${top}px` }} className="absolute inset-x-0 flex items-start justify-end sm:ps-1.5">
               <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-[10px] sm:text-xs text-[var(--accent-primary)] opacity-75">
-                {formatMinutes12h(t.min, language)}
+                <bdi>{formatMinutes12h(t.min, language)}</bdi>
               </span>
             </div>
           );
@@ -95,7 +95,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           className="pointer-events-none absolute inset-x-0 z-40 flex -translate-y-1/2 items-center justify-center sm:px-0.5"
         >
           <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-0.5 sm:px-1.5 py-0.5 font-mono-tabular font-digits text-[10px] font-bold leading-none text-[var(--bg-canvas)]">
-            {formatMinutes12h(clampedNow, language)}
+            <bdi>{formatMinutes12h(clampedNow, language)}</bdi>
           </span>
         </div>
       )}
@@ -154,7 +154,7 @@ export const TimeGridNowLine = React.memo(function TimeGridNowLine({
       <div
         style={{ top: `${nowTopPx}px` }}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 z-40 flex items-center"
+        className="pointer-events-none absolute inset-x-0 z-40 flex -translate-y-1/2 items-center"
       >
         <span className="h-2.5 w-2.5 -ms-[5px] shrink-0 rounded-full bg-[var(--dr-aqua)]" />
         <div className="h-[1.5px] flex-1 bg-[var(--dr-aqua)]/80" />
@@ -194,11 +194,11 @@ export function TimeGridDragPreview({
       <div
         className={`absolute end-2 ${
           topPx < 36 ? 'top-full mt-1.5' : '-top-8'
-        } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-black px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
+        } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-black [html.theme-sun_&]:bg-[var(--bg-surface)] px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
         <span className="font-digits">
-          {formatMinutes12h(dragState.startMin, language)}
-          {!point && <> – {formatMinutes12h(end, language)}</>}
+          <bdi>{formatMinutes12h(dragState.startMin, language)}</bdi>
+          {!point && <> – <bdi>{formatMinutes12h(end, language)}</bdi></>}
         </span>
         {!point && <span className="text-[var(--text-muted)]">·</span>}
         {!point && <span className="font-digits text-[var(--text-primary)]">{formatDurationAr(dragState.durationMin)}</span>}

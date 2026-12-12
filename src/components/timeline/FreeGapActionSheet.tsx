@@ -26,7 +26,7 @@ const ActionBtn: React.FC<{ icon: LucideIcon; label: string; onClick: () => void
   <button
     type="button"
     onClick={onClick}
-    className="flex min-h-12 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-2 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-[background-color,border-color,color] duration-150 hover:border-[var(--dr-aqua)]/40 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
+    className="flex min-h-12 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[var(--bg-surface)] px-2 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-[background-color,border-color,color] duration-150 hover:border-[var(--dr-aqua)]/40 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
   >
     <Icon strokeWidth={1.75} className="h-5 w-5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
     <span className="min-w-0 truncate">{label}</span>
@@ -71,7 +71,7 @@ export const FreeGapActionSheet: React.FC<Props> = ({ d, dateIso, slot, onClose 
               <div className="min-w-0">
                 <h2 id="free-gap-sheet-title" className="text-base font-bold">وقت فاضي · {formatDurationAr(slot.lengthMin)}</h2>
                 <div className="text-xs text-[var(--text-muted)]">
-                  من <bdi dir="ltr">{formatMinutes12h(slot.startMin, d.language)}</bdi> إلى <bdi dir="ltr">{formatMinutes12h(slot.startMin + slot.lengthMin, d.language)}</bdi>
+                  من <bdi>{formatMinutes12h(slot.startMin, d.language)}</bdi> إلى <bdi>{formatMinutes12h(slot.startMin + slot.lengthMin, d.language)}</bdi>
                 </div>
               </div>
               <button

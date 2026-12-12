@@ -113,12 +113,12 @@ describe('buildSleepScale', () => {
 });
 
 describe('shortClockAr', () => {
-  it('formats Arabic digits with compact on-the-hour and minute forms', () => {
-    expect(shortClockAr(420)).toBe('٧ص');
-    expect(shortClockAr(405)).toBe('٦:٤٥ص');
-    expect(shortClockAr(1380)).toBe('١١م');
-    expect(shortClockAr(0)).toBe('١٢ص');
-    expect(shortClockAr(720)).toBe('١٢م');
-    expect(shortClockAr(365)).toBe('٦:٠٥ص');
+  it('formats Western digits with compact on-the-hour and minute forms', () => {
+    expect(shortClockAr(420)).toBe('7ص');
+    expect(shortClockAr(405)).toBe('6:45ص');
+    expect(shortClockAr(1380)).toBe('11م');
+    expect(shortClockAr(0)).toBe('12ص');
+    expect(shortClockAr(720)).toBe('12م');
+    expect(shortClockAr(365)).toBe('6:05ص');
   });
 });

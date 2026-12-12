@@ -45,7 +45,7 @@ const PlacedRow = React.memo<{
       />
 
       <div
-        className={`relative isolate flex-1 rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2 ${glassSurface} ${
+        className={`relative isolate min-w-0 flex-1 rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2 ${onRestore ? 'max-sm:flex-wrap' : ''} ${glassSurface} ${
           item.completed ? 'opacity-55' : ''
         }`}
       >
@@ -54,7 +54,7 @@ const PlacedRow = React.memo<{
           // glides to the next row when "now" advances; no blur on scrolling rows
           <m.div layoutId="timeline-now-highlight" transition={SPRING_SNAPPY} className="absolute -inset-px -z-10 rounded-2xl glass-pill-active pointer-events-none" />
         )}
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+        <div className={`flex items-center gap-1.5 sm:gap-2 min-w-0 ${onRestore ? 'max-sm:basis-full sm:flex-1' : 'flex-1'}`}>
           {onToggleMovable && <GlassButton
             variant="ghost"
             size="icon"
@@ -87,7 +87,9 @@ const PlacedRow = React.memo<{
             <div className="font-mono-tabular text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 flex-wrap">
               <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
               <span className="text-[var(--dr-aqua)]/90">
-                {item.habit?.reminderOnly ? reminderLabelAr(item.startMin) : `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`}
+                {item.habit?.reminderOnly ? <bdi>{reminderLabelAr(item.startMin)}</bdi> : (
+                  <><bdi>{formatMinutes12h(item.startMin, language)}</bdi> – <bdi>{formatMinutes12h(item.endMin, language)}</bdi></>
+                )}
               </span>
               {!item.habit?.reminderOnly && <span className="text-[var(--text-muted)]">· {formatDurationAr(item.durationMin)}</span>}
             </div>
@@ -95,7 +97,7 @@ const PlacedRow = React.memo<{
         </div>
 
         {onRestore && confirmingDelete && (
-          <div className="flex items-center gap-1.5 min-h-[40px] -me-1 shrink-0 whitespace-nowrap">
+          <div className="flex items-center gap-1.5 max-sm:ms-auto min-h-[40px] -me-1 shrink-0 whitespace-nowrap">
             <span className="text-xs text-[var(--text-primary)]">حذف؟</span>
             <GlassButton
               variant="danger"
@@ -115,7 +117,7 @@ const PlacedRow = React.memo<{
           </div>
         )}
         {onRestore && !confirmingDelete && (
-          <div className="flex items-center gap-1 -me-1 shrink-0">
+          <div className="flex items-center gap-1 max-sm:ms-auto -me-1 shrink-0">
             {canDelete && (
               <GlassButton
                 variant="danger"
@@ -160,7 +162,7 @@ const PlacedRow = React.memo<{
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`فتح ${item.title} في Google Calendar`}
-            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-success)] hover:bg-[var(--dr-aqua)]/[0.06] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-success)] hover:bg-[var(--dr-aqua)]/[0.06] [html.theme-sun_&]:hover:bg-[var(--sun-hover)] transition-colors shrink-0"
             title="فتح في Google Calendar"
           >
             <ExternalLink strokeWidth={1.75} className="w-4 h-4" />

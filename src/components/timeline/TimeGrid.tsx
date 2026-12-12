@@ -154,13 +154,13 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     >
       <TimeGridHeader language={language} showBackgroundEvents={showBackgroundEvents} backgroundCount={backgroundCount} onToggleBackgroundEvents={toggleBg} />
 
-      <div className="relative flex px-2 py-3">
+      <div className="relative flex gap-2 px-2 py-3">
         <TimeGridRuler
           yMap={yMap} gridHeightPx={gridHeightPx} language={language} focusRange={focusRange}
           ticksVisible={ticksVisible} activeTicks={activeTicks} nowTopPx={nowTopPx} clampedNow={clampedNow}
         />
 
-        <div ref={gridColumnRef} className="relative flex-1 border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]" style={{ height: `${gridHeightPx}px` }}>
+        <div ref={gridColumnRef} className="relative min-w-0 flex-1 border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]" style={{ height: `${gridHeightPx}px` }}>
           <TimeGridHourLines yMap={yMap} activeTicks={activeTicks} />
 
           {gapSlices.map((slice) => {
@@ -171,7 +171,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 folded={slice.data.folded} language={language} systemCount={gapSystemCounts.get(slice.key) ?? 0} onSelectGap={toggleGap}
                 nowMin={isCurrent ? clampedNow : undefined}
                 // 20px = the system pill height; the label starts below the now line and any pill on it.
-                labelOffsetPx={freeLabelOffset(isCurrent ? nowTopPx - slice.topPx : 0, pooledBackgroundSlices.map((b) => b.topPx - slice.topPx), 20, STACKED_CONTENT_PX)}
+                labelOffsetPx={freeLabelOffset(isCurrent ? nowTopPx - slice.topPx + 8 : 0, pooledBackgroundSlices.map((b) => b.topPx - slice.topPx), 20, STACKED_CONTENT_PX)}
               />
             );
           })}
