@@ -7,7 +7,7 @@ import type { MagnetPeriodOption } from './useHabitMagnets';
 
 const CHIP = 'shrink-0 min-h-11 min-w-11 px-3 rounded-xl border cursor-pointer text-xs font-bold active:scale-95';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
-const OFF = 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white text-[var(--text-muted)]';
+const OFF = 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black text-[var(--text-muted)]';
 
 /** Anchors that come after `from` in today's day order and accept "before". */
 export const laterPeriods = (periods: MagnetPeriodOption[], from: HabitMagnetPeriod): MagnetPeriodOption[] => {

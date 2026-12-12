@@ -59,7 +59,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       }}
       title={isLane ? title : undefined}
       aria-label={`${title} (${rangeText})`}
-      className={`@container pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-lg border bg-black [html.theme-sun_&]:bg-white px-2 overflow-hidden transition-colors duration-200 ${
+      className={`@container pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-lg border bg-black px-2 overflow-hidden transition-colors duration-200 ${
         isBlockedFlash
           ? 'border-amber-300/90 ring-2 ring-amber-400/40'
           : isNow ? 'border-[var(--dr-aqua)]' : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
@@ -127,7 +127,7 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
     <div
       style={{ top: `${topPx}px`, height: '20px', ...columnStyle(slot) }}
       aria-label={`${item.title} (${rangeText})${item.med && item.subtitleAr ? ` · ${item.subtitleAr}` : ''}`}
-      className={`pointer-events-none select-none absolute z-10 flex items-center rounded-full border border-dashed bg-black [html.theme-sun_&]:bg-white px-2 overflow-hidden opacity-85 ${
+      className={`pointer-events-none select-none absolute z-10 flex items-center rounded-full border border-dashed bg-black px-2 overflow-hidden opacity-85 ${
         isNow ? 'border-teal-300/40' : 'border-teal-800/70'
       }`}
     >

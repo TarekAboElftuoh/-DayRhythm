@@ -140,7 +140,7 @@ export const TimeScrubber = React.memo(function TimeScrubber({
       aria-valuenow={startMin}
       aria-valuetext={formatMinutes12h(startMin, language)}
       onKeyDown={onKeyDown}
-      className={`relative h-14 overflow-hidden rounded-xl border bg-black [html.theme-sun_&]:bg-white select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]/70 ${
+      className={`relative h-14 overflow-hidden rounded-xl border bg-black select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]/70 ${
         conflict ? 'border-amber-400/60' : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
       }`}
     >

@@ -51,7 +51,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
               </GlassButton>
             </div>
 
-            <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white p-3.5 text-xs space-y-1.5">
+            <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black p-3.5 text-xs space-y-1.5">
               <div className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
                 <Pill size={16} strokeWidth={1.5} className="shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
                 <span>{pendingDeleteMed.name}</span>

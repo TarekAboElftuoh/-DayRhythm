@@ -37,7 +37,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
   return (
     <section
       dir="rtl"
-      className={`rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white overflow-hidden ${className}`.trim()}
+      className={`rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black overflow-hidden ${className}`.trim()}
     >
       <button
         type="button"

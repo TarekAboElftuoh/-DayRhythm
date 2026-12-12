@@ -24,7 +24,7 @@ const REF_LABEL = { ...PRAYER_DURATION_LABELS_AR, sleep: 'النوم', wake: 'ا
 const ACTIVE_CLS =
   'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold';
 const IDLE_CLS =
-  'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40';
+  'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40';
 
 export interface MedAnchorPickerProps {
   anchorCtx: MedAnchorContext;
@@ -89,7 +89,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
       <div
         role="tablist"
         aria-label="نمط ميعاد الجرعة"
-        className="grid grid-cols-4 gap-1.5 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white p-1"
+        className="grid grid-cols-4 gap-1.5 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black p-1"
       >
         {MODES.map((m) => {
           const active = mode === m.id;
@@ -113,12 +113,12 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
 
       {mode === 'fixed' ? (
         fixedContent ?? (
-          <p className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-3 py-2.5 text-xs text-[var(--text-muted)]">
+          <p className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-3 py-2.5 text-xs text-[var(--text-muted)]">
             اختر وقتاً ثابتاً من شريط اليوم بالأسفل
           </p>
         )
       ) : (
-        <div className="space-y-2.5 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white p-3">
+        <div className="space-y-2.5 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black p-3">
           {mode === 'prayer' && (
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="اختر الصلاة">
               {PRAYERS.map((ref) => {

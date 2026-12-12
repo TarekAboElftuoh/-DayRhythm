@@ -82,7 +82,7 @@ export const TimelineSheets: React.FC<{
                 : 'لا توجد نوافذ مناسبة للتوزيع التلقائي.'}
             </p>
 
-            <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-3">
+            <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-3">
               {placeableItems.map((item) => (
                 <div key={`plan-${item.id}`} className="py-2.5 space-y-1 text-xs">
                   <div className="flex items-center justify-between gap-2">

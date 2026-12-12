@@ -12,7 +12,7 @@ interface CascadePreviewListProps {
 }
 
 export const CascadePreviewList: React.FC<CascadePreviewListProps> = ({ plan, language, overflowToTomorrow }) => (
-  <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-3 [html.theme-sun_&]:divide-black/[0.06]">
+  <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-3 [html.theme-sun_&]:divide-black/[0.06]">
     {plan.moves.map((mv) => (
       <div key={`mv-${mv.item.id}`} className="py-2.5 space-y-1 text-xs">
         <div className="flex items-center justify-between gap-2">

@@ -13,7 +13,7 @@ import type { MagnetPeriodOption } from './useHabitMagnets';
 
 const CHIP = 'shrink-0 snap-start min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border cursor-pointer text-xs font-bold transition-[transform,opacity] duration-[190ms] active:scale-95';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
-const OFF = 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white text-[var(--text-muted)]';
+const OFF = 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black text-[var(--text-muted)]';
 
 const PERIOD_EMOJI: Record<HabitMagnetPeriod, string> = {
   fajr: '🕌', dhuhr: '🕌', asr: '🕌', maghrib: '🕌', isha: '🕌',

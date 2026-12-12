@@ -65,7 +65,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
     <>
       <div
         ref={dialRef}
-        className="relative shrink-0 self-center w-[min(86vw,340px)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-black [html.theme-sun_&]:bg-white lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
+        className="relative shrink-0 self-center w-[min(86vw,340px)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-black lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
         style={{ touchAction: 'none' }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -105,7 +105,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
 
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black [html.theme-sun_&]:bg-white border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] flex flex-col items-center justify-center gap-1 md:gap-1.5 px-2 overflow-hidden"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] flex flex-col items-center justify-center gap-1 md:gap-1.5 px-2 overflow-hidden"
           style={{ width: pct(R_HUB * 2), height: pct(R_HUB * 2) }}
         >
           <span className={`font-mono-tabular inline-flex items-baseline justify-center gap-[0.3em] whitespace-nowrap text-lg sm:text-xl md:text-3xl lg:text-[length:calc(var(--habit-dial)*0.08)] font-bold ${anyFree ? 'text-[var(--text-muted)]' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">

@@ -50,7 +50,7 @@ const ReminderPin: React.FC<PinHandlers & {
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
         style={{ ...anchorStyle, height: `${PIN_PX}px`, top: `-${PIN_PX / 2}px`, touchAction: dragging ? 'none' : 'pan-y' }}
-        className={`pointer-events-auto absolute end-1 inline-flex max-w-[75%] select-none items-center gap-1 whitespace-nowrap rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-2 text-[11px] leading-none text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${
+        className={`pointer-events-auto absolute end-1 inline-flex max-w-[75%] select-none items-center gap-1 whitespace-nowrap rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-2 text-[11px] leading-none text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${
           dragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''
         } ${roomy ? "after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']" : ''}`}
       >

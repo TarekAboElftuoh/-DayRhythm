@@ -40,7 +40,7 @@ const PlacedRow = React.memo<{
             ? 'bg-[var(--dr-success)] border-[var(--dr-success)]'
             : isNow
               ? 'bg-[var(--dr-aqua)] border-[var(--dr-aqua)]'
-              : 'bg-black [html.theme-sun_&]:bg-white border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
+              : 'bg-black border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
         }`}
       />
 

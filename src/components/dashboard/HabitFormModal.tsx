@@ -147,7 +147,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             value={habitTitle}
             onChange={(e) => setHabitTitle(e.target.value)}
             placeholder="مثال: مشي صباحي أو قراءة 20 صفحة"
-            className="w-full min-h-11 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white ps-11 pe-12 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]/50"
+            className="w-full min-h-11 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black ps-11 pe-12 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]/50"
           />
           <button
             type="button"

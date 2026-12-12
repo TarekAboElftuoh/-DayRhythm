@@ -50,8 +50,8 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
         <div
           className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
             isEarlyNow
-              ? 'border-amber-400/35 bg-black [html.theme-sun_&]:bg-white text-amber-200 [html.theme-sun_&]:border-amber-700/35 [html.theme-sun_&]:text-amber-900'
-              : 'border-[#7FFFD4]/25 bg-black [html.theme-sun_&]:bg-white text-[var(--text-primary)] [html.theme-sun_&]:text-[var(--text-muted)]'
+              ? 'border-amber-400/35 bg-black text-amber-200 [html.theme-sun_&]:border-amber-700/35 [html.theme-sun_&]:text-amber-900'
+              : 'border-[#7FFFD4]/25 bg-black text-[var(--text-primary)] [html.theme-sun_&]:text-[var(--text-muted)]'
           }`}
         >
           <span className="flex items-center gap-1.5 font-medium">
@@ -74,8 +74,8 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
           role="status"
           className={`inline-flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
             safety.refillAlert.urgency === 'empty'
-              ? 'border-rose-500/40 bg-black [html.theme-sun_&]:bg-white text-rose-300 [html.theme-sun_&]:border-rose-700/35 [html.theme-sun_&]:text-rose-800'
-              : 'border-amber-400/35 bg-black [html.theme-sun_&]:bg-white text-amber-200 [html.theme-sun_&]:border-amber-700/35 [html.theme-sun_&]:text-amber-900'
+              ? 'border-rose-500/40 bg-black text-rose-300 [html.theme-sun_&]:border-rose-700/35 [html.theme-sun_&]:text-rose-800'
+              : 'border-amber-400/35 bg-black text-amber-200 [html.theme-sun_&]:border-amber-700/35 [html.theme-sun_&]:text-amber-900'
           }`}
         >
           <span className="flex items-center gap-1.5">
@@ -96,7 +96,7 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
       )}
 
       {showLedger && (
-        <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-3 py-2">
+        <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-3 py-2">
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
             <History className="h-3.5 w-3.5 shrink-0 text-[#7FFFD4]" aria-hidden="true" />
             <span>سجل الجرعات الفعلي</span>

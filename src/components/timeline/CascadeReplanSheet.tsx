@@ -88,7 +88,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                 </p>
                 <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain">
                   {hasTaskOverflow && (
-                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white p-1">
+                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black p-1">
                       {[
                         { tomorrow: false, label: 'الفائض للتوظيف' },
                         { tomorrow: true, label: 'ترحيل الفائض لغداً' },

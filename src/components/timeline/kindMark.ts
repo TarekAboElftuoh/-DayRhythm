@@ -30,7 +30,7 @@ export interface KindSurface {
   bar?: { className: string; style?: CSSProperties };
 }
 
-const SURFACE = { bgClass: 'bg-black [html.theme-sun_&]:bg-white', borderClass: 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]' };
+const SURFACE = { bgClass: 'bg-black', borderClass: 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]' };
 
 // The bars paint with the text colour, so the sun theme darkens them with the accent text.
 export const KIND_SURFACE: Record<Kind, KindSurface> = {

@@ -115,7 +115,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
                   onClick={() => void attemptClose()}
                   disabled={isSaving}
                   aria-label="إغلاق"
-                  className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-40 transition-colors"
+                  className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-40 transition-colors"
                 >
                   <X strokeWidth={1.75} className="w-5 h-5" />
                 </button>
@@ -128,7 +128,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
               </div>
 
               {footer && (
-                <footer className="shrink-0 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-4 pt-3 pb-3 lg:px-6 lg:py-4">
+                <footer className="shrink-0 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-4 pt-3 pb-3 lg:px-6 lg:py-4">
                   {footer}
                 </footer>
               )}

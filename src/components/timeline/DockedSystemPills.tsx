@@ -32,7 +32,7 @@ export const DockedSystemPills: React.FC<{ pills?: DockedSystemView[]; language:
           insetInlineEnd: '3px',
           borderRadius: '10px 4px 4px 10px',
         }}
-        className={`pointer-events-none select-none absolute z-10 flex items-center justify-center gap-1 border border-dashed bg-black [html.theme-sun_&]:bg-white px-1 opacity-80 ${
+        className={`pointer-events-none select-none absolute z-10 flex items-center justify-center gap-1 border border-dashed bg-black px-1 opacity-80 ${
           d.isNow ? 'border-teal-300/35' : 'border-teal-900/70'
         }`}
       >

@@ -26,7 +26,7 @@ const ActionBtn: React.FC<{ icon: LucideIcon; label: string; onClick: () => void
   <button
     type="button"
     onClick={onClick}
-    className="flex min-h-12 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-2 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-[background-color,border-color,color] duration-150 hover:border-[var(--dr-aqua)]/40 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
+    className="flex min-h-12 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-2 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-[background-color,border-color,color] duration-150 hover:border-[var(--dr-aqua)]/40 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
   >
     <Icon strokeWidth={1.75} className="h-5 w-5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
     <span className="min-w-0 truncate">{label}</span>

@@ -94,7 +94,7 @@ export const HabitMonthDayGrid: React.FC<{ value: number; onChange: (v: number) 
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-2 py-3" dir="rtl">
+    <div className="rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-2 py-3" dir="rtl">
       <div
         ref={rootRef}
         role="slider"
@@ -108,7 +108,7 @@ export const HabitMonthDayGrid: React.FC<{ value: number; onChange: (v: number) 
         onPointerUp={onUp}
         onPointerCancel={onUp}
         onKeyDown={onKey}
-        className="relative h-[72px] overflow-hidden select-none cursor-ew-resize bg-black [html.theme-sun_&]:bg-white focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]/50"
+        className="relative h-[72px] overflow-hidden select-none cursor-ew-resize bg-black focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]/50"
         style={{
           touchAction: 'pan-y',
           maskImage: 'linear-gradient(to right, transparent, #000 22%, #000 78%, transparent)',

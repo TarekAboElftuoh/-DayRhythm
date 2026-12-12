@@ -116,6 +116,15 @@ html.theme-sun .bg-\[var\(--dr-success\)\] {
   --color-white: #ffffff;
 }
 
+/* Dark-theme pastels: readable ink on light surfaces */
+html.theme-sun .text-\[\#7FFFD4\] { color: var(--dr-aqua); }
+html.theme-sun :is(.text-\[\#FBBF24\], .text-amber-400, .text-amber-400\/80, .text-\[var\(--dr-warning\)\]) { color: #b45309; }
+html.theme-sun .text-emerald-400 { color: #047857; }
+html.theme-sun .text-orange-400 { color: #c2410c; }
+html.theme-sun .text-violet-300 { color: #6d28d9; }
+html.theme-sun .text-\[var\(--dr-danger\)\] { color: #dc2626; }
+html.theme-sun :is(.bg-\[\#FBBF24\], .bg-sky-400, .bg-emerald-400, .bg-amber-400) { --color-black: #000000; }
+
 /* layered so utilities (danger borders) still win in sun mode */
 @layer components {
 html.theme-sun .glass-card,

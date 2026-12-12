@@ -53,7 +53,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   const label = freeGapLabel(gap, language, nowMin);
   const stacked = heightPx >= STACKED_MIN_PX;
   const offsetPx = stacked ? Math.max(0, Math.min(labelOffsetPx, heightPx - STACKED_CONTENT_PX)) : 0;
-  const className = `group absolute inset-x-1 z-10 flex justify-between gap-2 overflow-hidden border bg-black [html.theme-sun_&]:bg-white px-3 text-start transition-colors hover:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer ${
+  const className = `group absolute inset-x-1 z-10 flex justify-between gap-2 overflow-hidden border bg-black px-3 text-start transition-colors hover:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer ${
     stacked ? 'items-start rounded-2xl' : 'items-center rounded-lg'
   } ${expanded ? 'border-solid border-[var(--dr-aqua)]/50' : 'border-dashed border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'}`;
 

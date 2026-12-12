@@ -54,7 +54,7 @@ export const ScheduleFilterBar: React.FC<{ d: DashboardController }> = ({ d }) =
         {deletedBlocks.length > 0 && (
           <GlassButton size="icon" aria-label={`المحذوفات (${deletedBlocks.length})`} title="المحذوفات" onClick={() => setShowTrash((v) => !v)} className="relative shrink-0 overflow-visible">
             <Trash2 strokeWidth={1.75} className="w-4 h-4" />
-            <span className="absolute -top-1 -start-1 min-w-[16px] h-4 px-1 rounded-full bg-black [html.theme-sun_&]:bg-white border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[10px] leading-4 text-center font-mono-tabular text-[var(--text-primary)]">
+            <span className="absolute -top-1 -start-1 min-w-[16px] h-4 px-1 rounded-full bg-black border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[10px] leading-4 text-center font-mono-tabular text-[var(--text-primary)]">
               {deletedBlocks.length}
             </span>
           </GlassButton>
@@ -62,7 +62,7 @@ export const ScheduleFilterBar: React.FC<{ d: DashboardController }> = ({ d }) =
       </div>
 
       {showTrash && deletedBlocks.length > 0 && (
-        <div className="mt-3 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white p-3.5">
+        <div className="mt-3 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black p-3.5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-[var(--text-primary)]">محذوفات اليوم</span>
             <GlassButton variant="ghost" size="sm" onClick={onRestoreAllDeleted}>استعادة الكل</GlassButton>
@@ -80,7 +80,7 @@ export const ScheduleFilterBar: React.FC<{ d: DashboardController }> = ({ d }) =
       )}
 
       {!calendarConnected && !useOfflineDemo && (
-        <div className="mt-4 rounded-xl border border-dashed border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-4 rounded-xl border border-dashed border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-[var(--text-primary)]">سجّل الدخول بحساب Google لعرض جدولك ومهامك الفعلية.</div>
           <GlassButton size="sm" onClick={onToggleOfflineDemo}>عرض نموذج مؤقت</GlassButton>
         </div>

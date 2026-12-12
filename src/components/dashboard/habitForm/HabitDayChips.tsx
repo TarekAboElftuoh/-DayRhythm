@@ -75,7 +75,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
                   className={`w-9 h-9 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors ${
                     on
                       ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                      : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white text-[var(--text-muted)]'
+                      : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black text-[var(--text-muted)]'
                   }`}
                 >
                   {chip.label}

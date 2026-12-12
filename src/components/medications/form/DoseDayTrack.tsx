@@ -34,7 +34,7 @@ export interface DoseDayTrackProps {
 }
 
 const NUDGE_BTN_CLS =
-  'min-h-[44px] min-w-[44px] shrink-0 px-2.5 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 text-xs font-medium cursor-pointer transition-colors';
+  'min-h-[44px] min-w-[44px] shrink-0 px-2.5 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 text-xs font-medium cursor-pointer transition-colors';
 
 /**
  * Awake-focused 5-minute-grid scrub track (84% awake / 16% sleep cap) with locked bands,
@@ -116,11 +116,11 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
         }}
         aria-label="اختيار وقت الجرعة على مدار اليوم"
         aria-valuetext={currentTime12}
-        className="relative h-11 w-full cursor-pointer overflow-hidden rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white"
+        className="relative h-11 w-full cursor-pointer overflow-hidden rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black"
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 flex items-center justify-center bg-black [html.theme-sun_&]:bg-white border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]"
+          className="pointer-events-none absolute inset-y-0 flex items-center justify-center bg-black border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]"
           style={{
             left: `${scale.sleepStartFrac * 100}%`,
             width: `${(1 - scale.sleepStartFrac) * 100}%`,

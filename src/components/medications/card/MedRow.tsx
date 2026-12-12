@@ -90,7 +90,7 @@ export function MedRow({
   return (
     <div
       dir="rtl"
-      className={`overflow-hidden rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white ${className}`.trim()}
+      className={`overflow-hidden rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black ${className}`.trim()}
     >
       <MotionMaxScope>
         <m.div

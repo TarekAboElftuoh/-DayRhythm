@@ -193,7 +193,7 @@ export const UnplacedRow: React.FC<{
             key={pane ?? 'none'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18, ease: 'easeOut' }} className="overflow-hidden"
           >
-            <div className="rounded-xl border border-[var(--border-locked)] bg-black [html.theme-sun_&]:bg-white px-3.5 py-3">{paneBody}</div>
+            <div className="rounded-xl border border-[var(--border-locked)] bg-black px-3.5 py-3">{paneBody}</div>
           </m.div>
         )}
       </AnimatePresence>
