@@ -9,12 +9,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace DayRhythm
 {
-    /// <summary>
-    /// Floating desktop capsule. Its content is the app's own capsule page (capsule.html) rendered by
-    /// WebView2 with the same Tailwind theme, fonts and colours as DayRhythm — replacing the old
-    /// hand-drawn GDI+ pill that never matched the app. The form keeps the native parts: right-click
-    /// menu, drag, saved position, monitor snapping. The page reports its exact size and corner radius.
-    /// </summary>
+    // WebView2 renders capsule.html. The form owns the menu, dragging and monitor placement.
     internal sealed partial class DesktopCapsuleForm : Form
     {
         private const string CapsuleHost = "gen-lang-client-0625331922.web.app";
@@ -128,6 +123,7 @@ namespace DayRhythm
 
         private void OnWebMessage(object sender, CoreWebView2WebMessageReceivedEventArgs args)
         {
+            if (!MainForm.IsAppMessageSource(args.Source)) return;
             try
             {
                 string raw = args.TryGetWebMessageAsString();
@@ -160,7 +156,8 @@ namespace DayRhythm
                     break;
                 case "capsule-menu":
                     SyncMenuCheckmarks();
-                    _contextMenu.Show(Cursor.Position);
+                    bool keyboard = msg.TryGetProperty("keyboard", out var input) && input.ValueKind == JsonValueKind.True;
+                    _contextMenu.Show(keyboard ? new Point(Left, Bottom) : Cursor.Position);
                     _menuDismissTimer.Start();
                     break;
                 case "capsule-open":

@@ -10,12 +10,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace DayRhythm
 {
-    /// <summary>
-    /// Full-screen alert on the SECONDARY monitor (the one you're not working on): a dimmed screen with
-    /// a large pulsing card in the app's own theme (alert.html rendered by WebView2). The primary screen
-    /// is left alone and focus is never stolen. Actions reuse the same callbacks as the small toast, so
-    /// "done / snooze / stop" behave identically and still stop the alert on the phone.
-    /// </summary>
+    // Hosts alert.html as either a full-screen alert or a compact corner card.
     internal sealed class SecondaryScreenAlertForm : Form
     {
         private const string AlertHost = "gen-lang-client-0625331922.web.app";
@@ -30,6 +25,7 @@ namespace DayRhythm
         private float _scale;
         private double _cardHeightCssPx = 300;
         private WebView2 _web;
+        private Timer _autoClose;
         private bool _actionDone;
 
         [DllImport("user32.dll")]
@@ -46,10 +42,7 @@ namespace DayRhythm
                 IntPtr monitor = MonitorFromPoint(new Point(screen.Bounds.Left + 1, screen.Bounds.Top + 1), 2);
                 if (GetDpiForMonitor(monitor, 0, out uint dpi, out _) == 0 && dpi > 0) return dpi / 96f;
             }
-            catch
-            {
-                // keep 100%
-            }
+            catch { /* Fall back to 100% scaling. */ }
             return 1f;
         }
 
@@ -77,10 +70,7 @@ namespace DayRhythm
             Place();
         }
 
-        public static Screen FindSecondaryScreen()
-        {
-            return Screen.AllScreens.FirstOrDefault(s => !s.Primary);
-        }
+        public static Screen FindSecondaryScreen() => Screen.AllScreens.FirstOrDefault(s => !s.Primary);
 
         public SecondaryScreenAlertForm(
             NativeAlertPayload payload,
@@ -102,7 +92,6 @@ namespace DayRhythm
             ShowInTaskbar = false;
             TopMost = true;
             BackColor = Color.Black;
-            // Compact = the same web card as the in-app overlay, in a corner of the target screen.
             _target = target;
             _scale = ScaleOf(target);
             Place();
@@ -129,6 +118,7 @@ namespace DayRhythm
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Black };
             Controls.Add(_web);
             await _web.EnsureCoreWebView2Async(env);
+            if (Disposing || IsDisposed) return;
             CoreWebView2Settings s = _web.CoreWebView2.Settings;
             s.AreDefaultContextMenusEnabled = false;
             s.AreDevToolsEnabled = false;
@@ -140,22 +130,35 @@ namespace DayRhythm
             _web.CoreWebView2.Navigate(AlertUrl + "?v=" + DateTime.UtcNow.Ticks + (_compact ? "&compact=1" : ""));
 
             int seconds = _payload.durationSeconds > 0 ? Math.Min(_payload.durationSeconds, 60) : 60;
-            var autoClose = new Timer { Interval = seconds * 1000 };
-            autoClose.Tick += (_, __) =>
+            _autoClose = new Timer { Interval = seconds * 1000 };
+            _autoClose.Tick += (_, __) => OnAlertTimeout();
+            _autoClose.Start();
+        }
+
+        private void OnAlertTimeout()
+        {
+            DisposeAutoCloseTimer();
+            if (Disposing || IsDisposed) return;
+
+            string category = _payload.category?.ToLowerInvariant();
+            if (!_actionDone && !_payload.isHydration && category is not ("charge" or "water" or "hydration" or "sun" or "sunlight"))
             {
-                autoClose.Stop();
-                autoClose.Dispose();
-                if (!IsDisposed)
-                {
-                    if (!_actionDone && !string.Equals(_payload.category, "charge", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _actionDone = true;
-                        _onSnoozed?.Invoke(_payload, 5, true);
-                    }
-                    Close();
-                }
-            };
-            autoClose.Start();
+                _actionDone = true;
+                _onSnoozed?.Invoke(_payload, 5, true);
+            }
+            Close();
+        }
+
+        private void DisposeAutoCloseTimer()
+        {
+            _autoClose?.Dispose();
+            _autoClose = null;
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            DisposeAutoCloseTimer();
+            base.OnFormClosed(e);
         }
 
         private void PostAlertState()
@@ -164,14 +167,12 @@ namespace DayRhythm
             {
                 _web?.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "alert-state", alert = _payload }));
             }
-            catch
-            {
-                // ignore
-            }
+            catch { /* WebView2 closed or is not ready. */ }
         }
 
         private void OnWebMessage(object sender, CoreWebView2WebMessageReceivedEventArgs args)
         {
+            if (!MainForm.IsAppMessageSource(args.Source)) return;
             string type = "";
             int minutes = 0;
             double height = 0;
@@ -228,7 +229,11 @@ namespace DayRhythm
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) _web?.Dispose();
+            if (disposing)
+            {
+                DisposeAutoCloseTimer();
+                _web?.Dispose();
+            }
             base.Dispose(disposing);
         }
     }

@@ -48,7 +48,20 @@ export const DesktopCapsule: React.FC = () => {
     <div
       ref={shellRef}
       title={tooltip}
+      role="button"
+      tabIndex={0}
+      aria-label="فتح لوحة إيقاع اليوم"
+      aria-haspopup="menu"
       data-shimmer-paused={docVisible ? 'false' : 'true'}
+      onKeyDown={(e) => {
+        if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+          e.preventDefault();
+          postCapsuleMessage({ type: 'capsule-menu', keyboard: true });
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (!e.repeat) postCapsuleMessage({ type: 'capsule-open' });
+        }
+      }}
       onMouseDown={(e) => {
         if (e.button === 0 && e.detail === 1) postCapsuleMessage({ type: 'capsule-drag' });
       }}

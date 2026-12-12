@@ -14,6 +14,7 @@ namespace DayRhythm
     internal sealed partial class MainForm
     {
         private string _lastAttemptedNativeTag = "";
+        private string _lastNotifiedUpdateTag;
 
         private static bool HasSetupExeUrl(ReleaseUpdateInfo info)
         {
@@ -64,27 +65,29 @@ namespace DayRhythm
 
         private void HandleUpdateAvailable(ReleaseUpdateInfo info)
         {
+            if (_isDownloadingUpdate || info == null) return;
             _pendingUpdate = info;
-            if (info != null && !_isDownloadingUpdate)
+            if (_updateMenuItem != null)
+                _updateMenuItem.Text = $"تثبيت التحديث الجديد ({info.Tag})";
+
+            if (info.RequiresNativeUpdate && HasSetupExeUrl(info))
             {
-                if (info.RequiresNativeUpdate && HasSetupExeUrl(info))
-                {
-                    if (!string.Equals(_lastAttemptedNativeTag, info.Tag, StringComparison.OrdinalIgnoreCase))
-                    {
-                        _ = InstallPendingUpdateAsync();
-                        return;
-                    }
-                }
-                else if (!info.RequiresNativeUpdate && !string.IsNullOrWhiteSpace(info.WebOtaZipUrl))
+                if (!string.Equals(_lastAttemptedNativeTag, info.Tag, StringComparison.OrdinalIgnoreCase))
                 {
                     _ = InstallPendingUpdateAsync();
                     return;
                 }
             }
-
-            if (_updateMenuItem != null && info != null)
+            else if (!info.RequiresNativeUpdate && !string.IsNullOrWhiteSpace(info.WebOtaZipUrl))
             {
-                _updateMenuItem.Text = $"تثبيت التحديث الجديد ({info.Tag})";
+                _ = InstallPendingUpdateAsync();
+                return;
+            }
+
+            if (!string.Equals(_lastNotifiedUpdateTag, info.Tag, StringComparison.OrdinalIgnoreCase))
+            {
+                _lastNotifiedUpdateTag = info.Tag;
+                ShowTrayBalloon("يتوفر تحديث لإيقاع اليوم", $"الإصدار {info.Tag} جاهز للتثبيت.", info.Tag);
             }
         }
 

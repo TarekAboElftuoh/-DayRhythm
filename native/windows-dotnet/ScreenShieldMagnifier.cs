@@ -26,7 +26,7 @@ namespace DayRhythm
             return state;
         }
 
-        public void Apply(int kelvin, float dimScale, bool grayscale)
+        public bool Apply(int kelvin, float dimScale, bool grayscale)
         {
             bool? advancedColor = IsHdrOrAdvancedColorEnabled();
             HdrBypassed = advancedColor == true;
@@ -34,17 +34,18 @@ namespace DayRhythm
             {
                 // Uninitializing removes our previous SDR effect without writing a matrix in HDR.
                 Uninitialize();
-                return;
+                return false;
             }
             if (kelvin == 6500 && dimScale == 1f && !grayscale)
             {
                 Reset();
-                return;
+                return false;
             }
 
             if (!_initialized) _initialized = TryNative(MagInitialize);
-            if (_initialized && SetEffect(BuildColorMatrix(kelvin, dimScale, grayscale)))
-                _hasEffect = true;
+            if (!_initialized || !SetEffect(BuildColorMatrix(kelvin, dimScale, grayscale))) return false;
+            _hasEffect = true;
+            return true;
         }
 
         public void Reset()

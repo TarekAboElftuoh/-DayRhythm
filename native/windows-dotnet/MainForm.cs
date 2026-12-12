@@ -75,6 +75,7 @@ namespace DayRhythm
             {
                 if (IsHandleCreated) RunOnUi(action);
             });
+            _screenShield.StatusChanged += PushScreenShieldStatusToWeb;
             Disposed += (_, _) => _screenShield.Dispose();
             InitializeTray(appIcon);
             InitializeDesktopCapsule();

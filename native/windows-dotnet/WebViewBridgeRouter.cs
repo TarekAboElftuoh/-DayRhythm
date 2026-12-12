@@ -12,12 +12,13 @@ namespace DayRhythm
     {
         private void OnWebMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs args)
         {
+            if (!IsAppMessageSource(args.Source)) return;
             try
             {
                 string json = args.WebMessageAsJson;
                 string msg = json.StartsWith("{", StringComparison.Ordinal) ? json : args.TryGetWebMessageAsString();
                 if (string.IsNullOrWhiteSpace(msg)) return;
-                if (TryRouteWindowCommand(msg, args.Source)) return;
+                if (TryRouteWindowCommand(msg)) return;
                 if (string.Equals(msg, "check-updates", StringComparison.OrdinalIgnoreCase))
                 {
                     RunOnUi(() => _ = RunInteractiveUpdateCheckAsync());
@@ -35,8 +36,8 @@ namespace DayRhythm
                         if (doc.RootElement.TryGetProperty("type", out JsonElement typeEl))
                         {
                             string msgType = typeEl.GetString() ?? "";
-                            if (TryRouteWindowCommand(msgType, args.Source)) return;
-                            if (TryRouteScreenShield(msgType, doc.RootElement, args.Source)) return;
+                            if (TryRouteWindowCommand(msgType)) return;
+                            if (TryRouteScreenShield(msgType, doc.RootElement)) return;
                             if (string.Equals(msgType, "capsule-state", StringComparison.OrdinalIgnoreCase))
                             {
                                 CapsuleStatePayload payload = JsonSerializer.Deserialize<CapsuleStatePayload>(msg);
@@ -118,24 +119,30 @@ namespace DayRhythm
             catch (Exception ex) { Debug.WriteLine("[MainForm] web message handling failed: " + ex.Message); }
         }
 
-        private bool TryRouteScreenShield(string type, JsonElement message, string source)
+        private bool TryRouteScreenShield(string type, JsonElement message)
         {
-            if (type is not ("screenShieldSync" or "screenShieldSnooze")) return false;
-            if (!IsAppMessageSource(source)) return true;
-
-            if (type == "screenShieldSync" && message.TryGetProperty("payload", out var payload))
-                _screenShield.Sync(payload.Deserialize<ScreenShieldManager.Schedule>());
-            else if (type == "screenShieldSnooze" && message.TryGetProperty("minutes", out var minutes) &&
-                minutes.ValueKind == JsonValueKind.Number && minutes.TryGetInt32(out int value))
-                _screenShield.Snooze(value);
-            return true;
+            switch (type)
+            {
+                case "screenShieldSync":
+                    if (message.TryGetProperty("payload", out var payload))
+                        _screenShield.Sync(payload.Deserialize<ScreenShieldManager.Schedule>());
+                    return true;
+                case "snoozeScreenShield":
+                case "screenShieldSnooze":
+                    if (message.TryGetProperty("minutes", out var minutes) && minutes.ValueKind == JsonValueKind.Number
+                        && minutes.TryGetInt32(out int value) && value is >= 1 and <= ScreenShieldManager.MaxSnoozeMinutes)
+                        _screenShield.Snooze(value);
+                    return true;
+                default:
+                    return false;
+            }
         }
 
-        private static bool IsAppMessageSource(string source) =>
+        internal static bool IsAppMessageSource(string source) =>
             Uri.TryCreate(source, UriKind.Absolute, out var uri) &&
             string.Equals(uri.GetLeftPart(UriPartial.Authority), VirtualAppOrigin, StringComparison.OrdinalIgnoreCase);
 
-        private bool TryRouteWindowCommand(string type, string source)
+        private bool TryRouteWindowCommand(string type)
         {
             Action command = type switch
             {
@@ -147,7 +154,6 @@ namespace DayRhythm
                 _ => null,
             };
             if (command == null) return false;
-            if (!IsAppMessageSource(source)) return true;
 
             // The native move loop must start after WebView2's message callback returns.
             if (IsHandleCreated && !Disposing && !IsDisposed)

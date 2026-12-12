@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -113,11 +114,12 @@ namespace DayRhythm
             _webView.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
             // Windows' clock drifts (it was ~15 s fast) and only resyncs occasionally, so the PC
             // rang before the phone. Measure real time and let the page fire on it instead.
-            _webView.CoreWebView2.NavigationCompleted += (_, __) =>
+            _webView.CoreWebView2.NavigationCompleted += (_, args) =>
             {
                 PushClockOffsetToWeb();
                 PushWindowsPrefsToWeb();
                 PushWindowStateToWeb();
+                if (args.IsSuccess) PushScreenShieldStatusToWeb();
             };
             await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.__DAYRHYTHM_BORDERLESS__ = true;");
             _webView.CoreWebView2.Navigate(VirtualAppUrl);
@@ -190,6 +192,28 @@ namespace DayRhythm
                     PushClockOffsetToWeb();
                 }
                 await System.Threading.Tasks.Task.Delay(off.HasValue ? TimeSpan.FromMinutes(30) : TimeSpan.FromMinutes(2));
+            }
+        }
+
+        private void PushScreenShieldStatusToWeb()
+        {
+            if (Disposing || IsDisposed) return;
+            try
+            {
+                var core = _webView?.CoreWebView2;
+                if (core == null || !IsAppMessageSource(core.Source)) return;
+                var status = _screenShield.CurrentStatus;
+                core.PostWebMessageAsJson(JsonSerializer.Serialize(new
+                {
+                    type = "screenShieldStatus",
+                    hdrBypassed = status.HdrBypassed,
+                    brightnessMethod = status.BrightnessMethod,
+                    activeStage = status.ActiveStage,
+                }));
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or COMException)
+            {
+                Debug.WriteLine("[MainForm] Shield status delivery failed: " + ex.Message);
             }
         }
 

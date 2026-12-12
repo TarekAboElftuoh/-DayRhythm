@@ -43,6 +43,8 @@ namespace DayRhythm
             ToolStripMenuItem hideItem = CreateMenuItem("إخفاء الكبسولة", (_, __) => HideCapsuleByUser());
 
             _contextMenu.Items.Add(openMainItem);
+            _contextMenu.Items.Add(CreateMenuItem("شربت كوب ماء", (_, __) => _onQuickWater?.Invoke()));
+            _contextMenu.Items.Add(CreateMenuItem("أخذت الجرعة", (_, __) => _onQuickMedication?.Invoke()));
             _contextMenu.Items.Add(new ToolStripSeparator());
             _contextMenu.Items.Add(_orientHorizItem);
             _contextMenu.Items.Add(_orientVertItem);

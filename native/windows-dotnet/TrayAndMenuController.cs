@@ -7,6 +7,8 @@ namespace DayRhythm
 {
     internal sealed partial class MainForm
     {
+        private string _balloonUpdateTag;
+
         private void InitializeTray(Icon appIcon)
         {
             ContextMenuStrip menu = new ContextMenuStrip
@@ -95,7 +97,7 @@ namespace DayRhythm
             shieldMenu.DropDownItems.Add("استعادة الألوان", null, (_, _) => _screenShield.RestoreColors());
             var hdrStatus = new ToolStripMenuItem("HDR / ACM: تأثير الألوان متوقف") { Enabled = false };
             shieldMenu.DropDownItems.Add(hdrStatus);
-            shieldMenu.DropDownOpening += (_, _) => hdrStatus.Visible = _screenShield.HdrBypassed;
+            shieldMenu.DropDownOpening += (_, _) => hdrStatus.Visible = _screenShield.CurrentStatus.HdrBypassed;
             menu.Items.Add(shieldMenu);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(_updateMenuItem);
@@ -120,7 +122,10 @@ namespace DayRhythm
             };
             _trayIcon.BalloonTipClicked += async (_, __) =>
             {
-                if (_pendingUpdate != null) await InstallPendingUpdateAsync();
+                string tag = _balloonUpdateTag;
+                _balloonUpdateTag = null;
+                if (tag != null && string.Equals(tag, _pendingUpdate?.Tag, StringComparison.OrdinalIgnoreCase))
+                    await InstallPendingUpdateAsync();
                 else ShowAndFocusWindow();
             };
         }
@@ -161,8 +166,11 @@ namespace DayRhythm
             }
         }
 
-        private void ShowTrayBalloon(string title, string body)
+        private void ShowTrayBalloon(string title, string body, string updateTag = null)
         {
+            if (_isQuitting || _trayIcon?.Visible != true) return;
+            _balloonUpdateTag = updateTag;
+            _trayIcon.ShowBalloonTip(5000, title, body, ToolTipIcon.Info);
         }
 
         private void InitializeDesktopCapsule()
@@ -177,24 +185,8 @@ namespace DayRhythm
                         _capsuleMenuItem.Checked = isVisible;
                     }
                 }),
-                onQuickWater: () => RunOnUi(() =>
-                {
-                    if (_webView?.CoreWebView2 != null)
-                    {
-                        _ = _webView.CoreWebView2.ExecuteScriptAsync(
-                            "window.dispatchEvent(new CustomEvent('dayrhythm:water-confirmed'));"
-                        );
-                    }
-                }),
-                onQuickMedication: () => RunOnUi(() =>
-                {
-                    if (_webView?.CoreWebView2 != null)
-                    {
-                        _ = _webView.CoreWebView2.ExecuteScriptAsync(
-                            "window.dispatchEvent(new CustomEvent('dayrhythm:quick-med-confirm'));"
-                        );
-                    }
-                }),
+                onQuickWater: () => DispatchToWeb("window.dispatchEvent(new CustomEvent('dayrhythm:water-confirmed'));"),
+                onQuickMedication: () => DispatchToWeb("window.dispatchEvent(new CustomEvent('dayrhythm:quick-med-confirm'));"),
                 onPrefsChangedByUser: (orientation, size) =>
                 {
                     string detailJson = JsonSerializer.Serialize(new { orientation, size });
