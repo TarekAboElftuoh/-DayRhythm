@@ -58,7 +58,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
     <MotionMaxScope>
       <ErrorBoundary sectionTitle="العلاجات والمكملات" compact>
         <section ref={sectionRef} className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 [html.theme-sun_&]:border-black/10">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
             <div className="flex items-center gap-2 min-w-0">
               <Pill strokeWidth={1.5} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
               <h2 className="text-base font-bold text-white truncate">العلاجات والمكملات</h2>
@@ -102,7 +102,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
           )}
 
           {medications.length > 0 && (
-            <div className="pt-2 border-t border-white/10 [html.theme-sun_&]:border-black/10">
+            <div className="pt-2 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
               <button
                 type="button"
                 onClick={() => setShowMedChart((v) => !v)}

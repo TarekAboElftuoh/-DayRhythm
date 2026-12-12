@@ -44,7 +44,7 @@ export function MedFormFooter({
         {lockedConflict ? (
           <div
             role="alert"
-            className="flex min-h-[44px] flex-wrap items-center justify-center gap-x-2 rounded-xl border border-rose-400/40 px-2 py-1 text-[13px] leading-relaxed text-rose-200 [html.theme-sun_&]:text-rose-800"
+            className="flex min-h-[44px] flex-wrap items-center justify-center gap-x-2 rounded-xl border border-amber-500/45 px-2 py-1 text-[13px] leading-relaxed text-[var(--status-warning)]"
           >
             <bdi dir="ltr" className="tabular-nums">{formatTime24To12h(lockedConflict.time24)}</bdi>
             <span className="min-w-0 break-words">محجوز: {lockedConflict.anchorLabel}</span>

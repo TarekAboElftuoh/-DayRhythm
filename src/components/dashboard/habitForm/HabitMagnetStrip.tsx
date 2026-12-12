@@ -46,7 +46,7 @@ export interface HabitMagnetStripProps {
   onAnyFree: () => void;
 }
 
-/** Anchor chips, then the single gap strip of the linked anchor. Both rows keep their height. */
+/** Anchor chips, then the single gap strip of the linked anchor. The unlinked gap slot is compact on phones. */
 export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
   periods, magnet, slot, sideReason, habitName, habitEmoji, anyFree, isDragging = false, onLink, onDetach, onAnyFree,
 }) => {
@@ -102,7 +102,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
 
       {magnet && !anyFree && <MagnetRangePicker magnet={magnet} periods={periods} slot={slot} onChange={onLink} />}
 
-      <div className="h-[124px] flex flex-col items-center justify-center">
+      <div className={`flex flex-col items-center justify-center ${magnet ? 'min-h-[124px]' : 'min-h-8 sm:min-h-[124px]'}`}>
         {magnet ? (
           <HabitGapStrip
             magnet={magnet}
@@ -118,18 +118,15 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
         ) : (
           <p className="text-xs text-[var(--text-muted)]">اختر مرسى لربط العادة به</p>
         )}
-        <button
-          type="button"
-          onClick={onDetach}
-          disabled={!magnet}
-          aria-hidden={!magnet}
-          tabIndex={magnet ? 0 : -1}
-          className={`text-[11px] text-[var(--text-muted)] underline cursor-pointer min-h-11 px-2 py-1 transition-[opacity,transform] duration-150 ${
-            magnet ? 'opacity-100 scale-100' : 'opacity-0 scale-95 invisible pointer-events-none'
-          }`}
-        >
-          فك الربط
-        </button>
+        {magnet && (
+          <button
+            type="button"
+            onClick={onDetach}
+            className="text-[11px] text-[var(--text-muted)] underline cursor-pointer min-h-11 px-2 py-1"
+          >
+            فك الربط
+          </button>
+        )}
       </div>
     </div>
   );

@@ -25,7 +25,7 @@ export function AdherenceRing({ taken, due, className = '' }: AdherenceRingProps
       className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 ${
         isComplete
           ? 'bg-[var(--border-locked)]'
-          : 'bg-white/5 [html.theme-sun_&]:bg-black/5'
+          : 'bg-white/5 [html.theme-sun_&]:bg-[var(--sun-hover)]'
       } ${className}`.trim()}
       role="img"
       aria-label={`جرعات اليوم ${safeTaken} من ${safeDue}`}
@@ -38,7 +38,7 @@ export function AdherenceRing({ taken, due, className = '' }: AdherenceRingProps
             r={R}
             fill="none"
             strokeWidth={STROKE}
-            className="stroke-[rgba(255,255,255,0.12)] [html.theme-sun_&]:stroke-[rgba(0,0,0,0.10)]"
+            className="stroke-[rgba(255,255,255,0.12)] [html.theme-sun_&]:stroke-[var(--sun-track)]"
           />
           <circle
             cx={SIZE / 2}

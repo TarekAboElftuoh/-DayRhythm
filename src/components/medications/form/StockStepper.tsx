@@ -25,7 +25,7 @@ export interface StockStepperProps {
 
 const CHIP = 'min-h-[44px] min-w-[44px] inline-flex flex-col items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-1.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150';
 
-/** Stock stepper: `NumberScrub`, one quick-add row (-1, +1, strip, pack), custom sizes via gear, `غير متتبع` switch. */
+/** Stock stepper: `NumberScrub`, one quick-add row (-1, +1, strip, pack), custom sizes via gear, `تتبّع المخزون` switch. */
 export const StockStepper: React.FC<StockStepperProps> = ({
   value,
   onChange,
@@ -50,14 +50,14 @@ export const StockStepper: React.FC<StockStepperProps> = ({
     <div dir="rtl" className={`space-y-3 ${className}`.trim()}>
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-medium text-[var(--text-muted)]">
-          غير متتبع
+          تتبّع المخزون
         </span>
         <GlassSwitch
-          checked={isUntracked}
-          ariaLabel="غير متتبع"
+          checked={!isUntracked}
+          ariaLabel="تتبّع المخزون"
           onChange={(checked) => {
             haptic('tick');
-            onChange(checked ? -1 : clampStock(packSize));
+            onChange(checked ? clampStock(packSize) : -1);
           }}
         />
       </div>

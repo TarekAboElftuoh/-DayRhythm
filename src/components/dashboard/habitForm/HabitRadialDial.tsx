@@ -134,7 +134,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
             onPointerUp={onDurUp}
             onPointerCancel={onDurUp}
             onKeyDown={onDurKey}
-            className="flex items-center gap-1 md:gap-2 px-2 md:px-4 py-0.5 md:py-1 rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
+            className="flex min-h-11 min-w-11 items-center gap-1 md:gap-2 px-2 md:px-4 rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
             style={{ touchAction: 'none' }}
           >
             <span className="text-[10px] md:text-sm text-[var(--text-muted)]" aria-hidden>‹</span>

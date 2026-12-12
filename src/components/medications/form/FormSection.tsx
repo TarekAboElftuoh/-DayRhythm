@@ -51,7 +51,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
               {icon}
             </span>
           )}
-          <span className="text-sm font-semibold text-[var(--text-primary)] [html.theme-sun_&]:text-black truncate">
+          <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
             {title}
           </span>
         </span>

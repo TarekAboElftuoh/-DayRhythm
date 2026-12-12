@@ -134,7 +134,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
             <span
               key={`${band.startMin}-${band.endMin}-${idx}-${segIdx}`}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 bg-rose-500/15 border-x border-rose-400/20"
+              className="pointer-events-none absolute inset-y-0 bg-amber-500/20 border-x border-amber-500/45"
               style={{
                 left: `${seg.startFrac * 100}%`,
                 width: `${Math.max(0.5, (seg.endFrac - seg.startFrac) * 100)}%`,
@@ -162,7 +162,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1 text-xs text-[var(--text-primary)] opacity-75 truncate">
           {lockedHit ? (
-            <span className="text-rose-400 [html.theme-sun_&]:text-rose-800">
+            <span className="text-[var(--status-warning)]">
               محجوز: {lockedHit.labelAr}
             </span>
           ) : atLimit ? (
