@@ -3,12 +3,13 @@ import type { ScreenShieldSyncPayload } from '../../engines/screenShieldEngine';
 import { getAndroidBridge, getWindowsWebView, type WindowsScreenShieldStatus } from '../../services/nativeBridgeTypes';
 import { methodLabel, parseWindowsShieldStatus, readAndroidShieldReport, stageLabel } from './shieldCapability';
 
-const Row: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+const Row: React.FC<{ label: React.ReactNode; value: string }> = ({ label, value }) => (
   <div className="flex items-center justify-between gap-2">
     <span className="text-zinc-400">{label}</span>
     <span className="text-zinc-200 font-semibold">{value}</span>
   </div>
 );
+const HDR_LABEL = <>تجاوز <bdi dir="ltr">HDR</bdi></>;
 const yesNo = (v: boolean) => (v ? 'متاح' : 'غير متاح');
 
 export const ShieldCapabilityStatus: React.FC<{
@@ -42,7 +43,7 @@ export const ShieldCapabilityStatus: React.FC<{
       {hasWindows ? (
         windows ? (
           <>
-            <Row label="تجاوز HDR" value={windows.hdrBypassed ? 'مفعّل' : 'غير مطلوب'} />
+            <Row label={HDR_LABEL} value={windows.hdrBypassed ? 'مفعّل' : 'غير مطلوب'} />
             <Row label="طريقة السطوع" value={methodLabel(windows.brightnessMethod)} />
             <Row label="المرحلة النشطة" value={stageLabel(windows.activeStage)} />
           </>
@@ -52,7 +53,7 @@ export const ShieldCapabilityStatus: React.FC<{
       ) : (
         <>
           <Row label="طريقة السطوع" value={cap ? methodLabel(cap.brightnessMethod) : 'غير متاح في هذه النسخة'} />
-          {cap && <Row label="تجاوز HDR" value={yesNo(cap.hdrBypassSupported)} />}
+          {cap && <Row label={HDR_LABEL} value={yesNo(cap.hdrBypassSupported)} />}
           {cap && <Row label="التكيّف مع الغرفة المظلمة" value={yesNo(cap.darkRoomAdaptive)} />}
           <Row label="المرحلة النشطة" value={stageLabel(android?.activeStage ?? null)} />
         </>

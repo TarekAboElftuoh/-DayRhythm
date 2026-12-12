@@ -41,7 +41,7 @@ export function validateHotkeys(draft: HotkeyDraft): { config: WindowsHotkeyConf
       continue;
     }
     const combo = normalizeCombo(raw);
-    if (!combo) errors[slot] = 'صيغة غير صالحة. مثال: Ctrl+Shift+Space';
+    if (!combo) errors[slot] = 'صيغة غير صالحة';
     else if (Object.values(combos).includes(combo)) errors[slot] = 'الاختصار مكرر في خانة أخرى';
     else combos[slot] = combo;
   }

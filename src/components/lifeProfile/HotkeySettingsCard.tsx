@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Keyboard } from 'lucide-react';
 import { getWindowsWebView } from '../../services/nativeBridgeTypes';
-import type { WindowsHotkeySetMessage, WindowsHotkeyStatusEntry } from '../../types/rhythm/waveTwo';
+import {
+  DEFAULT_CAPTURE_HOTKEY, type WindowsHotkeySetMessage, type WindowsHotkeyStatusEntry,
+} from '../../types/rhythm/waveTwo';
 import { SettingsCard, chipClass } from './SettingsCard';
 import {
   HOTKEY_SLOTS, loadHotkeyDraft, parseHotkeyStatus, saveHotkeys, validateHotkeys, type HotkeyErrors,
@@ -40,6 +42,7 @@ export const HotkeySettingsCard: React.FC = () => {
 
   return (
     <SettingsCard title="اختصارات ويندوز العامة" Icon={Keyboard}>
+      <p className="text-zinc-400">مثال: <bdi dir="ltr">{DEFAULT_CAPTURE_HOTKEY}</bdi></p>
       {HOTKEY_SLOTS.map(({ slot, label }) => {
         const entry = entries.find((e) => e.slot === slot);
         const conflict = entry?.status === 'already_in_use' ? entry : null;

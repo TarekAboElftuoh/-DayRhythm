@@ -68,7 +68,7 @@ export const SettingsLayout: React.FC<{
           bedtimeMin={previewPlan.bedtimeMin}
           wakeMin={previewPlan.wakeMin}
           timeZone={draft.currentTimeZone}
-          canRequestStatus={JSON.stringify(draft) === JSON.stringify(p.profile)}
+          canRequestStatus={!p.travelActive && JSON.stringify(draft) === JSON.stringify(p.profile)}
         />
       </div>
     ) },
