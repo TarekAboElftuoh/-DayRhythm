@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { getSpecialFastDay } from '../engines/prayerEngine';
 import {
   loadSpecialFastDecisions,
@@ -33,10 +34,10 @@ export const SpecialFastPrompt: React.FC<{ todayCairoIso: string; activeTimeZone
 
   useBackPressHandler(Boolean(target) && !decisions[target?.tomorrowIso ?? ''], () => {});
 
-  if (!target || decisions[target.tomorrowIso]) return null;
+  if (!target || decisions[target.tomorrowIso] || typeof document === 'undefined') return null;
   const name = target.special.id === 'arafah' ? 'عرفة' : 'عاشوراء';
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[300] flex items-center justify-center bg-black/80 p-4"
       role="alertdialog"
@@ -64,6 +65,7 @@ export const SpecialFastPrompt: React.FC<{ todayCairoIso: string; activeTimeZone
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

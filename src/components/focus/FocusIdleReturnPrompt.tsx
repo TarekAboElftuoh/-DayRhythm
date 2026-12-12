@@ -7,6 +7,7 @@ import {
 } from '../../engines/focus/focusIdlePresence';
 import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
+import { GlassButton } from '../ui/GlassButton';
 
 interface FocusIdleReturnPromptProps {
   prompt: FocusIdleReturnPromptState | null;
@@ -52,14 +53,14 @@ export const FocusIdleReturnPrompt: React.FC<FocusIdleReturnPromptProps> = ({
         </p>
       </div>
       <div className="mt-3 flex items-center gap-2">
-        <button
-          type="button"
+        <GlassButton
+          variant="primary"
           onClick={() => { haptic('click'); onResume(); }}
-          className="flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--dr-aqua)] px-3 py-2 text-xs font-bold text-black transition-opacity duration-150 hover:opacity-90"
+          className="flex-1"
         >
           <Play strokeWidth={2} className="size-4 shrink-0" aria-hidden="true" />
           <span>استكمال الجلسة</span>
-        </button>
+        </GlassButton>
         <button
           type="button"
           onClick={() => { haptic('tick'); onKeepPaused(); }}

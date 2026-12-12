@@ -3,6 +3,7 @@ import { Check, Plus } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { FocusSanctuaryConflict } from '../../engines/focus/focusSanctuary';
 import type { FocusOutcome, FocusSession } from '../../types/dayrhythm';
+import { GlassButton } from '../ui/GlassButton';
 
 const OUTCOME_OPTIONS: readonly { value: FocusOutcome; labelAr: string }[] = [
   { value: 'completed', labelAr: 'مكتمل' },
@@ -34,13 +35,13 @@ export const FocusSanctuaryBanner: React.FC<FocusSanctuaryBannerProps> = ({
       </p>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         {conflict.canShortenToFit && (
-          <button
-            type="button"
+          <GlassButton
+            variant="primary"
             onClick={() => onShortenToFit(conflict.shortenedMinutes)}
-            className="min-h-[44px] flex-1 rounded-xl bg-[var(--dr-aqua)] px-3 py-2 text-xs font-semibold text-black transition-opacity duration-150 hover:opacity-90 cursor-pointer"
+            className="flex-1"
           >
             تقليص إلى {conflict.shortenedMinutes} د
-          </button>
+          </GlassButton>
         )}
         <button
           type="button"
@@ -84,14 +85,13 @@ export const FocusActiveStrip: React.FC<FocusActiveStripProps> = ({
         <Plus className="h-3.5 w-3.5" />
         <bdi dir="ltr">+5</bdi>
       </button>
-      <button
-        type="button"
+      <GlassButton
+        variant="primary"
         onClick={onComplete}
-        className="flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-2.5 text-xs font-semibold text-[var(--dr-aqua)] transition-colors duration-150 cursor-pointer"
       >
         <Check className="h-3.5 w-3.5" />
         إنهاء
-      </button>
+      </GlassButton>
     </div>
   </div>
 );
