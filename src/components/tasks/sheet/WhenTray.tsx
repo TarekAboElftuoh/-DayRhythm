@@ -9,7 +9,6 @@ import { AnyDateRow } from './AnyDateRow';
 import { GridVisibilityPills } from './GridVisibilityPills';
 import { OverlapChip } from './OverlapChip';
 import { TaskPrayerAnchorPicker } from './TaskPrayerAnchorPicker';
-import { taskSheetTokens } from './taskSheetTokens';
 
 export interface WhenTrayProps {
   id: string;
@@ -57,7 +56,7 @@ export const WhenTray: React.FC<WhenTrayProps> = ({
   }, [busy, scheduledDate, todayIso, editingTaskId]);
 
   return (
-    <div className={taskSheetTokens.rail}>
+    <div className="space-y-3 py-3">
       <AnyDateRow
         id={id}
         dates={dates}

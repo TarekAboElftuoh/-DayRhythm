@@ -38,7 +38,7 @@ export const NotesTray: React.FC<NotesTrayProps> = ({ value, open, onChange }) =
   const hasLinks = splitLinks(value).some((s) => s.href);
 
   return (
-    <div className={taskSheetTokens.tray}>
+    <div className="space-y-3 py-3">
       <textarea
         aria-label="ملاحظات"
         rows={3}

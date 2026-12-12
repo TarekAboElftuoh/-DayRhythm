@@ -1,7 +1,6 @@
 import React from 'react';
 import type { TaskRecurrence } from '../../../types/rhythm/dayTask';
 import { RecurrencePicker } from '../RecurrencePicker';
-import { taskSheetTokens } from './taskSheetTokens';
 
 export interface RepeatTrayProps {
   value: TaskRecurrence | undefined;
@@ -10,9 +9,9 @@ export interface RepeatTrayProps {
   todayIso: string;
 }
 
-/** Pure-OLED recurrence tray hosting RecurrencePicker (weekly uses WeekdayPaintChips). */
+/** Recurrence tray hosting RecurrencePicker (weekly uses WeekdayPaintChips). */
 export const RepeatTray: React.FC<RepeatTrayProps> = ({ value, onChange, anchorIso, todayIso }) => (
-  <div className={taskSheetTokens.tray}>
+  <div className="py-3">
     <RecurrencePicker
       value={value}
       onChange={onChange}

@@ -41,7 +41,11 @@ export interface TaskSheetModalProps {
   onAddList?: (name: string) => void;
 }
 
-/** Unified pure-OLED Add/Edit Task Sheet hosted inside a single PcModalFrame. */
+// The important border utility takes precedence over the unlayered .aqua-sheet border.
+const panelClassName = 'aqua-sheet flex w-full max-w-md max-h-full min-h-0 flex-col overflow-hidden rounded-[28px] border border-[var(--border-locked)]! text-[var(--text-primary)] sm:max-h-[88dvh] sm:rounded-2xl';
+const bodyClassName = 'flex-1 min-h-0 overflow-y-auto overflow-x-clip px-5 sm:px-4 divide-y divide-[var(--border-locked)] [&_:is(input,textarea)]:bg-black [html.theme-sun_&_:is(input,textarea)]:bg-white';
+
+/** Unified Add/Edit Task Sheet hosted inside a single PcModalFrame. */
 export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
   isOpen, task, seed, lists, dates, todayIso, anchors, prayerCtx, busy,
   onClose, onCreate, onPatch, onDelete, onAddList,
@@ -84,12 +88,12 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
     <PcModalFrame
       isOpen={isOpen} dir="rtl" ariaLabel={heading}
       onClose={onClose} onEscape={onClose} onBack={onClose}
-      backdropClassName={taskSheetTokens.backdrop} panelClassName={taskSheetTokens.panel}
+      backdropClassName={taskSheetTokens.backdrop} panelClassName={panelClassName}
     >
       <div className={taskSheetTokens.handle} aria-hidden="true" />
 
-      <div className={taskSheetTokens.body}>
-        <section className={taskSheetTokens.rail}>
+      <div className={bodyClassName}>
+        <section className="space-y-3 py-3">
           <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
             <ListTodo strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
             <span>{heading}</span>

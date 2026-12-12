@@ -3,7 +3,7 @@ import { List, Repeat, Timer } from 'lucide-react';
 import { DeadlinePill } from './DeadlinePill';
 import { NotesPill } from './NotesTray';
 import { SubtasksPill } from './SubtasksTray';
-import { sheetPill, taskSheetTokens } from './taskSheetTokens';
+import { sheetPill } from './taskSheetTokens';
 
 export type TaskSheetTrayId = 'duration' | 'list' | 'repeat' | 'notes' | 'subtasks';
 
@@ -33,7 +33,7 @@ export const TaskSheetPillBar: React.FC<TaskSheetPillBarProps> = ({
   hasNotes,
   subtasksCount,
 }) => (
-  <div className={taskSheetTokens.rail}>
+  <div className="space-y-3 py-3">
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       <button
         type="button"

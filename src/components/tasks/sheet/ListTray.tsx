@@ -25,7 +25,7 @@ export const ListTray: React.FC<ListTrayProps> = ({ lists, value, onChange, onAd
   };
 
   return (
-    <div role="group" aria-label="القائمة" className={taskSheetTokens.tray}>
+    <div role="group" aria-label="القائمة" className="space-y-3 py-3">
       <div className="flex flex-wrap items-center gap-1.5">
         {lists.map((list) => (
           <button

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { haptic } from '../../../services/hapticBridge';
-import { sheetChip, taskSheetTokens } from './taskSheetTokens';
+import { sheetChip } from './taskSheetTokens';
 
 const PRESETS = [15, 30, 45, 60, 90] as const;
 const STEP = 5;
@@ -20,7 +20,7 @@ export const DurationTray: React.FC<DurationTrayProps> = ({ value, onChange }) =
   };
 
   return (
-    <div role="group" aria-label="المدة" className={taskSheetTokens.tray}>
+    <div role="group" aria-label="المدة" className="space-y-3 py-3">
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
