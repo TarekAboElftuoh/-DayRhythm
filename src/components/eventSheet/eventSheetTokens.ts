@@ -1,7 +1,8 @@
-import { sheetPanel, sheetRail } from '../ui/sheetTokens';
+import { sheetRail } from '../ui/sheetTokens';
 
 /** Shared visual and layout class tokens for unified event sheets. */
-export const panel = `${sheetPanel} aqua-sheet`;
+export const panel =
+  'flex w-full max-w-md max-h-full min-h-0 flex-col overflow-hidden rounded-[28px] border border-[var(--border-locked)] aqua-sheet text-[var(--text-primary)] sm:max-h-[88dvh] sm:rounded-2xl';
 
 export const header =
   'shrink-0 border-b border-[var(--border-locked)] px-4 pt-2 pb-3 sm:pt-4';
