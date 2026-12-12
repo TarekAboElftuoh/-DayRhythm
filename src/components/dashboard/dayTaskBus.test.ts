@@ -35,6 +35,14 @@ describe('dayTaskBus', () => {
     expect(sink.applyRemote).toHaveBeenCalledWith('t_1', { id: 't_1' }, true);
   });
 
+  it('applyRemoteDayTask forwards a provided timestamp', () => {
+    const sink = makeSink();
+    bus.registerDayTaskSink(sink);
+    const timestampMs = 0;
+    bus.applyRemoteDayTask('t_1', { id: 't_1' }, false, timestampMs);
+    expect(sink.applyRemote).toHaveBeenCalledWith('t_1', { id: 't_1' }, false, timestampMs);
+  });
+
   it('dayTaskBackupFields is {} before registration and before hydration', () => {
     expect(bus.dayTaskBackupFields()).toEqual({});
     bus.registerDayTaskSink(makeSink(null));

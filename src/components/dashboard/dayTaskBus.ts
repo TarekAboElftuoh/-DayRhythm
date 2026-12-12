@@ -36,7 +36,11 @@ export function registerDayTaskSink(sink: DayTaskSink): () => void {
 export function applyRemoteDayTask(
   id: string, payload: Record<string, unknown>, deleted: boolean, timestampMs?: number,
 ): boolean {
-  activeSink?.applyRemote(id, payload, deleted, timestampMs);
+  if (timestampMs === undefined) {
+    activeSink?.applyRemote(id, payload, deleted);
+  } else {
+    activeSink?.applyRemote(id, payload, deleted, timestampMs);
+  }
   return true;
 }
 
