@@ -71,3 +71,26 @@ describe('sanitizeVibrateSoundFamilies (D1)', () => {
       .toEqual(['wake', 'fajr', 'medication']);
   });
 });
+
+describe('persistQuickAction Wave 2 unified routing (2A0)', () => {
+  it('routes water_add, med_confirm, and capture_task through the unified handler', async () => {
+    const handleLogWaterCup = vi.fn(() => true);
+    const handleToggleMedication = vi.fn();
+    const onUpsertDayTask = vi.fn();
+    const params = makeParams({
+      handleLogWaterCup,
+      handleToggleMedication,
+      onUpsertDayTask,
+      nextMedicationQuick: { id: 'med_1', name: 'دواء', doseTime24: '09:00' },
+    });
+
+    expect(await persistQuickAction({ actionId: 'w1', kind: 'water_add', source: 'qs_tile', timestampMs: 1_700_000_000_000 }, params)).toBe(true);
+    expect(handleLogWaterCup).toHaveBeenCalledWith(expect.objectContaining({ waterOpId: 'w1', source: 'qs_tile' }));
+
+    expect(await persistQuickAction({ actionId: 'm1', kind: 'med_confirm', source: 'shortcut', timestampMs: 1_700_000_000_001 }, params)).toBe(true);
+    expect(handleToggleMedication).toHaveBeenCalledWith('med_1', '09:00', expect.objectContaining({ ensureTaken: true }));
+
+    expect(await persistQuickAction({ actionId: 'c1', kind: 'capture_task', text: 'شراء حليب', source: 'share', timestampMs: 1_700_000_000_002 }, params)).toBe(true);
+    expect(onUpsertDayTask).toHaveBeenCalledWith(expect.objectContaining({ id: 't_w_c1', title: 'شراء حليب' }));
+  });
+});

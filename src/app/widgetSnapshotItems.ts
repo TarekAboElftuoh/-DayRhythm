@@ -3,6 +3,7 @@ import { formatMinutes12h, formatTime24To12h } from '../engines/prayerEngine';
 import { zonedMinuteToEpochMs } from '../engines/rhythm/zonedAlarmTime';
 import { HABIT_PAUSE_LABELS, habitWidgetState } from '../engines/rhythm/habitPause';
 import type { HabitPause } from '../types/rhythm/waveOne';
+import type { WidgetHydrationSummary, WidgetNextDoseSummary } from '../types/rhythm/waveTwo';
 import { resolveBlockDisplayInfo, splitLeadingEmoji } from '../services/api/blockDisplay';
 import { emojiKeyFor } from '../utils/fluentEmojiResolver';
 import type { WidgetHabitItem, WidgetTaskItem, WidgetTimelineItem } from './widgetSnapshotBuilder';
@@ -136,4 +137,43 @@ export function buildWidgetTimeline(params: {
   }
 
   return timeline.sort((a, b) => a.startEpochMs - b.startEpochMs || a.endEpochMs - b.endEpochMs || a.id.localeCompare(b.id));
+}
+
+export type WidgetNextDoseInput = Partial<WidgetNextDoseSummary> & {
+  medicationId: string;
+  name: string;
+  doseTime24: string;
+};
+
+export function buildWidgetHydration(
+  hydration: { count: number; goal: number; dateIso?: string } | null | undefined,
+  todayIso: string,
+): WidgetHydrationSummary {
+  return {
+    count: Math.max(0, Math.round(hydration?.count ?? 0)),
+    goal: Math.max(1, Math.round(hydration?.goal ?? 8)),
+    dateIso: hydration?.dateIso || todayIso,
+  };
+}
+
+export function buildWidgetNextDose(
+  dose: WidgetNextDoseInput | null | undefined,
+  todayIso: string,
+): WidgetNextDoseSummary | null {
+  if (!dose?.medicationId || !dose.name || !dose.doseTime24) return null;
+  const min = parseHhMm(dose.doseTime24);
+  const taken = Boolean(dose.taken);
+  return {
+    medicationId: dose.medicationId,
+    name: dose.name,
+    doseTime24: dose.doseTime24,
+    time12h: dose.time12h || formatTime24To12h(dose.doseTime24, 'ar'),
+    occurrenceKey: dose.occurrenceKey || `med_${dose.medicationId}_${todayIso}_${min ?? 0}`,
+    earliestSafeDoseAtMs: typeof dose.earliestSafeDoseAtMs === 'number' && Number.isFinite(dose.earliestSafeDoseAtMs)
+      ? dose.earliestSafeDoseAtMs
+      : null,
+    remainingDoses: Math.max(0, Math.round(dose.remainingDoses ?? (taken ? 0 : 1))),
+    taken,
+    canUndo: Boolean(dose.canUndo ?? taken),
+  };
 }

@@ -2,10 +2,14 @@ import type {
   DailyRhythmPlan, DayTask, PrayerTimeItem, ResolvedHabitPlacement, ScheduleBlock, TaskPriority,
 } from '../types/dayrhythm';
 import type { HabitPause, HabitPauseKind, HabitWidgetState } from '../types/rhythm/waveOne';
+import type { WidgetHydrationSummary, WidgetNextDoseSummary } from '../types/rhythm/waveTwo';
 import { formatMinutes12h, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { zonedMinuteToEpochMs } from '../engines/rhythm/zonedAlarmTime';
 import { resolveSolarMinutes } from './autoSunThemeStore';
-import { buildWidgetHabits, buildWidgetTasks, buildWidgetTimeline, withEmojiKey } from './widgetSnapshotItems';
+import {
+  buildWidgetHabits, buildWidgetHydration, buildWidgetNextDose,
+  buildWidgetTasks, buildWidgetTimeline, withEmojiKey, type WidgetNextDoseInput,
+} from './widgetSnapshotItems';
 
 export type ObligatoryPrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 
@@ -46,6 +50,7 @@ export interface WidgetSnapshotV1 {
   sunriseEpochMs: number; maghribEpochMs: number; sleepEpochMs: number;
   tasks: WidgetTaskItem[]; habits: WidgetHabitItem[];
   timeline: WidgetTimelineItem[]; nowCard: WidgetNowCard | null; prayers: WidgetPrayerItem[];
+  hydration?: WidgetHydrationSummary; nextDose?: WidgetNextDoseSummary | null;
 }
 
 export interface WidgetCapsuleLike {
@@ -63,6 +68,8 @@ export interface BuildWidgetSnapshotInput {
   resolvedHabits: readonly ResolvedHabitPlacement[];
   liveBlocks: readonly ScheduleBlock[];
   capsuleTimerState?: WidgetCapsuleLike | null;
+  hydration?: { count: number; goal: number; dateIso?: string } | null;
+  nextDose?: WidgetNextDoseInput | null;
 }
 
 function isObligatoryPrayer(p: PrayerTimeItem): p is PrayerTimeItem & { id: ObligatoryPrayerId } {
@@ -134,6 +141,8 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
   return {
     v: 1, generatedAtMs: nowMs, todayIso, timeZone, theme: sunMode ? 'sun' : 'dark', autoSun,
     sunriseEpochMs, maghribEpochMs, sleepEpochMs, tasks, habits, timeline, nowCard, prayers,
+    hydration: buildWidgetHydration(input.hydration, todayIso),
+    nextDose: buildWidgetNextDose(input.nextDose, todayIso),
   };
 }
 

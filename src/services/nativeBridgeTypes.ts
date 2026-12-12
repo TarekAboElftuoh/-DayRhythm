@@ -5,6 +5,9 @@
 
 import type { SoundFamily } from '../engines/audio/soundRegistry';
 import type { FocusSession, HabitWidgetState, MedicationDoseFollowUp } from '../types/rhythm/waveOne';
+import type { DarkRoomAdaptationConfig, ScreenShieldCapability } from '../types/rhythm/waveTwo';
+
+export * from '../types/rhythm/waveTwo';
 
 export type NativeFocusActionKind = 'focus_pause' | 'focus_resume' | 'focus_extend_5' | 'focus_complete';
 
@@ -127,6 +130,16 @@ export interface AndroidNativeBridge {
   consumePendingWidgetActions?: () => string;
   ackWidgetAction?: (actionId: string) => void;
   requestPinWidget?: (kind: string, taskId?: string) => void;
+  getQuickOverlayPayload?: () => string;
+  getScreenShieldCapability?: () => string;
+  setDarkRoomAdaptation?: (json: string) => void;
+}
+
+export interface AndroidScreenShieldStatus {
+  capability?: ScreenShieldCapability;
+  darkRoom?: DarkRoomAdaptationConfig;
+  activeStage: number;
+  ambientLux?: number;
 }
 
 export interface WindowsScreenShieldStatus {

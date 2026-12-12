@@ -71,4 +71,42 @@ describe('widgetActionApply add_task & validation', () => {
     expect(res2).toEqual({ drained: 0, applied: 0 });
     expect(created).toHaveLength(1);
   });
+
+  it('routes Wave 2 capture_task, water_add, med_confirm, focus_toggle, quiet_toggle idempotently and never writes storage on empty queue', () => {
+    const empty = drainPendingWidgetActions({
+      bridge: { consumePendingWidgetActions: () => '[]', ackWidgetAction: vi.fn() },
+      tasks: [], patchTask: vi.fn(), habits: [], toggleHabitToday: vi.fn(), todayIso: TODAY,
+    });
+    expect(empty).toEqual({ drained: 0, applied: 0 });
+    expect(storage.size).toBe(0);
+
+    const created: DayTask[] = [];
+    const logWaterCup = vi.fn(() => true);
+    const confirmMedication = vi.fn(() => true);
+    const toggleFocus = vi.fn(() => true);
+    const toggleQuiet = vi.fn(() => true);
+    const ackWidgetAction = vi.fn();
+    const queue = JSON.stringify([
+      { actionId: 'cap-1', kind: 'capture_task', text: '  https://example.com مراجعة  ', source: 'share', priority: 'high', timestampMs: 1700000010000 },
+      { actionId: 'cap-bad', kind: 'capture_task', text: 'x'.repeat(201), source: 'share', timestampMs: 1700000010001 },
+      { actionId: 'wat-1', kind: 'water_add', source: 'qs_tile', cups: 1, timestampMs: 1700000010002 },
+      { actionId: 'med-1', kind: 'med_confirm', source: 'widget', medicationId: 'm1', doseTime24: '08:00', timestampMs: 1700000010003 },
+      { actionId: 'foc-1', kind: 'focus_toggle', source: 'shortcut', timestampMs: 1700000010004 },
+      { actionId: 'qui-1', kind: 'quiet_toggle', source: 'qs_tile', enabled: true, minutes: 30, timestampMs: 1700000010005 },
+    ]);
+    const deps = {
+      bridge: { consumePendingWidgetActions: () => queue, ackWidgetAction },
+      tasks: created, patchTask: vi.fn(), upsertTask: (t: DayTask) => created.push(t),
+      habits: [], toggleHabitToday: vi.fn(), todayIso: TODAY,
+      logWaterCup, confirmMedication, toggleFocus, toggleQuiet,
+    };
+    expect(drainPendingWidgetActions(deps)).toEqual({ drained: 5, applied: 5 });
+    expect(created[0].title).toBe('https://example.com مراجعة');
+    expect(created[0].priority).toBe('high');
+    expect(logWaterCup).toHaveBeenCalledWith(expect.objectContaining({ waterOpId: 'wat-1', source: 'qs_tile' }));
+    expect(confirmMedication).toHaveBeenCalledWith(expect.objectContaining({ medicationId: 'm1', doseTime24: '08:00' }));
+    expect(toggleFocus).toHaveBeenCalledTimes(1);
+    expect(toggleQuiet).toHaveBeenCalledWith({ enabled: true, minutes: 30, atMs: 1700000010005 });
+    expect(drainPendingWidgetActions(deps)).toEqual({ drained: 0, applied: 0 });
+  });
 });

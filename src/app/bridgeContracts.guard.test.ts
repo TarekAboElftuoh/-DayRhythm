@@ -5,7 +5,10 @@ import { setClockOffsetMs, trueNowMs } from '../engines/trueClock';
 import { closeNativeCard, readNativeBatterySnapshot, resolveMyDeviceId, stopNativeAlerts } from '../utils/deviceHelpers';
 import { completeAlertItem } from './completeAlertItem';
 import { presentAudioAlert } from './presentAudioAlert';
-import { setHighRefreshHint } from '../services/nativeBridgeTypes';
+import {
+  DEFAULT_CAPTURE_HOTKEY, MAX_QUICK_CAPTURE_CHARS, setHighRefreshHint,
+  type WindowsHotkeyConfig, type WindowsPresenceEvent,
+} from '../services/nativeBridgeTypes';
 
 function makeAlert(overrides: Partial<PersistentAlertItem> = {}): PersistentAlertItem {
   return {
@@ -189,37 +192,23 @@ describe('bridge contracts & P1-affected paths guard', () => {
     });
 
     delete mockWin.DayRhythmNative;
-    mockWin.__dayRhythmNativeBattery = {
-      levelPct: 42,
-      charging: false,
-    };
+    mockWin.__dayRhythmNativeBattery = { levelPct: 42, charging: false };
     expect(readNativeBatterySnapshot()).toMatchObject({ levelPct: 42, charging: false, chargeTimeRemainingMin: -1 });
     expect(resolveMyDeviceId()).toBeTruthy();
   });
 
   it('routes completeAlertItem deterministically by owning entity id', () => {
     const deps = {
-      logWater: vi.fn(),
-      confirmMedication: vi.fn(),
-      completeHabit: vi.fn(),
-      completeDayTask: vi.fn(),
-      completeBlock: vi.fn(),
+      logWater: vi.fn(), confirmMedication: vi.fn(), completeHabit: vi.fn(),
+      completeDayTask: vi.fn(), completeBlock: vi.fn(),
     };
     completeAlertItem(makeAlert({ habitId: undefined, blockId: 'habit_h9' }), deps);
     expect(deps.completeHabit).toHaveBeenCalledWith('h9');
-
-    completeAlertItem(
-      makeAlert({
-        id: 'med_m1_2026-04-10_1380',
-        occurrenceKey: 'med_m1_2026-04-10_1380',
-        habitId: undefined,
-        medicationId: 'm1',
-        medicationDoseTime24: '23:00',
-      }),
-      deps
-    );
+    completeAlertItem(makeAlert({
+      id: 'med_m1_2026-04-10_1380', occurrenceKey: 'med_m1_2026-04-10_1380',
+      habitId: undefined, medicationId: 'm1', medicationDoseTime24: '23:00',
+    }), deps);
     expect(deps.confirmMedication).toHaveBeenCalledWith('m1', '23:00', '2026-04-10');
-
     completeAlertItem(makeAlert({ habitId: undefined, medicationId: undefined, dayTaskId: 'dt_7' }), deps);
     expect(deps.completeDayTask).toHaveBeenCalledWith('dt_7');
   });
@@ -235,12 +224,20 @@ describe('bridge contracts & P1-affected paths guard', () => {
   it('forwards setHighRefreshHint when native bridge supports it and no-ops otherwise', () => {
     delete mockWin.DayRhythmNative;
     expect(() => setHighRefreshHint(true)).not.toThrow();
-
     const setHighRefreshHintMock = vi.fn();
     mockWin.DayRhythmNative = { setHighRefreshHint: setHighRefreshHintMock };
     setHighRefreshHint(true);
     setHighRefreshHint(false);
     expect(setHighRefreshHintMock).toHaveBeenNthCalledWith(1, true);
     expect(setHighRefreshHintMock).toHaveBeenNthCalledWith(2, false);
+  });
+
+  it('exposes Wave 2A0 contracts (capture limit, default hotkey, presence & hotkey shapes)', () => {
+    expect(MAX_QUICK_CAPTURE_CHARS).toBe(200);
+    expect(DEFAULT_CAPTURE_HOTKEY).toBe('Ctrl+Shift+Space');
+    const cfg: WindowsHotkeyConfig = { capture: DEFAULT_CAPTURE_HOTKEY, water: '', focus: '', shieldSnooze: '' };
+    const presence: WindowsPresenceEvent = { type: 'presence-state', state: 'idle', idleSinceMs: 1000, locked: false, presenting: false, timestampMs: 2000 };
+    expect(cfg.capture).toBe('Ctrl+Shift+Space');
+    expect(presence.state).toBe('idle');
   });
 });

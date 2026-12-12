@@ -184,4 +184,24 @@ describe('buildWidgetSnapshot', () => {
     ]));
     expect(withPause.timeline.map((item) => item.id)).toEqual(['habit_done']);
   });
+
+  it('populates hydration and nextDose health fields cleanly without breaking paused/skipped habits', () => {
+    const safeAt = zonedMinuteToEpochMs(TODAY, 14 * 60, TZ);
+    const snap = buildWidgetSnapshot({
+      nowMs: zonedMinuteToEpochMs(TODAY, 12 * 60, TZ), todayIso: TODAY, timeZone: TZ,
+      sunMode: false, autoSun: false, prayers: PRAYERS, dailyRhythmPlan: PLAN,
+      tasks: [], resolvedHabits: [], liveBlocks: [],
+      hydration: { count: 5, goal: 10 },
+      nextDose: {
+        medicationId: 'med_a', name: 'فيتامين د', doseTime24: '14:30',
+        earliestSafeDoseAtMs: safeAt, remainingDoses: 2, taken: false,
+      },
+    });
+    expect(snap.hydration).toEqual({ count: 5, goal: 10, dateIso: TODAY });
+    expect(snap.nextDose).toEqual({
+      medicationId: 'med_a', name: 'فيتامين د', doseTime24: '14:30', time12h: '02:30 م',
+      occurrenceKey: `med_med_a_${TODAY}_870`, earliestSafeDoseAtMs: safeAt,
+      remainingDoses: 2, taken: false, canUndo: false,
+    });
+  });
 });

@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react';
 import type { LogWaterCupOptions } from './useHydrationHandlers';
 import type React from 'react';
 import type { User } from 'firebase/auth';
-import type { SoundRepeatMap, TaskSoundCategory } from '../types/dayrhythm';
+import type { DayTask, SoundRepeatMap, TaskSoundCategory } from '../types/dayrhythm';
+import { applyUnifiedQuickAction, isWaveTwoQuickAction } from './widgetActionApply';
 import { nativeRingPrefs } from './alertAudioPolicy';
-import { DEFAULT_VIBRATE_SOUND_FAMILIES, getAndroidBridge, setVibrateSoundFamilies, type AlarmFamily } from '../services/nativeBridgeTypes';
+import { DEFAULT_VIBRATE_SOUND_FAMILIES, getAndroidBridge, setVibrateSoundFamilies, type AlarmFamily, type WaveTwoQuickAction } from '../services/nativeBridgeTypes';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { EmitCrossDeviceSync } from '../types/appTypes';
 import { auth } from '../firebase/core';
@@ -29,15 +30,14 @@ interface QuickAction {
   doseTime24?: string; waterOpId?: string; hydrationDateKey?: string; timestampMs?: number; zoneKnown?: boolean;
   dayTaskId?: string; taskId?: string; taskListId?: string; blockId?: string;
 }
-declare global {
-  interface Window { DayRhythmQuickActions?: { postMessage: (data: string) => void } }
-}
+declare global { interface Window { DayRhythmQuickActions?: { postMessage: (data: string) => void } } }
 const receiptKey = 'dr.nativeQuickActionReceipts';
 function readReceipts(): string[] {
   const data: unknown = JSON.parse(localStorage.getItem(receiptKey) ?? '[]');
   return Array.isArray(data) ? data.filter((id): id is string => typeof id === 'string') : [];
 }
 function isQuickAction(x: unknown): x is QuickAction {
+  if (isWaveTwoQuickAction(x)) return true;
   if (!x || typeof x !== 'object') return false;
   const o = x as Record<string, unknown>;
   if (typeof o.kind !== 'string' && typeof o.action !== 'string') return false;
@@ -55,6 +55,8 @@ export interface UseAndroidQuickActionsEffectParams {
   handleLogWaterCup: (opts?: LogWaterCupOptions) => boolean | void;
   handleToggleMedication: (medId: string, doseTime?: string, opts?: { fromRemote?: boolean; ensureTaken?: boolean; dateIso?: string; atMs?: number }) => void;
   onCompleteDayTask?: (dayTaskId: string) => void;
+  onUpsertDayTask?: (task: DayTask) => void;
+  onToggleQuiet?: (opts: { enabled?: boolean; minutes?: number; atMs: number }) => boolean | void;
   onCompleteBlock?: (blockId: string) => void;
   handleSnoozeAlert: (alertItem: PersistentAlertItem, minutes?: number, opts?: { localOnly?: boolean }) => void;
   handleAcknowledgeAudioAlert: (opts?: { occurrenceKey?: string; completeLocal?: () => void }) => void;
@@ -71,8 +73,23 @@ export interface UseAndroidQuickActionsEffectParams {
   vibrateSoundFamilies?: readonly AlarmFamily[];
 }
 
-export async function persistQuickAction(item: QuickAction, p: UseAndroidQuickActionsEffectParams): Promise<boolean> {
+export async function persistQuickAction(item: QuickAction | WaveTwoQuickAction, p: UseAndroidQuickActionsEffectParams): Promise<boolean> {
   if (item.kind === 'snooze_dismiss') return true; // SnoozeStore already scheduled the re-ring.
+  if (isWaveTwoQuickAction(item)) {
+    const todayIso = getDateIsoInTimeZone(p.activeTimeZone, new Date(item.timestampMs));
+    return applyUnifiedQuickAction(item, {
+      tasks: [], patchTask: () => {}, upsertTask: p.onUpsertDayTask, habits: [], toggleHabitToday: () => {}, todayIso,
+      logWaterCup: (opts) => p.handleLogWaterCup(opts),
+      confirmMedication: ({ medicationId, doseTime24, undo, atMs }) => {
+        const targetId = medicationId || p.nextMedicationQuick?.id;
+        if (!targetId) return false;
+        p.handleToggleMedication(targetId, doseTime24 || p.nextMedicationQuick?.doseTime24, { ensureTaken: !undo, dateIso: todayIso, atMs });
+        return true;
+      },
+      toggleFocus: ({ sessionId }) => { window.dispatchEvent(new CustomEvent(NATIVE_FOCUS_ACTION_EVENT, { detail: { action: 'focus_toggle', actionId: item.actionId, sessionId: sessionId ?? '' } })); return true; },
+      toggleQuiet: p.onToggleQuiet ?? ((opts) => { window.dispatchEvent(new CustomEvent('dayrhythm:quiet-toggle', { detail: opts })); return true; }),
+    });
+  }
   const focusAction = parseNativeFocusAction(item);
   if (focusAction) {
     window.dispatchEvent(new CustomEvent(NATIVE_FOCUS_ACTION_EVENT, { detail: focusAction }));
@@ -199,37 +216,23 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       else p.showToast('✓ لا توجد جرعات علاج متبقية اليوم', 'success');
     };
     const onAlertSnoozed = (ev: Event) => {
-      const detail = (ev as CustomEvent<{
+      const d = (ev as CustomEvent<{
         id?: string; emoji?: string; title?: string; sourceLabel?: string; category?: TaskSoundCategory;
         isHydration?: boolean; medicationId?: string; medicationDoseTime24?: string; minutes?: number; localOnly?: boolean;
-        habitId?: string;
-        occurrenceKey?: string; dayTaskId?: string; taskId?: string; taskListId?: string; blockId?: string; soundFamily?: string;
-        description?: string;
+        habitId?: string; occurrenceKey?: string; dayTaskId?: string; taskId?: string; taskListId?: string;
+        blockId?: string; soundFamily?: string; description?: string;
       }>).detail;
-      const family = detail?.soundFamily;
       const alertItem: PersistentAlertItem = {
-        id: detail?.id || `snooze_${Date.now()}`,
-        emoji: detail?.emoji || '🔔',
-        title: detail?.title || 'تذكير مؤجّل',
-        sourceLabel: detail?.sourceLabel || 'إيقاع اليوم',
-        time12h: formatNow12hInTimeZone(p.activeTimeZone, 'ar'),
-        category: detail?.category || 'general',
-        createdAtMs: Date.now(),
-        durationMs: 60_000,
-        isHydration: Boolean(detail?.isHydration),
-        medicationId: detail?.medicationId || undefined,
-        medicationDoseTime24: detail?.medicationDoseTime24 || undefined,
-        occurrenceKey: detail?.occurrenceKey || undefined,
-        habitId: detail?.habitId || undefined,
-        // The re-ring is key-less, so a DayTask id must travel on its own.
-        dayTaskId: detail?.dayTaskId || parseDayTaskAlarmId(detail?.occurrenceKey) || undefined,
-        taskId: detail?.taskId || undefined,
-        taskListId: detail?.taskListId || undefined,
-        blockId: detail?.blockId || undefined,
-        soundFamily: isSoundFamily(family) ? family : undefined,
-        description: detail?.description || undefined,
+        id: d?.id || `snooze_${Date.now()}`, emoji: d?.emoji || '🔔', title: d?.title || 'تذكير مؤجّل',
+        sourceLabel: d?.sourceLabel || 'إيقاع اليوم', time12h: formatNow12hInTimeZone(p.activeTimeZone, 'ar'),
+        category: d?.category || 'general', createdAtMs: Date.now(), durationMs: 60_000,
+        isHydration: Boolean(d?.isHydration), medicationId: d?.medicationId || undefined,
+        medicationDoseTime24: d?.medicationDoseTime24 || undefined, occurrenceKey: d?.occurrenceKey || undefined,
+        habitId: d?.habitId || undefined, dayTaskId: d?.dayTaskId || parseDayTaskAlarmId(d?.occurrenceKey) || undefined,
+        taskId: d?.taskId || undefined, taskListId: d?.taskListId || undefined, blockId: d?.blockId || undefined,
+        soundFamily: isSoundFamily(d?.soundFamily) ? d.soundFamily : undefined, description: d?.description || undefined,
       };
-      p.handleSnoozeAlert(alertItem, detail?.minutes || 5, { localOnly: Boolean(detail?.localOnly) });
+      p.handleSnoozeAlert(alertItem, d?.minutes || 5, { localOnly: Boolean(d?.localOnly) });
     };
     const onNativeQuickActions = (ev: Event) => {
       const detail = (ev as CustomEvent<string>).detail;
@@ -241,13 +244,8 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       const decision = dismissDecision(p.persistentAlertRef.current, detail);
       if (decision === 'ignore') return;
       if (decision === 'close') {
-        // Native Android names the alert it closed and already synced it.
-        stopContinuousAlert();
-        stopSmartChargeCompleteAlert();
-        p.setSmartChargeAudioActive(false);
-        p.setActiveAudioAlert(null);
-        p.setPersistentAlert(null);
-        p.setAlarmRinging(false);
+        stopContinuousAlert(); stopSmartChargeCompleteAlert();
+        p.setSmartChargeAudioActive(false); p.setActiveAudioAlert(null); p.setPersistentAlert(null); p.setAlarmRinging(false);
         return;
       }
       p.handleAcknowledgeAudioAlert(detail?.occurrenceKey ? { occurrenceKey: detail.occurrenceKey } : undefined);
