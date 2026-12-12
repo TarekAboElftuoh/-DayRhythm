@@ -35,11 +35,15 @@ describe('quick overlay bridge messages', () => {
     stubBridge(() => true);
     expect(submitQuickCapture('راجع الدرس', { priority: 'high', durationMin: 30 }, 'medium', 1000)).toEqual({ ok: true, dropped: false });
     expect(submitQuickWater(1000)).toBe(true);
-    expect(submitQuickDose(dose, false, 1000)).toBe(true);
+    expect(submitQuickDose({ ...dose, earliestSafeDoseAtMs: 500 }, false, 1000)).toBe(true);
     expect(sent.every(isWaveTwoQuickAction)).toBe(true);
-    expect(sent[0]).toMatchObject({ kind: 'capture_task', text: 'راجع الدرس', source: 'overlay', priority: 'high', durationMin: 30 });
+    expect(sent[0]).toMatchObject({
+      kind: 'capture_task', text: 'راجع الدرس', source: 'overlay', priority: 'high', durationMin: 30, durationMinutes: 30,
+    });
     expect(sent[1]).toMatchObject({ kind: 'water_add', cups: 1, source: 'overlay' });
-    expect(sent[2]).toMatchObject({ kind: 'med_confirm', medicationId: 'm1', occurrenceKey: 'med_m1_x' });
+    expect(sent[2]).toMatchObject({
+      kind: 'med_confirm', medicationId: 'm1', occurrenceKey: 'med_m1_x', tappedAtMs: 1000, earliestSafeDoseAtMs: 500,
+    });
   });
 
   it('keeps plain capture on add_task and falls back to it when the host rejects chips', () => {

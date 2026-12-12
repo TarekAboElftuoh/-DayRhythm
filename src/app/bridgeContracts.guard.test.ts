@@ -6,8 +6,8 @@ import { closeNativeCard, readNativeBatterySnapshot, resolveMyDeviceId, stopNati
 import { completeAlertItem } from './completeAlertItem';
 import { presentAudioAlert } from './presentAudioAlert';
 import {
-  DEFAULT_CAPTURE_HOTKEY, MAX_QUICK_CAPTURE_CHARS, setHighRefreshHint,
-  type WindowsHotkeyConfig, type WindowsPresenceEvent,
+  DEFAULT_CAPTURE_HOTKEY, MAX_QUICK_CAPTURE_CHARS, MED_EARLY_CONFIRM_EVENT, NATIVE_LAUNCH_ROUTES, NATIVE_LAUNCH_TASK_PREFIX, setHighRefreshHint,
+  type WindowsHotkeyConfig, type WindowsPresenceEvent, type WindowsQuickCaptureAckMessage,
 } from '../services/nativeBridgeTypes';
 
 function makeAlert(overrides: Partial<PersistentAlertItem> = {}): PersistentAlertItem {
@@ -232,12 +232,11 @@ describe('bridge contracts & P1-affected paths guard', () => {
     expect(setHighRefreshHintMock).toHaveBeenNthCalledWith(2, false);
   });
 
-  it('exposes Wave 2A0 contracts (capture limit, default hotkey, presence & hotkey shapes)', () => {
-    expect(MAX_QUICK_CAPTURE_CHARS).toBe(200);
-    expect(DEFAULT_CAPTURE_HOTKEY).toBe('Ctrl+Shift+Space');
+  it('exposes Wave 2A0/2A0b contracts (capture limit, default hotkey, launch routes, early-dose event & ack)', () => {
     const cfg: WindowsHotkeyConfig = { capture: DEFAULT_CAPTURE_HOTKEY, water: '', focus: '', shieldSnooze: '' };
     const presence: WindowsPresenceEvent = { type: 'presence-state', state: 'idle', idleSinceMs: 1000, locked: false, presenting: false, timestampMs: 2000 };
-    expect(cfg.capture).toBe('Ctrl+Shift+Space');
-    expect(presence.state).toBe('idle');
+    const ack: WindowsQuickCaptureAckMessage = { type: 'quick-capture-ack', actionId: 'abc' };
+    expect([MAX_QUICK_CAPTURE_CHARS, cfg.capture, presence.state, ack.type, MED_EARLY_CONFIRM_EVENT, NATIVE_LAUNCH_TASK_PREFIX]).toEqual([200, 'Ctrl+Shift+Space', 'idle', 'quick-capture-ack', 'dayrhythm:med-early-confirm', 'open_task:']);
+    expect([...NATIVE_LAUNCH_ROUTES]).toEqual(['water', 'focus', 'next_dose', 'chat', 'voice', 'add_task', 'open_habits', 'open_schedule']);
   });
 });

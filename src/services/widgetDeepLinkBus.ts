@@ -6,7 +6,10 @@ export type WidgetDeepLink =
   | { kind: 'add_task' }
   | { kind: 'open_task'; taskId: string }
   | { kind: 'open_habits' }
-  | { kind: 'open_schedule' };
+  | { kind: 'open_schedule' }
+  | { kind: 'water' }
+  | { kind: 'focus' }
+  | { kind: 'next_dose' };
 
 type DeepLinkConsumer = (link: WidgetDeepLink) => boolean | void;
 type DeepLinkNavListener = (link: WidgetDeepLink) => void;
@@ -21,6 +24,9 @@ export function parseWidgetDeepLink(raw: string | null | undefined): WidgetDeepL
   if (value === 'add_task') return { kind: 'add_task' };
   if (value === 'open_habits') return { kind: 'open_habits' };
   if (value === 'open_schedule') return { kind: 'open_schedule' };
+  if (value === 'water') return { kind: 'water' };
+  if (value === 'focus') return { kind: 'focus' };
+  if (value === 'next_dose') return { kind: 'next_dose' };
   if (value.startsWith('open_task:') || value.startsWith('open_task_')) {
     const taskId = value.slice('open_task:'.length).trim();
     return taskId ? { kind: 'open_task', taskId } : null;
@@ -37,7 +43,7 @@ export function publishWidgetDeepLink(link: WidgetDeepLink): void {
       return;
     }
   }
-  if (link.kind === 'open_habits') pendingLink = null;
+  if (link.kind === 'open_habits' || link.kind === 'focus' || link.kind === 'water') pendingLink = null;
 }
 
 export function subscribeWidgetDeepLink(listener: DeepLinkConsumer): () => void {

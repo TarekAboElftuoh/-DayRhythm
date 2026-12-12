@@ -9,7 +9,7 @@ import type { DarkRoomAdaptationConfig, ScreenShieldCapability } from '../types/
 
 export * from '../types/rhythm/waveTwo';
 
-export type NativeFocusActionKind = 'focus_pause' | 'focus_resume' | 'focus_extend_5' | 'focus_complete';
+export type NativeFocusActionKind = 'focus_pause' | 'focus_resume' | 'focus_extend_5' | 'focus_complete' | 'focus_toggle';
 
 export interface NativeFocusAction {
   action: NativeFocusActionKind;
@@ -41,7 +41,25 @@ export interface NativeMedicationTakenActionFields {
   occurrenceKey: string;
   /** Capture when the user taps Done. */
   tappedAtMs: number;
+  /**
+   * Earliest safe epoch ms (`1B2`). Locked early-tap rule: when `earliestSafeDoseAtMs > 0`
+   * and `tappedAtMs < earliestSafeDoseAtMs`, MUST NOT silently log — route to confirmation.
+   * When absent or `<= 0`, log immediately with `tappedAtMs`.
+   */
+  earliestSafeDoseAtMs?: number | null;
 }
+
+/** Event fired when a queued `med_confirm` tap precedes `earliestSafeDoseAtMs`. */
+export const MED_EARLY_CONFIRM_EVENT = 'dayrhythm:med-early-confirm' as const;
+
+/** Exact launch routes for Android `MainActivity` (`?action=` & `dayrhythm:widget-action`) and shortcuts. */
+export const NATIVE_LAUNCH_ROUTES = [
+  'water', 'focus', 'next_dose', 'chat', 'voice', 'add_task', 'open_habits', 'open_schedule',
+] as const;
+
+export const NATIVE_LAUNCH_TASK_PREFIX = 'open_task:' as const;
+export type NativeStaticLaunchRoute = (typeof NATIVE_LAUNCH_ROUTES)[number];
+export type NativeLaunchRoute = NativeStaticLaunchRoute | `${typeof NATIVE_LAUNCH_TASK_PREFIX}${string}`;
 
 export interface NativeWidgetHabitFields {
   state?: HabitWidgetState;

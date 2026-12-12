@@ -31,8 +31,8 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     selectedLogoId, setSelectedLogoId, capsulePrefs, setCapsulePrefs, showToast, ringableDayTasks, untimedDayTasksToday,
   } = b;
   const {
-    emitCrossDeviceSync, handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, 
-    handleSetQuietMode, pushFullCloudBackupImmediately,
+    emitCrossDeviceSync, handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert,
+    handleSetQuietMode, handleToggleQuiet, pushFullCloudBackupImmediately,
   } = p0;
   const {
     pushToTasksVaultImmediately,
@@ -104,6 +104,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     setStreaks,
     handleSetQuietMode,
     setAutoStartVoice,
+    onOpenFocus: () => b.setIsPomodoroModalOpen(true),
     localWriteLockUntilRef,
     pushToTasksVaultImmediately,
     pushFullCloudBackupImmediately,
@@ -173,23 +174,15 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     handleLogWaterCup,
     handleToggleMedication,
     onCompleteDayTask: (id) => b.dayTasks.patch(id, { completed: true }),
+    onUpsertDayTask: b.dayTasks.upsert,
+    onToggleQuiet: handleToggleQuiet,
     onCompleteBlock: (id) => handleToggleComplete(id, true),
-    handleSnoozeAlert,
-    handleAcknowledgeAudioAlert,
-    triggerTaskAlert,
-    emitCrossDeviceSync,
-    setActiveAudioAlert,
-    setPersistentAlert,
-    setAlarmRinging,
-    setSmartChargeAudioActive,
-    showToast,
-    hydrationLoaded: hydrationHistory.length > 0,
-    soundRepeats: lifeProfile.soundRepeats,
-    ringPauseSeconds: lifeProfile.ringPauseSeconds,
+    handleSnoozeAlert, handleAcknowledgeAudioAlert, triggerTaskAlert, emitCrossDeviceSync,
+    setActiveAudioAlert, setPersistentAlert, setAlarmRinging, setSmartChargeAudioActive,
+    showToast, hydrationLoaded: hydrationHistory.length > 0,
+    soundRepeats: lifeProfile.soundRepeats, ringPauseSeconds: lifeProfile.ringPauseSeconds,
     vibrateSoundFamilies: lifeProfile.vibrateSoundFamilies,
   });
-
-  // capsuleNowMs, hasDailyWirdHabit, nextActiveBlock, capsuleTimerState moved to useAppCapsuleAndContext
 
   const lastPushedLiveStatusRef = useRef<string>('');
   useNativeLiveStatusEffect({

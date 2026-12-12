@@ -3,7 +3,8 @@ import type { LogWaterCupOptions } from './useHydrationHandlers';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { DayTask, SoundRepeatMap, TaskSoundCategory } from '../types/dayrhythm';
-import { applyUnifiedQuickAction, isWaveTwoQuickAction } from './widgetActionApply';
+import { applyUnifiedQuickActionWithStatus, isWaveTwoQuickAction } from './widgetActionApply';
+import { routeEarlyDoseConfirmation, shouldDismissAlarmForQuickAction } from './quickActionAlarmPolicy';
 import { nativeRingPrefs } from './alertAudioPolicy';
 import { DEFAULT_VIBRATE_SOUND_FAMILIES, getAndroidBridge, setVibrateSoundFamilies, type AlarmFamily, type WaveTwoQuickAction } from '../services/nativeBridgeTypes';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
@@ -77,30 +78,28 @@ export async function persistQuickAction(item: QuickAction | WaveTwoQuickAction,
   if (item.kind === 'snooze_dismiss') return true; // SnoozeStore already scheduled the re-ring.
   if (isWaveTwoQuickAction(item)) {
     const todayIso = getDateIsoInTimeZone(p.activeTimeZone, new Date(item.timestampMs));
-    return applyUnifiedQuickAction(item, {
+    const status = applyUnifiedQuickActionWithStatus(item, {
       tasks: [], patchTask: () => {}, upsertTask: p.onUpsertDayTask, habits: [], toggleHabitToday: () => {}, todayIso,
       logWaterCup: (opts) => p.handleLogWaterCup(opts),
-      confirmMedication: ({ medicationId, doseTime24, undo, atMs }) => {
+      confirmMedication: ({ medicationId, doseTime24, undo, tappedAtMs }) => {
         const targetId = medicationId || p.nextMedicationQuick?.id;
         if (!targetId) return false;
-        p.handleToggleMedication(targetId, doseTime24 || p.nextMedicationQuick?.doseTime24, { ensureTaken: !undo, dateIso: todayIso, atMs });
+        p.handleToggleMedication(targetId, doseTime24 || p.nextMedicationQuick?.doseTime24, { ensureTaken: !undo, dateIso: todayIso, atMs: tappedAtMs });
         return true;
       },
+      requireEarlyDoseConfirm: (detail) => routeEarlyDoseConfirmation(detail, p.showToast, p.activeTimeZone),
       toggleFocus: ({ sessionId }) => { window.dispatchEvent(new CustomEvent(NATIVE_FOCUS_ACTION_EVENT, { detail: { action: 'focus_toggle', actionId: item.actionId, sessionId: sessionId ?? '' } })); return true; },
       toggleQuiet: p.onToggleQuiet ?? ((opts) => { window.dispatchEvent(new CustomEvent('dayrhythm:quiet-toggle', { detail: opts })); return true; }),
     });
+    return status !== 'deferred';
   }
   const focusAction = parseNativeFocusAction(item);
-  if (focusAction) {
-    window.dispatchEvent(new CustomEvent(NATIVE_FOCUS_ACTION_EVENT, { detail: focusAction }));
-    return true;
-  }
+  if (focusAction) { window.dispatchEvent(new CustomEvent(NATIVE_FOCUS_ACTION_EVENT, { detail: focusAction })); return true; }
   const at = new Date(item.timestampMs ?? Date.now());
   const date = getDateIsoInTimeZone(p.activeTimeZone, at);
   const habit = item.habitId || (item.blockId?.startsWith('habit_') ? item.blockId.slice(6) : '');
   const dayTask = item.dayTaskId || parseDayTaskAlarmId(item.alarmId) || item.taskId;
-  let saved: () => boolean;
-  let apply: () => void;
+  let saved: () => boolean; let apply: () => void;
   if (habit) {
     saved = () => loadSavedHabits().some(h => h.id === habit && h.completedDates.includes(date));
     apply = () => window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: habit, atMs: at.getTime() } }));
@@ -181,7 +180,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         try {
           if (!id || !readReceipts().includes(id)) {
             if (!await persistQuickAction(item, latest.current)) { if (id) retry(); continue; }
-            if (!parseNativeFocusAction(item)) {
+            if (shouldDismissAlarmForQuickAction(item)) {
               const key = item.kind === 'snooze_dismiss' ? undefined : item.occurrenceKey;
               const uid = p.firebaseUser?.uid || p.authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
               const ref = { occurrenceKey: key, alertId: item.kind === 'water' ? 'water' : item.medicationId || item.alarmId, doseTime24: item.doseTime24, medicationId: item.medicationId };

@@ -8,6 +8,7 @@ import { useAppDeviceAndCapsuleLayer } from './useAppDeviceAndCapsuleLayer';
 import { useUpdatesAndSignOut } from './useUpdatesAndSignOut';
 import { useBatteryGuardHandlers } from './useBatteryGuardHandlers';
 import { useWidgetBridgeEffect } from './useWidgetBridgeEffect';
+import { useWindowsQuickCaptureEffect } from './useWindowsQuickCaptureEffect';
 import { onWidgetDeepLinkNav } from '../services/widgetDeepLinkBus';
 
 export function useAppController() {
@@ -46,7 +47,7 @@ export function useAppController() {
     handleUpdatePhoneChargeLimit, handleClearSilentNotifications,
   } = b;
   const {
-    handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, handleSetQuietMode, 
+    handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, handleSetQuietMode, handleToggleQuiet,
     gmailLastSyncedIso, gmailNextRetryInSec, fetchGmailDigest, refreshWorkspace, 
     handleRefreshWorkspaceToken, handleToggleSunMode, pushFullCloudBackupImmediately, 
     permanentLinkActive,
@@ -158,8 +159,11 @@ export function useAppController() {
   useWidgetBridgeEffect({
     sunMode, todayIso: todayCairoIso, timeZone: activeTimeZone, prayers, dailyRhythmPlan,
     dayTasks, habits, resolvedHabits, liveBlocks, capsuleTimerState, handleToggleHabitToday,
-    nowTickMin: b.nowTickMin,
+    nowTickMin: b.nowTickMin, hydrationToday, hydrationLoaded: hydrationHistory.length > 0,
+    medications, lifeProfile, travelState, nextMedicationQuick,
+    handleLogWaterCup, handleToggleMedication, onToggleQuiet: handleToggleQuiet, showToast,
   });
+  useWindowsQuickCaptureEffect({ tasks: dayTasks.tasks, upsertTask: dayTasks.upsert, activeTimeZone, showToast });
 
   useEffect(() => onWidgetDeepLinkNav(() => handleSelectTab('dashboard')), [handleSelectTab]);
 

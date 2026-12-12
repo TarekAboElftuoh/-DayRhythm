@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
 import { zonedMinuteToEpochMs } from '../engines/rhythm/zonedAlarmTime';
 import type { DayTask, PrayerTimeItem, ResolvedHabitPlacement, ScheduleBlock } from '../types/dayrhythm';
 import { buildWidgetSnapshot, widgetSnapshotSignature } from './widgetSnapshotBuilder';
@@ -203,5 +204,35 @@ describe('buildWidgetSnapshot', () => {
       occurrenceKey: `med_med_a_${TODAY}_870`, earliestSafeDoseAtMs: safeAt,
       remainingDoses: 2, taken: false, canUndo: false,
     });
+  });
+
+  it('derives live nextDose (earliestSafeDoseAtMs & undo) from medications and respects lifeProfile.habitPause', () => {
+    const nowMs = zonedMinuteToEpochMs(TODAY, 12 * 60, TZ);
+    const takenAtMs = zonedMinuteToEpochMs(TODAY, 8 * 60, TZ);
+    const med = {
+      id: 'm_live', name: 'أوميجا 3', time24: '08:00', times24: ['08:00', '14:00'], doseNote: '', takenDateKey: '', calendarEventId: '',
+      takenDates: [], doseLog: { [TODAY]: ['08:00'] },
+      doseLedger: { [`${TODAY}|08:00`]: { dateKey: TODAY, doseKey: '08:00', takenAtMs } }, minimumDoseIntervalMinutes: 420,
+    };
+    const snap = buildWidgetSnapshot({
+      nowMs, todayIso: TODAY, timeZone: TZ, sunMode: false, autoSun: false,
+      prayers: PRAYERS, dailyRhythmPlan: PLAN, tasks: [], resolvedHabits: [mkHabit('h_pause', '📖 ورد', 16 * 60, false, false)], liveBlocks: [],
+      hydration: { count: 4, goal: 9 }, medications: [med],
+      lifeProfile: { ...DEFAULT_LIFE_PROFILE, habitPause: { kind: 'travel', startDate: TODAY, endDate: TODAY } },
+    });
+    expect(snap.hydration).toEqual({ count: 4, goal: 9, dateIso: TODAY });
+    expect(snap.habits[0]).toMatchObject({ id: 'h_pause', state: 'paused', pauseKind: 'travel' });
+    expect(snap.nextDose).toEqual({
+      medicationId: 'm_live', name: 'أوميجا 3', doseTime24: '14:00', time12h: '02:00 م',
+      occurrenceKey: `med_m_live_${TODAY}_840`, earliestSafeDoseAtMs: takenAtMs + 420 * 60_000, remainingDoses: 1, taken: false, canUndo: false,
+    });
+    const allTaken = buildWidgetSnapshot({
+      nowMs, todayIso: TODAY, timeZone: TZ, sunMode: false, autoSun: false, prayers: PRAYERS, dailyRhythmPlan: PLAN, tasks: [], resolvedHabits: [], liveBlocks: [],
+      medications: [{
+        ...med, doseLog: { [TODAY]: ['08:00', '14:00'] },
+        doseLedger: { ...med.doseLedger, [`${TODAY}|14:00`]: { dateKey: TODAY, doseKey: '14:00', takenAtMs: takenAtMs + 21_600_000 } },
+      }],
+    });
+    expect(allTaken.nextDose).toMatchObject({ medicationId: 'm_live', doseTime24: '14:00', remainingDoses: 0, taken: true, canUndo: true });
   });
 });

@@ -11,8 +11,10 @@ import {
   completeFocusPomodoro,
   computeElapsedMinutes,
   extendFocusPomodoro,
+  FREE_FOCUS_TITLE_AR,
   pauseFocusPomodoro,
   resumeFocusPomodoro,
+  startFocusPomodoro,
   type FocusCompletionTransition,
 } from './focusSession';
 
@@ -23,6 +25,7 @@ const VALID_FOCUS_ACTIONS: readonly NativeFocusActionKind[] = [
   'focus_resume',
   'focus_extend_5',
   'focus_complete',
+  'focus_toggle',
 ];
 
 export function isNativeFocusActionKind(raw: unknown): raw is NativeFocusActionKind {
@@ -50,6 +53,24 @@ export function applyNativeFocusAction(
   nowMs: number
 ): { matched: boolean; next: PomodoroState; writeBack: FocusCompletionTransition['writeBack'] } {
   const session = prev.focusSession;
+  if (action.action === 'focus_toggle') {
+    if (!session || session.phase === 'finished') {
+      const plannedMinutes = prev.presetMinutes === 50 ? 50 : 25;
+      return {
+        matched: true,
+        next: startFocusPomodoro(prev, { title: FREE_FOCUS_TITLE_AR, plannedMinutes, nowMs }),
+        writeBack: null,
+      };
+    }
+    if (action.sessionId && session.id !== action.sessionId) return { matched: false, next: prev, writeBack: null };
+    return {
+      matched: true,
+      next: prev.isRunning
+        ? pauseFocusPomodoro(prev, remainingSeconds, nowMs)
+        : resumeFocusPomodoro(prev, remainingSeconds, nowMs),
+      writeBack: null,
+    };
+  }
   if (!session || session.phase === 'finished') return { matched: false, next: prev, writeBack: null };
   if (action.sessionId && session.id !== action.sessionId) return { matched: false, next: prev, writeBack: null };
 

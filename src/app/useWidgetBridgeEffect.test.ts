@@ -186,4 +186,27 @@ describe('useWidgetBridgeEffect snapshot retry', () => {
     expect(syncWidgetBridgeStep(deps)).toEqual({ drained: 0, applied: 0, pushed: false });
     expect(deps.lastPushedSigRef.current).toBe('');
   });
+
+  it('pushes live hydration and nextDose derived from medications and never acks unapplied water_add', () => {
+    const ackWidgetAction = vi.fn();
+    const syncWidgetSnapshot = vi.fn();
+    const queue = JSON.stringify([{ actionId: 'w_unready', kind: 'water_add', source: 'widget', timestampMs: 1000 }]);
+    const med = {
+      id: 'm1', name: 'دواء', time24: '15:00', times24: ['15:00'],
+      doseNote: '', takenDateKey: '', calendarEventId: '', takenDates: [],
+    };
+
+    const res = syncWidgetBridgeStep({
+      ...makeDeps(),
+      bridge: { consumePendingWidgetActions: () => queue, ackWidgetAction, syncWidgetSnapshot },
+      hydration: { count: 3, goal: 8, dateIso: TODAY },
+      medications: [med],
+      logWaterCup: () => false,
+    });
+    expect(res).toEqual({ drained: 0, applied: 0, pushed: true });
+    expect(ackWidgetAction).not.toHaveBeenCalled();
+    const pushed = JSON.parse(String(syncWidgetSnapshot.mock.calls[0][0]));
+    expect(pushed.hydration).toEqual({ count: 3, goal: 8, dateIso: TODAY });
+    expect(pushed.nextDose).toMatchObject({ medicationId: 'm1', doseTime24: '15:00', taken: false, canUndo: false });
+  });
 });

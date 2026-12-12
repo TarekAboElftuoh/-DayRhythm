@@ -72,7 +72,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     showToast,
   });
 
-  const { handleSetQuietMode, handleCycleQuietMode } = useQuietSanctuary({
+  const { handleSetQuietMode, handleCycleQuietMode, handleToggleQuiet } = useQuietSanctuary({
     quietMode,
     quietRemainingSec,
     quietUntilTs,
@@ -191,7 +191,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
 
   return {
     emitCrossDeviceSync, handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, closeHabitAlert,
-    handleSetQuietMode, lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso, 
+    handleSetQuietMode, handleToggleQuiet, lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso,
     setGmailLastSyncedIso, gmailNextRetryInSec, clearGmailRetryTimers, fetchGmailDigest, 
     refreshWorkspace, handleRefreshWorkspaceToken, handleToggleSunMode, lastSyncedCreativeSigRef, 
     lastSyncedHabitsSigRef, lastSyncedMemoriesSigRef, 

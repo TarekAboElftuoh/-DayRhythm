@@ -126,7 +126,11 @@ function enqueue(action: WaveTwoQuickAction): boolean {
   }
 }
 
-export interface QuickCaptureOptions { priority?: TaskPriority | null; durationMin?: number | null }
+export interface QuickCaptureOptions {
+  priority?: TaskPriority | null;
+  durationMin?: number | null;
+  durationMinutes?: number | null;
+}
 
 /**
  * No chips: the legacy add_task. With chips: capture_task, falling back to add_task when an
@@ -139,12 +143,13 @@ export function submitQuickCapture(
   nowMs = Date.now(),
 ): { ok: boolean; dropped: boolean } {
   const text = rawText.trim();
-  if (!opts.priority && !opts.durationMin) return { ok: submitQuickTask(text, nowMs).ok, dropped: false };
+  const duration = opts.durationMin ?? opts.durationMinutes ?? null;
+  if (!opts.priority && !duration) return { ok: submitQuickTask(text, nowMs).ok, dropped: false };
   if (text.length < 1 || text.length > 200) return { ok: false, dropped: false };
   const sent = enqueue({
     actionId: newActionId(nowMs), kind: 'capture_task', text, source: 'overlay', timestampMs: nowMs,
     priority: opts.priority ?? defaultPriority,
-    ...(opts.durationMin ? { durationMin: opts.durationMin } : {}),
+    ...(duration ? { durationMin: duration, durationMinutes: duration } : {}),
   });
   if (sent) return { ok: true, dropped: false };
   const ok = submitQuickTask(text, nowMs).ok;
@@ -157,9 +162,14 @@ export function submitQuickWater(nowMs = Date.now()): boolean {
 }
 
 export function submitQuickDose(dose: WidgetNextDoseSummary, undo: boolean, nowMs = Date.now()): boolean {
+  const safeAt = !undo && typeof dose.earliestSafeDoseAtMs === 'number' && dose.earliestSafeDoseAtMs > 0
+    ? dose.earliestSafeDoseAtMs
+    : undefined;
   return enqueue({
     actionId: newActionId(nowMs), kind: 'med_confirm', source: 'overlay',
     medicationId: dose.medicationId, doseTime24: dose.doseTime24, occurrenceKey: dose.occurrenceKey,
+    tappedAtMs: nowMs,
+    ...(safeAt !== undefined ? { earliestSafeDoseAtMs: safeAt } : {}),
     ...(undo ? { undo: true } : {}), timestampMs: nowMs,
   });
 }

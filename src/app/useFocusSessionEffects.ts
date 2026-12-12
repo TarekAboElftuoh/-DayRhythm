@@ -141,12 +141,14 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
     const handleRawAction = (raw: unknown) => {
       const action = parseNativeFocusAction(raw);
       if (!action || handledActionIdsRef.current.has(action.actionId)) return;
-      if (action.action === 'focus_resume' && isBlockingFocusSanctuary(sanctuaryRef.current.type)) {
-        p.showToast(`لا يمكن استئناف التركيز أثناء ${sanctuaryRef.current.labelAr}`, 'warning');
+      const cur = pomodoroRef.current;
+      const startsOrResumes = action.action === 'focus_resume' || (action.action === 'focus_toggle' && !cur.isRunning);
+      if (startsOrResumes && isBlockingFocusSanctuary(sanctuaryRef.current.type)) {
+        p.showToast(`لا يمكن بدء أو استئناف التركيز أثناء ${sanctuaryRef.current.labelAr}`, 'warning');
         return;
       }
-      const cur = pomodoroRef.current;
       const rem = cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds;
+      const wasIdle = !cur.focusSession || cur.focusSession.phase === 'finished';
       const res = applyNativeFocusAction(cur, action, rem, Date.now());
       if (!res.matched) return;
       handledActionIdsRef.current.add(action.actionId);
@@ -154,6 +156,8 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
         const first = handledActionIdsRef.current.values().next().value;
         if (first) handledActionIdsRef.current.delete(first);
       }
+      if (wasIdle && res.next.focusSession?.phase === 'running') idlePresence.markPcSessionStarted(res.next.focusSession.id);
+      else idlePresence.clearIdlePrompt();
       p.setPomodoro(res.next);
       syncPomodoro(res.next);
       if (res.writeBack) recordFocusWriteBack(res.writeBack.block, res.writeBack.result);

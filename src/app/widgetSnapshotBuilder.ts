@@ -1,11 +1,12 @@
 import type {
-  DailyRhythmPlan, DayTask, PrayerTimeItem, ResolvedHabitPlacement, ScheduleBlock, TaskPriority,
+  DailyRhythmPlan, DayTask, LifeProfile, MedicationItem, PrayerTimeItem, ResolvedHabitPlacement, ScheduleBlock, TaskPriority, TravelState,
 } from '../types/dayrhythm';
 import type { HabitPause, HabitPauseKind, HabitWidgetState } from '../types/rhythm/waveOne';
 import type { WidgetHydrationSummary, WidgetNextDoseSummary } from '../types/rhythm/waveTwo';
 import { formatMinutes12h, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { zonedMinuteToEpochMs } from '../engines/rhythm/zonedAlarmTime';
 import { resolveSolarMinutes } from './autoSunThemeStore';
+import { deriveWidgetNextDose } from './widgetSnapshotHealth';
 import {
   buildWidgetHabits, buildWidgetHydration, buildWidgetNextDose,
   buildWidgetTasks, buildWidgetTimeline, withEmojiKey, type WidgetNextDoseInput,
@@ -63,13 +64,16 @@ export interface BuildWidgetSnapshotInput {
   nowMs?: number; todayIso: string; timeZone: string; sunMode: boolean; autoSun: boolean;
   prayers: readonly PrayerTimeItem[];
   dailyRhythmPlan: Pick<DailyRhythmPlan, 'bedtimeMin' | 'bedtimeAbsMin' | 'sunriseMin' | 'maghribMin'>
-    & Partial<Pick<DailyRhythmPlan, 'isFastingToday'>> & { habitPause?: HabitPause };
+    & Partial<Pick<DailyRhythmPlan, 'isFastingToday' | 'dayStartMin' | 'todaySuhoorStartMin'>> & { habitPause?: HabitPause };
   tasks: readonly DayTask[];
   resolvedHabits: readonly ResolvedHabitPlacement[];
   liveBlocks: readonly ScheduleBlock[];
   capsuleTimerState?: WidgetCapsuleLike | null;
   hydration?: { count: number; goal: number; dateIso?: string } | null;
   nextDose?: WidgetNextDoseInput | null;
+  medications?: readonly MedicationItem[];
+  lifeProfile?: LifeProfile;
+  travelState?: TravelState;
 }
 
 function isObligatoryPrayer(p: PrayerTimeItem): p is PrayerTimeItem & { id: ObligatoryPrayerId } {
@@ -97,7 +101,8 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
   const sleepEpochMs = resolveSleepEpochMs(todayIso, timeZone, nowMin, sunriseMin, dailyRhythmPlan);
 
   const tasks = buildWidgetTasks(input.tasks, todayIso);
-  const habits = buildWidgetHabits(input.resolvedHabits, todayIso, dailyRhythmPlan.habitPause, dailyRhythmPlan.isFastingToday);
+  const habitPause = dailyRhythmPlan.habitPause ?? input.lifeProfile?.habitPause ?? undefined;
+  const habits = buildWidgetHabits(input.resolvedHabits, todayIso, habitPause, dailyRhythmPlan.isFastingToday);
   const neutralHabitIds = new Set(habits.filter((h) => h.state === 'paused' || h.state === 'skipped').map((h) => h.id));
   const timeline = buildWidgetTimeline({
     liveBlocks: input.liveBlocks, resolvedHabits: input.resolvedHabits,
@@ -138,11 +143,20 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
           })()
         : null;
 
+  const nextDose = input.nextDose !== undefined
+    ? buildWidgetNextDose(input.nextDose, todayIso)
+    : input.medications
+      ? deriveWidgetNextDose({
+          medications: input.medications, prayers: input.prayers, dailyRhythmPlan,
+          lifeProfile: input.lifeProfile, travelState: input.travelState, todayIso, timeZone,
+        })
+      : null;
+
   return {
     v: 1, generatedAtMs: nowMs, todayIso, timeZone, theme: sunMode ? 'sun' : 'dark', autoSun,
     sunriseEpochMs, maghribEpochMs, sleepEpochMs, tasks, habits, timeline, nowCard, prayers,
     hydration: buildWidgetHydration(input.hydration, todayIso),
-    nextDose: buildWidgetNextDose(input.nextDose, todayIso),
+    nextDose,
   };
 }
 

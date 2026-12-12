@@ -1,7 +1,8 @@
-import React, { Suspense, lazy, useMemo } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Plus, ChevronDown, ChevronUp, BarChart3, Pill } from 'lucide-react';
 import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
+import { subscribeWidgetDeepLink } from '../../services/widgetDeepLinkBus';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { GlassButton } from '../ui/GlassButton';
 import { EmptyState } from '../ui/EmptyState';
@@ -45,10 +46,18 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
     setDeleteMedConfirmed(false);
   };
 
+  const sectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => subscribeWidgetDeepLink((link) => {
+    if (link.kind !== 'next_dose') return false;
+    sectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    return true;
+  }), []);
+
   return (
     <MotionMaxScope>
       <ErrorBoundary sectionTitle="العلاجات والمكملات" compact>
-        <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
+        <section ref={sectionRef} className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 [html.theme-sun_&]:border-black/10">
             <div className="flex items-center gap-2 min-w-0">
               <Pill strokeWidth={1.5} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />

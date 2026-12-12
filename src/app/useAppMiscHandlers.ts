@@ -10,7 +10,8 @@ import { hasPermanentLink, startPermanentLink } from '../services/googleOfflineA
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
-import { parseWidgetDeepLink, publishWidgetDeepLink } from '../services/widgetDeepLinkBus';
+import { publishWidgetDeepLink } from '../services/widgetDeepLinkBus';
+import { dispatchLaunchAction } from './launchActionRouter';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 
 export interface UseAppMiscHandlersParams {
@@ -31,6 +32,7 @@ export interface UseAppMiscHandlersParams {
   setStreaks: Dispatch<SetStateAction<DualStreaks>>;
   handleSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
   setAutoStartVoice: Dispatch<SetStateAction<boolean>>;
+  onOpenFocus?: () => void;
   localWriteLockUntilRef: MutableRefObject<number>;
   pushToTasksVaultImmediately: (patch?: Record<string, unknown>) => Promise<void>;
   pushFullCloudBackupImmediately: () => Promise<boolean | void>;
@@ -55,6 +57,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     setStreaks,
     handleSetQuietMode,
     setAutoStartVoice,
+    onOpenFocus,
     localWriteLockUntilRef,
     pushToTasksVaultImmediately,
     pushFullCloudBackupImmediately,
@@ -122,51 +125,46 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     showToast('🔕 تم الإيقاف المتزامن على الموبايل والكمبيوتر في نفس اللحظة ✓', 'success');
   }, [emitCrossDeviceSync, setActiveAudioAlert, setAlarmRinging, setPersistentAlert, setSmartChargeAudioActive, showToast]);
 
-  useEffect(() => {
-    if (shortcutHandledRef.current) return;
-    const params = new URLSearchParams(window.location.search);
-    const action = params.get('action');
-    if (!action) return;
-    shortcutHandledRef.current = true;
-    try {
-      window.history.replaceState({}, '', window.location.pathname || '/');
-    } catch {
-      // ignore history errors
-    }
-    if (action === 'water') {
-      setActiveTab('dashboard');
-      // Same path as a tap: gets a cup id and the direct cloud push.
+  const runLaunchAction = useCallback((raw: string | null | undefined) => dispatchLaunchAction(raw, {
+    openDashboard: () => setActiveTab('dashboard'),
+    openAssistant: (autoVoice) => {
+      setActiveTab('assistant');
+      if (autoVoice) {
+        setAutoStartVoice(true);
+        showToast('🎙️ اختصار سريع: فتح شات Gemini بالصوت');
+      }
+    },
+    logWaterShortcut: () => {
       handleLogWaterCup({ deferDriveBackup: true });
       triggerHapticWaveform('water_cup');
       showToast('💧 اختصار سريع: تم تسجيل +1 كوب ماء بنجاح ✓', 'success');
-    } else if (action === 'meeting') {
-      setActiveTab('dashboard');
+    },
+    enableMeetingQuiet: () => {
       handleSetQuietMode('vibrate_only', 30);
       triggerHapticWaveform('water_cup');
-    } else if (action === 'voice') {
-      setActiveTab('assistant');
-      setAutoStartVoice(true);
-      showToast('🎙️ اختصار سريع: فتح شات Gemini بالصوت');
-    } else if (action === 'chat') {
-      setActiveTab('assistant');
-    } else {
-      const widgetLink = parseWidgetDeepLink(action);
-      if (widgetLink) { setActiveTab('dashboard'); publishWidgetDeepLink(widgetLink); }
-    }
-  }, [handleSetQuietMode, handleLogWaterCup, setActiveTab, setAutoStartVoice, shortcutHandledRef, showToast]);
+    },
+    openFocus: onOpenFocus,
+    publishDeepLink: publishWidgetDeepLink,
+  }), [handleLogWaterCup, handleSetQuietMode, onOpenFocus, setActiveTab, setAutoStartVoice, showToast]);
+
+  useEffect(() => {
+    if (shortcutHandledRef.current) return;
+    const action = new URLSearchParams(window.location.search).get('action');
+    if (!action) return;
+    shortcutHandledRef.current = true;
+    try { window.history.replaceState({}, '', window.location.pathname || '/'); } catch { /* ignore */ }
+    runLaunchAction(action);
+  }, [runLaunchAction, shortcutHandledRef]);
 
   useEffect(() => {
     const onWidgetAction = (ev: Event) => {
       const d = (ev as CustomEvent<string | { action?: string; taskId?: string }>).detail;
       const raw = typeof d === 'string' ? d : d?.action === 'open_task' && d.taskId ? `open_task:${d.taskId}` : d?.action;
-      const link = parseWidgetDeepLink(raw);
-      if (!link) return;
-      setActiveTab('dashboard');
-      publishWidgetDeepLink(link);
+      runLaunchAction(raw);
     };
     window.addEventListener('dayrhythm:widget-action', onWidgetAction);
     return () => window.removeEventListener('dayrhythm:widget-action', onWidgetAction);
-  }, [setActiveTab]);
+  }, [runLaunchAction]);
 
   useEffect(() => {
     const onOpenAssistant = (ev: Event) => {

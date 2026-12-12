@@ -7,6 +7,30 @@ import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { resolveQuiet, writeStoredQuiet, type QuietSyncFields } from './quietModeState';
 import { toPlainRecord } from './syncBoundaryGuards';
 
+export const QUIET_TOGGLE_EVENT = 'dayrhythm:quiet-toggle' as const;
+
+export interface QuietToggleOptions {
+  enabled?: boolean;
+  minutes?: number;
+  atMs?: number;
+}
+
+/** Pure transition for `quiet_toggle` quick action / QS tile (never persists on load). */
+export function resolveQuietToggleTransition(
+  currentMode: QuietModeType,
+  opts?: QuietToggleOptions,
+): { mode: QuietModeType; durationMinutes: number } {
+  const clampMin = (m: number | undefined) =>
+    typeof m === 'number' && Number.isFinite(m) ? Math.max(0, Math.min(720, Math.round(m))) : 30;
+  if (opts?.enabled === false) return { mode: 'normal', durationMinutes: 0 };
+  if (opts?.enabled === true) {
+    return { mode: currentMode === 'normal' ? 'vibrate_only' : currentMode, durationMinutes: clampMin(opts.minutes) };
+  }
+  return currentMode === 'normal'
+    ? { mode: 'vibrate_only', durationMinutes: clampMin(opts?.minutes) }
+    : { mode: 'normal', durationMinutes: 0 };
+}
+
 export interface UseQuietSanctuaryParams {
   quietMode: QuietModeType;
   quietRemainingSec: number;
@@ -142,5 +166,23 @@ export function useQuietSanctuary({
     handleSetQuietMode(next, next === 'normal' ? 0 : 30);
   }, [handleSetQuietMode, quietMode]);
 
-  return { handleSetQuietMode, handleCycleQuietMode };
+  const handleToggleQuiet = useCallback(
+    (opts?: QuietToggleOptions): boolean => {
+      const next = resolveQuietToggleTransition(quietModeRef.current, opts);
+      handleSetQuietMode(next.mode, next.durationMinutes);
+      return true;
+    },
+    [handleSetQuietMode, quietModeRef],
+  );
+
+  useEffect(() => {
+    const onQuietToggle = (ev: Event) => {
+      const detail = (ev as CustomEvent<QuietToggleOptions | undefined>).detail;
+      handleToggleQuiet(detail);
+    };
+    window.addEventListener(QUIET_TOGGLE_EVENT, onQuietToggle);
+    return () => window.removeEventListener(QUIET_TOGGLE_EVENT, onQuietToggle);
+  }, [handleToggleQuiet]);
+
+  return { handleSetQuietMode, handleCycleQuietMode, handleToggleQuiet };
 }

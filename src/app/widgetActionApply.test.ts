@@ -109,4 +109,82 @@ describe('widgetActionApply add_task & validation', () => {
     expect(toggleQuiet).toHaveBeenCalledWith({ enabled: true, minutes: 30, atMs: 1700000010005 });
     expect(drainPendingWidgetActions(deps)).toEqual({ drained: 0, applied: 0 });
   });
+
+  it('never acknowledges Wave 2 actions before applying them when handlers are missing or return false', () => {
+    const ackWidgetAction = vi.fn();
+    const queue = JSON.stringify([
+      { actionId: 'w_defer', kind: 'water_add', source: 'widget', timestampMs: 1_700_000_001_000 },
+      { actionId: 'm_defer', kind: 'med_confirm', source: 'widget', medicationId: 'm1', timestampMs: 1_700_000_001_001 },
+      { actionId: 'f_defer', kind: 'focus_toggle', source: 'shortcut', timestampMs: 1_700_000_001_002 },
+      { actionId: 'q_defer', kind: 'quiet_toggle', source: 'qs_tile', enabled: true, timestampMs: 1_700_000_001_003 },
+      { actionId: 'c_defer', kind: 'capture_task', text: 'مهمة', source: 'overlay', timestampMs: 1_700_000_001_004 },
+    ]);
+    const res = drainPendingWidgetActions({
+      bridge: { consumePendingWidgetActions: () => queue, ackWidgetAction },
+      tasks: [], patchTask: vi.fn(), habits: [], toggleHabitToday: vi.fn(), todayIso: TODAY,
+      logWaterCup: () => false,
+    });
+    expect(res).toEqual({ drained: 0, applied: 0 });
+    expect(ackWidgetAction).not.toHaveBeenCalled();
+    expect(storage.size).toBe(0);
+  });
+
+  it('preserves priority & durationMinutes on add_task and capture_task while keeping plain titles backward-compatible', () => {
+    const created: DayTask[] = [];
+    const ackWidgetAction = vi.fn();
+    const queue = JSON.stringify([
+      { actionId: 'a_meta', kind: 'add_task', title: 'تحضير العرض', priority: 'high', durationMinutes: 45, timestampMs: 1_700_000_002_000 },
+      { actionId: 'c_meta', kind: 'capture_task', text: 'مراجعة التصميم', source: 'overlay', priority: 'low', durationMinutes: 30, timestampMs: 1_700_000_002_001 },
+      { actionId: 'a_plain', kind: 'add_task', title: 'شراء قهوة', timestampMs: 1_700_000_002_002 },
+    ]);
+    const res = drainPendingWidgetActions({
+      bridge: { consumePendingWidgetActions: () => queue, ackWidgetAction },
+      tasks: created, patchTask: vi.fn(), upsertTask: (t) => created.push(t),
+      habits: [], toggleHabitToday: vi.fn(), todayIso: TODAY,
+    });
+    expect(res).toEqual({ drained: 3, applied: 3 });
+    expect(created[0]).toMatchObject({ title: 'تحضير العرض', priority: 'high', durationMin: 45 });
+    expect(created[1]).toMatchObject({ title: 'مراجعة التصميم', priority: 'low', durationMin: 30 });
+    expect(created[2]).toMatchObject({ title: 'شراء قهوة', priority: 'medium' });
+    expect(created[2].durationMin).toBeUndefined();
+  });
+
+  it('enforces 1B2 early-tap med_confirm rule: blocks silent logging before earliestSafeDoseAtMs and logs immediately when safe or absent', () => {
+    const confirmMedication = vi.fn((_opts: { medicationId?: string; tappedAtMs: number }) => true);
+    const requireEarlyDoseConfirm = vi.fn(() => true);
+    const ackWidgetAction = vi.fn();
+    const queue = JSON.stringify([
+      {
+        actionId: 'med_early', kind: 'med_confirm', source: 'widget', medicationId: 'm1', doseTime24: '14:00',
+        occurrenceKey: 'med_m1_2026-06-15_840', tappedAtMs: 1000, earliestSafeDoseAtMs: 5000, timestampMs: 1000,
+      },
+      {
+        actionId: 'med_no_guard', kind: 'med_confirm', source: 'widget', medicationId: 'm2', doseTime24: '08:00',
+        tappedAtMs: 2000, timestampMs: 2000,
+      },
+      {
+        actionId: 'med_zero_guard', kind: 'med_confirm', source: 'shortcut', medicationId: 'm3', doseTime24: '10:00',
+        tappedAtMs: 3000, earliestSafeDoseAtMs: 0, timestampMs: 3000,
+      },
+      {
+        actionId: 'med_safe', kind: 'med_confirm', source: 'widget', medicationId: 'm4', doseTime24: '16:00',
+        tappedAtMs: 6000, earliestSafeDoseAtMs: 5000, timestampMs: 6000,
+      },
+    ]);
+    const res = drainPendingWidgetActions({
+      bridge: { consumePendingWidgetActions: () => queue, ackWidgetAction },
+      tasks: [], patchTask: vi.fn(), habits: [], toggleHabitToday: vi.fn(), todayIso: TODAY,
+      confirmMedication, requireEarlyDoseConfirm,
+    });
+    expect(res).toEqual({ drained: 4, applied: 3 });
+    expect(requireEarlyDoseConfirm).toHaveBeenCalledTimes(1);
+    expect(requireEarlyDoseConfirm).toHaveBeenCalledWith(expect.objectContaining({
+      actionId: 'med_early', medicationId: 'm1', tappedAtMs: 1000, earliestSafeDoseAtMs: 5000,
+    }));
+    expect(confirmMedication).toHaveBeenCalledTimes(3);
+    expect(confirmMedication.mock.calls.map((c) => [c[0].medicationId, c[0].tappedAtMs])).toEqual([
+      ['m2', 2000], ['m3', 3000], ['m4', 6000],
+    ]);
+    expect(ackWidgetAction).toHaveBeenCalledTimes(4);
+  });
 });
