@@ -7,7 +7,7 @@ const distDir = path.join(rootDir, 'dist');
 
 console.log('[DayRhythm] Building standalone native web bundle (no Workbox SW cache)...');
 
-execSync('npx vite build', {
+execSync('pnpm exec vite build', {
   cwd: rootDir,
   stdio: 'inherit',
   env: {

@@ -29,10 +29,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: 'pnpm'
       - name: Install dependencies cleanly, test, and build web bundle
         env:
           VITE_APP_VERSION: v2.0.${{ github.run_number }}
@@ -40,10 +42,10 @@ jobs:
           VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
         run: |
-          npm ci --legacy-peer-deps --no-audit --no-fund
-          npm run lint
-          npm test
-          npm run build:native
+          pnpm install --frozen-lockfile
+          pnpm run lint
+          pnpm test
+          pnpm run build:native
       - name: Package lightweight Web OTA bundle (dayrhythm-web-ota.zip)
         run: |
           mkdir -p release-ota
@@ -86,10 +88,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: 'pnpm'
       - name: Build DayRhythm web bundle into APK assets
         env:
           VITE_APP_VERSION: v2.0.${{ github.run_number }}
@@ -97,8 +101,8 @@ jobs:
           VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
         run: |
-          npm ci --legacy-peer-deps --no-audit --no-fund
-          npm run build:native
+          pnpm install --frozen-lockfile
+          pnpm run build:native
           mkdir -p native/android-webkit/app/src/main/assets/www
           cp -r dist/. native/android-webkit/app/src/main/assets/www/
       - name: Set up JDK 17
@@ -198,10 +202,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: 'pnpm'
 
       - name: Build DayRhythm web bundle & Windows icon
         shell: pwsh
@@ -211,8 +217,8 @@ jobs:
           VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
         run: |
-          npm ci --legacy-peer-deps --no-audit --no-fund
-          npm run build:native
+          pnpm install --frozen-lockfile
+          pnpm run build:native
           New-Item -ItemType Directory -Force -Path "native/windows-dotnet/www" | Out-Null
           Copy-Item -Path "dist\*" -Destination "native/windows-dotnet/www" -Recurse -Force
           node scripts/png-to-ico.mjs public/pwa-512x512.png native/windows-dotnet/app.ico

@@ -1,6 +1,6 @@
 /**
  * Master the nine canonical clips as 48 kHz mono Vorbis (q6).
- * Run npm run build:sounds, or npm run build:sounds -- --check for a temporary export.
+ * Run pnpm run build:sounds, or pnpm run build:sounds -- --check for a temporary export.
  */
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
