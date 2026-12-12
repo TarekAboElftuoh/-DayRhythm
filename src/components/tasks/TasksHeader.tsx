@@ -15,7 +15,9 @@ const ROLLOVER: ReadonlyArray<{ mode: TaskRolloverMode; label: string }> = [
 
 const tool = (on: boolean) =>
   `relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border cursor-pointer transition-colors ${
-    on ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]' : 'border-white/15 text-zinc-400 hover:text-zinc-200'
+    on
+      ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
+      : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
   }`;
 
 export const TasksHeader: React.FC<{
@@ -41,7 +43,7 @@ export const TasksHeader: React.FC<{
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="عرض المهام" className="flex min-w-[216px] flex-1 rounded-xl border border-white/15 bg-zinc-900 p-0.5">
+        <div role="tablist" aria-label="عرض المهام" className="flex min-w-[216px] flex-1 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] p-0.5">
           {TASK_VIEWS.map((view) => {
             const on = p.view === view;
             const count = quietCount(view);
@@ -53,7 +55,7 @@ export const TasksHeader: React.FC<{
                 aria-selected={on}
                 onClick={() => { haptic('tick'); p.onView(view); }}
                 className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] text-xs cursor-pointer transition-colors ${
-                  on ? 'bg-[var(--dr-aqua)]/12 font-semibold text-[var(--dr-aqua)]' : 'font-medium text-zinc-400 hover:text-zinc-200'
+                  on ? 'border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-aqua)]' : 'border border-transparent font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {VIEW_LABEL[view]}
@@ -77,8 +79,8 @@ export const TasksHeader: React.FC<{
       </div>
 
       {rolloverOpen && (
-        <div role="radiogroup" aria-label="عند ترحيل مهمة" className="rounded-xl border border-white/15 bg-zinc-900 p-2">
-          <p className="px-1 pb-1 text-xs text-zinc-500">المهمة المُرحّلة تفضل:</p>
+        <div role="radiogroup" aria-label="عند ترحيل مهمة" className="glass-elevated rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-2">
+          <p className="px-1 pb-1 text-xs text-[var(--text-muted)]">المهمة المُرحّلة تفضل:</p>
           <div className="flex gap-1">
             {ROLLOVER.map((r) => (
               <button
@@ -87,8 +89,8 @@ export const TasksHeader: React.FC<{
                 role="radio"
                 aria-checked={p.rolloverMode === r.mode}
                 onClick={() => { haptic('tick'); p.onRolloverMode(r.mode); setRolloverOpen(false); }}
-                className={`min-h-[44px] min-w-0 flex-1 rounded-lg px-1 text-xs cursor-pointer transition-colors ${
-                  p.rolloverMode === r.mode ? 'bg-[var(--dr-aqua)]/12 font-semibold text-[var(--dr-aqua)]' : 'text-zinc-400'
+                className={`min-h-[44px] min-w-0 flex-1 rounded-lg border px-1 text-xs cursor-pointer transition-colors ${
+                  p.rolloverMode === r.mode ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-aqua)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {r.label}
@@ -99,7 +101,7 @@ export const TasksHeader: React.FC<{
       )}
 
       {searching && (
-        <div className="flex items-center gap-1 rounded-xl border border-white/15 bg-zinc-900 ps-3 focus-within:border-[var(--dr-aqua)]">
+        <div className="flex items-center gap-1 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] ps-3 focus-within:border-[var(--dr-aqua)]">
           <input
             type="search"
             autoFocus
@@ -108,9 +110,9 @@ export const TasksHeader: React.FC<{
             onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); closeSearch(); } }}
             placeholder="ابحث في المهام والملاحظات"
             aria-label="بحث في المهام"
-            className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-zinc-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
-          <button type="button" aria-label="إغلاق البحث" onClick={closeSearch} className="flex min-h-[44px] min-w-[44px] items-center justify-center text-zinc-400 cursor-pointer">
+          <button type="button" aria-label="إغلاق البحث" onClick={closeSearch} className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors">
             <X strokeWidth={1.75} className="h-4 w-4" />
           </button>
         </div>

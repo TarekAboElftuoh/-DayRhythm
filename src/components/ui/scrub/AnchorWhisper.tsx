@@ -15,7 +15,7 @@ export const AnchorWhisper: React.FC<{ text: string; show: boolean; onNudge?: ()
         transition={{ duration: 0.15 }}
         disabled={!onNudge}
         onClick={() => onNudge?.()}
-        className="mt-1 block w-full cursor-pointer text-start text-[10px] text-amber-400/80 disabled:cursor-default"
+        className="mt-1 block w-full cursor-pointer text-start text-[10px] text-amber-400/80 [html.theme-sun_&]:text-amber-700 disabled:cursor-default"
       >
         {text}{onNudge ? nudgeLabel : ''}
       </m.button>

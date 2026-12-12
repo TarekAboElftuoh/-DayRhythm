@@ -65,14 +65,14 @@ export const NumberScrub: React.FC<{
   );
 
   return (
-    <div dir="ltr" role="group" aria-label={label} className={`flex h-12 items-center overflow-hidden rounded-full bg-black ${SCRUB_BORDER} [html.theme-sun_&]:bg-white [html.theme-sun_&]:border-black/15`}>
+    <div dir="ltr" role="group" aria-label={label} className={`flex h-12 items-center overflow-hidden rounded-full bg-black [html.theme-sun_&]:bg-[#ffffff] ${SCRUB_BORDER}`}>
       {button(-1)}
       {draft === null ? (
         <button
           type="button"
           aria-label={`${label ?? ''} ${value} ${unit}`.trim()}
           onClick={() => { cancelled.current = false; setDraft(String(value)); }}
-          className="h-full min-w-0 flex-1 font-mono-tabular text-sm font-bold text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a6650] cursor-text"
+          className="h-full min-w-0 flex-1 font-mono-tabular text-sm font-bold text-[var(--dr-aqua)] cursor-text"
         >
           <span dir="rtl"><bdi dir="ltr">{value}</bdi>{unit && <span className="ms-1 text-[13px] font-medium text-[var(--text-muted)]">{unit}</span>}</span>
           {typedHint && <Pencil aria-hidden="true" strokeWidth={1.75} className="ms-1 inline h-3 w-3 text-[var(--text-muted)]" />}
@@ -95,7 +95,7 @@ export const NumberScrub: React.FC<{
             cancelled.current = e.key === 'Escape';
             e.currentTarget.blur();
           }}
-          className="h-full w-full min-w-0 flex-1 bg-transparent text-center font-mono-tabular text-sm font-bold text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a6650] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--dr-aqua)]"
+          className="h-full w-full min-w-0 flex-1 bg-transparent text-center font-mono-tabular text-sm font-bold text-[var(--dr-aqua)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--dr-aqua)]"
         />
       )}
       {button(1)}

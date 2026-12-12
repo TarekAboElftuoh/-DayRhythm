@@ -79,14 +79,14 @@ export const AlertMetaRow: React.FC<{
     )}
     {data.time12h && (
       <>
-        <span className="text-zinc-500">·</span>
-        <span className="font-mono-tabular font-semibold text-zinc-200">{data.time12h}</span>
+        <span className="text-[var(--text-muted)]">·</span>
+        <span className="font-mono-tabular font-semibold text-[var(--text-primary)]">{data.time12h}</span>
       </>
     )}
     {countdownText && !data.isContinuous && (
       <>
-        <span className="text-zinc-500">·</span>
-        <span className="font-mono-tabular text-zinc-400">{countdownText}</span>
+        <span className="text-[var(--text-muted)]">·</span>
+        <span className="font-mono-tabular text-[var(--text-muted)]">{countdownText}</span>
       </>
     )}
     {typeof queuedCount === 'number' && queuedCount > 0 && (

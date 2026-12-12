@@ -36,14 +36,14 @@ export const LiveAlertsSection: React.FC<{
   return (
     <>
       {/* Primary Section 1: OnePlus 12R Dynamic Island (Live Alerts) + Persistent Countdown Notification */}
-      <section className="glass-card rounded-2xl border p-4 space-y-4">
+      <section className="glass-card rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-4 space-y-4 text-[var(--text-primary)]">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 id="live-alerts-label" className="text-sm font-bold text-white flex items-center gap-2">
+            <h2 id="live-alerts-label" className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
               <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
               <span>كبسولة شريط الحالة (Live Alerts)</span>
             </h2>
-            <p className="text-xs text-zinc-400 leading-relaxed">
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               تظهر تلقائياً في شريط حالة OnePlus 12R (بجوار الكاميرا) قبل الموعد بـ {deviceSettings.liveAlertsLeadMinutes} دقائق أو طوال الوقت مع الإيموجي والعدّاد التنازلي وحالة الشحن.
             </p>
           </div>
@@ -60,8 +60,8 @@ export const LiveAlertsSection: React.FC<{
           <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0 flex-1">
               <AlertTriangle strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-              <div className="text-xs text-amber-100 leading-relaxed">
-                <span className="font-bold block text-amber-300">إذن النظام مطلوب لإظهار Live Alerts</span>
+              <div className="text-xs text-[var(--text-primary)] leading-relaxed">
+                <span className="font-bold block text-amber-300 [html.theme-sun_&]:text-amber-700">إذن النظام مطلوب لإظهار Live Alerts</span>
                 فعّل خيار «التنبيهات المباشرة / Promoted Notifications» للتطبيق في إعدادات أندرويد 16 حتى تظهر الكبسولة أعلى الشاشة.
               </div>
             </div>
@@ -85,7 +85,7 @@ export const LiveAlertsSection: React.FC<{
             <button
               type="button"
               onClick={openLiveAlertSettings}
-              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer flex items-center gap-1"
+              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 transition-colors cursor-pointer flex items-center gap-1"
             >
               <span>فتح الإعدادات</span>
               <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
@@ -106,7 +106,7 @@ export const LiveAlertsSection: React.FC<{
                 {/* Lead time options: 5 / 10 / 15 / 20 / 30 min + Always On */}
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                       <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                       <span>تبدأ الكبسولة بالظهور قبل الموعد بـ</span>
                     </span>
@@ -128,13 +128,13 @@ export const LiveAlertsSection: React.FC<{
                 </div>
 
                 {/* Charging Capsule Toggle */}
-                <div className="glass-card flex items-center justify-between gap-4 rounded-2xl border px-4 py-3">
+                <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] px-4 py-3">
                   <div className="min-w-0">
-                    <div id="live-alerts-charging-label" className="text-xs font-semibold text-white flex items-center gap-1.5">
+                    <div id="live-alerts-charging-label" className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                       <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                       <span>إظهار كبسولة الشحن المباشرة</span>
                     </div>
-                    <div className="text-xs text-zinc-400 mt-0.5">
+                    <div className="text-xs text-[var(--text-muted)] mt-0.5">
                       تعرض نسبة البطارية والوقت المتبقي للحد المحدد في شريط الحالة عند توصيل الشاحن
                     </div>
                   </div>

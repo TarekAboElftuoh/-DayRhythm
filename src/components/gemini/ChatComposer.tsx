@@ -30,7 +30,7 @@ export const ChatComposer: React.FC<{
   onStopGeneration,
 }) => (
   <>
-    <div className="px-3 sm:px-4 py-2 border-t border-white/[0.06] flex shrink-0 items-center gap-2 overflow-x-auto bg-[var(--bg-surface)] no-scrollbar">
+    <div className="px-3 sm:px-4 py-2 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] flex shrink-0 items-center gap-2 overflow-x-auto bg-[var(--bg-surface)] no-scrollbar">
       {mode === 'chat'
         ? QUICK_ACTION_CHIPS.map((chip, idx) => (
             <GlassButton
@@ -60,7 +60,7 @@ export const ChatComposer: React.FC<{
     </div>
 
     {voiceNote && (
-      <div className="px-4 py-1.5 border-t border-white/[0.06] bg-[var(--dr-aqua)]/[0.06] text-xs text-[var(--dr-aqua)] flex shrink-0 items-center justify-between gap-2 overflow-hidden">
+      <div className="px-4 py-1.5 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--dr-aqua)]/[0.06] text-xs text-[var(--dr-aqua)] flex shrink-0 items-center justify-between gap-2 overflow-hidden">
         <span>{voiceNote}</span>
         {isListeningVoice && (
           <GlassButton variant="danger" size="sm" onClick={onToggleVoiceInput} className="whitespace-nowrap">
@@ -76,7 +76,7 @@ export const ChatComposer: React.FC<{
         onStopVoiceIfListening();
         onSendMessage();
       }}
-      className="p-3 sm:p-4 border-t border-white/[0.06] bg-[var(--bg-surface)] flex shrink-0 items-end gap-2.5"
+      className="p-3 sm:p-4 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] flex shrink-0 items-end gap-2.5"
     >
       <GlassButton
         variant={isListeningVoice ? 'danger' : 'default'}
@@ -113,7 +113,7 @@ export const ChatComposer: React.FC<{
                 ? 'ابحث مباشرة على الويب...'
                 : 'اكتب أمرك لـ Gemini…'
         }
-        className="flex-1 min-w-0 min-h-[44px] max-h-[140px] resize-none rounded-2xl border border-white/[0.06] bg-[var(--bg-card)] px-4 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]/60 leading-relaxed"
+        className="flex-1 min-w-0 min-h-[44px] max-h-[140px] resize-none rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-card)] px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)] leading-relaxed"
       />
 
       {loading ? (

@@ -34,10 +34,10 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
   const isFree = selectedBlockId === null;
 
   return (
-    <div className="mb-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+    <div className="mb-4 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] p-2.5">
       <div className="mb-2 flex items-center justify-between gap-2 px-1">
-        <span className="text-xs font-semibold text-zinc-200">ربط التركيز بكتل اليوم</span>
-        <span className="font-mono-tabular text-[11px] text-zinc-400">
+        <span className="text-xs font-semibold text-[var(--text-primary)]">ربط التركيز بكتل اليوم</span>
+        <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
           {blocks.length > 0 ? `${blocks.length} كتل اليوم` : 'تركيز حر'}
         </span>
       </div>
@@ -49,8 +49,8 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
           onClick={() => onSelectBlock(null)}
           className={`flex min-h-[44px] w-full items-center justify-between rounded-xl border px-3 py-2 text-start text-xs font-medium transition-colors duration-150 ${
             isFree
-              ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]'
-              : 'border-[var(--border-subtle)] bg-transparent text-zinc-300 hover:border-white/20'
+              ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
+              : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
           } ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
         >
           <span>تركيز حر (غير مرتبط بكتلة)</span>
@@ -58,7 +58,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
         </button>
 
         {blocks.length === 0 && (
-          <p className="px-2 py-1 text-[11px] text-zinc-400">لا توجد كتل 40 د أو أكثر اليوم</p>
+          <p className="px-2 py-1 text-[11px] text-[var(--text-muted)]">لا توجد كتل 40 د أو أكثر اليوم</p>
         )}
 
         {blocks.map((block) => {
@@ -69,8 +69,8 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
               key={block.blockId}
               className={`flex items-center gap-1.5 rounded-xl border px-2 py-1 transition-colors duration-150 ${
                 selected
-                  ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/10'
-                  : 'border-[var(--border-subtle)] bg-transparent'
+                  ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
+                  : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-transparent'
               }`}
             >
               <button
@@ -81,12 +81,12 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
                   locked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                 }`}
               >
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-100">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                   <span className="truncate">
                     <EmojiText text={`${block.emoji} ${block.title}`} size={13} />
                   </span>
                 </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400">
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
                   <span className="font-mono-tabular">{timeLabel}</span>
                   <span className="font-mono-tabular">{block.durationMin} د</span>
                   <span>{KIND_LABEL_AR[block.kind]}</span>
@@ -107,7 +107,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
                 className={`min-h-[44px] shrink-0 rounded-lg border px-2 text-[11px] font-medium transition-colors duration-150 cursor-pointer ${
                   block.autoStart
                     ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                    : 'border-[var(--border-subtle)] bg-transparent text-zinc-400 hover:text-zinc-200'
+                    : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 بدء تلقائي

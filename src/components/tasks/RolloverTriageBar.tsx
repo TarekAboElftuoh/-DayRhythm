@@ -14,7 +14,7 @@ const countLabel = (n: number): React.ReactNode => {
   return <><bdi dir="ltr">{n}</bdi> {n <= 10 ? 'مهام مُرحّلة' : 'مهمة مُرحّلة'}</>;
 };
 
-const action = 'min-h-[44px] min-w-[44px] rounded-xl border border-white/15 px-3 text-xs text-zinc-200 cursor-pointer transition-colors hover:border-[var(--dr-aqua)]/60';
+const action = 'min-h-[44px] min-w-[44px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] px-3 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:border-[var(--dr-aqua)]';
 
 /** One calm line for tasks that rolled over; the deadline (`dueDate`) is never moved. */
 export const RolloverTriageBar: React.FC<{
@@ -32,12 +32,12 @@ export const RolloverTriageBar: React.FC<{
   };
 
   return (
-    <div className="rounded-xl border border-white/15 bg-zinc-900">
+    <div className="glass-card rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)]">
       <div className="flex items-center gap-1 p-1">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 px-2 text-start text-xs text-zinc-200 cursor-pointer">
-          <TriangleAlert strokeWidth={1.75} className="h-4 w-4 shrink-0 text-amber-300" />
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 px-2 text-start text-xs text-[var(--text-primary)] cursor-pointer">
+          <TriangleAlert strokeWidth={1.75} className="h-4 w-4 shrink-0 text-amber-300 [html.theme-sun_&]:text-amber-700" />
           <span className="truncate">{countLabel(rolled.length)}</span>
-          <ChevronDown strokeWidth={1.75} className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown strokeWidth={1.75} className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         <button type="button" onClick={() => { haptic('click'); rolled.forEach((t) => move(t, todayIso)); }} className={action}>
           الكل لليوم
@@ -45,17 +45,17 @@ export const RolloverTriageBar: React.FC<{
       </div>
 
       {open && (
-        <ul className="max-h-[40dvh] overflow-y-auto border-t border-white/15">
+        <ul className="max-h-[40dvh] overflow-y-auto border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
           {rolled.map((task) => {
             const late = overdueDays(task, todayIso);
             return (
               <li key={task.id} className="space-y-1 px-3 py-2">
-                <p className="truncate text-sm text-zinc-100">
+                <p className="truncate text-sm text-[var(--text-primary)]">
                   {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
                   <EmojiText text={task.title} size={15} />
                 </p>
                 <div className="flex flex-wrap items-center gap-1">
-                  <span className="me-auto text-xs text-amber-300">{late > 0 && <OverdueLabel days={late} />}</span>
+                  <span className="me-auto text-xs text-amber-300 [html.theme-sun_&]:text-amber-700">{late > 0 && <OverdueLabel days={late} />}</span>
                   <button type="button" onClick={() => { haptic('tick'); move(task, todayIso); }} className={action}>اليوم</button>
                   <button type="button" onClick={() => { haptic('tick'); move(task, tomorrowIso); }} className={action}>بكرة</button>
                   <button type="button" onClick={() => { haptic('tick'); move(task, undefined); }} className={action}>للوارد</button>

@@ -152,7 +152,7 @@ export const ListStrip: React.FC<{
               setEditing({ ...editing, value: e.target.value });
             }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitEdit(); } else if (e.key === 'Escape') closeEdit(); }}
-            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--border-locked)] bg-black focus:border-[var(--dr-aqua)] px-4 text-xs text-[var(--text-primary)] focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] focus:border-[var(--dr-aqua)] px-4 text-xs text-[var(--text-primary)] focus:outline-none"
           />
           <button type="button" onClick={commitEdit} aria-label="حفظ" className={`${chipClass(true)} flex min-w-11 shrink-0 items-center justify-center`}>
             <Check strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
@@ -208,7 +208,7 @@ export const ListStrip: React.FC<{
             onBlur={commitAdd}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitAdd(); } else if (e.key === 'Escape') { e.preventDefault(); cancelledRef.current = true; setAdding(null); } }}
             placeholder="اسم القائمة"
-            className="min-h-[44px] shrink-0 rounded-xl border border-[var(--border-locked)] bg-black focus:border-[var(--dr-aqua)] px-3.5 text-xs text-[var(--text-primary)] focus:outline-none"
+            className="min-h-[44px] shrink-0 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] focus:border-[var(--dr-aqua)] px-3.5 text-xs text-[var(--text-primary)] focus:outline-none"
           />
         )}
       </div>

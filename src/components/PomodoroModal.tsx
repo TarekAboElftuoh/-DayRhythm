@@ -85,10 +85,10 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
 
   const renderBody = (headerTitle: React.ReactNode) => (
     <>
-      <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
+      <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
         <div className="min-w-0">
           {headerTitle}
-          <p className="text-xs text-zinc-400 mt-0.5">
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
             {isFocus ? 'جلسة تركيز · يتبعها تلقائياً استراحة 5 دقائق' : 'استراحة هادئة · تحول لوني تلقائي للأخضر'}
           </p>
         </div>
@@ -111,10 +111,10 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
             <span className="text-xs font-semibold mb-1" style={{ color: accentHex }}>
               {isFocus ? 'تركيز عميق' : 'استراحة تلقائية'}
             </span>
-            <span className="font-mono-tabular text-4xl font-bold text-white tracking-tight">
+            <span className="font-mono-tabular text-4xl font-bold text-[var(--text-primary)] tracking-tight">
               {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
             </span>
-            <span className="font-mono-tabular text-xs text-zinc-500 mt-1">
+            <span className="font-mono-tabular text-xs text-[var(--text-muted)] mt-1">
               الدورات المكتملة: {state.completedCycles}
             </span>
           </div>
@@ -150,7 +150,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
           onToggleAutoStart={focus.toggleAutoStart}
         />
       )}
-      <div className="grid grid-cols-3 gap-2 mb-4 p-1 rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)]">
+      <div className="grid grid-cols-3 gap-2 mb-4 p-1 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)]">
         {([{ min: 25, label: '25 د ⭐ قياسي' }, { min: 50, label: '50 د ممتد' }, { min: 5, label: '5 د استراحة' }] as const).map((p) => {
           const active = p.min === 5 ? !isFocus : state.presetMinutes === p.min && isFocus;
           return (
@@ -188,14 +188,14 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
           <Drawer.Overlay className="fixed inset-0 z-50 bg-black/[0.82]" />
           <Drawer.Content
             dir="rtl" aria-describedby={undefined} aria-label="مؤقت بومودورو القياسي"
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border-t border-x glass-elevated text-zinc-100 outline-none"
+            className="glass-card fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border-t border-x border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)] outline-none"
           >
             <div className="pt-3 pb-1 flex justify-center shrink-0">
-              <Drawer.Handle className="h-1.5 w-11 rounded-full bg-white/20" />
+              <Drawer.Handle className="h-1.5 w-11 rounded-full bg-[var(--text-muted)]/40" />
             </div>
             <div className="overflow-y-auto px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               {renderBody(
-                <Drawer.Title className="text-base font-bold text-white">
+                <Drawer.Title className="text-base font-bold text-[var(--text-primary)]">
                   <FluentEmoji emoji="⏱️" size={16} className="align-[-2px] me-1" />محرك التركيز (Cirillo 25/5)
                 </Drawer.Title>
               )}
@@ -210,11 +210,11 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
     <PcModalFrame
       isOpen={isOpen} onClose={onClose} dir="rtl" ariaLabel="مؤقت بومودورو القياسي" focusOnMount onEscape={onClose}
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/[0.82] p-4"
-      panelClassName="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border glass-elevated p-6 text-zinc-100"
+      panelClassName="glass-card w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-6 text-[var(--text-primary)]"
     >
       <MotionMaxScope>
         {renderBody(
-          <h2 className="text-base font-bold text-white">
+          <h2 className="text-base font-bold text-[var(--text-primary)]">
             <FluentEmoji emoji="⏱️" size={16} className="align-[-2px] me-1" />محرك التركيز (Cirillo 25/5)
           </h2>
         )}

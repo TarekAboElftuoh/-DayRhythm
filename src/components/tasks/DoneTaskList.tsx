@@ -33,14 +33,14 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
       return (
         <div
           key={task.id}
-          className="flex items-center gap-2 rounded-2xl border border-white/15 bg-black px-3 py-2"
+          className="glass-card flex items-center gap-2 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-2"
         >
           <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="truncate text-sm font-medium text-zinc-400 line-through">
+            <p className="truncate text-sm font-medium text-[var(--text-muted)] line-through">
               {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
               <EmojiText text={task.title} size={15} />
             </p>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-zinc-500">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
               {created !== null && (
                 <span>أُضيفت {renderStamp(created)}</span>
               )}
@@ -55,7 +55,7 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
             aria-label={`إعادة فتح ${task.title}`}
             title="إعادة فتح"
             onClick={() => { haptic('click'); onReopen(task); }}
-            className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-[#18181B] text-zinc-300 transition-colors hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)]"
+            className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] text-[var(--text-muted)] transition-colors hover:border-[var(--dr-aqua)] hover:text-[var(--dr-aqua)]"
           >
             <RotateCcw strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -68,7 +68,7 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
       );
     })}
 
-    <p className="pt-2 text-center text-[11px] text-zinc-500">
+    <p className="pt-2 text-center text-[11px] text-[var(--text-muted)]">
       تُحذف المنجزة تلقائياً بعد ٣٠ يوماً
     </p>
   </div>

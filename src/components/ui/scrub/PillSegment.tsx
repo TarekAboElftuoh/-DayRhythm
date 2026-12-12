@@ -12,10 +12,10 @@ export const PillSegment: React.FC<{ labels: string[]; index: number; layoutId: 
           <m.span
             layoutId={layoutId}
             transition={SCRUB_SPRING}
-            className="absolute inset-0.5 rounded-full border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15"
+            className="absolute inset-0.5 rounded-full border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15"
           />
         )}
-        <span className={`relative z-10 whitespace-nowrap text-[11px] font-medium ${i === index ? 'text-[var(--dr-aqua)]' : 'text-zinc-500'}`}>
+        <span className={`relative z-10 whitespace-nowrap text-[11px] font-medium ${i === index ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}>
           {label}
         </span>
       </div>

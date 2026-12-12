@@ -24,21 +24,21 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
       dir="rtl"
       role="alert"
       aria-live="assertive"
-      className={`relative isolate overflow-hidden rounded-[36px] border bg-[var(--bg-card-elevated)] px-10 py-7 text-center font-[Cairo,system-ui,sans-serif] ${className}`}
+      className={`glass-card relative isolate overflow-hidden rounded-[36px] border px-10 py-7 text-center font-[Cairo,system-ui,sans-serif] text-[var(--text-primary)] ${className}`}
       style={{ borderColor: `${accent}bf` }}
     >
       <div className="relative flex flex-col items-center gap-3">
-        <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-full border bg-black" style={{ borderColor: `${accent}55` }}>
+        <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-full border bg-black [html.theme-sun_&]:bg-[#ffffff]" style={{ borderColor: `${accent}55` }}>
           {renderEmoji(data.emoji, 64)}
         </div>
         <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="justify-center text-base" />
-        <p className="break-words text-4xl font-bold leading-snug text-white">{data.title || 'تنبيه إيقاع اليوم'}</p>
+        <p className="break-words text-4xl font-bold leading-snug text-[var(--text-primary)]">{data.title || 'تنبيه إيقاع اليوم'}</p>
         {bodyText && (
-          <p className="max-w-2xl whitespace-pre-line break-words rounded-xl border border-white/[0.07] bg-white/[0.04] px-6 py-3 text-lg leading-relaxed text-zinc-300">
+          <p className="max-w-2xl whitespace-pre-line break-words rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-black/[0.03] px-6 py-3 text-lg leading-relaxed text-[var(--text-muted)]">
             {bodyText}
           </p>
         )}
-        {footer && <div className="text-sm text-zinc-400">{footer}</div>}
+        {footer && <div className="text-sm text-[var(--text-muted)]">{footer}</div>}
       </div>
 
       <div className="relative mt-6 grid grid-cols-3 gap-3">
@@ -63,7 +63,7 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
               key={m}
               type="button"
               onClick={() => onSnooze(m)}
-              className="cursor-pointer rounded-2xl border border-white/15 bg-white/[0.04] px-3 py-3.5 text-lg font-semibold text-zinc-100 hover:border-white/30"
+              className="cursor-pointer rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[#ffffff] px-3 py-3.5 text-lg font-semibold text-[var(--text-primary)] hover:border-white/25 [html.theme-sun_&]:hover:border-black/25 transition-colors"
             >
               تأجيل {m} د
             </button>

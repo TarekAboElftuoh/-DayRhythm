@@ -31,31 +31,31 @@ export const GeminiKeyModal: React.FC<{
       isOpen={open}
       onClose={onClose}
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/[0.82] p-4"
-      panelClassName="w-full max-w-lg rounded-2xl border glass-elevated p-5 sm:p-6 text-zinc-100 space-y-4"
+      panelClassName="glass-card w-full max-w-lg rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-5 sm:p-6 text-[var(--text-primary)] space-y-4"
     >
-        <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] pb-3">
+        <div className="flex items-start justify-between gap-3 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] pb-3">
           <div className="flex items-center gap-2">
             <Key strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-aqua)]" />
-            <h3 className="text-base font-bold text-white">إعدادات مفتاح Google Gemini API</h3>
+            <h3 className="text-base font-bold text-[var(--text-primary)]">إعدادات مفتاح Google Gemini API</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] cursor-pointer rounded-xl"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 cursor-pointer rounded-xl transition-colors"
             aria-label="إغلاق"
           >
             <X strokeWidth={1.75} className="w-5 h-5" />
           </button>
         </div>
 
-        <p className="text-xs text-zinc-300 leading-relaxed">
+        <p className="text-xs text-[var(--text-muted)] leading-relaxed">
           يتصل الشات مباشرة بـ Google Gemini API من جانب العميل (Client-Side) بدون الحاجة لأي خادم وسيط.
           المفتاح الافتراضي مهيأ وجاهز للعمل فوراً، ويمكنك استبداله وحفظ مفتاحك الخاص في{' '}
           <code className="bg-[var(--bg-surface)] px-1.5 py-0.5 rounded text-[var(--dr-aqua)]">localStorage</code> على هذا الجهاز.
         </p>
 
         <div className="space-y-1.5">
-          <label className="text-xs text-zinc-400 flex items-center justify-between">
+          <label className="text-xs text-[var(--text-muted)] flex items-center justify-between">
             <span>مفتاح Gemini API:</span>
             <button
               type="button"
@@ -72,7 +72,7 @@ export const GeminiKeyModal: React.FC<{
             value={apiKeyDraft}
             onChange={(e) => setApiKeyDraft(e.target.value)}
             placeholder="AQ... أو AIza..."
-            className="w-full min-h-[44px] rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-[var(--dr-aqua)] focus:outline-none font-mono-tabular"
+            className="w-full min-h-[44px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--dr-aqua)] focus:outline-none font-mono-tabular"
           />
         </div>
 
@@ -88,12 +88,12 @@ export const GeminiKeyModal: React.FC<{
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
           <button
             type="button"
             onClick={onResetApiKey}
             disabled={isProbingKey}
-            className="min-h-[44px] px-3 py-2 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300 hover:text-white text-xs cursor-pointer font-medium disabled:opacity-50"
+            className="min-h-[44px] px-3 py-2 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)] text-xs cursor-pointer font-medium disabled:opacity-50 transition-colors"
           >
             استعادة المفتاح الافتراضي
           </button>

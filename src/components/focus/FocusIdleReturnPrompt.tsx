@@ -41,7 +41,7 @@ export const FocusIdleReturnPrompt: React.FC<FocusIdleReturnPromptProps> = ({
       aria-modal="false"
       aria-labelledby="dr-focus-idle-title"
       dir="rtl"
-      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[75] mx-auto max-w-md rounded-2xl border border-[var(--dr-aqua)]/35 bg-[#18181B] p-4 text-[var(--text-primary)] shadow-2xl [html.theme-sun_&]:bg-[#eef1f4] [html.theme-sun_&]:text-zinc-900"
+      className="glass-elevated fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[75] mx-auto max-w-md rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-4 text-[var(--text-primary)]"
     >
       <div className="min-w-0">
         <div id="dr-focus-idle-title" className="truncate text-sm font-bold">
@@ -63,7 +63,7 @@ export const FocusIdleReturnPrompt: React.FC<FocusIdleReturnPromptProps> = ({
         <button
           type="button"
           onClick={() => { haptic('tick'); onKeepPaused(); }}
-          className="flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-white/[0.04] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-white/25 [html.theme-sun_&]:bg-black/[0.04]"
+          className="flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-black/[0.04] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-white/25 [html.theme-sun_&]:hover:border-black/25"
         >
           <Pause strokeWidth={2} className="size-4 shrink-0" aria-hidden="true" />
           <span>إبقاء التوقف</span>

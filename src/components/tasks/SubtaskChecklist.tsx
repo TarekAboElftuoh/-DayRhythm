@@ -40,7 +40,7 @@ export const SubtaskChecklist: React.FC<SubtaskChecklistProps> = ({ task, onPatc
     <ul
       aria-label="المهام الفرعية"
       onPointerDown={(e) => e.stopPropagation()}
-      className="divide-y divide-white/[0.06] border-t border-white/10 px-1.5 py-1"
+      className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] px-1.5 py-1"
     >
       {ordered.map((sub) => {
         const doneTime = sub.done && sub.completedAt !== undefined ? formatSubtaskTime12h(sub.completedAt) : '';
@@ -56,7 +56,7 @@ export const SubtaskChecklist: React.FC<SubtaskChecklistProps> = ({ task, onPatc
               onClick={() => handleToggle(sub.id)}
               aria-label={sub.done ? `إعادة فتح ${sub.title}` : `إتمام ${sub.title}`}
               aria-pressed={sub.done}
-              className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-zinc-400 transition-colors hover:text-zinc-200"
+              className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
             >
               {sub.done
                 ? <CheckCircle2 strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-success)]" aria-hidden="true" />
@@ -65,14 +65,14 @@ export const SubtaskChecklist: React.FC<SubtaskChecklistProps> = ({ task, onPatc
 
             <span
               className={`min-w-0 flex-1 truncate text-xs ${
-                sub.done ? 'text-zinc-500 line-through opacity-60' : 'text-zinc-200'
+                sub.done ? 'text-[var(--text-muted)] line-through opacity-60' : 'text-[var(--text-primary)]'
               }`}
             >
               {sub.title}
             </span>
 
             {doneTime && (
-              <bdi dir="ltr" className="shrink-0 font-mono-tabular text-[11px] text-zinc-500 opacity-60">
+              <bdi dir="ltr" className="shrink-0 font-mono-tabular text-[11px] text-[var(--text-muted)] opacity-60">
                 {doneTime}
               </bdi>
             )}

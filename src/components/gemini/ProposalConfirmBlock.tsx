@@ -95,8 +95,8 @@ export const ProposalConfirmBlock: React.FC<{
             proposal.status === 'confirmed'
               ? 'text-[var(--dr-success)]'
               : proposal.status === 'cancelled'
-                ? 'text-zinc-500'
-                : 'text-zinc-400'
+                ? 'text-[var(--text-muted)]'
+                : 'text-[var(--text-muted)]'
           }`}
         >
           {proposal.status === 'confirmed'
@@ -109,25 +109,25 @@ export const ProposalConfirmBlock: React.FC<{
         </span>
       </div>
 
-      <p className="text-xs text-zinc-300">{proposal.summaryAr}</p>
+      <p className="text-xs text-[var(--text-muted)]">{proposal.summaryAr}</p>
 
       {hasSettingsInput && (
-        <div className="rounded-xl border border-white/[0.08] bg-black/25 px-3 py-2.5 space-y-2 text-xs">
+        <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-black/[0.03] px-3 py-2.5 space-y-2 text-xs">
           {displayedDiffs.length > 0 ? (
-            <ul className="divide-y divide-white/[0.06]">
+            <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)]">
               {displayedDiffs.map((diff) => (
                 <li key={diff.key} className="py-1.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-zinc-200 font-medium">{diff.labelAr}:</span>
+                  <span className="text-[var(--text-primary)] font-medium">{diff.labelAr}:</span>
                   <span className="inline-flex items-center gap-1.5 font-mono-tabular">
-                    <span className="text-zinc-400 line-through decoration-zinc-500/60">{diff.beforeDisplay}</span>
-                    <span className="text-zinc-500">←</span>
+                    <span className="text-[var(--text-muted)] line-through decoration-current/60">{diff.beforeDisplay}</span>
+                    <span className="text-[var(--text-muted)]">←</span>
                     <span className="text-[var(--dr-aqua)] font-semibold">{diff.afterDisplay}</span>
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="text-zinc-400">لا توجد تغييرات فعلية جديدة لتطبيقها.</div>
+            <div className="text-[var(--text-muted)]">لا توجد تغييرات فعلية جديدة لتطبيقها.</div>
           )}
           {displayedWarnings.length > 0 && (
             <div className="pt-1 border-t border-amber-400/20 text-amber-300 space-y-0.5">
@@ -191,7 +191,7 @@ export const ProposalConfirmBlock: React.FC<{
           <button
             type="button"
             onClick={() => onCancel(msgId)}
-            className="min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] text-xs text-zinc-300 hover:bg-white/[0.06] flex items-center gap-1 cursor-pointer transition-colors"
+            className="min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 flex items-center gap-1 cursor-pointer transition-colors"
           >
             <X strokeWidth={1.75} className="w-4 h-4" />
             <span>إلغاء</span>
@@ -203,7 +203,7 @@ export const ProposalConfirmBlock: React.FC<{
           type="button"
           disabled={correctionSaved}
           onClick={() => setCorrectionSaved(saveCorrectionMemory(proposal.summaryAr) !== null)}
-          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-white/[0.06] cursor-pointer disabled:opacity-60 transition-colors"
+          className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 cursor-pointer disabled:opacity-60 transition-colors"
         >
           {correctionSaved ? 'تم الحفظ ✓' : 'تذكّر هذا التعديل كقاعدة؟'}
         </button>

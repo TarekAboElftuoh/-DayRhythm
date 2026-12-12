@@ -50,7 +50,7 @@ export const ArmedDeleteButton: React.FC<ArmedDeleteButtonProps> = ({ label = 'Ø
       onBlur={disarm}
       onKeyDown={(e) => { if (e.key === 'Escape' && armed) { e.preventDefault(); e.stopPropagation(); disarm(); } }}
       className={`flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition-[background-color,color] duration-150 ${
-        armed ? 'border-rose-500/40 bg-rose-500/15 text-rose-400' : 'border-transparent text-zinc-500 hover:text-zinc-300'
+        armed ? 'border-rose-500/40 bg-rose-500/15 text-rose-400' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
       } ${className}`.trim()}
     >
       <Trash2 strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />

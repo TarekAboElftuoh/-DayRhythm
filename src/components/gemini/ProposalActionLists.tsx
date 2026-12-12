@@ -12,10 +12,10 @@ export const ProposalActionLists: React.FC<{
 }> = ({ proposal, language }) => (
   <>
     {proposal.actions.length > 0 && (
-      <ul className="divide-y divide-white/10 text-xs">
+      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
         {proposal.actions.map((act, idx) => (
           <li key={`cal-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-            <span className="text-white font-medium"><FluentEmoji emoji="📅" size={13} className="align-[-2px] me-1" />{act.title}</span>
+            <span className="text-[var(--text-primary)] font-medium"><FluentEmoji emoji="📅" size={13} className="align-[-2px] me-1" />{act.title}</span>
             <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0 text-xs">
               {act.operation === 'delete'
                 ? 'حذف من التقويم'
@@ -29,7 +29,7 @@ export const ProposalActionLists: React.FC<{
     )}
 
     {proposal.medicationActions && proposal.medicationActions.length > 0 && (
-      <ul className="divide-y divide-white/10 text-xs">
+      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
         {proposal.medicationActions.map((mAct, idx) => {
           const doseTimes = mAct.times24 && mAct.times24.length > 0 ? mAct.times24 : mAct.time24 ? [mAct.time24] : [];
           const daysLabel =
@@ -38,9 +38,9 @@ export const ProposalActionLists: React.FC<{
               : '';
           return (
             <li key={`med-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-              <span className="text-white font-medium">
+              <span className="text-[var(--text-primary)] font-medium">
                 <FluentEmoji emoji="💊" size={13} className="align-[-2px] me-1" />{mAct.name}
-                {daysLabel ? <span className="text-xs text-zinc-400 me-1">({daysLabel})</span> : null}
+                {daysLabel ? <span className="text-xs text-[var(--text-muted)] me-1">({daysLabel})</span> : null}
               </span>
               <span className={`font-mono-tabular shrink-0 text-xs ${mAct.operation === 'remove' ? 'text-rose-400 font-bold' : 'text-[var(--dr-success)]'}`}>
                 {mAct.operation === 'remove'
@@ -58,10 +58,10 @@ export const ProposalActionLists: React.FC<{
     )}
 
     {proposal.creativeActions && proposal.creativeActions.length > 0 && (
-      <ul className="divide-y divide-white/10 text-xs">
+      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
         {proposal.creativeActions.map((cAct, idx) => (
           <li key={`cr-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-            <span className="text-white font-medium"><FluentEmoji emoji={cAct.emoji ?? '🎨'} size={13} className="align-[-2px] me-1" />{cAct.name}</span>
+            <span className="text-[var(--text-primary)] font-medium"><FluentEmoji emoji={cAct.emoji ?? '🎨'} size={13} className="align-[-2px] me-1" />{cAct.name}</span>
             <span className="font-mono-tabular text-cyan-300 shrink-0 text-xs">
               {cAct.operation === 'remove' ? 'حذف نشاط' : `${cAct.goalCount ?? cAct.weeklyGoalSessions ?? 3}× · ${cAct.sessionMinutes ?? 30} د`}
             </span>
@@ -71,7 +71,7 @@ export const ProposalActionLists: React.FC<{
     )}
 
     {proposal.habitActions && proposal.habitActions.length > 0 && (
-      <ul className="divide-y divide-white/10 text-xs">
+      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
         {proposal.habitActions.map((hAct, idx) => {
           const anchorMeta = hAct.anchor ? DYNAMIC_HABIT_ANCHOR_LABELS[hAct.anchor] : null;
           const opLabel =
@@ -90,9 +90,9 @@ export const ProposalActionLists: React.FC<{
                         : 'إضافة حالية';
           return (
             <li key={`hab-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-              <span className="text-white font-medium">
+              <span className="text-[var(--text-primary)] font-medium">
                 <FluentEmoji emoji={anchorMeta?.emoji ?? '✨'} size={13} className="align-[-2px] me-1" />{hAct.title}
-                {anchorMeta ? <span className="text-zinc-400 font-normal"> · {anchorMeta.labelAr}</span> : null}
+                {anchorMeta ? <span className="text-[var(--text-muted)] font-normal"> · {anchorMeta.labelAr}</span> : null}
               </span>
               <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0 text-xs">
                 {opLabel}{hAct.durationMin ? ` · ${hAct.durationMin} د` : ''}
@@ -104,10 +104,10 @@ export const ProposalActionLists: React.FC<{
     )}
 
     {proposal.taskActions && proposal.taskActions.length > 0 && (
-      <ul className="divide-y divide-white/10 text-xs">
+      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
         {proposal.taskActions.map((tAct, idx) => (
           <li key={`task-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-            <span className="text-white font-medium"><FluentEmoji emoji="☑️" size={13} className="align-[-2px] me-1" />{tAct.title}</span>
+            <span className="text-[var(--text-primary)] font-medium"><FluentEmoji emoji="☑️" size={13} className="align-[-2px] me-1" />{tAct.title}</span>
             <span className="font-mono-tabular text-indigo-300 shrink-0 text-xs">
               {tAct.operation === 'delete' ? 'حذف مهمة' : tAct.operation === 'complete' ? 'تحديد كمكتملة' : tAct.operation === 'reopen' ? 'إعادة فتح' : tAct.operation === 'update' ? 'تعديل مهمة' : 'إضافة مهمة'}
             </span>
@@ -117,16 +117,16 @@ export const ProposalActionLists: React.FC<{
     )}
 
     {proposal.memoryActions && proposal.memoryActions.length > 0 && (
-      <ul className="divide-y divide-white/10 text-xs">
+      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
         {proposal.memoryActions.map((memAct, idx) => (
           <li key={`mem-${idx}`} className="py-1.5 space-y-0.5">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-purple-300">
                 {memAct.operation === 'remove' ? 'حذف من الذاكرة الدائمة' : 'حفظ في الذاكرة الدائمة'}
               </span>
-              <span className="text-zinc-500">{MEMORY_CATEGORY_LABELS[memAct.category] ?? 'قواعد عامة'}</span>
+              <span className="text-[var(--text-muted)]">{MEMORY_CATEGORY_LABELS[memAct.category] ?? 'قواعد عامة'}</span>
             </div>
-            <div className="text-zinc-100">{memAct.ruleText}</div>
+            <div className="text-[var(--text-primary)]">{memAct.ruleText}</div>
           </li>
         ))}
       </ul>

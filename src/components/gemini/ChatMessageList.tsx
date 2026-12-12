@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink, Loader2, MapPin, RefreshCw } from 'lucide-react';
+import { ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type {
   AppLanguage,
@@ -19,7 +19,10 @@ import type {
 import { formatIsoTo12h } from '../../engines/prayerEngine';
 import { cleanDisplayMessageText } from '../../services/geminiClient';
 import { ProposalConfirmBlock } from './ProposalConfirmBlock';
+import { ChatMessageExtras } from './ChatMessageExtras';
 import type { AssistantMode } from './types';
+
+const HAIRLINE = 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]';
 
 export const ChatMessageList: React.FC<{
   mode: AssistantMode;
@@ -79,15 +82,15 @@ export const ChatMessageList: React.FC<{
     className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4 space-y-4 max-sm:px-3 max-sm:py-3 max-sm:space-y-3"
   >
     {visibleMessages.length === 0 && (
-      <div className="glass-card rounded-2xl border p-4 text-xs text-zinc-300 space-y-1.5 leading-relaxed">
-        <div className="font-bold text-white">
+      <div className={`rounded-2xl border ${HAIRLINE} bg-black [html.theme-sun_&]:bg-[#ffffff] p-4 text-xs text-[var(--text-muted)] space-y-1.5 leading-relaxed`}>
+        <div className="font-bold text-[var(--text-primary)]">
           {mode === 'maps'
             ? '📍 خرائط الأماكن القريبة (محادثة مستقلة)'
             : mode === 'search'
               ? '🔎 بحث الويب المباشر (محادثة مستقلة)'
               : '💬 شات إيقاع اليوم · Gemini'}
         </div>
-        <p className="text-zinc-400">
+        <p className="text-[var(--text-muted)]">
           {mode === 'maps'
             ? 'اسأل عن أقرب مسجد، صيدلية، مطعم أو مكان حول موقعك الحالي — ستحصل على المسافات وروابط خرائط Google مباشرة بدون التأثير على شات المهام.'
             : mode === 'search'
@@ -105,13 +108,13 @@ export const ChatMessageList: React.FC<{
           <article
             className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed transition-colors ${
               m.role === 'user'
-                ? 'bg-[var(--dr-aqua)]/[0.08] border border-[var(--dr-aqua)]/20 text-zinc-50'
+                ? 'bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)] text-[var(--text-primary)]'
                 : m.error
-                  ? 'bg-rose-500/10 border border-rose-500/30 text-rose-200'
-                  : 'glass-card border text-zinc-100'
+                  ? 'bg-rose-500/10 border border-rose-500/30 text-rose-200 [html.theme-sun_&]:text-rose-700'
+                  : `border ${HAIRLINE} bg-black [html.theme-sun_&]:bg-[#ffffff] text-[var(--text-primary)]`
             }`}
           >
-            <div className="flex items-center justify-between gap-3 text-xs text-zinc-500 mb-1.5">
+            <div className="flex items-center justify-between gap-3 text-xs text-[var(--text-muted)] mb-1.5">
               <span>
                 {m.role === 'user'
                   ? 'أنت'
@@ -155,7 +158,7 @@ export const ChatMessageList: React.FC<{
             )}
 
             {m.role === 'model' && !m.error && !isStreamingThis && m.id !== 'welcome-1' && (m.latencyMs || m.memoriesAppliedCount !== undefined || m.cached) && (
-              <div className="mt-2 pt-1.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 font-mono-tabular">
+              <div className={`mt-2 pt-1.5 border-t ${HAIRLINE} flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)] font-mono-tabular`}>
                 <div className="flex flex-wrap items-center gap-x-2">
                   <span>معتمد على الدستور و {m.memoriesAppliedCount ?? memoriesCount} ذاكرة</span>
                   {m.cached ? (
@@ -175,7 +178,7 @@ export const ChatMessageList: React.FC<{
                     type="button"
                     disabled={loading}
                     onClick={() => onRetryMessage(m.retryPrompt, m.mode)}
-                    className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40"
+                    className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40 transition-colors"
                     title="توليد رد جديد وتجاوز الذاكرة المؤقتة"
                   >
                     <RefreshCw strokeWidth={1.75} className="w-2.5 h-2.5" />
@@ -186,7 +189,7 @@ export const ChatMessageList: React.FC<{
             )}
 
             {m.executionLinks && m.executionLinks.length > 0 && (
-              <div className="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap gap-2">
+              <div className={`mt-2.5 pt-2 border-t ${HAIRLINE} flex flex-wrap gap-2`}>
                 {m.executionLinks.map((lnk, i) => (
                   <a key={i} href={lnk.htmlLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs text-[var(--dr-success)] hover:underline">
                     <span>فتح «{lnk.title}» في Google Calendar</span>
@@ -210,56 +213,7 @@ export const ChatMessageList: React.FC<{
               />
             )}
 
-            {m.places && m.places.length > 0 && (
-              <div className="mt-3 pt-3 border-t border-white/[0.06] space-y-2.5">
-                <div className="text-xs font-semibold text-[var(--dr-aqua)]">الأماكن على خرائط جوجل:</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {m.places.map((p, idx) => (
-                    <a key={idx} href={p.uri} target="_blank" rel="noopener noreferrer" className="glass-card min-h-[44px] rounded-xl border px-3.5 py-3 hover:border-[var(--dr-aqua)]/35 transition-colors block">
-                      <div className="flex items-center justify-between gap-2 text-white font-semibold text-xs">
-                        <span className="truncate">{p.title}</span>
-                        <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-                      </div>
-                      {p.snippets && p.snippets[0] && <p className="text-xs text-zinc-400 mt-1 line-clamp-2">{p.snippets[0]}</p>}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {m.role === 'model' && m.mode === 'maps' && (() => {
-              const msgIdx = visibleMessages.findIndex((item) => item.id === m.id);
-              const prevUserMsg = msgIdx > 0 ? [...visibleMessages.slice(0, msgIdx)].reverse().find((item) => item.role === 'user') : undefined;
-              const rawQuery = (m.retryPrompt || prevUserMsg?.text || m.text || '').trim();
-              const isMosque = /(مسجد|مساجد|جامع|جوامع|زاوية|صلاة|الجماعة|mosque)/i.test(rawQuery);
-              const fallbackKeyword = isMosque
-                ? 'مسجد'
-                : rawQuery.replace(/(أقرب|اقرب|في|بالقرب|من|موقعي|الحالي|المفتوحة|الآن|الان|طريقي)/g, ' ').replace(/\s+/g, ' ').trim() || 'أماكن قريبة';
-              const gmapsUrl = `https://www.google.com/maps/search/${encodeURIComponent(fallbackKeyword)}/@${userCoords.lat.toFixed(6)},${userCoords.lng.toFixed(6)},18z`;
-              return (
-                <div className="mt-2.5 pt-2.5 border-t border-white/[0.06] flex justify-start" dir="rtl">
-                  <a href={gmapsUrl} target="_blank" rel="noopener noreferrer" className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 px-3.5 py-1.5 text-xs font-semibold text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/18 transition-colors">
-                    <MapPin strokeWidth={1.75} className="w-4 h-4 shrink-0" />
-                    <span>{isMosque ? 'افتح أقرب مسجد على خرائط جوجل' : 'افتح على خرائط جوجل (شارعك)'}</span>
-                    <ExternalLink strokeWidth={1.75} className="w-4 h-4 shrink-0" />
-                  </a>
-                </div>
-              );
-            })()}
-
-            {m.sources && m.sources.length > 0 && (
-              <div className="mt-3 pt-2.5 border-t border-white/[0.06] space-y-1.5">
-                <div className="text-xs font-semibold text-[var(--dr-aqua)]">مصادر البحث الموثقة:</div>
-                <div className="flex flex-wrap gap-x-3 gap-y-1">
-                  {m.sources.map((s, idx) => (
-                    <a key={idx} href={s.uri} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-zinc-300 hover:text-[var(--dr-aqua)] underline underline-offset-4">
-                      <span>{s.title}</span>
-                      <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
+            <ChatMessageExtras message={m} visibleMessages={visibleMessages} userCoords={userCoords} />
           </article>
         </div>
       );
@@ -267,7 +221,7 @@ export const ChatMessageList: React.FC<{
 
     {loading && !streamingMsgId && (
       <div className="flex justify-end">
-        <div className="glass-card rounded-2xl border px-4 py-3 text-xs text-zinc-300 flex items-center gap-2.5">
+        <div className={`rounded-2xl border ${HAIRLINE} bg-black [html.theme-sun_&]:bg-[#ffffff] px-4 py-3 text-xs text-[var(--text-muted)] flex items-center gap-2.5`}>
           <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin text-[var(--dr-aqua)]" />
           <span>{streamStatusText || 'جارٍ الرد وفق دستوري وذاكرتي...'}</span>
         </div>

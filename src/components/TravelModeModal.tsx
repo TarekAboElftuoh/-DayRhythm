@@ -1,13 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Plane, MapPin, RotateCcw } from 'lucide-react';
 import { Drawer } from 'vaul';
-import {
-  TravelDeferrableCategory,
-  TravelDurationMode,
-  TravelState,
-} from '../types/dayrhythm';
+import { TravelDeferrableCategory, TravelDurationMode } from '../types/dayrhythm';
 import { HOME_LOCATION } from '../engines/prayerEngine';
-
 import { addDaysIso, normalizeDurationMode, useIsMobileViewport, type TravelModeModalProps } from './travel/constants';
 import { TravelSections } from './travel/TravelSections';
 import { PcModalFrame } from './ui/PcModalFrame';
@@ -110,20 +105,20 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
   const renderBody = (headerTitle: React.ReactNode) => (
     <>
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
         <div className="flex items-center gap-3 min-w-0">
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
               travelState.active
-                ? 'border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                : 'border-white/[0.06] bg-[var(--bg-surface)] text-zinc-300'
+                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
+                : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
             }`}
           >
             <Plane strokeWidth={1.75} className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             {headerTitle}
-            <p className="text-xs text-zinc-400 mt-0.5">
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
               {travelState.active
                 ? 'مفعّل حالياً — اختر ما يستمر وما يؤجّل مؤقتاً'
                 : 'أدِر تنبيهاتك وعلاجاتك بمرونة أثناء السفر'}
@@ -137,10 +132,10 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
 
       {/* One-Tap Return Banner when active */}
       {travelState.active && (
-        <div className="mt-4 rounded-2xl border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/[0.07] p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-4 rounded-2xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs space-y-0.5">
             <div className="font-semibold text-[var(--dr-aqua)]">أنت الآن في وضع السفر</div>
-            <div className="text-zinc-300 font-mono-tabular">
+            <div className="text-[var(--text-primary)] font-mono-tabular">
               {travelState.returnDate
                 ? `ينتهي تلقائياً بتاريخ ${travelState.returnDate}`
                 : 'مفتوح حتى تضغط رجعت من السفر'}
@@ -154,15 +149,15 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       )}
 
       {/* GPS Auto Prayer Sync Info (no preset cities, no -3m text) */}
-      <div className="mt-4 rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
-        <span className="flex items-center gap-2 text-zinc-300">
+      <div className="mt-4 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+        <span className="flex items-center gap-2 text-[var(--text-muted)]">
           <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
           <span>
             الموقع الحالي:{' '}
-            <strong className="text-white font-semibold">{activeLoc.nameAr}</strong>
+            <strong className="text-[var(--text-primary)] font-semibold">{activeLoc.nameAr}</strong>
           </span>
         </span>
-        <span className="font-mono-tabular text-xs text-zinc-400">
+        <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
           {adhanLeadMinutes > 0
             ? `مواقيت GPS · تنبيه -${adhanLeadMinutes} د`
             : 'مواقيت GPS دقيقة'}
@@ -185,7 +180,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
         toggleHabit={toggleHabit}
       />
       {/* Footer CTA */}
-      <div className="mt-6 pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-end gap-2.5">
+      <div className="mt-6 pt-4 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] flex flex-wrap items-center justify-end gap-2.5">
         <GlassButton size="sm" onClick={onClose}>
           إلغاء
         </GlassButton>
@@ -198,27 +193,21 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
 
   if (isMobile) {
     return (
-      <Drawer.Root
-        open={isOpen}
-        onOpenChange={(open) => {
-          if (!open) onClose();
-        }}
-        direction="bottom"
-      >
+      <Drawer.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
         <Drawer.Portal>
           <Drawer.Overlay className="fixed inset-0 z-50 bg-black/[0.82]" />
           <Drawer.Content
             dir="rtl"
             aria-describedby={undefined}
             aria-label="وضع السفر"
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border-t border-x glass-elevated text-zinc-100 outline-none"
+            className="glass-card fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border-t border-x border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)] outline-none"
           >
             <div className="pt-3 pb-1 flex justify-center shrink-0">
-              <Drawer.Handle className="h-1.5 w-11 rounded-full bg-white/20" />
+              <Drawer.Handle className="h-1.5 w-11 rounded-full bg-[var(--text-muted)]/40" />
             </div>
             <div className="overflow-y-auto px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               {renderBody(
-                <Drawer.Title className="text-base font-bold text-white">وضع السفر</Drawer.Title>
+                <Drawer.Title className="text-base font-bold text-[var(--text-primary)]">وضع السفر</Drawer.Title>
               )}
             </div>
           </Drawer.Content>
@@ -234,9 +223,9 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       dir="rtl"
       ariaLabel="وضع السفر"
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/[0.82] p-4"
-      panelClassName="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border glass-elevated p-5 text-zinc-100"
+      panelClassName="glass-card w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-5 text-[var(--text-primary)]"
     >
-      {renderBody(<h2 className="text-lg font-bold text-white">وضع السفر</h2>)}
+      {renderBody(<h2 className="text-lg font-bold text-[var(--text-primary)]">وضع السفر</h2>)}
     </PcModalFrame>
   );
 };

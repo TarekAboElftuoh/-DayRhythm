@@ -8,11 +8,11 @@ export const UpcomingGroups: React.FC<{ groups: UpcomingGroup[]; renderTask: (ta
   <>
     {groups.map((group) => (
       <section key={group.dateIso} aria-label={group.labelAr} className="space-y-1.5">
-        <h3 className="flex items-center gap-2 px-1 pt-1 text-xs font-bold text-zinc-300">
+        <h3 className="flex items-center gap-2 px-1 pt-1 text-xs font-bold text-[var(--text-primary)]">
           <span>{group.labelAr}</span>
-          <bdi dir="ltr" className="font-mono-tabular font-normal text-zinc-500">{group.dateIso.slice(5)}</bdi>
-          <span aria-hidden="true" className="h-px flex-1 bg-white/15" />
-          <span className="font-mono-tabular font-normal text-zinc-500">{group.tasks.length}</span>
+          <bdi dir="ltr" className="font-mono-tabular font-normal text-[var(--text-muted)]">{group.dateIso.slice(5)}</bdi>
+          <span aria-hidden="true" className="h-px flex-1 bg-white/10 [html.theme-sun_&]:bg-[var(--sun-hairline)]" />
+          <span className="font-mono-tabular font-normal text-[var(--text-muted)]">{group.tasks.length}</span>
         </h3>
         <AnimatePresence initial={false}>{group.tasks.map(renderTask)}</AnimatePresence>
       </section>

@@ -46,10 +46,10 @@ export const WindowControls: React.FC<{ sunMode?: boolean }> = ({ sunMode = fals
 
   const base =
     'w-[46px] h-12 flex items-center justify-center transition-colors duration-100 cursor-pointer select-none';
-  const idle = sunMode ? 'text-[#4b4b55]' : 'text-zinc-400';
+  const idle = sunMode ? 'text-[#4b4b55]' : 'text-[var(--text-muted)]';
   const minMax = sunMode
     ? `${idle} hover:text-[#18181b] hover:bg-[rgba(0,0,0,0.05)] active:bg-[rgba(0,0,0,0.03)]`
-    : `${idle} hover:text-zinc-100 hover:bg-white/[0.06] active:bg-white/[0.04]`;
+    : `${idle} hover:text-[var(--text-primary)] hover:bg-white/[0.06] active:bg-white/[0.04]`;
   const close = `${idle} hover:bg-[#C42B1C] hover:text-[#ffffff] active:bg-[#C42B1C]/90 active:text-[#ffffff]`;
   const MaxIcon = maximized ? Copy : Square;
 

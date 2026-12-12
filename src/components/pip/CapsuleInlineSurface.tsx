@@ -156,7 +156,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
 
         {hasDualTimers && activeTask && (
           <>
-            <span className={isVertical ? 'w-full h-px bg-white/[0.08] shrink-0' : 'h-3.5 w-px bg-white/[0.12] shrink-0'} />
+            <span className={isVertical ? 'w-full h-px bg-white/10 [html.theme-sun_&]:bg-[var(--sun-hairline)] shrink-0' : 'h-3.5 w-px bg-white/10 [html.theme-sun_&]:bg-[var(--sun-hairline)] shrink-0'} />
             <div className="flex items-center gap-1.5" title={`${activeTask.title}${activeTask.clockLabel ? ` — الساعة ${activeTask.clockLabel}` : ''} · ${activeTask.statusLabel ?? ''}`}>
               <FluentEmoji emoji={activeTask.emoji} size={16} className="shrink-0" />
               <span dir="ltr" className={`${sizeTokens.clockCls} ${activeTaskUrgent ? 'text-[#FF6B6B]' : activeTask.isNow ? 'text-[var(--dr-success)]' : activeTask.emoji === '💧' ? 'text-sky-300' : 'text-amber-300'}`}>
@@ -168,7 +168,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
 
         {phoneBatteryFresh && phoneBattery && (
           <span
-            className={`flex items-center gap-1 font-digits text-xs font-bold ${isVertical ? 'border-t border-white/[0.08] pt-1.5' : 'border-s border-white/[0.12] ps-2'} ${phoneReachedLimit ? 'text-[var(--dr-success)]' : 'text-amber-300'}`}
+            className={`flex items-center gap-1 font-digits text-xs font-bold ${isVertical ? 'border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] pt-1.5' : 'border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] ps-2'} ${phoneReachedLimit ? 'text-[var(--dr-success)]' : 'text-amber-300 [html.theme-sun_&]:text-amber-700'}`}
             title={`بطارية ${phoneBattery.deviceLabel}: ${phoneBattery.levelPct}%${phoneEtaShort ? ` · متبقي ${phoneEtaShort}` : ''} (الحد ${phoneBattery.chargeLimitPct}%)`}
           >
             <Zap strokeWidth={1.75} className="w-4 h-4 shrink-0" />
@@ -180,7 +180,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
-          className={`flex min-h-11 min-w-11 items-center justify-center rounded-full text-zinc-500 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors cursor-pointer ${isVertical ? 'w-full border-t border-white/[0.08]' : ''}`}
+          className={`flex min-h-11 min-w-11 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 transition-colors cursor-pointer ${isVertical ? 'w-full border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]' : ''}`}
           aria-label="خيارات الكبسولة"
           title="خيارات الكبسولة"
         >

@@ -18,10 +18,10 @@ export const CapsuleShapeControls: React.FC<{
   prefs: CapsulePrefs;
   onUpdatePrefs: (patch: Partial<CapsulePrefs>) => void;
 }> = ({ prefs, onUpdatePrefs }) => (
-  <div className="space-y-2.5 border-b border-white/[0.08] pb-2.5">
+  <div className="space-y-2.5 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] pb-2.5">
     <div className="space-y-1.5">
-      <div className="px-0.5 text-xs font-semibold text-zinc-400">اتجاه الكبسولة</div>
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/[0.03] border border-white/[0.06] p-1">
+      <div className="px-0.5 text-xs font-semibold text-[var(--text-muted)]">اتجاه الكبسولة</div>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-black/[0.03] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
         <GlassButton
           variant={prefs.orientation === 'horizontal' ? 'pill-active' : 'pill'} size="sm"
           onClick={() => onUpdatePrefs({ orientation: 'horizontal' })}
@@ -42,8 +42,8 @@ export const CapsuleShapeControls: React.FC<{
     </div>
 
     <div className="space-y-1.5">
-      <div className="px-0.5 text-xs font-semibold text-zinc-400">حجم الكبسولة</div>
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-white/[0.03] border border-white/[0.06] p-1">
+      <div className="px-0.5 text-xs font-semibold text-[var(--text-muted)]">حجم الكبسولة</div>
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-black/[0.03] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
         {(
           [
             { id: 'sm', label: 'صغير' },
@@ -106,11 +106,11 @@ export const CapsulePopover: React.FC<{
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 6 }}
         transition={{ duration: 0.18, ease: 'easeOut' }}
-        className="max-h-[30dvh] w-64 overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#0B0E14]/96 p-3 text-xs space-y-2.5"
+        className="glass-elevated max-h-[30dvh] w-64 overflow-y-auto rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-3 text-xs text-[var(--text-primary)] space-y-2.5"
       >
     {(onQuickLogWater || (nextMedicationQuick && onQuickTakeMedication)) && (
-      <div className="space-y-1.5 border-b border-white/[0.08] pb-2.5">
-        <div className="px-0.5 text-xs font-semibold text-zinc-400">تسجيل سريع</div>
+      <div className="space-y-1.5 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] pb-2.5">
+        <div className="px-0.5 text-xs font-semibold text-[var(--text-muted)]">تسجيل سريع</div>
         {quickDoneFlash && (
           <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
             <Check strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
@@ -161,19 +161,19 @@ export const CapsulePopover: React.FC<{
     <CapsuleShapeControls prefs={prefs} onUpdatePrefs={onUpdatePrefs} />
 
     {upcomingQueue.length > 0 && (
-      <div className="border-b border-white/[0.08] pb-2.5 space-y-1.5">
-        <div className="px-0.5 text-xs font-semibold text-zinc-400">القادم خلال اليوم</div>
+      <div className="border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] pb-2.5 space-y-1.5">
+        <div className="px-0.5 text-xs font-semibold text-[var(--text-muted)]">القادم خلال اليوم</div>
         {upcomingQueue.slice(0, 4).map((item, idx) => (
           <div
             key={`${item.title}-${idx}`}
-            className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.03] px-2.5 py-1.5"
+            className="flex items-center justify-between gap-2 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-black/[0.03] px-2.5 py-1.5"
           >
             <div className="flex items-center gap-1.5 min-w-0">
               <FluentEmoji emoji={item.emoji} size={15} className="shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-medium text-zinc-100 truncate">{item.title}</div>
+                <div className="text-xs font-medium text-[var(--text-primary)] truncate">{item.title}</div>
                 {item.clockLabel && (
-                  <div className="text-xs text-zinc-500 font-digits">{item.clockLabel}</div>
+                  <div className="text-xs text-[var(--text-muted)] font-digits">{item.clockLabel}</div>
                 )}
               </div>
             </div>
