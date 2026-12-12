@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Droplets, Pill } from 'lucide-react';
 import { AlertCard, type AlertCardAction } from '../components/AlertCard';
 import { FluentEmoji } from '../components/FluentEmoji';
+import { useVisibleTick } from '../hooks/useVisibleTick';
 import { getWindowsWebView, type NativeMedicationSafetyFields } from '../services/nativeBridgeTypes';
 
 /**
@@ -76,7 +77,7 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
   );
   const compact = new URLSearchParams(search).get('compact') === '1';
   const [startedAt] = useState(() => Date.now());
-  const [now, setNow] = useState(() => Date.now());
+  const now = useVisibleTick(Date.now, 1000, { enabled: ready && !compact });
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Corner card: the host window follows the card's height (CSS px), so a short alert has no empty black.
@@ -105,11 +106,6 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
     // The host's own post can land before this listener exists; ask for the data now that it does.
     post({ type: 'alert-ready' });
     return () => b.removeEventListener?.('message', onMsg);
-  }, []);
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
   }, []);
 
   const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000));

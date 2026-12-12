@@ -13,12 +13,18 @@ import {
 } from './pip/types';
 import { useNativeWindowsCapsule } from './pip/useNativeWindowsCapsule';
 import { useDocumentPiP } from './pip/useDocumentPiP';
+import { useVisibleTick } from '../hooks/useVisibleTick';
 import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
 import { computePhoneBatteryBadge, getCapsuleSizeTokens } from './capsule/capsuleHelpers';
 import { CapsuleInlineSurface, computeCapsuleTimers } from './pip/CapsuleInlineSurface';
 import './FloatingPiPCapsule.css';
 
 export type { CapsuleOrientation, CapsuleSize, CapsulePrefs, CapsuleTrackInfo };
+
+type BrowserPiP = DocumentPictureInPictureApi &
+  Partial<Pick<EventTarget, 'addEventListener' | 'removeEventListener'>> & {
+    readonly window?: Window | null;
+  };
 
 export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
   nextEmoji,
@@ -75,9 +81,9 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
   const isNativeWindowsExe = Boolean(webviewBridge?.postMessage);
   const isNativeAndroidApk = Boolean(getAndroidBridge());
 
-  const docPiP: DocumentPictureInPictureApi | undefined =
+  const docPiP: BrowserPiP | undefined =
     typeof window !== 'undefined'
-      ? (window as Window & { documentPictureInPicture?: DocumentPictureInPictureApi })
+      ? (window as Window & { documentPictureInPicture?: BrowserPiP })
           .documentPictureInPicture
       : undefined;
   const supportsDesktopPopout = Boolean(docPiP?.requestWindow);
@@ -109,12 +115,24 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
     focusSession,
   });
 
-  const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());
+  const [pipWindow, setPiPWindow] = useState(() => docPiP?.window ?? null);
   useEffect(() => {
-    if (isNativeAndroidApk || isNativeWindowsExe) return;
-    const id = window.setInterval(() => setNowTickMs(Date.now()), 500);
-    return () => window.clearInterval(id);
-  }, [isNativeAndroidApk, isNativeWindowsExe]);
+    const onEnter = () => setPiPWindow(docPiP?.window ?? null);
+    docPiP?.addEventListener?.('enter', onEnter);
+    return () => docPiP?.removeEventListener?.('enter', onEnter);
+  }, [docPiP]);
+
+  useEffect(() => {
+    if (!pipWindow) return;
+    const onClose = () => setPiPWindow(null);
+    pipWindow.addEventListener('pagehide', onClose);
+    return () => pipWindow.removeEventListener('pagehide', onClose);
+  }, [pipWindow]);
+
+  const nowTickMs = useVisibleTick(Date.now, 500, {
+    enabled: !isNativeAndroidApk && !isNativeWindowsExe,
+    secondaryDocument: pipWindow?.document,
+  });
 
   // Settings card (another tree) writes prefs and fires this event; reload them here.
   useEffect(() => {

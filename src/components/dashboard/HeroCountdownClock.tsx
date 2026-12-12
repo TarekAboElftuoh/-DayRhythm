@@ -1,50 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 import type { AppLanguage, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 import { getNowMinutesInTimeZone } from '../../engines/prayerEngine';
 import { trueNowMs } from '../../engines/trueClock';
+import { useVisibleTick } from '../../hooks/useVisibleTick';
 import { formatSecClock } from './DashboardShared';
+
+const nextMinuteDelay = () => 60_000 - (trueNowMs() % 60_000) + 40;
 
 /** Minute-granularity timezone clock used by timeline projections (no 15s/second re-renders). */
 export function useMinuteClock(activeTimeZone: string): number {
-  const [nowMinutes, setNowMinutes] = useState<number>(() => getNowMinutesInTimeZone(activeTimeZone, new Date(trueNowMs())));
-  useEffect(() => {
-    const syncMinute = () => {
-      const next = getNowMinutesInTimeZone(activeTimeZone, new Date(trueNowMs()));
-      setNowMinutes((prev) => (prev === next ? prev : next));
-    };
-    syncMinute();
-    let timerId: number | null = null;
-    const scheduleNext = () => {
-      const msToNextMin = 60_000 - (trueNowMs() % 60_000) + 40;
-      timerId = window.setTimeout(() => {
-        syncMinute();
-        scheduleNext();
-      }, msToNextMin);
-    };
-    const stopTicker = () => {
-      if (timerId !== null) {
-        window.clearTimeout(timerId);
-        timerId = null;
-      }
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') stopTicker();
-      else { syncMinute(); scheduleNext(); }
-    };
-    const onFocus = () => {
-      syncMinute();
-      if (document.visibilityState !== 'hidden' && timerId === null) scheduleNext();
-    };
-    if (document.visibilityState !== 'hidden') scheduleNext();
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      stopTicker();
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [activeTimeZone]);
-  return nowMinutes;
+  const readMinute = useCallback(
+    () => getNowMinutesInTimeZone(activeTimeZone, new Date(trueNowMs())),
+    [activeTimeZone],
+  );
+  return useVisibleTick(readMinute, nextMinuteDelay);
 }
 
 function getNowSecInTimeZone(timeZone: string): number {
@@ -91,37 +60,8 @@ export const HeroCountdownClock = React.memo(function HeroCountdownClock({
   isNextBlockHappeningNow,
   guestNextPrayer,
 }: HeroCountdownClockProps) {
-  const [nowSecOfDay, setNowSecOfDay] = useState<number>(() => getNowSecInTimeZone(activeTimeZone));
-
-  useEffect(() => {
-    const sync = () => setNowSecOfDay(getNowSecInTimeZone(activeTimeZone));
-    sync();
-    let intervalId: number | null = null;
-    const start = () => {
-      if (intervalId === null) intervalId = window.setInterval(sync, 1000);
-    };
-    const stop = () => {
-      if (intervalId !== null) {
-        window.clearInterval(intervalId);
-        intervalId = null;
-      }
-    };
-    const onVisOrFocus = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') stop();
-      else {
-        sync();
-        start();
-      }
-    };
-    if (typeof document === 'undefined' || document.visibilityState !== 'hidden') start();
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisOrFocus);
-    window.addEventListener('focus', onVisOrFocus);
-    return () => {
-      stop();
-      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisOrFocus);
-      window.removeEventListener('focus', onVisOrFocus);
-    };
-  }, [activeTimeZone]);
+  const readSecond = useCallback(() => getNowSecInTimeZone(activeTimeZone), [activeTimeZone]);
+  const nowSecOfDay = useVisibleTick(readSecond, 1000);
 
   let clock = '✓';
   let caption = language === 'ar' ? 'انتهى اليوم' : 'All done';

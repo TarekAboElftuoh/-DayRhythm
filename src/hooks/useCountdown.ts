@@ -5,30 +5,20 @@
  * in small leaf components so it is immune to parent re-renders or sync delays.
  * Never call this inside root App().
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
+import { useVisibleTick } from './useVisibleTick';
+
+function countdownDelay(remainingMs: number): number | null {
+  return remainingMs > 0 ? Math.min(500, remainingMs) : null;
+}
 
 export function useCountdown(targetEpochMs: number): number {
-  const [remainingMs, setRemainingMs] = useState(() =>
-    targetEpochMs > 0 ? Math.max(0, targetEpochMs - Date.now()) : 0
+  const readRemaining = useCallback(
+    () => targetEpochMs > 0 ? Math.max(0, targetEpochMs - Date.now()) : 0,
+    [targetEpochMs],
   );
-  const targetRef = useRef(targetEpochMs);
-  targetRef.current = targetEpochMs;
-
-  useEffect(() => {
-    if (targetEpochMs <= 0) {
-      setRemainingMs(0);
-      return;
-    }
-    const id = window.setInterval(() => {
-      const next = Math.max(0, targetRef.current - Date.now());
-      setRemainingMs(next);
-      if (next === 0) window.clearInterval(id);
-    }, 500);
-    setRemainingMs(Math.max(0, targetEpochMs - Date.now()));
-    return () => window.clearInterval(id);
-  }, [targetEpochMs]);
-
-  return remainingMs;
+  const remainingMs = useVisibleTick(readRemaining, countdownDelay);
+  return targetEpochMs > 0 ? remainingMs : 0;
 }
 
 /**

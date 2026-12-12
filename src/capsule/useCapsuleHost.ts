@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { AUTO_SUN_OVERRIDE_KEY } from '../app/autoSunThemeStore';
+import { useVisibleTick } from '../hooks/useVisibleTick';
 import { getWindowsWebView } from '../services/nativeBridgeTypes';
 import {
   createInitialCapsuleState,
@@ -20,7 +21,7 @@ export function postCapsuleMessage(msg: Record<string, unknown>): void {
 export function useCapsuleHost(shellRef: RefObject<HTMLDivElement | null>, shapeRadius: number) {
   const search = typeof window === 'undefined' ? '' : window.location.search;
   const [state, setState] = useState<CapsuleState>(() => createInitialCapsuleState(search));
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const nowMs = useVisibleTick(Date.now, 500);
   const [docVisible, setDocVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState === 'visible',
   );
@@ -39,11 +40,6 @@ export function useCapsuleHost(shellRef: RefObject<HTMLDivElement | null>, shape
     };
     bridge.addEventListener?.('message', onMsg);
     return () => bridge.removeEventListener?.('message', onMsg);
-  }, []);
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 500);
-    return () => window.clearInterval(id);
   }, []);
 
   useEffect(() => {

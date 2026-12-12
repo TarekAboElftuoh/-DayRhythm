@@ -46,8 +46,16 @@ export function useScreenShield(params: {
 
   useEffect(() => {
     if (params.nowTickMin !== undefined) return;
-    const id = window.setInterval(() => setMinutePulse((n) => n + 1), 60_000);
-    return () => window.clearInterval(id);
+    // Shield changes must still be evaluated while the document is hidden.
+    let timer: number;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        setMinutePulse((n) => n + 1);
+        schedule();
+      }, 60_000);
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
   }, [params.nowTickMin]);
 
   const nowMs = useMemo(() => {

@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Cloud, Clock } from 'lucide-react';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { useVisibleTick } from '../hooks/useVisibleTick';
 import { FluentEmoji } from './FluentEmoji';
 
 interface SunlightCardProps {
@@ -35,17 +36,8 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
   activeTimeZone,
   cardSurface,
 }) => {
-  const [nowSec, setNowSec] = useState<number>(() =>
-    getNowSecondsInTimeZone(activeTimeZone)
-  );
-
-  useEffect(() => {
-    setNowSec(getNowSecondsInTimeZone(activeTimeZone));
-    const timer = window.setInterval(() => {
-      setNowSec(getNowSecondsInTimeZone(activeTimeZone));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [activeTimeZone]);
+  const readSecond = useCallback(() => getNowSecondsInTimeZone(activeTimeZone), [activeTimeZone]);
+  const nowSec = useVisibleTick(readSecond, 1000, { enabled });
 
   const currentSession = useMemo(() => {
     if (!enabled) return null;
