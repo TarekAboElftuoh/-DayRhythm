@@ -37,7 +37,6 @@ namespace DayRhythm
                         {
                             string msgType = typeEl.GetString() ?? "";
                             if (TryRouteWindowCommand(msgType)) return;
-                            if (TryRouteHotkeys(msgType, doc.RootElement)) return;
                             if (TryRouteScreenShield(msgType, doc.RootElement)) return;
                             if (string.Equals(msgType, "capsule-state", StringComparison.OrdinalIgnoreCase))
                             {

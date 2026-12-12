@@ -17,8 +17,6 @@ namespace DayRhythm
         public int? CapsuleX { get; set; }
         public int? CapsuleY { get; set; }
         public string SyncUid { get; set; } = "";
-        public string[] Hotkeys { get; set; } = new[] { GlobalHotkeyService.DefaultCapture, "", "", "" };
-        public QuickCaptureAction[] PendingCaptures { get; set; } = Array.Empty<QuickCaptureAction>();
     }
 
     internal static class AppConfig
