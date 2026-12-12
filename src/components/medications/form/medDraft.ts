@@ -29,6 +29,8 @@ export interface MedDraft {
   refillAlertDays: number;
   courseEndDate: string;
   courseEndSource?: CourseEndSource;
+  /** User-entered minimum spacing between doses in minutes ('' = unset, never suggested by app). */
+  minimumDoseIntervalMinutes?: string;
 }
 
 /** Same shape the dashboard `onAddMedication` prop accepts. */
@@ -46,6 +48,7 @@ export interface MedAddInput {
   packSize: number;
   stripSize: number;
   refillAlertDays: number;
+  minimumDoseIntervalMinutes?: number | null;
 }
 
 export interface MedSaveContext {
@@ -87,6 +90,9 @@ export function draftFromMed(med: MedicationItem): MedDraft {
     refillAlertDays: med.refillAlertDays ?? DEFAULT_REFILL_ALERT_DAYS,
     courseEndDate: med.courseEndDate ?? '',
     ...(med.courseEndSource ? { courseEndSource: med.courseEndSource } : {}),
+    ...(typeof med.minimumDoseIntervalMinutes === 'number' && med.minimumDoseIntervalMinutes > 0
+      ? { minimumDoseIntervalMinutes: String(Math.round(med.minimumDoseIntervalMinutes)) }
+      : {}),
   };
 }
 
@@ -110,6 +116,7 @@ function normalize(d: MedDraft) {
     refillAlertDays: d.refillAlertDays,
     courseEndDate: d.courseEndDate,
     courseEndSource: d.courseEndSource ?? null,
+    minimumDoseIntervalMinutes: (d.minimumDoseIntervalMinutes ?? '').trim(),
   };
 }
 
@@ -145,9 +152,19 @@ function doseSettings(draft: MedDraft, times24: string[]) {
   return { doseAnchors, packSize: draft.packSize, stripSize: draft.stripSize };
 }
 
+/** Blank → null; else round + clamp 5..2880 min. */
+export function parseMinimumDoseInterval(raw: string | undefined): number | null {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return null;
+  const n = Math.round(Number(trimmed));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.max(5, Math.min(2880, n));
+}
+
 export function toAddInput(draft: MedDraft, ctx: MedSaveContext): MedAddInput {
   const times24 = finalTimes(draft, ctx);
   const stock = parseStock(draft.remainingDoses);
+  const spacing = parseMinimumDoseInterval(draft.minimumDoseIntervalMinutes);
   return {
     name: draft.name.trim(),
     time24: times24[0],
@@ -160,6 +177,7 @@ export function toAddInput(draft: MedDraft, ctx: MedSaveContext): MedAddInput {
     remainingDoses: stock,
     totalDoses: stock,
     refillAlertDays: draft.refillAlertDays,
+    ...(spacing !== null ? { minimumDoseIntervalMinutes: spacing } : {}),
   };
 }
 
@@ -169,12 +187,14 @@ export function toAddInput(draft: MedDraft, ctx: MedSaveContext): MedAddInput {
  * real ends and clears old stock guesses.
  */
 export function toUpdateProposal(
-  med: Pick<MedicationItem, 'id'>,
+  med: Pick<MedicationItem, 'id' | 'minimumDoseIntervalMinutes'>,
   draft: MedDraft,
   ctx: Pick<MedSaveContext, 'fallbackTime24'>
 ): MedicationActionProposal {
   const times24 = finalTimes(draft, { ...ctx, todayIso: '' });
   const sourced = draft.courseEndSource && draft.courseEndDate;
+  const spacing = parseMinimumDoseInterval(draft.minimumDoseIntervalMinutes);
+  const sendSpacing = spacing !== null || (typeof med.minimumDoseIntervalMinutes === 'number' && med.minimumDoseIntervalMinutes > 0);
   return {
     operation: 'update',
     medicationId: med.id,
@@ -189,5 +209,6 @@ export function toUpdateProposal(
     ...(sourced ? { courseEndSource: draft.courseEndSource } : {}),
     remainingDoses: parseStock(draft.remainingDoses),
     refillAlertDays: draft.refillAlertDays,
+    ...(sendSpacing ? { minimumDoseIntervalMinutes: spacing } : {}),
   };
 }

@@ -100,6 +100,25 @@ export function MedFormSmart({ form }: MedFormSmartProps) {
           </p>
         )}
       </FormSection>
+      <FormSection
+        title="الفاصل الآمن"
+        summary={draft.minimumDoseIntervalMinutes ? <><bdi dir="ltr" className="tabular-nums">{draft.minimumDoseIntervalMinutes}</bdi> د</> : 'غير محدد'}
+      >
+        <label className="flex flex-col gap-1.5 text-xs text-zinc-400 [html.theme-sun_&]:text-zinc-600">
+          <span>أقل فاصل بين الجرعات حسب الوصفة (بالدقائق)</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={5}
+            max={2880}
+            step={5}
+            value={draft.minimumDoseIntervalMinutes ?? ''}
+            onChange={(e) => form.changeField('minimumDoseIntervalMinutes', e.target.value)}
+            placeholder="اختياري — يُترك فارغاً إذا لم يُحدد"
+            className="min-h-[44px] w-full rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#7FFFD4] focus:outline-none [html.theme-sun_&]:border-black/15 [html.theme-sun_&]:bg-[#FFFFFF] [html.theme-sun_&]:text-zinc-900 [html.theme-sun_&]:focus:border-[#0A7A61]"
+          />
+        </label>
+      </FormSection>
     </div>
   );
 }

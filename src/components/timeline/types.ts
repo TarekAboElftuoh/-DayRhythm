@@ -15,11 +15,14 @@ import type {
   DayTimelinePlacedItem,
   DayTimelineUnplacedItem,
 } from '../../engines/lifeRhythmEngine';
-import { classifyScientificTaskEnergy, isSystemBlockId, type TimelineMedSlot } from '../../engines/rhythm/timelineTypes';
+import { classifyScientificTaskEnergy, type TimelineMedSlot } from '../../engines/rhythm/timelineTypes';
+import { buildOccupiedScheduleBlocks, isBackgroundPlacedItem } from '../../engines/rhythm/occupiedSchedule';
 import type { DragMode } from '../../engines/rhythm/resizeClamp';
 
 export interface DayTimelineViewProps {
   model: DayTimelineModel;
+  /** Full day placed blocks (including completed) for editor conflict/occupied checks. */
+  occupiedPlacedBlocks?: DayTimelinePlacedItem[];
   prayers: PrayerTimeItem[];
   plan: DailyRhythmPlan;
   profile: LifeProfile;
@@ -161,27 +164,7 @@ export function toOccupiedScheduleBlocks(
   placed: DayTimelinePlacedItem[],
   excludeId: string
 ): ScheduleBlock[] {
-  return placed
-    .filter((p) => p.id !== excludeId && !isBackgroundTimelineItem(p) && !p.habit?.reminderOnly)
-    .map((p) => ({
-      id: p.id,
-      title: p.title,
-      emoji: p.emoji,
-      emojiPair: p.emoji,
-      categoryAr: p.kind,
-      startMin: p.startMin,
-      durationMin: p.durationMin,
-      minDurationMin: 5,
-      isAnchor: false,
-      isBreak: false,
-      fixed: false,
-      priority: 1,
-      completed: p.completed,
-      source: 'offline',
-      travelGroup: 'A_FIXED',
-      canShiftEvening: true,
-      deleted: false,
-    }));
+  return buildOccupiedScheduleBlocks(placed, { excludeId });
 }
 
 export interface BackgroundGridItem {
@@ -195,13 +178,4 @@ export interface BackgroundGridItem {
   med?: TimelineMedSlot;
 }
 
-const BG_TITLE_RE = /(كوب\s*(ماء|الاستيقاظ)|شرب\s*(ال)?ماء|تذكير\s*المياه|ترطيب|hydration|water\s*cup|wake\s*cup|دواء|جرعة|فيتامين|مكمل|علاج|medication|vitamin|supplement|أشعة\s*الشمس|جلسة\s*شمس|شروق|الشروق|sunrise|sunlight|\buv\b|تذكير\s*النظام|system\s*reminder)/i;
-
-export function isBackgroundTimelineItem(item: DayTimelinePlacedItem): boolean {
-  // A habit stays editable whatever its title says.
-  if (item.dayTaskId || item.kind === 'habit') return false;
-  const sid = item.sourceId || item.scheduleBlockId || '';
-  if (isSystemBlockId(sid)) return true;
-  if (item.emoji === '💧' || item.emoji === '🥤' || item.emoji === '💊') return true;
-  return BG_TITLE_RE.test(item.title || '');
-}
+export const isBackgroundTimelineItem = isBackgroundPlacedItem;

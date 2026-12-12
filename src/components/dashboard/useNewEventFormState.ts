@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
-import { checkSmartScheduleConflict } from '../../engines/lifeRhythmEngine';
+import { evaluateEventSlotConflict } from '../../engines/rhythm/occupiedSchedule';
+import { isBlockingAnchor, type DayTimelineLockedBlock, type DayTimelinePlacedItem } from '../../engines/rhythm/timelineTypes';
+import type { BuildTomorrowTimelineInput } from '../../engines/rhythm/tomorrowTimeline';
+import { loadSpecialFastDecisions } from '../../utils/specialFastDecisions';
+import { toSpans } from '../timeline/TimeScrubber';
 
 export function to24hFrom12h(hour12: number, minute: string, period: 'AM' | 'PM'): string {
   let h24 = hour12 % 12;
@@ -17,6 +21,9 @@ export function useNewEventFormState({
   dailyRhythmPlan,
   lifeProfile,
   activeBlocks,
+  todayPlaced,
+  todayLocked,
+  futureScheduleInput,
 }: {
   activeTimeZone: string;
   todayCairoIso: string;
@@ -24,6 +31,9 @@ export function useNewEventFormState({
   dailyRhythmPlan: DailyRhythmPlan;
   lifeProfile: LifeProfile;
   activeBlocks: ScheduleBlock[];
+  todayPlaced?: DayTimelinePlacedItem[];
+  todayLocked?: DayTimelineLockedBlock[];
+  futureScheduleInput?: Omit<BuildTomorrowTimelineInput, 'tomorrowIso' | 'location' | 'specialFastDecisions'>;
 }) {
   const [newEventModalOpen, setNewEventModalOpen] = useState(false);
   const [newEvTitle, setNewEvTitle] = useState('');
@@ -41,14 +51,39 @@ export function useNewEventFormState({
     [newEvHour12, newEvMinute, newEvPeriod]
   );
 
-  const newEventConflict = useMemo(() => {
-    if (!newEventModalOpen) return { hasConflict: false, warnings: [] as string[], suggestedTime24: null, suggestedTime12Ar: null };
-    return checkSmartScheduleConflict({
-      time24: newEventTime24, durationMinutes: Math.max(0, Math.min(480, Math.round(newEvDuration ?? 0))),
-      dateIso: newEvDate, prayers, plan: dailyRhythmPlan, profile: lifeProfile,
-      occupiedBlocks: !newEvAllowOverlap && newEvDate === todayCairoIso ? activeBlocks : [],
+  const slotCheck = useMemo(() => {
+    if (!newEventModalOpen) {
+      return {
+        conflict: { hasConflict: false, warnings: [] as string[], suggestedTime24: null, suggestedTime12Ar: null },
+        busySpans: [] as ReturnType<typeof toSpans>,
+        lockedSpans: [] as ReturnType<typeof toSpans>,
+      };
+    }
+    const todayPlacedList: DayTimelinePlacedItem[] = todayPlaced ?? activeBlocks.map((b) => ({
+      id: b.id, sourceId: b.id, kind: 'event', title: b.categoryAr, emoji: b.emojiPair,
+      startMin: b.startMin, endMin: b.startMin + b.durationMin, durationMin: b.durationMin,
+      completed: b.completed, energyCategory: 'light', scheduleBlock: b, scheduleBlockId: b.id,
+    }));
+    const evaluated = evaluateEventSlotConflict({
+      targetDateIso: newEvDate,
+      todayIso: todayCairoIso,
+      today: { prayers, plan: dailyRhythmPlan, placedBlocks: todayPlacedList, lockedBlocks: todayLocked ?? [] },
+      future: futureScheduleInput ? { ...futureScheduleInput, specialFastDecisions: loadSpecialFastDecisions() } : undefined,
+      time24: newEventTime24,
+      durationMinutes: newEvDuration ?? 0,
+      allowOverlap: newEvAllowOverlap,
+      profile: lifeProfile,
     });
-  }, [newEventModalOpen, newEventTime24, newEvDuration, newEvAllowOverlap, newEvDate, prayers, dailyRhythmPlan, lifeProfile, todayCairoIso, activeBlocks]);
+    return {
+      conflict: evaluated.conflict,
+      busySpans: evaluated.occupiedBlocks.flatMap((b) => toSpans(b.startMin, b.durationMin)),
+      lockedSpans: evaluated.lockedBlocks.filter(isBlockingAnchor).flatMap((b) => toSpans(b.startMin, b.endMin - b.startMin)),
+    };
+  }, [
+    newEventModalOpen, newEventTime24, newEvDuration, newEvAllowOverlap, newEvDate,
+    prayers, dailyRhythmPlan, lifeProfile, todayCairoIso, activeBlocks, todayPlaced, todayLocked, futureScheduleInput,
+  ]);
+  const newEventConflict = slotCheck.conflict;
 
   return {
     newEventModalOpen, setNewEventModalOpen,
@@ -62,5 +97,7 @@ export function useNewEventFormState({
     newEvAllowOverlap, setNewEvAllowOverlap,
     newEvConfirmStep, setNewEvConfirmStep,
     newEventTime24, newEventConflict,
+    newEventBusySpans: slotCheck.busySpans,
+    newEventLockedSpans: slotCheck.lockedSpans,
   };
 }

@@ -2,6 +2,7 @@ import {
   DOSE_LOG_DAYS, NO_TIME_DOSE_KEY, UNCHARGED, doseEntriesOn, doseKeyOf, isDoseTakenOn, materializeDoseLog,
   medDoseKeys,
 } from '../../engines/rhythm/medDayContext';
+import { recordDoseLedgerEntry, removeDoseLedgerEntry } from '../../engines/rhythm/medicationSafety';
 import { addDaysIso } from '../../engines/schedule/travelPause';
 import type { MedicationItem } from '../../types/dayrhythm';
 
@@ -12,6 +13,10 @@ export interface DoseChange {
   todayIso: string;
   doseKey: string;
   action: 'take' | 'undo';
+  /** Actual tap timestamp in epoch ms for the timestamped dose ledger. */
+  takenAtMs?: number;
+  /** Optional occurrence key when logging from a specific alarm occurrence. */
+  occurrenceKey?: string;
   /** Doses the fasting policy drops that day: never logged, never charged. */
   skippedKeys?: string[];
 }
@@ -52,10 +57,15 @@ export function applyDose(med: MedicationItem, change: DoseChange): MedicationIt
   const cutoff = addDaysIso(todayIso, -(DOSE_LOG_DAYS - 1));
   const otherDates = (med.takenDates ?? []).filter((d) => d !== dateIso && d >= cutoff);
   const ownsLegacyDay = dateIso === todayIso || med.takenDateKey === dateIso;
+  const doseLedger = action === 'take'
+    ? recordDoseLedgerEntry(med.doseLedger, { dateKey: dateIso, doseKey, takenAtMs: change.takenAtMs ?? Date.now(), occurrenceKey: change.occurrenceKey }, cutoff)
+    : removeDoseLedgerEntry(med.doseLedger, { dateKey: dateIso, doseKey, singleDose: keys.length === 1 });
   const draft: MedicationItem = {
     ...med,
     remainingDoses: remaining,
     doseLog,
+    doseLedger,
+    ...(action === 'take' ? { doseFollowUp: null } : {}),
     takenDates: otherDates,
     // Legacy fields stay readable by older app versions.
     ...(ownsLegacyDay

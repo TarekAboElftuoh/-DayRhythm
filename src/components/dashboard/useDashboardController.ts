@@ -151,9 +151,14 @@ export function useDashboardController(props: DashboardViewProps) {
     lifeProfile: props.lifeProfile, sunlightSessions: props.sunlightSessions, activeBlocks: timelineModelData.activeBlocks,
     habits: scheduledHabits,
   });
+  const futureScheduleInput = useMemo(() => ({
+    timeZone: activeTimeZone, profile: props.lifeProfile, habits: props.habits, medications: props.medications,
+    calendarEvents: props.calendarEvents, dayTasks: allDayTasks, rolloverMode, sunSettings: props.sunlightSettings, travelState: props.travelState,
+    localMoves: { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, details: localEventDetails, unplaced: unplacedLocalBlockIds },
+  }), [activeTimeZone, props.lifeProfile, props.habits, props.medications, props.calendarEvents, allDayTasks, rolloverMode, props.sunlightSettings, props.travelState, autoPlacedBlockStarts, autoPlacedBlockDurations, localEventDetails, unplacedLocalBlockIds]);
   const newEventForm = useNewEventFormState({
-    activeTimeZone, todayCairoIso, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
-    lifeProfile: props.lifeProfile, activeBlocks: timelineModelData.activeBlocks,
+    activeTimeZone, todayCairoIso, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan, lifeProfile: props.lifeProfile,
+    activeBlocks: timelineModelData.activeBlocks, todayPlaced: timelineModelData.todayPlaced, todayLocked: timelineModelData.todayLocked, futureScheduleInput,
   });
   const medForm = useMedicationFormState({
     prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan, lifeProfile: props.lifeProfile,

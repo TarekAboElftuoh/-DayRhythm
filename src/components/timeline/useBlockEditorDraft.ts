@@ -1,13 +1,12 @@
 /** Draft state for BlockEditorSheet: start/duration, back-press close, conflict check and ripple preview. */
 import { useEffect, useMemo, useState } from 'react';
-import { canOverlap } from '../../engines/rhythm/habitOverlap';
 import type { DailyRhythmPlan, DynamicHabit, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { formatMinutes24h } from '../../engines/prayerEngine';
 import { checkSmartScheduleConflict, type DayTimelineModel, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { POINT_TASK_SPAN_MIN } from '../../engines/rhythm/dayTaskPlacement';
-import { toOccupiedScheduleBlocks } from './types';
+import { buildOccupiedScheduleBlocks } from '../../engines/rhythm/occupiedSchedule';
 import { DAY_MIN, DUR_MAX, toSpans } from './TimeScrubber';
 import { rippleShiftFollowingBlocks } from './timelineRipple';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
@@ -62,12 +61,13 @@ export function willDetachHabitMagnet(
 const NO_CONFLICT = { hasConflict: false, warnings: [] as string[], suggestedTime24: null as string | null, suggestedTime12Ar: null as string | null };
 
 export function useBlockEditorDraft(p: {
-  item: DayTimelinePlacedItem | null; model: DayTimelineModel; prayers: PrayerTimeItem[]; plan: DailyRhythmPlan;
+  item: DayTimelinePlacedItem | null; model: DayTimelineModel; occupiedPlacedBlocks?: DayTimelinePlacedItem[];
+  prayers: PrayerTimeItem[]; plan: DailyRhythmPlan;
   profile: LifeProfile; todayIso: string; isSaving: boolean; onClose: () => void;
   /** Live DayTask value: the open sheet's switch changes it while `item` stays a snapshot. */
   allowOverlap?: boolean;
 }) {
-  const { item, model, prayers, plan, profile, todayIso, isSaving, onClose } = p;
+  const { item, model, occupiedPlacedBlocks, prayers, plan, profile, todayIso, isSaving, onClose } = p;
   const liveItem = model.placedBlocks.find((b) => b.id === item?.id);
   const shares = p.allowOverlap ?? (liveItem ? liveItem.allowOverlap : item?.allowOverlap);
   const [startMin, setStartMin] = useState(0);
@@ -90,12 +90,10 @@ export function useBlockEditorDraft(p: {
   const reminder = liveHabit?.reminderOnly === true;
   const point = reminder || (item !== null && isPointItem(item));
 
+  const occupiedSource = occupiedPlacedBlocks ?? model.placedBlocks;
   const occupiedBlocks = useMemo(
-    () => (item ? toOccupiedScheduleBlocks(model.placedBlocks.filter((b) => {
-      if (shares) return false;
-      return !(liveHabit && b.habit && canOverlap(liveHabit, b.habit));
-    }), item.id) : []),
-    [item, shares, liveHabit, model.placedBlocks]
+    () => (item ? buildOccupiedScheduleBlocks(occupiedSource, { excludeId: item.id, allowOverlap: Boolean(shares), liveHabit }) : []),
+    [item, shares, liveHabit, occupiedSource]
   );
   const busySpans = useMemo(() => occupiedBlocks.flatMap((b) => toSpans(b.startMin, b.durationMin)), [occupiedBlocks]);
   const lockedSpans = useMemo(

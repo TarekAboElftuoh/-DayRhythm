@@ -30,6 +30,7 @@ import { useEventEditDraft, type UpdateEventDetails } from '../eventSheet/useEve
 export const BlockEditorSheet: React.FC<{
   item: DayTimelinePlacedItem | null;
   model: DayTimelineModel;
+  occupiedPlacedBlocks?: DayTimelinePlacedItem[];
   prayers: PrayerTimeItem[];
   plan: DailyRhythmPlan;
   profile: LifeProfile;
@@ -50,14 +51,14 @@ export const BlockEditorSheet: React.FC<{
   calendarConnected?: boolean;
   onUpdateEventDetails?: UpdateEventDetails;
 }> = ({
-  item, model, prayers, plan, profile, todayIso, language, isSaving, futureDay, onClose, onSave, onToggleComplete, onToggleHabitLockMerge,
+  item, model, occupiedPlacedBlocks, prayers, plan, profile, todayIso, language, isSaving, futureDay, onClose, onSave, onToggleComplete, onToggleHabitLockMerge,
   onRippleShiftFollowing, onDeleteEvent, onMoveToUnplaced, onDeleteDayTask, calendarConnected, onUpdateEventDetails,
 }) => {
   const store = useDayTaskStore();
   const task = item?.dayTaskId ? store?.get(item.dayTaskId) : undefined;
   const {
     startMin, setStartMin, durationMin, setDurationMin, liveHabit, reminder, point, busySpans, lockedSpans, conflict, rippleChanges, applySuggestedTime,
-  } = useBlockEditorDraft({ item, model, prayers, plan, profile, todayIso, isSaving, onClose, allowOverlap: task && Boolean(task.allowOverlap) });
+  } = useBlockEditorDraft({ item, model, occupiedPlacedBlocks, prayers, plan, profile, todayIso, isSaving, onClose, allowOverlap: task && Boolean(task.allowOverlap) });
   // Close only when the press began on the backdrop, so a drag that ends outside the panel keeps edits.
   const pressOnBackdropRef = useRef(false);
   const dragControls = useDragControls();

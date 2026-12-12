@@ -43,6 +43,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     <DayTimelineView
       listOnly={timelineFilter === 'done'}
       model={dayTimelineModel}
+      occupiedPlacedBlocks={d.todayPlaced}
       prayers={prayers}
       plan={dailyRhythmPlan}
       profile={lifeProfile}

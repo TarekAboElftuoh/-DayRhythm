@@ -5,6 +5,7 @@ import { MotionMaxScope } from '../../ui/MotionMaxScope';
 import { type DoseChip } from './DoseChipsToday';
 import { MedBadge, type MedBadgeState } from './MedBadge';
 import { MedRowDetail, type MedRowStock } from './MedRowDetail';
+import type { MedSafetyViewModel } from './MedSafetyDetails';
 import { StockGauge } from './StockGauge';
 import { type WeekCell } from './WeekStrip';
 
@@ -21,6 +22,7 @@ export interface MedRowProps {
   weekCells: ReadonlyArray<WeekCell>;
   onToggleWeekDay: (dateIso: string) => void;
   stock?: MedRowStock | null;
+  safety?: MedSafetyViewModel;
   note?: string;
   onBuy?: () => void;
   onEdit: () => void;
@@ -62,6 +64,7 @@ export function MedRow({
   weekCells,
   onToggleWeekDay,
   stock,
+  safety,
   note,
   onBuy,
   onEdit,
@@ -175,6 +178,7 @@ export function MedRow({
                 weekCells={weekCells}
                 onToggleWeekDay={onToggleWeekDay}
                 stock={stock}
+                safety={safety}
                 note={note}
                 onBuy={onBuy}
                 onEdit={onEdit}

@@ -82,6 +82,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
                 days={last7CairoDays}
                 fallbackCtx={fallbackCtx}
                 nowMin={nowMinutes}
+                timeZone={d.activeTimeZone}
                 travelState={travelState}
                 onToggleMedication={onToggleMedication}
                 onToggleMedicationDate={d.onToggleMedicationDate}

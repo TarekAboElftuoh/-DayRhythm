@@ -9,6 +9,7 @@ export interface MedicationItemCardProps {
   days: ReadonlyArray<MedDay>;
   fallbackCtx: ResolveMedicationDosesOptions;
   nowMin: number;
+  timeZone?: string;
   travelState?: TravelState;
   onToggleMedication: (id: string, doseTime24?: string) => void;
   onToggleMedicationDate: (id: string, dateIso: string) => void;
@@ -19,14 +20,14 @@ export interface MedicationItemCardProps {
 
 /** One MedRow per medication; only one row is expanded at a time. */
 export const MedicationItemCard = React.memo(function MedicationItemCard({
-  medications, days, fallbackCtx, nowMin, travelState,
+  medications, days, fallbackCtx, nowMin, timeZone, travelState,
   onToggleMedication, onToggleMedicationDate, onEditMedication, onRequestDelete,
 }: MedicationItemCardProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-2">
       {medications.map((med) => {
-        const row = buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState });
+        const row = buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState, timeZone });
         return (
           <MedRow
             key={med.id}
@@ -42,6 +43,7 @@ export const MedicationItemCard = React.memo(function MedicationItemCard({
             weekCells={row.weekCells}
             onToggleWeekDay={(dateIso) => onToggleMedicationDate(med.id, dateIso)}
             stock={row.stock}
+            safety={row.safety}
             note={med.doseNote}
             onBuy={() => onEditMedication(med.id)}
             onEdit={() => onEditMedication(med.id)}

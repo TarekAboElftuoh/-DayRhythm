@@ -1,8 +1,9 @@
 import { useCallback, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
+import { formatMinutes12h, getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
 import { computeMedicationDaysLeft } from '../../engines/lifeRhythmEngine';
 import { isDoseTakenOn, medDoseKeys, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
+import { computeEarliestSafeDoseAtMs, isDoseBeforeEarliestSafe } from '../../engines/rhythm/medicationSafety';
 import { dismissActiveAlarmInCloud } from '../../services/cloudStateService';
 import type { MedicationItem } from '../../types/dayrhythm';
 import { applyDose, confirmDateFor, isDayComplete, lastTakenDoseKey, pickDoseKey, toggleDay } from './doseMath';
@@ -102,7 +103,10 @@ export function useMedicationDoseActions(params: {
       }
 
       const action = isTaken ? ('undo' as const) : ('take' as const);
-      const change = (m: MedicationItem) => applyDose(m, { dateIso, todayIso, doseKey, action, skippedKeys });
+      const takenAtMs = at.getTime();
+      const earliestSafeAtMs = action === 'take' ? computeEarliestSafeDoseAtMs({ med: target }) : undefined;
+      const isEarlyDose = action === 'take' && !options?.fromRemote && isDoseBeforeEarliestSafe(takenAtMs, earliestSafeAtMs);
+      const change = (m: MedicationItem) => applyDose(m, { dateIso, todayIso, doseKey, action, takenAtMs, skippedKeys });
       const updated = change(target);
 
       // Un-taking must not dismiss any alert anywhere.
@@ -118,7 +122,10 @@ export function useMedicationDoseActions(params: {
       const remaining = typeof updated.remainingDoses === 'number' ? updated.remainingDoses : -1;
       const daysLeft = computeMedicationDaysLeft(remaining, keys.length, target.daysOfWeek);
       const alertLeadDays = Math.max(1, Math.min(14, target.refillAlertDays ?? 3));
-      if (action === 'take' && remaining >= 0 && daysLeft <= alertLeadDays) {
+      if (isEarlyDose && earliestSafeAtMs !== undefined) {
+        const safeTime = formatMinutes12h(getNowMinutesInTimeZone(activeTimeZone, new Date(earliestSafeAtMs)), 'ar');
+        showToast(`⚠️ تم تسجيل «${target.name}» مبكراً عن الفاصل الآمن (أقرب وقت آمن: ${safeTime})`, 'warning');
+      } else if (action === 'take' && remaining >= 0 && daysLeft <= alertLeadDays) {
         const roundedDays = Math.ceil(daysLeft);
         showToast(
           remaining === 0

@@ -1,5 +1,8 @@
 import { computeMedicationDaysLeft, DOSE_COLLISION_NOTE_AR, medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
 import { buildMedDayContext, isDoseTakenOn, isMedActiveOn, medDoseKeys } from '../../engines/rhythm/medDayContext';
+import { buildNativeMedicationSafetyFields, isMinuteInSanctuary, planMedicationDoseFollowUp } from '../../engines/rhythm/medicationSafety';
+import { zonedMinuteToEpochMs } from '../../engines/rhythm/zonedAlarmTime';
+import { MEDICATION_FOLLOW_UP_MINUTES } from '../../types/rhythm/waveOne';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { wakeHydrationAlertCopy } from '../wakeHydrationAlertCopy';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
@@ -44,20 +47,59 @@ export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: Remin
       if (isDoseTakenOn(med, ctx.todayIso, dose.originalTime24)) return;
 
       const occurrenceKey = medOccurrenceKey(med.id, dose, ctx.todayIso);
-      const key = `${ctx.todayIso}:med:${med.id}:${dose.effectiveTime24}:${dose.originalTime24}`;
-      if (p.firedReminderKeysRef.current.has(key)) return;
-      if (!ctx.canFireScheduled(occurrenceKey, dose.effectiveMin, 4)) return;
-      const fired = p.triggerTaskAlert('💊', 'medication', {
-        privacyEmoji: '💊',
-        displayTitle: `موعد الجرعة: ${med.name}`,
-        sourceLabel: dose.wasShifted ? 'العلاجات والأدوية · معدّل للصيام' : 'العلاجات والأدوية',
-        ...(dose.collides ? { description: DOSE_COLLISION_NOTE_AR } : {}),
-        medicationId: med.id,
-        medicationDoseTime24: isMulti ? dose.originalTime24 : undefined,
+      const scheduledAtMs = zonedMinuteToEpochMs(ctx.todayIso, dose.effectiveMin, p.activeTimeZone);
+      const followUpMin = dose.effectiveMin + MEDICATION_FOLLOW_UP_MINUTES;
+      const inSanctuaryFollowUp = () =>
+        isMinuteInSanctuary({
+          minOfDay: followUpMin,
+          prayers: p.prayers,
+          profile: p.lifeProfile,
+          dateIso: ctx.todayIso,
+          isAsleepAt: dayCtx.isAsleepAt,
+        });
+      const doseFollowUp = planMedicationDoseFollowUp({
+        med,
         occurrenceKey,
-        ...(dayCtx.isAsleepAt(dose.effectiveMin) ? { bypassSanctuary: true, soundRule: 'vibrate' as const } : {}),
+        scheduledAtMs,
+        dateIso: ctx.todayIso,
+        doseKey: dose.originalTime24,
+        isSanctuaryAt: inSanctuaryFollowUp,
       });
-      if (fired !== false) p.firedReminderKeysRef.current.add(key);
+      const safety = buildNativeMedicationSafetyFields({ med, scheduledAtMs, doseFollowUp });
+      const key = `${ctx.todayIso}:med:${med.id}:${dose.effectiveTime24}:${dose.originalTime24}`;
+      if (!p.firedReminderKeysRef.current.has(key) && ctx.canFireScheduled(occurrenceKey, dose.effectiveMin, 4)) {
+        const fired = p.triggerTaskAlert('💊', 'medication', {
+          privacyEmoji: '💊',
+          displayTitle: `موعد الجرعة: ${med.name}`,
+          sourceLabel: dose.wasShifted ? 'العلاجات والأدوية · معدّل للصيام' : 'العلاجات والأدوية',
+          ...(dose.collides ? { description: DOSE_COLLISION_NOTE_AR } : {}),
+          medicationId: med.id,
+          medicationDoseTime24: isMulti ? dose.originalTime24 : undefined,
+          occurrenceKey,
+          ...safety,
+          ...(dayCtx.isAsleepAt(dose.effectiveMin) ? { bypassSanctuary: true, soundRule: 'vibrate' as const } : {}),
+        });
+        if (fired !== false) p.firedReminderKeysRef.current.add(key);
+        return;
+      }
+
+      // Single 30-min follow-up for an unlogged dose (suppressed during prayer/sleep sanctuary — D2).
+      if (doseFollowUp && followUpMin < 1440 && !inSanctuaryFollowUp()) {
+        const followKey = `${ctx.todayIso}:med_followup:${med.id}:${dose.originalTime24}`;
+        if (!p.firedReminderKeysRef.current.has(followKey) && ctx.canFireScheduled(doseFollowUp.occurrenceKey, followUpMin, 4)) {
+          const followSafety = buildNativeMedicationSafetyFields({ med, scheduledAtMs: doseFollowUp.dueAtMs, doseFollowUp: null });
+          const fired = p.triggerTaskAlert('💊', 'medication', {
+            privacyEmoji: '💊',
+            displayTitle: `تذكير متابعة: ${med.name}`,
+            sourceLabel: 'العلاجات والأدوية · متابعة بعد 30 د',
+            medicationId: med.id,
+            medicationDoseTime24: isMulti ? dose.originalTime24 : undefined,
+            occurrenceKey: doseFollowUp.occurrenceKey,
+            ...followSafety,
+          });
+          if (fired !== false) p.firedReminderKeysRef.current.add(followKey);
+        }
+      }
     });
   });
 }

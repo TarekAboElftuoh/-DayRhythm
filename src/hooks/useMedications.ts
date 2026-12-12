@@ -174,8 +174,7 @@ export function useMedicationActions({
       remainingDoses?: number;
       totalDoses?: number;
       packSize?: number;
-      stripSize?: number;
-      refillAlertDays?: number;
+      stripSize?: number; refillAlertDays?: number; minimumDoseIntervalMinutes?: number | null;
     }) => {
       const cleanTimes =
         input.times24 && input.times24.length > 0
@@ -216,6 +215,7 @@ export function useMedicationActions({
           typeof input.refillAlertDays === 'number'
             ? Math.max(1, Math.min(14, Math.round(input.refillAlertDays)))
             : 3,
+        ...(input.minimumDoseIntervalMinutes !== undefined ? { minimumDoseIntervalMinutes: input.minimumDoseIntervalMinutes } : {}),
       });
 
       setMedications((prev) => {

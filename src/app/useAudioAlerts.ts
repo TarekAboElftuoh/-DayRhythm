@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
-import { getAndroidBridge } from '../services/nativeBridgeTypes';
+import { getAndroidBridge, type NativeMedicationSafetyFields } from '../services/nativeBridgeTypes';
 import type {
   ActiveSanctuaryState,
   DeletedWorkspaceSnapshot,
@@ -171,27 +171,11 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
     (
       title: string,
       category: TaskSoundCategory,
-      options?: {
-        bypassSanctuary?: boolean;
-        privacyEmoji?: string;
-        displayTitle?: string;
-        isWakeElectrolyte?: boolean;
-        sourceLabel?: string;
-        medicationId?: string;
-        medicationDoseTime24?: string;
-        taskId?: string;
-        taskListId?: string;
-        durationMs?: number;
-        description?: string;
-        isRemoteSignal?: boolean;
-        blockId?: string;
-        dayTaskId?: string;
-        habitId?: string;
-        occurrenceKey?: string;
-        soundFamily?: SoundFamily;
-        soundRule?: SoundRule;
-        /** Preview only: audio + card, zero state/cloud/sync side effects. */
-        isTest?: boolean;
+      options?: NativeMedicationSafetyFields & {
+        bypassSanctuary?: boolean; privacyEmoji?: string; displayTitle?: string; isWakeElectrolyte?: boolean; sourceLabel?: string;
+        medicationId?: string; medicationDoseTime24?: string; taskId?: string; taskListId?: string; durationMs?: number;
+        description?: string; isRemoteSignal?: boolean; blockId?: string; dayTaskId?: string; habitId?: string;
+        occurrenceKey?: string; soundFamily?: SoundFamily; soundRule?: SoundRule; isTest?: boolean;
       }
     ): boolean => {
       if (options?.occurrenceKey && isOccurrenceDismissed(options.occurrenceKey)) return false;
@@ -229,6 +213,10 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         isContinuous: repeatCount === 'continuous', repeatCount, isHydration: category === 'water',
         ...(options?.isWakeElectrolyte && { isWakeElectrolyte: true }),
         medicationId: options?.medicationId, medicationDoseTime24: options?.medicationDoseTime24,
+        ...(options?.earliestSafeDoseAtMs !== undefined ? { earliestSafeDoseAtMs: options.earliestSafeDoseAtMs } : {}),
+        ...(options?.minimumDoseIntervalMinutes !== undefined ? { minimumDoseIntervalMinutes: options.minimumDoseIntervalMinutes } : {}),
+        ...(options?.remainingDoses !== undefined ? { remainingDoses: options.remainingDoses } : {}),
+        ...(options?.doseFollowUp !== undefined ? { doseFollowUp: options.doseFollowUp } : {}),
         taskId: options?.taskId, taskListId: options?.taskListId, blockId: options?.blockId, occurrenceKey: options?.occurrenceKey,
         dayTaskId: options?.dayTaskId, habitId: options?.habitId,
         isTest, soundRule: options?.soundRule ?? (isTest ? 'ring' : undefined),

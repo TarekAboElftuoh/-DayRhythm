@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { TrendingUp, ShoppingBag, CalendarClock } from 'lucide-react';
+import React from 'react';
 import { MedicationItem } from '../../types/dayrhythm';
+import { countDosesTakenOnDate } from '../../engines/rhythm/medicationSafety';
 
 
 export interface MedicationConsumptionChartProps {
@@ -86,24 +86,8 @@ export function isMedScheduledOnWeekday(med: MedicationItem, weekdayNum: number)
   return med.daysOfWeek.includes(weekdayNum);
 }
 
-export function getDosesTakenOnDate(med: MedicationItem, dateIso: string, todayCairoIso: string): number {
-  const doseTimes = getDoseTimes(med);
-  const fullDayDoses = Math.max(1, doseTimes.length);
-
-  if (dateIso === todayCairoIso) {
-    if (med.takenDateKey === todayCairoIso) {
-      if (doseTimes.length > 1) {
-        return Math.min(doseTimes.length, (med.takenDosesToday ?? []).length);
-      }
-      return 1;
-    }
-    if ((med.takenDates ?? []).includes(todayCairoIso)) {
-      return fullDayDoses;
-    }
-    return 0;
-  }
-
-  return (med.takenDates ?? []).includes(dateIso) ? fullDayDoses : 0;
+export function getDosesTakenOnDate(med: MedicationItem, dateIso: string, _todayCairoIso: string): number {
+  return countDosesTakenOnDate(med, dateIso);
 }
 
 export const ConsumptionTooltip: React.FC<{ point: DayConsumptionPoint | null }> = ({ point }) => {

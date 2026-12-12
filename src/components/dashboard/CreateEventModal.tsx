@@ -31,7 +31,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
     newEvDescription, setNewEvDescription, newEvDate, setNewEvDate,
     setNewEvHour12, setNewEvMinute, setNewEvPeriod, newEvDuration, setNewEvDuration,
     newEvAllowOverlap, setNewEvAllowOverlap, newEvConfirmStep, setNewEvConfirmStep,
-    newEventTime24, applyTime24To12hPicker, newEventConflict, handleConfirmCreateGoogleEvent,
+    newEventTime24, applyTime24To12hPicker, newEventConflict, newEventBusySpans, newEventLockedSpans, handleConfirmCreateGoogleEvent,
   } = d;
 
   const { emoji: evEmoji, dismiss } = useAutoEmoji(newEvTitle, { active: newEventModalOpen });
@@ -112,7 +112,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
             />
             <EventTimeStrip
               startMin={startMin} durationMin={newEvDuration} language={language}
-              conflict={newEventConflict.hasConflict} busy={[]} locked={[]} minDuration={0}
+              conflict={newEventConflict.hasConflict} busy={newEventBusySpans} locked={newEventLockedSpans} minDuration={0}
               onStartChange={setEvMinutesOfDay} onDurationChange={setNewEvDuration} onScrubbing={setScrubbing}
             />
             <EventConflictBadge

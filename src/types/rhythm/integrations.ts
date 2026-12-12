@@ -147,6 +147,7 @@ export interface MedicationActionProposal {
   packSize?: number;
   stripSize?: number;
   refillAlertDays?: number;
+  minimumDoseIntervalMinutes?: number | null;
 }
 
 export interface MedicationExecutionResult {

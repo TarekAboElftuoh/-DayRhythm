@@ -237,8 +237,8 @@ export function useTimelineModel({
     activeBlocks, deletedBlocks, nowMinutes, remainingTodayBlocks,
     finishedTodayBlocks, filteredBlocks, tomorrowCairoIso, tomorrowEvents,
     nonRoutineUpcomingEvents, dayTimelineModel, formatDurationLabel,
-    // Unfiltered: the task bar's busy time must not follow the schedule filter.
-    todayPlaced: rawDayTimelineModel.placedBlocks,
+    // Unfiltered: task bar and event modal busy/locked time must not follow the schedule filter.
+    todayPlaced: rawDayTimelineModel.placedBlocks, todayLocked: rawDayTimelineModel.lockedBlocks,
     getEventCairoDateIso, formatCairoDayHeading, resolveCalendarEventText, restoreTimelineItem,
   };
 }

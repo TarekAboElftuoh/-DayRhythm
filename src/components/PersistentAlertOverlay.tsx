@@ -3,14 +3,14 @@ import { AnimatePresence, m } from 'framer-motion';
 import { Check, Droplets, Pill } from 'lucide-react';
 import { hasPlayedAlertId, playTaskSignature, unlockAudioContext } from '../engines/audioEngine';
 import { SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
-import { getAndroidBridge } from '../services/nativeBridgeTypes';
+import { getAndroidBridge, type NativeMedicationSafetyFields } from '../services/nativeBridgeTypes';
 import type { SoundFamily } from '../engines/audio/soundRegistry';
 import { FluentEmoji } from './FluentEmoji';
 import { cancelVibration, vibratePattern } from '../services/hapticBridge';
 import { AlertCard } from './AlertCard';
 import { shouldAutoSnooze, type SoundRule } from '../app/alertAudioPolicy';
 
-export interface PersistentAlertItem {
+export interface PersistentAlertItem extends NativeMedicationSafetyFields {
   id: string;
   emoji: string;
   title: string;

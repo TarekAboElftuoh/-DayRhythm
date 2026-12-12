@@ -41,7 +41,7 @@ const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boole
 
 export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boolean }> = (props) => {
   const {
-    model: rawModel, prayers, plan, profile, todayIso, language, nowMinutes, isSyncingAutoPlace = false,
+    model: rawModel, occupiedPlacedBlocks, prayers, plan, profile, todayIso, language, nowMinutes, isSyncingAutoPlace = false,
     onToggleBlockComplete, onToggleHabitToday, onToggleHabitLockMerge, onToggleDayTask, onConfirmAutoPlace,
     onCommitHabitMove, onCommitItemMove, onMoveToUnplaced, onRestoreItem, onDeleteEventBlock,
     onPostponeUnplaced, onSelectFreeGap, onDeleteDayTask, calendarConnected, onUpdateEventDetails, listOnly = false,
@@ -212,7 +212,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           onPinHabitDrag={() => { if (habitToast && onCommitHabitMove) { void onCommitHabitMove(habitToast.habit, 'permanent', { startMin: habitToast.nextStartMin, durationMin: habitToast.nextDurationMin, suggestedAnchor: habitToast.suggestedAnchor, mode: habitToast.mode }); clearHabitToast(); } }}
         />
         <BlockEditorSheet
-          item={editingItem} model={rawModel} prayers={prayers} plan={plan} profile={profile} todayIso={todayIso} language={language} isSaving={isApplyingMove}
+          item={editingItem} model={rawModel} occupiedPlacedBlocks={occupiedPlacedBlocks} prayers={prayers} plan={plan} profile={profile} todayIso={todayIso} language={language} isSaving={isApplyingMove}
           onClose={() => setEditingItem(null)} onToggleComplete={handleToggleMovable} onToggleHabitLockMerge={onToggleHabitLockMerge} onRippleShiftFollowing={handleRippleShift} onDeleteEvent={onDeleteEventBlock}
           onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask} calendarConnected={calendarConnected} onUpdateEventDetails={onUpdateEventDetails}
           onSave={async (item, next) => { setIsApplyingMove(true); try { await handleCommitBlockChange(item, next); setEditingItem(null); } finally { setIsApplyingMove(false); } }}

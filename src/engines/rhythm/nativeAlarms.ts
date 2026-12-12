@@ -11,14 +11,17 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { buildOccurrenceKey } from '../../app/alarmOccurrenceGuard';
+import type { NativeMedicationSafetyFields } from '../../services/nativeBridgeTypes';
+import { MEDICATION_FOLLOW_UP_MINUTES } from '../../types/rhythm/waveOne';
 import { wrap1440 } from './constants';
 import { isDoseTakenOn, isMedActiveOn, medDoseKeys } from './medDayContext';
+import { buildNativeMedicationSafetyFields, isMinuteInSanctuary, planMedicationDoseFollowUp } from './medicationSafety';
 import {
   DOSE_COLLISION_NOTE_AR, resolveMedicationDosesForDay,
   type ResolvedMedicationDose, type ResolveMedicationDosesOptions,
 } from './medicationSchedule';
 
-export interface NativeMedicationAlarmEntry {
+export interface NativeMedicationAlarmEntry extends NativeMedicationSafetyFields {
   id: string;
   kind: 'medication';
   title: string;
@@ -70,9 +73,27 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
       const alarmDoseId = med.doseAnchors?.[dose.originalTime24]
         ? `anchor_${dose.originalTime24}`
         : `${dose.effectiveTime24}${dose.collides ? `_${dose.originalTime24}` : ''}`;
+      const occurrenceKey = medOccurrenceKey(med.id, dose, params.todayIso);
+      const followUpMin = wrap1440(dose.effectiveMin + MEDICATION_FOLLOW_UP_MINUTES);
+      const doseFollowUp = planMedicationDoseFollowUp({
+        med,
+        occurrenceKey,
+        scheduledAtMs: triggerAtMs,
+        dateIso: params.todayIso,
+        doseKey: dose.originalTime24,
+        isSanctuaryAt: (dueAtMs) =>
+          params.isSilencedAt(followUpMin, dueAtMs) ||
+          isMinuteInSanctuary({
+            minOfDay: followUpMin,
+            prayers: params.anchorCtx?.prayers,
+            profile: params.anchorCtx?.profile,
+            dateIso: params.todayIso,
+          }),
+      });
+      const safety = buildNativeMedicationSafetyFields({ med, scheduledAtMs: triggerAtMs, doseFollowUp });
       alarms.push({
         id: `med_${params.todayIso}_${med.id}_${alarmDoseId}`,
-        occurrenceKey: medOccurrenceKey(med.id, dose, params.todayIso),
+        occurrenceKey,
         kind: 'medication',
         title: `💊 موعد الجرعة: ${med.name}`,
         body: `${med.doseNote ? `${med.doseNote} · ` : ''}${formatMinutes12h(dose.effectiveMin, 'ar')}${fastingSuffix}${collisionSuffix}${stockLine}`,
@@ -80,6 +101,7 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
         snoozeMinutes: params.snoozeMinutes,
         medicationId: med.id,
         doseTime24: isMulti ? dose.originalTime24 : '',
+        ...safety,
         ...(params.isSilencedAt(dose.effectiveMin, triggerAtMs) ? { muted: true } : {}),
       });
     }

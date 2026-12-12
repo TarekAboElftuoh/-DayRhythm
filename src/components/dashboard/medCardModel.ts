@@ -6,11 +6,15 @@ import { rowSubtitle, selectNextDoses, stockGauge } from '../../engines/rhythm/m
 import {
   computeMedicationDaysLeft, resolveMedicationDosesForDay, type ResolveMedicationDosesOptions,
 } from '../../engines/rhythm/medicationSchedule';
+import {
+  computeEarliestSafeDoseAtMs, computeRefillAlertState, listDoseLedgerEntries,
+} from '../../engines/rhythm/medicationSafety';
 import { isDayComplete } from '../../hooks/medications/doseMath';
 import type { MedicationItem, TravelState } from '../../types/dayrhythm';
 import type { DoseChip } from '../medications/card/DoseChipsToday';
 import type { MedBadgeState } from '../medications/card/MedBadge';
 import type { MedRowStock } from '../medications/card/MedRowDetail';
+import type { MedSafetyViewModel } from '../medications/card/MedSafetyDetails';
 import type { NextDose } from '../medications/card/NextDoseStrip';
 import type { WeekCell } from '../medications/card/WeekStrip';
 
@@ -28,6 +32,7 @@ export interface MedRowModel {
   todayDoses: DoseChip[];
   weekCells: WeekCell[];
   stock: MedRowStock | null;
+  safety: MedSafetyViewModel;
 }
 
 export interface MedRowModelInput {
@@ -36,10 +41,11 @@ export interface MedRowModelInput {
   fallbackCtx: ResolveMedicationDosesOptions;
   nowMin: number;
   travelState?: TravelState;
+  timeZone?: string;
 }
 
 /** Map one medication to the props the 64px MedRow needs. Fasting-aware (skipped doses are not "missed"). */
-export function buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState }: MedRowModelInput): MedRowModel {
+export function buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState, timeZone }: MedRowModelInput): MedRowModel {
   const today = days[days.length - 1];
   const ctx = today?.ctx ?? fallbackCtx;
   const todayIso = today?.dateIso ?? '';
@@ -82,7 +88,15 @@ export function buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState }
     : due ? 'due'
     : gauge.isLow ? 'low-stock' : 'upcoming';
 
-  return { subtitle: rowSubtitle(med, resolved), badgeState, takenToday, todayDoses, weekCells, stock };
+  const safety: MedSafetyViewModel = {
+    earliestSafeDoseAtMs: computeEarliestSafeDoseAtMs({ med }),
+    minimumDoseIntervalMinutes: med.minimumDoseIntervalMinutes,
+    refillAlert: computeRefillAlertState(med),
+    ledgerEntries: listDoseLedgerEntries(med, 4),
+    timeZone,
+  };
+
+  return { subtitle: rowSubtitle(med, resolved), badgeState, takenToday, todayDoses, weekCells, stock, safety };
 }
 
 export interface NextDoseModel extends NextDose {

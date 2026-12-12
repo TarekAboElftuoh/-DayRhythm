@@ -107,6 +107,7 @@ export function useMedicationProposalExecutor(params: {
                   typeof act.refillAlertDays === 'number'
                     ? act.refillAlertDays
                     : target.refillAlertDays,
+                ...(act.minimumDoseIntervalMinutes !== undefined ? { minimumDoseIntervalMinutes: act.minimumDoseIntervalMinutes } : {}),
               });
               next = next.map((m) => (m.id === target.id ? updated : m));
               results.push({ name: updated.name, operation: 'update', status: 'updated', id: updated.id });
@@ -139,6 +140,7 @@ export function useMedicationProposalExecutor(params: {
                   typeof act.refillAlertDays === 'number'
                     ? act.refillAlertDays
                     : existing.refillAlertDays,
+                ...(act.minimumDoseIntervalMinutes !== undefined ? { minimumDoseIntervalMinutes: act.minimumDoseIntervalMinutes } : {}),
               });
               next = next.map((m) => (m.id === existing.id ? updated : m));
               results.push({ name: updated.name, operation: 'update', status: 'updated', id: updated.id });

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { MoreHorizontal, Pencil, ShoppingBag, Trash2 } from 'lucide-react';
 import { GlassButton } from '../../ui/GlassButton';
 import { DoseChipsToday, type DoseChip } from './DoseChipsToday';
+import { MedSafetyDetails, type MedSafetyViewModel } from './MedSafetyDetails';
 import { StockGauge } from './StockGauge';
 import { WeekStrip, type WeekCell } from './WeekStrip';
 
@@ -18,6 +19,7 @@ export interface MedRowDetailProps {
   weekCells: ReadonlyArray<WeekCell>;
   onToggleWeekDay: (dateIso: string) => void;
   stock?: MedRowStock | null;
+  safety?: MedSafetyViewModel;
   note?: string;
   onBuy?: () => void;
   onEdit: () => void;
@@ -32,6 +34,7 @@ export function MedRowDetail({
   weekCells,
   onToggleWeekDay,
   stock,
+  safety,
   note,
   onBuy,
   onEdit,
@@ -87,6 +90,8 @@ export function MedRowDetail({
           expanded
         />
       )}
+
+      {safety && <MedSafetyDetails safety={safety} />}
 
       {note && note.trim().length > 0 && (
         <p className="text-xs leading-relaxed text-zinc-400">{note}</p>

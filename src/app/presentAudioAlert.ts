@@ -97,6 +97,12 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   } catch { /* ignore */ }
 
   try {
+    const medSafety = {
+      ...(item.earliestSafeDoseAtMs !== undefined ? { earliestSafeDoseAtMs: item.earliestSafeDoseAtMs } : {}),
+      ...(item.minimumDoseIntervalMinutes !== undefined ? { minimumDoseIntervalMinutes: item.minimumDoseIntervalMinutes } : {}),
+      ...(item.remainingDoses !== undefined ? { remainingDoses: item.remainingDoses } : {}),
+      ...(item.doseFollowUp !== undefined ? { doseFollowUp: item.doseFollowUp } : {}),
+    };
     const nativeTitle = `${item.emoji} ${item.title}`;
     const nativeBody = item.description ? `${item.description}\n${item.sourceLabel} · ${item.time12h}` : `${item.sourceLabel} · ${item.time12h}`;
     const nativeContinuous = item.category === 'water' ? isContinuous : Boolean(playRes.isContinuous || isContinuous);
@@ -119,6 +125,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
         taskId: item.taskId || '',
         taskListId: item.taskListId || '',
         blockId: item.blockId || '',
+        ...medSafety,
       }));
     } else {
       androidNative?.triggerNativeAlarm?.(nativeTitle, nativeBody, item.category, nativeContinuous, defaultSnooze);
@@ -126,6 +133,12 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   } catch { /* ignore */ }
 
   try {
+    const medSafety = {
+      ...(item.earliestSafeDoseAtMs !== undefined ? { earliestSafeDoseAtMs: item.earliestSafeDoseAtMs } : {}),
+      ...(item.minimumDoseIntervalMinutes !== undefined ? { minimumDoseIntervalMinutes: item.minimumDoseIntervalMinutes } : {}),
+      ...(item.remainingDoses !== undefined ? { remainingDoses: item.remainingDoses } : {}),
+      ...(item.doseFollowUp !== undefined ? { doseFollowUp: item.doseFollowUp } : {}),
+    };
     wv?.postMessage?.(JSON.stringify({
       type: 'native-alert',
       id: item.id,
@@ -151,6 +164,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
       blockId: item.blockId || '',
       soundFamily,
       muted: soundKey === 'none',
+      ...medSafety,
     }));
   } catch { /* ignore */ }
 

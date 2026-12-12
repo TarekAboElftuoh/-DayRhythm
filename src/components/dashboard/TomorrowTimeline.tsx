@@ -1,13 +1,14 @@
 import { exactSlot, type DragMode } from '../../engines/rhythm/resizeClamp';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
-import { formatMinutes24h, getTimeZoneUtcOffsetHours } from '../../engines/prayerEngine';
+import { formatMinutes24h } from '../../engines/prayerEngine';
 import { mapMinutesToHabitAnchor, nextDayTaskCompleted, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { BlockEditorSheet } from '../timeline/BlockEditorSheet';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { eventOverlapSnapshot, subscribeEventOverlap } from '../../engines/rhythm/eventOverlapPrefs';
 import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
-import { isTravelActiveOn, resolveLocationOn } from '../../engines/schedule/travelPause';
+import { buildVisibleTomorrowModel, resolveProfileLocationOn } from '../../engines/rhythm/occupiedSchedule';
+import { isTravelActiveOn } from '../../engines/schedule/travelPause';
 import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../../utils/specialFastDecisions';
 import { TimeGrid } from '../timeline/TimeGrid';
 import { withSystemTasks } from '../timeline/gridVisibility';
@@ -41,23 +42,15 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   }, []);
 
   const eventOverlap = useSyncExternalStore(subscribeEventOverlap, eventOverlapSnapshot);
-  const { model: rawModel, prayers, plan } = useMemo(() => {
-    const location = resolveLocationOn(travelState, {
-      id: 'profile_loc',
-      nameAr: lifeProfile.currentCityName,
-      nameEn: lifeProfile.currentCityName,
-      lat: lifeProfile.currentLat,
-      lng: lifeProfile.currentLng,
-      tzOffsetHours: getTimeZoneUtcOffsetHours(lifeProfile.currentTimeZone),
-      timeZone: lifeProfile.currentTimeZone,
-    }, tomorrowCairoIso);
+  const { fullModel, model: rawModel, prayers, plan } = useMemo(() => {
+    const location = resolveProfileLocationOn(travelState, lifeProfile, tomorrowCairoIso);
     const built = buildTomorrowTimeline({
       tomorrowIso: tomorrowCairoIso, location, timeZone: activeTimeZone, profile: lifeProfile, habits, medications,
       calendarEvents, dayTasks: dayTasks.tasks, rolloverMode: dayTasks.rolloverMode, specialFastDecisions: decisions, sunSettings: sunlightSettings, travelState,
       localMoves: { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, details: localEventDetails, unplaced: unplacedLocalBlockIds },
     });
-    // Finished items leave tomorrow's grid and list.
-    return { ...built, model: { ...built.model, placedBlocks: built.model.placedBlocks.filter((p) => !p.completed) } };
+    // Finished items leave tomorrow's visual grid/list, while fullModel keeps them occupied for the editor.
+    return { ...built, fullModel: built.model, model: buildVisibleTomorrowModel(built.model) };
   }, [eventOverlap, tomorrowCairoIso, travelState, activeTimeZone, lifeProfile, habits, medications, calendarEvents, dayTasks.tasks, dayTasks.rolloverMode, decisions, sunlightSettings, autoPlacedBlockStarts, autoPlacedBlockDurations, localEventDetails, unplacedLocalBlockIds]);
 
   // Same exact minutes and routing as today's DayTimelineView, against tomorrow's prayers and plan.
@@ -160,7 +153,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
       )}
 
       <BlockEditorSheet
-        item={editingItem} model={rawModel} prayers={prayers} plan={plan} profile={lifeProfile} todayIso={tomorrowCairoIso} language={language}
+        item={editingItem} model={rawModel} occupiedPlacedBlocks={fullModel.placedBlocks} prayers={prayers} plan={plan} profile={lifeProfile} todayIso={tomorrowCairoIso} language={language}
         futureDay isSaving={isSaving} onClose={() => setEditingItem(null)} onToggleHabitLockMerge={onToggleHabitLockMerge}
         onDeleteEvent={calendarConnected ? confirmDeleteEvent : undefined}
         onMoveToUnplaced={tomorrowMoves.handleMoveTimelineItemToUnplaced} onDeleteDayTask={onDeleteDayTask}

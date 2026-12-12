@@ -13,10 +13,11 @@ import type {
 import type { ComputedSunlightSession } from '../../engines/sunlightEngine';
 import type { calculateEgyptianPrayerTimes } from '../../engines/prayerEngine';
 import type { TimedDayTask } from '../../engines/rhythm/dayTaskTimeline';
+import type { NativeMedicationSafetyFields } from '../../services/nativeBridgeTypes';
 
 export type PrayerTimeEntry = ReturnType<typeof calculateEgyptianPrayerTimes>[number];
 
-export interface ExactAlarmEntry {
+export interface ExactAlarmEntry extends NativeMedicationSafetyFields {
   id: string;
   kind: 'prayer' | 'water' | 'medication' | 'event' | 'task' | 'habit';
   title: string;
