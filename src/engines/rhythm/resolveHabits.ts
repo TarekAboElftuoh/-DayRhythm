@@ -9,6 +9,7 @@ import { formatMinutes24h } from '../prayerEngine';
 import { DEFAULT_LIFE_PROFILE } from './constants';
 import { getFreeWindowPeriodLabelAr } from './freeWindows';
 import { getHabitAnchorWindow, resolveWeekdayFromIso, type ResolveHabitsForDayInput } from './habitAnchors';
+import { habitPauseOrSkipReasonAr } from './habitPause';
 import { isSkippedOnFasting, resolvePinnedSlots } from './habitPriority';
 import { isHabitCadenceDue } from './habitSchedule';
 import { buildDayTimelineModel } from './timelineBuilder';
@@ -23,6 +24,8 @@ export function resolveHabitsForDay(input: ResolveHabitsForDayInput): ResolvedHa
   const weekday = input.weekday ?? resolveWeekdayFromIso(todayIso) ?? undefined;
   const skipReasonAr = (habit: DynamicHabit): string | null => {
     if (!isHabitCadenceDue(habit, todayIso, weekday ?? null)) return 'غير مجدولة اليوم';
+    const pauseOrSkip = habitPauseOrSkipReasonAr(habit, todayIso, profile.habitPause);
+    if (pauseOrSkip) return pauseOrSkip;
     if (input.pausedHabitIds?.has(habit.id)) return 'مؤجلة أثناء السفر';
     return isSkippedOnFasting(habit, plan) ? 'مؤجلة في يوم الصيام' : null;
   };

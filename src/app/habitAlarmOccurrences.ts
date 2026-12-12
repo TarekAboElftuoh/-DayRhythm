@@ -1,6 +1,7 @@
 import type { DailyRhythmPlan, DynamicHabit, HabitSunSessions, LifeProfile, PrayerTimeItem, ResolvedHabitPlacement, TravelState } from '../types/dayrhythm';
 import { addDaysToIso, buildDayContext, profileLocationOf } from '../engines/rhythm/dayContext';
 import { filterTravelPausedHabits, resolveLocationOn } from '../engines/schedule/travelPause';
+import { isHabitPausedOrSkippedOn } from '../engines/rhythm/habitPause';
 import { isSkippedOnFasting, resolvePinnedSlots } from '../engines/rhythm/habitPriority';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../engines/rhythm/habitSchedule';
 import { currentHabitYearEnv } from '../engines/rhythm/habitYearCheck';
@@ -56,6 +57,7 @@ export function habitAlarmOccurrences(input: Input) {
       if (carry && slot?.occurrenceIso !== input.todayIso) return [];
       if (slot?.blocked || habit.status !== 'active' || habit.completedDates.includes(day.todayIso)) return [];
       if (isSkippedOnFasting(habit, day.plan) || !isHabitCadenceDue(habit, day.todayIso, day.weekday)) return [];
+      if (isHabitPausedOrSkippedOn(habit, day.todayIso, input.profile.habitPause)) return [];
       const listed = carry ? undefined : input.resolved;
       const placement = listed?.find((r) => r.habit.id === habit.id);
       if (placement?.dueToday && !placement.slot) return [];
@@ -63,6 +65,7 @@ export function habitAlarmOccurrences(input: Input) {
         ?? resolveHabitAlarmMin(habit, day.todayIso, day.prayers, day.plan, input.profile, day.sunSessions, pinned);
       if (start === null) return [];
       const { occurrenceIso, minute } = civilMinute(day.todayIso, start);
+      if (isHabitPausedOrSkippedOn(habit, occurrenceIso, input.profile.habitPause)) return [];
       const ledgerId = occurrenceIso === day.todayIso ? habit.id : habit.id + '@' + day.todayIso;
       return [{ habit, slot, startMin: minute, occurrenceIso, ledgerId, fromToday: carry ? minute : start }];
     });

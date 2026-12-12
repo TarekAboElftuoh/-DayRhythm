@@ -26,6 +26,7 @@ import {
   parseNativeFocusAction,
 } from '../engines/focus/focusNativeActions';
 import { useFocusActions, type FocusController } from './useFocusActions';
+import { useFocusIdlePresence } from './useFocusIdlePresence';
 
 export type { FocusController };
 
@@ -68,6 +69,15 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
     const nextProfile = p.updateLifeProfileLocal((prev) => applyFocusBlockWriteBack(prev, block, result));
     sendEntity('setting', 'lifeProfile', { value: nextProfile });
   }, [p.updateLifeProfileLocal]);
+
+  const idlePresence = useFocusIdlePresence({
+    pomodoro: p.pomodoro,
+    pomodoroRef,
+    sanctuaryRef,
+    setPomodoro: p.setPomodoro,
+    syncPomodoro,
+    showToast: p.showToast,
+  });
 
   const blocks = useMemo(
     () =>
@@ -120,10 +130,11 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
       block: { blockId: candidate.blockId, dateKey: candidate.dateKey },
       nowMs: Date.now(),
     });
+    idlePresence.markPcSessionStarted(next.focusSession?.id);
     p.setPomodoro(next);
     syncPomodoro(next);
     p.showToast(`بدأ التركيز تلقائياً: ${candidate.title}`, 'info');
-  }, [blocks, p.nowTickMin, p.activeSanctuary.type, p.todayIso, p.prayers, p.lifeProfile, p.dailyRhythmPlan.bedtimeMin, p.dailyRhythmPlan.wakeMin, p.setPomodoro, syncPomodoro, p.showToast]);
+  }, [blocks, p.nowTickMin, p.activeSanctuary.type, p.todayIso, p.prayers, p.lifeProfile, p.dailyRhythmPlan.bedtimeMin, p.dailyRhythmPlan.wakeMin, idlePresence.markPcSessionStarted, p.setPomodoro, syncPomodoro, p.showToast]);
 
   // Inbound focus quick actions from Android Live Alert (1B1) and Windows Desktop Capsule (1C1).
   useEffect(() => {
@@ -171,6 +182,11 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
     wakeMin: p.dailyRhythmPlan.wakeMin, activeSanctuary: p.activeSanctuary,
     pomodoroRef, sanctuaryRef, setPomodoro: p.setPomodoro, syncPomodoro,
     recordFocusWriteBack, updateLifeProfileLocal: p.updateLifeProfileLocal, showToast: p.showToast,
+    onSessionStarted: idlePresence.markPcSessionStarted,
+    onManualTransition: idlePresence.clearIdlePrompt,
+    idleReturnPrompt: idlePresence.idleReturnPrompt,
+    resumeFromIdle: idlePresence.resumeFromIdle,
+    keepPausedFromIdle: idlePresence.keepPausedFromIdle,
   });
 
   return { focusController, recordFocusWriteBack, syncPomodoro };

@@ -19,6 +19,28 @@ export function activeHabitPause(pause: HabitPause | null | undefined, date?: st
   return date && pause && pause.startDate <= date && date <= pause.endDate ? pause : undefined;
 }
 
+/** True when a profile pause or per-habit skipped outcome suppresses scheduling & alerts on `date`. */
+export function isHabitPausedOrSkippedOn(
+  habit: Pick<DynamicHabit, 'dayOutcomes'>,
+  date?: string,
+  pause?: HabitPause | null,
+): boolean {
+  if (!date) return false;
+  return Boolean(activeHabitPause(pause, date)) || habit.dayOutcomes?.[date] === 'skipped';
+}
+
+export function habitPauseOrSkipReasonAr(
+  habit: Pick<DynamicHabit, 'dayOutcomes'>,
+  date?: string,
+  pause?: HabitPause | null,
+): string | null {
+  if (!date) return null;
+  const active = activeHabitPause(pause, date);
+  if (active) return `متوقفة مؤقتاً (${HABIT_PAUSE_LABELS[active.kind]})`;
+  if (habit.dayOutcomes?.[date] === 'skipped') return 'تم تخطي اليوم';
+  return null;
+}
+
 function isScheduled(habit: DynamicHabit, date: string): boolean {
   return habit.status === 'active' && isHabitCadenceDue(habit, date, new Date(`${date}T00:00:00Z`).getUTCDay());
 }

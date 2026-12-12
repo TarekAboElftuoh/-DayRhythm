@@ -7,6 +7,7 @@ import { getHabitAnchorWindow } from './habitAnchors';
 import { habitHardIntervals } from './anchorMatrix';
 import { pickInAnchorWindow } from './anchorSpace';
 import { byFlexiblePriority, isSkippedOnFasting } from './habitPriority';
+import { isHabitPausedOrSkippedOn } from './habitPause';
 import { isHabitCadenceDue } from './habitSchedule';
 import { findLockedCollision } from './timelineIntervals';
 import { habitFace, placeTimelinePinned, reserveRange } from './timelineMagnets';
@@ -32,7 +33,7 @@ export function placeTimelineHabits(params: {
     collisionIntervals, remaining, deepWorkRanges, placedBlocks, unplacedBlocks, sunSessions,
   } = params;
   // 4. Evaluate active Dynamic Habits (strictly honoring anchor without forcing onto locked/fallback time)
-  const activeHabits = habits.filter((h) => h.status === 'active');
+  const activeHabits = habits.filter((h) => h.status === 'active' && !isHabitPausedOrSkippedOn(h, todayIso, profile.habitPause));
   // Flexible tiers only ever claim time outside prayer, sleep, naps and Suhoor.
   for (const iv of habitHardIntervals(prayers, plan, profile, weekday ?? undefined)) {
     reserveRange(remaining, iv.startMin, iv.endMin, prayers, plan);

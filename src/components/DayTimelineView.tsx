@@ -188,7 +188,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           canCascade={cascade.canCascade} onOpenCascade={() => { haptic('tick'); cascade.setOpen(true); }}
         />
 
-        <UnplacedTray {...trayProps} />
+        <UnplacedTray {...trayProps} hideCapture={listOnly} />
 
         {mode === 'grid' ? (
           <TimeGrid

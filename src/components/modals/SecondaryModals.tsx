@@ -3,6 +3,7 @@ import type { PomodoroState } from '../../types/dayrhythm';
 import { sendEntity } from '../../services/spircClient';
 import { getPomodoroTickRemaining } from '../../app/pomodoroTickStore';
 import { TravelModeModal, PomodoroModal, LogoPickerModal, type AppModalsProps } from './types';
+import { FocusIdleReturnPrompt } from '../focus/FocusIdleReturnPrompt';
 
 function useOpenedOnce(isOpen: boolean): boolean {
   const openedRef = useRef(isOpen);
@@ -87,6 +88,14 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
             }}
           />
         </Suspense>
+      )}
+
+      {focusController?.idleReturnPrompt && focusController.resumeFromIdle && focusController.keepPausedFromIdle && (
+        <FocusIdleReturnPrompt
+          prompt={focusController.idleReturnPrompt}
+          onResume={focusController.resumeFromIdle}
+          onKeepPaused={focusController.keepPausedFromIdle}
+        />
       )}
 
       {logoOpened && (
