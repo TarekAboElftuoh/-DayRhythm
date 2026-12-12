@@ -1,4 +1,5 @@
 import React from 'react';
+import { floatingGlassSurface } from '../ui/sheetTokens';
 import { MedicationItem } from '../../types/dayrhythm';
 import { countDosesTakenOnDate } from '../../engines/rhythm/medicationSafety';
 
@@ -96,22 +97,22 @@ export const ConsumptionTooltip: React.FC<{ point: DayConsumptionPoint | null }>
   return (
     <div
       dir="rtl"
-      className="rounded-xl border border-white/15 bg-[#0A0A0A] px-3 py-2 text-xs shadow-xl"
+      className={`rounded-xl border px-3 py-2 text-xs ${floatingGlassSurface}`}
     >
-      <div className="font-bold text-white mb-1">
+      <div className="font-bold text-[var(--text-primary)] mb-1">
         {point.fullDateAr}
         {point.isToday ? ' · اليوم' : ''}
       </div>
       <div className="flex items-center justify-between gap-4 font-mono-tabular">
-        <span className="text-zinc-400">الجرعات المأخوذة:</span>
-        <span className={point.taken > 0 ? 'text-[var(--dr-success)] font-bold' : 'text-zinc-400'}>
+        <span className="text-[var(--text-muted)]">الجرعات المأخوذة:</span>
+        <bdi dir="ltr" className={point.taken > 0 ? 'text-[var(--dr-success)] font-bold' : 'text-[var(--text-muted)]'}>
           {point.taken}
           {point.scheduled > 0 ? ` / ${point.scheduled}` : ''}
-        </span>
+        </bdi>
       </div>
       <div className="flex items-center justify-between gap-4 font-mono-tabular mt-0.5">
-        <span className="text-zinc-400">اتجاه 7 أيام:</span>
-        <span className="text-[var(--dr-aqua)] font-semibold">{point.trend7d.toFixed(1)} جرعة/يوم</span>
+        <span className="text-[var(--text-muted)]">اتجاه 7 أيام:</span>
+        <span className="text-[var(--text-primary)] font-semibold"><bdi dir="ltr">{point.trend7d.toFixed(1)}</bdi> جرعة/يوم</span>
       </div>
     </div>
   );

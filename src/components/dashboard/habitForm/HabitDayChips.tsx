@@ -74,8 +74,8 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
                   data-day={chip.id}
                   className={`w-9 h-9 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors ${
                     on
-                      ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/18 text-[var(--dr-aqua)]'
-                      : 'border-white/12 bg-black/40 text-zinc-400'
+                      ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
+                      : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white text-[var(--text-muted)]'
                   }`}
                 >
                   {chip.label}
@@ -83,7 +83,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
               );
             })}
           </div>
-          <p className="mt-1.5 text-center text-xs text-zinc-500">
+          <p className="mt-1.5 text-center text-xs text-[var(--text-muted)]">
             {biweekly
               ? 'بدون اختيار = كل 14 يوماً من البداية'
               : 'المس يوماً لإيقافه أو تشغيله · السبعة = يومي'}

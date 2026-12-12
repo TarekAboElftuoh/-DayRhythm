@@ -1,4 +1,5 @@
 import React from 'react';
+import { glassSurface } from '../ui/sheetTokens';
 import { CheckCircle2, Plus, Pencil } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
@@ -44,7 +45,6 @@ export const HabitsSection = React.memo(function HabitsSection({
   canToggleHabitStatus,
   onToggleHabitToday,
   onToggleHabitStatus,
-  cardSurface,
   wakeMin,
   showPlannedHabits,
   setShowPlannedHabits,
@@ -58,13 +58,13 @@ export const HabitsSection = React.memo(function HabitsSection({
 
   return (
     <ErrorBoundary sectionTitle="عادات" compact>
-      <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
+      <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 transition-colors duration-200 focus-within:border-[var(--border-active)] ${glassSurface}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
-          <h2 className="text-sm font-bold text-white flex items-center gap-2">
+          <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
             <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
             <span>عادات</span>
             {dueCount.total > 0 && (
-              <span className="font-mono-tabular text-xs font-medium text-zinc-500">
+              <span className="font-mono-tabular text-xs font-medium text-[var(--text-muted)]">
                 · {dueCount.done}/{dueCount.total}
               </span>
             )}
@@ -115,7 +115,7 @@ export const HabitsSection = React.memo(function HabitsSection({
 
         {showPlannedHabits && plannedHabits.length > 0 && (
           <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2">
-            <div className="text-xs font-semibold text-zinc-400">
+            <div className="text-xs font-semibold text-[var(--text-muted)]">
               عادات مستقبلية (مؤجلة حتى تفعيلها)
             </div>
             <div className="divide-y divide-[var(--border-subtle)]">
@@ -124,10 +124,10 @@ export const HabitsSection = React.memo(function HabitsSection({
                 return (
                   <div key={ph.id} className="py-2 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <div className="text-zinc-300 font-medium truncate">
+                      <div className="text-[var(--text-primary)] font-medium truncate">
                         <EmojiText text={ph.title} size={14} />
                       </div>
-                      <div className="text-xs text-zinc-500">
+                      <div className="text-xs text-[var(--text-muted)]">
                         <FluentEmoji emoji={anchorMeta.emoji} size={13} className="align-[-2px] me-1" />
                         {ph.magnet ? (
                           <>

@@ -1,20 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
-import type { DayTimelineModel, DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
+import { glassSurface } from '../ui/sheetTokens';
+import type { FreeWindow } from '../../types/dayrhythm';
+import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { FreeGapSlot, STACKED_CONTENT_PX } from './FreeGapSlot';
 import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
-import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler, useBoundaryFlash, useNowVisibility } from './TimeGridLayers';
+import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler } from './TimeGridLayers';
 import { JumpToNowChip } from './JumpToNowChip';
 import { CollapseGridChip } from './CollapseGridChip';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
 import type { ActiveTimelineDrag } from './useTimelineDrag';
 import { resolveMoveClamped } from './timelineCollision';
-import type { DragMode } from '../../engines/rhythm/resizeClamp';
 import { OverlapSeams } from './OverlapSeam';
 import { ReminderPins } from './ReminderPin';
 import { toPlacedFromUnplaced } from './types';
-import { cancelSnoozeTimersForTarget } from '../../app/alertSnoozeTimers';
+import { useTimeGridCommit, type TimeGridProps } from './useTimeGridCommit';
 import {
   buildGridStructure,
   buildSpans,
@@ -24,39 +24,14 @@ import {
   type GridStructure,
 } from './timeGridLayout';
 import { FOCUS_DOM_KEY, useTimeGridFocus, type GridFocusAnchorCallbacks } from './useTimeGridFocus';
+import { useBoundaryFlash, useNowVisibility } from './useTimeGridIndicators';
 import { useGridScale } from './useGridScale';
 import { useGridScrollAnchor } from './useGridScrollAnchor';
 import { isBackgroundLockedBlock, useTimeGridSlices } from './useTimeGridSlices';
 import { useTimeGridDragBridge } from './useTimeGridDragBridge';
 import { useMobileKeyboardOpen } from '../../hooks/useMobileKeyboardOpen';
 
-export interface TimeGridHandle {
-  resolveExternalDrop: (
-    item: DayTimelineUnplacedItem,
-    clientX: number,
-    clientY: number
-  ) => { startMin: number; durationMin: number } | null;
-  scrollToNow: () => void;
-}
-
-interface TimeGridProps {
-  model: DayTimelineModel;
-  language: AppLanguage;
-  nowMinutes: number;
-  showBackgroundEvents?: boolean;
-  onToggleBackgroundEvents?: () => void;
-  onSelectFreeGap?: (gap: FreeWindow) => void;
-  onSelectActiveItem?: (item: DayTimelinePlacedItem) => void;
-  onCommitDragOrResize?: (
-    item: DayTimelinePlacedItem,
-    next: { startMin: number; durationMin: number; mode: DragMode }
-  ) => Promise<void> | void;
-  externalDrag?: { item: DayTimelineUnplacedItem; clientX: number; clientY: number } | null;
-  gridHandleRef?: React.MutableRefObject<TimeGridHandle | null>;
-  onFocusItem?: (itemId: string | null) => void;
-  /** A future day (غداً): no now line or folded past gaps; cards edit only when handlers are passed. */
-  futureDay?: boolean;
-}
+export type { TimeGridHandle } from './useTimeGridCommit';
 
 export const TimeGrid: React.FC<TimeGridProps> = ({
   model, language, nowMinutes, showBackgroundEvents: controlledShowBg, onToggleBackgroundEvents,
@@ -69,9 +44,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   const showBackgroundEvents = controlledShowBg ?? internalShowBg;
   const toggleInternalBg = useCallback(() => setInternalShowBg((prev) => !prev), []);
   const toggleBg = onToggleBackgroundEvents ?? toggleInternalBg;
-  const [optimisticOverrides, setOptimisticOverrides] = useState<
-    Record<string, { startMin: number; durationMin: number }>
-  >({});
+  const { optimisticOverrides, handleCommitDrag } = useTimeGridCommit(futureDay, onCommitDragOrResize);
 
   const { vh, compactZoom } = useGridScale();
   const isKeyboardOpen = useMobileKeyboardOpen();
@@ -80,28 +53,6 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     saveTapAnchor: () => {},
     saveCenterAnchor: () => {},
   });
-
-  // Latest commit per item id. An older commit that resolves late must not clear a newer override.
-  const commitSeqRef = useRef<Record<string, number>>({});
-  const handleCommitDrag = useCallback(async (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; mode: DragMode }) => {
-    const seq = (commitSeqRef.current[item.id] ?? 0) + 1;
-    commitSeqRef.current[item.id] = seq;
-    // A move invalidates any pending snooze re-alert scheduled for the previous time.
-    if (!futureDay) cancelSnoozeTimersForTarget({ blockId: item.scheduleBlockId ?? item.id });
-    setOptimisticOverrides((prev) => ({ ...prev, [item.id]: next }));
-    try {
-      await onCommitDragOrResize?.(item, next);
-    } finally {
-      if (commitSeqRef.current[item.id] === seq) {
-        setOptimisticOverrides((prev) => {
-          if (!(item.id in prev)) return prev;
-          const copy = { ...prev };
-          delete copy[item.id];
-          return copy;
-        });
-      }
-    }
-  }, [onCommitDragOrResize, futureDay]);
 
   const hardLockedBlocks = useMemo(() => model.lockedBlocks.filter((blk) => !isBackgroundLockedBlock(blk)), [model.lockedBlocks]);
   const { focusRange, ticksVisible, toggleGap, selectExpandedGap, collapseRef } = useTimeGridFocus(
@@ -199,17 +150,17 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       onBlurCapture={(e) => {
         if (e.relatedTarget instanceof Node && !rootRef.current?.contains(e.relatedTarget)) onFocusItem?.(null);
       }}
-      className="rounded-2xl border border-[var(--dr-aqua)]/20 bg-[#000000] overflow-x-clip"
+      className={`rounded-2xl border overflow-x-clip ${glassSurface}`}
     >
       <TimeGridHeader language={language} showBackgroundEvents={showBackgroundEvents} backgroundCount={backgroundCount} onToggleBackgroundEvents={toggleBg} />
 
-      <div className="relative flex bg-[#000000] px-2 pt-3 pb-3">
+      <div className="relative flex px-2 py-3">
         <TimeGridRuler
           yMap={yMap} gridHeightPx={gridHeightPx} language={language} focusRange={focusRange}
           ticksVisible={ticksVisible} activeTicks={activeTicks} nowTopPx={nowTopPx} clampedNow={clampedNow}
         />
 
-        <div ref={gridColumnRef} className="relative flex-1 border-r border-white/10" style={{ height: `${gridHeightPx}px` }}>
+        <div ref={gridColumnRef} className="relative flex-1 border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]" style={{ height: `${gridHeightPx}px` }}>
           <TimeGridHourLines yMap={yMap} activeTicks={activeTicks} />
 
           {gapSlices.map((slice) => {

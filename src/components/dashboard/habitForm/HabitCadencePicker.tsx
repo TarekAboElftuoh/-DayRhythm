@@ -30,7 +30,7 @@ export const HabitCadencePicker: React.FC<Props> = ({
           aria-pressed={habitCadence === c.id}
           onClick={() => setHabitCadence(c.id)}
           className={`flex-1 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
-            habitCadence === c.id ? 'bg-[var(--dr-aqua)]/20 border-[var(--dr-aqua)]/50 text-[var(--dr-aqua)]' : 'border-white/10 text-zinc-400 hover:bg-white/5'
+            habitCadence === c.id ? 'bg-[var(--dr-aqua)]/20 border-[var(--dr-aqua)]/50 text-[var(--dr-aqua)]' : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-muted)] hover:bg-[var(--border-locked)]'
           }`}
         >
           {c.label}
@@ -45,7 +45,7 @@ export const HabitCadencePicker: React.FC<Props> = ({
         />
       )}
       {habitCadence === 'biweekly' && (
-        <p className="text-[11px] text-zinc-500">يبدأ العدّ من {habitBiweeklyStartIso || 'اليوم'}: الأيام المختارة أسبوعاً بعد أسبوع.</p>
+        <p className="text-[11px] text-[var(--text-muted)]">يبدأ العدّ من {habitBiweeklyStartIso || 'اليوم'}: الأيام المختارة أسبوعاً بعد أسبوع.</p>
       )}
       {habitCadence === 'monthly' && <HabitMonthDayGrid value={habitDayOfMonth} onChange={setHabitDayOfMonth} />}
     </div>

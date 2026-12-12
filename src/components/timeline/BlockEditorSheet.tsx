@@ -1,4 +1,6 @@
 import React, { useRef } from 'react';
+import { useSheetSweep } from './useSheetSweep';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, m, useDragControls } from 'framer-motion';
 import { Clock, Pencil, X } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
@@ -67,6 +69,7 @@ export const BlockEditorSheet: React.FC<{
   const live = item ? model.placedBlocks.find((b) => b.id === item.id) : undefined;
   const shown = item && live ? { ...item, title: live.title, scheduleBlock: live.scheduleBlock } : item;
   const isEvent = shown?.kind === 'event';
+  const panelRef = useSheetSweep(Boolean(shown && !isEvent));
   const seed = shown ? initialDraft(shown) : { startMin: 0, durationMin: 0 };
   const eventDraft = useEventEditDraft({
     item: isEvent ? shown : null, seedStartMin: seed.startMin, startMin, seedDurationMin: seed.durationMin, durationMin,
@@ -77,7 +80,8 @@ export const BlockEditorSheet: React.FC<{
     : point ? formatMinutes12h(startMin, language)
       : `${formatMinutes12h(startMin, language)} – ${formatMinutes12h(startMin + durationMin, language)} · ${formatDurationAr(durationMin)}`;
 
-  return (
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <MotionMaxScope>
       <AnimatePresence>
         {item && shown && (
@@ -88,6 +92,7 @@ export const BlockEditorSheet: React.FC<{
             onClick={() => { if (pressOnBackdropRef.current && !saving) onClose(); }}
           >
             <m.div
+              ref={isEvent ? undefined : panelRef} data-sweep-scope={isEvent ? undefined : 'modal'}
               role="dialog" aria-modal="true" aria-labelledby="block-editor-sheet-title" dir="rtl"
               initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 32, opacity: 0, scale: 0.98 }}
               transition={SHEET_SPRING} onClick={(e) => e.stopPropagation()}
@@ -105,7 +110,7 @@ export const BlockEditorSheet: React.FC<{
                   onDragHandlePointerDown={(e) => dragControls.start(e)}
                   header={
                     <div className="flex items-center justify-between gap-2">
-                      <h3 id="block-editor-sheet-title" className="text-sm font-bold text-white">تعديل الحدث</h3>
+                      <h3 id="block-editor-sheet-title" className="text-sm font-bold text-[var(--text-primary)]">تعديل الحدث</h3>
                       <div className="flex items-center gap-1 shrink-0">
                         {onToggleComplete && <ConfirmCheckButton key={item.id} completed={item.completed} disabled={saving} onConfirm={() => { onToggleComplete(shown); onClose(); }} />}
                         <GlassButton variant="ghost" size="icon" onClick={onClose} disabled={saving} aria-label="إغلاق">
@@ -144,7 +149,7 @@ export const BlockEditorSheet: React.FC<{
                     <div className="flex items-center gap-2 min-w-0">
                       <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />
                       <div className="min-w-0">
-                        <h3 id="block-editor-sheet-title" className="text-sm font-bold text-white truncate"><bdi>{shown.title}</bdi></h3>
+                        <h3 id="block-editor-sheet-title" className="text-sm font-bold text-[var(--text-primary)] truncate"><bdi>{shown.title}</bdi></h3>
                         <div className="font-mono-tabular text-xs text-[var(--dr-aqua)]">{timeLabel}</div>
                       </div>
                     </div>
@@ -173,14 +178,14 @@ export const BlockEditorSheet: React.FC<{
                   {item.dayTaskId && <TaskBlockDetails dayTaskId={item.dayTaskId} />}
                   {item.dayTaskId && <TaskGridVisibilityRow dayTaskId={item.dayTaskId} onHide={onClose} />}
                   <div className="space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                       <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" /><span>وقت البداية</span>
                     </div>
                     <TimeScrubber startMin={startMin} language={language} conflict={conflict.hasConflict} busy={busySpans} locked={lockedSpans} onChange={setStartMin} />
                   </div>
                   {!point && (
                     <div className="space-y-2">
-                      <div className="text-xs font-semibold text-zinc-300">المدة</div>
+                      <div className="text-xs font-semibold text-[var(--text-primary)]">المدة</div>
                       <DurationBar value={durationMin} startMin={startMin} language={language} onChange={setDurationMin} />
                     </div>
                   )}
@@ -205,6 +210,7 @@ export const BlockEditorSheet: React.FC<{
           </m.div>
         )}
       </AnimatePresence>
-    </MotionMaxScope>
+    </MotionMaxScope>,
+    document.body,
   );
 };

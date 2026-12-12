@@ -39,17 +39,17 @@ export function NextDoseStrip({ doses, onTake, className = '' }: NextDoseStripPr
   return (
     <div
       dir="rtl"
-      className={`flex h-[72px] w-full items-center gap-3 border-b border-white/10 bg-[var(--bg-surface)] px-3 ${className}`.trim()}
+      className={`flex h-[72px] w-full items-center gap-3 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 ${className}`.trim()}
     >
       <MedBadge name={dose.name} state={state} />
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-semibold">{dose.name}</span>
           {dose.fastingShifted && (
-            <span className="shrink-0 rounded-full border border-white/15 px-2 text-[11px] text-zinc-300">صيام</span>
+            <span className="shrink-0 rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] px-2 text-[11px] text-[var(--text-primary)]">صيام</span>
           )}
         </div>
-        <div className="flex items-center gap-2 text-xs text-zinc-400">
+        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
           <bdi dir="ltr" className="tabular-nums">{dose.timeLabel}</bdi>
           <span>{countdown(dose.minutesUntil)}</span>
         </div>
@@ -59,7 +59,7 @@ export function NextDoseStrip({ doses, onTake, className = '' }: NextDoseStripPr
           type="button"
           onClick={() => setCycle((c) => c + 1)}
           aria-label="الجرعة التالية في نفس الوقت"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/15 text-xs text-zinc-300 transition-colors duration-150"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-xs text-[var(--text-primary)] transition-colors duration-150"
         >
           <bdi dir="ltr">+{extra}</bdi>
         </button>

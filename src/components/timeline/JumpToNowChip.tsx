@@ -30,7 +30,7 @@ export const JumpToNowChip: React.FC<JumpToNowChipProps> = ({
           exit={{ opacity: 0, y: 12, scale: 0.94 }}
           whileTap={{ scale: 0.94 }}
           transition={SPRING_SNAPPY}
-          className="pointer-events-auto inline-flex min-h-[40px] sm:min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/45 bg-[#000000]/95 px-3 py-1.5 text-xs font-bold text-[var(--dr-aqua)] shadow-[0_8px_24px_rgba(0,0,0,0.95)] transition-colors hover:border-[var(--dr-aqua)]/75 hover:bg-[#06120F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
+          className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] shadow-lg transition-colors hover:border-[var(--dr-aqua)]/75 hover:bg-[var(--bg-canvas)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
         >
           <span className="h-2 w-2 rounded-full bg-[var(--dr-aqua)] animate-pulse shrink-0" aria-hidden="true" />
           <span>الآن</span>

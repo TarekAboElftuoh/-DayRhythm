@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { ConsumptionTooltip, type DayConsumptionPoint } from './chartHelpers';
 
 export const ConsumptionSvgChart: React.FC<{
@@ -6,15 +7,17 @@ export const ConsumptionSvgChart: React.FC<{
   hoveredIdx: number | null;
   setHoveredIdx: (idx: number | null) => void;
 }> = ({ series, hoveredIdx, setHoveredIdx }) => {
+  const anchorName = '--consumption-' + React.useId().replace(/[^a-z0-9-]/gi, '');
   return (
     <>
       {/* Pure SVG 14-Day Consumption & Rolling Trend Chart */}
       
-        <div className="h-[175px] w-full relative" dir="ltr" onMouseLeave={() => setHoveredIdx(null)}>
-          {hoveredIdx !== null && series[hoveredIdx] && (
-            <div className="absolute top-1 start-2 z-20 pointer-events-none">
+        <div className="h-[175px] w-full relative" style={{ anchorName }} dir="ltr" onMouseLeave={() => setHoveredIdx(null)}>
+          {hoveredIdx !== null && series[hoveredIdx] && typeof document !== 'undefined' && createPortal(
+            <div className="fixed z-50 pointer-events-none mt-1 ms-2" dir="ltr" style={{ positionAnchor: anchorName, top: 'anchor(top)', left: 'anchor(left)' }}>
               <ConsumptionTooltip point={series[hoveredIdx]} />
-            </div>
+            </div>,
+            document.body,
           )}
           {(() => {
             const maxY = Math.max(
@@ -42,7 +45,7 @@ export const ConsumptionSvgChart: React.FC<{
                         strokeDasharray={ratio === 0 ? undefined : '3 3'}
                         strokeWidth={1}
                       />
-                      <text x={22} y={y + 3} textAnchor="end" fill="#71717a" fontSize={12}>
+                      <text x={22} y={y + 3} textAnchor="end" fill="var(--text-muted)" fontSize={12}>
                         {val}
                       </text>
                     </g>
@@ -55,7 +58,7 @@ export const ConsumptionSvgChart: React.FC<{
                   const barH = isActive ? Math.max(6, (entry.taken / maxY) * 124) : 4;
                   const fullHit = entry.scheduled > 0 && entry.taken >= entry.scheduled;
                   const fill = !isActive
-                    ? 'rgba(255,255,255,0.10)'
+                    ? 'var(--border-locked)'
                     : fullHit
                       ? 'var(--status-success)'
                       : 'var(--accent-primary)';
@@ -126,7 +129,7 @@ export const ConsumptionSvgChart: React.FC<{
                     cy={144 - (series[hoveredIdx].trend7d / maxY) * 124}
                     r={3.5}
                     fill="var(--accent-primary)"
-                    stroke="#000000"
+                    stroke="var(--bg-surface)"
                     strokeWidth={1.5}
                   />
                 )}

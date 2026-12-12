@@ -70,15 +70,15 @@ export const HabitRow: React.FC<HabitRowProps> = ({
             {completedToday ? (
               <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)]" />
             ) : (
-              <Circle strokeWidth={1.75} className="w-4 h-4 text-zinc-500 hover:text-[var(--dr-aqua)]" />
+              <Circle strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] hover:text-[var(--dr-aqua)]" />
             )}
           </m.span>
         </GlassButton>
         <div className="min-w-0 flex-1">
-          <div className={`font-medium truncate ${completedToday ? 'line-through text-zinc-500' : 'text-white'}`}>
+          <div className={`font-medium truncate ${completedToday ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>
             <EmojiText text={habit.title} size={14} />
           </div>
-          <div className="text-xs text-zinc-500 flex flex-wrap items-center gap-1.5 mt-0.5">
+          <div className="text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-1.5 mt-0.5">
             <span>
               <FluentEmoji emoji={anchorMeta.emoji} size={13} className="align-[-2px] me-1" />
               {item.labelAr ? (
@@ -98,7 +98,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
             )}
             {habit.reminderOnly && !slot && <span>· {reminderLabelAr()}</span>}
             {!dueToday && skippedReasonAr ? (
-              <span className="text-zinc-500">· {skippedReasonAr}</span>
+              <span className="text-[var(--text-muted)]">· {skippedReasonAr}</span>
             ) : slot ? (
               <span className="font-mono-tabular text-[var(--dr-aqua)]">
                 · {habit.reminderOnly
@@ -107,7 +107,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
                 {isFallbackSlot ? ' (بديل متاح)' : ''}
               </span>
             ) : isFlexibleUnplaced ? (
-              <span className="text-amber-300/90">· {skippedReasonAr ?? 'مرنة (حسب التفرغ)'}</span>
+              <span className="text-amber-300 [html.theme-sun_&]:text-amber-800">· {skippedReasonAr ?? 'مرنة (حسب التفرغ)'}</span>
             ) : null}
           </div>
         </div>

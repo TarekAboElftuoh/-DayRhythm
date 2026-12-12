@@ -90,7 +90,7 @@ export function MedRow({
   return (
     <div
       dir="rtl"
-      className={`overflow-hidden rounded-2xl border border-white/10 bg-[var(--bg-surface)] ${className}`.trim()}
+      className={`overflow-hidden rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white ${className}`.trim()}
     >
       <MotionMaxScope>
         <m.div
@@ -124,7 +124,7 @@ export function MedRow({
             <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
               <span className="truncate text-sm font-semibold">{name}</span>
               {subtitle && (
-                <span className="truncate text-xs text-zinc-400">
+                <span className="truncate text-xs text-[var(--text-muted)]">
                   {formatBdiText(subtitle)}
                 </span>
               )}
@@ -153,7 +153,7 @@ export function MedRow({
             className={`inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
               takenToday
                 ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/20 text-[var(--dr-aqua)]'
-                : 'border-white/20 bg-white/5 text-zinc-300 hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)]'
+                : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-white/5 text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)]'
             }`}
           >
             <Check className="h-5 w-5" aria-hidden="true" />

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { glassSurface } from '../ui/sheetTokens';
 import { AnimatePresence, m } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
 import { FluentEmoji } from '../FluentEmoji';
@@ -39,12 +40,12 @@ const PlacedRow = React.memo<{
             ? 'bg-[var(--dr-success)] border-[var(--dr-success)]'
             : isNow
               ? 'bg-[var(--dr-aqua)] border-[var(--dr-aqua)]'
-              : 'bg-black border-[var(--dr-aqua)]/45'
+              : 'bg-black [html.theme-sun_&]:bg-white border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
         }`}
       />
 
       <div
-        className={`relative isolate flex-1 rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2 glass-card ${
+        className={`relative isolate flex-1 rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2 ${glassSurface} ${
           item.completed ? 'opacity-55' : ''
         }`}
       >
@@ -74,7 +75,7 @@ const PlacedRow = React.memo<{
             <div className="flex items-center gap-1.5 flex-wrap">
               <span
                 className={`text-sm font-semibold break-words ${
-                  item.completed ? 'line-through text-zinc-500' : 'text-zinc-100'
+                  item.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
                 }`}
               >
                 {item.title}
@@ -83,19 +84,19 @@ const PlacedRow = React.memo<{
                 <span className="text-xs font-bold text-[var(--dr-success)]">· الآن</span>
               )}
             </div>
-            <div className="font-mono-tabular text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
-              <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className="h-3 w-3 shrink-0 text-zinc-500" />
+            <div className="font-mono-tabular text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 flex-wrap">
+              <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
               <span className="text-[var(--dr-aqua)]/90">
                 {item.habit?.reminderOnly ? reminderLabelAr(item.startMin) : `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`}
               </span>
-              {!item.habit?.reminderOnly && <span className="text-zinc-500">· {formatDurationAr(item.durationMin)}</span>}
+              {!item.habit?.reminderOnly && <span className="text-[var(--text-muted)]">· {formatDurationAr(item.durationMin)}</span>}
             </div>
           </div>
         </div>
 
         {onRestore && confirmingDelete && (
           <div className="flex items-center gap-1.5 min-h-[40px] -me-1 shrink-0 whitespace-nowrap">
-            <span className="text-xs text-zinc-300">حذف؟</span>
+            <span className="text-xs text-[var(--text-primary)]">حذف؟</span>
             <GlassButton
               variant="danger"
               size="sm"
@@ -159,7 +160,7 @@ const PlacedRow = React.memo<{
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`فتح ${item.title} في Google Calendar`}
-            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-zinc-400 hover:text-[var(--dr-success)] hover:bg-[var(--dr-aqua)]/[0.06] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-success)] hover:bg-[var(--dr-aqua)]/[0.06] transition-colors shrink-0"
             title="فتح في Google Calendar"
           >
             <ExternalLink strokeWidth={1.75} className="w-4 h-4" />

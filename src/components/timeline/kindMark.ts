@@ -30,7 +30,7 @@ export interface KindSurface {
   bar?: { className: string; style?: CSSProperties };
 }
 
-const SURFACE = { bgClass: 'bg-[var(--dr-kind-bg)]', borderClass: 'border-[var(--dr-kind-border)]' };
+const SURFACE = { bgClass: 'bg-black [html.theme-sun_&]:bg-white', borderClass: 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]' };
 
 // The bars paint with the text colour, so the sun theme darkens them with the accent text.
 export const KIND_SURFACE: Record<Kind, KindSurface> = {
@@ -46,7 +46,7 @@ export const KIND_SURFACE: Record<Kind, KindSurface> = {
 export function KindGlyph({ kind, completed }: { kind: Kind; completed?: boolean }) {
   const { Icon, labelAr } = KIND_MARKS[kind];
   if (kind !== 'task') {
-    return createElement(Icon, { role: 'img', 'aria-label': labelAr, strokeWidth: 1.75, className: 'h-3 w-3 shrink-0 text-zinc-400' });
+    return createElement(Icon, { role: 'img', 'aria-label': labelAr, strokeWidth: 1.75, className: 'h-3 w-3 shrink-0 text-[var(--text-muted)]' });
   }
   return createElement(
     'span',
@@ -56,6 +56,6 @@ export function KindGlyph({ kind, completed }: { kind: Kind; completed?: boolean
       'data-kind-glyph': completed ? 'done' : 'task',
       className: `flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-[3px] border border-[var(--dr-aqua)]/70 ${completed ? 'bg-[var(--dr-aqua)]' : ''}`,
     },
-    completed ? createElement(Check, { 'aria-hidden': true, strokeWidth: 3.5, className: 'h-2 w-2 text-black' }) : null
+    completed ? createElement(Check, { 'aria-hidden': true, strokeWidth: 3.5, className: 'h-2 w-2 text-[var(--bg-surface)]' }) : null
   );
 }

@@ -33,19 +33,19 @@ export const HabitDragToast: React.FC<HabitDragToastProps> = ({
         transition={SCRUB_SPRING}
         className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] md:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 glass-pill rounded-full px-3 py-1.5 text-xs"
       >
-        <span className="truncate font-medium text-zinc-100">
+        <span className="truncate font-medium text-[var(--text-primary)]">
           <FluentEmoji emoji={habitToast.emoji} size={14} className="align-[-2px] me-1" />
           {habitToast.habit.title}
         </span>
         <span className="shrink-0 font-mono-tabular font-digits text-[var(--dr-aqua)]">
           {formatMinutes12h(habitToast.nextStartMin, language)}
         </span>
-        <div className="flex shrink-0 items-center gap-1 border-s border-white/15 ps-2">
+        <div className="flex shrink-0 items-center gap-1 border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] ps-2">
           {onUndoHabitDrag && (
             <button
               type="button"
               onClick={onUndoHabitDrag}
-              className="min-h-[44px] sm:min-h-[32px] rounded-full px-2.5 py-1 text-xs font-semibold text-zinc-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+              className="min-h-[44px] sm:min-h-[32px] rounded-full px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--border-locked)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               تراجع
             </button>

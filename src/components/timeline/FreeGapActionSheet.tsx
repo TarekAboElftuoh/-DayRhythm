@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useSheetSweep } from './useSheetSweep';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { CalendarPlus, Plus, Repeat, X, type LucideIcon } from 'lucide-react';
@@ -25,7 +26,7 @@ const ActionBtn: React.FC<{ icon: LucideIcon; label: string; onClick: () => void
   <button
     type="button"
     onClick={onClick}
-    className="flex min-h-12 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/[0.07] bg-black px-2 py-2.5 text-xs font-semibold text-white transition-[background-color,border-color,color] duration-150 hover:border-[var(--dr-aqua)]/40 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
+    className="flex min-h-12 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-2 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-[background-color,border-color,color] duration-150 hover:border-[var(--dr-aqua)]/40 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
   >
     <Icon strokeWidth={1.75} className="h-5 w-5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
     <span className="min-w-0 truncate">{label}</span>
@@ -36,7 +37,7 @@ const ActionBtn: React.FC<{ icon: LucideIcon; label: string; onClick: () => void
 export const FreeGapActionSheet: React.FC<Props> = ({ d, dateIso, slot, onClose }) => {
   const createTask = useTaskCreateHost();
   const open = slot !== null;
-  const panelRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useSheetSweep(open);
   const pressOnScrim = useRef(false);
   useBackPressHandler(open, onClose, 'sheet');
 
@@ -61,21 +62,21 @@ export const FreeGapActionSheet: React.FC<Props> = ({ d, dateIso, slot, onClose 
           onClick={(e) => { if (pressOnScrim.current && e.target === e.currentTarget) onClose(); }}
         >
           <m.div
-            ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="free-gap-sheet-title"
+            ref={panelRef} data-sweep-scope="modal" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="free-gap-sheet-title"
             initial={{ y: 36, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 28, opacity: 0 }}
             transition={SCRUB_SPRING} className={`${sheetPanel} outline-none`}
           >
             <div className={sheetHandle} aria-hidden="true" />
-            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3">
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] px-4 py-3">
               <div className="min-w-0">
                 <h2 id="free-gap-sheet-title" className="text-base font-bold">وقت فاضي · {formatDurationAr(slot.lengthMin)}</h2>
-                <div className="text-xs text-zinc-400">
+                <div className="text-xs text-[var(--text-muted)]">
                   من <bdi dir="ltr">{formatMinutes12h(slot.startMin, d.language)}</bdi> إلى <bdi dir="ltr">{formatMinutes12h(slot.startMin + slot.lengthMin, d.language)}</bdi>
                 </div>
               </div>
               <button
                 type="button" onClick={onClose} aria-label="إغلاق"
-                className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10"
+                className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]"
               >
                 <X strokeWidth={1.75} className="h-5 w-5" aria-hidden="true" />
               </button>

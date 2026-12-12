@@ -53,9 +53,9 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   const label = freeGapLabel(gap, language, nowMin);
   const stacked = heightPx >= STACKED_MIN_PX;
   const offsetPx = stacked ? Math.max(0, Math.min(labelOffsetPx, heightPx - STACKED_CONTENT_PX)) : 0;
-  const className = `group absolute inset-x-1 z-10 flex justify-between gap-2 overflow-hidden border bg-[#000000] px-3 text-start transition-colors hover:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer ${
+  const className = `group absolute inset-x-1 z-10 flex justify-between gap-2 overflow-hidden border bg-black [html.theme-sun_&]:bg-white px-3 text-start transition-colors hover:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer ${
     stacked ? 'items-start rounded-2xl' : 'items-center rounded-lg'
-  } ${expanded ? 'border-solid border-[var(--dr-aqua)]/50' : 'border-dashed border-[var(--dr-aqua)]/20'}`;
+  } ${expanded ? 'border-solid border-[var(--dr-aqua)]/50' : 'border-dashed border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'}`;
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!onSelectGap) return;
@@ -90,7 +90,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
           {label}
         </span>
         {stacked && (
-          <span className="truncate font-mono-tabular font-digits text-[11px] leading-4 text-zinc-500">{rangeText}</span>
+          <span className="truncate font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)]">{rangeText}</span>
         )}
       </span>
       <span
@@ -98,7 +98,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         className={`flex shrink-0 items-center gap-1.5 ${stacked ? 'pt-2' : ''}`}
       >
         {!expanded && systemCount > 0 && (
-          <span className="whitespace-nowrap font-digits text-[11px] font-medium text-zinc-500">
+          <span className="whitespace-nowrap font-digits text-[11px] font-medium text-[var(--text-muted)]">
             {language === 'ar'
               ? systemCount === 1
                 ? '• موعد نظام'
@@ -127,7 +127,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         aria-expanded={false}
         className="group absolute inset-x-1 z-10 flex items-center px-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
       >
-        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.08] transition-colors group-hover:bg-[var(--dr-aqua)]/50" />
+        <span aria-hidden="true" className="h-px flex-1 bg-[var(--border-locked)] transition-colors group-hover:bg-[var(--dr-aqua)]/50" />
       </button>
     );
   }

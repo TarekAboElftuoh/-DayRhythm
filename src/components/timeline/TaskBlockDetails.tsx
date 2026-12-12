@@ -27,7 +27,7 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
   return (
     <div className="space-y-2">
       {(priority || task.recurrence) && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-primary)]">
           {priority && (
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${priority.dot}`} />
@@ -35,7 +35,7 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
             </span>
           )}
           {task.recurrence && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2 py-1">
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] px-2 py-1">
               <Repeat strokeWidth={1.75} aria-hidden="true" className="h-3 w-3" />
               {task.recurrence.interval > 1 ? 'متكررة' : FREQ_AR[task.recurrence.freq]}
             </span>
@@ -44,7 +44,7 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
       )}
 
       {task.notes && (
-        <p className="whitespace-pre-wrap line-clamp-4 [overflow-wrap:anywhere] text-xs text-zinc-300">
+        <p className="whitespace-pre-wrap line-clamp-4 [overflow-wrap:anywhere] text-xs text-[var(--text-primary)]">
           <LinkifiedText text={task.notes} />
         </p>
       )}
@@ -59,8 +59,8 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
               >
                 {s.done
                   ? <CheckCircle2 strokeWidth={1.75} aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--dr-success)]" />
-                  : <Circle strokeWidth={1.75} aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-500" />}
-                <span className={`min-w-0 [overflow-wrap:anywhere] ${s.done ? 'text-zinc-500 line-through' : 'text-zinc-100'}`}>{s.title}</span>
+                  : <Circle strokeWidth={1.75} aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />}
+                <span className={`min-w-0 [overflow-wrap:anywhere] ${s.done ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text-primary)]'}`}>{s.title}</span>
               </button>
             </li>
           ))}

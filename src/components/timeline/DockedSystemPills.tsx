@@ -32,14 +32,14 @@ export const DockedSystemPills: React.FC<{ pills?: DockedSystemView[]; language:
           insetInlineEnd: '3px',
           borderRadius: '10px 4px 4px 10px',
         }}
-        className={`pointer-events-none select-none absolute z-10 flex items-center justify-center gap-1 border border-dashed bg-black/80 px-1 opacity-80 ${
+        className={`pointer-events-none select-none absolute z-10 flex items-center justify-center gap-1 border border-dashed bg-black [html.theme-sun_&]:bg-white px-1 opacity-80 ${
           d.isNow ? 'border-teal-300/35' : 'border-teal-900/70'
         }`}
       >
         {d.item.med ? <MedDoseButtons med={d.item.med} title={d.item.title} compact /> : (
           <FluentEmoji emoji={d.item.emoji} size={12} className="shrink-0" />
         )}
-        <span className="font-mono-tabular font-digits text-xs leading-none text-zinc-400 whitespace-nowrap">
+        <span className="font-mono-tabular font-digits text-xs leading-none text-[var(--text-muted)] whitespace-nowrap">
           {formatMinutes12h(d.item.startMin, language)}
         </span>
       </div>

@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Lock } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -84,13 +84,13 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const cardRef = useRef<HTMLDivElement>(null);
   const [widthPx, setWidthPx] = useState(0);
   // Only touch layout depends on the card width (the grip needs a wide card).
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = cardRef.current;
-    if (!coarse || !el) return undefined;
-    setWidthPx(el.offsetWidth);
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const obs = new ResizeObserver(() => setWidthPx(el.offsetWidth));
-    obs.observe(el);
+    if (!coarse || !el || typeof ResizeObserver === 'undefined') return undefined;
+    const obs = new ResizeObserver(([entry]) => {
+      if (entry) setWidthPx(entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width);
+    });
+    obs.observe(el, { box: 'border-box' });
     return () => obs.disconnect();
   }, [coarse]);
   const zones = cardHitZones({ heightPx, widthPx, coarse });
@@ -161,7 +161,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           <span
             aria-label={`${KIND_MARKS[item.kind].labelAr}: ${title}`}
             className={`truncate min-w-0 ${isPill ? 'flex-1 text-[10px] leading-tight' : isMicro ? 'text-[11px] leading-none' : 'text-xs'} ${denseTitle} font-semibold ${
-              item.completed ? 'line-through text-zinc-400' : 'text-zinc-100'
+              item.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
             }`}
           >
             <bdi>{title}</bdi>
@@ -169,11 +169,11 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           {item.completed && item.kind !== 'task' && (
             <Check strokeWidth={1.75} className="h-3 w-3 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
           )}
-          {item.habit?.lockMerge && <Lock strokeWidth={1.75} role="img" aria-label="لا يسمح بالتداخل" className="h-3 w-3 shrink-0 text-zinc-400" />}
+          {item.habit?.lockMerge && <Lock strokeWidth={1.75} role="img" aria-label="لا يسمح بالتداخل" className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />}
         </div>
 
         {isCompact && showMeta && (
-          <bdi dir="ltr" className={`${rangeDense} font-mono-tabular font-digits shrink-0 text-[10px] leading-none text-zinc-400`}>
+          <bdi dir="ltr" className={`${rangeDense} font-mono-tabular font-digits shrink-0 text-[10px] leading-none text-[var(--text-muted)]`}>
             {halfPill ? (
               <>
                 <span className="max-sm:hidden">{compactRange(item.startMin, item.endMin, language)}</span>
@@ -184,7 +184,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         )}
         {showMeta && (
           <span
-            className={`${dense} ${halfPill ? 'max-sm:border-0 max-sm:bg-transparent max-sm:px-0' : ''} shrink-0 rounded-full border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 font-mono-tabular font-digits font-semibold text-[var(--dr-aqua)] ${
+            className={`${dense} ${halfPill ? 'max-sm:border-0 max-sm:bg-transparent max-sm:px-0' : ''} shrink-0 rounded-full border border-[var(--border-locked)] font-mono-tabular font-digits font-semibold text-[var(--text-muted)] ${
               isPill || isMicro ? 'px-1 py-0 text-[10px] leading-none' : isTiny ? 'px-1.5 text-xs leading-3' : 'px-2 py-px text-xs leading-4'
             }`}
           >
@@ -194,10 +194,10 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
       </div>
 
       {!isCompact && (
-        <div className={`mt-0.5 flex items-center justify-between gap-2 w-full text-xs text-zinc-400 ${dense}`}>
+        <div className={`mt-0.5 flex items-center justify-between gap-2 w-full text-xs text-[var(--text-muted)] ${dense}`}>
           <span className="font-mono-tabular font-digits truncate">{rangeText}</span>
           {!isCompact && item.subtitleAr && (
-            <span className="truncate text-[var(--dr-aqua)]/70">{item.subtitleAr}</span>
+            <span className="truncate text-[var(--text-muted)]">{item.subtitleAr}</span>
           )}
         </div>
       )}

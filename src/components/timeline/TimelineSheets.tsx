@@ -1,4 +1,7 @@
 import React from 'react';
+import { useSheetSweep } from './useSheetSweep';
+import { createPortal } from 'react-dom';
+import { sheetBackdrop, sheetHandle, sheetPanel } from '../ui/sheetTokens';
 import { AnimatePresence, m } from 'framer-motion';
 import { Sparkles, X } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
@@ -32,30 +35,33 @@ export const TimelineSheets: React.FC<{
   onPinHabitDrag,
 }) => {
   const motion = useModalMotion();
+  const panelRef = useSheetSweep(confirmSheetOpen);
   return (
   <>
+    {typeof document !== 'undefined' && createPortal(
     <AnimatePresence>
       {confirmSheetOpen && (
         <m.div
           {...motion.backdrop}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/90 p-0 sm:p-4"
+          className={sheetBackdrop}
           onClick={() => !isSyncingAutoPlace && onCloseAutoPlace()}
         >
           <m.div
+            ref={panelRef} data-sweep-scope="modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="auto-place-sheet-title"
             dir="rtl"
             {...motion.sheet}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-white/[0.07] bg-black p-4 sm:p-5 space-y-4"
+            className={`${sheetPanel} overflow-y-auto p-4 sm:p-5 space-y-4`}
           >
-            <div className="w-10 h-1 rounded-full bg-white/20 mx-auto sm:hidden" aria-hidden="true" />
+            <div className={sheetHandle} aria-hidden="true" />
 
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-                <h3 id="auto-place-sheet-title" className="text-sm font-bold text-white">
+                <h3 id="auto-place-sheet-title" className="text-sm font-bold text-[var(--text-primary)]">
                   تأكيد التوزيع العلمي التلقائي
                 </h3>
               </div>
@@ -64,23 +70,23 @@ export const TimelineSheets: React.FC<{
                 onClick={onCloseAutoPlace}
                 disabled={isSyncingAutoPlace}
                 aria-label="إغلاق"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white cursor-pointer"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <X strokeWidth={1.75} className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-zinc-400 leading-relaxed">
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               {placeableItems.length > 0
                 ? 'سيتم وضع كل عنصر في أقرب نافذة فراغ متاحة لموعده الأصلي، بعد الآن وبعيداً عن الصلاة والنوم والسحور والقيلولة:'
                 : 'لا توجد نوافذ مناسبة للتوزيع التلقائي.'}
             </p>
 
-            <div className="divide-y divide-white/[0.07] rounded-xl border border-white/[0.07] bg-black px-3">
+            <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-3">
               {placeableItems.map((item) => (
                 <div key={`plan-${item.id}`} className="py-2.5 space-y-1 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-white truncate">
+                    <span className="font-semibold text-[var(--text-primary)] truncate">
                       <FluentEmoji emoji={item.emoji} size={14} className="align-[-2px] me-1" />{item.title}
                     </span>
                     {item.suggestedSlot && (
@@ -91,7 +97,7 @@ export const TimelineSheets: React.FC<{
                     )}
                   </div>
                   {item.suggestedSlot && (
-                    <div className="text-xs text-zinc-400">
+                    <div className="text-xs text-[var(--text-muted)]">
                       {item.suggestedSlot.scientificNoteAr}
                     </div>
                   )}
@@ -113,7 +119,7 @@ export const TimelineSheets: React.FC<{
                 type="button"
                 onClick={onCloseAutoPlace}
                 disabled={isSyncingAutoPlace}
-                className="min-h-[44px] px-4 rounded-xl border border-white/[0.07] text-zinc-300 text-xs sm:text-sm font-medium hover:text-white cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)] text-xs sm:text-sm font-medium hover:text-[var(--text-primary)] cursor-pointer"
               >
                 إلغاء
               </button>
@@ -121,7 +127,8 @@ export const TimelineSheets: React.FC<{
           </m.div>
         </m.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body)}
 
     <HabitDragToast
       language={language}

@@ -5,9 +5,9 @@ import type { HabitMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { haptic } from '../../../services/hapticBridge';
 import type { MagnetPeriodOption } from './useHabitMagnets';
 
-const CHIP = 'shrink-0 min-h-[36px] px-3 rounded-xl border cursor-pointer text-xs font-bold active:scale-95';
+const CHIP = 'shrink-0 min-h-11 min-w-11 px-3 rounded-xl border cursor-pointer text-xs font-bold active:scale-95';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
-const OFF = 'border-white/10 bg-black text-zinc-400';
+const OFF = 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white text-[var(--text-muted)]';
 
 /** Anchors that come after `from` in today's day order and accept "before". */
 export const laterPeriods = (periods: MagnetPeriodOption[], from: HabitMagnetPeriod): MagnetPeriodOption[] => {
@@ -34,13 +34,13 @@ export const MagnetRangePicker: React.FC<MagnetRangePickerProps> = ({ magnet, pe
   const length = magnet.untilPeriod && slot && !slot.blocked ? slot.endMin - slot.startMin : null;
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto px-3 py-0.5" dir="rtl" role="group" aria-label="ينتهي عند">
-      <span className="shrink-0 text-[11px] text-zinc-500">ينتهي عند</span>
+      <span className="shrink-0 text-[11px] text-[var(--text-muted)]">ينتهي عند</span>
       <button type="button" aria-pressed={!magnet.untilPeriod} onClick={() => set()} className={`${CHIP} ${magnet.untilPeriod ? OFF : ON}`}>بدون</button>
       {options.map((p) => (
         <button key={p.period} type="button" aria-pressed={magnet.untilPeriod === p.period} onClick={() => set(p.period)}
           className={`${CHIP} ${magnet.untilPeriod === p.period ? ON : OFF}`}>{p.labelAr}</button>
       ))}
-      {length !== null && <span className="shrink-0 text-[11px] text-zinc-400">المدة {length} د</span>}
+      {length !== null && <span className="shrink-0 text-[11px] text-[var(--text-muted)]">المدة {length} د</span>}
     </div>
   );
 };

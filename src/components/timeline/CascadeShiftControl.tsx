@@ -23,7 +23,7 @@ export const CascadeShiftControl: React.FC<CascadeShiftControlProps> = ({ shiftM
 
   return (
     <div className={`${sheetRail} shrink-0`}>
-      <div className="text-center text-2xl font-bold text-[#7FFFD4] [html.theme-sun_&]:text-[#0A7A61]">
+      <div className="text-center text-2xl font-bold text-[#7FFFD4]">
         <ShiftAmount min={shiftMin} />
       </div>
       <RangeScrub
@@ -37,7 +37,7 @@ export const CascadeShiftControl: React.FC<CascadeShiftControlProps> = ({ shiftM
         rtl
         className="[html.theme-sun_&>div>div:first-child]:bg-[#0A7A61]/70 [html.theme-sun_&>div>div:last-child]:bg-[#0A7A61]"
       />
-      <div className="flex justify-between px-2.5 text-xs text-zinc-400 [html.theme-sun_&]:text-zinc-600" aria-hidden="true">
+      <div className="flex justify-between px-2.5 text-xs text-[var(--text-muted)]" aria-hidden="true">
         <span><bdi dir="ltr">{CASCADE_SHIFT_MIN}</bdi> د</span>
         <span><bdi dir="ltr">{CASCADE_SHIFT_MAX}</bdi> د</span>
       </div>

@@ -1,4 +1,7 @@
 import React, { useEffect, useRef } from 'react';
+import { useSheetSweep } from '../../timeline/useSheetSweep';
+import { createPortal } from 'react-dom';
+import { glassSurface } from '../../ui/sheetTokens';
 import { AnimatePresence, m } from 'framer-motion';
 import { X } from 'lucide-react';
 import { MotionMaxScope } from '../../ui/MotionMaxScope';
@@ -37,6 +40,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
   className = '',
 }) => {
   const pressOnBackdropRef = useRef(false);
+  const panelRef = useSheetSweep(open);
 
   const attemptClose = async () => {
     if (isSaving) return;
@@ -64,7 +68,8 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, isSaving, hasUnsavedChanges, onConfirmDiscard, onClose]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <MotionMaxScope>
       <AnimatePresence>
         {open && (
@@ -73,7 +78,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-black/80 p-0 lg:p-6"
+            className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-black/80 px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom))] lg:p-6"
             onPointerDown={(e) => {
               pressOnBackdropRef.current = e.target === e.currentTarget;
             }}
@@ -82,6 +87,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
             }}
           >
             <m.div
+              ref={panelRef} data-sweep-scope="modal"
               role="dialog"
               aria-modal="true"
               aria-labelledby="med-sheet-shell-title"
@@ -91,9 +97,9 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
               exit={{ y: 28, opacity: 0, scale: 0.98 }}
               transition={SCRUB_SPRING}
               onClick={(e) => e.stopPropagation()}
-              className={`flex flex-col w-full lg:max-w-[880px] max-h-[92dvh] rounded-t-3xl lg:rounded-2xl border border-white/[0.08] bg-black text-[var(--text-primary)] [letter-spacing:0] [html.theme-sun_&]:bg-[#eef1f4] [html.theme-sun_&]:border-black/10 overflow-hidden ${className}`.trim()}
+              className={`flex flex-col w-full lg:max-w-[880px] max-h-[min(92dvh,100%)] rounded-[28px] lg:rounded-2xl border ${glassSurface} text-[var(--text-primary)] [letter-spacing:0] overflow-hidden ${className}`.trim()}
             >
-              <header className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 lg:px-6 lg:py-4 border-b border-white/[0.08] [html.theme-sun_&]:border-black/10">
+              <header className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 lg:px-6 lg:py-4 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
                 <div className="min-w-0">
                   <h2 id="med-sheet-shell-title" className="text-base font-bold truncate">
                     {title}
@@ -109,7 +115,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
                   onClick={() => void attemptClose()}
                   disabled={isSaving}
                   aria-label="إغلاق"
-                  className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-black/10 bg-[#18181B] [html.theme-sun_&]:bg-black/[0.04] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-40 transition-colors"
+                  className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-40 transition-colors"
                 >
                   <X strokeWidth={1.75} className="w-5 h-5" />
                 </button>
@@ -122,7 +128,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
               </div>
 
               {footer && (
-                <footer className="sticky bottom-0 shrink-0 border-t border-white/[0.08] [html.theme-sun_&]:border-black/10 bg-black [html.theme-sun_&]:bg-[#eef1f4] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-6 lg:py-4">
+                <footer className="shrink-0 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-4 pt-3 pb-3 lg:px-6 lg:py-4">
                   {footer}
                 </footer>
               )}
@@ -130,6 +136,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
           </m.div>
         )}
       </AnimatePresence>
-    </MotionMaxScope>
+    </MotionMaxScope>,
+    document.body,
   );
 };

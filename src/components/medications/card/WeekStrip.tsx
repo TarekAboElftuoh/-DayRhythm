@@ -20,9 +20,9 @@ export interface WeekStripProps {
 
 const TONE: Record<WeekCellState, string> = {
   taken: 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]',
-  missed: 'border-rose-400/40 bg-rose-400/10 text-rose-300',
-  pending: 'border-white/15 bg-transparent text-zinc-300',
-  off: 'border-transparent bg-white/5 text-zinc-600',
+  missed: 'border-rose-400/40 bg-rose-400/10 text-rose-300 [html.theme-sun_&]:text-rose-800',
+  pending: 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-transparent text-[var(--text-primary)]',
+  off: 'border-transparent bg-white/5 text-[var(--text-muted)]',
 };
 const MARK: Record<WeekCellState, string> = { taken: '✓', missed: '✕', pending: '·', off: '–' };
 

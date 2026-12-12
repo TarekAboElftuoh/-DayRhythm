@@ -25,7 +25,7 @@ export const CascadeUndoToast: React.FC<CascadeUndoToastProps> = ({ undoToast, o
         animate={{ opacity: 1, y: 0, x: '-50%' }}
         exit={{ opacity: 0, y: 12, x: '-50%' }}
         transition={SPRING_SNAPPY}
-        className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] sm:bottom-24 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-full border border-white/15 bg-[#18181B] px-4 py-1.5 text-xs text-zinc-100 [letter-spacing:0]"
+        className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] sm:bottom-24 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-4 py-1.5 text-xs text-[var(--text-primary)] [letter-spacing:0]"
       >
         <span className="truncate font-medium">
           تمت إزاحة <bdi dir="ltr" className="font-mono-tabular">{undoToast.movedCount}</bdi>

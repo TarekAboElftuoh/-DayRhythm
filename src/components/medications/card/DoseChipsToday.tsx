@@ -21,10 +21,10 @@ export function DoseChipsToday({ doses, onToggle, className = '' }: DoseChipsTod
     <div dir="rtl" className={`flex flex-wrap gap-2 ${className}`.trim()}>
       {doses.map((d) => {
         const tone = d.skipped
-          ? 'border-white/10 bg-white/5 text-zinc-500'
+          ? 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-white/5 text-[var(--text-muted)]'
           : d.taken
             ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-            : 'border-white/15 bg-[var(--bg-surface)] text-zinc-200';
+            : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]';
         return (
           <button
             key={d.id}

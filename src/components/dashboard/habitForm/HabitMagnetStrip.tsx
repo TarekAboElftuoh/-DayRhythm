@@ -13,7 +13,7 @@ import type { MagnetPeriodOption } from './useHabitMagnets';
 
 const CHIP = 'shrink-0 snap-start min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border cursor-pointer text-xs font-bold transition-[transform,opacity] duration-[190ms] active:scale-95';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
-const OFF = 'border-white/10 bg-black text-zinc-400';
+const OFF = 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white text-[var(--text-muted)]';
 
 const PERIOD_EMOJI: Record<HabitMagnetPeriod, string> = {
   fajr: '🕌', dhuhr: '🕌', asr: '🕌', maghrib: '🕌', isha: '🕌',
@@ -91,7 +91,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
             className={`${CHIP} flex flex-col items-center justify-center leading-tight ${picked === p.period ? ON : OFF}`}
           >
             <span>{p.labelAr}</span>
-            <span className="text-[10px] font-medium text-zinc-500 whitespace-nowrap">{p.rangeAr}</span>
+            <span className="text-[10px] font-medium text-[var(--text-muted)] whitespace-nowrap">{p.rangeAr}</span>
           </button>
         ))}
         <button type="button" aria-pressed={anyFree} onClick={onAnyFree} className={`${CHIP} inline-flex items-center gap-1.5 ${anyFree ? ON : OFF}`}>
@@ -116,7 +116,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
             onChange={onLink}
           />
         ) : (
-          <p className="text-xs text-zinc-500">اختر مرسى لربط العادة به</p>
+          <p className="text-xs text-[var(--text-muted)]">اختر مرسى لربط العادة به</p>
         )}
         <button
           type="button"
@@ -124,7 +124,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
           disabled={!magnet}
           aria-hidden={!magnet}
           tabIndex={magnet ? 0 : -1}
-          className={`text-[11px] text-zinc-500 underline cursor-pointer py-1 transition-[opacity,transform] duration-150 ${
+          className={`text-[11px] text-[var(--text-muted)] underline cursor-pointer min-h-11 px-2 py-1 transition-[opacity,transform] duration-150 ${
             magnet ? 'opacity-100 scale-100' : 'opacity-0 scale-95 invisible pointer-events-none'
           }`}
         >

@@ -5,8 +5,7 @@ import { CheckCircle2, Moon, Pin, X } from 'lucide-react';
 import { useHabitEmoji } from './habitForm/useHabitEmoji';
 import { isRangeMagnet } from '../../engines/rhythm/magnetRange';
 import { buildHabitPayload } from './habitForm/habitPayload';
-import { SCRUB_BORDER } from '../ui/scrub/tokens';
-import { dashSheetBackdrop } from '../ui/sheetTokens';
+import { dashSheetBackdrop, glassSurface, sheetHandle } from '../ui/sheetTokens';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
 import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
@@ -116,18 +115,18 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             exit={{ opacity: 0, scale: 0.96, y: 12 }} transition={{ duration: 0.19, ease: 'easeOut' }}
             onAnimationEnd={(e) => { if (e.target === panelRef.current) clearSweepOnEnd(panelRef.current, e.animationName); }}
             // Flexible mobile height so virtual keyboard does not crush the sheet.
-            className={`flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] max-h-full sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-[28px] sm:rounded-2xl ${SCRUB_BORDER} bg-black px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(560px,calc(92dvh_-_170px))]`}
+            className={`flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] max-h-full sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-[28px] sm:rounded-2xl border ${glassSurface} text-[var(--text-primary)] px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(560px,calc(92dvh_-_170px))]`}
           >
-        <div className="mx-auto h-1 w-9 shrink-0 rounded-full bg-white/20 sm:hidden" aria-hidden />
+        <div className={sheetHandle} aria-hidden />
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4" />
+          <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[var(--dr-aqua)]" />
             <span>{isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}</span>
           </h3>
           <button
             type="button"
             onClick={() => setHabitModalOpen(false)}
-            className="flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--border-locked)] cursor-pointer"
             aria-label="إغلاق"
           >
             <X className="w-4 h-4" />
@@ -138,7 +137,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         <div dir="rtl" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] flex flex-col gap-3 [&>*]:shrink-0 lg:grid lg:grid-cols-[var(--habit-dial)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:content-start lg:gap-x-6 lg:gap-y-2">
         {/* a) Top input: emoji (start) · name · crescent fasting toggle (end) */}
         <div className="relative lg:col-start-2 lg:row-start-1">
-          <span aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center text-base text-zinc-400">
+          <span aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center text-base text-[var(--text-muted)]">
             {(emoji || (isEditing ? splitLeadingEmoji(habitTitle).emoji : '')) || (
               <Pin size={16} strokeWidth={1.5} aria-hidden="true" />
             )}
@@ -148,7 +147,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             value={habitTitle}
             onChange={(e) => setHabitTitle(e.target.value)}
             placeholder="مثال: مشي صباحي أو قراءة 20 صفحة"
-            className="w-full rounded-xl border border-white/[0.07] bg-black ps-11 pe-12 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[var(--dr-aqua)]/50"
+            className="w-full min-h-11 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white ps-11 pe-12 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]/50"
           />
           <button
             type="button"

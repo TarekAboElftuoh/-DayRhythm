@@ -68,7 +68,7 @@ export const DurationBar = React.memo(function DurationBar({
         e.preventDefault();
         setDuration(snapDur(value + (e.key === 'ArrowRight' ? STEP : -STEP)));
       }}
-      className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-white/[0.07] bg-black focus:outline-none focus-visible:border-[var(--dr-aqua)]"
+      className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white focus:outline-none focus-visible:border-[var(--dr-aqua)]"
     >
       <m.div
         className="absolute inset-0 origin-left bg-[var(--dr-aqua)]/20"
@@ -79,7 +79,7 @@ export const DurationBar = React.memo(function DurationBar({
       <span className="relative z-10 flex-1 text-center font-mono-tabular text-sm font-bold text-[var(--dr-aqua)]">
         {formatDurationAr(value)}
       </span>
-      <span className="relative z-10 pe-3 font-mono-tabular text-xs text-zinc-400">
+      <span className="relative z-10 pe-3 font-mono-tabular text-xs text-[var(--text-muted)]">
         → {formatMinutes12h((startMin + value) % DAY_MIN, language)}
       </span>
     </div>

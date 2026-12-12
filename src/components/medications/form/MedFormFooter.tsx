@@ -54,7 +54,7 @@ export function MedFormFooter({
             variant="primary"
             disabled={!form.canSave || isSaving}
             onClick={onSave}
-            className="w-full min-w-[44px] bg-none! bg-[var(--dr-aqua)]! shadow-none! before:content-none! [html.theme-sun_&]:bg-[#0a7a61]! [html.theme-sun_&]:text-white!"
+            className="w-full min-w-[44px]"
           >
             {isSaving ? 'جارٍ الحفظ' : 'حفظ'}
           </GlassButton>

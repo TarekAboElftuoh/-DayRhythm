@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { glassSurface } from '../ui/sheetTokens';
 import { AnimatePresence, m } from 'framer-motion';
 import type { AppLanguage } from '../../types/dayrhythm';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
@@ -32,7 +33,7 @@ export const UnplacedTray: React.FC<{
         <m.section
           initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
           transition={SPRING_SNAPPY} aria-label="عناصر تحتاج توظيف"
-          className="glass-card rounded-2xl border border-amber-400/25 p-3 sm:p-4"
+          className={`rounded-2xl border p-3 sm:p-4 ${glassSurface}`}
         >
           <UnplacedTraySummary
             totalCount={unplacedBlocks.length} placeableCount={placeableCount}

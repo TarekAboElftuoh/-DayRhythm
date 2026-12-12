@@ -22,9 +22,9 @@ const OFFSETS = [5, 10, 15, 20, 30, 45, 60] as const;
 const REF_LABEL = { ...PRAYER_DURATION_LABELS_AR, sleep: 'النوم', wake: 'الاستيقاظ' };
 
 const ACTIVE_CLS =
-  'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] [html.theme-sun_&]:border-[#0a7a61]/60 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! font-semibold';
+  'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold';
 const IDLE_CLS =
-  'border-white/10 bg-black/60 text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-white [html.theme-sun_&]:hover:border-[#0a7a61]/40';
+  'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40';
 
 export interface MedAnchorPickerProps {
   anchorCtx: MedAnchorContext;
@@ -89,7 +89,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
       <div
         role="tablist"
         aria-label="نمط ميعاد الجرعة"
-        className="grid grid-cols-4 gap-1.5 rounded-2xl border border-white/10 bg-[#18181B]/70 p-1 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03]"
+        className="grid grid-cols-4 gap-1.5 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white p-1"
       >
         {MODES.map((m) => {
           const active = mode === m.id;
@@ -113,12 +113,12 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
 
       {mode === 'fixed' ? (
         fixedContent ?? (
-          <p className="rounded-xl border border-white/10 bg-[#18181B]/50 px-3 py-2.5 text-xs text-[var(--text-muted)] [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03]">
+          <p className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-3 py-2.5 text-xs text-[var(--text-muted)]">
             اختر وقتاً ثابتاً من شريط اليوم بالأسفل
           </p>
         )
       ) : (
-        <div className="space-y-2.5 rounded-2xl border border-white/10 bg-[#18181B]/60 p-3 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03]">
+        <div className="space-y-2.5 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white p-3">
           {mode === 'prayer' && (
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="اختر الصلاة">
               {PRAYERS.map((ref) => {
@@ -206,13 +206,13 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
               }} onChoose={(side: PrayerSide) => add(medPrayerEdgeAnchor(prayer, side, anchorCtx))} />
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10 [html.theme-sun_&]:border-black/10">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
             <div className="min-w-0 text-xs text-[var(--text-muted)] truncate">
               {anchor && resolvedTime12 ? (
                 <>
                   {effectiveEdge === 'before' ? 'قبل' : 'بعد'} {REF_LABEL[effectiveRef]}{' '}
                   <bdi dir="ltr" className="font-mono-tabular">{effectiveOffset}</bdi> د ·{' '}
-                  <bdi dir="ltr" className="font-mono-tabular font-semibold text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a7a61]">
+                  <bdi dir="ltr" className="font-mono-tabular font-semibold text-[var(--dr-aqua)]">
                     {resolvedTime12}
                   </bdi>
                   <span> اليوم</span>
@@ -226,7 +226,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
               type="button"
               disabled={!canAdd}
               onClick={() => add(anchor)}
-              className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] [html.theme-sun_&]:border-[#0a7a61]/50 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]! text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <Plus strokeWidth={2} className="w-4 h-4 shrink-0" />
               <span>{collision ? 'أضف مع الترحيل الذكي' : 'أضف'}</span>

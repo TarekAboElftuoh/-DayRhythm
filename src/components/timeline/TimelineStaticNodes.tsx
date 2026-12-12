@@ -1,4 +1,5 @@
 import React from 'react';
+import { glassSurface } from '../ui/sheetTokens';
 import { Lock } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -22,15 +23,15 @@ export const TimelineLockedNode: React.FC<{
         className={`relative z-10 mt-3.5 -me-[19px] sm:-me-[21px] h-2.5 w-2.5 rounded-full border shrink-0 ${
           isNow
             ? 'bg-[var(--dr-aqua)] border-[var(--dr-aqua)]'
-            : 'bg-[var(--bg-canvas)] border-zinc-600'
+            : 'bg-[var(--bg-canvas)] border-[var(--border-locked)]'
         }`}
       />
       <div
         aria-label={blk.med ? blk.titleAr : `${blk.titleAr} (وقت محمي غير قابل للتعديل)`}
-        className={`flex-1 rounded-2xl border px-3.5 py-2.5 select-none transition-colors ${
+        className={`flex-1 rounded-2xl border px-3.5 py-2.5 select-none transition-colors ${glassSurface} ${
           isNow
-            ? 'border-[var(--border-active)] bg-[var(--bg-locked)]'
-            : 'border-[var(--border-locked)] bg-[var(--bg-locked)] opacity-85'
+            ? 'ring-1 ring-inset ring-[var(--dr-aqua)]'
+            : 'opacity-85'
         }`}
       >
         <div className="flex items-center justify-between gap-2.5">
@@ -38,13 +39,13 @@ export const TimelineLockedNode: React.FC<{
             <FluentEmoji emoji={blk.emoji} size={18} className="shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs sm:text-sm font-semibold text-zinc-300 truncate">
+                <span className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate">
                   {blk.titleAr}
                 </span>
-                {!blk.med && <Lock strokeWidth={1.75} className="w-4 h-4 text-zinc-500 shrink-0" aria-hidden="true" />}
+                {!blk.med && <Lock strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />}
                 {isNow && <span className="text-xs font-bold text-[var(--dr-aqua)]">· الآن</span>}
               </div>
-              <div className="font-mono-tabular text-xs text-zinc-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+              <div className="font-mono-tabular text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 flex-wrap">
                 {blk.durationMin === 0 ? (
                   <span>{formatMinutes12h(blk.startMin, language)}</span>
                 ) : (
@@ -55,7 +56,7 @@ export const TimelineLockedNode: React.FC<{
                     <span>· {formatDurationAr(blk.durationMin)}</span>
                   </>
                 )}
-                {blk.subtitleAr && <span className={`font-sans ${(blk.med?.doses.length ?? 0) > 1 ? 'text-amber-300' : 'text-zinc-500'}`}>· {blk.subtitleAr}</span>}
+                {blk.subtitleAr && <span className={`font-sans ${(blk.med?.doses.length ?? 0) > 1 ? 'text-amber-300 [html.theme-sun_&]:text-amber-800' : 'text-[var(--text-muted)]'}`}>· {blk.subtitleAr}</span>}
               </div>
             </div>
           </div>

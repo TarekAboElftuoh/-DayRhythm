@@ -1,4 +1,5 @@
 import React from 'react';
+import { glassSurface } from '../ui/sheetTokens';
 import { DayTimelineView } from '../DayTimelineView';
 import { MedDoseToggleContext } from '../timeline/MedDoseButtons';
 import { isBackgroundTimelineItem } from '../timeline/types';
@@ -35,9 +36,9 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
   return (
     <MedDoseToggleContext.Provider value={d.onToggleMedication}>
     {dayDone && (
-      <div role="status" dir="rtl" className="mt-3.5 rounded-xl border glass-card px-3.5 py-3 text-center text-xs">
-        <div className="text-sm font-bold text-[var(--dr-aqua)]">اليوم انتهى</div>
-        <div className="mt-0.5 text-zinc-400">مفيش مواعيد متبقية النهارده — تقدر تجهّز بكرة من تبويب «غداً».</div>
+      <div role="status" dir="rtl" className={`mt-3.5 rounded-xl border px-3.5 py-3 text-center text-xs ${glassSurface}`}>
+        <div className="text-sm font-bold text-[var(--text-primary)]">اليوم انتهى</div>
+        <div className="mt-0.5 text-[var(--text-muted)]">مفيش مواعيد متبقية النهارده — تقدر تجهّز بكرة من تبويب «غداً».</div>
       </div>
     )}
     <DayTimelineView

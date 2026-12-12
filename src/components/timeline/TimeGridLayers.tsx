@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr } from '../../engines/lifeRhythmEngine';
@@ -68,7 +68,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
         return (
           <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end sm:ps-1.5">
             {showLabel && (
-              <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-xs font-medium text-zinc-400">
+              <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-xs font-medium text-[var(--text-muted)]">
                 {formatHourRulerLabel(hour, language)}
               </span>
             )}
@@ -94,7 +94,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 z-40 flex -translate-y-1/2 items-center justify-center sm:px-0.5"
         >
-          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-0.5 sm:px-1.5 py-0.5 font-mono-tabular font-digits text-[10px] font-bold leading-none text-black">
+          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-0.5 sm:px-1.5 py-0.5 font-mono-tabular font-digits text-[10px] font-bold leading-none text-[var(--bg-canvas)]">
             {formatMinutes12h(clampedNow, language)}
           </span>
         </div>
@@ -117,9 +117,9 @@ export const TimeGridHourLines = React.memo(function TimeGridHourLines({
         const h = yMap.minToY((hour + 1) * 60) - top;
         if (h < HOUR_LINE_MIN_PX) return null;
         return (
-          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="pointer-events-none absolute inset-x-0 border-t border-white/[0.08]">
+          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="pointer-events-none absolute inset-x-0 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
             {h >= 36 && (
-              <div style={{ top: `${yMap.minToY(hour * 60 + 30) - top}px` }} className="absolute inset-x-0 border-t border-dashed border-white/[0.04]" />
+              <div style={{ top: `${yMap.minToY(hour * 60 + 30) - top}px` }} className="absolute inset-x-0 border-t border-dashed border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]" />
             )}
           </div>
         );
@@ -129,7 +129,7 @@ export const TimeGridHourLines = React.memo(function TimeGridHourLines({
           key={`gm-${t.min}`}
           style={{ top: `${yMap.minToY(t.min)}px` }}
           className={`pointer-events-none absolute inset-x-0 border-t ${
-            t.major ? 'border-[var(--dr-aqua)]/30' : t.labeled ? 'border-[var(--dr-aqua)]/20' : 'border-white/[0.04]'
+            t.major ? 'border-[var(--text-muted)]/35' : t.labeled ? 'border-[var(--text-muted)]/25' : 'border-[var(--border-locked)]'
           }`}
         />
       ))}
@@ -194,55 +194,19 @@ export function TimeGridDragPreview({
       <div
         className={`absolute end-2 ${
           topPx < 36 ? 'top-full mt-1.5' : '-top-8'
-        } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-[#040B09]/95 px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
+        } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-black [html.theme-sun_&]:bg-white px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
         <span className="font-digits">
           {formatMinutes12h(dragState.startMin, language)}
           {!point && <> – {formatMinutes12h(end, language)}</>}
         </span>
-        {!point && <span className="text-zinc-400">·</span>}
-        {!point && <span className="font-digits text-white">{formatDurationAr(dragState.durationMin)}</span>}
+        {!point && <span className="text-[var(--text-muted)]">·</span>}
+        {!point && <span className="font-digits text-[var(--text-primary)]">{formatDurationAr(dragState.durationMin)}</span>}
         {dragState.skippedLocked && (
-          <span className="text-xs text-amber-300">⚡ تخطي مقفل</span>
+          <span className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-800">تخطي مقفل</span>
         )}
       </div>
     </div>
     </>
   );
-}
-
-/** Flashes a wall for a moment when a drag first stops on it. */
-export function useBoundaryFlash(blocked: LockedInterval | null | undefined): LockedInterval | null {
-  const key = blocked ? `${blocked.start}-${blocked.end}` : null;
-  const [flash, setFlash] = useState<LockedInterval | null>(null);
-  useEffect(() => {
-    if (!blocked) return;
-    setFlash(blocked);
-    const timer = window.setTimeout(() => setFlash(null), 400);
-    return () => window.clearTimeout(timer);
-    // Re-trigger the border flash only when clamping onto a distinct boundary.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return flash;
-}
-
-/** Whether the now line left the viewport, and which way it went. */
-export function useNowVisibility(sentinel: React.RefObject<HTMLDivElement | null>, nowTopPx: number) {
-  const [direction, setDirection] = useState<'up' | 'down' | null>(null);
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry) setDirection(entry.isIntersecting ? null : entry.boundingClientRect.top < 0 ? 'up' : 'down');
-      },
-      { threshold: 0, rootMargin: '-56px 0px -48px 0px' }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [sentinel, nowTopPx]);
-  const scrollToNow = useCallback(() => {
-    sentinel.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [sentinel]);
-  return { nowOutOfView: direction !== null, nowDirection: direction, scrollToNow };
 }

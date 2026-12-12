@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSheetSweep } from './useSheetSweep';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { FastForward, X } from 'lucide-react';
@@ -33,6 +34,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
 }) => {
   const [overflowToTomorrow, setOverflowToTomorrow] = useState(false);
   const motion = useModalMotion();
+  const panelRef = useSheetSweep(open);
   useBackPressHandler(open, () => { if (!isApplying) onClose(); }, 'sheet');
 
   if (typeof document === 'undefined') return null;
@@ -50,13 +52,14 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
             onClick={() => { if (!isApplying) onClose(); }}
           >
             <m.div
+              ref={panelRef} data-sweep-scope="modal"
               role="dialog"
               aria-modal="true"
               aria-labelledby="cascade-replan-title"
               dir="rtl"
               {...motion.sheet}
               onClick={(e) => e.stopPropagation()}
-              className={`${sheetPanel} h-[min(600px,88dvh)] [letter-spacing:0] [html.theme-sun_&]:bg-[#eef1f4] [html.theme-sun_&]:border-black/10`}
+              className={`${sheetPanel} h-[min(600px,88dvh)] [letter-spacing:0]`}
             >
               <div className={sheetHandle} aria-hidden="true" />
 
@@ -64,7 +67,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                 <div className="flex shrink-0 items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <FastForward strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-                    <h3 id="cascade-replan-title" className="text-sm font-bold text-white [html.theme-sun_&]:text-zinc-900 truncate">
+                    <h3 id="cascade-replan-title" className="text-sm font-bold text-[var(--text-primary)] truncate">
                       إزاحة الجدول
                     </h3>
                   </div>
@@ -73,19 +76,19 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                     onClick={onClose}
                     disabled={isApplying}
                     aria-label="إغلاق"
-                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white cursor-pointer transition-colors [html.theme-sun_&]:text-zinc-600"
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors [html.theme-sun_&]:text-[var(--text-muted)]"
                   >
                     <X strokeWidth={1.75} className="w-4 h-4" />
                   </button>
                 </div>
 
                 <CascadeShiftControl shiftMin={shiftMin} onChange={onShiftChange} disabled={isApplying} />
-                <p className="shrink-0 text-xs text-zinc-400 [html.theme-sun_&]:text-zinc-600">
+                <p className="shrink-0 text-xs text-[var(--text-muted)]">
                   {plan.summaryAr}
                 </p>
                 <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain">
                   {hasTaskOverflow && (
-                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-[#18181B] p-1 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.04]">
+                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white p-1">
                       {[
                         { tomorrow: false, label: 'الفائض للتوظيف' },
                         { tomorrow: true, label: 'ترحيل الفائض لغداً' },
@@ -99,7 +102,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                           className={`min-h-[44px] rounded-lg px-2 text-xs font-medium cursor-pointer transition-colors ${
                             overflowToTomorrow === opt.tomorrow
                               ? 'bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] border border-[var(--dr-aqua)]/40 font-semibold'
-                              : 'text-zinc-400 border border-transparent hover:text-zinc-200 [html.theme-sun_&]:text-zinc-600'
+                              : 'text-[var(--text-muted)] border border-transparent hover:text-[var(--text-primary)]'
                           }`}
                         >
                           {opt.label}
@@ -126,7 +129,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                     type="button"
                     onClick={onClose}
                     disabled={isApplying}
-                    className="min-h-[44px] px-4 rounded-xl border border-white/10 text-zinc-300 text-xs sm:text-sm font-medium hover:text-white cursor-pointer transition-colors [html.theme-sun_&]:text-zinc-700 [html.theme-sun_&]:border-black/15"
+                    className="min-h-[44px] px-4 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)] text-xs sm:text-sm font-medium hover:text-[var(--text-primary)] cursor-pointer transition-colors [html.theme-sun_&]:text-[var(--text-muted)]"
                   >
                     إلغاء
                   </button>

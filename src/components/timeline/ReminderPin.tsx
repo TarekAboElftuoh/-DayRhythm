@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { floatingGlassSurface } from '../ui/sheetTokens';
+import { usePopoverAnchor } from './usePopoverAnchor';
 import type { AppLanguage } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -25,6 +28,7 @@ const ReminderPin: React.FC<PinHandlers & {
   draggingId?: string;
 }> = ({ group, topPx, roomy, language, draggingId, onSelect, onMovePointerDown, onPointerMove, onPointerEnd }) => {
   const [open, setOpen] = useState(false);
+  const { anchorStyle, panelStyle } = usePopoverAnchor('block-end');
   const [item] = group.items;
   const merged = group.items.length > 1;
   const time = formatMinutes12h(group.startMin, language);
@@ -45,27 +49,35 @@ const ReminderPin: React.FC<PinHandlers & {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
-        style={{ height: `${PIN_PX}px`, top: `-${PIN_PX / 2}px`, touchAction: dragging ? 'none' : 'pan-y' }}
-        className={`pointer-events-auto absolute end-1 inline-flex max-w-[75%] select-none items-center gap-1 whitespace-nowrap rounded-full border border-[var(--dr-aqua)]/50 bg-[#18181B] px-2 text-[11px] leading-none text-zinc-100 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${
+        style={{ ...anchorStyle, height: `${PIN_PX}px`, top: `-${PIN_PX / 2}px`, touchAction: dragging ? 'none' : 'pan-y' }}
+        className={`pointer-events-auto absolute end-1 inline-flex max-w-[75%] select-none items-center gap-1 whitespace-nowrap rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-2 text-[11px] leading-none text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${
           dragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''
         } ${roomy ? "after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']" : ''}`}
       >
         <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />
         <span className={`truncate font-semibold ${item.completed ? 'line-through' : ''}`}>{item.title}</span>
         {merged && <span className="font-bold text-[var(--dr-aqua)]">{pinExtraLabel(group.items.length)}</span>}
-        <span className="font-mono-tabular text-[var(--dr-aqua)]">{time}</span>
+        <bdi dir="ltr" className="font-mono-tabular text-[var(--text-muted)]">{time}</bdi>
       </button>
-      {merged && open && (
-        <div className="pointer-events-auto absolute end-1 top-3 flex flex-col overflow-hidden rounded-xl border border-[var(--dr-aqua)]/40 bg-[#18181B]">
+      {merged && open && typeof document !== 'undefined' && createPortal(
+        <div
+          dir="rtl"
+          role="group"
+          aria-label="التذكيرات"
+          style={panelStyle}
+          onClick={(event) => event.stopPropagation()}
+          className={`z-50 flex max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-xl border ${floatingGlassSurface}`}
+        >
           {group.items.map((i) => (
             <button
               key={i.id} type="button" onClick={() => { setOpen(false); onSelect?.(i); }}
-              className="min-h-[44px] px-3 text-right text-xs text-zinc-100 hover:bg-white/10 cursor-pointer"
+              className="min-h-[44px] px-3 text-start text-xs text-[var(--text-primary)] hover:bg-[var(--border-locked)] cursor-pointer"
             >
               <FluentEmoji emoji={i.emoji} size={13} className="align-[-2px] me-1" />{i.title}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

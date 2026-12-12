@@ -8,7 +8,9 @@ import { checkSmartScheduleConflict } from '../../../engines/rhythm/smartConflic
 import type { DailyRhythmPlan, LifeProfile, MedDoseAnchor, MedicationActionProposal, MedicationItem, PrayerTimeItem, ScheduleBlock } from '../../../types/dayrhythm';
 import { buildMedLockedIntervals, findLockedAt, minToT24, resolveRelease, t24ToMin } from '../../dashboard/medLockedAnchors';
 import type { MedConflict, PrayerSide } from './ConflictPill';
-import { createEmptyDraft, draftDoseTime24, draftFromMed, isDraftDirty, MAX_DOSES, toAddInput, toUpdateProposal, type MedAddInput } from './medDraft';
+import { draftDoseTime24, isDraftDirty, MAX_DOSES, toAddInput, toUpdateProposal, type MedAddInput } from './medDraft';
+
+import { snapMin, startDraft, withoutAnchor } from './medDraftSession';
 
 interface MedDraftContext {
   todayIso: string;
@@ -27,26 +29,10 @@ type MedSavePayload =
   | { mode: 'add'; input: MedAddInput }
   | { mode: 'edit'; proposal: MedicationActionProposal };
 
-function startDraft(med?: MedicationItem) {
-  const initial = med ? draftFromMed(med) : createEmptyDraft();
-  const initialPickerMin = snapMin(t24ToMin(initial.times24[0] ?? '') ?? 480);
-  return { initial, draft: initial, initialPickerMin, pickerMin: initialPickerMin, settledPickerMin: initialPickerMin };
-}
-
-function snapMin(min: number): number {
-  return Math.max(0, Math.min(1435, Math.round(min / 5) * 5));
-}
-
 function withoutClockRange(message: string): string {
   return message.replace(/\s*\([^()]*\d{1,2}:\d{2}[^()]*\)/g, '');
 }
 
-function withoutAnchor(anchors: Record<string, MedDoseAnchor>, time24: string) {
-  if (!anchors[time24]) return anchors;
-  const next = { ...anchors };
-  delete next[time24];
-  return next;
-}
 /** Mount per sheet session, or call reset when reopening the same medication. */
 export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activeBlocks }: UseMedDraftOptions) {
   const draftKey = med ? `edit:${med.id}` : mode;

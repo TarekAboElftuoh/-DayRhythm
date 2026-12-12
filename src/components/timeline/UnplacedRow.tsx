@@ -67,7 +67,7 @@ export const UnplacedRow: React.FC<{
 
   const confirmBar = (text: string, confirmLabel: string, onConfirm: () => void) => (
     <div className="flex items-center justify-between gap-2.5">
-      <span className="text-xs text-zinc-100 font-medium min-w-0 truncate">{text}</span>
+      <span className="text-xs text-[var(--text-primary)] font-medium min-w-0 truncate">{text}</span>
       <div className="flex items-center gap-2 shrink-0">
         <GlassButton variant="ghost" size="sm" onClick={closePane}>تراجع</GlassButton>
         <GlassButton
@@ -111,8 +111,8 @@ export const UnplacedRow: React.FC<{
                 onClick={() => { haptic('tick'); setPostponeIso(iso); }}
                 className="min-w-0 flex-col !gap-1 !px-0.5"
               >
-                <span className="font-mono-tabular text-xs text-white">{Number(iso.slice(8, 10))}</span>
-                <span className="text-xs text-zinc-400">{formatWeekdayShort(iso, language)}</span>
+                <span className="font-mono-tabular text-xs text-[var(--text-primary)]">{Number(iso.slice(8, 10))}</span>
+                <span className="text-xs text-[var(--text-muted)]">{formatWeekdayShort(iso, language)}</span>
               </GlassButton>
             ))}
           </div>
@@ -144,8 +144,8 @@ export const UnplacedRow: React.FC<{
           )}
           <FluentEmoji emoji={item.emoji} size={16} className="mt-0.5 shrink-0" />
           <div className="min-w-0">
-            <div className="font-semibold text-zinc-100 text-xs truncate">{item.title}</div>
-            <div className="text-xs text-amber-300/90 mt-0.5">{item.conflictReasonAr}</div>
+            <div className="font-semibold text-[var(--text-primary)] text-xs truncate">{item.title}</div>
+            <div className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-800 mt-0.5">{item.conflictReasonAr}</div>
           </div>
         </div>
         <div className="font-mono-tabular text-xs shrink-0">
@@ -155,7 +155,7 @@ export const UnplacedRow: React.FC<{
               <span>{formatMinutes12h(slot.startMin, language)}</span>
             </span>
           ) : (
-            <span className="text-zinc-500">لا توجد نافذة اليوم</span>
+            <span className="text-[var(--text-muted)]">لا توجد نافذة اليوم</span>
           )}
         </div>
       </div>
@@ -193,7 +193,7 @@ export const UnplacedRow: React.FC<{
             key={pane ?? 'none'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18, ease: 'easeOut' }} className="overflow-hidden"
           >
-            <div className="glass-card rounded-xl border px-3.5 py-3">{paneBody}</div>
+            <div className="rounded-xl border border-[var(--border-locked)] bg-black [html.theme-sun_&]:bg-white px-3.5 py-3">{paneBody}</div>
           </m.div>
         )}
       </AnimatePresence>

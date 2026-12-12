@@ -11,7 +11,7 @@ import { FluentEmoji } from '../FluentEmoji';
 import { compactRange, WAKE_BLOCK_ID } from './timeGridLayout';
 
 const HATCH_PATTERN =
-  'repeating-linear-gradient(-45deg, color-mix(in srgb, var(--dr-aqua) 4%, transparent) 0px, color-mix(in srgb, var(--dr-aqua) 4%, transparent) 4px, transparent 4px, transparent 10px)';
+  'repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text-muted) 7%, transparent) 0px, color-mix(in srgb, var(--text-muted) 7%, transparent) 4px, transparent 4px, transparent 10px)';
 
 export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   block,
@@ -59,35 +59,31 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       }}
       title={isLane ? title : undefined}
       aria-label={`${title} (${rangeText})`}
-      className={`@container pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-lg border px-2 overflow-hidden transition-colors duration-200 ${
+      className={`@container pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-lg border bg-black [html.theme-sun_&]:bg-white px-2 overflow-hidden transition-colors duration-200 ${
         isBlockedFlash
-          ? `${isSleep ? 'bg-[#000000]' : 'bg-[#050B0A]'} border-amber-300/90 ring-2 ring-amber-400/40`
-          : isSleep
-            ? 'bg-[#000000] border-white/15'
-            : isSuhoor
-              ? 'bg-[#0A0803] border-amber-300/40'
-            : `bg-[#050B0A] ${isNow ? 'border-[var(--dr-aqua)]/50' : 'border-[var(--dr-aqua)]/25'}`
+          ? 'border-amber-300/90 ring-2 ring-amber-400/40'
+          : isNow ? 'border-[var(--dr-aqua)]' : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
       }`}
     >
       <div className="flex items-center justify-between gap-1.5 min-w-0 leading-none">
         <div className={`flex items-center gap-1 min-w-0 ${isLane ? '' : 'flex-1'}`}>
           {isSleep ? (
-            <Moon strokeWidth={1.75} className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden="true" />
+            <Moon strokeWidth={1.75} className="h-3 w-3 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
           ) : (
             <FluentEmoji emoji={block.emoji} size={12} className="shrink-0 @max-[300px]:hidden" />
           )}
-          <span className="truncate text-xs font-medium leading-4 text-zinc-100">{title}</span>
+          <span className="truncate text-xs font-medium leading-4 text-[var(--text-primary)]">{title}</span>
         </div>
 
         {!isLane && (
-          <span className="shrink-0 whitespace-nowrap font-mono-tabular font-digits text-[11px] leading-4 text-zinc-400">
+          <span className="shrink-0 whitespace-nowrap font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)]">
             {isUltraTiny ? formatMinutes12h(segStart, language) : rangeText}
           </span>
         )}
 
         {!isUltraTiny && !isLane && (
-          <span className="inline-flex shrink-0 items-center gap-1 font-mono-tabular font-digits text-[11px] leading-4 text-zinc-300">
-            {!isSleep && <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-zinc-500 @max-[300px]:hidden" aria-hidden="true" />}
+          <span className="inline-flex shrink-0 items-center gap-1 font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-primary)]">
+            {!isSleep && <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[300px]:hidden" aria-hidden="true" />}
             {block.afterAdhanMin ? (
               <span>
                 <bdi dir="ltr">
@@ -104,7 +100,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       </div>
 
       {isTall && !isLane && block.subtitleAr && (
-        <span className="mt-0.5 truncate text-[11px] leading-tight text-zinc-500">{block.subtitleAr}</span>
+        <span className="mt-0.5 truncate text-[11px] leading-tight text-[var(--text-muted)]">{block.subtitleAr}</span>
       )}
     </div>
   );
@@ -131,18 +127,18 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
     <div
       style={{ top: `${topPx}px`, height: '20px', ...columnStyle(slot) }}
       aria-label={`${item.title} (${rangeText})${item.med && item.subtitleAr ? ` · ${item.subtitleAr}` : ''}`}
-      className={`pointer-events-none select-none absolute z-10 flex items-center rounded-full border border-dashed bg-black/85 px-2 overflow-hidden opacity-85 ${
+      className={`pointer-events-none select-none absolute z-10 flex items-center rounded-full border border-dashed bg-black [html.theme-sun_&]:bg-white px-2 overflow-hidden opacity-85 ${
         isNow ? 'border-teal-300/40' : 'border-teal-800/70'
       }`}
     >
       <div className="flex w-full items-center justify-between gap-1.5 min-w-0">
         <div className="flex items-center gap-1 min-w-0">
-          {item.med ? <MedDoseButtons med={item.med} title={item.title} compact /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-zinc-400" aria-hidden="true" />}
+          {item.med ? <MedDoseButtons med={item.med} title={item.title} compact /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />}
           <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />
-          <span className="truncate text-xs font-medium text-zinc-300">{item.title}</span>
-          {item.med && item.med.doses.length > 1 && <span className="truncate text-xs text-amber-300">{DOSE_COLLISION_NOTE_AR}</span>}
+          <span className="truncate text-xs font-medium text-[var(--text-primary)]">{item.title}</span>
+          {item.med && item.med.doses.length > 1 && <span className="truncate text-xs text-amber-300 [html.theme-sun_&]:text-amber-800">{DOSE_COLLISION_NOTE_AR}</span>}
         </div>
-        <span className="shrink-0 font-mono-tabular font-digits text-xs text-zinc-400">
+        <span className="shrink-0 font-mono-tabular font-digits text-xs text-[var(--text-muted)]">
           {formatMinutes12h(item.startMin, language)}
         </span>
       </div>

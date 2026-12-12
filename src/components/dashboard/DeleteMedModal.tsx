@@ -1,4 +1,5 @@
 import React from 'react';
+import { glassSurface, sheetBackdrop } from '../ui/sheetTokens';
 import { Trash2, Calendar, X, Pill } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { t } from '../../engines/i18n';
@@ -20,14 +21,14 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
       isOpen={Boolean(pendingDeleteMed)}
       ariaLabel="تأكيد حذف العلاج على مرحلتين"
       onBack={cancel}
-      backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] p-2 sm:p-4 text-sm md:text-base"
-      panelClassName="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-rose-500/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4"
+      backdropClassName={`${sheetBackdrop} text-sm md:text-base`}
+      panelClassName={`w-full max-w-md max-h-full overflow-y-auto rounded-[28px] sm:rounded-2xl border p-4 sm:p-5 space-y-4 text-[var(--text-primary)] ${glassSurface}`}
     >
       {pendingDeleteMed && (
         <>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-rose-400 flex items-center gap-2">
+                <h3 className="text-sm font-bold text-rose-400 [html.theme-sun_&]:text-rose-800 flex items-center gap-2">
                   <Trash2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                   <span>
                     {deleteMedStep === 1
@@ -35,7 +36,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                       : 'التأكيد النهائي — المرحلة 2 من 2'}
                   </span>
                 </h3>
-                <p className="mt-1 text-xs text-zinc-400">
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
                   حماية ضد الحذف بالخطأ من قائمتك اليومية والسحابة.
                 </p>
               </div>
@@ -50,9 +51,9 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
               </GlassButton>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-black/60 p-3.5 text-xs space-y-1.5">
-              <div className="font-bold text-white flex items-center gap-1.5">
-                <Pill size={16} strokeWidth={1.5} className="shrink-0 text-zinc-300" aria-hidden="true" />
+            <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white p-3.5 text-xs space-y-1.5">
+              <div className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                <Pill size={16} strokeWidth={1.5} className="shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
                 <span>{pendingDeleteMed.name}</span>
               </div>
               {(() => {
@@ -63,14 +64,14 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                       ? [pendingDeleteMed.time24]
                       : [];
                 return times.length > 0 ? (
-                  <div className="font-mono-tabular text-xs text-zinc-300">
+                  <div className="font-mono-tabular text-xs text-[var(--text-primary)]">
                     المواعيد: {times.map((t24) => formatTime24To12h(t24, language)).join(' · ')}
                   </div>
                 ) : null;
               })()}
               {typeof pendingDeleteMed.remainingDoses === 'number' &&
                 pendingDeleteMed.remainingDoses >= 0 && (
-                  <div className="font-mono-tabular text-xs text-zinc-400">
+                  <div className="font-mono-tabular text-xs text-[var(--text-muted)]">
                     الجرعات المتبقية المسجلة: {pendingDeleteMed.remainingDoses}
                   </div>
                 )}
@@ -78,7 +79,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
             {deleteMedStep === 1 ? (
               <div className="space-y-2.5">
-                <p className="text-xs text-zinc-300 leading-relaxed">
+                <p className="text-xs text-[var(--text-primary)] leading-relaxed">
                   هل تريد حذف هذا العلاج نهائياً وإيقاف جميع تنبيهاته اليومية؟ يمكنك أيضاً ترك شات Gemini يراجع الحذف ويزيل حدثه من التقويم معك.
                 </p>
                 <div className="flex flex-col gap-2">
@@ -122,15 +123,15 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
               </div>
             ) : (
               <div className="space-y-3">
-                <label className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/[0.06] p-3 cursor-pointer select-none">
+                <label className="flex min-h-11 items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/[0.06] p-3 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={deleteMedConfirmed}
                     onChange={(e) => setDeleteMedConfirmed(e.target.checked)}
                     className="mt-0.5 h-4 w-4 accent-rose-500 cursor-pointer shrink-0"
                   />
-                  <span className="text-xs text-zinc-200 leading-relaxed">
-                    نعم، أؤكد حذف <strong className="text-white">«{pendingDeleteMed.name}»</strong> نهائياً من قائمتي والسحابة ولن يتم التذكير به مجدداً.
+                  <span className="text-xs text-[var(--text-primary)] leading-relaxed">
+                    نعم، أؤكد حذف <strong className="text-[var(--text-primary)]">«{pendingDeleteMed.name}»</strong> نهائياً من قائمتي والسحابة ولن يتم التذكير به مجدداً.
                   </span>
                 </label>
 

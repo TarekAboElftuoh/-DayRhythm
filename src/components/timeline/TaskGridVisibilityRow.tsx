@@ -27,7 +27,7 @@ export const TaskGridVisibilityRow: React.FC<TaskGridVisibilityRowProps> = ({ da
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
         <Eye strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-aqua)]" aria-hidden="true" />
         <span>الظهور على الشبكة</span>
       </div>

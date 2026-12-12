@@ -104,7 +104,7 @@ export function MedFormSmart({ form }: MedFormSmartProps) {
         title="الفاصل الآمن"
         summary={draft.minimumDoseIntervalMinutes ? <><bdi dir="ltr" className="tabular-nums">{draft.minimumDoseIntervalMinutes}</bdi> د</> : 'غير محدد'}
       >
-        <label className="flex flex-col gap-1.5 text-xs text-zinc-400 [html.theme-sun_&]:text-zinc-600">
+        <label className="flex flex-col gap-1.5 text-xs text-[var(--text-muted)]">
           <span>أقل فاصل بين الجرعات حسب الوصفة (بالدقائق)</span>
           <input
             type="number"
@@ -115,7 +115,7 @@ export function MedFormSmart({ form }: MedFormSmartProps) {
             value={draft.minimumDoseIntervalMinutes ?? ''}
             onChange={(e) => form.changeField('minimumDoseIntervalMinutes', e.target.value)}
             placeholder="اختياري — يُترك فارغاً إذا لم يُحدد"
-            className="min-h-[44px] w-full rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#7FFFD4] focus:outline-none [html.theme-sun_&]:border-black/15 [html.theme-sun_&]:bg-[#FFFFFF] [html.theme-sun_&]:text-zinc-900 [html.theme-sun_&]:focus:border-[#0A7A61]"
+            className="min-h-[44px] w-full rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--dr-aqua)] focus:outline-none [html.theme-sun_&]:text-[var(--text-muted)]"
           />
         </label>
       </FormSection>

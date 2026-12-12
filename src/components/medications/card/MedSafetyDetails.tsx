@@ -50,14 +50,14 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
         <div
           className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
             isEarlyNow
-              ? 'border-amber-400/35 bg-[#09090B] text-amber-200 [html.theme-sun_&]:border-amber-700/35 [html.theme-sun_&]:bg-[#FFFFFF] [html.theme-sun_&]:text-amber-900'
-              : 'border-[#7FFFD4]/25 bg-[#09090B] text-zinc-200 [html.theme-sun_&]:border-[#0A7A61]/25 [html.theme-sun_&]:bg-[#FFFFFF] [html.theme-sun_&]:text-zinc-800'
+              ? 'border-amber-400/35 bg-black [html.theme-sun_&]:bg-white text-amber-200 [html.theme-sun_&]:border-amber-700/35 [html.theme-sun_&]:text-amber-900'
+              : 'border-[#7FFFD4]/25 bg-black [html.theme-sun_&]:bg-white text-[var(--text-primary)] [html.theme-sun_&]:text-[var(--text-muted)]'
           }`}
         >
           <span className="flex items-center gap-1.5 font-medium">
             <Clock
               className={`h-3.5 w-3.5 shrink-0 ${
-                isEarlyNow ? 'text-amber-300 [html.theme-sun_&]:text-amber-700' : 'text-[#7FFFD4] [html.theme-sun_&]:text-[#0A7A61]'
+                isEarlyNow ? 'text-amber-300 [html.theme-sun_&]:text-amber-700' : 'text-[#7FFFD4]'
               }`}
               aria-hidden="true"
             />
@@ -74,8 +74,8 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
           role="status"
           className={`inline-flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
             safety.refillAlert.urgency === 'empty'
-              ? 'border-rose-500/40 bg-[#09090B] text-rose-300 [html.theme-sun_&]:border-rose-700/35 [html.theme-sun_&]:bg-[#FFFFFF] [html.theme-sun_&]:text-rose-800'
-              : 'border-amber-400/35 bg-[#09090B] text-amber-200 [html.theme-sun_&]:border-amber-700/35 [html.theme-sun_&]:bg-[#FFFFFF] [html.theme-sun_&]:text-amber-900'
+              ? 'border-rose-500/40 bg-black [html.theme-sun_&]:bg-white text-rose-300 [html.theme-sun_&]:border-rose-700/35 [html.theme-sun_&]:text-rose-800'
+              : 'border-amber-400/35 bg-black [html.theme-sun_&]:bg-white text-amber-200 [html.theme-sun_&]:border-amber-700/35 [html.theme-sun_&]:text-amber-900'
           }`}
         >
           <span className="flex items-center gap-1.5">
@@ -96,21 +96,21 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
       )}
 
       {showLedger && (
-        <div className="rounded-xl border border-white/10 bg-[#000000] px-3 py-2 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-[#eef1f4]">
-          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-zinc-400 [html.theme-sun_&]:text-zinc-600">
-            <History className="h-3.5 w-3.5 shrink-0 text-[#7FFFD4] [html.theme-sun_&]:text-[#0A7A61]" aria-hidden="true" />
+        <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-white px-3 py-2">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+            <History className="h-3.5 w-3.5 shrink-0 text-[#7FFFD4]" aria-hidden="true" />
             <span>سجل الجرعات الفعلي</span>
           </div>
           <ul className="space-y-1">
             {recentLedger.map((entry) => (
               <li
                 key={`${entry.dateKey}|${entry.doseKey}|${entry.takenAtMs}`}
-                className="flex items-center justify-between gap-2 text-xs text-zinc-300 [html.theme-sun_&]:text-zinc-800"
+                className="flex items-center justify-between gap-2 text-xs text-[var(--text-primary)]"
               >
-                <span className="text-zinc-400 [html.theme-sun_&]:text-zinc-600">
+                <span className="text-[var(--text-muted)]">
                   <bdi dir="ltr" className="font-mono-tabular">{formatLedgerDateShort(entry.dateKey)}</bdi>
                 </span>
-                <bdi dir="ltr" className="font-mono-tabular font-medium text-[#7FFFD4] [html.theme-sun_&]:text-[#0A7A61]">
+                <bdi dir="ltr" className="font-mono-tabular font-medium text-[#7FFFD4]">
                   {formatEpochTime12Ar(entry.takenAtMs, tz)}
                 </bdi>
               </li>

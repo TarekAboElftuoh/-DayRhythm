@@ -28,7 +28,7 @@ export function PrayerEdgeChoices({ prayer, primary, options, onChoose }: Prayer
           disabled={options[side].disabled}
           onClick={() => onChoose(side)}
           className={`min-h-[44px] min-w-[44px] rounded-xl border px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 disabled:opacity-50 ${side === primary
-            ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 font-semibold text-[var(--dr-aqua)] [html.theme-sun_&]:border-[#0a6650]/60 [html.theme-sun_&]:bg-[#0a6650]/10 [html.theme-sun_&]:text-[#0a6650]'
+            ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 font-semibold text-[var(--dr-aqua)]'
             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'}`}
         >
           {prayerSideLabel(prayer, side)} <bdi dir="ltr" className="font-mono-tabular">{options[side].time}</bdi>
@@ -79,7 +79,7 @@ export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }
         <PrayerEdgeChoices key={id} {...prayerChoices} onChoose={(side) => onApply(id, side)} />
       ))}
       {open && (
-        <ul className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-[var(--bg-surface)] p-3 text-[var(--text-primary)] [html.theme-sun_&]:border-black/10">
+        <ul className="flex flex-col gap-2 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]">
           {conflicts.map((c) => (
             <li key={c.id} className="flex flex-col gap-2">
               <p className="text-sm">{c.message}</p>

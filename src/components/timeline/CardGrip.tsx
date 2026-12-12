@@ -32,7 +32,7 @@ export const CardGrip: React.FC<{
   >
     <span
       aria-hidden="true"
-      className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-colors ${isDragging ? 'bg-[var(--dr-aqua)]' : 'bg-zinc-500/45 group-hover:bg-[var(--dr-aqua)]/70'}`}
+      className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-colors ${isDragging ? 'bg-[var(--dr-aqua)]' : 'bg-black [html.theme-sun_&]:bg-white group-hover:bg-[var(--dr-aqua)]/70'}`}
     />
   </div>
 );

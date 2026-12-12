@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { setHighRefreshHint } from '../../services/nativeBridgeTypes';
 import { normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
 import type { DragMode } from '../../engines/rhythm/resizeClamp';
 import { useEdgeAutoScroll } from './useEdgeAutoScroll';
+import { useTimelineDragListeners } from './useTimelineDragListeners';
 import { createDragSession, type ActiveTimelineDrag, type DragSession, type PendingTouchHold } from './timelineDragTypes';
 import {
   computeSnapBucket, didEnterNewBlockedInterval, exceededDragThreshold, exceededLongPressSlop,
@@ -106,33 +107,10 @@ export function useTimelineDrag(params: {
     }
   }, [armSuppressClick, clearPendingTouch, setRefreshHint, stopEdgeScroll]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && sessionRef.current) {
-        e.preventDefault();
-        e.stopPropagation();
-        cancelSession();
-      }
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      if (activeTouchLockRef.current && e.cancelable) e.preventDefault();
-    };
-    const onScroll = () => {
-      if (pendingTouchRef.current) clearPendingTouch();
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('scroll', onScroll);
-      if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current);
-      clearPendingTouch();
-      stopEdgeScroll();
-      setRefreshHint(false);
-    };
-  }, [cancelSession, clearPendingTouch, setRefreshHint, stopEdgeScroll]);
+  useTimelineDragListeners(
+    sessionRef, pendingTouchRef, activeTouchLockRef, suppressClickTimerRef,
+    cancelSession, clearPendingTouch, setRefreshHint, stopEdgeScroll,
+  );
 
   const readWalls = (item: DayTimelinePlacedItem) => {
     const p = paramsRef.current;
