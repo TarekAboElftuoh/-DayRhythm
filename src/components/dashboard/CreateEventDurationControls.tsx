@@ -30,12 +30,12 @@ export const DurationStepper: React.FC<{ value: number; onChange: (v: number) =>
   };
 
   const sideBtn =
-    'flex min-h-[44px] w-11 sm:min-h-[34px] sm:w-9 shrink-0 items-center justify-center text-base font-bold text-zinc-300 hover:text-white cursor-pointer disabled:opacity-30 disabled:cursor-default';
+    'flex min-h-[44px] w-11 sm:min-h-[34px] sm:w-9 shrink-0 items-center justify-center text-base font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-30 disabled:cursor-default';
 
   return (
     <div
       dir="ltr"
-      className="flex min-h-[44px] sm:min-h-[34px] flex-[1.6] items-stretch overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] select-none"
+      className="flex min-h-[44px] sm:min-h-[34px] flex-[1.6] items-stretch overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] select-none"
     >
       <button
         type="button"
@@ -76,7 +76,7 @@ export const DurationStepper: React.FC<{ value: number; onChange: (v: number) =>
           e.preventDefault();
           setDuration(clampDuration(value + (e.key === 'ArrowRight' ? STEP : -STEP), min));
         }}
-        className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] focus:outline-none focus-visible:bg-white/5"
+        className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] focus:outline-none focus-visible:bg-[var(--accent-primary)]/10"
       >
         {formatDuration(value)}
       </div>

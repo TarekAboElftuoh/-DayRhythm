@@ -183,7 +183,7 @@ export const TimeScrubber = React.memo(function TimeScrubber({
         <div
           className="absolute inset-x-0 bottom-0 h-3"
           style={{
-            backgroundImage: 'linear-gradient(to right, rgba(255,255,255,0.28) 1px, transparent 1px)',
+            backgroundImage: 'linear-gradient(to right, var(--dr-tick, rgba(255,255,255,0.28)) 1px, transparent 1px)',
             backgroundSize: `${STEP * PX_PER_MIN}px 100%`,
           }}
         />

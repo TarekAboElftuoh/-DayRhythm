@@ -21,7 +21,7 @@ export interface TaskPrayerAnchorPickerProps {
 const ACTIVE_CLS =
   'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold [html.theme-sun_&]:border-[#0a7a61]/60 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]!';
 const IDLE_CLS =
-  'border-white/10 bg-black text-zinc-200 hover:border-[var(--dr-aqua)]/40 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-white [html.theme-sun_&]:text-zinc-800';
+  'border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 ';
 
 /** Optional RTL Arabic prayer-relative anchor selector ("قبل / بعد صلاة ...") inside TaskSheetModal. */
 export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ value, prayerCtx, onChange }) => {
@@ -71,7 +71,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
             type="button"
             onClick={clear}
             aria-label="إزالة ربط الصلاة"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-white/10 bg-[#18181B] text-zinc-400 hover:text-white cursor-pointer transition-colors"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
           >
             <X strokeWidth={1.75} className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -79,7 +79,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
       </div>
 
       {open && (
-        <div className="space-y-2 rounded-2xl border border-white/10 bg-[#18181B] p-2.5 [html.theme-sun_&]:border-black/10 [html.theme-sun_&]:bg-black/[0.03]">
+        <div className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] p-2.5 ">
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="قبل أو بعد الصلاة">
             {(['before', 'after'] as const).map((edge) => (
               <button
@@ -95,7 +95,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
               </button>
             ))}
             {resolved12 && (
-              <span className="ms-auto text-xs text-zinc-400">
+              <span className="ms-auto text-xs text-[var(--text-muted)]">
                 اليوم{' '}
                 <bdi dir="ltr" className="font-mono-tabular font-semibold text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a7a61]">
                   {resolved12}

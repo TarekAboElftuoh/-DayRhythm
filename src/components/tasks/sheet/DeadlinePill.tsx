@@ -15,12 +15,13 @@ export const DeadlinePill: React.FC<DeadlinePillProps> = ({ value, todayIso, onC
   const hasDate = Boolean(value);
   const pickerTone = hasDate
     ? '[&_button]:border-[var(--dr-aqua)]/45 [&_button]:bg-[var(--dr-aqua)]/12 [&_button]:text-[var(--dr-aqua)]'
-    : '[&_button]:border-white/10 [&_button]:bg-black [&_button]:text-zinc-400';
+    : '[&_button]:border-[var(--border-subtle)] [&_button]:bg-[var(--bg-card-elevated)] [&_button]:text-[var(--text-muted)]';
 
   return (
     <div className="flex w-full min-w-0 items-center gap-1">
       <div className={`h-11 min-w-0 flex-1 [&>div]:h-full [&_button]:w-full [&_button]:rounded-xl [&_button]:px-3 ${pickerTone}`}>
         <CreateEventDatePicker
+          tone="aqua"
           value={value ?? todayIso}
           todayIso={todayIso}
           label={hasDate ? undefined : 'آخر ميعاد'}

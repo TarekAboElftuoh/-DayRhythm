@@ -25,7 +25,7 @@ export const EventTitleField: React.FC<EventTitleFieldProps> = ({
 }) => {
   if (readOnly) {
     return (
-      <div className="flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-[#18181B] px-3 py-2 text-sm font-semibold text-white">
+      <div className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)]">
         {emoji && (
           <span className="shrink-0 text-lg leading-none" aria-hidden="true">
             {emoji}
@@ -39,7 +39,7 @@ export const EventTitleField: React.FC<EventTitleFieldProps> = ({
   }
 
   return (
-    <div className="flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-[#18181B] px-2 transition-colors focus-within:border-[var(--dr-aqua)]">
+    <div className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] px-2 transition-colors focus-within:border-[var(--dr-aqua)]">
       {emoji &&
         (onDismissEmoji ? (
           <GlassButton
@@ -64,7 +64,7 @@ export const EventTitleField: React.FC<EventTitleFieldProps> = ({
         placeholder={placeholder}
         aria-label={ariaLabel}
         autoFocus={autoFocus}
-        className="min-h-11 min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
+        className="min-h-11 min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
       />
     </div>
   );

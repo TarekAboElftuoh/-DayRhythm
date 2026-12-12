@@ -41,9 +41,9 @@ export const EventTimeStrip: React.FC<EventTimeStripProps> = ({
   const durationLabel = durationMin <= 0 ? 'بدون مدة' : formatDurationAr(durationMin);
 
   return (
-    <div className="space-y-3 rounded-xl border border-white/15 bg-[#18181B] py-3">
+    <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] py-3">
       <div className="flex items-center justify-between gap-2 px-3">
-        <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+        <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
           <Clock strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
           <span>الوقت</span>
         </div>
@@ -51,8 +51,8 @@ export const EventTimeStrip: React.FC<EventTimeStripProps> = ({
           <bdi dir="ltr" className="font-semibold text-[var(--dr-aqua)]">
             {durationMin > 0 ? `${startLabel} → ${endLabel}` : startLabel}
           </bdi>
-          <span className="text-zinc-500" aria-hidden="true">·</span>
-          <span className="shrink-0 text-zinc-300">{durationLabel}</span>
+          <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
+          <span className="shrink-0 text-[var(--text-muted)]">{durationLabel}</span>
         </div>
       </div>
 

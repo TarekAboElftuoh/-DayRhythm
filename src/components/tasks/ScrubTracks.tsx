@@ -71,7 +71,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
             {scale.seams.map((m) => (
               <span
                 key={`seam-${m}`}
-                className="absolute inset-y-2 w-px bg-white/10"
+                className="absolute inset-y-2 w-px bg-[var(--border-subtle)]"
                 style={{ left: `${scale.minToFrac(m) * 100}%` }}
               />
             ))}
@@ -85,7 +85,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           </span>
           {scale.wakeMin !== null && (
             <span
-              className="pointer-events-none absolute bottom-0.5 text-[10px] tracking-normal text-zinc-500"
+              className="pointer-events-none absolute bottom-0.5 text-[10px] tracking-normal text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.wakeMin) * 100}%`, transform: 'translateX(4px)' }}
             >
               <bdi dir="ltr">{shortClockAr(scale.wakeMin)}</bdi>
@@ -93,7 +93,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           )}
           {scale.bedMin !== null && (
             <span
-              className="pointer-events-none absolute bottom-0.5 text-[10px] tracking-normal text-zinc-500"
+              className="pointer-events-none absolute bottom-0.5 text-[10px] tracking-normal text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.bedMin) * 100}%`, transform: 'translateX(calc(-100% - 4px))' }}
             >
               <bdi dir="ltr">{shortClockAr(scale.bedMin)}</bdi>
@@ -106,7 +106,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
         <button
           type="button"
           onClick={() => { if (value) { onChange(''); haptic('tick'); } else { onChange('09:00'); haptic('tick'); } }}
-          className={`min-h-[44px] min-w-[44px] rounded-full border text-xs font-medium cursor-pointer ${value ? 'border-white/[0.1] text-zinc-400' : 'border-[var(--dr-aqua)]/40 text-[var(--dr-aqua)]'}`}
+          className={`min-h-[44px] min-w-[44px] rounded-full border text-xs font-medium cursor-pointer ${value ? 'border-[var(--border-subtle)] text-[var(--text-muted)]' : 'border-[var(--dr-aqua)]/40 text-[var(--dr-aqua)]'}`}
           aria-label={value ? 'مسح الوقت' : 'تحديد وقت'}
         >
           {value ? 'مسح' : 'وقت'}

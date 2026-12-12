@@ -93,7 +93,7 @@ export const WeekdayPaintChips: React.FC<WeekdayPaintChipsProps> = ({ days, onCh
             className={`flex h-11 w-11 shrink-0 cursor-pointer select-none items-center justify-center rounded-full border text-xs font-semibold transition-[background-color,border-color,color] duration-150 ${
               active
                 ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                : 'border-white/12 bg-black text-zinc-400'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] text-[var(--text-muted)]'
             }`}
           >
             {chip.label}

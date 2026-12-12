@@ -20,7 +20,7 @@ export const AnyDateRow: React.FC<AnyDateRowProps> = ({ id, dates, value, todayI
       </LayoutGroup>
     </div>
     <div className="h-11 w-11 shrink-0 [&>div]:h-full" aria-label="اختر تاريخاً من التقويم">
-      <CreateEventDatePicker value={value || todayIso} todayIso={todayIso} onPick={onChange} label="" />
+      <CreateEventDatePicker tone="aqua" value={value || todayIso} todayIso={todayIso} onPick={onChange} label="" />
     </div>
   </div>
 );

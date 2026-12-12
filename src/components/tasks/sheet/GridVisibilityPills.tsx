@@ -35,7 +35,7 @@ export const GridVisibilityPills: React.FC<GridVisibilityPillsProps> = ({ value,
   <div
     role="radiogroup"
     aria-label="الظهور على الشبكة"
-    className="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.07] bg-black p-1"
+    className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-card-elevated)] p-1"
   >
     {OPTIONS.map((opt) => {
       const selected = value === opt.value;
@@ -54,7 +54,7 @@ export const GridVisibilityPills: React.FC<GridVisibilityPillsProps> = ({ value,
           className={`flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-lg border px-2 text-xs transition-[background-color,border-color,color] duration-150 ${
             selected
               ? 'border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 font-semibold text-[var(--dr-aqua)]'
-              : 'border-transparent bg-black font-medium text-zinc-400 hover:text-zinc-200'
+              : 'border-transparent bg-[var(--bg-card-elevated)] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
           }`}
         >
           <span className="min-w-0 truncate">{opt.label}</span>

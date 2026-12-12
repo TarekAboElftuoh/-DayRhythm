@@ -83,7 +83,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
         titleId="create-event-sheet-title"
         header={
           <div className="flex items-center justify-between gap-2">
-            <h3 id="create-event-sheet-title" className="flex items-center gap-2 text-sm font-bold text-white">
+            <h3 id="create-event-sheet-title" className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
               <Calendar strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               <span>إضافة حدث</span>
             </h3>
@@ -139,7 +139,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                 >
                   <PillSegment labels={datePresets.map((x) => x.label)} index={datePresetIdx} layoutId="ev-date-preset" />
                 </ScrubTrack>
-                <CreateEventDatePicker value={newEvDate} todayIso={todayCairoIso} onPick={setNewEvDate} />
+                <CreateEventDatePicker tone="aqua" value={newEvDate} todayIso={todayCairoIso} onPick={setNewEvDate} />
               </div>
             </div>
             <EventDescriptionRow

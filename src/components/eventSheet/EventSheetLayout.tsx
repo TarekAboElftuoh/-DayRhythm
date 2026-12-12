@@ -32,7 +32,7 @@ export const EventSheetLayout: React.FC<EventSheetLayoutProps> = ({
       aria-hidden="true"
       onPointerDown={onDragHandlePointerDown}
     >
-      <div className="h-1 w-10 rounded-full bg-white/20" />
+      <div className="h-1 w-10 rounded-full bg-[var(--border-active)]" />
     </div>
     <div className={eventSheetTokens.header}>{header}</div>
     <div className={eventSheetTokens.body}>{children}</div>

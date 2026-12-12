@@ -43,7 +43,7 @@ export const SubtasksTray: React.FC<SubtasksTrayProps> = ({ subtasks, open, onCh
 
   return (
     <div className={taskSheetTokens.tray}>
-      <p className="text-xs font-medium text-zinc-400">المهام الفرعية</p>
+      <p className="text-xs font-medium text-[var(--text-muted)]">المهام الفرعية</p>
       <SubtaskList subtasks={subtasks} onChange={onChange} />
     </div>
   );

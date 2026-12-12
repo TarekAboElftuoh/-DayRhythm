@@ -27,7 +27,7 @@ export const PriorityFlag: React.FC<PriorityFlagProps> = ({ priority, onChange }
         haptic('tick');
         onChange(CYCLE[priority]);
       }}
-      className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors duration-150 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]/60"
+      className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors duration-150 hover:bg-[var(--accent-primary)]/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]/60"
     >
       <Flag
         strokeWidth={1.75}

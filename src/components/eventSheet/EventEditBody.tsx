@@ -98,7 +98,7 @@ export const EventEditBody: React.FC<EventEditBodyProps> = ({
 
       {/* Quiet end section: ripple shift + delete */}
       {(showRipple || showDelete) && (
-        <div className="space-y-2 border-t border-white/15 pt-3">
+        <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
           {showRipple && onRippleShiftFollowing && (
             <GlassButton
               size="sm"

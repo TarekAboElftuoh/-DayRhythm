@@ -43,17 +43,17 @@ export const DurationTray: React.FC<DurationTrayProps> = ({ value, onChange }) =
         ))}
       </div>
 
-      <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black">
+      <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)]">
         <button
           type="button"
           aria-label="إنقاص 5 دقائق"
           disabled={!value}
           onClick={() => set(value && value > STEP ? value - STEP : undefined)}
-          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-zinc-400 transition-colors duration-150 hover:text-zinc-200 disabled:cursor-default disabled:opacity-35"
+          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)] disabled:cursor-default disabled:opacity-35"
         >
           <Minus strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
         </button>
-        <span className="text-xs font-medium text-zinc-200">
+        <span className="text-xs font-medium text-[var(--text-primary)]">
           <bdi dir="ltr" className="font-mono-tabular">{value ?? 0}</bdi> د
         </span>
         <button
@@ -61,7 +61,7 @@ export const DurationTray: React.FC<DurationTrayProps> = ({ value, onChange }) =
           aria-label="زيادة 5 دقائق"
           disabled={(value ?? 0) >= MAX_MIN}
           onClick={() => set(Math.min(MAX_MIN, (value ?? 0) + STEP))}
-          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-zinc-400 transition-colors duration-150 hover:text-zinc-200 disabled:cursor-default disabled:opacity-35"
+          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)] disabled:cursor-default disabled:opacity-35"
         >
           <Plus strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
         </button>

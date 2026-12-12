@@ -146,7 +146,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
         <GlassButton variant="primary" onClick={handleSave} disabled={!draft.title.trim()} className="flex-1">
           {isEdit ? 'حفظ' : 'إضافة'}
         </GlassButton>
-        <button type="button" onClick={onClose} className="glass-btn min-h-11 shrink-0 cursor-pointer rounded-xl px-4 text-sm font-medium text-zinc-200">
+        <button type="button" onClick={onClose} className="glass-btn min-h-11 shrink-0 cursor-pointer rounded-xl px-4 text-sm font-medium text-[var(--text-primary)]">
           إلغاء
         </button>
         {isEdit && task && isAndroidNative() && (
@@ -156,7 +156,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
               haptic('tick');
               requestPinAndroidWidget('tasks', task.id);
             }}
-            className="glass-btn min-h-11 min-w-11 shrink-0 flex items-center justify-center rounded-xl text-zinc-300 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer"
+            className="glass-btn min-h-11 min-w-11 shrink-0 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-aqua)] transition-colors cursor-pointer"
             aria-label="تثبيت المهمة كودجت"
             title="تثبيت المهمة كودجت"
           >

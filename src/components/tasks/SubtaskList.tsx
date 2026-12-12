@@ -6,7 +6,7 @@ import { toggleSubtask } from '../dashboard/subtaskOps';
 import { ArmedDeleteButton } from './ArmedDeleteButton';
 import { taskSheetTokens } from './sheet/taskSheetTokens';
 
-const btn = 'flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 cursor-pointer disabled:opacity-25 disabled:cursor-default';
+const btn = 'flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] cursor-pointer disabled:opacity-25 disabled:cursor-default';
 
 export const SubtaskList: React.FC<{ subtasks: Subtask[]; onChange: (next: Subtask[]) => void }> = ({ subtasks, onChange }) => {
   const [draft, setDraft] = useState('');
@@ -32,7 +32,7 @@ export const SubtaskList: React.FC<{ subtasks: Subtask[]; onChange: (next: Subta
   return (
     <div className="space-y-1.5">
       {subtasks.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-black">
+        <div className="overflow-hidden rounded-xl border border-[var(--border-locked)] bg-[var(--bg-card-elevated)]">
           {subtasks.map((s, i) => (
             <div key={s.id} className={`${taskSheetTokens.subtaskRow} last:border-b-0`}>
               <button type="button" className={btn} aria-label={s.done ? `إعادة فتح ${s.title}` : `إتمام ${s.title}`} onClick={() => onChange(toggleSubtask(subtasks, s.id))}>
@@ -53,7 +53,7 @@ export const SubtaskList: React.FC<{ subtasks: Subtask[]; onChange: (next: Subta
                   className={`${taskSheetTokens.field} flex-1 text-xs`}
                 />
               ) : (
-                <button type="button" onClick={() => setEditing({ id: s.id, title: s.title })} className={`min-h-11 min-w-0 flex-1 truncate px-1 text-start text-xs cursor-text ${s.done ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>
+                <button type="button" onClick={() => setEditing({ id: s.id, title: s.title })} className={`min-h-11 min-w-0 flex-1 truncate px-1 text-start text-xs cursor-text ${s.done ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text-primary)]'}`}>
                   {s.title}
                 </button>
               )}

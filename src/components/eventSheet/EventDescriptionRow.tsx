@@ -38,7 +38,7 @@ export const EventDescriptionRow: React.FC<EventDescriptionRowProps> = ({
   if (readOnly) {
     const displayText = readOnlyFallback ?? resolveDisplayEventDescription(title, value);
     return (
-      <div className="min-h-11 rounded-xl border border-white/15 bg-[#18181B] px-3 py-2 text-xs leading-relaxed text-zinc-300">
+      <div className="min-h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] px-3 py-2 text-xs leading-relaxed text-[var(--text-muted)]">
         <p className="whitespace-pre-wrap line-clamp-4 [overflow-wrap:anywhere]">
           <LinkifiedText text={displayText} />
         </p>
@@ -54,10 +54,10 @@ export const EventDescriptionRow: React.FC<EventDescriptionRowProps> = ({
           focusOnExpandRef.current = true;
           setExpanded(true);
         }}
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-white/15 bg-[#18181B] px-3 py-2 text-start transition-colors hover:border-white/30 cursor-pointer"
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] px-3 py-2 text-start transition-colors hover:border-[var(--border-active)] cursor-pointer"
       >
-        <span className="flex shrink-0 items-center gap-2 text-xs font-medium text-zinc-200">
-          <AlignRight strokeWidth={1.5} className="h-4 w-4 text-zinc-400" aria-hidden="true" />
+        <span className="flex shrink-0 items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+          <AlignRight strokeWidth={1.5} className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
           <span>إضافة وصف</span>
         </span>
         <span className={`min-w-0 truncate ${eventSheetTokens.hint}`}>{hint}</span>

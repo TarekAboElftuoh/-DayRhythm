@@ -16,7 +16,7 @@ export const EventDeleteRow: React.FC<{ isGoogle: boolean; disabled: boolean; on
         <GlassButton variant="danger" size="md" disabled={disabled} onClick={onDelete} className="flex-1 text-xs font-bold">
           تأكيد الحذف
         </GlassButton>
-        <button type="button" onClick={() => setConfirming(false)} className="min-h-[44px] px-4 rounded-xl border border-white/15 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer">
+        <button type="button" onClick={() => setConfirming(false)} className="min-h-[44px] px-4 rounded-xl border border-white/15 text-xs text-zinc-300 hover:bg-white/10 [.aqua-sheet_&]:border-[var(--border-subtle)] [.aqua-sheet_&]:text-[var(--text-muted)] [.aqua-sheet_&]:hover:bg-[var(--accent-primary)]/10 cursor-pointer">
           إلغاء
         </button>
       </div>

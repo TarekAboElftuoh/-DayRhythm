@@ -32,8 +32,8 @@ export const CreateEventConfirmStep: React.FC<CreateEventConfirmStepProps> = ({
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="space-y-2 rounded-xl border border-white/15 bg-[#18181B] p-4">
-        <div className="text-sm font-semibold text-white">
+      <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] p-4">
+        <div className="text-sm font-semibold text-[var(--text-primary)]">
           <bdi>{title}</bdi>
         </div>
         <div className="font-mono-tabular text-[var(--dr-aqua)]">
@@ -43,7 +43,7 @@ export const CreateEventConfirmStep: React.FC<CreateEventConfirmStepProps> = ({
           ({durationLabel})
         </div>
         {trimmedDescription && (
-          <p className="whitespace-pre-wrap line-clamp-3 text-xs leading-relaxed text-zinc-400 [overflow-wrap:anywhere]">
+          <p className="whitespace-pre-wrap line-clamp-3 text-xs leading-relaxed text-[var(--text-muted)] [overflow-wrap:anywhere]">
             {trimmedDescription}
           </p>
         )}
