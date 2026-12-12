@@ -188,6 +188,24 @@ final class AndroidPermissionsHelper {
         });
     }
 
+    void openWriteSettings() {
+        openSpecialAccess(Settings.ACTION_MANAGE_WRITE_SETTINGS);
+    }
+
+    void openOverlaySettings() {
+        openSpecialAccess(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+    }
+
+    private void openSpecialAccess(String action) {
+        activity.runOnUiThread(() -> {
+            try {
+                activity.startActivity(new Intent(action, Uri.fromParts("package", activity.getPackageName(), null)));
+            } catch (RuntimeException unavailable) {
+                openAppSystemSettings();
+            }
+        });
+    }
+
     void openAppSystemSettings() {
         activity.runOnUiThread(() -> {
             try {

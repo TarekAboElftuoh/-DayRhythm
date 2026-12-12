@@ -10,8 +10,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 
-import java.util.Locale;
-
 import static app.dayrhythm.mobile.LiveStatusText.*;
 
 /** OxygenOS Live Alerts capsule (promoted ongoing notification, ID 1002). */
@@ -20,6 +18,7 @@ final class LiveAlertCapsule {
     private static final int NOTIF_LIVE_ALERT_ID = 1002;
 
     private final DayRhythmSyncService service;
+    private final Runnable retryAfterAlarm = this::refresh;
     private boolean liveIslandCurrentlyShown = false;
     private String lastLiveAlertStateKey = "";
 
@@ -51,20 +50,13 @@ final class LiveAlertCapsule {
         NotificationManager nm = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
+        service.handler.removeCallbacks(retryAfterAlarm);
         LiveState s = service.state;
         BatteryChargeMonitor b = service.battery;
         long nowMs = System.currentTimeMillis();
         long remainingMs = s.liveTargetEpochMs - nowMs;
-        Long explicitTagSec = parseLeadTagSeconds(s.liveTitle);
-        if (explicitTagSec == null) {
-            explicitTagSec = parseLeadTagSeconds(s.liveStatusLabel);
-        }
-        boolean hasUpcoming = remainingMs > 0L;
-        long leadWindowMs = s.getEffectiveLeadWindowMs();
-        boolean inLeadWindow = s.liveAlertsEnabled && hasUpcoming && (
-                s.liveAlertsAlwaysOn ||
-                (explicitTagSec != null ? remainingMs <= explicitTagSec * 1000L : remainingMs <= leadWindowMs)
-        );
+        boolean inLeadWindow = s.liveAlertsEnabled && remainingMs > 0L
+                && (s.liveAlertsAlwaysOn || remainingMs <= s.getEffectiveLeadWindowMs());
         boolean isChargingNow = b.lastBroadcastCharging && b.lastBroadcastBatteryLevel >= 0;
         boolean chargePromote = s.liveAlertsEnabled && s.liveAlertsShowCharging && isChargingNow;
 
@@ -74,6 +66,9 @@ final class LiveAlertCapsule {
         if ((!inLeadWindow && !chargePromote) || primaryAlertActive) {
             if (liveIslandCurrentlyShown || !lastLiveAlertStateKey.isEmpty()) {
                 cancel();
+            }
+            if (primaryAlertActive && (chargePromote || inLeadWindow)) {
+                service.handler.postDelayed(retryAfterAlarm, ReminderAlarmReceiver.lastPrimaryAlertPostedMs + 60_000L - nowMs);
             }
             return;
         }
@@ -89,14 +84,14 @@ final class LiveAlertCapsule {
         if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            long totalSec = Math.max(0L, (remainingMs + 999L) / 1000L);
-            compactPill = String.format(Locale.US, "%d:%02d", totalSec / 60L, totalSec % 60L);
+            // Static critical text takes precedence over SystemUI's ticking chronometer.
+            compactPill = "";
             String cleanTitle = cleanDisplayTitle(s.liveTitle);
             if (cleanTitle.isEmpty()) cleanTitle = cleanDisplayTitle(s.liveStatusLabel);
             if (cleanTitle.isEmpty()) cleanTitle = "المهمة القادمة";
             expandedTitle = sanitizeEmojis(cleanTitle, 1);
             if (expandedTitle.isEmpty()) expandedTitle = "المهمة القادمة";
-            expandedText = null;
+            expandedText = "متبقي " + (1L + (remainingMs - 1L) / 60_000L) + " د";
             accentColor = LiveAlertStyleHelper.resolveEmojiAccentColor(capsuleEmoji);
             iconKind = s.liveKind;
             countdownTargetMs = s.liveTargetEpochMs;
@@ -145,8 +140,9 @@ final class LiveAlertCapsule {
                 .setContentText(expandedText)
                 .setSubText(null)
                 .setColor(accentColor)
-                .setShowWhen(false)
-                .setUsesChronometer(false)
+                .setShowWhen(inLeadWindow)
+                .setUsesChronometer(inLeadWindow)
+                .setChronometerCountDown(inLeadWindow)
                 .setCategory(Notification.CATEGORY_PROGRESS);
 
         if (inLeadWindow) {
@@ -166,6 +162,7 @@ final class LiveAlertCapsule {
     }
 
     void cancel() {
+        service.handler.removeCallbacks(retryAfterAlarm);
         NotificationManager nm = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) {
             nm.cancel(NOTIF_LIVE_ALERT_ID);

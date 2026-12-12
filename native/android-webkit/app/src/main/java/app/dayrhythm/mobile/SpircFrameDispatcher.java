@@ -59,8 +59,7 @@ final class SpircFrameDispatcher {
                 long startedAtMs = frame.timestampMs > 0L ? frame.timestampMs : json.optLong("startedAtMs", nowMs);
                 if (Math.abs(nowMs - startedAtMs) > 300_000L) return;
 
-                boolean bypassSanctuary = json.optBoolean("bypassSanctuary", false)
-                        || "test_ring".equals(json.optString("action", ""));
+                boolean bypassSanctuary = "test_ring".equals(json.optString("action", ""));
                 // Keyless relayed alerts cannot be deduped: only explicit test rings pass.
                 if (!bypassSanctuary && json.optString("occurrenceKey", "").isEmpty()) return;
                 if (MainActivity.isInForeground && MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) {
@@ -87,7 +86,7 @@ final class SpircFrameDispatcher {
                             json.optString("occurrenceKey", ""),
                             json.optString("alertId", ""),
                             json.optString("soundFamily", ""),
-                            json.optBoolean("muted", false)
+                            json.optBoolean("muted", false), bypassSanctuary
                     );
                 }
             } catch (Exception e) {
@@ -113,9 +112,8 @@ final class SpircFrameDispatcher {
             String scope = json.optString("scope", "");
             JSONObject extra = json.optJSONObject("extra");
             JSONObject data = extra != null ? extra : json;
-            if ("alarm_trigger".equals(scope) && data.optString("occurrenceKey", "").isEmpty()
-                    && !data.optBoolean("bypassSanctuary", false)
-                    && !"test_ring".equals(json.optString("action", data.optString("action", "")))) {
+            boolean testRing = "test_ring".equals(json.optString("action", data.optString("action", "")));
+            if ("alarm_trigger".equals(scope) && data.optString("occurrenceKey", "").isEmpty() && !testRing) {
                 skipSyncBroadcast = true; // keyless and not a test ring: drop
             } else if ("alarm_trigger".equals(scope)) {
                 String title = data.optString("title", "");
@@ -129,7 +127,7 @@ final class SpircFrameDispatcher {
                         data.optString("occurrenceKey", ""),
                         data.optString("alertId", ""),
                         data.optString("soundFamily", ""),
-                        data.optBoolean("muted", false)
+                        data.optBoolean("muted", false), testRing
                 );
                 skipSyncBroadcast = true;
             } else if ("alarm_dismiss".equals(scope)) {

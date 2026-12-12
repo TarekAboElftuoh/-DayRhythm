@@ -1,7 +1,6 @@
 package app.dayrhythm.mobile;
 
 import android.graphics.Color;
-import android.os.Build;
 import android.view.View;
 import android.webkit.WebView;
 
@@ -23,9 +22,8 @@ final class BridgeUiCalls {
         activity.getWindow().setNavigationBarColor(c);
         View dv = activity.getWindow().getDecorView();
         int f = dv.getSystemUiVisibility();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            dv.setSystemUiVisibility(sun ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR));
-        }
+        int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        dv.setSystemUiVisibility(sun ? f | flags : f & ~flags);
     }
 
     static void deliverLocationResult(MainActivity activity, String callback, String json) {

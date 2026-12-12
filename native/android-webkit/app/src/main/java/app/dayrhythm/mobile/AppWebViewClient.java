@@ -67,6 +67,7 @@ final class AppWebViewClient extends WebViewClient {
     public void onPageFinished(WebView view, String url) {
         super.onPageFinished(view, url);
         bindActionsPort(view, url);
+        if (MainActivity.APP_HOST.equals(Uri.parse(url).getAuthority())) ScheduleZone.notifyIfPending(activity, view);
         activity.dispatchPendingQuickActionsToWebView();
         battery.dispatchBatteryIntentToWebView(null);
     }

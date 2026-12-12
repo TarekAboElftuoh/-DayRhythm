@@ -43,6 +43,23 @@ final class AlarmIds {
         return code >= 7100 && code < 8100;
     }
 
+    /** Probe past other active occurrences even when two Java hashes collide. Called under the scheduler lock. */
+    static int liveCode(Context context, String ref, String kind, String medId, String doseTime) {
+        String key = ref == null || ref.isEmpty() ? kind + "|" + medId + "|" + doseTime : ref;
+        int slot = Math.floorMod(key.hashCode(), 1000);
+        Set<Integer> used = new HashSet<>();
+        for (ActiveAlertStore.Entry alert : ActiveAlertStore.all(context)) {
+            if (!reserved(alert.notifId)) continue;
+            if (key.equals(alert.identity.ref())) return alert.notifId;
+            used.add(alert.notifId);
+        }
+        for (int offset = 0; offset < 1000; offset++) {
+            int code = 7100 + (slot + offset) % 1000;
+            if (!used.contains(code)) return code;
+        }
+        throw new IllegalStateException("No free live alarm slot");
+    }
+
     /** An id keeps its previous code; a new one takes its hash slot or the next free one. */
     static Map<String, Integer> assign(Collection<String> ids, Map<String, Integer> previous) {
         Map<String, Integer> out = new HashMap<>();

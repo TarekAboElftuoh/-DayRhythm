@@ -18,7 +18,30 @@ import java.util.regex.Pattern;
 final class StaleItemSlots {
     private static final Pattern SLOT = Pattern.compile("^(habit|event|daytask)_(\\d{4}-\\d{2}-\\d{2})_(.+)_-?\\d+$");
 
+    private static final Pattern REMINDER = Pattern.compile("^(med|medication|sleep|wake|suhoor|prayer|adhan)_(.+)$");
+    private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
+
     private StaleItemSlots() {}
+
+    // Preserve the date, medication/dose or prayer name. Only the trailing delivery time changes.
+    private static String reminderSlot(String id) {
+        return id.replaceFirst("_(?:-?\\d+|\\d{1,2}:\\d{2})$", "");
+    }
+
+    private static boolean staleReminder(String id, Set<String> active, Set<String> replacements,
+                                         String date, JSONObject itemSlots) {
+        if (active.contains(id)) return false;
+        String slot = reminderSlot(id);
+        if (replacements.contains(slot)) return true;
+        Matcher day = DATE.matcher(id);
+        if (!day.find() || !DATE.matcher(date).matches()) return false;
+        if (!date.equals(day.group())) return day.group().compareTo(date) < 0;
+        if (itemSlots == null) return false;
+        String key = slot.replace("_" + date, "");
+        // Older batches only describe task slots. Absence there says nothing about reminders.
+        if (itemSlots.has(key)) return !id.equals(itemSlots.optString(key));
+        return itemSlots.has(slot) && !id.equals(itemSlots.optString(slot));
+    }
 
     static String wrapPcBatch(Context context, String alarmsJson, String slotsJson) throws JSONException {
         if (slotsJson == null || slotsJson.isEmpty()) return alarmsJson;
@@ -30,11 +53,17 @@ final class StaleItemSlots {
     static Predicate<String> stale(JSONArray alarms, int maxItems, JSONObject wrapper) {
         Map<String, String> upcoming = new HashMap<>();
         Set<String> activeWater = new HashSet<>();
+        Set<String> active = new HashSet<>();
+        Set<String> replacements = new HashSet<>();
         for (int i = 0; i < maxItems; i++) {
             JSONObject alarm = alarms.optJSONObject(i);
             if (alarm == null) continue;
             String id = alarm.optString("id");
             if (id.startsWith("water_")) activeWater.add(id);
+            if (REMINDER.matcher(id).matches()) {
+                active.add(id);
+                replacements.add(reminderSlot(id));
+            }
             Matcher match = SLOT.matcher(id);
             if (match.matches()) upcoming.put(datedKey(match), id);
         }
@@ -43,6 +72,7 @@ final class StaleItemSlots {
         JSONObject itemSlots = wrapper == null ? null : wrapper.optJSONObject("itemSlots");
         return id -> {
             if (id == null) return false;
+            if (REMINDER.matcher(id).matches()) return staleReminder(id, active, replacements, date, itemSlots);
             if (id.startsWith("water_")) return !activeWater.contains(id);
             Matcher match = SLOT.matcher(id);
             if (!match.matches()) return false;

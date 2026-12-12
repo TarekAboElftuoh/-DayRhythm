@@ -33,7 +33,7 @@ public class BootReceiver extends BroadcastReceiver {
         final PendingResult pendingResult = goAsync();
         new Thread(() -> {
             try {
-                ReminderAlarmReceiver.rescheduleFromPrefs(appContext);
+                ExactAlarmScheduler.restore(appContext, Intent.ACTION_TIMEZONE_CHANGED.equals(action));
             } catch (Throwable ignored) {
             }
             try {

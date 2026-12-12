@@ -45,18 +45,15 @@ final class ExactAlarmScheduler {
         return 5;
     }
 
-    public static synchronized void rescheduleFromPrefs(Context context) {
+    static synchronized void restore(Context context, boolean zoneChanged) {
         if (context == null) return;
+        FocusAlarm.restore(context);
         SnoozeStore.restore(context);
         SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
         String cached = prefs.getString(KEY_CACHED_SCHEDULE, "");
-        if (cached == null || cached.trim().isEmpty()) {
-            cached = prefs.getString("last_batch_raw", "");
-        }
-        if (cached == null || cached.trim().isEmpty()) {
-            return;
-        }
-        scheduleBatchInternal(context, cached, true, null);
+        if (cached == null || cached.trim().isEmpty()) cached = prefs.getString("last_batch_raw", "");
+        String restored = ScheduleZone.restore(prefs, cached, zoneChanged);
+        if (restored != null && !restored.isEmpty()) scheduleBatchInternal(context, restored, true, null);
     }
 
     public static void scheduleBatchFromJson(Context context, String jsonArrayStr) {
@@ -164,7 +161,9 @@ final class ExactAlarmScheduler {
                 .putString("scheduled_sigs_map", new JSONObject(savedSignatures).toString())
                 .putString(KEY_SCHEDULED_IDS, TextUtils.join(",", nextMap.keySet()))
                 .putString(KEY_CACHED_SCHEDULE, alarmsArrayStr);
+        editor.putString(ScheduleZone.ZONE, java.time.ZoneId.systemDefault().getId());
         if (!forceReschedule) {
+            if (pcUpdatedAtMs == null) editor.remove(ScheduleZone.RECALCULATE);
             editor.putString("last_batch_raw", jsonArrayStr);
         }
         editor.apply();
@@ -173,34 +172,12 @@ final class ExactAlarmScheduler {
         }
     }
 
-    private static final int FOCUS_ALARM_REQUEST_CODE = 49950;
-
-    /** Native alarm for the running Focus (Pomodoro) phase end; replaced on each start, cancelled on pause/stop. */
-    public static void scheduleFocusAlarm(Context context, long triggerAtMs, String title, String body, int snoozeMinutes) {
-        if (context == null || triggerAtMs <= System.currentTimeMillis()) return;
-        scheduleSingleExactAlarm(
-                context,
-                FOCUS_ALARM_REQUEST_CODE,
-                "focus_pomodoro",
-                "pomodoro",
-                title,
-                body,
-                "",
-                "",
-                triggerAtMs,
-                snoozeMinutes
-        );
+    public static synchronized void scheduleFocusAlarm(Context context, long at, String title, String body, int minutes) {
+        FocusAlarm.schedule(context, at, title, body, minutes);
     }
 
-    public static void cancelFocusAlarm(Context context) {
-        if (context == null) return;
-        SnoozeStore.cancel(context, FOCUS_ALARM_REQUEST_CODE);
-        try {
-            AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-            if (am == null) return;
-            StaleAlarmCleaner.cancelPending(context, am, FOCUS_ALARM_REQUEST_CODE);
-        } catch (Exception ignored) {
-        }
+    public static synchronized void cancelFocusAlarm(Context context) {
+        FocusAlarm.cancel(context);
     }
 
     public static void scheduleSingleExactAlarm(

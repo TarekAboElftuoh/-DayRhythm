@@ -225,19 +225,13 @@ final class LiveStatusNotificationBuilder {
                             .bigText(sanitizeEmojis(bigSb.toString(), 1)));
 
             if (b.lastBroadcastBatteryLevel >= b.lastBroadcastLimit) {
-                Intent dismissChargeIntent = new Intent(service, ReminderAlarmReceiver.class);
-                dismissChargeIntent.setAction(ReminderAlarmReceiver.ACTION_DISMISS);
-                dismissChargeIntent.putExtra(ReminderAlarmReceiver.EXTRA_NOTIF_ID, DayRhythmSyncService.NOTIF_KEEPALIVE_ID);
-                dismissChargeIntent.putExtra(ReminderAlarmReceiver.EXTRA_KIND, "charge");
-                PendingIntent dismissPi = PendingIntent.getBroadcast(
-                        service,
-                        9105,
-                        dismissChargeIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                );
+                Intent dismiss = new Intent(service, ReminderAlarmReceiver.class)
+                        .setAction(ReminderAlarmReceiver.ACTION_DISMISS_CHARGE);
+                PendingIntent dismissPi = PendingIntent.getBroadcast(service, 9105, dismiss,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 builder.addAction(new NotificationCompat.Action.Builder(
                         R.drawable.ic_notif_charge,
-                        "✓ فصلت الشاحن",
+                        "إيقاف تنبيه الشحن",
                         dismissPi
                 ).build());
             }

@@ -1,7 +1,6 @@
 package app.dayrhythm.mobile;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -18,12 +17,16 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import androidx.webkit.WebViewAssetLoader;
+
+import org.json.JSONObject;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ComponentActivity {
     public static final String PREFS_NAME = "dayrhythm_mobile_prefs";
     public static final String KEY_REMOTE_WS_URL = "remote_ws_url";
     public static volatile MainActivity activeInstance = null;
@@ -34,7 +37,9 @@ public class MainActivity extends Activity {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private WebView webView;
-    private android.window.OnBackInvokedCallback backInvokedCallback;
+    private final OnBackPressedCallback webBack = new OnBackPressedCallback(false) {
+        @Override public void handleOnBackPressed() { handleBackPress(); }
+    };
     private WebViewAssetLoader assetLoader;
     private final BatteryTelemetry battery = new BatteryTelemetry(this);
     private final AmbientLight ambientLight = new AmbientLight(this);
@@ -57,9 +62,8 @@ public class MainActivity extends Activity {
             } else if (DayRhythmSyncService.ACTION_WS_SYNC_MESSAGE.equals(action)) {
                 String payload = intent.getStringExtra(DayRhythmSyncService.EXTRA_WS_PAYLOAD);
                 if (payload != null && webView != null) {
-                    String escaped = payload.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "");
                     webView.evaluateJavascript(
-                            "window.dispatchEvent(new CustomEvent('dayrhythm:ws-sync',{detail:'" + escaped + "'}));",
+                            "window.dispatchEvent(new CustomEvent('dayrhythm:ws-sync',{detail:" + JSONObject.quote(payload) + "}));",
                             null
                     );
                 }
@@ -135,11 +139,7 @@ public class MainActivity extends Activity {
         updates.purgeStaleOtaIfApkUpdated();
         buildWebViewUi();
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            backInvokedCallback = this::handleBackPress;
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, backInvokedCallback);
-        }
-
+        getOnBackPressedDispatcher().addCallback(this, webBack);
         updates.handleIncomingUpdateIntent(getIntent());
         updates.checkUpdatesOnLaunch();
     }
@@ -188,15 +188,14 @@ public class MainActivity extends Activity {
         });
     }
 
-    @Override public void onBackPressed() { handleBackPress(); }
+    void setBackRootState(boolean atRoot) {
+        webBack.setEnabled(!atRoot);
+    }
+
     @Override
     protected void onDestroy() {
         isInForeground = false;
         if (activeInstance == this) activeInstance = null;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backInvokedCallback != null) {
-            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
-            backInvokedCallback = null;
-        }
         CookieManager.getInstance().flush();
         try {
             unregisterReceiver(nativeEventsReceiver);
@@ -217,6 +216,7 @@ public class MainActivity extends Activity {
         if (webView != null) {
             webView.onResume();
             BatteryTelemetry.forcePushStickySnapshot(this);
+            ScheduleZone.notifyIfPending(this, webView);
             webView.evaluateJavascript(
                     "window.dispatchEvent(new CustomEvent('dayrhythm:permissions-changed'));"
                             + "window.dispatchEvent(new CustomEvent('dayrhythm:native-quick-actions'));"

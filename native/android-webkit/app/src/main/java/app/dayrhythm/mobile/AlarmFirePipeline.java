@@ -88,38 +88,33 @@ final class AlarmFirePipeline {
     /** Full-payload immediate path: alarmId / medId / doseTime / fusion blob (habit + occurrenceKey) reach "تم" intact. */
     public static void triggerImmediateNativeAlarm(Context context, String title, String body, String kind,
             boolean continuous, int snoozeMinutes, String alarmIdIn, String medIdIn, String doseTimeIn, String fusionJsonIn) {
+        fireImmediate(context, title, body, kind, continuous, snoozeMinutes, alarmIdIn, medIdIn, doseTimeIn, fusionJsonIn, false);
+    }
+
+    private static void fireImmediate(Context context, String title, String body, String kind, boolean continuous,
+            int snoozeMinutes, String alarmIdIn, String medIdIn, String doseTimeIn, String fusionJsonIn, boolean testRing) {
         if (context == null) return;
         synchronized (ExactAlarmScheduler.class) {
             final String medId = medIdIn != null ? medIdIn : "";
             final String doseTime = doseTimeIn != null ? doseTimeIn : "";
             final String fusionJson = fusionJsonIn != null ? fusionJsonIn : "";
-            if (isDuplicateFire(QuickActionProcessor.fusionOccurrenceKey(fusionJson), title)) return;
-
-            // The charge alarm is raised natively, so the page cannot silence it. Other kinds arrive already decided.
-            if ("charge".equals(kind) && SilencePolicy.silences(context, kind, alarmIdIn, fusionJson)) {
-                try {
-                    int notifId = 7100 + Math.abs((title != null ? title : "alarm").hashCode() % 1000);
-                    AlarmNotifier.showInteractiveNotification(context, notifId, "live_" + notifId, kind, title, body, medId, doseTime,
-                            ExactAlarmScheduler.sanitizeSnoozeMinutes(snoozeMinutes), false, fusionJson, true);
-                } catch (Exception ignored) {
-                }
-                return;
-            }
-
-            boolean fullScreen = AlarmScreen.shouldShowFullScreenAlert(context);
-
+            String key = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
+            String ref = !key.isEmpty() ? key : alarmIdIn;
+            if (!testRing && isDuplicateFire(ref, title)) return;
             try {
-                int notifId = 7100 + Math.abs((title != null ? title : "alarm").hashCode() % 1000);
-                final String alarmId = alarmIdIn != null && !alarmIdIn.isEmpty() ? alarmIdIn : "live_" + notifId;
+                int notifId = AlarmIds.liveCode(context, ref, kind, medId, doseTime);
+                String alarmId = alarmIdIn != null && !alarmIdIn.isEmpty() ? alarmIdIn
+                        : key.isEmpty() ? "live_" + notifId : key;
+                boolean silent = !testRing && SilencePolicy.silences(context, kind, alarmId, fusionJson);
+                boolean fullScreen = !silent && AlarmScreen.shouldShowFullScreenAlert(context);
                 boolean posted = AlarmNotifier.showInteractiveNotification(context, notifId, alarmId,
                         kind != null ? kind : "general", title != null ? title : "تنبيه إيقاع اليوم",
                         body != null ? body : "", medId, doseTime, ExactAlarmScheduler.sanitizeSnoozeMinutes(snoozeMinutes),
-                        fullScreen, fusionJson, false);
-                if (!posted) return;
+                        fullScreen, fusionJson, silent);
+                if (!posted || silent) return;
                 scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
-                AlarmAudioEngine.ringForAlarm(context, notifId, continuous, kind, fusionJson);
+                AlarmAudioEngine.ringForAlarm(context, notifId, continuous, kind, fusionJson, alarmId, title);
                 if (fullScreen) {
-                    AlarmScreen.wakeScreen(context, "DayRhythm:ImmediateAlarmWakeLock");
                     AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind != null ? kind : "general",
                             title != null ? title : "تنبيه إيقاع اليوم", body != null ? body : "", medId, doseTime,
                             snoozeMinutes, fusionJson);
@@ -161,9 +156,9 @@ final class AlarmFirePipeline {
     /** Alert relayed from another device: keeps its key, sound family and silence rule. */
     static void triggerRemoteAlarm(
             Context context, String title, String body, String kind, int snoozeMinutes,
-            String occurrenceKey, String alertId, String soundFamily, boolean muted
+            String occurrenceKey, String alertId, String soundFamily, boolean muted, boolean testRing
     ) {
-        if (isDroppedWaterRelay(context, kind, occurrenceKey, alertId)) return;
+        if (!testRing && isDroppedWaterRelay(context, kind, occurrenceKey, alertId)) return;
         String fusionJson = "";
         try {
             fusionJson = QuickActionProcessor.fusionJsonFrom(new JSONObject()
@@ -172,8 +167,8 @@ final class AlarmFirePipeline {
                     .put("muted", muted));
         } catch (Exception ignored) {
         }
-        String id = occurrenceKey != null && !occurrenceKey.isEmpty() ? occurrenceKey : alertId;
-        triggerImmediateNativeAlarm(context, title, body, kind, true, snoozeMinutes, id, "", "", fusionJson);
+        String id = alertId != null && !alertId.isEmpty() ? alertId : occurrenceKey;
+        fireImmediate(context, title, body, kind, true, snoozeMinutes, id, "", "", fusionJson, testRing);
     }
 
     /** ACTION_FIRE_ALARM: dedupe, silence rules, then ring, notify and relay. */
@@ -182,7 +177,7 @@ final class AlarmFirePipeline {
         boolean snoozed = SnoozeStore.isSnoozeCode(notifId);
         if (snoozed) SnoozeStore.fired(context, notifId);
         String dedupeTitle = title != null && !title.trim().isEmpty() ? title : alarmId + ":" + kind;
-        boolean duplicate = isDuplicateFire(identity.occurrenceKey, dedupeTitle);
+        boolean duplicate = isDuplicateFire(identity.ref(), dedupeTitle);
         if (duplicate && !(snoozed && isSunlightAlert(identity.occurrenceKey, kind,
                 QuickActionProcessor.soundFamilyFrom(fusionJson)))) return;
 
@@ -205,12 +200,11 @@ final class AlarmFirePipeline {
                     medId, doseTime, snoozeMin, fullScreen, fusionJson, false);
             if (posted) {
                 scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
-                AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, fusionJson);
+                AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, fusionJson, alarmId, title);
             }
 
             // Launch desktop-style AlarmActivity card only when screen is off or device is locked
             if (posted && fullScreen) {
-                AlarmScreen.wakeScreen(context, "DayRhythm:AlarmWakeLock");
                 AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
             }
 

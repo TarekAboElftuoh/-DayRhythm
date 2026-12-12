@@ -33,44 +33,8 @@ final class BatteryChargeMonitor {
     int lastBroadcastEtaMinutes = -1;
     int lastBroadcastLimit = 90;
 
-    private final Runnable chargeLoopRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (service.isDestroyed || !chargeAlertFiredThisSession) return;
-            PowerManager.WakeLock wl = null;
-            try {
-                PowerManager pm = (PowerManager) service.getSystemService(Context.POWER_SERVICE);
-                if (pm != null) {
-                    wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dayrhythm:chargeLoop");
-                    wl.acquire(20_000L);
-                }
-            } catch (Exception e) {
-                Log.w(TAG, "charge loop wake lock failed", e);
-            }
-            try {
-                Intent sticky = service.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-                if (sticky == null) return;
-                boolean charging = BatteryTelemetry.isCharging(sticky);
-                int pct = BatteryTelemetry.readCapacityPercent(service, sticky);
-                if (pct < 0) pct = lastBroadcastBatteryLevel;
-                SharedPreferences sp = chargePrefs(service);
-                int limit = sp.getInt(KEY_CHARGE_LIMIT, 90);
-                boolean enabled = sp.getBoolean(KEY_CHARGE_ALERT_ENABLED, true);
-
-                if (charging && enabled && pct >= limit) {
-                    ringChargeLimitAlarm(pct);
-                    service.handler.removeCallbacks(this);
-                    service.handler.postDelayed(this, CHARGE_LOOP_CYCLE_MS);
-                    scheduleChargeLoopAlarm(CHARGE_LOOP_CYCLE_MS);
-                } else if (!charging) {
-                    chargeAlertFiredThisSession = false;
-                    cancelChargeLoopAlarm();
-                }
-            } catch (Exception e) {
-                Log.w(TAG, "charge loop tick failed", e);
-            }
-        }
-    };
+    private long nextRepeatMs;
+    private final Runnable chargeLoopRunnable = this::runChargeLoopTick;
 
     BatteryChargeMonitor(DayRhythmSyncService service) {
         this.service = service;
@@ -103,12 +67,30 @@ final class BatteryChargeMonitor {
     }
 
     void runChargeLoopTick() {
-        if (!chargeAlertFiredThisSession) {
-            reevaluate();
-            return;
+        if (service.isDestroyed) return;
+        PowerManager.WakeLock lock = null;
+        try {
+            PowerManager pm = service.getSystemService(PowerManager.class);
+            if (pm != null) {
+                lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dayrhythm:chargeLoop");
+                lock.setReferenceCounted(false);
+                lock.acquire(20_000L);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "charge loop wake lock failed", e);
         }
+        try {
+            reevaluate();
+        } finally {
+            if (lock != null && lock.isHeld()) lock.release();
+        }
+    }
+
+    private void armRepeat() {
+        nextRepeatMs = SystemClock.elapsedRealtime() + CHARGE_LOOP_CYCLE_MS;
         service.handler.removeCallbacks(chargeLoopRunnable);
-        chargeLoopRunnable.run();
+        service.handler.postDelayed(chargeLoopRunnable, CHARGE_LOOP_CYCLE_MS);
+        scheduleChargeLoopAlarm(CHARGE_LOOP_CYCLE_MS);
     }
 
     private void ringChargeLimitAlarm(int pct) {
@@ -123,9 +105,9 @@ final class BatteryChargeMonitor {
     }
 
     private PendingIntent chargeLoopPendingIntent() {
-        Intent i = new Intent(service.getApplicationContext(), DayRhythmSyncService.class);
+        Intent i = new Intent(service, ReminderAlarmReceiver.class);
         i.setAction(ACTION_CHARGE_LOOP_TICK);
-        return PendingIntent.getService(service.getApplicationContext(), 9902, i,
+        return PendingIntent.getBroadcast(service, 9902, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -158,8 +140,9 @@ final class BatteryChargeMonitor {
     private void onBatteryIntent(Intent intent) {
         if (intent == null) return;
         int pct = BatteryTelemetry.readCapacityPercent(service, intent);
-        if (pct < 0) return;
         String action = intent.getAction();
+        if (pct < 0 && Intent.ACTION_POWER_DISCONNECTED.equals(action)) pct = lastBroadcastBatteryLevel;
+        if (pct < 0) return;
         boolean charging = BatteryTelemetry.isCharging(intent);
         if (Intent.ACTION_POWER_DISCONNECTED.equals(action)) {
             charging = false;
@@ -191,20 +174,19 @@ final class BatteryChargeMonitor {
         }
 
         // Pre-limit watchdog: re-check even if OxygenOS stops sending battery broadcasts.
-        if (chargeAlertFiredThisSession && limit != lastBroadcastLimit && pct < limit) {
+        if (!enabled || pct < limit) {
             chargeAlertFiredThisSession = false;
             service.handler.removeCallbacks(chargeLoopRunnable);
+            if (enabled) scheduleChargeLoopAlarm(limit - pct <= 3 ? 60_000L : 180_000L);
+            else cancelChargeLoopAlarm();
         }
-        if (enabled && !chargeAlertFiredThisSession && pct < limit) scheduleChargeLoopAlarm(limit - pct <= 3 ? 60_000L : 180_000L);
-        else if (!enabled) cancelChargeLoopAlarm();
-
-        boolean crossing = enabled && pct >= limit && !chargeAlertFiredThisSession;
+        // The Handler and the wakeup broadcast may arrive together. Only one owns each cycle.
+        boolean crossing = enabled && pct >= limit
+                && (!chargeAlertFiredThisSession || SystemClock.elapsedRealtime() >= nextRepeatMs);
         if (crossing) {
             chargeAlertFiredThisSession = true;
-            service.handler.removeCallbacks(chargeLoopRunnable);
+            armRepeat();
             ringChargeLimitAlarm(pct);
-            service.handler.postDelayed(chargeLoopRunnable, CHARGE_LOOP_CYCLE_MS);
-            scheduleChargeLoopAlarm(CHARGE_LOOP_CYCLE_MS);
         }
         publishTelemetry(pct, true, etaMinutes, limit, crossing);
     }
@@ -218,6 +200,7 @@ final class BatteryChargeMonitor {
         lastBroadcastLimit = limit;
         ChargeTelemetryBroadcaster.broadcast(service, pct, charging, etaMinutes, limit);
         service.notifications.refresh();
+        service.capsule.refresh();
     }
 
     void register() {
@@ -239,6 +222,7 @@ final class BatteryChargeMonitor {
     }
 
     void unregister() {
+        service.handler.removeCallbacks(chargeLoopRunnable);
         try {
             if (chargeLimitReceiver != null) service.unregisterReceiver(chargeLimitReceiver);
         } catch (Exception e) {

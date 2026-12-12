@@ -25,12 +25,13 @@ final class AlarmHaptics {
     static void vibrate(Context context, String family) {
         if (context == null) return;
         // Never vibrate if MainActivity is in foreground and user is looking at the screen
-        if (MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) return;
+        if (MainActivity.isInForeground) return;
         try {
             Vibrator vib = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
             if (vib == null || !vib.hasVibrator()) return;
             VibrationEffect fx = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? composition(vib, family) : null;
-            vib.vibrate(fx != null ? fx : VibrationEffect.createWaveform(AlarmAudioEngine.VIBRATION_PATTERN, -1));
+            vib.vibrate(fx != null ? fx : VibrationEffect.createWaveform(AlarmAudioEngine.VIBRATION_PATTERN, -1),
+                    new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build());
         } catch (Exception e) {
             Log.w(TAG, "vibrate failed for " + family, e);
         }

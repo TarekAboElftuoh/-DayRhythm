@@ -1,6 +1,6 @@
 package app.dayrhythm.mobile;
 
-/** Refreshes countdown notifications on minute (1s during Live Alert countdown) boundaries and state transitions. */
+/** Refreshes countdown notifications on minute boundaries and state transitions. */
 final class LiveCountdownTicker implements Runnable {
     private final DayRhythmSyncService service;
 
@@ -37,9 +37,6 @@ final class LiveCountdownTicker implements Runnable {
         long liveRemainingMs = state.liveTargetEpochMs - nowMs;
         long schedRemainingMs = state.schedTargetEpochMs - nowMs;
         long nextWake = Math.min(nextMinuteOrTarget(liveRemainingMs), nextMinuteOrTarget(schedRemainingMs));
-        boolean inLead = state.liveAlertsEnabled && liveRemainingMs > 0L
-                && (state.liveAlertsAlwaysOn || liveRemainingMs <= state.getEffectiveLeadWindowMs());
-        if (inLead) nextWake = Math.min(nextWake, 1L + (liveRemainingMs - 1L) % 1000L);
         if (state.liveAlertsEnabled && !state.liveAlertsAlwaysOn) {
             long untilLeadWindow = liveRemainingMs - state.getEffectiveLeadWindowMs();
             if (untilLeadWindow > 0L) nextWake = Math.min(nextWake, untilLeadWindow);

@@ -25,6 +25,18 @@ final class SilencePolicy {
         return context.getSharedPreferences(ReminderAlarmReceiver.PREFS_ALARMS, Context.MODE_PRIVATE);
     }
 
+    static void moveSleepWindows(SharedPreferences prefs, java.time.ZoneId from, java.time.ZoneId to)
+            throws org.json.JSONException {
+        JSONArray windows = new JSONArray(prefs.getString(KEY_SLEEP_WINDOWS, "[]"));
+        for (int i = 0; i < windows.length(); i++) {
+            JSONObject w = windows.optJSONObject(i);
+            if (w == null || !w.has("startMs") || !w.has("endMs")) continue;
+            w.put("startMs", ScheduleZone.move(w.getLong("startMs"), from, to));
+            w.put("endMs", ScheduleZone.move(w.getLong("endMs"), from, to));
+        }
+        prefs.edit().putString(KEY_SLEEP_WINDOWS, windows.toString()).apply();
+    }
+
     /** Device-local state. Meeting reconciliation and prayer overrides use their own inputs. */
     static String readHardwareSliderMode(Context context) {
         AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
@@ -39,6 +51,22 @@ final class SilencePolicy {
             default:
                 return "";
         }
+    }
+
+    private static final String KEY_FAMILIES = "vibrate_sound_families";
+
+    static void setVibrateSoundFamilies(Context context, String familiesJson) {
+        prefs(context).edit().putStringSet(KEY_FAMILIES, VibrateFamilies.parse(familiesJson)).apply();
+    }
+
+    static boolean vibrateOnly(Context context, String family) {
+        SharedPreferences settings = prefs(context);
+        if ("vibrate_only".equals(settings.getString(KEY_QUIET_MODE, "normal"))) {
+            long until = settings.getLong(KEY_QUIET_UNTIL, 0L);
+            if (until <= 0L || System.currentTimeMillis() <= until) return true;
+        }
+        return "vibrate_only".equals(readHardwareSliderMode(context))
+                && !settings.getStringSet(KEY_FAMILIES, VibrateFamilies.DEFAULTS).contains(family);
     }
 
     /** A batch without these fields (boot reschedule, PC cloud sync) keeps the stored state. */
@@ -82,26 +110,29 @@ final class SilencePolicy {
     static boolean silences(Context context, String kind, String alarmId, String fusionJson) {
         long now = System.currentTimeMillis();
         String id = alarmId != null ? alarmId : "";
-        boolean charge = "charge".equals(kind);
-        boolean wake = id.startsWith("wake_") || id.startsWith("suhoor_");
-        // Sunset / red-sun cues use kind "prayer" but are not the adhan.
-        boolean prayer = "prayer".equals(kind) && !id.startsWith("solar_")
-                && !id.startsWith("redSun_") && !id.startsWith("maghrib_solar_");
-
+        String key = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
+        // A custom sound on a task must never grant it a sanctuary exemption.
+        boolean wake = "wake".equals(kind) || VibrateFamilies.isWakeId(id, key);
+        boolean prayer = ("prayer".equals(kind) || "fajr".equals(kind))
+                && !solar(id) && !solar(key) && !QuickActionProcessor.soundFamilyFrom(fusionJson)
+                .matches("sunrise|noon_sun|sunset|sunlight_end");
         SharedPreferences settings = prefs(context);
         if (PrayerSilence.inWindows(settings.getString(PrayerSilence.KEY_WINDOWS, "[]"), now)) return !prayer;
+        if (PrayerSilence.inWindows(settings.getString(KEY_SLEEP_WINDOWS, "[]"), now)) return !prayer && !wake;
 
         String mode = settings.getString(KEY_QUIET_MODE, "normal");
         long until = settings.getLong(KEY_QUIET_UNTIL, 0L);
         boolean meeting = !"normal".equals(mode) && (until <= 0L || now <= until);
         String sliderMode = settings.getBoolean(KEY_ALERT_SLIDER_LINKED, false) ? readHardwareSliderMode(context) : "";
         boolean sliderMuted = "mute_audio".equals(sliderMode);
-        if (charge) {
-            return meeting || sliderMuted || "vibrate_only".equals(sliderMode)
-                    || PrayerSilence.inWindows(settings.getString(KEY_SLEEP_WINDOWS, "[]"), now);
-        }
+        if ("charge".equals(kind) && meeting) return true;
         boolean fullMute = sliderMuted || (meeting && !"vibrate_only".equals(mode)) || alarmInFullMute(fusionJson, now);
         return fullMute && !prayer && !wake;
+    }
+
+    private static boolean solar(String id) {
+        return id != null && (id.startsWith("solar_") || id.startsWith("redSun_")
+                || id.startsWith("maghrib_solar_") || id.startsWith("sunlight_"));
     }
 
     /** The alarm's own stamp covers a meeting set on another device while this app is closed. */

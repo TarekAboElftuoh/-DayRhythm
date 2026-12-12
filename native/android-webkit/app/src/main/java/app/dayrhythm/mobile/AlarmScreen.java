@@ -35,7 +35,7 @@ final class AlarmScreen {
     }
 
     /** Brief bright wake lock so the card / alert is immediately visible. */
-    static void wakeScreen(Context context, String tag) {
+    private static PowerManager.WakeLock wakeScreen(Context context) {
         try {
             PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
             if (pm != null) {
@@ -43,12 +43,15 @@ final class AlarmScreen {
                         PowerManager.SCREEN_BRIGHT_WAKE_LOCK
                                 | PowerManager.ACQUIRE_CAUSES_WAKEUP
                                 | PowerManager.ON_AFTER_RELEASE,
-                        tag
+                        "DayRhythm:AlarmWakeLock"
                 );
+                wakeLock.setReferenceCounted(false);
                 wakeLock.acquire(15_000L);
+                return wakeLock;
             }
         } catch (Exception ignored) {
         }
+        return null;
     }
 
     public static void launchAlarmCard(
@@ -78,6 +81,7 @@ final class AlarmScreen {
             String fusionJson
     ) {
         if (context == null) return;
+        PowerManager.WakeLock lock = wakeScreen(context);
         try {
             Intent fsIntent = new Intent(context, AlarmActivity.class);
             fsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
@@ -104,6 +108,9 @@ final class AlarmScreen {
                 context.startActivity(fsIntent);
             }
         } catch (Exception ignored) {
+        } finally {
+            // AlarmActivity owns its own lifecycle lock once displayed.
+            if (lock != null && lock.isHeld()) lock.release();
         }
     }
 }

@@ -72,7 +72,8 @@ final class ScreenShieldController {
             prefs.edit().putString(KEY_SIGNATURE, signature).putInt(KEY_ACTIVE_STAGE, stage).apply();
         }
         // The overlay dies with the process, so it is re-checked even when the signature is unchanged.
-        syncOverlay(app, secure || write ? 0 : stage, extraDim);
+        // WRITE_SETTINGS can dim the backlight but cannot supply the compositor's warm tint.
+        syncOverlay(app, secure ? 0 : stage, extraDim);
     }
 
     static String buildStatusJson(Context context) {

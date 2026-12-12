@@ -62,10 +62,10 @@ final class BatteryTelemetry {
         double observed = charging && pct > chargeStartPct && elapsedMs >= 30_000L
                 ? (pct - chargeStartPct) / (elapsedMs / 60_000.0) : 0.0;
         long osRemainingMs = charging && pct < limit ? readOsRemainingMs(context) : -1L;
-        Integer eta = charging || pct >= limit ? estimateChargeEtaMinutes(pct, limit, osRemainingMs, observed) : null;
+        Integer eta = charging ? estimateChargeEtaMinutes(pct, limit, osRemainingMs, observed) : null;
 
         if (pct != lastEtaLevel || limit != lastEtaLimit || charging != lastEtaCharging
-                || etaChangedByAtLeastTwoMinutes(lastEtaMinutes, eta)) {
+                || !java.util.Objects.equals(lastEtaMinutes, eta)) {
             lastEtaLevel = pct;
             lastEtaLimit = limit;
             lastEtaCharging = charging;
@@ -74,15 +74,8 @@ final class BatteryTelemetry {
         return lastEtaMinutes;
     }
 
-    private static boolean etaChangedByAtLeastTwoMinutes(Integer previous, Integer current) {
-        if (previous == null || current == null) return previous != current;
-        return Math.abs(previous - current) >= 2;
-    }
-
     private String buildBatterySnapshotJson(Reading reading) {
-        String model = (Build.MODEL != null && !Build.MODEL.trim().isEmpty())
-                ? Build.MODEL.replace("\\", "").replace("'", "").replace("\"", "")
-                : "OnePlus 12R";
+        String model = Build.MODEL == null || Build.MODEL.trim().isEmpty() ? "OnePlus 12R" : Build.MODEL;
         return "{\"levelPct\":" + reading.pct
                 + ",\"charging\":" + reading.charging
                 + ",\"temperatureC\":" + reading.temperatureC
@@ -90,7 +83,7 @@ final class BatteryTelemetry {
                 + ",\"fastCharging\":" + reading.fastCharging
                 + ",\"thermalGuard\":" + reading.thermalGuard
                 + ",\"chargeTimeRemainingMin\":" + reading.etaMinutes
-                + ",\"deviceLabel\":\"" + model + "\"}";
+                + ",\"deviceLabel\":" + org.json.JSONObject.quote(model) + "}";
     }
 
     static int readCapacityPercent(Context context, Intent intent) {
@@ -123,17 +116,19 @@ final class BatteryTelemetry {
         int temperature = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
         Double temperatureC = temperature == Integer.MIN_VALUE ? null : temperature / 10.0;
         Integer eta = readChargeEtaMinutes(activity, pct, charging, limit);
-        return new Reading(pct, charging, temperatureC, readCurrentMa(), eta);
+        return new Reading(pct, charging, temperatureC, readCurrentMa(activity, charging), eta);
     }
 
-    private Double readCurrentMa() {
+    static double readCurrentMa(Context context, boolean charging) {
         try {
-            BatteryManager manager = (BatteryManager) activity.getSystemService(Context.BATTERY_SERVICE);
-            if (manager == null) return null;
-            long currentUa = manager.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
-            return currentUa == Long.MIN_VALUE || currentUa == Integer.MIN_VALUE ? null : currentUa / 1_000.0;
+            BatteryManager manager = context.getSystemService(BatteryManager.class);
+            if (manager == null) return 0.0;
+            long ua = manager.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+            if (ua == Long.MIN_VALUE || ua == Integer.MIN_VALUE) return 0.0;
+            // Some vendors invert CURRENT_NOW. Expose positive charge and negative discharge.
+            return (charging ? 1 : -1) * Math.abs(ua / 1000.0);
         } catch (RuntimeException ignored) {
-            return null;
+            return 0.0;
         }
     }
 
@@ -183,18 +178,18 @@ final class BatteryTelemetry {
         final int pct;
         final boolean charging;
         final Double temperatureC;
-        final Double currentMa;
+        final double currentMa;
         final Integer etaMinutes;
         final boolean fastCharging;
         final boolean thermalGuard;
 
-        Reading(int pct, boolean charging, Double temperatureC, Double currentMa, Integer etaMinutes) {
+        Reading(int pct, boolean charging, Double temperatureC, double currentMa, Integer etaMinutes) {
             this.pct = pct;
             this.charging = charging;
             this.temperatureC = temperatureC;
             this.currentMa = currentMa;
             this.etaMinutes = etaMinutes;
-            fastCharging = charging && currentMa != null && currentMa >= FAST_CHARGING_CURRENT_MA;
+            fastCharging = charging && currentMa >= FAST_CHARGING_CURRENT_MA;
             thermalGuard = charging && temperatureC != null && temperatureC > 41.0;
         }
     }

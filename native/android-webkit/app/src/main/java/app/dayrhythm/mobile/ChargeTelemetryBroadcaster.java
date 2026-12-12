@@ -18,6 +18,7 @@ final class ChargeTelemetryBroadcaster {
             packet.put("type", "battery");
             packet.put("levelPct", level);
             packet.put("charging", charging);
+            packet.put("currentMa", BatteryTelemetry.readCurrentMa(service, charging));
             packet.put("chargeLimitPct", limit);
             packet.put("chargeTimeRemainingMin", etaMinutes);
             packet.put("deviceLabel", "OnePlus 12R");

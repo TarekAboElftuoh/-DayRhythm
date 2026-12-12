@@ -19,6 +19,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     public static final String ACTION_MARK_DONE = "app.dayrhythm.mobile.ACTION_MARK_DONE";
     public static final String ACTION_SNOOZE = "app.dayrhythm.mobile.ACTION_SNOOZE";
     /** Notification swiped away / "stop" without marking anything done. */
+    static final String ACTION_DISMISS_CHARGE = "app.dayrhythm.mobile.DISMISS_CHARGE";
     public static final String ACTION_DISMISS = "app.dayrhythm.mobile.ACTION_DISMISS";
     public static final String ACTION_PENDING_QUEUE_UPDATED = "app.dayrhythm.mobile.ACTION_PENDING_QUEUE_UPDATED";
     public static final String ACTION_SCREEN_SHIELD_STAGE = "app.dayrhythm.mobile.ACTION_SCREEN_SHIELD_STAGE";
@@ -50,6 +51,17 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         if (context == null || intent == null) return;
         String action = intent.getAction();
         if (action == null) return;
+        if (ACTION_DISMISS_CHARGE.equals(action)) {
+            dismissMatching(context, "", "charge", "native_dismiss", 0L);
+            notifyWebDismissed("", "charge", "native_dismiss");
+            CloudSignalClient.sendAlarmDismiss(context, "native_dismiss",
+                    new AlertIdentity("", "charge", "charge", ""), null, null);
+            return;
+        }
+        if (BatteryChargeMonitor.ACTION_CHARGE_LOOP_TICK.equals(action)) {
+            SyncServiceIntents.startAction(context, action);
+            return;
+        }
         if (ACTION_SCREEN_SHIELD_STAGE.equals(action)) {
             ScreenShieldScheduler.onAlarmFired(context, intent);
             return;
@@ -80,8 +92,9 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 QuickActionProcessor.onMarkDone(context, intent, notifId, alarmId, kind, medId, doseTime, fusionJson, identity);
             } else if (ACTION_FIRE_ALARM.equals(action)) {
                 // A broadcast already queued when the old PendingIntent was canceled can still arrive.
-                if (StaleAlarmCleaner.isCurrentFire(context, notifId, alarmId,
-                        intent.getLongExtra(EXTRA_TRIGGER_AT_MS, 0L))) {
+                long at = intent.getLongExtra(EXTRA_TRIGGER_AT_MS, 0L);
+                if (notifId == FocusAlarm.CODE ? FocusAlarm.consume(context, at)
+                        : StaleAlarmCleaner.isCurrentFire(context, notifId, alarmId, at)) {
                     AlarmFirePipeline.onFire(context, notifId, alarmId, kind, title, body, medId, doseTime,
                             snoozeMin, fusionJson, identity);
                 }
@@ -138,13 +151,13 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
     static void triggerRemoteAlarm(
             Context context, String title, String body, String kind, int snoozeMinutes, String occurrenceKey,
-            String alertId, String soundFamily, boolean muted
+            String alertId, String soundFamily, boolean muted, boolean testRing
     ) {
-        AlarmFirePipeline.triggerRemoteAlarm(context, title, body, kind, snoozeMinutes, occurrenceKey, alertId, soundFamily, muted);
+        AlarmFirePipeline.triggerRemoteAlarm(context, title, body, kind, snoozeMinutes, occurrenceKey, alertId, soundFamily, muted, testRing);
     }
 
     public static void rescheduleFromPrefs(Context context) {
-        ExactAlarmScheduler.rescheduleFromPrefs(context);
+        ExactAlarmScheduler.restore(context, false);
     }
 
     public static void scheduleBatchFromJson(Context context, String jsonArrayStr) {

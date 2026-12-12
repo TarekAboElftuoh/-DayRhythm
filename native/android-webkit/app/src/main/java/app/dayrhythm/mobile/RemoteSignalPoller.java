@@ -37,8 +37,8 @@ final class RemoteSignalPoller {
         String soundFamily = getFirestoreString(payload, "soundFamily", "");
         boolean muted = getFirestoreBool(payload, "muted");
         // Keyless relayed alerts cannot be deduped: only explicit test rings pass.
-        if (occurrenceKey.isEmpty() && !getFirestoreBool(payload, "bypassSanctuary")
-                && !"test_ring".equals(getFirestoreString(payload, "action", ""))) return;
+        boolean testRing = "test_ring".equals(getFirestoreString(payload, "action", ""));
+        if (occurrenceKey.isEmpty() && !testRing) return;
         // The phone's own habit alarm is authoritative; a PC ring may come from a stale slot.
         if (("habit".equals(kind) || occurrenceKey.startsWith("habit_")) && PcScheduleGate.phoneOwnsHabits(app)) return;
         CloudSignalClient.MAIN.post(() -> {
@@ -52,6 +52,7 @@ final class RemoteSignalPoller {
                             .put("sourceLabel", sourceLabel)
                             .put("occurrenceKey", occurrenceKey)
                             .put("soundFamily", soundFamily)
+                            .put("bypassSanctuary", testRing)
                             .put("muted", muted);
                     MainActivity.activeInstance.evaluateJavascriptInWebView(
                             "window.dispatchEvent(new CustomEvent('dayrhythm:cloud-alert-trigger', { detail: " + detail + " }));"
@@ -61,7 +62,7 @@ final class RemoteSignalPoller {
                 }
             } else {
                 ReminderAlarmReceiver.triggerRemoteAlarm(
-                        app, title, body, kind, snoozeMin, occurrenceKey, alertId, soundFamily, muted);
+                        app, title, body, kind, snoozeMin, occurrenceKey, alertId, soundFamily, muted, testRing);
             }
         });
     }

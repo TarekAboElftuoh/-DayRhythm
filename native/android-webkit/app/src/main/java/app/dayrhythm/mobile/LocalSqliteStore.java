@@ -9,9 +9,12 @@ import android.database.sqlite.SQLiteOpenHelper;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * Ultra-fast local SQLite WAL store (<0.1ms reads, zero IndexedDB/WebLocks overhead).
- */
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+
+/** Process-wide SQLite queue. Activity recreation cannot drop writes or let a new reader pass them. */
 public final class LocalSqliteStore extends SQLiteOpenHelper {
     private static final String DB_NAME = "dayrhythm_v2.db";
     private static final int DB_VERSION = 1;
@@ -52,7 +55,38 @@ public final class LocalSqliteStore extends SQLiteOpenHelper {
         onCreate(db);
     }
 
-    public synchronized boolean upsertEntity(
+    private final ExecutorService queue = Executors.newSingleThreadExecutor();
+
+    boolean queueUpsert(String id, int kind, long seq, String client, long timestamp, boolean deleted, String json) {
+        if (id == null || id.isEmpty()) return false;
+        try {
+            queue.execute(() -> {
+                try {
+                    upsertEntity(id, kind, seq, client, timestamp, deleted, json);
+                } catch (RuntimeException failure) {
+                    android.util.Log.e("DayRhythmDb", "Queued write failed", failure);
+                }
+            });
+            return true;
+        } catch (RejectedExecutionException rejected) {
+            return false;
+        }
+    }
+
+    /** The synchronous WebView bridge waits on its own thread, never holding the store monitor. */
+    String loadAllJson() {
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return "";
+        try {
+            return queue.submit(this::readAllJson).get();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | RejectedExecutionException failure) {
+            android.util.Log.e("DayRhythmDb", "Queued read failed", failure);
+        }
+        return "";
+    }
+
+    private boolean upsertEntity(
             String entityId,
             int entityKind,
             long lamportSeq,
@@ -89,7 +123,7 @@ public final class LocalSqliteStore extends SQLiteOpenHelper {
         return true;
     }
 
-    public synchronized String loadAllJson() {
+    private String readAllJson() {
         JSONArray arr = new JSONArray();
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor c = db.rawQuery(

@@ -71,9 +71,8 @@ final class DayRhythmJsBridge {
     @JavascriptInterface
     public boolean sqliteUpsert(String entityId, int entityKind, long lamportSeq, String clientId,
                                 long timestampMs, boolean deleted, String payloadJson) {
-        executor.execute(() -> LocalSqliteStore.getInstance(activity)
-                .upsertEntity(entityId, entityKind, lamportSeq, clientId, timestampMs, deleted, payloadJson));
-        return true;
+        return LocalSqliteStore.getInstance(activity)
+                .queueUpsert(entityId, entityKind, lamportSeq, clientId, timestampMs, deleted, payloadJson);
     }
     @JavascriptInterface
     public String sqliteLoadAll() {
@@ -165,7 +164,8 @@ final class DayRhythmJsBridge {
     }
     @JavascriptInterface
     public void snoozeScreenShield(int minutes) {
-        executor.execute(() -> ScreenShieldScheduler.snooze(activity, minutes));
+        int safeMinutes = Math.max(1, Math.min(1440, minutes));
+        executor.execute(() -> ScreenShieldScheduler.snooze(activity, safeMinutes));
     }
     @JavascriptInterface
     public String consumePendingNativeActions() {
@@ -203,6 +203,19 @@ final class DayRhythmJsBridge {
     public void openAppSystemSettings() {
         permissions.openAppSystemSettings();
     }
+
+    @JavascriptInterface
+    public void setVibrateSoundFamilies(String familiesJson) {
+        SilencePolicy.setVibrateSoundFamilies(activity, familiesJson);
+    }
+    @JavascriptInterface
+    public void setBackRootState(boolean atRoot) {
+        activity.runOnUiThread(() -> activity.setBackRootState(atRoot));
+    }
+    @JavascriptInterface
+    public void openWriteSettings() { permissions.openWriteSettings(); }
+    @JavascriptInterface
+    public void openOverlaySettings() { permissions.openOverlaySettings(); }
 
     // Home-screen widgets. Saved on the bridge thread so snapshots keep their push order.
     @JavascriptInterface

@@ -15,7 +15,7 @@ import android.os.Looper;
  * 24/7 Special-Use Foreground Service for OnePlus 12R (immune to Android 14/15 6-hour dataSync timeout):
  * 1. Persistent Ongoing Countdown Notification showing next Calendar/Task/Water/Prayer/Medication.
  * 2. Native OnePlus 12R Dynamic Island / OxygenOS Live Alerts capsule activating at T-5m or T-10m
- *    with Emoji + live MM:SS seconds countdown.
+ *    with a system countdown.
  * 3. Automatic self-revival onTaskRemoved + resilient background WebSocket & network recovery relay.
  *
  * This class coordinates the lifecycle and intent routing; the work lives in the helpers it owns.
@@ -135,13 +135,13 @@ public class DayRhythmSyncService extends Service {
     }
 
     private void startForegroundCompat(Notification notif) {
-        foregroundPromoted = true;
-        notifications.markPosted();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIF_KEEPALIVE_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         } else {
             startForeground(NOTIF_KEEPALIVE_ID, notif);
         }
+        foregroundPromoted = true;
+        notifications.markPosted();
     }
 
     @Override
@@ -167,6 +167,7 @@ public class DayRhythmSyncService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        ensureForeground();
         if (intent != null && BatteryChargeMonitor.ACTION_CHARGE_LOOP_TICK.equals(intent.getAction())) {
             battery.runChargeLoopTick();
             return START_STICKY;
@@ -179,14 +180,12 @@ public class DayRhythmSyncService extends Service {
         }
 
         if (intent != null && ACTION_RECONNECT_WS.equals(intent.getAction())) {
-            ensureForeground();
             spirc.reconnectIfStale();
             return START_STICKY;
         }
 
         if (intent != null && (ACTION_SCHEDULE_UPDATED.equals(intent.getAction()) || ACTION_ADVANCE_SCHEDULE.equals(intent.getAction()))) {
             schedule.advanceToNextScheduledEvent();
-            ensureForeground();
             return START_STICKY;
         }
 
@@ -196,16 +195,15 @@ public class DayRhythmSyncService extends Service {
             if (state.liveTargetEpochMs <= System.currentTimeMillis() + 1000L
                     && !"none".equals(state.liveKind) && !"done".equals(state.liveKind)) {
                 schedule.advanceToNextScheduledEvent();
-                ensureForeground();
             } else {
                 state.persist();
-                startForegroundCompat(notifications.build());
+                notifications.refresh();
                 ticker.restart();
             }
             return START_STICKY;
         }
 
-        startForegroundCompat(notifications.build());
+        notifications.refresh();
         ticker.restart();
         spirc.connect();
         return START_STICKY;
