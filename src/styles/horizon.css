@@ -79,7 +79,7 @@ html.theme-sun .glass-btn--primary {
   .glass-card {
     background:
       linear-gradient(90deg, transparent 10%, var(--dr-rim) 50%, transparent 90%) top / 100% 1px no-repeat,
-      linear-gradient(160deg, rgba(127, 255, 212, 0.045) 0%, rgba(3, 7, 7, 0.96) 28%, #000000 100%);
+      linear-gradient(160deg, rgba(127, 255, 212, 0.045) 0%, rgba(3, 7, 7, 0.96) 28%, #000000 100%) #000;
   }
 
   .glass-elevated {
