@@ -67,7 +67,10 @@ import { withFirestoreWriteRetry } from './snapshotAndRetry';
 export type LiveAlertsLeadMinutes = 5 | 10 | 15 | 20 | 30;
 
 export interface OnePlusDeviceSettings {
+  /** Retired legacy key kept for existing payloads/tests; UI & bridge use `alertSliderEnabled`. */
   alertSliderLinked: boolean;
+  /** Whether the OnePlus Alert Slider controls Vibrate/Silent alarm policy (defaults ON). */
+  alertSliderEnabled?: boolean;
   liveAlertsEnabled: boolean;
   liveAlertsLeadMinutes: LiveAlertsLeadMinutes;
   liveAlertsAlwaysOn?: boolean;
@@ -80,6 +83,7 @@ export interface OnePlusDeviceSettings {
 
 export const DEFAULT_DEVICE_SETTINGS: OnePlusDeviceSettings = {
   alertSliderLinked: true,
+  alertSliderEnabled: true,
   liveAlertsEnabled: true,
   liveAlertsLeadMinutes: 10,
   liveAlertsAlwaysOn: false,

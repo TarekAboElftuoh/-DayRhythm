@@ -25,16 +25,16 @@ export const VibrateSoundChips = memo<VibrateSoundChipsProps>(({ value, onChange
   };
 
   return (
-    <div className="space-y-2 pt-2 border-t border-white/10">
+    <div className="space-y-2 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-zinc-200">
-          سلوك زر الاهتزاز — <bdi dir="ltr">Alert Slider</bdi>
+        <span className="font-semibold text-[var(--text-primary)]">
+          تخصيص التنبيهات في وضع الاهتزاز
         </span>
         <span className="font-mono-tabular text-[var(--dr-aqua)]">
           {activeList.length > 0 ? `يرن بالصوت: ${activeList.length}` : 'اهتزاز فقط للكل'}
         </span>
       </div>
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-[var(--text-muted)]">
         التنبيهات المفعّلة أدناه ترن بالصوت حتى عند وضع الهاتف على الاهتزاز، والباقي يهتز فقط.
       </p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="سلوك زر الاهتزاز">
@@ -49,7 +49,7 @@ export const VibrateSoundChips = memo<VibrateSoundChipsProps>(({ value, onChange
               className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
                 active
                   ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
-                  : 'border-white/10 bg-[#18181B] text-zinc-400 hover:text-zinc-200'
+                  : 'border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
               }`}
             >
               {labelAr}

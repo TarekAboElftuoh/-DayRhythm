@@ -10,9 +10,6 @@ export const DayModesSection: React.FC<{
   onToggleLowEnergyToday: () => void;
   travelActive: boolean;
   onOpenTravel: () => void;
-  isMobile?: boolean;
-  includeBiweeklyPcCleanup?: boolean;
-  onToggleBiweeklyPcCleanup?: (v: boolean) => void;
 }> = (p) => (
   <SettingsCard title="اليوم والأوضاع" Icon={CalendarCheck}>
     <div className="grid grid-cols-3 gap-2 w-full">

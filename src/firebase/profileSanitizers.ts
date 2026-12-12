@@ -201,41 +201,19 @@ export function sanitizeDeviceSettings(
   )
     ? (leadRaw as LiveAlertsLeadMinutes)
     : DEFAULT_DEVICE_SETTINGS.liveAlertsLeadMinutes;
+  const bool = (v: unknown, fb: boolean): boolean => (typeof v === 'boolean' ? v : fb);
 
   return {
-    alertSliderLinked:
-      typeof raw?.alertSliderLinked === 'boolean'
-        ? raw.alertSliderLinked
-        : DEFAULT_DEVICE_SETTINGS.alertSliderLinked,
-    liveAlertsEnabled:
-      typeof raw?.liveAlertsEnabled === 'boolean'
-        ? raw.liveAlertsEnabled
-        : DEFAULT_DEVICE_SETTINGS.liveAlertsEnabled,
+    alertSliderLinked: bool(raw?.alertSliderLinked, DEFAULT_DEVICE_SETTINGS.alertSliderLinked),
+    alertSliderEnabled: bool(raw?.alertSliderEnabled, DEFAULT_DEVICE_SETTINGS.alertSliderEnabled ?? true),
+    liveAlertsEnabled: bool(raw?.liveAlertsEnabled, DEFAULT_DEVICE_SETTINGS.liveAlertsEnabled),
     liveAlertsLeadMinutes: lead,
-    liveAlertsAlwaysOn:
-      typeof raw?.liveAlertsAlwaysOn === 'boolean'
-        ? raw.liveAlertsAlwaysOn
-        : DEFAULT_DEVICE_SETTINGS.liveAlertsAlwaysOn ?? false,
-    liveAlertsShowCharging:
-      typeof raw?.liveAlertsShowCharging === 'boolean'
-        ? raw.liveAlertsShowCharging
-        : DEFAULT_DEVICE_SETTINGS.liveAlertsShowCharging ?? true,
-    persistentCountdownNotif:
-      typeof raw?.persistentCountdownNotif === 'boolean'
-        ? raw.persistentCountdownNotif
-        : DEFAULT_DEVICE_SETTINGS.persistentCountdownNotif ?? true,
-    aquaTouchMode:
-      typeof raw?.aquaTouchMode === 'boolean'
-        ? raw.aquaTouchMode
-        : DEFAULT_DEVICE_SETTINGS.aquaTouchMode,
-    ltpoNight1Hz:
-      typeof raw?.ltpoNight1Hz === 'boolean'
-        ? raw.ltpoNight1Hz
-        : DEFAULT_DEVICE_SETTINGS.ltpoNight1Hz,
-    pocketProtectionEnabled:
-      typeof raw?.pocketProtectionEnabled === 'boolean'
-        ? raw.pocketProtectionEnabled
-        : DEFAULT_DEVICE_SETTINGS.pocketProtectionEnabled,
+    liveAlertsAlwaysOn: bool(raw?.liveAlertsAlwaysOn, DEFAULT_DEVICE_SETTINGS.liveAlertsAlwaysOn ?? false),
+    liveAlertsShowCharging: bool(raw?.liveAlertsShowCharging, DEFAULT_DEVICE_SETTINGS.liveAlertsShowCharging ?? true),
+    persistentCountdownNotif: bool(raw?.persistentCountdownNotif, DEFAULT_DEVICE_SETTINGS.persistentCountdownNotif ?? true),
+    aquaTouchMode: bool(raw?.aquaTouchMode, DEFAULT_DEVICE_SETTINGS.aquaTouchMode),
+    ltpoNight1Hz: bool(raw?.ltpoNight1Hz, DEFAULT_DEVICE_SETTINGS.ltpoNight1Hz),
+    pocketProtectionEnabled: bool(raw?.pocketProtectionEnabled, DEFAULT_DEVICE_SETTINGS.pocketProtectionEnabled),
   };
 }
 

@@ -1,27 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import {
-  BellRing,
-  BatteryCharging,
-  Columns2,
-  Power,
-  Rows2,
-  Volume2,
-  VolumeX,
-  PictureInPicture2,
-  Cloud,
-} from 'lucide-react';
-import {
+import type {
   BatteryGuardState,
-  CapsuleOrientation,
-  CapsuleSize,
   GeoLocation,
   PhoneBatteryTelemetry,
   QuietModeType,
   ScheduleBlock,
 } from '../../types/dayrhythm';
-import { QUIET_MODE_LABELS } from '../../engines/i18n';
-import { CapsulePrefs } from '../FloatingPiPCapsule';
-
+import type { UpdateCheckResult } from '../../services/updateCheckService';
+import type { CapsulePrefs } from '../FloatingPiPCapsule';
 
 export interface OverlaySimulatorViewProps {
   blocks: ScheduleBlock[];
@@ -42,6 +27,13 @@ export interface OverlaySimulatorViewProps {
   onChangeCapsulePrefs?: (next: CapsulePrefs) => void;
   activeLocation?: GeoLocation;
   firestoreSynced?: boolean;
+  bedtimeMin?: number;
+  wakeMin?: number;
+  timeZone?: string;
+  nowTickMin?: number;
+  onCheckAppUpdates?: () => void;
+  isCheckingUpdates?: boolean;
+  availableUpdate?: UpdateCheckResult | null;
 }
 
 export function formatEtaAr(etaMin?: number): string {
@@ -54,4 +46,3 @@ export function formatEtaAr(etaMin?: number): string {
   }
   return `متبقي ~${etaMin} دقيقة`;
 }
-

@@ -9,6 +9,7 @@ import { useUpdatesAndSignOut } from './useUpdatesAndSignOut';
 import { useBatteryGuardHandlers } from './useBatteryGuardHandlers';
 import { useWidgetBridgeEffect } from './useWidgetBridgeEffect';
 import { onWidgetDeepLinkNav } from '../services/widgetDeepLinkBus';
+import { useVibrateFamilies } from './useVibrateFamilies';
 
 export function useAppController() {
   const b = useAppBaseState();
@@ -164,6 +165,7 @@ export function useAppController() {
   });
 
   useEffect(() => onWidgetDeepLinkNav(() => handleSelectTab('dashboard')), [handleSelectTab]);
+  const handleSetVibrateFamilies = useVibrateFamilies(b.updateLifeProfileLocal);
 
   return {
     surfaceTheme, themeWaveDirection, activeTab, handleSelectTab, 
@@ -222,7 +224,7 @@ export function useAppController() {
     handleExecuteHabitActions, handleApplyAppSettings, handleApplySettingsPatch,
     currentSettingsSnapshot, handleExecuteMemoryActions, pendingAssistantPrompt,
     setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice, handleSaveCloudApiUrl, quietRemainingSec,
-    alarmRinging: b.alarmRinging, isRefreshingWorkspaceToken: b.isRefreshingWorkspaceToken,
+    alarmRinging: b.alarmRinging, isRefreshingWorkspaceToken: b.isRefreshingWorkspaceToken, nowTickMin: b.nowTickMin, handleSetVibrateFamilies,
     };
 }
 

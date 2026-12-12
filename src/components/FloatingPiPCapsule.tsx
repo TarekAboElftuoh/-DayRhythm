@@ -15,7 +15,6 @@ import { useNativeWindowsCapsule } from './pip/useNativeWindowsCapsule';
 import { useDocumentPiP } from './pip/useDocumentPiP';
 import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
 import { computePhoneBatteryBadge, getCapsuleSizeTokens } from './capsule/capsuleHelpers';
-import { NativeWindowsCapsuleTrigger } from './capsule/NativeWindowsCapsuleTrigger';
 import { CapsuleInlineSurface, computeCapsuleTimers } from './pip/CapsuleInlineSurface';
 import './FloatingPiPCapsule.css';
 
@@ -165,26 +164,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
 
   if (isNativeAndroidApk) return null;
 
-  if (isNativeWindowsExe) {
-    const showNative = () => {
-      try {
-        webviewBridge?.postMessage?.(JSON.stringify({ type: 'show-native-capsule' }));
-      } catch {
-        // ignore
-      }
-    };
-    return (
-      <div className="desktop-capsule-dock px-4 pb-2 pt-1">
-        <NativeWindowsCapsuleTrigger
-          menuOpen={menuOpen}
-          setMenuOpen={setMenuOpen}
-          prefs={prefs}
-          updatePrefs={updatePrefs}
-          showNative={showNative}
-        />
-      </div>
-    );
-  }
+  if (isNativeWindowsExe) return null;
 
   return (
     <div className="desktop-capsule-dock px-4 pb-2 pt-1">

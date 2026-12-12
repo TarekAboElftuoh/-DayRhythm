@@ -4,7 +4,7 @@ import { OfflineIndicator } from './OfflineIndicator';
 import { DEFAULT_LOGO_ID } from './logoRegistry';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 import { setBackRootState } from '../services/nativeBridgeTypes';
-import { isAndroidNativeApp } from '../services/platform';
+import { isAndroidNativeApp, resolveNavPlatform } from '../services/platform';
 import { isWindowsWebView } from '../app/alertMatch';
 import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT } from '../app/completeAlertItem';
 import { useNativeCardDone } from '../app/nativeCard';
@@ -24,7 +24,6 @@ export function AppModals(props: AppModalsProps) {
     handleAcknowledgeAudioAlert,
     handleAddMemory,
     handleApplyTravel,
-    handleCheckAppUpdates,
     handleDeleteMemory,
     handleDetectGpsLocation,
     handleDisableTravel,
@@ -38,13 +37,10 @@ export function AppModals(props: AppModalsProps) {
     handleSnoozeAlert,
     handleStopSmartChargeAlert,
     handleToggleComplete,
-    handleToggleBiweeklyPcCleanup,
     handleToggleIncludePrayerAnchors,
     handleToggleLanguage,
     handleToggleLowEnergyToday,
     lowEnergyActive,
-    availableUpdate,
-    isCheckingUpdates,
     adhanOverrideSilent,
     handleToggleAdhanOverrideSilent,
     handleToggleMedication,
@@ -53,7 +49,6 @@ export function AppModals(props: AppModalsProps) {
     handleUpdateMemory,
     handleUpdateSoundRepeat,
     handleUpdateSunlightSettings,
-    includeBiweeklyPcCleanup,
     includePrayerAnchors,
     isDetectingGps,
     isLifeProfileModalOpen,
@@ -176,7 +171,7 @@ export function AppModals(props: AppModalsProps) {
             onToggleLowEnergyToday={handleToggleLowEnergyToday}
             travelActive={travelState.active}
             onOpenTravel={() => setIsTravelModalOpen(true)}
-            onOpenPhoneTab={() => handleSelectTab('mobile')}
+            onOpenDeviceTab={() => handleSelectTab(resolveNavPlatform() === 'mobile' ? 'mobile' : 'overlay')}
             memories={memories}
             onAddMemory={handleAddMemory}
             onUpdateMemory={handleUpdateMemory}
@@ -188,16 +183,11 @@ export function AppModals(props: AppModalsProps) {
             onToggleIncludePrayerAnchors={handleToggleIncludePrayerAnchors}
             adhanOverrideSilent={adhanOverrideSilent}
             onToggleAdhanOverrideSilent={handleToggleAdhanOverrideSilent}
-            includeBiweeklyPcCleanup={includeBiweeklyPcCleanup}
-            onToggleBiweeklyPcCleanup={handleToggleBiweeklyPcCleanup}
             calendarConnected={!needsAuth}
             onGoogleSignOut={handleGoogleSignOut}
             soundRepeats={lifeProfile.soundRepeats ?? DEFAULT_SOUND_REPEATS}
             onUpdateSoundRepeat={handleUpdateSoundRepeat}
             onTriggerTaskAlert={triggerTaskAlert}
-            onCheckAppUpdates={handleCheckAppUpdates}
-            isCheckingUpdates={isCheckingUpdates}
-            availableUpdate={availableUpdate}
             activeBrandLogo={{
               titleAr: activeBrandLogo.titleAr,
               src: activeBrandLogo.src,

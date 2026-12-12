@@ -1,21 +1,16 @@
 import React, { useEffect, useState } from 'react';
+import { BatteryCharging, Cloud } from 'lucide-react';
 import { getWindowsWebView } from '../services/nativeBridgeTypes';
-import { Cloud } from 'lucide-react';
-import {
-  BatteryGuardState,
-  CapsuleOrientation,
-  CapsuleSize,
-  GeoLocation,
-  PhoneBatteryTelemetry,
-  ScheduleBlock,
-} from '../types/dayrhythm';
-import { CapsulePrefs } from './FloatingPiPCapsule';
-
-import { formatEtaAr, type OverlaySimulatorViewProps } from './overlay/types';
-import { CapsuleSettingsCard } from './overlay/CapsuleSettingsCard';
+import type { CapsuleOrientation, CapsuleSize } from '../types/dayrhythm';
+import type { CapsulePrefs } from './FloatingPiPCapsule';
 import { subscribeCapsuleVisibility } from './pip/capsuleVisibility';
 import { AlertsSyncCard } from './overlay/AlertsSyncCard';
-import { BatteryTelemetryCard } from './overlay/BatteryTelemetryCard';
+import { CapsulePreview } from './overlay/CapsulePreview';
+import { CapsuleSettingsCard } from './overlay/CapsuleSettingsCard';
+import { PcShieldGroup } from './overlay/PcShieldGroup';
+import { PcSystemGroup } from './overlay/PcSystemGroup';
+import { formatEtaAr, type OverlaySimulatorViewProps } from './overlay/types';
+import { useWindowsPrefs } from './overlay/useWindowsPrefs';
 
 export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
   quietMode,
@@ -25,30 +20,28 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
   onTriggerRing,
   onDismissTwoWay,
   phoneBattery,
-  phoneChargeLimitPct,
-  onChangeChargeLimit,
   capsulePrefs = { orientation: 'horizontal', size: 'md' },
   onChangeCapsulePrefs,
-  activeLocation,
   firestoreSynced = false,
+  bedtimeMin = 23 * 60,
+  wakeMin = 7 * 60,
+  timeZone = 'Africa/Cairo',
+  nowTickMin = 0,
+  onCheckAppUpdates,
+  isCheckingUpdates = false,
+  availableUpdate = null,
 }) => {
-  const webviewBridge = getWindowsWebView();
-  const isNativeWindowsExe = Boolean(webviewBridge?.postMessage);
+  const isNativeWindowsExe = Boolean(getWindowsWebView()?.postMessage);
+  const { prefs: winPrefs, setPref: setWinPref } = useWindowsPrefs(isNativeWindowsExe);
   const [capsuleHidden, setCapsuleHidden] = useState(false);
+
   useEffect(() => subscribeCapsuleVisibility((visible) => setCapsuleHidden(!visible)), []);
 
   const batteryFresh = Boolean(
-    phoneBattery && Date.now() - phoneBattery.updatedAtMs < 45 * 60_000
+    phoneBattery && Date.now() - phoneBattery.updatedAtMs < 45 * 60_000,
   );
-  const batteryEtaLabel =
-    batteryFresh && phoneBattery?.charging
-      ? formatEtaAr(phoneBattery.chargeTimeRemainingMin)
-      : '';
-  const batteryAtLimit = Boolean(
-    batteryFresh &&
-      phoneBattery?.charging &&
-      phoneBattery.levelPct >= phoneChargeLimitPct
-  );
+  const batteryEta =
+    batteryFresh && phoneBattery?.charging ? formatEtaAr(phoneBattery.chargeTimeRemainingMin) : '';
 
   const updateCapsule = (patch: Partial<CapsulePrefs>) => {
     onChangeCapsulePrefs?.({
@@ -60,58 +53,80 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-[1040px] px-4 sm:px-6 py-6 space-y-5">
-      {/* Clean Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
-        <div>
-          <h1 className="text-lg font-bold text-white">وضع الكمبيوتر</h1>
-          <p className="text-xs text-zinc-400 mt-1">
-            التحكم المباشر في كبسولة سطح المكتب، بطارية الهاتف، والتزامن اللحظي للتنبيهات
-          </p>
-        </div>
+    <div dir="rtl" className="mx-auto max-w-[1040px] px-4 sm:px-6 py-6 space-y-4">
+      <section className="glass-card rounded-2xl border p-4 space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-lg font-bold text-[var(--text-primary)]">وضع الكمبيوتر</h1>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
+            <span className="inline-flex items-center gap-1.5">
+              <Cloud
+                strokeWidth={1.75}
+                className={`h-4 w-4 ${firestoreSynced ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
+                aria-hidden="true"
+              />
+              <span>{firestoreSynced ? 'متزامن مع الهاتف' : 'غير متزامن'}</span>
+            </span>
+            {batteryFresh && phoneBattery && (
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true">·</span>
+                <BatteryCharging strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-aqua)]" aria-hidden="true" />
+                <span>بطارية الهاتف</span>
+                <bdi dir="ltr" className="font-mono-tabular font-semibold text-[var(--text-primary)]">
+                  {phoneBattery.levelPct}%
+                </bdi>
+                {batteryEta && <span>({batteryEta})</span>}
+              </span>
+            )}
+          </div>
+        </header>
 
-        <div className="flex items-center gap-2 text-xs text-zinc-400">
-          <Cloud strokeWidth={1.75}
-            className={`w-4 h-4 ${firestoreSynced ? 'text-[var(--dr-aqua)]' : 'text-zinc-500'}`}
-          />
-          <span>
-            {firestoreSynced
-              ? 'مزامنة سحابية لحظية مع الهاتف (تعمل على أي شبكة)'
-              : 'سجّل الدخول بحساب Google لتفعيل المزامنة اللحظية'}
-          </span>
-        </div>
-      </header>
+        <CapsulePreview
+          orientation={capsulePrefs.orientation}
+          size={capsulePrefs.size}
+          shimmerEnabled={winPrefs.capsuleShimmer ?? true}
+        />
+      </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+      <div className="grid gap-4 md:grid-cols-2 items-start">
         <CapsuleSettingsCard
           isNativeWindowsExe={isNativeWindowsExe}
-          webviewBridge={webviewBridge}
           capsulePrefs={capsulePrefs}
           updateCapsule={updateCapsule}
+          winPrefs={winPrefs}
+          setWinPref={setWinPref}
           capsuleHidden={capsuleHidden}
         />
-        <div className="grid min-w-0 gap-4">
-          <BatteryTelemetryCard
-            phoneBattery={phoneBattery}
-            phoneChargeLimitPct={phoneChargeLimitPct}
-            batteryFresh={batteryFresh}
-            batteryAtLimit={batteryAtLimit}
-            batteryEtaLabel={batteryEtaLabel}
-            onChangeChargeLimit={onChangeChargeLimit}
-          />
-          <AlertsSyncCard
-            isNativeWindowsExe={isNativeWindowsExe}
-            webviewBridge={webviewBridge}
-            quietMode={quietMode}
-            stealthAudioOnly={stealthAudioOnly}
-            onToggleStealthAudioOnly={onToggleStealthAudioOnly}
-            alarmRinging={alarmRinging}
-            onTriggerRing={onTriggerRing}
-            onDismissTwoWay={onDismissTwoWay}
-          />
-        </div>
+
+        <AlertsSyncCard
+          capsulePrefs={capsulePrefs}
+          updateCapsule={updateCapsule}
+          quietMode={quietMode}
+          stealthAudioOnly={stealthAudioOnly}
+          onToggleStealthAudioOnly={onToggleStealthAudioOnly}
+          secondaryAlerts={winPrefs.secondaryAlerts}
+          onToggleSecondaryAlerts={(enabled) => setWinPref('secondaryAlerts', enabled)}
+          alarmRinging={alarmRinging}
+          onTriggerRing={onTriggerRing}
+          onDismissTwoWay={onDismissTwoWay}
+        />
+
+        <PcShieldGroup
+          bedtimeMin={bedtimeMin}
+          wakeMin={wakeMin}
+          timeZone={timeZone}
+          nowTickMin={nowTickMin}
+          isNativeWindowsExe={isNativeWindowsExe}
+        />
+
+        <PcSystemGroup
+          isNativeWindowsExe={isNativeWindowsExe}
+          autoLaunch={winPrefs.autoLaunch ?? true}
+          onToggleAutoLaunch={(enabled) => setWinPref('autoLaunch', enabled)}
+          onCheckAppUpdates={onCheckAppUpdates}
+          isCheckingUpdates={isCheckingUpdates}
+          availableUpdate={availableUpdate}
+        />
       </div>
     </div>
   );
 };
-

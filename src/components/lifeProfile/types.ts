@@ -11,7 +11,6 @@ import type {
   SunlightSettings,
   TaskSoundCategory,
 } from '../../types/dayrhythm';
-import type { UpdateCheckResult } from '../../services/updateCheckService';
 
 export function useIsMobileViewport(): boolean {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -39,7 +38,7 @@ export interface LifeProfileModalProps {
   onToggleLowEnergyToday: () => void;
   travelActive: boolean;
   onOpenTravel: () => void;
-  onOpenPhoneTab: () => void;
+  onOpenDeviceTab: () => void;
   memories: MemoryItem[];
   onAddMemory: (input: { category: MemoryCategory; ruleText: string }) => void;
   onUpdateMemory?: (id: string, patch: { category: MemoryCategory; ruleText: string }) => void;
@@ -51,8 +50,6 @@ export interface LifeProfileModalProps {
   onToggleIncludePrayerAnchors?: () => void;
   adhanOverrideSilent?: boolean;
   onToggleAdhanOverrideSilent?: () => void;
-  includeBiweeklyPcCleanup?: boolean;
-  onToggleBiweeklyPcCleanup?: (v: boolean) => void;
   calendarConnected?: boolean;
   onGoogleSignOut?: () => Promise<void>;
   soundRepeats?: SoundRepeatMap;
@@ -62,9 +59,6 @@ export interface LifeProfileModalProps {
     category: TaskSoundCategory,
     options?: PreviewAlertOptions
   ) => void;
-  onCheckAppUpdates?: () => void;
-  isCheckingUpdates?: boolean;
-  availableUpdate?: UpdateCheckResult | null;
   activeBrandLogo?: { titleAr: string; src: string; isDefault?: boolean } | null;
   onOpenLogoPicker?: () => void;
   googleDriveSynced?: boolean;

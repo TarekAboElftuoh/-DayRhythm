@@ -108,7 +108,7 @@ export function useQuietSanctuary({
       const previous = sliderPreferenceRef.current;
       if (previous?.raw === raw) return;
       const settings = toPlainRecord(raw ? JSON.parse(raw) : null);
-      const linked = toPlainRecord(settings.deviceSettings).alertSliderLinked === true;
+      const linked = toPlainRecord(settings.deviceSettings).alertSliderEnabled !== false;
       if (previous?.linked !== linked) {
         // A settings-only wrapper leaves the cached alarm schedule intact.
         bridge.scheduleExactAlarms(JSON.stringify({ alertSliderLinked: linked }));

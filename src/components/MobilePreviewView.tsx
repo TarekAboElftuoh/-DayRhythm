@@ -1,57 +1,37 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { GlassButton } from './ui/GlassButton';
-import { GlassSwitch } from './ui/GlassSwitch';
-import {
-  BatteryCharging,
-  MapPin,
-  BellRing,
-  CheckCircle2,
-  Cloud,
-  SlidersHorizontal,
-  ChevronDown,
-  ChevronUp,
-  Volume2,
-  VolumeX,
-  ShieldCheck,
-  RefreshCw,
-  ExternalLink,
-  AlertTriangle,
-  Clock,
-  Sparkles,
-  RotateCcw,
-} from 'lucide-react';
-import {
-  AppLanguage,
-  BatteryGuardState,
-  GeoLocation,
-  HydrationDayLog,
-  PhoneBatteryTelemetry,
-  PrayerTimeItem,
-  QuietModeType,
-  ScheduleBlock,
-  TravelState,
-} from '../types/dayrhythm';
-import { LiveAlertsLeadMinutes, OnePlusDeviceSettings } from '../firebase';
-import { QUIET_MODE_LABELS } from '../engines/i18n';
+import { BellRing, CheckCircle2, Cloud } from 'lucide-react';
 import { AndroidPermissionsCard } from './AndroidPermissionsCard';
 import {
   type AndroidPermissionsStatus,
   getAndroidPermissionsStatus,
   isAndroidNative,
-  openLiveAlertSettings,
 } from '../services/androidPermissions';
 import type { MobilePreviewViewProps } from './mobile/types';
 import { LiveAlertsSection } from './mobile/LiveAlertsSection';
-import { GpsAndHardwareSection } from './mobile/GpsAndHardwareSection';
+import { PhoneAlertSliderCard } from './mobile/PhoneAlertSliderCard';
+import { PhoneChargingCard, PhoneGpsCard } from './mobile/GpsAndHardwareSection';
+import { PhoneWidgetsCard } from './mobile/PhoneWidgetsCard';
+import { PhoneShieldCard } from './mobile/PhoneShieldCard';
+import { PhoneSystemCard } from './mobile/PhoneSystemCard';
+
+function hasMissingAndroidPermission(perms: AndroidPermissionsStatus | null): boolean {
+  if (!perms) return false;
+  const promotedOk = perms.promotedAlerts ?? perms.notifications;
+  return !(
+    perms.notifications &&
+    perms.exactAlarm &&
+    perms.batteryOptimization &&
+    perms.fullScreenIntent &&
+    perms.dndPolicy &&
+    perms.location &&
+    promotedOk
+  );
+}
 
 export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   quietMode,
-  quietRemainingSec,
   batteryGuard,
-  onSimulateCharge90,
-  onSimulatePowerDisconnect,
-  onSimulateBedtimeLowBattery,
   onToggleBypassCharging,
   hasShakeUndoActive,
   onTriggerShakeUndo,
@@ -60,6 +40,8 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   onDismissTwoWay,
   deviceSettings,
   onUpdateDeviceSettings,
+  vibrateSoundFamilies,
+  onChangeVibrateFamilies,
   firestoreSynced,
   activeLocation,
   onRefreshGps,
@@ -69,11 +51,17 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   onUpdatePhoneChargeLimit,
   smartChargeAlertEnabled = true,
   onToggleSmartChargeAlertEnabled,
+  bedtimeMin = 23 * 60,
+  wakeMin = 7 * 60,
+  timeZone = 'Africa/Cairo',
+  nowTickMin = 0,
+  onCheckAppUpdates,
+  isCheckingUpdates = false,
+  availableUpdate = null,
 }) => {
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const isAndroid = isAndroidNative();
   const [androidPerms, setAndroidPerms] = useState<AndroidPermissionsStatus | null>(() =>
-    getAndroidPermissionsStatus()
+    getAndroidPermissionsStatus(),
   );
 
   useEffect(() => {
@@ -101,26 +89,33 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
       : phoneBattery?.charging
         ? 'قيد الشحن الآن'
         : 'غير موصول بالشاحن';
-  const promotedGranted = androidPerms ? Boolean(androidPerms.promotedAlerts ?? androidPerms.notifications) : null;
+  const promotedGranted = androidPerms
+    ? Boolean(androidPerms.promotedAlerts ?? androidPerms.notifications)
+    : null;
+  const permissionsMissing = isAndroid && hasMissingAndroidPermission(androidPerms);
 
   return (
-    <div className="mx-auto max-w-[1040px] px-4 sm:px-6 py-5 sm:py-6 space-y-4">
-      {/* Clean Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
+    <div dir="rtl" className="mx-auto max-w-[1040px] px-4 sm:px-6 py-5 sm:py-6 space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border-locked)]">
         <div>
-          <h1 className="text-lg font-bold text-white">إعدادات الهاتف (OnePlus 12R)</h1>
-          <p className="text-xs text-zinc-400 mt-1">
-            التحكم في Dynamic Island، الإشعار الثابت بالعدّاد، ومزامنة GPS والبطارية مع الكمبيوتر
+          <h1 className="text-lg font-bold text-[var(--text-primary)]">
+            إعدادات الهاتف (<bdi dir="ltr">OnePlus 12R</bdi>)
+          </h1>
+          <p className="text-xs text-[var(--text-muted)] mt-1">
+            التحكم في <bdi dir="ltr">Live Alerts</bdi>، زر التنبيه، الشحن، الودجتس ومزامنة <bdi dir="ltr">GPS</bdi>
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-zinc-400">
-          <Cloud strokeWidth={1.75} className={`w-4 h-4 ${firestoreSynced ? 'text-[var(--dr-aqua)]' : 'text-zinc-500'}`} />
+        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <Cloud
+            strokeWidth={1.75}
+            className={`w-4 h-4 ${firestoreSynced ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
+            aria-hidden="true"
+          />
           <span>{firestoreSynced ? 'متزامن لحظياً مع الكمبيوتر' : 'غير متصل'}</span>
         </div>
       </header>
 
-      {/* Active Ringing Banner (Two-Way Dismiss) */}
       <AnimatePresence>
         {alarmRinging && (
           <m.div
@@ -131,7 +126,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
             className="rounded-2xl border border-[#4ADE80]/35 bg-[#4ADE80]/10 p-4 flex flex-wrap items-center justify-between gap-4"
           >
             <div className="flex items-center gap-2.5 text-sm font-bold text-[var(--dr-success)]">
-              <BellRing strokeWidth={1.75} className="w-4 h-4" />
+              <BellRing strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
               <span>يوجد تنبيه نشط الآن</span>
             </div>
             <button
@@ -139,12 +134,14 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
               onClick={onDismissTwoWay}
               className="min-h-[44px] px-4 rounded-xl bg-[var(--dr-success)] text-black text-xs font-bold hover:bg-emerald-300 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
+              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
               <span>إيقاف التنبيه على الهاتف والكمبيوتر معاً</span>
             </button>
           </m.div>
         )}
       </AnimatePresence>
+
+      {permissionsMissing && <AndroidPermissionsCard />}
 
       <LiveAlertsSection
         deviceSettings={deviceSettings}
@@ -155,12 +152,18 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
         showChargingPill={showChargingPill}
         persistentEnabled={persistentEnabled}
       />
-      <GpsAndHardwareSection
-        activeLocation={activeLocation}
-        onRefreshGps={onRefreshGps}
-        gpsSyncing={gpsSyncing}
+
+      {isAndroid && (
+        <PhoneAlertSliderCard
+          deviceSettings={deviceSettings}
+          onUpdateDeviceSettings={onUpdateDeviceSettings}
+          vibrateSoundFamilies={vibrateSoundFamilies}
+          onChangeVibrateFamilies={onChangeVibrateFamilies}
+        />
+      )}
+
+      <PhoneChargingCard
         quietMode={quietMode}
-        quietRemainingSec={quietRemainingSec}
         phoneBattery={phoneBattery}
         batteryEtaText={batteryEtaText}
         phoneChargeLimitPct={phoneChargeLimitPct}
@@ -169,88 +172,37 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
         onToggleSmartChargeAlertEnabled={onToggleSmartChargeAlertEnabled}
         batteryGuard={batteryGuard}
         onToggleBypassCharging={onToggleBypassCharging}
-        onSimulateCharge90={onSimulateCharge90}
-        onSimulatePowerDisconnect={onSimulatePowerDisconnect}
-        onSimulateBedtimeLowBattery={onSimulateBedtimeLowBattery}
         onTriggerRing={onTriggerRing}
         alarmRinging={alarmRinging}
         onDismissTwoWay={onDismissTwoWay}
         hasShakeUndoActive={hasShakeUndoActive}
         onTriggerShakeUndo={onTriggerShakeUndo}
       />
-      {/* Secondary / Advanced Hardware Settings & Live Permissions */}
-      <section className="glass-card rounded-2xl border overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setAdvancedOpen((v) => !v)}
-          className="w-full min-h-[52px] px-4 py-3.5 flex items-center justify-between gap-3 text-end hover:bg-white/[0.02] transition-colors cursor-pointer"
-        >
-          <span className="flex items-center gap-2 text-xs font-bold text-zinc-200">
-            <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-zinc-400" />
-            <span>الأذونات الحقيقية وإعدادات الهاردوير (OnePlus 12R)</span>
-          </span>
-          {advancedOpen ? (
-            <ChevronUp strokeWidth={1.75} className="w-4 h-4 text-zinc-400" />
-          ) : (
-            <ChevronDown strokeWidth={1.75} className="w-4 h-4 text-zinc-400" />
-          )}
-        </button>
 
-        <AnimatePresence initial={false}>
-          {advancedOpen && (
-            <m.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden"
-            >
-              <div className="px-4 pb-4 pt-3 border-t border-white/[0.06] space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {(
-                    [
-                      {
-                        key: 'aquaTouchMode' as const,
-                        title: 'وضع اللمس المبلل (Aqua Touch)',
-                        desc: 'تكبير أزرار التأكيد عند الوضوء أو المطر',
-                      },
-                    ] as const
-                  ).map((item) => {
-                    const enabled = Boolean(deviceSettings[item.key]);
-                    return (
-                      <div
-                        key={item.key}
-                        className="glass-card flex items-center justify-between gap-3 rounded-2xl border p-4"
-                      >
-                        <div className="min-w-0">
-                          <div id={`preview-${item.key}-label`} className="text-xs font-semibold text-white">{item.title}</div>
-                          <div className="text-xs text-zinc-400 mt-0.5">{item.desc}</div>
-                        </div>
-                        <GlassSwitch
-                          ariaLabelledBy={`preview-${item.key}-label`}
-                          checked={enabled}
-                          onChange={(checked) => onUpdateDeviceSettings({ [item.key]: checked })}
-                          className="shrink-0"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
+      {isAndroid && <PhoneWidgetsCard />}
 
-                {isAndroid ? (
-                  <AndroidPermissionsCard />
-                ) : (
-                  <div className="glass-card rounded-xl border px-3.5 py-3 text-xs text-zinc-400 flex items-center gap-2">
-                    <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-                    <span>افتح التطبيق على هاتف OnePlus 12R لمراجعة وتفعيل أذونات النظام الحقيقية مباشرة.</span>
-                  </div>
-                )}
-              </div>
-            </m.div>
-          )}
-        </AnimatePresence>
-      </section>
+      {isAndroid && (
+        <PhoneShieldCard
+          bedtimeMin={bedtimeMin}
+          wakeMin={wakeMin}
+          timeZone={timeZone}
+          nowTickMin={nowTickMin}
+        />
+      )}
+
+      <PhoneGpsCard
+        activeLocation={activeLocation}
+        onRefreshGps={onRefreshGps}
+        gpsSyncing={gpsSyncing}
+      />
+
+      <PhoneSystemCard
+        onCheckAppUpdates={onCheckAppUpdates}
+        isCheckingUpdates={isCheckingUpdates}
+        availableUpdate={availableUpdate}
+      />
+
+      {isAndroid && !permissionsMissing && <AndroidPermissionsCard />}
     </div>
   );
 };
-

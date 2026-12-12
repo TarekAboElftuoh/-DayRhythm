@@ -12,7 +12,7 @@ const GeminiAssistantView = lazy(() => import('../components/GeminiAssistantView
 
 export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
-    activeTab, language, lastDeletedBlock, shakeUndoSecondsLeft, handleTriggerShakeUndo, hydrationToday, medications, quietMode, quietRemainingSec, needsAuth, authUser, isLoggingIn, calendarEvents, dayTasks, loadingEvents, chatMessages, setChatMessages, handleGoogleSignIn, handleGoogleSignOut, refreshWorkspace, handleExecuteCalendarActions, handleExecuteTaskActions, batteryGuard, phoneBattery, phoneChargeLimitPct, handleUpdatePhoneChargeLimit, smartChargeAlertEnabled, handleToggleSmartChargeAlertEnabled, firestoreSynced, googleDriveSynced, lifeProfile, setIsLifeProfileModalOpen, memories, handleDetectGpsLocation, isDetectingGps, creativePlacements, habits, resolvedHabits, liveBlocks, alarmRinging, handleToggleBypassCharging, handleDismissTwoWay, handleTriggerRing, handleSimulateCharge90, handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery, deviceSettings, handleUpdateDeviceSettings, activeLocation, capsuleTimerState, stealthAudioOnly, setStealthAudioOnly, handleSimulateWindowsWake, capsulePrefs, handleUpdateCapsulePrefs, hasOpenedAssistantRef, assistantContextSummary, handleResetChatMode, handleExecuteMedicationActions, handleExecuteCreativeActions, handleExecuteHabitActions, handleUpdateLifeProfile, handleApplyAppSettings, handleApplySettingsPatch, currentSettingsSnapshot, handleExecuteMemoryActions, pendingAssistantPrompt, setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice, handleAddMemory, handleUpdateMemory, handleDeleteMemory, handleSaveCloudApiUrl,
+    activeTab, language, lastDeletedBlock, shakeUndoSecondsLeft, handleTriggerShakeUndo, hydrationToday, medications, quietMode, quietRemainingSec, needsAuth, authUser, isLoggingIn, calendarEvents, dayTasks, loadingEvents, chatMessages, setChatMessages, handleGoogleSignIn, handleGoogleSignOut, refreshWorkspace, handleExecuteCalendarActions, handleExecuteTaskActions, batteryGuard, phoneBattery, phoneChargeLimitPct, handleUpdatePhoneChargeLimit, smartChargeAlertEnabled, handleToggleSmartChargeAlertEnabled, firestoreSynced, googleDriveSynced, lifeProfile, setIsLifeProfileModalOpen, memories, handleDetectGpsLocation, isDetectingGps, creativePlacements, habits, resolvedHabits, liveBlocks, alarmRinging, handleToggleBypassCharging, handleDismissTwoWay, handleTriggerRing, handleSimulateCharge90, handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery, deviceSettings, handleUpdateDeviceSettings, activeLocation, activeTimeZone, dailyRhythmPlan, nowTickMin, handleSetVibrateFamilies, handleCheckAppUpdates, isCheckingUpdates, availableUpdate, capsuleTimerState, stealthAudioOnly, setStealthAudioOnly, handleSimulateWindowsWake, capsulePrefs, handleUpdateCapsulePrefs, hasOpenedAssistantRef, assistantContextSummary, handleResetChatMode, handleExecuteMedicationActions, handleExecuteCreativeActions, handleExecuteHabitActions, handleUpdateLifeProfile, handleApplyAppSettings, handleApplySettingsPatch, currentSettingsSnapshot, handleExecuteMemoryActions, pendingAssistantPrompt, setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice, handleAddMemory, handleUpdateMemory, handleDeleteMemory, handleSaveCloudApiUrl,
   } = a;
 
   return (
@@ -67,10 +67,19 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onDismissTwoWay={handleDismissTwoWay}
             deviceSettings={deviceSettings}
             onUpdateDeviceSettings={handleUpdateDeviceSettings}
+            vibrateSoundFamilies={lifeProfile.vibrateSoundFamilies}
+            onChangeVibrateFamilies={handleSetVibrateFamilies}
             phoneChargeLimitPct={phoneChargeLimitPct}
             onUpdatePhoneChargeLimit={handleUpdatePhoneChargeLimit}
             smartChargeAlertEnabled={smartChargeAlertEnabled}
             onToggleSmartChargeAlertEnabled={handleToggleSmartChargeAlertEnabled}
+            bedtimeMin={dailyRhythmPlan.bedtimeMin}
+            wakeMin={dailyRhythmPlan.wakeMin}
+            timeZone={activeTimeZone}
+            nowTickMin={nowTickMin}
+            onCheckAppUpdates={handleCheckAppUpdates}
+            isCheckingUpdates={isCheckingUpdates}
+            availableUpdate={availableUpdate}
             firestoreSynced={firestoreSynced || googleDriveSynced}
           /></Suspense>
           </m.div>
@@ -110,6 +119,13 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             capsulePrefs={capsulePrefs}
             onChangeCapsulePrefs={handleUpdateCapsulePrefs}
             activeLocation={activeLocation}
+            bedtimeMin={dailyRhythmPlan.bedtimeMin}
+            wakeMin={dailyRhythmPlan.wakeMin}
+            timeZone={activeTimeZone}
+            nowTickMin={nowTickMin}
+            onCheckAppUpdates={handleCheckAppUpdates}
+            isCheckingUpdates={isCheckingUpdates}
+            availableUpdate={availableUpdate}
             firestoreSynced={firestoreSynced || googleDriveSynced}
           /></Suspense>
           </m.div>
