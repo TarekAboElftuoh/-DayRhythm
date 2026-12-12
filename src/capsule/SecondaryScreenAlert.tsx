@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Droplets, Pill } from 'lucide-react';
 import { AlertCard, type AlertCardAction } from '../components/AlertCard';
 import { FluentEmoji } from '../components/FluentEmoji';
-import { getWindowsWebView } from '../services/nativeBridgeTypes';
+import { getWindowsWebView, type NativeMedicationSafetyFields } from '../services/nativeBridgeTypes';
 
 /**
  * Full-screen alert shown on the secondary monitor by SecondaryScreenAlertForm.cs.
@@ -10,7 +10,7 @@ import { getWindowsWebView } from '../services/nativeBridgeTypes';
  * and pulsing so it can't be missed from across the room. Actions are posted back to the host.
  */
 
-interface AlertPayload {
+export interface AlertPayload {
   occurrenceKey?: string;
   emoji: string;
   title: string;
@@ -20,8 +20,24 @@ interface AlertPayload {
   isHydration: boolean;
   isMedication: boolean;
   medicationId: string;
+  earliestSafeDoseAtMs?: NativeMedicationSafetyFields['earliestSafeDoseAtMs'] | null;
   isContinuous: boolean;
   snoozeMinutes: number;
+}
+
+const MAX_JS_EPOCH_MS = 8_640_000_000_000_000;
+
+export function formatEarliestSafeDose12h(ts: unknown, isMedication: boolean): string | null {
+  if (!isMedication || typeof ts !== 'number' || !Number.isFinite(ts) || ts <= 0 || ts > MAX_JS_EPOCH_MS) {
+    return null;
+  }
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime())) return null;
+  const hours24 = date.getHours();
+  const minutes = date.getMinutes();
+  const period = hours24 >= 12 ? 'م' : 'ص';
+  const hours12 = hours24 % 12 || 12;
+  return `${String(hours12).padStart(2, '0')}:${String(minutes).padStart(2, '0')} ${period}`;
 }
 
 const EMPTY: AlertPayload = {
@@ -45,17 +61,20 @@ const post = (msg: Record<string, unknown>) => {
   }
 };
 
-export const SecondaryScreenAlert: React.FC = () => {
+export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayload> }> = ({ initialAlert }) => {
+  const search = typeof window !== 'undefined' ? window.location.search : '';
   const [alert, setAlert] = useState<AlertPayload>(() =>
-    new URLSearchParams(window.location.search).get('demo') === '1'
-      ? { ...EMPTY, emoji: '🕌', title: 'صلاة العصر', sourceLabel: 'مواقيت الصلاة · حان وقت الأذان', time12h: '02:30 م' }
-      : EMPTY
+    initialAlert
+      ? { ...EMPTY, ...initialAlert }
+      : new URLSearchParams(search).get('demo') === '1'
+        ? { ...EMPTY, emoji: '🕌', title: 'صلاة العصر', sourceLabel: 'مواقيت الصلاة · حان وقت الأذان', time12h: '02:30 م' }
+        : EMPTY
   );
   // Hide the card until real data arrives (no flash of the EMPTY placeholder).
   const [ready, setReady] = useState(
-    () => !getWindowsWebView() || new URLSearchParams(window.location.search).get('demo') === '1'
+    () => Boolean(initialAlert) || !getWindowsWebView() || new URLSearchParams(search).get('demo') === '1'
   );
-  const compact = new URLSearchParams(window.location.search).get('compact') === '1';
+  const compact = new URLSearchParams(search).get('compact') === '1';
   const [startedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const cardRef = useRef<HTMLDivElement>(null);
@@ -78,7 +97,7 @@ export const SecondaryScreenAlert: React.FC = () => {
     const onMsg = (e: { data: unknown }) => {
       const d = e.data as { type?: string; alert?: Partial<AlertPayload> } | null;
       if (d?.type === 'alert-state' && d.alert) {
-        setAlert((prev) => ({ ...prev, ...d.alert }));
+        setAlert({ ...EMPTY, ...d.alert });
         setReady(true);
       }
     };
@@ -96,6 +115,15 @@ export const SecondaryScreenAlert: React.FC = () => {
   const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000));
   const elapsedText = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
   const isMed = alert.isMedication && Boolean(alert.medicationId);
+  const earliestSafeDoseText = formatEarliestSafeDose12h(alert.earliestSafeDoseAtMs, isMed);
+  const earliestSafeDoseNode = earliestSafeDoseText ? (
+    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-300">
+      <span>أقرب وقت آمن للجرعة التالية:</span>
+      <bdi dir="ltr" className="font-digits text-[#7FFFD4]">
+        {earliestSafeDoseText}
+      </bdi>
+    </div>
+  ) : null;
   // Single "تم" for every kind: the host completes water / med / habit with the exact occurrenceKey, then dismisses.
   const doneLabel = alert.isHydration ? 'شربت كوب ماء' : isMed ? 'أخذت الجرعة' : 'تم';
   const stopOnly: AlertCardAction[] =
@@ -141,13 +169,18 @@ export const SecondaryScreenAlert: React.FC = () => {
           onSnooze={(m) => post({ type: 'alert-snooze', minutes: m, occurrenceKey: alert.occurrenceKey || '' })}
           onClose={compact ? () => post({ type: 'alert-dismiss', occurrenceKey: alert.occurrenceKey || '' }) : undefined}
           footer={
-            compact ? undefined : (
-              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-                <span>بدأ من <span className="font-digits text-zinc-200">{elapsedText}</span></span>
-                <span aria-hidden="true">·</span>
-                <span>إيقافه هنا يُغلق تنبيه الهاتف فوراً</span>
+            earliestSafeDoseNode || !compact ? (
+              <div className="flex flex-col items-center gap-2">
+                {earliestSafeDoseNode}
+                {!compact && (
+                  <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                    <span>بدأ من <span className="font-digits text-zinc-200">{elapsedText}</span></span>
+                    <span aria-hidden="true">·</span>
+                    <span>إيقافه هنا يُغلق تنبيه الهاتف فوراً</span>
+                  </div>
+                )}
               </div>
-            )
+            ) : undefined
           }
         />
       </div>

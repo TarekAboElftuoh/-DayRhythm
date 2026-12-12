@@ -165,7 +165,7 @@ namespace DayRhythm
         {
             try
             {
-                _web?.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "alert-state", alert = _payload }));
+                _web?.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "alert-state", alert = _payload.ForAlertWebView() }));
             }
             catch { /* WebView2 closed or is not ready. */ }
         }

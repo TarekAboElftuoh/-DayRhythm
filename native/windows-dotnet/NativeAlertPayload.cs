@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Serialization;
 
 namespace DayRhythm
 {
@@ -17,6 +18,8 @@ namespace DayRhythm
         public bool isMedication { get; set; }
         public string medicationId { get; set; } = "";
         public string medicationDoseTime24 { get; set; } = "";
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? earliestSafeDoseAtMs { get; set; }
         public bool isContinuous { get; set; }
         public int durationSeconds { get; set; } = 300;
         public int snoozeMinutes { get; set; } = 5;
@@ -29,6 +32,17 @@ namespace DayRhythm
         public string blockId { get; set; } = "";
         public string soundFamily { get; set; } = "";
         public bool muted { get; set; }
+
+        private const long MaxJsEpochMs = 8_640_000_000_000_000L;
+
+        internal NativeAlertPayload ForAlertWebView()
+        {
+            if (!isMedication || earliestSafeDoseAtMs is null or <= 0 or > MaxJsEpochMs)
+            {
+                earliestSafeDoseAtMs = null;
+            }
+            return this;
+        }
 
         /// <summary>Is a close request about this card? An empty ref never matches.</summary>
         public bool Matches(string cardRef) =>
