@@ -158,7 +158,7 @@ export const WorkspaceSidebar: React.FC<{
                 value={newMemoryCat}
                 onChange={(e) => setNewMemoryCat(e.target.value as MemoryCategory)}
                 aria-label="تصنيف القاعدة"
-                className="min-h-[36px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--dr-aqua)]"
+                className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--dr-aqua)]"
               >
                 {MEMORY_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>

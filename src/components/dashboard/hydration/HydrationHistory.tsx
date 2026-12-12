@@ -21,7 +21,7 @@ export const HydrationHistory: React.FC<{
         type="button"
         aria-expanded={showChart}
         onClick={() => setShowChart((v) => !v)}
-        className="w-full min-h-[40px] sm:min-h-[32px] flex items-center justify-between gap-2 text-xs text-zinc-400 hover:text-[var(--dr-aqua)] cursor-pointer"
+        className="w-full min-h-[44px] sm:min-h-[32px] flex items-center justify-between gap-2 text-xs text-zinc-400 hover:text-[var(--dr-aqua)] cursor-pointer"
       >
         <span className="flex items-center gap-1">
           {showChart ? <ChevronUp strokeWidth={1.75} className="w-4 h-4" /> : <BarChart3 strokeWidth={1.75} className="w-4 h-4" />}

@@ -28,7 +28,7 @@ export const MemoryList: React.FC<{
           // Inside the Settings form, Enter must not submit (save) it.
           onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
           placeholder="بحث في قواعد الذاكرة..."
-          className="w-full min-h-[40px] sm:min-h-[34px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
+          className="w-full min-h-[44px] sm:min-h-[34px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
         />
       )}
 

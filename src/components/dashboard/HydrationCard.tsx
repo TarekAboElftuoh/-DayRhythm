@@ -159,7 +159,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
             type="button"
             aria-expanded={showHydrationSchedule}
             onClick={() => setShowHydrationSchedule((v) => !v)}
-            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+            className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
           >
             <span>مواعيد الأكواب</span>
             {showHydrationSchedule ? (

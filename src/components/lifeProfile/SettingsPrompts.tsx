@@ -53,7 +53,7 @@ export const SettingsClosePrompt: React.FC<{
           <GlassButton variant="primary" size="md" onClick={onSave} className="flex-1 text-xs">حفظ</GlassButton>
           <button type="button" onClick={onDiscard} className={secondary}>تجاهل التغييرات</button>
         </div>
-        <button type="button" onClick={onKeepEditing} className="w-full min-h-[36px] text-xs text-zinc-400 hover:text-white cursor-pointer">
+        <button type="button" onClick={onKeepEditing} className="w-full min-h-[44px] sm:min-h-[36px] text-xs text-zinc-400 hover:text-white cursor-pointer">
           متابعة التعديل
         </button>
       </div>
