@@ -1,6 +1,7 @@
 /** Phase 2 Tasks contracts shared by selectors, Tasks UI, and timeline. Types only. */
 import type React from 'react';
 import type { DayTask, TaskGridVisibility, TaskPriority, TaskRecurrence } from '../../types/rhythm/dayTask';
+import type { PrayerAnchor } from '../../types/rhythm/waveOne';
 export type { TaskSort, TaskView } from './taskViews';
 
 export interface TaskFilters {
@@ -30,6 +31,7 @@ export interface NewTaskDraft {
   emoji?: string;
   scheduledDate?: string;
   scheduledTime?: string;
+  prayerAnchor?: PrayerAnchor | null;
   /** Deadline; defaults to `scheduledDate`. */
   dueDate?: string;
   durationMin?: number;

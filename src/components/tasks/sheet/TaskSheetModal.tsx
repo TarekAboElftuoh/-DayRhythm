@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pin } from 'lucide-react';
 import type { AnchorLike } from '../../../engines/rhythm/dayTaskTimeline';
+import type { PrayerAnchorContext } from '../../../engines/rhythm/prayerAnchorResolver';
 import { useAutoEmoji } from '../../../hooks/useAutoEmoji';
 import { isAndroidNative } from '../../../services/androidPermissions';
 import { refineSavedEmoji } from '../../../services/gemini/eventEmoji';
@@ -32,6 +33,7 @@ export interface TaskSheetModalProps {
   dates: string[];
   todayIso: string;
   anchors?: AnchorLike[];
+  prayerCtx?: PrayerAnchorContext;
   busy?: BusySpan[];
   onClose: () => void;
   onCreate: (task: DayTask) => void;
@@ -42,10 +44,10 @@ export interface TaskSheetModalProps {
 
 /** Unified pure-OLED Add/Edit Task Sheet hosted inside a single PcModalFrame. */
 export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
-  isOpen, task, seed, lists, dates, todayIso, anchors, busy,
+  isOpen, task, seed, lists, dates, todayIso, anchors, prayerCtx, busy,
   onClose, onCreate, onPatch, onDelete, onAddList,
 }) => {
-  const { draft, isEdit, update, setDate, setTime, setRecurrence, dismissEmoji, planSave } =
+  const { draft, isEdit, update, setDate, setTime, setPrayerAnchor, setRecurrence, dismissEmoji, planSave } =
     useTaskSheetDraft({ isOpen, task, lists, todayIso, seed });
   const [tray, setTray] = useState<TaskSheetTrayId | null>(null);
 
@@ -103,6 +105,8 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
           dates={dates}
           scheduledDate={draft.scheduledDate}
           scheduledTime={draft.scheduledTime}
+          prayerAnchor={draft.prayerAnchor}
+          prayerCtx={prayerCtx}
           allowOverlap={draft.allowOverlap}
           gridVisibility={draft.gridVisibility}
           todayIso={todayIso}
@@ -111,6 +115,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
           busy={busy}
           onDateChange={setDate}
           onTimeChange={setTime}
+          onPrayerAnchorChange={setPrayerAnchor}
           onAllowOverlapChange={(allowOverlap) => update({ allowOverlap })}
           onGridVisibilityChange={(gridVisibility) => update({ gridVisibility })}
         />

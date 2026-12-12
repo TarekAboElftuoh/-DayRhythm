@@ -137,4 +137,12 @@ describe('spawnNextInstance', () => {
     expect(spawnNextInstance(done, [done, otherSeries], '2026-12-07', 9000)?.id).toBe('t_root~1');
     expect(addDaysIso('2026-01-31', 1)).toBe('2026-02-01');
   });
+
+  it('preserves prayerAnchor on spawned next recurring occurrence', () => {
+    const anchor = { ref: 'fajr' as const, edge: 'after' as const, offsetMin: 20 };
+    const done = mkTask({ recurrence: { freq: 'daily', interval: 1 }, prayerAnchor: anchor });
+    const spawned = spawnNextInstance(done, [done], '2026-12-07', 9000);
+    expect(spawned?.prayerAnchor).toEqual(anchor);
+    expect(spawned?.prayerAnchor).not.toBe(anchor);
+  });
 });

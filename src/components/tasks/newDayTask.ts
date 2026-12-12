@@ -18,6 +18,7 @@ export function buildNewDayTask(draft: NewTaskDraft & { subtasks?: Subtask[] }, 
   if (draft.emoji) task.emoji = draft.emoji;
   if (draft.scheduledDate) task.scheduledDate = draft.scheduledDate;
   if (draft.scheduledTime) task.scheduledTime = draft.scheduledTime;
+  if (draft.prayerAnchor) task.prayerAnchor = { ...draft.prayerAnchor };
   if (dueDate) task.dueDate = dueDate;
   if (draft.durationMin && draft.durationMin > 0) task.durationMin = draft.durationMin;
   if (draft.notes) task.notes = draft.notes;

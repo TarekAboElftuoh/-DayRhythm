@@ -6,7 +6,7 @@ vi.mock('firebase/firestore', () => ({
   collection: vi.fn(), deleteDoc: vi.fn(), doc: vi.fn(), onSnapshot: vi.fn(), setDoc: vi.fn(),
 }));
 
-import { applyRemoveList, applyRenameList, countOpenTasks, insertTask, type DayTask } from './useDayTasks';
+import { applyRemoveList, applyRenameList, applyTaskPatchesBatch, countOpenTasks, insertTask, type DayTask } from './useDayTasks';
 
 const mk = (id: string, listId: string, completed = false): DayTask => ({
   id, title: id, completed, listId, priority: 'medium', subtasks: [], createdAt: 1, updatedAtMs: 1,
@@ -45,5 +45,18 @@ describe('undo restore', () => {
     const after = insertTask([mk('b', 'عام')], t);
     expect(after.map((x) => x.id)).toEqual(['a', 'b']);
     expect(insertTask(after, t)).toHaveLength(2);
+  });
+
+  it('applyTaskPatchesBatch atomically patches live tasks and skips tombstones', () => {
+    const live = { ...mk('a', 'عام'), scheduledDate: '2026-04-12', scheduledTime: '10:00' };
+    const dead = { ...mk('b', 'عام'), deleted: true as const };
+    const { nextAll, changed } = applyTaskPatchesBatch(
+      [live, dead],
+      [{ id: 'a', changes: { scheduledTime: '10:15' } }, { id: 'b', changes: { scheduledTime: '11:00' } }],
+      5000,
+    );
+    expect(changed).toHaveLength(1);
+    expect(nextAll[0]).toMatchObject({ id: 'a', scheduledTime: '10:15', updatedAtMs: 5000 });
+    expect(nextAll[1].scheduledTime).toBeUndefined();
   });
 });

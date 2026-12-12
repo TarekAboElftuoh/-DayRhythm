@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  anchorHit, dayTaskAutoPlacePatch, dayTaskMovePatch, dayTaskPostponePatch, dayTaskUnplacePatch, nextDayTaskCompleted,
+  anchorHit, dayTaskAutoPlacePatch, dayTaskCascadePatch, dayTaskMovePatch, dayTaskPostponePatch, dayTaskUnplacePatch, nextDayTaskCompleted,
   nudgeAfterAnchor, parseDayTaskAlarmId, ringableDayTasks, selectTimedDayTasksOn, selectUntimedDayTasksOn,
 } from './dayTaskTimeline';
 import type { LockedInterval } from './timelineTypes';
@@ -154,5 +154,24 @@ describe('parseDayTaskAlarmId', () => {
   it('rejects other alarm ids', () => {
     expect(parseDayTaskAlarmId('task_2026-01-01_g1_600')).toBeNull();
     expect(parseDayTaskAlarmId(undefined)).toBeNull();
+  });
+});
+
+describe('prayer-relative DayTasks & cascade patch', () => {
+  it('resolves prayerAnchor live against prayers without mutating prayer timings', () => {
+    const snap = JSON.stringify(prayers);
+    const anchored = [
+      t({ id: 'p1', scheduledDate: ISO, prayerAnchor: { ref: 'fajr', edge: 'after', offsetMin: 20 } }),
+      t({ id: 'p2', scheduledDate: ISO, prayerAnchor: { ref: 'maghrib', edge: 'before', offsetMin: 15 } }),
+    ];
+    const timed = selectTimedDayTasksOn(anchored, ISO, 'tray', { prayers, profile, weekday: 2 });
+    expect(timed.map((x) => [x.id, x.startMin])).toEqual([['p1', 330], ['p2', 1065]]);
+    expect(selectUntimedDayTasksOn(anchored, ISO, 'tray', { prayers, profile, weekday: 2 })).toEqual([]);
+    expect(JSON.stringify(prayers)).toBe(snap);
+  });
+
+  it('builds cascade shift/restore and tray patches cleanly', () => {
+    expect(dayTaskCascadePatch(TODAY, 615)).toStrictEqual({ scheduledDate: TODAY, scheduledTime: '10:15', rolledOver: undefined });
+    expect(dayTaskCascadePatch(TODAY, null)).toStrictEqual({ scheduledDate: TODAY, scheduledTime: undefined, rolledOver: undefined });
   });
 });

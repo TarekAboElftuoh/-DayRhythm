@@ -17,6 +17,8 @@ import { withSystemTasks } from './timeline/gridVisibility';
 import { useRegisterGridDragStart } from './timeline/GridDragBridge';
 import { UnplacedDragGhost } from './timeline/UnplacedDragGhost';
 import { RippleShiftToast, useRippleToast } from './timeline/RippleShiftToast';
+import { CascadeReplanSheet } from './timeline/CascadeReplanSheet';
+import { useCascadeReplan } from './timeline/useCascadeReplan';
 import { useUnplacedTrayLayer } from './timeline/useUnplacedTrayLayer';
 import { useShowSystemEvents, useTimelineViewMode } from './timeline/useTimelineViewMode';
 import { TimelineNodes } from './timeline/TimelineNodes';
@@ -41,10 +43,10 @@ const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boole
 
 export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boolean }> = (props) => {
   const {
-    model: rawModel, occupiedPlacedBlocks, prayers, plan, profile, todayIso, language, nowMinutes, isSyncingAutoPlace = false,
+    model: rawModel, occupiedPlacedBlocks, prayers, plan, profile, todayIso, tomorrowIso, language, nowMinutes, isSyncingAutoPlace = false,
     onToggleBlockComplete, onToggleHabitToday, onToggleHabitLockMerge, onToggleDayTask, onConfirmAutoPlace,
     onCommitHabitMove, onCommitItemMove, onMoveToUnplaced, onRestoreItem, onDeleteEventBlock,
-    onPostponeUnplaced, onSelectFreeGap, onDeleteDayTask, calendarConnected, onUpdateEventDetails, listOnly = false,
+    onPostponeUnplaced, onSelectFreeGap, onDeleteDayTask, onBatchPatchDayTasks, calendarConnected, onUpdateEventDetails, listOnly = false,
   } = props;
   const [viewMode, setViewMode] = useTimelineViewMode(listOnly);
   const mode = listOnly ? 'list' : viewMode;
@@ -125,6 +127,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     onDropped: (placed) => pushUndo({ type: 'drop', item: placed }),
   });
 
+  const cascade = useCascadeReplan({
+    model: rawModel, nowMinutes, todayIso, tomorrowIso,
+    commitBlockChange: handleCommitBlockChange, onMoveToUnplaced, onBatchPatchDayTasks,
+  });
+
   useRegisterGridDragStart(startExternalDrag);
 
   // The block editor registers its own back handler (useBlockEditorDraft).
@@ -178,6 +185,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           listOnly={listOnly} viewMode={viewMode} language={language} onViewModeChange={setViewMode}
           showBackgroundEvents={showBackgroundEvents} onToggleBackground={handleToggleShowBackground}
           unplacedCount={rawModel.unplacedBlocks.length} onOpenAutoPlace={() => setConfirmSheetOpen(true)}
+          canCascade={cascade.canCascade} onOpenCascade={() => { haptic('tick'); cascade.setOpen(true); }}
         />
 
         <UnplacedTray {...trayProps} />
@@ -221,6 +229,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
         <UnplacedDragGhost drag={externalDrag} />
 
         <RippleShiftToast count={rippleToast.count} onUndo={() => void handleUndo()} />
+        <CascadeReplanSheet
+          open={cascade.open} isApplying={cascade.isApplying} plan={cascade.plan} language={language}
+          canPostponeTomorrow={Boolean(tomorrowIso)} onClose={() => cascade.setOpen(false)}
+          onApply={cascade.applyCascade} undoToast={cascade.undoToast} onUndo={() => void cascade.undoCascade()}
+        />
       </div>
     </MotionMaxScope>
   );

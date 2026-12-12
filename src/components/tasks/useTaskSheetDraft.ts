@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DayTask, TaskRecurrence } from '../../types/rhythm/dayTask';
+import type { PrayerAnchor } from '../../types/rhythm/waveOne';
 import {
   draftFromTask, emptyDraft, planTaskSave,
   type TaskSavePlan, type TaskSheetDraft, type TaskSheetSeed,
@@ -39,7 +40,7 @@ export function useTaskSheetDraft({ isOpen, task, lists, todayIso, seed }: UseTa
     setDraft((prev) => ({
       ...prev,
       scheduledDate: iso,
-      ...(iso ? {} : { scheduledTime: '', allowOverlap: false }),
+      ...(iso ? {} : { scheduledTime: '', prayerAnchor: null, allowOverlap: false }),
     }));
   }, []);
 
@@ -47,8 +48,18 @@ export function useTaskSheetDraft({ isOpen, task, lists, todayIso, seed }: UseTa
     setDraft((prev) => ({
       ...prev,
       scheduledTime: time,
+      prayerAnchor: null,
       ...(time && !prev.scheduledDate ? { scheduledDate: todayIso } : {}),
       ...(!time ? { allowOverlap: false } : {}),
+    }));
+  }, [todayIso]);
+
+  const setPrayerAnchor = useCallback((anchor: PrayerAnchor | null, resolvedTime24?: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      prayerAnchor: anchor,
+      ...(anchor && !prev.scheduledDate ? { scheduledDate: todayIso } : {}),
+      ...(anchor && resolvedTime24 ? { scheduledTime: resolvedTime24 } : {}),
     }));
   }, [todayIso]);
 
@@ -79,6 +90,7 @@ export function useTaskSheetDraft({ isOpen, task, lists, todayIso, seed }: UseTa
     update,
     setDate,
     setTime,
+    setPrayerAnchor,
     setRecurrence,
     dismissEmoji,
     reset,

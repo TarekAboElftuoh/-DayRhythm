@@ -18,7 +18,7 @@ const MODES: ReadonlyArray<{ id: MedAnchorMode; labelAr: string }> = [
 ];
 
 const PRAYERS: readonly PrayerRef[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
-const OFFSETS = [5, 10, 15, 30, 45, 60] as const;
+const OFFSETS = [5, 10, 15, 20, 30, 45, 60] as const;
 const REF_LABEL = { ...PRAYER_DURATION_LABELS_AR, sleep: 'النوم', wake: 'الاستيقاظ' };
 
 const ACTIVE_CLS =

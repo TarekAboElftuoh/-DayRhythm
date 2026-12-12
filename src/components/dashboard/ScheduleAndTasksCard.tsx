@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { haptic } from '../../services/hapticBridge';
 import { subscribeWidgetDeepLink } from '../../services/widgetDeepLinkBus';
 import type { DayTask } from '../../types/rhythm/dayTask';
@@ -43,6 +44,10 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
 
   const editTask = sheet?.mode === 'edit' ? (d.dayTasks.tasks.find((t) => t.id === sheet.id) ?? null) : null;
   const dates = useQuickDates(d.activeTimeZone, d.todayCairoIso);
+  const taskPrayerCtx = useMemo(
+    () => ({ prayers: d.prayers, profile: d.lifeProfile, weekday: weekdayOfIso(d.todayCairoIso) }),
+    [d.prayers, d.lifeProfile, d.todayCairoIso],
+  );
   const openEdit = (id: string) => setSheet({ mode: 'edit', id });
   const openCreate: OpenTaskCreator = (seed) => setSheet({ mode: 'add', seed });
   const deleteWithUndo = (task: DayTask) => {
@@ -101,6 +106,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
               dates={dates}
               todayIso={d.todayCairoIso}
               anchors={d.taskAnchors}
+              prayerCtx={taskPrayerCtx}
               busy={d.taskBusy}
               onClose={() => setSheet(null)}
               onCreate={d.dayTasks.upsert}

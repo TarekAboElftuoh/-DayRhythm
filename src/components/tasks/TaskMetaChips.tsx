@@ -1,6 +1,7 @@
 import React from 'react';
 import { EyeOff, Repeat } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayer/formatting';
+import { formatPrayerAnchorAr } from '../../engines/rhythm/prayerAnchorResolver';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { overdueDays } from './taskLenses';
 
@@ -22,6 +23,11 @@ export const TaskMetaChips: React.FC<{ task: DayTask; todayIso: string; tomorrow
       {date && (
         <span className="shrink-0 font-mono-tabular text-[var(--dr-aqua)]">
           {dateLabel}{time ? ` ${formatTime24To12h(time, 'ar')}` : ''}
+        </span>
+      )}
+      {task.prayerAnchor && (
+        <span className="shrink-0 rounded-full bg-[var(--dr-aqua)]/10 px-1.5 text-[var(--dr-aqua)]">
+          {formatPrayerAnchorAr(task.prayerAnchor)}
         </span>
       )}
       {durationMin ? <span className="shrink-0"><bdi dir="ltr" className="font-mono-tabular">{durationMin}</bdi> د</span> : null}

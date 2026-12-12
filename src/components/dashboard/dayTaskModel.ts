@@ -196,3 +196,23 @@ export function applyRemoveList(
     tasks: tasks.map((t) => (t.listId === name ? { ...t, listId: DEFAULT_LISTS[0] } : t)),
   };
 }
+
+/** Atomic batch patch for cascade replan & single-step undo: stamps every changed live task once. */
+export function applyTaskPatchesBatch(
+  all: readonly DayTask[],
+  entries: ReadonlyArray<{ readonly id: string; readonly changes: Partial<DayTask> }>,
+  now: number,
+): { nextAll: DayTask[]; changed: DayTask[] } {
+  if (entries.length === 0) return { nextAll: [...all], changed: [] };
+  const byId = new Map(entries.map((e) => [e.id, e.changes] as const));
+  const changed: DayTask[] = [];
+  const nextAll = all.map((cur) => {
+    if (cur.deleted) return cur;
+    const ch = byId.get(cur.id);
+    if (!ch) return cur;
+    const stamped = stampTask(cur, { ...cur, ...ch }, now);
+    changed.push(stamped);
+    return stamped;
+  });
+  return { nextAll, changed };
+}

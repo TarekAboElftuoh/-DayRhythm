@@ -7,6 +7,7 @@ import type { DailyRhythmPlan, MedAnchorRef, MedDoseAnchor, PrayerTimeItem } fro
 import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows, type PrayerWindow, type PrayerWindowProfile } from '../prayer/prayerWindows';
 import { wrap1440 } from './constants';
+import { resolvePrayerAnchorMinutes } from './prayerAnchorResolver';
 
 export interface MedAnchorContext {
   prayers: ReadonlyArray<Pick<PrayerTimeItem, 'id' | 'adhanMinutes' | 'isObligatory'>>;
@@ -42,18 +43,11 @@ export function resolveMedAnchorMinutes(anchor: MedDoseAnchor, ctx: MedAnchorCon
   const { plan } = ctx;
   if (ref === 'wake') return toGrid(plan.dayStartMin + offsetMin);
   if (ref === 'sleep') return toGrid(plan.bedtimeMin - offsetMin);
-  const window = resolvePrayerWindows([...ctx.prayers], ctx.profile, plan.weekday).find((w) => w.prayer.id === ref);
-  if (!window) return null;
-  const buffer = medPrayerBuffer(ctx);
-  const minute = edge === 'before' ? window.startMin - offsetMin : window.endMin + offsetMin;
-  const snapped = Math.round(minute / STEP) * STEP;
-  if (edge === 'after' && offsetMin >= 0 && snapped < window.endMin) {
-    return wrap1440(Math.ceil(minute / STEP) * STEP);
-  }
-  if (edge === 'before' && offsetMin === firstSafeOffset(buffer)) {
-    return wrap1440(lastGridBefore(window.startMin - buffer));
-  }
-  return wrap1440(snapped);
+  return resolvePrayerAnchorMinutes(
+    { ref, edge, offsetMin },
+    { prayers: ctx.prayers, profile: ctx.profile, weekday: plan.weekday },
+    { stepMin: STEP, boundary: 'wrap' },
+  );
 }
 
 type PrayerId = PrayerTimeItem['id'];

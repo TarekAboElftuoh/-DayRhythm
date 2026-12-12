@@ -185,4 +185,20 @@ describe('seeded draft & gridVisibility', () => {
       kind: 'patch', changes: { scheduledDate: undefined, scheduledTime: undefined, rolledOver: undefined },
     });
   });
+
+  it('creates, updates, and clears prayerAnchor cleanly', () => {
+    const anchor = { ref: 'fajr' as const, edge: 'after' as const, offsetMin: 20 };
+    const created = planTaskSave(null, { ...emptyDraft(LISTS), title: 'أذكار', prayerAnchor: anchor }, TODAY);
+    expect(created.kind).toBe('create');
+    if (created.kind === 'create') {
+      expect(created.task.scheduledDate).toBe(TODAY);
+      expect(created.task.prayerAnchor).toEqual(anchor);
+    }
+
+    const existing = makeTask({ scheduledDate: TODAY, prayerAnchor: anchor });
+    expect(planTaskSave(existing, draftFromTask(existing), TODAY)).toEqual({ kind: 'noop' });
+    expect(planTaskSave(existing, { ...draftFromTask(existing), prayerAnchor: null }, TODAY)).toEqual({
+      kind: 'patch', changes: { prayerAnchor: null },
+    });
+  });
 });

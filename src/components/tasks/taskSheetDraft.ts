@@ -1,4 +1,6 @@
 import type { DayTask, Subtask, TaskGridVisibility, TaskPriority, TaskRecurrence } from '../../types/rhythm/dayTask';
+import type { PrayerAnchor } from '../../types/rhythm/waveOne';
+import { samePrayerAnchor } from '../../engines/rhythm/prayerAnchorResolver';
 import { schedulePatch } from '../dashboard/dayTaskModel';
 import { buildNewDayTask } from './newDayTask';
 
@@ -12,6 +14,7 @@ export interface TaskSheetDraft {
   listId: string;
   scheduledDate: string;
   scheduledTime: string;
+  prayerAnchor?: PrayerAnchor | null;
   durationMin?: number;
   recurrence?: TaskRecurrence;
   dueDate?: string;
@@ -41,6 +44,7 @@ export const draftFromTask = (task: DayTask): TaskSheetDraft => ({
   listId: task.listId,
   scheduledDate: task.scheduledDate ?? '',
   scheduledTime: task.scheduledTime ?? '',
+  prayerAnchor: task.prayerAnchor ? { ...task.prayerAnchor } : null,
   durationMin: task.durationMin,
   recurrence: task.recurrence
     ? { ...task.recurrence, ...(task.recurrence.byWeekday ? { byWeekday: [...task.recurrence.byWeekday] } : {}) }
@@ -91,16 +95,18 @@ export function planTaskSave(
   const dueDate = draft.dueDate?.trim() || undefined;
 
   if (!original) {
-    const scheduledDate = rawDate || (rawTime || draft.recurrence ? todayIso : undefined);
+    const prayerAnchor = draft.prayerAnchor ?? undefined;
+    const scheduledDate = rawDate || (rawTime || prayerAnchor || draft.recurrence ? todayIso : undefined);
     const scheduledTime = scheduledDate && rawTime ? rawTime : undefined;
     const emoji = draft.emojiDismissed ? undefined : (draft.emoji || autoEmoji || undefined);
-    const allowOverlap = scheduledTime && draft.allowOverlap ? true : undefined;
+    const allowOverlap = (scheduledTime || prayerAnchor) && draft.allowOverlap ? true : undefined;
     const gridVisibility = draft.gridVisibility !== 'grid' ? draft.gridVisibility : undefined;
     return {
       kind: 'create',
       task: buildNewDayTask({
         title, listId: draft.listId, priority: draft.priority, emoji,
-        scheduledDate, scheduledTime, dueDate, durationMin, notes,
+        scheduledDate, scheduledTime, prayerAnchor: scheduledDate ? prayerAnchor : undefined,
+        dueDate, durationMin, notes,
         recurrence: draft.recurrence, allowOverlap, gridVisibility, subtasks: normalizeSubtasks(draft.subtasks),
       }),
     };
@@ -115,8 +121,13 @@ export function planTaskSave(
 
   const nextDate = rawDate || undefined;
   const nextTime = nextDate ? (rawTime || undefined) : undefined;
+  const nextAnchor = nextDate ? (draft.prayerAnchor ?? null) : null;
   if (nextDate !== (original.scheduledDate || undefined) || nextTime !== (original.scheduledTime || undefined)) {
     Object.assign(changes, schedulePatch(nextDate, nextTime));
+  }
+  if (!samePrayerAnchor(original.prayerAnchor, nextAnchor)) {
+    changes.prayerAnchor = nextAnchor;
+    if (nextDate && original.rolledOver) changes.rolledOver = undefined;
   }
 
   const origDur = original.durationMin && original.durationMin > 0 ? original.durationMin : undefined;
@@ -125,7 +136,7 @@ export function planTaskSave(
   if (dueDate !== (original.dueDate || undefined)) changes.dueDate = dueDate;
   if (notes !== (original.notes?.trim() || undefined)) changes.notes = notes;
 
-  const nextOverlap = nextTime && draft.allowOverlap ? true : undefined;
+  const nextOverlap = (nextTime || nextAnchor) && draft.allowOverlap ? true : undefined;
   if (nextOverlap !== (original.allowOverlap ? true : undefined)) changes.allowOverlap = nextOverlap;
 
   if (draft.gridVisibility !== (original.gridVisibility ?? 'grid')) {

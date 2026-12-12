@@ -1,5 +1,8 @@
 /** Scheduled DayTasks → timeline/alert selectors and schedule patches, plus Fixed-Anchor nudge. Pure. */
 import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
+import type { PrayerAnchor } from '../../types/rhythm/waveOne';
+import { formatMinutes24h } from '../prayer/formatting';
+import { resolvePrayerAnchorMinutes, type PrayerAnchorContext } from './prayerAnchorResolver';
 import { findLockedCollision } from './timelineIntervals';
 import type { LockedInterval } from './timelineTypes';
 
@@ -9,6 +12,7 @@ export interface DayTaskLike {
   completed: boolean;
   scheduledDate?: string;
   scheduledTime?: string;
+  prayerAnchor?: PrayerAnchor | null;
   durationMin?: number;
   allowOverlap?: boolean;
   rolledOver?: boolean;
@@ -23,6 +27,7 @@ export interface TimedDayTask {
   startMin: number;
   durationMin?: number;
   allowOverlap?: boolean;
+  prayerAnchor?: PrayerAnchor | null;
   gridVisibility?: 'system' | 'hidden';
   completed: boolean;
 }
@@ -60,19 +65,31 @@ function parseTimeMin(t: string | undefined): number | null {
   return h < 24 && mi < 60 ? h * 60 + mi : null;
 }
 
-/** A rolled-over time is only a hint unless the user chose `keep_time`. */
-const activeStartMin = (t: DayTaskLike, mode: TaskRolloverMode): number | null =>
-  t.rolledOver === true && mode !== 'keep_time' ? null : parseTimeMin(t.scheduledTime);
+/** A rolled-over time is only a hint unless the user chose `keep_time`. Prayer anchors resolve live against prayers. */
+function activeStartMin(t: DayTaskLike, mode: TaskRolloverMode, prayerCtx?: PrayerAnchorContext): number | null {
+  if (t.rolledOver === true && mode !== 'keep_time') return null;
+  if (t.prayerAnchor && prayerCtx) {
+    const resolved = resolvePrayerAnchorMinutes(t.prayerAnchor, prayerCtx);
+    if (resolved !== null) return resolved;
+  }
+  return parseTimeMin(t.scheduledTime);
+}
 
-export function selectTimedDayTasksOn(tasks: DayTaskLike[], dateIso: string, rolloverMode: TaskRolloverMode = 'tray'): TimedDayTask[] {
+export function selectTimedDayTasksOn(
+  tasks: DayTaskLike[],
+  dateIso: string,
+  rolloverMode: TaskRolloverMode = 'tray',
+  prayerCtx?: PrayerAnchorContext,
+): TimedDayTask[] {
   const out: TimedDayTask[] = [];
   for (const t of tasks) {
     if (t.scheduledDate !== dateIso) continue;
-    const startMin = activeStartMin(t, rolloverMode);
+    const startMin = activeStartMin(t, rolloverMode, prayerCtx);
     if (startMin === null) continue;
     out.push({
       id: t.id, title: t.title, emoji: t.emoji, startMin, durationMin: t.durationMin,
       completed: t.completed, allowOverlap: t.allowOverlap,
+      ...(t.prayerAnchor ? { prayerAnchor: t.prayerAnchor } : {}),
       ...(t.gridVisibility ? { gridVisibility: t.gridVisibility } : {}),
     });
   }
@@ -80,16 +97,22 @@ export function selectTimedDayTasksOn(tasks: DayTaskLike[], dateIso: string, rol
 }
 
 /** Default-mode shim for the dashboard and tomorrow model until WS-A passes the rollover mode. */
-export const selectTimedDayTasksToday = (tasks: DayTaskLike[], todayIso: string): TimedDayTask[] =>
-  selectTimedDayTasksOn(tasks, todayIso);
+export const selectTimedDayTasksToday = (tasks: DayTaskLike[], todayIso: string, prayerCtx?: PrayerAnchorContext): TimedDayTask[] =>
+  selectTimedDayTasksOn(tasks, todayIso, 'tray', prayerCtx);
 
-export function selectUntimedDayTasksOn(tasks: DayTaskLike[], dateIso: string, rolloverMode: TaskRolloverMode = 'tray'): UntimedDayTask[] {
+export function selectUntimedDayTasksOn(
+  tasks: DayTaskLike[],
+  dateIso: string,
+  rolloverMode: TaskRolloverMode = 'tray',
+  prayerCtx?: PrayerAnchorContext,
+): UntimedDayTask[] {
   const out: UntimedDayTask[] = [];
   for (const t of tasks) {
-    if (t.scheduledDate !== dateIso || t.completed || activeStartMin(t, rolloverMode) !== null) continue;
+    if (t.scheduledDate !== dateIso || t.completed || activeStartMin(t, rolloverMode, prayerCtx) !== null) continue;
+    const anchorHint = t.prayerAnchor && prayerCtx ? resolvePrayerAnchorMinutes(t.prayerAnchor, prayerCtx) : null;
     out.push({
       id: t.id, title: t.title, emoji: t.emoji, durationMin: t.durationMin,
-      requestedStartMin: parseTimeMin(t.scheduledTime), rolledOver: t.rolledOver,
+      requestedStartMin: anchorHint ?? parseTimeMin(t.scheduledTime), rolledOver: t.rolledOver,
       ...(t.gridVisibility ? { gridVisibility: t.gridVisibility } : {}),
     });
   }
@@ -111,6 +134,12 @@ export const dayTaskPostponePatch = (targetIso: string): DayTaskSchedulePatch =>
   ({ scheduledDate: targetIso, scheduledTime: undefined, rolledOver: undefined });
 
 export const dayTaskUnplacePatch = (): DayTaskSchedulePatch => ({ scheduledTime: undefined, rolledOver: undefined });
+
+/** Schedule patch restoring or shifting a DayTask to an exact minute on `targetDate` (cascade apply/undo). */
+export const dayTaskCascadePatch = (targetDate: string, startMin: number | null): DayTaskSchedulePatch =>
+  startMin === null
+    ? { scheduledDate: targetDate, scheduledTime: undefined, rolledOver: undefined }
+    : { scheduledDate: targetDate, scheduledTime: formatMinutes24h(startMin), rolledOver: undefined };
 
 /**
  * Patch for a timeline move or resize. A point-in-time task (0 min) arrives as 5 min on a plain move

@@ -6,7 +6,7 @@ import type { DayTask, TaskRolloverMode } from '../../types/rhythm/dayTask';
 import { markGuestDayData, mergeDayTasksById, takeGuestDayData } from './dayTaskSync';
 import { persistedSetter, saveJson } from '../../utils/persistedSetter';
 import {
-  DEFAULT_LISTS, applyRemoveList, applyRenameList, insertTask, migrateDayTask, normalizeListName, rolloverScheduled,
+  DEFAULT_LISTS, applyRemoveList, applyRenameList, applyTaskPatchesBatch, insertTask, migrateDayTask, normalizeListName, rolloverScheduled,
   stampTask, toSpircPayload, visibleTasks,
 } from './dayTaskModel';
 import { applySpircTaskDelta, mergeBackupTasks, mergeFirestoreSnapshot, purgeStale } from './dayTaskLww';
@@ -20,9 +20,7 @@ import { loadRolloverMode, saveRolloverMode } from './rolloverMode';
 import { spawnNextInstance } from './dayTaskRecurrence';
 
 export type { DayTask, Subtask, TaskPriority } from '../../types/rhythm/dayTask';
-export {
-  DEFAULT_LISTS, applyRemoveList, applyRenameList, clean, countOpenTasks, insertTask, newId, normalize, sortTasks,
-} from './dayTaskModel';
+export { DEFAULT_LISTS, applyRemoveList, applyRenameList, applyTaskPatchesBatch, clean, countOpenTasks, insertTask, newId, normalize, sortTasks } from './dayTaskModel';
 
 export function useDayTasks(todayIso: string) {
   // `all` keeps tombstones (state + localStorage); the public `tasks` never does.
@@ -180,14 +178,17 @@ export function useDayTasks(todayIso: string) {
 
   const patch = useCallback((id: string, changes: Partial<DayTask>) => {
     const cur = allRef.current.find((x) => x.id === id && !x.deleted);
-    if (!cur) return;
-    upsert({ ...cur, ...changes });
+    if (cur) upsert({ ...cur, ...changes });
   }, [upsert]);
-
+  const patchMany = useCallback((entries: ReadonlyArray<{ readonly id: string; readonly changes: Partial<DayTask> }>) => {
+    const { nextAll, changed } = applyTaskPatchesBatch(allRef.current, entries, Date.now());
+    if (!changed.length) return;
+    commit(nextAll);
+    changed.forEach(persist);
+  }, [commit, persist]);
   const remove = useCallback((id: string) => {
     const cur = allRef.current.find((x) => x.id === id && !x.deleted);
-    if (!cur) return;
-    upsert({ ...cur, deleted: true });
+    if (cur) upsert({ ...cur, deleted: true });
   }, [upsert]);
 
   const addList = useCallback((name: string) => {
@@ -235,5 +236,5 @@ export function useDayTasks(todayIso: string) {
     const extra = tasks.map((t) => t.listId).filter((l) => !DEFAULT_LISTS.includes(l) && !customLists.includes(l));
     return [...DEFAULT_LISTS, ...customLists, ...Array.from(new Set(extra))];
   }, [tasks, customLists]);
-  return { tasks, lists, rolloverMode, setRolloverMode, upsert, patch, remove, addList, renameList, removeList };
+  return { tasks, lists, rolloverMode, setRolloverMode, upsert, patch, patchMany, remove, addList, renameList, removeList };
 }

@@ -18,14 +18,16 @@ export function useDayTaskViews(p: {
   profile: LifeProfile;
 }) {
   const { tasks, rolloverMode, todayIso, prayers, plan, profile } = p;
-  const timedDayTasks = useMemo(() => selectTimedDayTasksOn(tasks, todayIso, rolloverMode), [tasks, todayIso, rolloverMode]);
-  const untimedDayTasksToday = useMemo(() => selectUntimedDayTasksOn(tasks, todayIso, rolloverMode), [tasks, todayIso, rolloverMode]);
+  const weekday = weekdayOfIso(todayIso);
+  const prayerCtx = useMemo(() => ({ prayers, profile, weekday }), [prayers, profile, weekday]);
+  const timedDayTasks = useMemo(() => selectTimedDayTasksOn(tasks, todayIso, rolloverMode, prayerCtx), [tasks, todayIso, rolloverMode, prayerCtx]);
+  const untimedDayTasksToday = useMemo(() => selectUntimedDayTasksOn(tasks, todayIso, rolloverMode, prayerCtx), [tasks, todayIso, rolloverMode, prayerCtx]);
   const ringable = useMemo(
     () => ringableDayTasks(
       timedDayTasks,
-      buildLockedIntervalsAndBlocks(prayers, plan, profile, weekdayOfIso(todayIso) ?? undefined).collisionIntervals
+      buildLockedIntervalsAndBlocks(prayers, plan, profile, weekday).collisionIntervals
     ),
-    [timedDayTasks, prayers, plan, profile, todayIso]
+    [timedDayTasks, prayers, plan, profile, weekday]
   );
   return { timedDayTasks, ringableDayTasks: ringable, untimedDayTasksToday };
 }

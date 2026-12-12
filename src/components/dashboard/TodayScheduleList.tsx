@@ -48,9 +48,11 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       plan={dailyRhythmPlan}
       profile={lifeProfile}
       todayIso={todayCairoIso}
+      tomorrowIso={d.tomorrowCairoIso}
       language={language}
       nowMinutes={nowMinutes}
       isSyncingAutoPlace={isSyncingAutoPlace}
+      onBatchPatchDayTasks={dayTasks.patchMany}
       onToggleBlockComplete={onToggleComplete}
       onToggleHabitToday={onToggleHabitToday}
       onToggleHabitLockMerge={onToggleHabitLockMerge}

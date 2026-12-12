@@ -17,6 +17,7 @@ import type {
 } from '../../engines/lifeRhythmEngine';
 import { classifyScientificTaskEnergy, type TimelineMedSlot } from '../../engines/rhythm/timelineTypes';
 import { buildOccupiedScheduleBlocks, isBackgroundPlacedItem } from '../../engines/rhythm/occupiedSchedule';
+import type { DayTaskSchedulePatch } from '../../engines/rhythm/dayTaskTimeline';
 import type { DragMode } from '../../engines/rhythm/resizeClamp';
 
 export interface DayTimelineViewProps {
@@ -27,6 +28,7 @@ export interface DayTimelineViewProps {
   plan: DailyRhythmPlan;
   profile: LifeProfile;
   todayIso: string;
+  tomorrowIso?: string;
   language: AppLanguage;
   nowMinutes: number;
   isSyncingAutoPlace?: boolean;
@@ -65,6 +67,8 @@ export interface DayTimelineViewProps {
   onPostponeUnplaced?: (item: DayTimelineUnplacedItem, targetIso: string) => Promise<void> | void;
   /** Tapping an empty free gap opens creation pre-filled with startMin and durationMin. */
   onSelectFreeGap?: (gap: FreeWindow) => void;
+  /** Atomic batch patch for DayTasks (used by +15m cascade apply and single-step undo). */
+  onBatchPatchDayTasks?: (entries: ReadonlyArray<{ readonly id: string; readonly changes: DayTaskSchedulePatch }>) => void;
 }
 
 export interface HabitDragToastState {

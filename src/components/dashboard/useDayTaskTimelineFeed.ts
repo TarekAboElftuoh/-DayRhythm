@@ -31,19 +31,24 @@ export function useDayTaskTimelineFeed({
   dailyRhythmPlan,
   lifeProfile,
 }: DayTaskTimelineFeedInput) {
+  const weekday = weekdayOfIso(todayCairoIso);
+  const prayerCtx = useMemo(
+    () => ({ prayers, profile: lifeProfile, weekday }),
+    [prayers, lifeProfile, weekday],
+  );
   const timed = useMemo(
-    () => selectTimedDayTasksOn(allDayTasks, todayCairoIso, rolloverMode),
-    [allDayTasks, todayCairoIso, rolloverMode],
+    () => selectTimedDayTasksOn(allDayTasks, todayCairoIso, rolloverMode, prayerCtx),
+    [allDayTasks, todayCairoIso, rolloverMode, prayerCtx],
   );
   const untimed = useMemo(
-    () => selectUntimedDayTasksOn(allDayTasks, todayCairoIso, rolloverMode),
-    [allDayTasks, todayCairoIso, rolloverMode],
+    () => selectUntimedDayTasksOn(allDayTasks, todayCairoIso, rolloverMode, prayerCtx),
+    [allDayTasks, todayCairoIso, rolloverMode, prayerCtx],
   );
   const gridTimed = useMemo(() => gridTasks(timed), [timed]);
   const gridUntimed = useMemo(() => gridTasks(untimed), [untimed]);
   const collisionIntervals = useMemo(
-    () => buildLockedIntervalsAndBlocks(prayers, dailyRhythmPlan, lifeProfile, weekdayOfIso(todayCairoIso)).collisionIntervals,
-    [prayers, dailyRhythmPlan, lifeProfile, todayCairoIso],
+    () => buildLockedIntervalsAndBlocks(prayers, dailyRhythmPlan, lifeProfile, weekday).collisionIntervals,
+    [prayers, dailyRhythmPlan, lifeProfile, weekday],
   );
   // Same anchor source as الجدول: prayers + sleep only (advisory whisper in the task time scrub).
   const taskAnchors = useMemo(
