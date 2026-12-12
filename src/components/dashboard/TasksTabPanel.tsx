@@ -28,6 +28,7 @@ const TASK_EXIT = { opacity: 0, scale: 0.98, transition: { duration: 0.18 } };
 
 const filterPopoverSurface = [
   '[html:not(.theme-sun)_&_[role=dialog]]:border-[var(--border-locked)] [html:not(.theme-sun)_&_[role=dialog]]:bg-black [html:not(.theme-sun)_&_[role=dialog]]:bg-none [html:not(.theme-sun)_&_[role=dialog]]:shadow-none',
+  '[html.theme-sun_&_[role=dialog]]:bg-[var(--bg-surface)]',
   '[html:not(.theme-sun)_&_[role=dialog]_[role=radio]]:bg-[var(--bg-surface)]',
   '[html:not(.theme-sun)_&_[role=dialog]_[role=radio][aria-checked=true]:enabled]:border-[var(--dr-aqua)]',
   '[html:not(.theme-sun)_&_[role=dialog]_[role=radio][aria-checked=true]:enabled]:bg-[var(--dr-aqua)]/15',
