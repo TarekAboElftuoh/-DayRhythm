@@ -4,7 +4,8 @@ export const sheetBackdrop =
 
 export const dashSheetBackdrop = `${sheetBackdrop} text-sm md:text-base`;
 
-const glassBase = 'border-white/10 bg-black [html:not(.theme-sun)_&]:bg-none [html.theme-sun_&]:border-[var(--sun-hairline)]';
+export const flatSurface = 'border-[var(--dr-hairline)] bg-[var(--bg-surface)]';
+const glassBase = `${flatSurface} [html:not(.theme-sun)_&]:bg-none`;
 
 export const glassSurface = `glass-card ${glassBase}`;
 export const floatingGlassSurface = `glass-elevated ${glassBase} [html:not(.theme-sun)_&]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_60px_-24px_rgba(0,0,0,0.95)]`;

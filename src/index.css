@@ -6,6 +6,9 @@
 @import "./styles/theme-sweep.css";
 @import "./styles/theme-sun-tokens.css";
 @custom-variant dark (&:where(.dark, .dark *));
+@layer utilities {
+  .no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+}
 
 @layer base {
   :root {

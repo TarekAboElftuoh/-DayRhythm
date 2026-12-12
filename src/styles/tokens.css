@@ -24,6 +24,8 @@
 
   /* Aquamarine accent (dark-mode primary accent) */
   --dr-aqua: #7fffd4;
+  --dr-ink-on-wash: #7fffd4;
+  --dr-hairline: rgba(255, 255, 255, 0.1);
   --dr-aqua-strong: #66eec2;
   --dr-aqua-secondary: #2dd4bf;
 

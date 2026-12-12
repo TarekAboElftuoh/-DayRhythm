@@ -16,8 +16,7 @@
     border-top-color: rgba(127, 255, 212, 0.38);
     box-shadow:
       inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
-      0 24px 60px -24px rgba(0, 0, 0, 0.95),
-      0 0 40px -18px rgba(127, 255, 212, 0.18);
+      0 24px 60px -24px rgba(0, 0, 0, 0.95);
   }
 
   /* Top/bottom bars: solid opaque background on mobile WebView, near-opaque on desktop */
@@ -78,24 +77,34 @@
       border-color: rgba(127, 255, 212, 0.3);
     }
 
-    .glass-btn--primary:hover::before {
+    .glass-btn--primary:enabled:hover::before {
       transform: translateX(120%);
     }
   }
 
   .glass-btn--primary {
-    background: linear-gradient(180deg, #a6ffe3 0%, #7fffd4 45%, #2dd4bf 100%);
+    background: linear-gradient(180deg, #a6ffe3 0%, #7fffd4 45%, #66eec2 100%);
     border-color: rgba(255, 255, 255, 0.35);
     color: #000000;
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.55), 0 8px 24px -12px rgba(127, 255, 212, 0.6);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.55);
   }
 
   @media (hover: hover) {
-    .glass-btn--primary:hover {
+    .glass-btn--primary:enabled:hover {
       color: #000000;
       border-color: rgba(255, 255, 255, 0.55);
     }
   }
+
+  .glass-btn--primary:disabled {
+    background: #18181b;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #a1a1aa;
+    box-shadow: none;
+  }
+
+  .glass-btn--primary:disabled::before,
+  .glass-btn--primary:disabled::after { content: none; }
 
   .glass-btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: #94b8b2; }
   .glass-btn--danger {
@@ -168,7 +177,7 @@
   .glass-switch[aria-checked="true"] {
     background: rgba(127, 255, 212, 0.2);
     border-color: rgba(127, 255, 212, 0.6);
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.15), 0 0 16px -4px rgba(127, 255, 212, 0.45);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
   }
 
   .glass-switch[aria-checked="true"] .glass-switch__thumb { background: #7fffd4; transform: translate3d(var(--switch-shift), 0, 0); }
@@ -186,7 +195,7 @@
     background: linear-gradient(180deg, rgba(127, 255, 212, 0.16), rgba(127, 255, 212, 0.05));
     border: 1px solid rgba(127, 255, 212, 0.22);
     border-top-color: rgba(127, 255, 212, 0.45);
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 0 18px -6px rgba(127, 255, 212, 0.35);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
   }
 
   /* pointer spotlight: --mx/--my set from onPointerMove, paint-only */
@@ -225,4 +234,7 @@ html.theme-sun .aqua-sheet { background: #eef1f4; }
 @layer components {
   .aqua-sheet :where(.glass-switch[aria-checked="false"]) { background: rgba(127, 255, 212, 0.08); border-color: rgba(127, 255, 212, 0.18); }
   .aqua-sheet :where(.glass-switch[aria-checked="false"]) .glass-switch__thumb { background: #94b8b2; }
+  :is(html, html.theme-sun) :is(.glass-card, .glass-elevated, .settings-card) :is(.glass-card, .glass-elevated) {
+    background: var(--bg-surface); border-color: var(--dr-hairline); box-shadow: none;
+  }
 }

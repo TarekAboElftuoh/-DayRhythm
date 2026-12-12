@@ -54,7 +54,7 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
         type={type}
         onClick={handleClick}
         onAnimationEnd={handleAnimationEnd}
-        className={`inline-flex items-center justify-center gap-1.5 cursor-pointer select-none disabled:opacity-45 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
+        className={`inline-flex items-center justify-center gap-1.5 cursor-pointer select-none disabled:cursor-not-allowed ${variant === 'primary' ? 'disabled:opacity-100' : 'disabled:opacity-45'} ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
         {...rest}
       >
         {children}
