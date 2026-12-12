@@ -83,7 +83,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             // 28px edge zone belongs to the system back gesture.
             if (e.clientX >= 28 && e.clientX <= window.innerWidth - 28) controls.start(e);
           }}
-          className="relative touch-pan-y rounded-2xl border border-white/15 bg-black"
+          className="glass-card relative touch-pan-y rounded-2xl border"
         >
           <div className={`flex items-stretch ${task.completed ? 'opacity-50' : ''}`}>
             <button
@@ -115,7 +115,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               onClick={() => { setDeferOpen(false); onOpen(task.id); }}
               className="min-h-[52px] min-w-0 flex-1 py-1.5 text-start cursor-pointer"
             >
-              <span className={`block truncate text-sm font-medium ${task.completed ? 'text-zinc-400 line-through' : 'text-zinc-100'}`}>
+              <span className={`block truncate text-sm font-medium ${task.completed ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text-primary)]'}`}>
                 {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
                 <EmojiText text={task.title} size={15} />
               </span>
@@ -129,7 +129,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 aria-label={subtasksOpen ? 'إخفاء المهام الفرعية' : 'عرض المهام الفرعية'}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => { haptic('tick'); onToggleSubtasks(task.id); }}
-                className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-0.5 px-1.5 text-zinc-400 transition-colors hover:text-zinc-200"
+                className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-0.5 px-1.5 text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
               >
                 <bdi dir="ltr" className="font-mono-tabular text-[11px]">{progress.done}/{progress.total}</bdi>
                 <ChevronDown strokeWidth={1.75} className={`h-3.5 w-3.5 transition-transform duration-150 ${subtasksOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -145,7 +145,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => { haptic('tick'); setDeferOpen((v) => !v); }}
                 className={`flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center transition-colors ${
-                  deferOpen ? 'text-[var(--dr-aqua)]' : 'text-zinc-400 hover:text-zinc-200'
+                  deferOpen ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <CalendarClock strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
@@ -158,13 +158,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 aria-label="اسحب إلى الجدول"
                 title="اسحب إلى الجدول"
                 onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); onStartGridDrag(task, e); }}
-                className="flex min-w-[44px] shrink-0 touch-none items-center justify-center text-zinc-500 cursor-grab"
+                className="flex min-w-[44px] shrink-0 touch-none items-center justify-center text-[var(--text-muted)] cursor-grab"
               >
                 <GripVertical strokeWidth={1.75} className="h-4 w-4" />
               </button>
             )}
 
-            <button type="button" onClick={toggleDone} className="flex min-w-[48px] shrink-0 items-center justify-center text-zinc-400 cursor-pointer" aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}>
+            <button type="button" onClick={toggleDone} className="flex min-w-[48px] shrink-0 items-center justify-center text-[var(--text-muted)] cursor-pointer" aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}>
               <m.span
                 key={String(task.completed)}
                 initial={toggledRef.current ? { scale: 0.6 } : false}

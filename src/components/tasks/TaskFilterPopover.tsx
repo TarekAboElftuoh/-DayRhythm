@@ -39,7 +39,7 @@ export const TaskFilterPopover: React.FC<{
   return (
     <>
       <div aria-hidden="true" className="fixed inset-0 z-20" onClick={onClose} />
-      <div role="dialog" aria-label="تصفية وترتيب المهام" className="absolute inset-x-0 top-full z-30 mt-1 space-y-2.5 rounded-2xl border border-white/15 bg-zinc-900 p-3 shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
+      <div role="dialog" aria-label="تصفية وترتيب المهام" className="glass-elevated absolute inset-x-0 top-full z-30 mt-1 space-y-2.5 rounded-2xl border p-3">
         <div className="flex gap-1" role="radiogroup" aria-label="الأولوية">
           {PRIORITIES.map((priority) => {
             const on = filters.priority === priority;
@@ -51,7 +51,7 @@ export const TaskFilterPopover: React.FC<{
                 aria-checked={on}
                 onClick={() => { haptic('tick'); onChange({ priority }); }}
                 className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border text-xs cursor-pointer transition-colors ${
-                  on ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/12 text-[var(--dr-aqua)]' : 'border-white/15 text-zinc-400'
+                  on ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/12 text-[var(--dr-aqua)]' : 'border-[var(--border-locked)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {priority && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: PRIORITY_HEX[priority] }} />}
@@ -71,7 +71,7 @@ export const TaskFilterPopover: React.FC<{
           onRemove={onRemove}
         />
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-zinc-400">الترتيب</p>
+          <p className="text-xs font-medium text-[var(--text-muted)]">الترتيب</p>
           <div className="flex gap-1" role="radiogroup" aria-label="الترتيب">
             {SORTS.map((item) => {
               const on = sort === item.value;
@@ -85,10 +85,10 @@ export const TaskFilterPopover: React.FC<{
                   onClick={() => { haptic('tick'); onSort(item.value); }}
                   className={`flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl border px-1.5 text-xs transition-colors ${
                     sortDisabled
-                      ? 'cursor-not-allowed border-white/10 text-zinc-500 opacity-40'
+                      ? 'cursor-not-allowed border-[var(--border-locked)] text-[var(--text-muted)] opacity-40'
                       : on
                         ? 'cursor-pointer border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/12 font-semibold text-[var(--dr-aqua)]'
-                        : 'cursor-pointer border-white/15 text-zinc-400 hover:text-zinc-200'
+                        : 'cursor-pointer border-[var(--border-locked)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {item.label}
