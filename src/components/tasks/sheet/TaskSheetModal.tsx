@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pin } from 'lucide-react';
+import { ListTodo, Pin } from 'lucide-react';
 import type { AnchorLike } from '../../../engines/rhythm/dayTaskTimeline';
 import type { PrayerAnchorContext } from '../../../engines/rhythm/prayerAnchorResolver';
 import { useAutoEmoji } from '../../../hooks/useAutoEmoji';
@@ -8,7 +8,6 @@ import { refineSavedEmoji } from '../../../services/gemini/eventEmoji';
 import { haptic } from '../../../services/hapticBridge';
 import { requestPinAndroidWidget } from '../../../services/widgetDeepLinkBus';
 import type { DayTask } from '../../../types/rhythm/dayTask';
-import { GlassButton } from '../../ui/GlassButton';
 import { PcModalFrame } from '../../ui/PcModalFrame';
 import { ArmedDeleteButton } from '../ArmedDeleteButton';
 import type { BusySpan } from '../taskScrub';
@@ -79,26 +78,34 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
     onClose();
   };
 
+  const heading = isEdit ? 'تعديل المهمة' : 'إضافة مهمة';
+
   return (
     <PcModalFrame
-      isOpen={isOpen} dir="rtl" ariaLabel={isEdit ? 'تعديل المهمة' : 'إضافة مهمة'}
+      isOpen={isOpen} dir="rtl" ariaLabel={heading}
       onClose={onClose} onEscape={onClose} onBack={onClose}
       backdropClassName={taskSheetTokens.backdrop} panelClassName={taskSheetTokens.panel}
     >
       <div className={taskSheetTokens.handle} aria-hidden="true" />
 
       <div className={taskSheetTokens.body}>
-        <TaskSheetTitleRow
-          title={draft.title}
-          onTitleChange={(title) => update({ title })}
-          onSubmit={handleSave}
-          isEdit={isEdit}
-          shownEmoji={shownEmoji}
-          onEmojiChange={(emoji) => update({ emoji, emojiDismissed: false })}
-          onDismissEmoji={() => { dismissAuto(); dismissEmoji(); }}
-          priority={draft.priority}
-          onPriorityChange={(priority) => update({ priority })}
-        />
+        <section className={taskSheetTokens.rail}>
+          <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
+            <ListTodo strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
+            <span>{heading}</span>
+          </h2>
+          <TaskSheetTitleRow
+            title={draft.title}
+            onTitleChange={(title) => update({ title })}
+            onSubmit={handleSave}
+            isEdit={isEdit}
+            shownEmoji={shownEmoji}
+            onEmojiChange={(emoji) => update({ emoji, emojiDismissed: false })}
+            onDismissEmoji={() => { dismissAuto(); dismissEmoji(); }}
+            priority={draft.priority}
+            onPriorityChange={(priority) => update({ priority })}
+          />
+        </section>
 
         <WhenTray
           id={task ? `sheet-edit-${task.id}` : 'sheet-add'}
@@ -143,10 +150,13 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
       </div>
 
       <div className={taskSheetTokens.footer}>
-        <GlassButton variant="primary" onClick={handleSave} disabled={!draft.title.trim()} className="flex-1">
+        <button
+          type="button" onClick={handleSave} disabled={!draft.title.trim()}
+          className={`${taskSheetTokens.chipOn} flex-1 disabled:cursor-not-allowed disabled:opacity-45`}
+        >
           {isEdit ? 'حفظ' : 'إضافة'}
-        </GlassButton>
-        <button type="button" onClick={onClose} className="glass-btn min-h-11 shrink-0 cursor-pointer rounded-xl px-4 text-sm font-medium text-[var(--text-primary)]">
+        </button>
+        <button type="button" onClick={onClose} className={taskSheetTokens.chip}>
           إلغاء
         </button>
         {isEdit && task && isAndroidNative() && (
@@ -156,7 +166,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
               haptic('tick');
               requestPinAndroidWidget('tasks', task.id);
             }}
-            className="glass-btn min-h-11 min-w-11 shrink-0 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-aqua)] transition-colors cursor-pointer"
+            className={taskSheetTokens.chip}
             aria-label="تثبيت المهمة كودجت"
             title="تثبيت المهمة كودجت"
           >

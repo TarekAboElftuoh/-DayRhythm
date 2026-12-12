@@ -17,9 +17,9 @@ export const OverlapChip: React.FC<OverlapChipProps> = ({ checked, onChange }) =
       <Icon
         aria-hidden="true"
         strokeWidth={1.75}
-        className={`h-4 w-4 shrink-0 ${checked ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
+        className="w-4 h-4 shrink-0"
       />
-      <span className="min-w-0 flex-1 text-xs font-bold text-[var(--text-primary)]">يسمح بالتداخل</span>
+      <span className="min-w-0 flex-1 text-xs font-medium">يسمح بالتداخل</span>
       <GlassSwitch
         checked={checked}
         size="sm"

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { chipClass } from '../lifeProfile/SettingsCard';
 import { haptic } from '../../services/hapticBridge';
 import { DEFAULT_LISTS } from '../dashboard/useDayTasks';
 
@@ -116,24 +117,18 @@ export const ListStrip: React.FC<{
           onPointerCancel={endPress}
           onClick={() => clickPill(id)}
           onContextMenu={(e) => e.preventDefault()}
-          className={`relative flex min-h-[44px] shrink-0 select-none items-center gap-1.5 rounded-full px-3.5 text-xs font-medium cursor-pointer transition-colors ${on ? 'text-[var(--dr-aqua)]' : 'text-zinc-400 hover:text-zinc-200'}`}
+          aria-pressed={on}
+          className={`${chipClass(on)} flex shrink-0 select-none items-center gap-1.5`}
         >
-          {on && (
-            <m.span
-              layoutId="task-list-active"
-              transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-              className="absolute inset-y-1 inset-x-0 rounded-full border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10"
-            />
-          )}
-          <span className="relative z-10">{label}</span>
-          {count > 0 && <span className="relative z-10 font-mono-tabular text-[10px] opacity-60">{count}</span>}
+          <span>{label}</span>
+          {count > 0 && <bdi dir="ltr" className="font-mono-tabular text-[10px] opacity-60">{count}</bdi>}
         </button>
         {on && custom && (
           <button
             type="button"
             aria-label="تعديل القائمة"
             onClick={() => openEdit(id)}
-            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-zinc-400 hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
+            className={`${chipClass(false)} flex min-w-11 shrink-0 items-center justify-center`}
           >
             <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -157,9 +152,9 @@ export const ListStrip: React.FC<{
               setEditing({ ...editing, value: e.target.value });
             }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitEdit(); } else if (e.key === 'Escape') closeEdit(); }}
-            className="min-h-[44px] min-w-0 flex-1 rounded-full border border-[var(--dr-aqua)]/50 bg-black [html.theme-sun_&]:bg-white px-4 text-xs text-white [html.theme-sun_&]:text-zinc-900 focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--border-locked)] bg-black focus:border-[var(--dr-aqua)] px-4 text-xs text-[var(--text-primary)] focus:outline-none"
           />
-          <button type="button" onClick={commitEdit} aria-label="حفظ" className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/[0.07] text-[var(--dr-aqua)] cursor-pointer transition-colors">
+          <button type="button" onClick={commitEdit} aria-label="حفظ" className={`${chipClass(true)} flex min-w-11 shrink-0 items-center justify-center`}>
             <Check strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
@@ -180,7 +175,7 @@ export const ListStrip: React.FC<{
           {editError && <p className="text-rose-400">{editError}</p>}
           {confirmDelete && (
             <p className="text-rose-300 [html.theme-sun_&]:text-rose-700">
-              <bdi>{listCount}</bdi> مهام هتتنقل لـ عام
+              <bdi dir="ltr">{listCount}</bdi> مهام هتتنقل لـ عام
             </p>
           )}
         </div>
@@ -190,7 +185,7 @@ export const ListStrip: React.FC<{
 
   return (
     <MotionMaxScope>
-      <div className="no-scrollbar flex items-center overflow-x-auto" dir="rtl">
+      <div className="no-scrollbar flex items-center gap-1 overflow-x-auto" dir="rtl">
         {pill('all', 'الكل', total)}
         {lists.map((l) => pill(l, l, counts[l] ?? 0))}
         {adding === null ? (
@@ -198,7 +193,7 @@ export const ListStrip: React.FC<{
             type="button"
             onClick={() => { cancelledRef.current = false; setAdding(''); }}
             aria-label="قائمة جديدة"
-            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-zinc-500 hover:text-[var(--dr-aqua)] cursor-pointer"
+            className={`${chipClass(false)} flex min-w-11 shrink-0 items-center justify-center`}
           >
             <Plus strokeWidth={1.75} className="h-4 w-4" />
           </button>
@@ -213,7 +208,7 @@ export const ListStrip: React.FC<{
             onBlur={commitAdd}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitAdd(); } else if (e.key === 'Escape') { e.preventDefault(); cancelledRef.current = true; setAdding(null); } }}
             placeholder="اسم القائمة"
-            className="min-h-[44px] shrink-0 rounded-full border border-[var(--dr-aqua)]/50 bg-black [html.theme-sun_&]:bg-white px-3.5 text-xs text-white [html.theme-sun_&]:text-zinc-900 focus:outline-none"
+            className="min-h-[44px] shrink-0 rounded-xl border border-[var(--border-locked)] bg-black focus:border-[var(--dr-aqua)] px-3.5 text-xs text-[var(--text-primary)] focus:outline-none"
           />
         )}
       </div>

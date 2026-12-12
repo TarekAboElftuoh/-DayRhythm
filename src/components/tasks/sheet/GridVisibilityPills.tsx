@@ -1,11 +1,13 @@
 import React from 'react';
 import { haptic } from '../../../services/hapticBridge';
+import { sheetPill } from './taskSheetTokens';
 import type { TaskGridVisibility } from '../../../types/rhythm/dayTask';
 
 export interface GridVisibilityPillsProps {
   value: TaskGridVisibility;
   onChange: (next: TaskGridVisibility) => void;
   silent?: boolean;
+  inTaskSheet?: boolean;
 }
 
 const OPTIONS: ReadonlyArray<{
@@ -31,11 +33,13 @@ const OPTIONS: ReadonlyArray<{
 ];
 
 /** 3-way OLED segmented control for a task's timeline grid visibility. */
-export const GridVisibilityPills: React.FC<GridVisibilityPillsProps> = ({ value, onChange, silent }) => (
+export const GridVisibilityPills: React.FC<GridVisibilityPillsProps> = ({ value, onChange, silent, inTaskSheet }) => (
   <div
     role="radiogroup"
     aria-label="الظهور على الشبكة"
-    className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-card-elevated)] p-1"
+    className={inTaskSheet
+      ? 'grid grid-cols-3 gap-2'
+      : 'grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-card-elevated)] p-1'}
   >
     {OPTIONS.map((opt) => {
       const selected = value === opt.value;
@@ -51,7 +55,7 @@ export const GridVisibilityPills: React.FC<GridVisibilityPillsProps> = ({ value,
             if (!silent) haptic('tick');
             onChange(opt.value);
           }}
-          className={`flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-lg border px-2 text-xs transition-[background-color,border-color,color] duration-150 ${
+          className={inTaskSheet ? sheetPill(selected) : `flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-lg border px-2 text-xs transition-[background-color,border-color,color] duration-150 ${
             selected
               ? 'border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 font-semibold text-[var(--dr-aqua)]'
               : 'border-transparent bg-[var(--bg-card-elevated)] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'

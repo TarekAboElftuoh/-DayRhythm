@@ -69,7 +69,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   return (
     <MotionMaxScope>
       <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
-        <section className={`relative rounded-2xl border p-3.5 sm:p-5 flex-1 ${cardSurface}`}>
+        <section className={`relative rounded-2xl border flex-1 ${cardSurface} ${isSplit || scheduleCardMode === 'tasks' ? 'p-4 space-y-3' : 'p-3.5 sm:p-5'}`}>
           <ScheduleCardHeader
             d={d} canSplit={canSplit} isSplit={isSplit} onToggleSplit={toggleSplit}
             onAddTask={() => setSheet({ mode: 'add' })}
@@ -88,7 +88,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
                       <aside
                         data-state={panel}
                         onTransitionEnd={(e) => { if (e.target === e.currentTarget) finishClose(); }}
-                        className="w-[380px] shrink-0 pt-2.5 transition-[translate,opacity] duration-[240ms] ease-out data-[state=closing]:-translate-x-6 data-[state=closing]:opacity-0 starting:-translate-x-6 starting:opacity-0 motion-reduce:duration-0"
+                        className="w-[380px] shrink-0 transition-[translate,opacity] duration-[240ms] ease-out data-[state=closing]:-translate-x-6 data-[state=closing]:opacity-0 starting:-translate-x-6 starting:opacity-0 motion-reduce:duration-0"
                       >
                         <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} />
                       </aside>

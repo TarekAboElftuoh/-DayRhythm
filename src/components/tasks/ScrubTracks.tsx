@@ -1,11 +1,14 @@
 import React, { useMemo } from 'react';
+import { m } from 'framer-motion';
 import { anchorHit, nudgeAfterAnchor, type AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
-import { PillSegment } from '../ui/scrub/PillSegment';
+import { MotionMaxScope } from '../ui/MotionMaxScope';
+import { SCRUB_SPRING } from '../ui/scrub/tokens';
 import { AnchorWhisper } from '../ui/scrub/AnchorWhisper';
 import { BusyBands } from './BusyBands';
+import { sheetChip } from './sheet/taskSheetTokens';
 import { buildSleepScale, shortClockAr, sleepSegments } from './sleepScale';
 import { MAX_TIME_MIN, QUICK_DATES, TIME_STEP, dateTrackIndex, minutesToTime, timeToMinutes, type BusySpan } from './taskScrub';
 
@@ -14,7 +17,7 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
   const len = QUICK_DATES.length;
   const { index, customLabel } = dateTrackIndex(dates, value);
   return (
-    <div dir="rtl" className="flex items-center gap-1">
+    <div dir="rtl" className="space-y-1">
       {/* -1 on a custom date, so every pill ("بدون موعد" included) registers as a change. */}
       <ScrubTrack
         value={index}
@@ -26,14 +29,29 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
         onChange={(i) => { if (dates[i] !== undefined && dates[i] !== value) { onChange(dates[i]); haptic('tick'); } }}
         aria-label="التاريخ"
         aria-valuetext={customLabel ?? QUICK_DATES[index]?.label}
-        className="relative flex h-11 min-w-0 flex-1 rounded-full"
+        className="relative flex min-h-11 w-full rounded-xl border-transparent bg-transparent! focus-visible:outline-[var(--dr-aqua)]"
       >
-        <div dir="rtl" className="flex h-full w-full items-center">
-          <PillSegment labels={QUICK_DATES.map((c) => c.label)} index={index} layoutId="task-date-scrub-thumb" />
-        </div>
+        <MotionMaxScope>
+          {QUICK_DATES.map(({ label }, i) => (
+            <div key={label} className="relative flex min-w-0 flex-1 items-center justify-center px-1 text-center">
+              {i === index ? (
+                <m.span
+                  layoutId="task-date-scrub-thumb"
+                  transition={SCRUB_SPRING}
+                  className="absolute inset-y-0 inset-x-0.5 rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15"
+                />
+              ) : (
+                <span className="absolute inset-y-0 inset-x-0.5 rounded-xl border border-[var(--border-locked)]" />
+              )}
+              <span className={`relative text-[11px] font-medium leading-tight ${i === index ? 'text-[var(--sun-accent-ink,var(--dr-aqua))]' : 'text-[var(--text-muted)]'}`}>
+                {label}
+              </span>
+            </div>
+          ))}
+        </MotionMaxScope>
       </ScrubTrack>
       {customLabel && (
-        <span className="flex h-10 shrink-0 items-center rounded-full border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 px-2 text-[11px] font-medium text-[var(--dr-aqua)]">
+        <span className="inline-flex min-h-11 items-center rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-2 text-[11px] font-medium text-[var(--dr-aqua)]">
           <bdi dir="ltr">{customLabel}</bdi>
         </span>
       )}
@@ -63,10 +81,10 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           onChange={(m) => { onChange(minutesToTime(m)); haptic('tick'); }}
           aria-label="الوقت"
           aria-valuetext={value ? formatTime24To12h(value, 'ar') : ''}
-          className="relative h-11 flex-1 rounded-full"
+          className="relative h-11 flex-1 rounded-xl border-[var(--border-locked)]"
         >
           {/* Own clip layer: bands and thumb stay inside the capsule; the shared slider is untouched. */}
-          <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
             <BusyBands anchors={anchors} busy={busy} minToFrac={scale.minToFrac} />
             {scale.seams.map((m) => (
               <span
@@ -106,7 +124,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
         <button
           type="button"
           onClick={() => { if (value) { onChange(''); haptic('tick'); } else { onChange('09:00'); haptic('tick'); } }}
-          className={`min-h-[44px] min-w-[44px] rounded-full border text-xs font-medium cursor-pointer ${value ? 'border-[var(--border-subtle)] text-[var(--text-muted)]' : 'border-[var(--dr-aqua)]/40 text-[var(--dr-aqua)]'}`}
+          className={sheetChip(false)}
           aria-label={value ? 'مسح الوقت' : 'تحديد وقت'}
         >
           {value ? 'مسح' : 'وقت'}

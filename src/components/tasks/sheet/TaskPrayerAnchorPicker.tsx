@@ -19,9 +19,9 @@ export interface TaskPrayerAnchorPickerProps {
 }
 
 const ACTIVE_CLS =
-  'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold [html.theme-sun_&]:border-[#0a7a61]/60 [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]!';
+  'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
 const IDLE_CLS =
-  'border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 ';
+  'border-[var(--border-locked)] text-[var(--text-muted)] hover:text-[var(--text-primary)]';
 
 /** Optional RTL Arabic prayer-relative anchor selector ("قبل / بعد صلاة ...") inside TaskSheetModal. */
 export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ value, prayerCtx, onChange }) => {
@@ -59,7 +59,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
           type="button"
           aria-expanded={open}
           onClick={toggleOpen}
-          className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border px-3 text-xs cursor-pointer transition-colors ${
+          className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border px-3 text-xs font-medium cursor-pointer transition-colors ${
             value ? ACTIVE_CLS : IDLE_CLS
           }`}
         >
@@ -71,7 +71,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
             type="button"
             onClick={clear}
             aria-label="إزالة ربط الصلاة"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--border-locked)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
           >
             <X strokeWidth={1.75} className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -79,7 +79,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
       </div>
 
       {open && (
-        <div className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] p-2.5 ">
+        <div className="space-y-2 rounded-2xl border border-[var(--border-locked)] p-3">
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="قبل أو بعد الصلاة">
             {(['before', 'after'] as const).map((edge) => (
               <button
@@ -87,7 +87,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
                 type="button"
                 aria-pressed={current.edge === edge}
                 onClick={() => commit({ ...current, edge })}
-                className={`min-h-[44px] min-w-[52px] rounded-xl border px-3 text-xs cursor-pointer transition-colors ${
+                className={`min-h-[44px] min-w-[52px] rounded-xl border px-3 text-xs font-medium cursor-pointer transition-colors ${
                   current.edge === edge ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >
@@ -111,7 +111,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
                 type="button"
                 aria-pressed={current.ref === ref}
                 onClick={() => commit({ ...current, ref })}
-                className={`min-h-[44px] min-w-[44px] rounded-xl border px-2.5 text-xs cursor-pointer transition-colors ${
+                className={`min-h-[44px] min-w-[44px] rounded-xl border px-2.5 text-xs font-medium cursor-pointer transition-colors ${
                   current.ref === ref ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >
@@ -127,7 +127,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
                 type="button"
                 aria-pressed={current.offsetMin === off}
                 onClick={() => commit({ ...current, offsetMin: off })}
-                className={`min-h-[44px] min-w-[46px] rounded-xl border px-2 text-xs cursor-pointer transition-colors ${
+                className={`min-h-[44px] min-w-[46px] rounded-xl border px-2 text-xs font-medium cursor-pointer transition-colors ${
                   current.offsetMin === off ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >

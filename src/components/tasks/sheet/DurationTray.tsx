@@ -43,7 +43,7 @@ export const DurationTray: React.FC<DurationTrayProps> = ({ value, onChange }) =
         ))}
       </div>
 
-      <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)]">
+      <div className="flex items-center justify-between rounded-xl border border-[var(--border-locked)]">
         <button
           type="button"
           aria-label="إنقاص 5 دقائق"

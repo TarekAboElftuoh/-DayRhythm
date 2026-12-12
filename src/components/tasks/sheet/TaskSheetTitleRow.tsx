@@ -3,7 +3,7 @@ import { Pin, X } from 'lucide-react';
 import { haptic } from '../../../services/hapticBridge';
 import type { TaskPriority } from '../../../types/rhythm/dayTask';
 import { PriorityFlag } from './PriorityFlag';
-import { taskSheetTokens } from './taskSheetTokens';
+import { sheetChip, taskSheetTokens } from './taskSheetTokens';
 
 export interface TaskSheetTitleRowProps {
   title: string;
@@ -33,7 +33,7 @@ export const TaskSheetTitleRow: React.FC<TaskSheetTitleRowProps> = ({
 
   return (
     <div className="space-y-2">
-      <div className="flex min-h-11 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] focus-within:border-[var(--dr-aqua)]/50">
+      <div className="flex min-h-11 items-center gap-2">
         <button
           type="button"
           aria-expanded={emojiOpen}
@@ -43,7 +43,7 @@ export const TaskSheetTitleRow: React.FC<TaskSheetTitleRowProps> = ({
             haptic('tick');
             setEmojiOpen((v) => !v);
           }}
-          className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-base leading-none text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--accent-primary)]/10"
+          className={sheetChip(emojiOpen)}
         >
           {shownEmoji || <Pin strokeWidth={1.75} className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />}
         </button>
@@ -62,7 +62,7 @@ export const TaskSheetTitleRow: React.FC<TaskSheetTitleRowProps> = ({
           placeholder="عنوان المهمة..."
           aria-label="عنوان المهمة"
           enterKeyHint="done"
-          className="min-h-11 min-w-0 flex-1 bg-transparent py-2 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+          className={`${taskSheetTokens.field} min-w-0 flex-1 font-medium`}
         />
 
         <PriorityFlag priority={priority} onChange={onPriorityChange} />

@@ -2,7 +2,8 @@ import React from 'react';
 import { Flag } from 'lucide-react';
 import { haptic } from '../../../services/hapticBridge';
 import type { TaskPriority } from '../../../types/rhythm/dayTask';
-import { PRIORITY_HEX, PRIORITY_LABEL } from '../taskScrub';
+import { PRIORITY_LABEL } from '../taskScrub';
+import { sheetChip } from './taskSheetTokens';
 
 const CYCLE: Record<TaskPriority, TaskPriority> = {
   medium: 'high',
@@ -17,7 +18,11 @@ export interface PriorityFlagProps {
 
 /** 44x44 inline-end priority flag button cycling medium -> high -> low. */
 export const PriorityFlag: React.FC<PriorityFlagProps> = ({ priority, onChange }) => {
-  const color = PRIORITY_HEX[priority];
+  const tone = {
+    high: 'fill-current text-[var(--status-danger)]',
+    medium: 'text-[var(--status-warning)]',
+    low: 'text-[var(--text-muted)]',
+  }[priority];
   return (
     <button
       type="button"
@@ -27,12 +32,11 @@ export const PriorityFlag: React.FC<PriorityFlagProps> = ({ priority, onChange }
         haptic('tick');
         onChange(CYCLE[priority]);
       }}
-      className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors duration-150 hover:bg-[var(--accent-primary)]/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]/60"
+      className={sheetChip(priority !== 'medium')}
     >
       <Flag
         strokeWidth={1.75}
-        className="h-4 w-4"
-        style={{ color, fill: priority === 'high' ? color : 'none' }}
+        className={`w-4 h-4 ${tone}`}
         aria-hidden="true"
       />
     </button>

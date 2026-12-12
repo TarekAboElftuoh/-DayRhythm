@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { Calendar, CheckSquare, Columns2, Plus } from 'lucide-react';
+import { chipClass } from '../lifeProfile/SettingsCard';
 import { GlassButton } from '../ui/GlassButton';
 import { SCRUB_SPRING } from '../ui/scrub/tokens';
 import { taskTabCue } from '../tasks/taskViews';
@@ -65,8 +66,8 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onTo
   };
 
   return (
-    <div className="flex flex-nowrap items-center justify-between gap-2 min-h-[44px] pb-3 border-b border-[var(--border-subtle)]">
-      <h2 className="text-[15px] sm:text-base md:text-lg font-bold text-white flex items-center gap-1.5 sm:gap-2 min-w-0 truncate">
+    <div className={`flex flex-nowrap items-center justify-between gap-2 min-h-[44px] ${isSchedule ? 'pb-3 border-b border-[var(--border-subtle)]' : ''}`}>
+      <h2 className={`font-bold text-white flex items-center min-w-0 truncate ${isSchedule ? 'text-[15px] sm:text-base md:text-lg gap-1.5 sm:gap-2' : 'text-sm gap-2'}`}>
         {isSchedule ? (
           <Calendar strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
         ) : (
@@ -86,17 +87,30 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onTo
               transition={SCRUB_SPRING}
               className="flex"
             >
-              <GlassButton
-                variant="primary"
-                size="sm"
-                aria-label={cta === 'task' ? 'إضافة مهمة' : 'إضافة حدث'}
-                title={cta === 'task' ? 'إضافة مهمة' : 'إضافة حدث'}
-                onClick={cta === 'task' ? onAddTask : addEvent}
-                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] whitespace-nowrap"
-              >
-                <Plus strokeWidth={2} className="w-4 h-4" />
-                <span className="hidden sm:inline">{cta === 'task' ? 'مهمة' : 'حدث'}</span>
-              </GlassButton>
+              {cta === 'task' ? (
+                <button
+                  type="button"
+                  aria-label="إضافة مهمة"
+                  title="إضافة مهمة"
+                  onClick={onAddTask}
+                  className={`${chipClass(false)} flex min-w-11 items-center justify-center gap-1.5 whitespace-nowrap`}
+                >
+                  <Plus strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">مهمة</span>
+                </button>
+              ) : (
+                <GlassButton
+                  variant="primary"
+                  size="sm"
+                  aria-label="إضافة حدث"
+                  title="إضافة حدث"
+                  onClick={addEvent}
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] whitespace-nowrap"
+                >
+                  <Plus strokeWidth={2} className="w-4 h-4" />
+                  <span className="hidden sm:inline">حدث</span>
+                </GlassButton>
+              )}
             </m.div>
           )}
         </AnimatePresence>

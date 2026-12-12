@@ -14,8 +14,8 @@ export interface DeadlinePillProps {
 export const DeadlinePill: React.FC<DeadlinePillProps> = ({ value, todayIso, onChange }) => {
   const hasDate = Boolean(value);
   const pickerTone = hasDate
-    ? '[&_button]:border-[var(--dr-aqua)]/45 [&_button]:bg-[var(--dr-aqua)]/12 [&_button]:text-[var(--dr-aqua)]'
-    : '[&_button]:border-[var(--border-subtle)] [&_button]:bg-[var(--bg-card-elevated)] [&_button]:text-[var(--text-muted)]';
+    ? '[&_button]:border-[var(--dr-aqua)] [&_button]:bg-[var(--dr-aqua)]/15 [&_button]:text-[var(--sun-accent-ink,var(--dr-aqua))]'
+    : '[&_button]:border-[var(--border-locked)] [&_button]:bg-transparent [&_button]:text-[var(--text-muted)]';
 
   return (
     <div className="flex w-full min-w-0 items-center gap-1">

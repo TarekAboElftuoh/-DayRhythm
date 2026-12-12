@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { CheckSquare } from 'lucide-react';
+import { chipClass } from '../lifeProfile/SettingsCard';
 import { EmptyState } from '../ui/EmptyState';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { useCompletionHold } from '../../hooks/useCompletionHold';
@@ -25,6 +26,20 @@ const EMPTY: Record<TaskView, string> = {
 };
 const TASK_LAYOUT_TRANSITION = { layout: { type: 'spring' as const, stiffness: 420, damping: 38, mass: 0.9 } };
 const TASK_EXIT = { opacity: 0, scale: 0.98, transition: { duration: 0.18 } };
+
+// Scope the chip treatment to the toolbar and its popover controls.
+const taskToolbar = [
+  '[&_[role=tablist]]:gap-1 [&_[role=tablist]]:border-0 [&_[role=tablist]]:bg-transparent [&_[role=tablist]]:p-0',
+  '[&_[role=radiogroup]]:bg-transparent',
+  '[&_button:is([role=tab],[role=radio],[aria-expanded])]:rounded-xl',
+  '[&_button:is([role=tab],[role=radio],[aria-expanded])]:border',
+  '[&_button:where([role=tab],[role=radio],[aria-expanded])]:border-[var(--border-locked)]',
+  '[&_button:where([role=tab],[role=radio],[aria-expanded])]:font-medium',
+  '[&_button:where([role=tab],[role=radio],[aria-expanded])]:text-[var(--text-muted)]',
+  '[&_button:is([aria-selected=true],[aria-checked=true]:enabled,[aria-expanded=true],[aria-expanded]:has(>span))]:border-[var(--dr-aqua)]',
+  '[&_button:is([aria-selected=true],[aria-checked=true]:enabled,[aria-expanded=true],[aria-expanded]:has(>span))]:bg-[var(--dr-aqua)]/15',
+  '[&_button:is([aria-selected=true],[aria-checked=true]:enabled,[aria-expanded=true],[aria-expanded]:has(>span))]:text-[var(--sun-accent-ink,var(--dr-aqua))]',
+].join(' ');
 
 export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (task: DayTask) => void }> = ({ d, onDeleteTask }) => {
   const { todayCairoIso: today, tomorrowCairoIso: tomorrow } = d;
@@ -87,8 +102,8 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
   );
 
   return (
-    <div className="space-y-2 pt-2" dir="rtl">
-      <div className="relative">
+    <div className="space-y-3" dir="rtl">
+      <div className={`relative ${taskToolbar}`}>
         <TasksHeader
           view={view} counts={counts}
           onView={(next) => { setToggledSubtasks(new Set()); setView(next); }}
@@ -119,7 +134,12 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
 
       {matching.length === 0 ? (
         filters.query || activeFilterCount > 0
-          ? <EmptyState icon={CheckSquare} title="لا نتائج مطابقة." actionLabel="مسح التصفية" onAction={clearFilters} />
+          ? (
+            <div className="flex flex-col items-center pb-4">
+              <EmptyState icon={CheckSquare} title="لا نتائج مطابقة." />
+              <button type="button" onClick={clearFilters} className={chipClass(false)}>مسح التصفية</button>
+            </div>
+          )
           : <EmptyState icon={CheckSquare} title={EMPTY[view]} />
       ) : (
         <MotionMaxScope>

@@ -33,7 +33,7 @@ export const TaskSheetPillBar: React.FC<TaskSheetPillBarProps> = ({
   hasNotes,
   subtasksCount,
 }) => (
-  <div className={`${taskSheetTokens.rail} space-y-2`}>
+  <div className={taskSheetTokens.rail}>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       <button
         type="button"
@@ -41,7 +41,7 @@ export const TaskSheetPillBar: React.FC<TaskSheetPillBarProps> = ({
         onClick={() => onToggleTray('duration')}
         className={sheetPill(tray === 'duration' || Boolean(durationMin))}
       >
-        <Timer strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <Timer strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0 truncate">
           {durationMin ? <><bdi dir="ltr" className="font-mono-tabular">{durationMin}</bdi> د</> : 'مدة'}
         </span>
@@ -53,7 +53,7 @@ export const TaskSheetPillBar: React.FC<TaskSheetPillBarProps> = ({
         onClick={() => onToggleTray('list')}
         className={sheetPill(tray === 'list')}
       >
-        <List strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <List strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0 truncate">{listId || 'قائمة'}</span>
       </button>
 
@@ -63,7 +63,7 @@ export const TaskSheetPillBar: React.FC<TaskSheetPillBarProps> = ({
         onClick={() => onToggleTray('repeat')}
         className={sheetPill(tray === 'repeat' || hasRecurrence)}
       >
-        <Repeat strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <Repeat strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0 truncate">{hasRecurrence ? 'متكررة' : 'تكرار'}</span>
       </button>
 

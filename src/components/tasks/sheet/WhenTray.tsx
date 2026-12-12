@@ -57,27 +57,25 @@ export const WhenTray: React.FC<WhenTrayProps> = ({
   }, [busy, scheduledDate, todayIso, editingTaskId]);
 
   return (
-    <div className="space-y-2.5">
-      <div className={`${taskSheetTokens.rail} space-y-2`}>
-        <AnyDateRow
-          id={id}
-          dates={dates}
-          value={scheduledDate}
-          todayIso={todayIso}
-          onChange={onDateChange}
-        />
-        <TimeScrubTrack
-          value={scheduledTime}
-          onChange={onTimeChange}
-          anchors={anchors}
-          busy={visibleBusy}
-        />
-        {onPrayerAnchorChange && (
-          <TaskPrayerAnchorPicker value={prayerAnchor} prayerCtx={prayerCtx} onChange={onPrayerAnchorChange} />
-        )}
-      </div>
+    <div className={taskSheetTokens.rail}>
+      <AnyDateRow
+        id={id}
+        dates={dates}
+        value={scheduledDate}
+        todayIso={todayIso}
+        onChange={onDateChange}
+      />
+      <TimeScrubTrack
+        value={scheduledTime}
+        onChange={onTimeChange}
+        anchors={anchors}
+        busy={visibleBusy}
+      />
+      {onPrayerAnchorChange && (
+        <TaskPrayerAnchorPicker value={prayerAnchor} prayerCtx={prayerCtx} onChange={onPrayerAnchorChange} />
+      )}
       {scheduledDate && (
-        <GridVisibilityPills value={gridVisibility} onChange={onGridVisibilityChange} />
+        <GridVisibilityPills value={gridVisibility} onChange={onGridVisibilityChange} inTaskSheet />
       )}
       {(scheduledTime || prayerAnchor) && gridVisibility !== 'hidden' && (
         <OverlapChip checked={allowOverlap} onChange={onAllowOverlapChange} />

@@ -83,7 +83,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             // 28px edge zone belongs to the system back gesture.
             if (e.clientX >= 28 && e.clientX <= window.innerWidth - 28) controls.start(e);
           }}
-          className="glass-card relative touch-pan-y rounded-2xl border"
+          className="relative touch-pan-y rounded-2xl border border-[var(--border-locked)] bg-black text-[var(--text-primary)]"
         >
           <div className={`flex items-stretch ${task.completed ? 'opacity-50' : ''}`}>
             <button

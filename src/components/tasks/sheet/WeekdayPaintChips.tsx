@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { haptic } from '../../../services/hapticBridge';
+import { sheetChip } from './taskSheetTokens';
 
 /** Sat -> Fri row matching Arabic week order; ids follow JS getDay() (0 = Sunday). */
 const DAY_CHIPS: ReadonlyArray<{ id: number; label: string; full: string }> = [
@@ -38,7 +39,7 @@ export const WeekdayPaintChips: React.FC<WeekdayPaintChipsProps> = ({ days, onCh
     <div
       role="group"
       aria-label="أيام الأسبوع"
-      className="flex items-center justify-between gap-1"
+      className="flex flex-wrap items-center gap-1"
       style={{ touchAction: 'none' }}
       onPointerDown={(e) => {
         const id = dayIdAt(e.clientX, e.clientY);
@@ -90,11 +91,7 @@ export const WeekdayPaintChips: React.FC<WeekdayPaintChipsProps> = ({ days, onCh
                 onChange(next);
               }
             }}
-            className={`flex h-11 w-11 shrink-0 cursor-pointer select-none items-center justify-center rounded-full border text-xs font-semibold transition-[background-color,border-color,color] duration-150 ${
-              active
-                ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] text-[var(--text-muted)]'
-            }`}
+            className={`${sheetChip(active)} w-11 select-none`}
           >
             {chip.label}
           </div>
