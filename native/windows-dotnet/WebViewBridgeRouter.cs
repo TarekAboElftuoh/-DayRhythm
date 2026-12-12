@@ -49,8 +49,6 @@ namespace DayRhythm
                                         if (payload.phoneBatteryPct >= 0 && (!payload.phoneCharging || payload.phoneBatteryPct < payload.phoneChargeLimitPct - 2)
                                             && _activeScreenAlert?.Payload.category == "charge")
                                             _activeScreenAlert?.Close();
-                                        _capsuleSoundKey = payload.soundKey ?? "default";
-                                        _desktopVolume = payload.desktopVolume;
                                         _capsuleForm?.UpdateState(payload);
                                     });
                                 }

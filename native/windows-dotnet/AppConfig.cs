@@ -11,7 +11,6 @@ namespace DayRhythm
         public bool AutoLaunch { get; set; } = true;
         public string RemoteWsUrl { get; set; } = "";
         public bool ShowDesktopCapsule { get; set; } = true;
-        public bool CapsulePrivacyMode { get; set; } = false;
         public bool AlertsOnSecondaryScreen { get; set; } = true;
         public string CapsuleOrientation { get; set; } = "horizontal";
         public string CapsuleSize { get; set; } = "md";
