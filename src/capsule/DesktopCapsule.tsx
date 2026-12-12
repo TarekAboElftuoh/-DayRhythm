@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import '../styles/widget-glass-shimmer.css';
 import { resolveCapsuleFocus } from './capsuleFocus';
 import { CapsuleFocusRow } from './CapsuleFocusRow';
-import { resolveCapsuleView } from './capsuleModel';
+import { capsuleShellClass, resolveCapsuleView } from './capsuleModel';
 import { postCapsuleMessage, useCapsuleHost } from './useCapsuleHost';
 
 /**
@@ -55,7 +55,7 @@ export const DesktopCapsule: React.FC = () => {
       tabIndex={0}
       aria-label="فتح لوحة إيقاع اليوم"
       aria-haspopup="menu"
-      data-shimmer-paused={docVisible ? 'false' : 'true'}
+      data-shimmer-paused={docVisible && state.shimmerEnabled !== false ? 'false' : 'true'}
       onKeyDown={(e) => {
         if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
           e.preventDefault();
@@ -74,7 +74,7 @@ export const DesktopCapsule: React.FC = () => {
         postCapsuleMessage({ type: 'capsule-menu' });
       }}
       style={{ borderRadius: SHAPE_RADIUS }}
-      className={`dr-capsule-surface dr-widget-shimmer inline-flex ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap} cursor-grab active:cursor-grabbing whitespace-nowrap`}
+      className={`${capsuleShellClass(state.shimmerEnabled)} inline-flex ${vertical ? 'flex-col items-stretch' : 'flex-row items-center'} ${tokens.pad} ${tokens.gap} cursor-grab active:cursor-grabbing whitespace-nowrap`}
     >
       <div className="inline-flex items-center gap-2">
         <span className={`${tokens.emoji} leading-none`}>{activePrimary.emoji}</span>

@@ -53,6 +53,8 @@ namespace DayRhythm
             _contextMenu.Items.Add(_sizeMdItem);
             _contextMenu.Items.Add(_sizeLgItem);
             _contextMenu.Items.Add(new ToolStripSeparator());
+            _contextMenu.Items.Add(CreateShimmerItem());
+            _contextMenu.Items.Add(new ToolStripSeparator());
             if (Screen.AllScreens.Length > 1)
             {
                 _contextMenu.Items.Add(moveSecondaryItem);
@@ -95,6 +97,7 @@ namespace DayRhythm
             _sizeSmItem.Checked = _sizeMode == "sm";
             _sizeMdItem.Checked = _sizeMode == "md";
             _sizeLgItem.Checked = _sizeMode == "lg";
+            _shimmerItem.Checked = _settings.CapsuleShimmerEnabled;
         }
 
         private static string NormalizeSize(string s)

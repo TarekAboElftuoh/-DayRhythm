@@ -14,6 +14,10 @@ namespace DayRhythm
         public bool AlertsOnSecondaryScreen { get; set; } = true;
         public string CapsuleOrientation { get; set; } = "horizontal";
         public string CapsuleSize { get; set; } = "md";
+        public bool CapsuleShimmerEnabled { get; set; } = true;
+        public string CapsuleMonitorId { get; set; } = "";
+        public int? CapsuleOffsetX { get; set; }
+        public int? CapsuleOffsetBottom { get; set; }
         public int? CapsuleX { get; set; }
         public int? CapsuleY { get; set; }
         public string SyncUid { get; set; } = "";

@@ -66,7 +66,7 @@ namespace DayRhythm
             InitMenuDismissTimer();
             InitTopMostTimer();
 
-            RestoreSavedPosition();
+            ProjectIntent();
         }
 
         protected override bool ShowWithoutActivation => true;
@@ -174,8 +174,7 @@ namespace DayRhythm
         private void PushStateToWeb()
         {
             if (!_webReady || _web?.CoreWebView2 == null) return;
-            _lastPayload.orientation = _isVertical ? "vertical" : "horizontal";
-            _lastPayload.size = _sizeMode;
+            StampLocalPrefs();
             try
             {
                 string json = JsonSerializer.Serialize(new { type = "capsule-state", state = _lastPayload });

@@ -82,7 +82,7 @@ namespace DayRhythm
             {
                 _settings.AlertsOnSecondaryScreen = _secondaryScreenMenuItem.Checked;
                 AppConfig.SaveSettings(_settings);
-                _capsuleForm?.SnapToMonitor(_settings.AlertsOnSecondaryScreen);
+                PushWindowsPrefsToWeb();
             };
 
             menu.Items.Add(titleItem);
@@ -194,6 +194,7 @@ namespace DayRhythm
                 }
             );
             _capsuleForm.FocusActionRequested += detail => _ = TryDispatchAppEventAsync("dayrhythm:focus-action", detail);
+            _capsuleForm.ShimmerChanged += PushWindowsPrefsToWeb;
             _capsuleForm.SetPresentationPrivacy(_presence.Presenting);
             _capsuleForm.ShowFloating();
         }

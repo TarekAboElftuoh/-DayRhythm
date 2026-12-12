@@ -172,13 +172,6 @@ namespace DayRhythm
             );
         }
 
-        private void PushWindowsPrefsToWeb()
-        {
-            string val = _settings.AutoLaunch ? "true" : "false";
-            string capsule = _settings.ShowDesktopCapsule ? "true" : "false";
-            DispatchToWeb($"window.__drWinAutoLaunch={val};window.dispatchEvent(new CustomEvent('dayrhythm:win-prefs',{{detail:{{autoLaunch:{val},capsuleVisible:{capsule}}}}}));");
-        }
-
         private void PushClockOffsetToWeb()
         {
             long off = _clockOffsetMs;

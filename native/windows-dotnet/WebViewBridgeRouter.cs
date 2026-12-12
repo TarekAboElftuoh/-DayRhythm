@@ -38,6 +38,7 @@ namespace DayRhythm
                             string msgType = typeEl.GetString() ?? "";
                             if (TryRouteWindowCommand(msgType)) return;
                             if (TryRouteScreenShield(msgType, doc.RootElement)) return;
+                            if (TryRouteWindowsPref(msgType, doc.RootElement)) return;
                             if (string.Equals(msgType, "capsule-state", StringComparison.OrdinalIgnoreCase))
                             {
                                 CapsuleStatePayload payload = JsonSerializer.Deserialize<CapsuleStatePayload>(msg);

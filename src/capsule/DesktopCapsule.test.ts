@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AUTO_SUN_OVERRIDE_KEY } from '../app/autoSunThemeStore';
 import {
+  capsuleShellClass,
   createInitialCapsuleState,
   EMPTY_STATE,
   formatNumericCountdown,
@@ -86,6 +87,12 @@ describe('capsuleModel & DesktopCapsule', () => {
     expect(view.showBattery).toBe(true);
     expect(view.batteryFull).toBe(true);
     expect(view.tooltip).toContain('⚡ بطارية الهاتف 90%');
+  });
+
+  it('keeps shimmer on by default and removes its layer when disabled', () => {
+    expect(capsuleShellClass(undefined)).toContain('dr-widget-shimmer');
+    expect(capsuleShellClass(true)).toContain('dr-widget-shimmer');
+    expect(capsuleShellClass(false)).toBe('dr-capsule-surface');
   });
 
   it('creates demo state and renders capsule with shimmer, <bdi>, and semantic tokens', () => {

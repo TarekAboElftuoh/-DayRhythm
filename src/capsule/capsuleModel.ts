@@ -17,6 +17,7 @@ export interface CapsuleQueueItem {
 }
 
 export interface CapsuleState {
+  shimmerEnabled?: boolean;
   emoji: string; title: string; countdownText: string; isNow: boolean; isUrgent: boolean; targetEpochMs: number;
   hasSecondaryTimer: boolean; secondaryEmoji: string; secondaryTitle: string; secondaryCountdownText: string;
   secondaryTargetEpochMs: number; secondaryIsNow: boolean; secondaryIsUrgent: boolean;
@@ -24,6 +25,10 @@ export interface CapsuleState {
   focusSession?: FocusSession | null;
   phoneBatteryPct: number; phoneCharging: boolean; phoneChargeLimitPct: number; phoneChargeEtaMin: number;
   orientation: string; size: string; radius?: number; sunMode?: boolean; theme?: 'dark' | 'sun';
+}
+
+export function capsuleShellClass(shimmerEnabled?: boolean) {
+  return shimmerEnabled === false ? 'dr-capsule-surface' : 'dr-capsule-surface dr-widget-shimmer';
 }
 
 export const EMPTY_STATE: CapsuleState = {
