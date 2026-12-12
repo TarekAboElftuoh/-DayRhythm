@@ -22,7 +22,7 @@ namespace DayRhythm
         public int durationSeconds { get; set; }
     }
 
-    internal sealed class CapsuleStatePayload
+    internal sealed partial class CapsuleStatePayload
     {
         public string emoji { get; set; } = "📅";
         public string title { get; set; } = "إيقاع اليوم";

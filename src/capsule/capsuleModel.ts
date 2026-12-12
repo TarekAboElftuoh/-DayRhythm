@@ -1,5 +1,6 @@
 import { readAutoSunOverride } from '../app/autoSunThemeStore';
 import { pickActiveCountdownItem } from '../hooks/useCountdown';
+import type { FocusSession } from '../types/rhythm/waveOne';
 
 export const SUN_MODE_KEY = 'dayrhythm_sun_mode_v1';
 
@@ -20,6 +21,7 @@ export interface CapsuleState {
   hasSecondaryTimer: boolean; secondaryEmoji: string; secondaryTitle: string; secondaryCountdownText: string;
   secondaryTargetEpochMs: number; secondaryIsNow: boolean; secondaryIsUrgent: boolean;
   upcomingQueue?: CapsuleQueueItem[];
+  focusSession?: FocusSession | null;
   phoneBatteryPct: number; phoneCharging: boolean; phoneChargeLimitPct: number; phoneChargeEtaMin: number;
   orientation: string; size: string; radius?: number; sunMode?: boolean; theme?: 'dark' | 'sun';
 }

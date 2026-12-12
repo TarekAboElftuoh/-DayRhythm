@@ -79,6 +79,8 @@ namespace DayRhythm
             Disposed += (_, _) => _screenShield.Dispose();
             InitializeTray(appIcon);
             InitializeDesktopCapsule();
+            _capsuleForm.FocusActionRequested += detailJson =>
+                DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:focus-action', {{ detail: {detailJson} }}));");
             InitializeWebViewControl();
 
             Load += async (_, __) => await OnFormLoadedAsync();

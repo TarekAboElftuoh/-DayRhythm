@@ -140,6 +140,7 @@ namespace DayRhythm
         private void HandleWebMessage(JsonElement msg)
         {
             string type = msg.TryGetProperty("type", out JsonElement t) ? t.GetString() : "";
+            if (TryHandleFocusMessage(type, msg)) return;
             switch (type)
             {
                 case "capsule-size":

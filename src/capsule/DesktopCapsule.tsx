@@ -1,5 +1,7 @@
 import React, { useRef } from 'react';
 import '../styles/widget-glass-shimmer.css';
+import { resolveCapsuleFocus } from './capsuleFocus';
+import { CapsuleFocusRow } from './CapsuleFocusRow';
 import { resolveCapsuleView } from './capsuleModel';
 import { postCapsuleMessage, useCapsuleHost } from './useCapsuleHost';
 
@@ -39,6 +41,7 @@ export const DesktopCapsule: React.FC = () => {
     batteryFull,
     tooltip,
   } = resolveCapsuleView(state, nowMs);
+  const focus = resolveCapsuleFocus(state.focusSession, nowMs);
 
   const divider = vertical
     ? 'border-t border-[var(--border-subtle)] pt-2'
@@ -48,7 +51,7 @@ export const DesktopCapsule: React.FC = () => {
     <div
       ref={shellRef}
       title={tooltip}
-      role="button"
+      role={focus ? 'group' : 'button'}
       tabIndex={0}
       aria-label="فتح لوحة إيقاع اليوم"
       aria-haspopup="menu"
@@ -90,6 +93,8 @@ export const DesktopCapsule: React.FC = () => {
           </span>
         </div>
       )}
+
+      {focus && <CapsuleFocusRow focus={focus} divider={divider} />}
 
       {showBattery && (
         <div className={`inline-flex items-center ${divider}`}>
