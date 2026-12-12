@@ -80,8 +80,8 @@ export const TopBar: React.FC<TopBarProps> = ({
         onClick={() => onSelectTab('dashboard')}
         className={
           hasBorderlessWindow
-            ? 'text-[14px] font-semibold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer h-8 inline-flex items-center gap-2'
-            : 'text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer min-h-[44px] sm:min-h-[40px] flex items-center gap-2'
+            ? 'text-[14px] font-semibold text-white whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer h-8 inline-flex items-center gap-2'
+            : 'text-sm sm:text-base font-bold text-white whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer min-h-[44px] sm:min-h-[40px] flex items-center gap-2'
         }
       >
         {brandLogoSrc && (

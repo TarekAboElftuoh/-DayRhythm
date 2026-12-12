@@ -1,6 +1,5 @@
 import { exactSlot, type DragMode } from '../../engines/rhythm/resizeClamp';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { LayoutGrid, List } from 'lucide-react';
 import { formatMinutes24h } from '../../engines/prayerEngine';
 import { mapMinutesToHabitAnchor, nextDayTaskCompleted, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { BlockEditorSheet } from '../timeline/BlockEditorSheet';
@@ -13,6 +12,7 @@ import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../../uti
 import { TimeGrid } from '../timeline/TimeGrid';
 import { withSystemTasks } from '../timeline/gridVisibility';
 import { useShowSystemEvents, useTimelineViewMode } from '../timeline/useTimelineViewMode';
+import { TimelineViewModeToggle } from '../timeline/TimelineViewModeToggle';
 import { TimelineNodes } from '../timeline/TimelineNodes';
 import { UnplacedTray } from '../timeline/UnplacedTray';
 import { UnplacedDragGhost } from '../timeline/UnplacedDragGhost';
@@ -125,8 +125,6 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   const calendarPaused = isTravelActiveOn(travelState, tomorrowCairoIso) && travelState.deferredCategories?.includes('calendar');
   const allDayEvents = calendarPaused ? [] : d.tomorrowEvents.filter((ev) => ev.isAllDay);
   const toggleSystem = () => setShowSystem((prev) => !prev);
-  const pill = (active: boolean) =>
-    `inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-1 max-sm:min-h-[40px] cursor-pointer transition-colors ${active ? 'glass-pill-active text-[var(--dr-aqua)]' : 'text-[#94B8B2] hover:text-white'}`;
 
   return (
     <div className="mt-3.5 space-y-3" dir="rtl">
@@ -135,21 +133,14 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
         <button
           type="button"
           onClick={() => onOpenAssistantWithPrompt(`راجع مواعيد الغد (${tomorrowCairoIso}) من تقويمي وساعدني في التجهيز المسبق وترتيب الأولويات بهدوء.`)}
-          className="text-xs text-[var(--dr-aqua)] font-semibold hover:underline cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center min-h-[44px] px-1 text-xs text-[var(--dr-aqua)] font-semibold hover:underline cursor-pointer whitespace-nowrap"
         >
           جهّز الغد مع Gemini ←
         </button>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-xl border glass-card px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs">
-        <div role="group" className="glass-pill inline-flex items-center p-0.5 font-semibold shrink-0">
-          <button type="button" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')} className={`${pill(viewMode === 'list')} whitespace-nowrap`}>
-            <List className="w-3.5 h-3.5 shrink-0" /><span>{language === 'ar' ? 'عرض القائمة' : 'List'}</span>
-          </button>
-          <button type="button" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`${pill(viewMode === 'grid')} whitespace-nowrap`}>
-            <LayoutGrid className="w-3.5 h-3.5 shrink-0" /><span>{language === 'ar' ? 'الشبكة' : 'Grid'}</span>
-          </button>
-        </div>
+        <TimelineViewModeToggle viewMode={viewMode} language={language} onChange={setViewMode} />
         <button type="button" aria-pressed={showSystem} onClick={toggleSystem} className={`glass-pill inline-flex items-center px-2.5 sm:px-3 py-1 max-sm:min-h-[44px] whitespace-nowrap font-medium cursor-pointer ${showSystem ? 'text-[var(--dr-aqua)]' : ''}`}>
           {language === 'ar' ? 'مواعيد النظام' : 'System items'}
         </button>
