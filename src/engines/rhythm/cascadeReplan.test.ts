@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DayTask } from '../../types/rhythm/dayTask';
+import { formatMinutes24h } from '../prayer/formatting';
+import { CASCADE_SHIFT_MAX, CASCADE_SHIFT_MIN, CASCADE_SHIFT_STEP } from './cascadeShift';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from './timelineTypes';
 import {
   applyCascadeTaskPatches,
@@ -152,5 +154,46 @@ describe('planCascadeReplan — single-step undo snapshot', () => {
 
     expect(afterUndo[0]).toMatchObject({ scheduledDate: TODAY, scheduledTime: '21:45' });
     expect(afterUndo[1]).toMatchObject({ scheduledDate: TODAY, scheduledTime: '22:15' });
+  });
+});
+
+describe('variable cascade shifts', () => {
+  const prayer = lockedBlock('prayer', 'prayer', 'صلاة الظهر', 650, 670);
+  const placed = [taskItem('a', 600, 25), taskItem('b', 635, 15), taskItem('c', 710), taskItem('d', 735)];
+  const input = { placedBlocks: placed, lockedBlocks: [prayer], nowMin: 600, bedtimeMin: 780, todayIso: TODAY };
+
+  it.each([5, 75, 120])('respects locked time and fully restores tasks after a %i-minute shift', (shiftMin) => {
+    const prayerBefore = { ...prayer };
+    const plan = planCascadeReplan({ ...input, shiftMin });
+    expect(plan.shiftMin).toBe(shiftMin);
+    expect(prayer).toStrictEqual(prayerBefore);
+    const removed = new Set(plan.overflow.map(({ item }) => item.id));
+    const intervals = placed.filter(({ id }) => !removed.has(id)).map((item) => {
+      const startMin = plan.moves.find((move) => move.item.id === item.id)?.nextStartMin ?? item.startMin;
+      return { startMin, endMin: startMin + item.durationMin };
+    });
+    intervals.push(prayer);
+    intervals.sort((a, b) => a.startMin - b.startMin);
+    intervals.forEach(({ startMin, endMin }, index) => {
+      expect(startMin).toBeGreaterThanOrEqual(intervals[index - 1]?.endMin ?? 0);
+      expect(endMin).toBeLessThanOrEqual(input.bedtimeMin);
+    });
+
+    const tasks: DayTask[] = placed.map((item) => ({
+      id: item.sourceId, title: item.title, completed: false, listId: 'عام', priority: 'medium',
+      subtasks: [], scheduledDate: TODAY, scheduledTime: formatMinutes24h(item.startMin),
+      durationMin: item.durationMin, createdAt: 1, updatedAtMs: 1, rolledOver: undefined,
+    }));
+    const patches = buildCascadeTaskPatches(plan, { todayIso: TODAY, tomorrowIso: TOMORROW, overflowToTomorrow: true });
+    const shifted = applyCascadeTaskPatches(tasks, patches);
+    expect(shifted).not.toEqual(tasks);
+    expect(applyCascadeTaskPatches(shifted, buildCascadeUndoTaskPatches(plan.undoSnapshot, TODAY))).toStrictEqual(tasks);
+  });
+
+  it('can shift when a flexible item exists at every supported step', () => {
+    for (let shiftMin = CASCADE_SHIFT_MIN; shiftMin <= CASCADE_SHIFT_MAX; shiftMin += CASCADE_SHIFT_STEP) {
+      const plan = planCascadeReplan({ ...input, shiftMin });
+      expect(plan.moves.length + plan.overflow.length, `shift ${shiftMin}`).toBeGreaterThan(0);
+    }
   });
 });

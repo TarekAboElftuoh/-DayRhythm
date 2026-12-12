@@ -9,7 +9,8 @@ import {
   type CascadeUndoSnapshot,
 } from '../../engines/rhythm/cascadeReplan';
 import type { DragMode } from '../../engines/rhythm/resizeClamp';
-import type { CascadeUndoToastState } from './CascadeReplanSheet';
+import { clampCascadeShift, DEFAULT_CASCADE_SHIFT_MIN } from '../../engines/rhythm/cascadeShift';
+import type { CascadeUndoToastState } from './CascadeUndoToast';
 
 const UNDO_TOAST_MS = 8000;
 
@@ -26,11 +27,12 @@ interface UseCascadeReplanParams {
   onBatchPatchDayTasks?: (entries: ReadonlyArray<{ readonly id: string; readonly changes: DayTaskSchedulePatch }>) => void;
 }
 
-/** Coordinates +15m cascade preview, atomic apply (tasks/habits/events), and single-step undo. */
+/** Coordinates cascade preview, apply, and single-step undo. */
 export function useCascadeReplan({
   model, nowMinutes, todayIso, tomorrowIso, commitBlockChange, onMoveToUnplaced, onBatchPatchDayTasks,
 }: UseCascadeReplanParams) {
   const [open, setOpen] = useState(false);
+  const [shiftMin, setShiftMin] = useState(DEFAULT_CASCADE_SHIFT_MIN);
   const [isApplying, setIsApplying] = useState(false);
   const [undoToast, setUndoToast] = useState<CascadeUndoToastState | null>(null);
   const snapshotRef = useRef<CascadeUndoSnapshot | null>(null);
@@ -46,6 +48,16 @@ export function useCascadeReplan({
 
   useEffect(() => clearToast, [clearToast]);
 
+  const openSheet = () => {
+    if (isApplying) return;
+    setShiftMin(DEFAULT_CASCADE_SHIFT_MIN);
+    setOpen(true);
+  };
+
+  const changeShiftMin = (min: number) => {
+    if (!isApplying) setShiftMin(clampCascadeShift(min));
+  };
+
   const plan = useMemo(
     () => planCascadeReplan({
       placedBlocks: model.placedBlocks,
@@ -54,8 +66,9 @@ export function useCascadeReplan({
       bedtimeMin: model.bedtimeMin,
       wakeMin: model.wakeMin,
       todayIso,
+      shiftMin,
     }),
-    [model.placedBlocks, model.lockedBlocks, nowMinutes, model.bedtimeMin, model.wakeMin, todayIso],
+    [model.placedBlocks, model.lockedBlocks, nowMinutes, model.bedtimeMin, model.wakeMin, todayIso, shiftMin],
   );
 
   const canCascade = plan.moves.length > 0 || plan.overflow.length > 0;
@@ -121,5 +134,5 @@ export function useCascadeReplan({
     }
   }, [isApplying, clearToast, todayIso, onBatchPatchDayTasks, commitBlockChange]);
 
-  return { open, setOpen, isApplying, plan, canCascade, undoToast, applyCascade, undoCascade };
+  return { open, setOpen, openSheet, shiftMin, setShiftMin: changeShiftMin, isApplying, plan, canCascade, undoToast, applyCascade, undoCascade };
 }

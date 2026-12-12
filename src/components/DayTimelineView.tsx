@@ -185,7 +185,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           listOnly={listOnly} viewMode={viewMode} language={language} onViewModeChange={setViewMode}
           showBackgroundEvents={showBackgroundEvents} onToggleBackground={handleToggleShowBackground}
           unplacedCount={rawModel.unplacedBlocks.length} onOpenAutoPlace={() => setConfirmSheetOpen(true)}
-          canCascade={cascade.canCascade} onOpenCascade={() => { haptic('tick'); cascade.setOpen(true); }}
+          canCascade={cascade.canCascade} onOpenCascade={() => { haptic('tick'); cascade.openSheet(); }}
         />
 
         <UnplacedTray {...trayProps} />
@@ -230,7 +230,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
 
         <RippleShiftToast count={rippleToast.count} onUndo={() => void handleUndo()} />
         <CascadeReplanSheet
-          open={cascade.open} isApplying={cascade.isApplying} plan={cascade.plan} language={language}
+          open={cascade.open} isApplying={cascade.isApplying} plan={cascade.plan} language={language} shiftMin={cascade.shiftMin} onShiftChange={cascade.setShiftMin}
           canPostponeTomorrow={Boolean(tomorrowIso)} onClose={() => cascade.setOpen(false)}
           onApply={cascade.applyCascade} undoToast={cascade.undoToast} onUndo={() => void cascade.undoCascade()}
         />

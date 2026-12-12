@@ -1,14 +1,14 @@
 /**
- * Guilt-free +15 min cascade replan with free-gap absorption, prayer/sleep/fixed-block hopping,
+ * Cascade replan with free-gap absorption, prayer/sleep/fixed-block hopping,
  * before/after preview diff, and single-step undo snapshot. Pure and read-only on inputs.
  */
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { formatMinutes24h } from '../prayer/formatting';
 import type { DayTaskSchedulePatch } from './dayTaskTimeline';
 import { isBackgroundPlacedItem } from './occupiedSchedule';
+import { clampCascadeShift } from './cascadeShift';
 import { isBlockingAnchor, type DayTimelineLockedBlock, type DayTimelinePlacedItem } from './timelineTypes';
 
-export const DEFAULT_CASCADE_SHIFT_MIN = 15;
 export const DEFAULT_CASCADE_STEP_MIN = 5;
 const MINUTES_PER_DAY = 1440;
 
@@ -137,9 +137,9 @@ function formatSummaryAr(movesCount: number, overflowCount: number, anchoredCoun
   return parts.join(' · ');
 }
 
-/** Plans a +15m cascade shift over upcoming flexible blocks without mutating any input. */
+/** Plans a cascade shift over upcoming flexible blocks without mutating any input. */
 export function planCascadeReplan(input: CascadeReplanInput): CascadeReplanPlan {
-  const shiftMin = Math.max(5, Math.round(input.shiftMin ?? DEFAULT_CASCADE_SHIFT_MIN));
+  const shiftMin = clampCascadeShift(input.shiftMin);
   const stepMin = Math.max(1, Math.round(input.stepMin ?? DEFAULT_CASCADE_STEP_MIN));
   const fromMin = Math.max(0, Math.round(input.nowMin));
   const obstacles = buildObstacles(input, fromMin, stepMin);
