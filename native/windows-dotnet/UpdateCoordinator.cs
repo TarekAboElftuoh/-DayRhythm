@@ -24,11 +24,15 @@ namespace DayRhythm
 
         private void DispatchUpdateStatusToWebView(string status, string version = "", string message = "")
         {
-            if (_webView?.CoreWebView2 == null) return;
-            string detailJson = JsonSerializer.Serialize(new { status, version, message });
-            _ = _webView.CoreWebView2.ExecuteScriptAsync(
-                $"window.dispatchEvent(new CustomEvent('dayrhythm:update-status', {{ detail: {detailJson} }}));"
-            );
+            if (_isQuitting || Disposing || IsDisposed || _webView?.CoreWebView2 == null) return;
+            try
+            {
+                string detailJson = JsonSerializer.Serialize(new { status, version, message });
+                _ = _webView.CoreWebView2.ExecuteScriptAsync(
+                    $"window.dispatchEvent(new CustomEvent('dayrhythm:update-status', {{ detail: {detailJson} }}));"
+                );
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is COMException || ex is ObjectDisposedException) { }
         }
 
         private async Task RunInteractiveUpdateCheckAsync()
@@ -93,7 +97,7 @@ namespace DayRhythm
 
         private async Task InstallPendingUpdateAsync()
         {
-            if (_isDownloadingUpdate || _pendingUpdate == null) return;
+            if (_isDownloadingUpdate || _pendingUpdate == null || _isQuitting || Disposing || IsDisposed) return;
             _isDownloadingUpdate = true;
 
             try
@@ -107,31 +111,37 @@ namespace DayRhythm
                 {
                     DispatchUpdateStatusToWebView("downloading", _pendingUpdate.Tag);
                     string newWwwDir = await _bgServices.ApplyWebOtaUpdateAsync(_pendingUpdate);
+                    if (_isQuitting || Disposing || IsDisposed) return;
                     if (!string.IsNullOrWhiteSpace(newWwwDir))
                     {
                         string tagDone = _pendingUpdate.Tag;
                         _pendingUpdate = null;
                         RunOnUi(() =>
                         {
-                            if (_updateMenuItem != null)
+                            if (_isQuitting || Disposing || IsDisposed) return;
+                            try
                             {
-                                _updateMenuItem.Text = "فحص التحديثات الآن";
+                                if (_updateMenuItem != null)
+                                {
+                                    _updateMenuItem.Text = "فحص التحديثات الآن";
+                                }
+                                DispatchUpdateStatusToWebView("applied", tagDone);
+                                if (_webView?.CoreWebView2 != null)
+                                {
+                                    _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                                        VirtualAppHost,
+                                        newWwwDir,
+                                        CoreWebView2HostResourceAccessKind.Allow
+                                    );
+                                    _webView.CoreWebView2.Navigate(VirtualAppUrl + "?v=" + Uri.EscapeDataString(tagDone));
+                                }
+                                if (_capsuleForm != null && !_capsuleForm.IsDisposed && _webViewEnv != null)
+                                {
+                                    _ = _capsuleForm.AttachWebContentAsync(_webViewEnv, newWwwDir);
+                                }
+                                ShowTrayBalloon("تم التحديث بنجاح ✓", $"تم تحديث إيقاع اليوم فوراً إلى {tagDone}.");
                             }
-                            DispatchUpdateStatusToWebView("applied", tagDone);
-                            if (_webView?.CoreWebView2 != null)
-                            {
-                                _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                                    VirtualAppHost,
-                                    newWwwDir,
-                                    CoreWebView2HostResourceAccessKind.Allow
-                                );
-                                _webView.CoreWebView2.Navigate(VirtualAppUrl + "?v=" + Uri.EscapeDataString(tagDone));
-                            }
-                            if (_capsuleForm != null && _webViewEnv != null)
-                            {
-                                _ = _capsuleForm.AttachWebContentAsync(_webViewEnv, newWwwDir);
-                            }
-                            ShowTrayBalloon("تم التحديث بنجاح ✓", $"تم تحديث إيقاع اليوم فوراً إلى {tagDone}.");
+                            catch (Exception ex) when (ex is InvalidOperationException || ex is COMException || ex is ObjectDisposedException) { }
                         });
                         return;
                     }
@@ -143,13 +153,14 @@ namespace DayRhythm
                 if (started)
                 {
                     _isQuitting = true;
-                    Close();
+                    if (!Disposing && !IsDisposed) Close();
                 }
-                else
+                else if (!_isQuitting && !Disposing && !IsDisposed)
                 {
                     DispatchUpdateStatusToWebView("error", "", "تعذر تحميل التحديث حالياً.");
                 }
             }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is COMException || ex is ObjectDisposedException) { }
             finally
             {
                 _isDownloadingUpdate = false;

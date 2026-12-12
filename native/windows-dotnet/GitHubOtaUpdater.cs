@@ -226,7 +226,7 @@ namespace DayRhythm
                 Process.Start(new ProcessStartInfo
                 {
                     FileName = targetFile,
-                    Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+                    Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS",
                     UseShellExecute = true,
                 });
                 return true;

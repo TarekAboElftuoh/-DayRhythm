@@ -37,3 +37,4 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 
 [Run]
 Filename: "{app}\DayRhythm.exe"; Description: "Launch DayRhythm"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\DayRhythm.exe"; Flags: nowait skipifnotsilent

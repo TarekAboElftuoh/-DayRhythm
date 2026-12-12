@@ -83,8 +83,7 @@ namespace DayRhythm
             }
         }
 
-        /// <summary>
-        /// Loads capsule.html from the same web bundle (and WebView2 profile) as the main window.
+        /// <summary>Loads capsule.html from the same web bundle (and WebView2 profile) as the main window.
         /// Called by MainForm once its WebView2 environment exists, and again after an OTA update.
         /// </summary>
         public async Task AttachWebContentAsync(CoreWebView2Environment env, string wwwDir)
@@ -99,6 +98,7 @@ namespace DayRhythm
                 };
                 Controls.Add(_web);
                 await _web.EnsureCoreWebView2Async(env);
+                if (IsDisposed || Disposing || _web?.CoreWebView2 == null) return;
                 CoreWebView2Settings s = _web.CoreWebView2.Settings;
                 s.AreDefaultContextMenusEnabled = false;
                 s.AreDevToolsEnabled = false;

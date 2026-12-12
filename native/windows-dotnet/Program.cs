@@ -17,17 +17,37 @@ namespace DayRhythm
 
             using (Mutex singleInstance = new Mutex(true, @"Global\DayRhythm_Windows_SingleInstance", out bool createdNew))
             {
-                if (!createdNew)
+                bool hasHandle = createdNew;
+                if (!hasHandle)
                 {
-                    return;
+                    try
+                    {
+                        hasHandle = singleInstance.WaitOne(TimeSpan.FromSeconds(8));
+                    }
+                    catch (AbandonedMutexException)
+                    {
+                        hasHandle = true;
+                    }
                 }
 
-                Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
+                if (!hasHandle) return;
 
-                bool startHidden = args != null && args.Any(a => string.Equals(a, "--background", StringComparison.OrdinalIgnoreCase));
-                Application.Run(new MainForm(startHidden));
+                try
+                {
+                    Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+
+                    bool startHidden = args != null && args.Any(a => string.Equals(a, "--background", StringComparison.OrdinalIgnoreCase));
+                    Application.Run(new MainForm(startHidden));
+                }
+                finally
+                {
+                    if (hasHandle)
+                    {
+                        try { singleInstance.ReleaseMutex(); } catch { }
+                    }
+                }
             }
         }
 
