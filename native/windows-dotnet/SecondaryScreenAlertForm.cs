@@ -46,7 +46,6 @@ namespace DayRhythm
             return 1f;
         }
 
-        /// <summary>Bottom-end corner: 420 logical px wide, as tall as the card (300 until the page reports it).</summary>
         private void Place()
         {
             if (!_compact)
@@ -98,6 +97,7 @@ namespace DayRhythm
         }
 
         public NativeAlertPayload Payload => _payload;
+        internal bool MaskPrivateText { get; init; }
 
         protected override bool ShowWithoutActivation => true;
 
@@ -165,7 +165,7 @@ namespace DayRhythm
         {
             try
             {
-                _web?.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "alert-state", alert = _payload.ForAlertWebView() }));
+                _web?.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "alert-state", alert = _payload.ForAlertWebView(MaskPrivateText) }));
             }
             catch { /* WebView2 closed or is not ready. */ }
         }

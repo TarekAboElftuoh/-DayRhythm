@@ -35,18 +35,28 @@ namespace DayRhythm
 
         private const long MaxJsEpochMs = 8_640_000_000_000_000L;
 
-        internal NativeAlertPayload ForAlertWebView()
+        internal string CardRef => string.IsNullOrEmpty(occurrenceKey) ? id ?? "" : occurrenceKey;
+        internal bool IsMedicationAlert => isMedication || category == "medication";
+        internal bool IsSafetyAlert => IsMedicationAlert || category is "prayer" or "adhan" || soundFamily is "prayer" or "fajr";
+
+        internal NativeAlertPayload ForAlertWebView(bool maskPrivateText)
         {
             if (!isMedication || earliestSafeDoseAtMs is null or <= 0 or > MaxJsEpochMs)
             {
                 earliestSafeDoseAtMs = null;
             }
-            return this;
+            if (!maskPrivateText) return this;
+            var masked = (NativeAlertPayload)MemberwiseClone();
+            masked.title = IsMedicationAlert ? "تذكير الدواء" : "موعد الصلاة";
+            masked.description = "";
+            masked.sourceLabel = "إيقاع اليوم";
+            masked.emoji = "";
+            return masked;
         }
 
         /// <summary>Is a close request about this card? An empty ref never matches.</summary>
         public bool Matches(string cardRef) =>
             !string.IsNullOrEmpty(cardRef)
-            && string.Equals(cardRef, string.IsNullOrEmpty(occurrenceKey) ? id : occurrenceKey, StringComparison.Ordinal);
+            && string.Equals(cardRef, CardRef, StringComparison.Ordinal);
     }
 }

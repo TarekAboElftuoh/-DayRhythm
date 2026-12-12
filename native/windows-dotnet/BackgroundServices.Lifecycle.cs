@@ -40,21 +40,12 @@ namespace DayRhythm
             _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         }
 
-        public void Start(string remoteWsUrl)
+        public void Start(string remoteWsUrl, string uid)
         {
             HookSystemRecoveryEvents();
             _ = Task.Run(() => RunPeriodicUpdateLoopAsync(_cts.Token));
 
-            if (!string.IsNullOrWhiteSpace(remoteWsUrl) &&
-                (remoteWsUrl.StartsWith("ws://", StringComparison.OrdinalIgnoreCase) ||
-                 remoteWsUrl.StartsWith("wss://", StringComparison.OrdinalIgnoreCase)))
-            {
-                _ = Task.Run(() => RunPersistentWebSocketLoopAsync(remoteWsUrl, _cts.Token));
-            }
-            else
-            {
-                _onWsStatusChanged?.Invoke("متصل 24/7 (Firestore لحظي)");
-            }
+            SetSpircAccount(remoteWsUrl, uid);
         }
 
         private void HookSystemRecoveryEvents()
@@ -125,6 +116,8 @@ namespace DayRhythm
 
             try
             {
+                _spircAccount?.Cancel();
+                _spircAccount?.Dispose();
                 _cts.Cancel();
                 lock (_recoveryLock)
                 {

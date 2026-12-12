@@ -76,14 +76,13 @@ namespace DayRhythm
                 if (IsHandleCreated) RunOnUi(action);
             });
             _screenShield.StatusChanged += PushScreenShieldStatusToWeb;
-            Disposed += (_, _) => _screenShield.Dispose();
+            _presence = new WindowsPresenceService(this);
+            Disposed += (_, _) => { DisposeWindowsInteractions(); _screenShield.Dispose(); _bgServices.Dispose(); };
             InitializeTray(appIcon);
             InitializeDesktopCapsule();
-            _capsuleForm.FocusActionRequested += detailJson =>
-                DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:focus-action', {{ detail: {detailJson} }}));");
             InitializeWebViewControl();
 
-            Load += async (_, __) => await OnFormLoadedAsync();
+            Load += async (_, __) => { InitializeWindowsInteractions(); await OnFormLoadedAsync(); };
             Resize += OnMainFormResize;
             Resize += (_, __) =>
             {
@@ -100,10 +99,23 @@ namespace DayRhythm
         {
             base.OnHandleCreated(e);
             BorderlessWindowHelper.ApplyBorderlessFrame(Handle);
+            RegisterSavedHotkeys();
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            _hotkeys.Dispose();
+            base.OnHandleDestroyed(e);
         }
 
         protected override void WndProc(ref Message m)
         {
+            const int wmHotkey = 0x0312;
+            if (m.Msg == wmHotkey && _hotkeys.GetAction(m.WParam.ToInt32(), m.LParam.ToInt64()) is string slot)
+            {
+                HandleGlobalHotkey(slot);
+                return;
+            }
             if (!BorderlessWindowHelper.TryHandleMessage(ref m)) base.WndProc(ref m);
         }
 

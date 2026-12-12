@@ -37,6 +37,7 @@ namespace DayRhythm
                         {
                             string msgType = typeEl.GetString() ?? "";
                             if (TryRouteWindowCommand(msgType)) return;
+                            if (TryRouteHotkeys(msgType, doc.RootElement)) return;
                             if (TryRouteScreenShield(msgType, doc.RootElement)) return;
                             if (string.Equals(msgType, "capsule-state", StringComparison.OrdinalIgnoreCase))
                             {
@@ -69,31 +70,27 @@ namespace DayRhythm
                                 NativeAlertPayload alertPayload = JsonSerializer.Deserialize<NativeAlertPayload>(msg);
                                 if (alertPayload != null)
                                 {
-                                    RunOnUi(() => ShowSecondaryMonitorAlert(alertPayload));
+                                    RunOnUi(() => RouteNativeAlert(alertPayload));
                                 }
                             }
                             else if (string.Equals(msgType, "stop-alert", StringComparison.OrdinalIgnoreCase))
                             {
                                 // Close only the card the page names; an unnamed request closes nothing.
                                 string cardRef = doc.RootElement.TryGetProperty("ref", out JsonElement refProp) ? (refProp.GetString() ?? "") : "";
-                                RunOnUi(() =>
-                                {
-                                    var card = _activeScreenAlert?.Payload;
-                                    if (card?.Matches(cardRef) == true || (cardRef == "charge" && card?.category == "charge"))
-                                        _activeScreenAlert?.Close();
-                                });
+                                RunOnUi(() => StopNativeAlert(cardRef));
                             }
                             else if (msgType == "dismiss-all-alerts")
                             {
-                                RunOnUi(() => _activeScreenAlert?.Close());
+                                RunOnUi(() => StopNativeAlert("", all: true));
                             }
                             else if (string.Equals(msgType, "sync-uid", StringComparison.OrdinalIgnoreCase))
                             {
-                                string uid = doc.RootElement.TryGetProperty("uid", out JsonElement uidProp) ? (uidProp.GetString() ?? "") : "";
+                                if (!TryReadSpircUid(doc.RootElement, out string uid)) return;
                                 if (!string.Equals(_settings.SyncUid, uid, StringComparison.Ordinal))
                                 {
                                     _settings.SyncUid = uid;
                                     AppConfig.SaveSettings(_settings);
+                                    _bgServices.SetSpircAccount(_settings.RemoteWsUrl, uid);
                                 }
                             }
                             else if (string.Equals(msgType, "set-auto-launch", StringComparison.OrdinalIgnoreCase))

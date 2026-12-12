@@ -18,6 +18,8 @@ namespace DayRhythm
         public int? CapsuleX { get; set; }
         public int? CapsuleY { get; set; }
         public string SyncUid { get; set; } = "";
+        public string[] Hotkeys { get; set; } = new[] { GlobalHotkeyService.DefaultCapture, "", "", "" };
+        public QuickCaptureAction[] PendingCaptures { get; set; } = Array.Empty<QuickCaptureAction>();
     }
 
     internal static class AppConfig
@@ -100,17 +102,20 @@ namespace DayRhythm
             return new UserSettings { AutoLaunch = true, RemoteWsUrl = defaultWs };
         }
 
-        public static void SaveSettings(UserSettings settings)
+        public static bool SaveSettings(UserSettings settings)
         {
             try
             {
                 string path = Path.Combine(GetDataDir(), "config.json");
                 string json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(path, json);
+                string temporary = path + ".tmp";
+                File.WriteAllText(temporary, json);
+                File.Move(temporary, path, overwrite: true);
+                return true;
             }
             catch
             {
-                // Ignore disk write issues
+                return false;
             }
         }
 

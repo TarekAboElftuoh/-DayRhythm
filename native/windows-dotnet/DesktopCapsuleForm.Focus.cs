@@ -13,8 +13,30 @@ namespace DayRhythm
     {
         private const int MaxFocusIdLength = 128;
 
-        /// <summary>Raised with NativeFocusAction JSON after the capsule request passes validation.</summary>
-        internal event Action<string> FocusActionRequested;
+        internal event Action<object> FocusActionRequested;
+        private bool _presentationPrivacy;
+
+        internal void SetPresentationPrivacy(bool enabled)
+        {
+            if (enabled == _presentationPrivacy) return;
+            _presentationPrivacy = enabled;
+            if (enabled)
+            {
+                _contextMenu?.Close();
+                Hide();
+            }
+            else ShowFloating();
+        }
+
+        internal void ToggleFocusFromHotkey()
+        {
+            if (_lastPayload.focusSession is not JsonElement session || session.ValueKind != JsonValueKind.Object) return;
+            string sessionId = ReadFocusString(session, "id");
+            string phase = ReadFocusString(session, "phase");
+            if (sessionId == null || phase is not ("running" or "paused")) return;
+            string action = phase == "running" ? "focus_pause" : "focus_resume";
+            FocusActionRequested?.Invoke(new { action, actionId = Guid.NewGuid().ToString("N"), sessionId });
+        }
 
         private bool TryHandleFocusMessage(string type, JsonElement msg)
         {
@@ -31,7 +53,7 @@ namespace DayRhythm
             if (ReadFocusString(session, "id") != sessionId) return true;
             if (ReadFocusString(session, "phase") is not ("running" or "paused")) return true;
 
-            FocusActionRequested?.Invoke(JsonSerializer.Serialize(new { action, actionId, sessionId }));
+            FocusActionRequested?.Invoke(new { action, actionId, sessionId });
             return true;
         }
 

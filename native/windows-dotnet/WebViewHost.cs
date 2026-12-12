@@ -55,11 +55,11 @@ namespace DayRhythm
                 Hide();
             }
 
+            _bgServices.Start(_settings.RemoteWsUrl, _settings.SyncUid);
             try
             {
                 await BindWebViewAsync();
                 _ = RefreshClockOffsetLoopAsync();
-                _bgServices.Start(_settings.RemoteWsUrl);
             }
             catch (Exception ex)
             {
@@ -112,14 +112,20 @@ namespace DayRhythm
             };
 
             _webView.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
+            _webView.CoreWebView2.NavigationStarting += (_, _) => _appWebReady = false;
             // Windows' clock drifts (it was ~15 s fast) and only resyncs occasionally, so the PC
             // rang before the phone. Measure real time and let the page fire on it instead.
             _webView.CoreWebView2.NavigationCompleted += (_, args) =>
             {
+                _appWebReady = args.IsSuccess;
                 PushClockOffsetToWeb();
                 PushWindowsPrefsToWeb();
                 PushWindowStateToWeb();
-                if (args.IsSuccess) PushScreenShieldStatusToWeb();
+                if (args.IsSuccess)
+                {
+                    PushScreenShieldStatusToWeb();
+                    PublishWindowsInteractions();
+                }
             };
             await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.__DAYRHYTHM_BORDERLESS__ = true;");
             _webView.CoreWebView2.Navigate(VirtualAppUrl);
@@ -129,6 +135,7 @@ namespace DayRhythm
         {
             bool browserExited = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
             if (!browserExited && e.ProcessFailedKind != CoreWebView2ProcessFailedKind.RenderProcessExited) return;
+            _appWebReady = false;
             if (_isQuitting || Disposing || IsDisposed || !IsHandleCreated) return;
             var failed = _webView;
             BeginInvoke(new Action(async () =>
@@ -154,10 +161,7 @@ namespace DayRhythm
 
         private void ForwardWsPayloadToWebView(string payload)
         {
-            if (_webView?.CoreWebView2 == null) return;
-            string jsonLiteral = JsonSerializer.Serialize(payload);
-            string script = $"window.dispatchEvent(new CustomEvent('dayrhythm:ws-sync', {{ detail: {jsonLiteral} }}));";
-            _ = _webView.CoreWebView2.ExecuteScriptAsync(script);
+            _ = TryDispatchAppEventAsync("dayrhythm:ws-sync", payload);
         }
 
         private void DispatchNetworkRecoveredToWebView()

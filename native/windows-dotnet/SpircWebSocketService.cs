@@ -1,15 +1,10 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
-using System.Net.Http;
-using System.Net.NetworkInformation;
 using System.Net.WebSockets;
 using System.Text;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Win32;
 
 namespace DayRhythm
 {
@@ -25,7 +20,6 @@ namespace DayRhythm
         private readonly Random _jitterRng = new Random();
 
         private CancellationTokenSource _wsWakeupCts = new CancellationTokenSource();
-        private ClientWebSocket _activeWs;
 
         private void AbortActiveWebSocket()
         {
@@ -73,13 +67,11 @@ namespace DayRhythm
             return Math.Min(MaxBackoffMs, exp + jitter);
         }
 
-        private async Task RunPersistentWebSocketLoopAsync(string wsUrl, CancellationToken token)
+        private async Task RunPersistentWebSocketLoopAsync(Uri endpoint, string uid, bool canSendAlerts, CancellationToken token)
         {
-            var endpoint = new Uri(wsUrl);
-            var uid = System.Web.HttpUtility.ParseQueryString(endpoint.Query)["uid"];
             int attempt = 0;
             byte[] buffer = new byte[16384];
-            byte[] pingPayload = Encoding.UTF8.GetBytes("{\"type\":\"ping\"}");
+            byte[] pingPayload = Encoding.UTF8.GetBytes(endpoint.AbsolutePath == "/ws" ? "ping" : "{\"type\":\"ping\"}");
 
             while (!token.IsCancellationRequested)
             {
@@ -88,7 +80,11 @@ namespace DayRhythm
 
                 lock (_recoveryLock)
                 {
+                    if (token.IsCancellationRequested) { ws.Dispose(); return; }
                     _activeWs = ws;
+                    _activeSpircUid = uid;
+                    _canSendSpircAlerts = canSendAlerts;
+                    _lastPhoneFrameAt = null;
                 }
 
                 try
@@ -106,10 +102,7 @@ namespace DayRhythm
                     bool recoveredFromDrop = attempt > 0;
                     attempt = 0;
                     _onWsStatusChanged?.Invoke("متصل 24/7 ✓");
-                    if (recoveredFromDrop)
-                    {
-                        _onNetworkRecovered?.Invoke();
-                    }
+                    if (recoveredFromDrop) _onNetworkRecovered?.Invoke();
 
                     using (CancellationTokenSource sessionCts = CancellationTokenSource.CreateLinkedTokenSource(token, GetCurrentWakeupToken()))
                     {
@@ -156,9 +149,7 @@ namespace DayRhythm
                                         }
                                         else if (result.MessageType == WebSocketMessageType.Binary)
                                         {
-                                            // Binary Spirc frame: forward raw bytes (base64) to the WebView Spirc client.
-                                            string b64 = Convert.ToBase64String(msgStream.GetBuffer(), 0, (int)msgStream.Length);
-                                            _onWsMessageReceived?.Invoke(JsonSerializer.Serialize(new { uid, socketUrl = wsUrl, spircFrameB64 = b64 }));
+                                            ForwardSpircFrame(ws, uid, endpoint, msgStream);
                                         }
                                     }
                                 }
@@ -173,16 +164,13 @@ namespace DayRhythm
                 }
                 catch
                 {
-                    _onWsStatusChanged?.Invoke("جاري استعادة الاتصال...");
+                    if (!token.IsCancellationRequested) _onWsStatusChanged?.Invoke("جاري استعادة الاتصال...");
                 }
                 finally
                 {
                     lock (_recoveryLock)
                     {
-                        if (ReferenceEquals(_activeWs, ws))
-                        {
-                            _activeWs = null;
-                        }
+                        if (ReferenceEquals(_activeWs, ws)) _activeWs = null;
                     }
                     try
                     {
@@ -190,7 +178,7 @@ namespace DayRhythm
                         {
                             using (CancellationTokenSource closeCts = new CancellationTokenSource(1500))
                             {
-                                await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "reset", closeCts.Token).ConfigureAwait(false);
+                                    await CloseSpircOutputAsync(ws, closeCts.Token).ConfigureAwait(false);
                             }
                         }
                         else
@@ -225,7 +213,7 @@ namespace DayRhythm
             }
         }
 
-        private static async Task RunHeartbeatPingLoopAsync(ClientWebSocket ws, byte[] pingPayload, CancellationToken token)
+        private async Task RunHeartbeatPingLoopAsync(ClientWebSocket ws, byte[] pingPayload, CancellationToken token)
         {
             while (!token.IsCancellationRequested && ws.State == WebSocketState.Open)
             {
@@ -233,12 +221,7 @@ namespace DayRhythm
                 if (token.IsCancellationRequested || ws.State != WebSocketState.Open) break;
                 try
                 {
-                    await ws.SendAsync(
-                        new ArraySegment<byte>(pingPayload),
-                        WebSocketMessageType.Text,
-                        true,
-                        token
-                    ).ConfigureAwait(false);
+                    await SendSpircAsync(ws, pingPayload, WebSocketMessageType.Text, token).ConfigureAwait(false);
                 }
                 catch
                 {

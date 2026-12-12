@@ -43,7 +43,7 @@ namespace DayRhythm
             if (_isQuitting) return;
 
             Screen secondary = SecondaryScreenAlertForm.FindSecondaryScreen();
-            bool fullScreen = _settings.AlertsOnSecondaryScreen && secondary != null;
+            bool fullScreen = !_presence.Presenting && _settings.AlertsOnSecondaryScreen && secondary != null;
             Screen target = fullScreen ? secondary : (Screen.PrimaryScreen ?? (Screen.AllScreens.Length > 0 ? Screen.AllScreens[0] : null));
             if (_webViewEnv == null || target == null)
             {
@@ -61,14 +61,14 @@ namespace DayRhythm
                 form = new SecondaryScreenAlertForm(
                     payload,
                     target,
-                    onDone: alertPayload =>
+                    onDone: async alertPayload =>
                     {
-                        string detailJson = JsonSerializer.Serialize(alertPayload);
-                        DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:alert-done', {{ detail: {detailJson} }}));");
+                        if (!await TryDispatchAppEventAsync("dayrhythm:alert-done", alertPayload))
+                            await SendNativeDismissalAsync(alertPayload);
                     },
-                    onSnoozed: (alertPayload, minutes, localOnly) =>
+                    onSnoozed: async (alertPayload, minutes, localOnly) =>
                     {
-                        string detailJson = JsonSerializer.Serialize(new
+                        var detail = new
                         {
                             id = alertPayload?.id ?? "",
                             occurrenceKey = alertPayload?.occurrenceKey ?? "",
@@ -88,25 +88,30 @@ namespace DayRhythm
                             soundFamily = alertPayload?.soundFamily ?? "",
                             minutes = minutes > 0 ? minutes : fallbackSnooze,
                             localOnly = localOnly,
-                        });
-                        DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:alert-snoozed', {{ detail: {detailJson} }}));");
+                        };
+                        if (!await TryDispatchAppEventAsync("dayrhythm:alert-snoozed", detail) && !localOnly)
+                            await SendNativeDismissalAsync(alertPayload);
                     },
-                    onDismissed: occurrenceKey =>
+                    onDismissed: async occurrenceKey =>
                     {
-                        // "win_dismiss": nothing was synced natively, so the page records and relays this one.
-                        string detailJson = JsonSerializer.Serialize(new
+                        var detail = new
                         {
                             remote = true,
                             occurrenceKey = occurrenceKey ?? "",
                             alertId = payload?.id ?? "",
                             action = "win_dismiss",
-                        });
-                        DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', {{ detail: {detailJson} }}));");
+                        };
+                        if (!await TryDispatchAppEventAsync("dayrhythm:alert-dismissed", detail))
+                            await SendNativeDismissalAsync(payload);
                     },
                     compact: !fullScreen
-                );
+                ) { MaskPrivateText = _presence.Presenting };
                 _activeScreenAlert = form;
-                form.FormClosed += (_, __) => { if (_activeScreenAlert == form) _activeScreenAlert = null; };
+                form.FormClosed += (_, __) =>
+                {
+                    if (_activeScreenAlert == form) _activeScreenAlert = null;
+                    if (!_isQuitting && IsHandleCreated) BeginInvoke(new Action(ResumeHeldAlert));
+                };
                 form.Show();
                 _capsuleForm?.AssertTopMost();
                 _ = LoadScreenAlertAsync(form);
@@ -115,6 +120,13 @@ namespace DayRhythm
             {
                 HandleScreenAlertFailure(form, payload);
             }
+        }
+
+        private async Task SendNativeDismissalAsync(NativeAlertPayload payload)
+        {
+            // A keyless native card must never become an account-wide remote dismissal.
+            if (payload == null || string.IsNullOrWhiteSpace(payload.occurrenceKey)) return;
+            await _bgServices.TrySendAlertAsync(_settings.SyncUid, payload, handoff: false);
         }
 
         private async Task LoadScreenAlertAsync(SecondaryScreenAlertForm form)

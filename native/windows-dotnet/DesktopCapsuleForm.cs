@@ -219,7 +219,7 @@ namespace DayRhythm
 
         public void ShowFloating()
         {
-            if (!_settings.ShowDesktopCapsule) return;
+            if (!_settings.ShowDesktopCapsule || _presentationPrivacy) return;
             if (!Visible) Show();
             TopMost = true;
             AssertTopMost();

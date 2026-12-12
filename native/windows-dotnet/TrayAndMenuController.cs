@@ -93,7 +93,7 @@ namespace DayRhythm
             menu.Items.Add(_secondaryScreenMenuItem);
             menu.Items.Add(reloadItem);
             var shieldMenu = new ToolStripMenuItem("درع الشاشة");
-            shieldMenu.DropDownItems.Add("درع الشاشة: تأجيل 30 د", null, (_, _) => _screenShield.Snooze(30));
+            shieldMenu.DropDownItems.Add($"درع الشاشة: تأجيل {DefaultShieldSnoozeMinutes} د", null, (_, _) => _screenShield.Snooze(DefaultShieldSnoozeMinutes));
             shieldMenu.DropDownItems.Add("استعادة الألوان", null, (_, _) => _screenShield.RestoreColors());
             var hdrStatus = new ToolStripMenuItem("HDR / ACM: تأثير الألوان متوقف") { Enabled = false };
             shieldMenu.DropDownItems.Add(hdrStatus);
@@ -193,10 +193,9 @@ namespace DayRhythm
                     DispatchToWeb($"window.dispatchEvent(new CustomEvent('dayrhythm:capsule-prefs', {{ detail: {detailJson} }}));");
                 }
             );
-            if (_settings.ShowDesktopCapsule)
-            {
-                _capsuleForm.ShowFloating();
-            }
+            _capsuleForm.FocusActionRequested += detail => _ = TryDispatchAppEventAsync("dayrhythm:focus-action", detail);
+            _capsuleForm.SetPresentationPrivacy(_presence.Presenting);
+            _capsuleForm.ShowFloating();
         }
 
         private void OnMainFormResize(object sender, EventArgs e)
@@ -217,6 +216,7 @@ namespace DayRhythm
             }
 
             _isQuitting = true;
+            DisposeWindowsInteractions();
             _screenShield.Dispose();
             CloseActiveScreenAlert();
 
