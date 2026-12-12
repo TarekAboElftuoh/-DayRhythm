@@ -17,7 +17,7 @@ const tool = (on: boolean) =>
   `relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border cursor-pointer transition-colors ${
     on
       ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-      : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+      : 'border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
   }`;
 
 export const TasksHeader: React.FC<{
@@ -43,7 +43,7 @@ export const TasksHeader: React.FC<{
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="عرض المهام" className="flex min-w-[216px] flex-1 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] p-0.5">
+        <div role="tablist" aria-label="عرض المهام" className="flex min-w-[216px] flex-1 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] p-0.5">
           {TASK_VIEWS.map((view) => {
             const on = p.view === view;
             const count = quietCount(view);
@@ -79,7 +79,7 @@ export const TasksHeader: React.FC<{
       </div>
 
       {rolloverOpen && (
-        <div role="radiogroup" aria-label="عند ترحيل مهمة" className="glass-elevated rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-2">
+        <div role="radiogroup" aria-label="عند ترحيل مهمة" className="rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] p-2">
           <p className="px-1 pb-1 text-xs text-[var(--text-muted)]">المهمة المُرحّلة تفضل:</p>
           <div className="flex gap-1">
             {ROLLOVER.map((r) => (
@@ -101,7 +101,7 @@ export const TasksHeader: React.FC<{
       )}
 
       {searching && (
-        <div className="flex items-center gap-1 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] ps-3 focus-within:border-[var(--dr-aqua)]">
+        <div className="flex items-center gap-1 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] ps-3 focus-within:border-[var(--dr-aqua)]">
           <input
             type="search"
             autoFocus

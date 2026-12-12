@@ -83,9 +83,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             // 28px edge zone belongs to the system back gesture.
             if (e.clientX >= 28 && e.clientX <= window.innerWidth - 28) controls.start(e);
           }}
-          className="relative touch-pan-y rounded-2xl border border-[var(--border-locked)] bg-black text-[var(--text-primary)]"
+          className="relative touch-pan-y rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black text-[var(--text-primary)]"
         >
-          <div className={`flex items-stretch ${task.completed ? 'opacity-50' : ''}`}>
+          <div className="flex items-stretch">
             <button
               type="button"
               aria-label={`الأولوية: ${PRIORITY_LABEL[task.priority]}`}

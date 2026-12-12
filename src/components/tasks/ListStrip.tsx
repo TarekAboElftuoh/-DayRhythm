@@ -2,12 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import { m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
-import { chipClass } from '../lifeProfile/SettingsCard';
 import { haptic } from '../../services/hapticBridge';
 import { DEFAULT_LISTS } from '../dashboard/useDayTasks';
 
 const LONG_PRESS_MS = 480;
 const DELETE_CONFIRM_MS = 3000;
+const listPill = (selected: boolean) =>
+  `flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs cursor-pointer transition-colors ${
+    selected
+      ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-aqua)]'
+      : 'border-[var(--border-locked)] bg-[var(--bg-surface)] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+  }`;
 
 export const ListStrip: React.FC<{
   lists: string[];
@@ -118,7 +123,7 @@ export const ListStrip: React.FC<{
           onClick={() => clickPill(id)}
           onContextMenu={(e) => e.preventDefault()}
           aria-pressed={on}
-          className={`${chipClass(on)} flex shrink-0 select-none items-center gap-1.5`}
+          className={`${listPill(on)} select-none`}
         >
           <span>{label}</span>
           {count > 0 && <bdi dir="ltr" className="font-mono-tabular text-[10px] opacity-60">{count}</bdi>}
@@ -128,7 +133,7 @@ export const ListStrip: React.FC<{
             type="button"
             aria-label="تعديل القائمة"
             onClick={() => openEdit(id)}
-            className={`${chipClass(false)} flex min-w-11 shrink-0 items-center justify-center`}
+            className={listPill(false)}
           >
             <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -152,9 +157,9 @@ export const ListStrip: React.FC<{
               setEditing({ ...editing, value: e.target.value });
             }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitEdit(); } else if (e.key === 'Escape') closeEdit(); }}
-            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] focus:border-[var(--dr-aqua)] px-4 text-xs text-[var(--text-primary)] focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] focus:border-[var(--dr-aqua)] px-4 text-xs text-[var(--text-primary)] focus:outline-none"
           />
-          <button type="button" onClick={commitEdit} aria-label="حفظ" className={`${chipClass(true)} flex min-w-11 shrink-0 items-center justify-center`}>
+          <button type="button" onClick={commitEdit} aria-label="حفظ" className={listPill(false)}>
             <Check strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
@@ -193,7 +198,7 @@ export const ListStrip: React.FC<{
             type="button"
             onClick={() => { cancelledRef.current = false; setAdding(''); }}
             aria-label="قائمة جديدة"
-            className={`${chipClass(false)} flex min-w-11 shrink-0 items-center justify-center`}
+            className={listPill(false)}
           >
             <Plus strokeWidth={1.75} className="h-4 w-4" />
           </button>
@@ -208,7 +213,7 @@ export const ListStrip: React.FC<{
             onBlur={commitAdd}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitAdd(); } else if (e.key === 'Escape') { e.preventDefault(); cancelledRef.current = true; setAdding(null); } }}
             placeholder="اسم القائمة"
-            className="min-h-[44px] shrink-0 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] focus:border-[var(--dr-aqua)] px-3.5 text-xs text-[var(--text-primary)] focus:outline-none"
+            className="min-h-[44px] shrink-0 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] focus:border-[var(--dr-aqua)] px-3.5 text-xs text-[var(--text-primary)] focus:outline-none"
           />
         )}
       </div>
