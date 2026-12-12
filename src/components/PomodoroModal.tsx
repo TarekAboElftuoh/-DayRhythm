@@ -10,6 +10,7 @@ import type { PomodoroState } from '../types/dayrhythm';
 import { usePomodoroRemainingSeconds } from '../app/pomodoroTickStore';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
 import type { FocusController } from '../app/useFocusActions';
+import { selectFocusPickerBlocks } from '../engines/focus/focusBlocks';
 import { checkFocusSanctuaryConflict, type FocusSanctuaryConflict } from '../engines/focus/focusSanctuary';
 import { computeElapsedMinutes } from '../engines/focus/focusSession';
 import { FocusBlockPicker } from './focus/FocusBlockPicker';
@@ -50,7 +51,8 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
     if (activeSession?.block?.blockId) setSelectedBlockId(activeSession.block.blockId);
   }, [activeSession?.block?.blockId]);
 
-  const selectedBlock = focus?.blocks.find((b) => b.blockId === selectedBlockId) ?? null;
+  const pickerBlocks = focus ? selectFocusPickerBlocks(focus.blocks, activeSession?.block?.blockId) : [];
+  const selectedBlock = pickerBlocks.find((b) => b.blockId === selectedBlockId) ?? null;
   const isFocus = state.phase === 'focus';
   const accentHex = isFocus ? 'var(--accent-primary)' : 'var(--status-success)';
   const mins = Math.floor(remainingSeconds / 60);
@@ -141,7 +143,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
       )}
       {focus && (
         <FocusBlockPicker
-          blocks={focus.blocks}
+          blocks={pickerBlocks}
           selectedBlockId={selectedBlockId}
           locked={Boolean(activeSession)}
           onSelectBlock={(id) => { setPendingConflict(null); setSelectedBlockId(id); }}

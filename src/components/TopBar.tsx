@@ -56,15 +56,15 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
   const isMobileKeyboardOpen = useMobileKeyboardOpen();
 
-  // Platform-aware navigation: zero cross-platform clutter, zero technical architecture tab
+  // Platform-aware navigation: centre slot is intentionally Today/Dashboard; zero cross-platform clutter
   const navItems: Array<{
     id: ActiveTab;
     label: string;
     mobileLabel: string;
     Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   }> = [
-    { id: 'dashboard', label: t(language, 'navDashboard'), mobileLabel: language === 'ar' ? 'اليوم' : 'Today', Icon: LayoutDashboard },
     { id: 'assistant', label: t(language, 'navAssistant'), mobileLabel: 'Gemini', Icon: MessageSquare },
+    { id: 'dashboard', label: t(language, 'navDashboard'), mobileLabel: language === 'ar' ? 'اليوم' : 'Today', Icon: LayoutDashboard },
     isMobileEnv
       ? { id: 'mobile', label: language === 'ar' ? 'الهاتف' : 'Phone', mobileLabel: language === 'ar' ? 'الهاتف' : 'Phone', Icon: Smartphone }
       : { id: 'overlay', label: language === 'ar' ? 'وضع الكمبيوتر' : 'Desktop', mobileLabel: language === 'ar' ? 'ويندوز' : 'Desktop', Icon: Monitor },

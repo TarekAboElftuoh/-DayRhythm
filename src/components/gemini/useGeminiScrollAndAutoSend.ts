@@ -1,6 +1,7 @@
 import { useCallback, useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { PersistedChatMessage } from '../../types/dayrhythm';
 import type { AssistantMode } from './types';
+import { shouldAutoFocusComposer } from './composerFocus';
 
 export interface UseGeminiScrollAndAutoSendParams {
   isActive: boolean;
@@ -105,14 +106,14 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
 
   useEffect(() => {
     if (!isActive) return;
-    const isTouchOrMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+    const autoFocus = shouldAutoFocusComposer();
     const rafId = window.requestAnimationFrame(() => {
       scrollThreadToBottom();
-      if (!isTouchOrMobile) focusComposerInput();
+      if (autoFocus) focusComposerInput();
     });
     const timerId = window.setTimeout(() => {
       scrollThreadToBottom();
-      if (!isTouchOrMobile) focusComposerInput();
+      if (autoFocus) focusComposerInput();
     }, 80);
     const lateId = window.setTimeout(scrollThreadToBottom, 600);
     return () => {
@@ -123,7 +124,9 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
   }, [isActive, mode, focusComposerInput, scrollThreadToBottom]);
 
   useEffect(() => {
-    const onFocusChat = () => window.requestAnimationFrame(() => focusComposerInput());
+    const onFocusChat = () => {
+      if (shouldAutoFocusComposer()) window.requestAnimationFrame(() => focusComposerInput());
+    };
     window.addEventListener('dayrhythm:focus-chat', onFocusChat);
     return () => window.removeEventListener('dayrhythm:focus-chat', onFocusChat);
   }, [focusComposerInput]);

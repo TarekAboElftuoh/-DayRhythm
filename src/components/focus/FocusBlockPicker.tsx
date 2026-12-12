@@ -57,6 +57,10 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
           <span className="font-mono-tabular text-[11px] opacity-75">25 / 50 د</span>
         </button>
 
+        {blocks.length === 0 && (
+          <p className="px-2 py-1 text-[11px] text-zinc-400">لا توجد كتل 40 د أو أكثر اليوم</p>
+        )}
+
         {blocks.map((block) => {
           const selected = selectedBlockId === block.blockId;
           const timeLabel = formatMinutes12h(block.startMin, 'ar');

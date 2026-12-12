@@ -16,7 +16,7 @@ import type { SyncedRhythmPayload } from '../firebase';
 import { sendEntity } from '../services/spircClient';
 import { getWindowsWebView } from '../services/nativeBridgeTypes';
 import { getPomodoroTickRemaining, setPomodoroTickRemaining } from './pomodoroTickStore';
-import { collectTodayFocusBlocks, findAutoStartCandidate, focusResultKey } from '../engines/focus/focusBlocks';
+import { collectTodayFocusBlocks, findAutoStartCandidate, focusResultKey, selectFocusPickerBlocks } from '../engines/focus/focusBlocks';
 import { checkFocusSanctuaryConflict, isBlockingFocusSanctuary } from '../engines/focus/focusSanctuary';
 import { pauseFocusPomodoro, startFocusPomodoro } from '../engines/focus/focusSession';
 import {
@@ -106,7 +106,7 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
   // Per-block optional auto-start at scheduled start when eligible (never during prayer/sleep sanctuary).
   useEffect(() => {
     const candidate = findAutoStartCandidate({
-      blocks,
+      blocks: selectFocusPickerBlocks(blocks),
       nowMin: p.nowTickMin,
       activeSanctuaryType: p.activeSanctuary.type,
       isRunning: pomodoroRef.current.isRunning,

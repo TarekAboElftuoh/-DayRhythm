@@ -22,6 +22,16 @@ export interface FocusBlockOption {
   result?: FocusBlockResult;
 }
 
+export const MIN_FOCUS_BLOCK_MIN = 40;
+
+/** Blocks worth a Pomodoro. `keepId` keeps a running session's block listed even when it is short. */
+export function selectFocusPickerBlocks(
+  blocks: readonly FocusBlockOption[],
+  keepId?: string | null
+): FocusBlockOption[] {
+  return blocks.filter((b) => b.durationMin >= MIN_FOCUS_BLOCK_MIN || b.blockId === keepId);
+}
+
 export function focusResultKey(dateKey: string, blockId: string): string {
   return `${dateKey}:${blockId}`;
 }
