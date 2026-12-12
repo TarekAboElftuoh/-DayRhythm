@@ -33,10 +33,9 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     isLifeProfileModalOpen, isLogoPickerOpen, isPomodoroModalOpen,
     isSyncingGoogleDrive, isTravelModalOpen, lifeProfile, liveBlocks, medications, habits,
     memories, nextMedicationQuick, persistentAlert, phoneBattery,
-    pomodoro, prayers, pushFullCloudBackupImmediately, pushToTasksVaultImmediately,
+    pomodoro, focusController, prayers, pushFullCloudBackupImmediately, pushToTasksVaultImmediately,
     quietMode, selectedLogoId, setIsLifeProfileModalOpen, setIsLogoPickerOpen,
     setIsPomodoroModalOpen, setIsTravelModalOpen, setPersistentAlert, setPomodoro,
-
     sunlightSettings, todayCairoIso, travelState, triggerTaskAlert, handleToggleLowEnergyToday, lowEnergyActive,
   } = a;
   const { pullPx, refreshing } = usePullToRefresh(a.activeTab === 'dashboard', () => a.refreshWorkspace());
@@ -270,6 +269,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         persistentAlert={persistentAlert}
         phoneBattery={phoneBattery}
         pomodoro={pomodoro}
+        focusController={focusController}
         prayers={prayers}
         pushFullCloudBackupImmediately={pushFullCloudBackupImmediately}
         pushToTasksVaultImmediately={pushToTasksVaultImmediately}

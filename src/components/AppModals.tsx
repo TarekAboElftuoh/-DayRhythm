@@ -8,6 +8,8 @@ import { isAndroidNativeApp } from '../services/platform';
 import { isWindowsWebView } from '../app/alertMatch';
 import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT } from '../app/completeAlertItem';
 import { useNativeCardDone } from '../app/nativeCard';
+import { getPomodoroTickRemaining } from '../app/pomodoroTickStore';
+import { liveFocusSessionSnapshot } from '../engines/focus/focusNativeActions';
 import { FloatingPiPCapsule, LifeProfileModal, type AppModalsProps } from './modals/types';
 import { SecondaryModals } from './modals/SecondaryModals';
 export type { AppModalsProps };
@@ -126,6 +128,7 @@ export function AppModals(props: AppModalsProps) {
             calendarTrack={capsuleTimerState.calendarTrack}
             taskTrack={capsuleTimerState.taskTrack}
             upcomingQueue={capsuleTimerState.upcomingQueue}
+            focusSession={liveFocusSessionSnapshot(pomodoro, pomodoro.isRunning ? getPomodoroTickRemaining(pomodoro.remainingSeconds) : pomodoro.remainingSeconds)}
             phoneBattery={phoneBattery}
             capsulePrefs={capsulePrefs}
             onChangeCapsulePrefs={handleUpdateCapsulePrefs}

@@ -1,9 +1,23 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
-import type { ActiveSanctuaryState, PomodoroState, QuietModeType, ScheduleBlock, TaskSoundCategory } from '../types/dayrhythm';
+import type {
+  ActiveSanctuaryState,
+  DailyRhythmPlan,
+  LifeProfile,
+  PomodoroState,
+  PrayerTimeItem,
+  QuietModeType,
+  ResolvedHabitPlacement,
+  ScheduleBlock,
+  TaskSoundCategory,
+} from '../types/dayrhythm';
+import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
+import type { SyncedRhythmPayload } from '../firebase';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { getPomodoroTickRemaining, setPomodoroTickRemaining } from './pomodoroTickStore';
+import { completeFocusPomodoro } from '../engines/focus/focusSession';
+import { useFocusSessionEffects } from './useFocusSessionEffects';
 
 export interface UsePomodoroAndUndoEffectsParams {
   shakeUndoSecondsLeft: number;
@@ -11,6 +25,16 @@ export interface UsePomodoroAndUndoEffectsParams {
   pomodoro: PomodoroState;
   quietMode: QuietModeType;
   activeSanctuary: ActiveSanctuaryState;
+  todayIso: string;
+  nowTickMin: number;
+  prayers: PrayerTimeItem[];
+  dailyRhythmPlan: DailyRhythmPlan;
+  lifeProfile: LifeProfile;
+  liveBlocks: ScheduleBlock[];
+  timedDayTasks?: TimedDayTask[];
+  resolvedHabits?: ResolvedHabitPlacement[];
+  updateLifeProfileLocal: (updater: (prev: LifeProfile) => LifeProfile) => LifeProfile;
+  pushToTasksVaultImmediately: (overrides?: Partial<SyncedRhythmPayload>) => Promise<void>;
   setShakeUndoSecondsLeft: React.Dispatch<React.SetStateAction<number>>;
   setOfflineBlocks: React.Dispatch<React.SetStateAction<ScheduleBlock[]>>;
   setLastDeletedBlock: React.Dispatch<React.SetStateAction<ScheduleBlock | null>>;
@@ -64,6 +88,23 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
     return () => window.removeEventListener('devicemotion', onMotion);
   }, [shakeUndoActive]);
 
+  const { focusController, recordFocusWriteBack, syncPomodoro } = useFocusSessionEffects({
+    pomodoro: p.pomodoro,
+    setPomodoro: p.setPomodoro,
+    activeSanctuary: p.activeSanctuary,
+    todayIso: p.todayIso,
+    nowTickMin: p.nowTickMin,
+    prayers: p.prayers,
+    dailyRhythmPlan: p.dailyRhythmPlan,
+    lifeProfile: p.lifeProfile,
+    liveBlocks: p.liveBlocks,
+    timedDayTasks: p.timedDayTasks,
+    resolvedHabits: p.resolvedHabits,
+    updateLifeProfileLocal: p.updateLifeProfileLocal,
+    pushToTasksVaultImmediately: p.pushToTasksVaultImmediately,
+    showToast: p.showToast,
+  });
+
   const pomodoroRef = useRef(p.pomodoro);
   pomodoroRef.current = p.pomodoro;
   const remainingSecRef = useRef(p.pomodoro.remainingSeconds);
@@ -89,13 +130,22 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
       }
 
       const finishedPhase = cur.phase;
-      p.setPomodoro((prev) => {
-        if (!prev.isRunning) return prev;
-        if (prev.phase === 'focus') {
-          return { ...prev, phase: 'break', remainingSeconds: 5 * 60, totalSeconds: 5 * 60, isRunning: true, completedCycles: prev.completedCycles + 1 };
-        }
-        return { ...prev, phase: 'focus', remainingSeconds: prev.presetMinutes * 60, totalSeconds: prev.presetMinutes * 60, isRunning: false };
-      });
+      if (cur.phase === 'focus') {
+        const res = completeFocusPomodoro(cur, 0, 'completed', Date.now(), { transitionToBreak: true });
+        p.setPomodoro(res.next);
+        syncPomodoro(res.next);
+        if (res.writeBack) recordFocusWriteBack(res.writeBack.block, res.writeBack.result);
+      } else {
+        const next: PomodoroState = {
+          ...cur,
+          phase: 'focus',
+          remainingSeconds: cur.presetMinutes * 60,
+          totalSeconds: cur.presetMinutes * 60,
+          isRunning: false,
+        };
+        p.setPomodoro(next);
+        syncPomodoro(next);
+      }
 
       if (p.activeSanctuary.type !== 'prayer' && p.quietMode !== 'silent_all' && p.quietMode !== 'mute_audio') {
         triggerHapticWaveform('pomodoro');
@@ -117,7 +167,7 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [p.pomodoro.isRunning, p.quietMode, p.activeSanctuary.type, p.setPomodoro]);
+  }, [p.pomodoro.isRunning, p.quietMode, p.activeSanctuary.type, p.setPomodoro, recordFocusWriteBack, syncPomodoro]);
 
   // Android: schedule a native alarm for the running phase end so it rings with the WebView backgrounded.
   useEffect(() => {
@@ -133,7 +183,7 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
     return () => {
       try { native.cancelFocusAlarm?.(); } catch { /* ignore */ }
     };
-  }, [p.pomodoro.isRunning, p.pomodoro.phase]);
+  }, [p.pomodoro.isRunning, p.pomodoro.phase, p.pomodoro.focusSession?.endsAtMs]);
 
-  return { handleTriggerShakeUndo };
+  return { handleTriggerShakeUndo, focusController };
 }

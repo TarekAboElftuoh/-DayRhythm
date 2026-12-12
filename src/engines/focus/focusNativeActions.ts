@@ -1,0 +1,117 @@
+import type {
+  FocusBlockRef,
+  FocusBlockResult,
+  FocusSession,
+  LifeProfile,
+  PomodoroState,
+} from '../../types/dayrhythm';
+import type { NativeFocusAction, NativeFocusActionKind } from '../../services/nativeBridgeTypes';
+import { focusResultKey } from './focusBlocks';
+import {
+  completeFocusPomodoro,
+  computeElapsedMinutes,
+  extendFocusPomodoro,
+  pauseFocusPomodoro,
+  resumeFocusPomodoro,
+  type FocusCompletionTransition,
+} from './focusSession';
+
+export const NATIVE_FOCUS_ACTION_EVENT = 'dayrhythm:focus-action';
+
+const VALID_FOCUS_ACTIONS: readonly NativeFocusActionKind[] = [
+  'focus_pause',
+  'focus_resume',
+  'focus_extend_5',
+  'focus_complete',
+];
+
+export function isNativeFocusActionKind(raw: unknown): raw is NativeFocusActionKind {
+  return typeof raw === 'string' && (VALID_FOCUS_ACTIONS as readonly string[]).includes(raw);
+}
+
+/** Parses direct `NativeFocusAction`, Windows `{ type: 'focus-action', ... }`, or Android `{ kind: 'focus_*' }`. */
+export function parseNativeFocusAction(raw: unknown): NativeFocusAction | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const actionRaw = obj.action ?? obj.kind;
+  if (!isNativeFocusActionKind(actionRaw)) return null;
+  const sessionId = typeof obj.sessionId === 'string' ? obj.sessionId.trim() : '';
+  const actionId =
+    typeof obj.actionId === 'string' && obj.actionId.trim()
+      ? obj.actionId.trim()
+      : `${sessionId || 'active'}:${actionRaw}`;
+  return { action: actionRaw, actionId, sessionId };
+}
+
+export function applyNativeFocusAction(
+  prev: PomodoroState,
+  action: NativeFocusAction,
+  remainingSeconds: number,
+  nowMs: number
+): { matched: boolean; next: PomodoroState; writeBack: FocusCompletionTransition['writeBack'] } {
+  const session = prev.focusSession;
+  if (!session || session.phase === 'finished') return { matched: false, next: prev, writeBack: null };
+  if (action.sessionId && session.id !== action.sessionId) return { matched: false, next: prev, writeBack: null };
+
+  if (action.action === 'focus_pause') {
+    return { matched: true, next: pauseFocusPomodoro(prev, remainingSeconds, nowMs), writeBack: null };
+  }
+  if (action.action === 'focus_resume') {
+    return { matched: true, next: resumeFocusPomodoro(prev, remainingSeconds, nowMs), writeBack: null };
+  }
+  if (action.action === 'focus_extend_5') {
+    return { matched: true, next: extendFocusPomodoro(prev, remainingSeconds, 5, nowMs), writeBack: null };
+  }
+  const done = completeFocusPomodoro(prev, remainingSeconds, 'completed', nowMs);
+  return { matched: true, next: done.next, writeBack: done.writeBack };
+}
+
+export function applyFocusBlockWriteBack(
+  profile: LifeProfile,
+  block: FocusBlockRef,
+  result: FocusBlockResult
+): LifeProfile {
+  return {
+    ...profile,
+    focusBlockResults: {
+      ...(profile.focusBlockResults ?? {}),
+      [focusResultKey(block.dateKey, block.blockId)]: result,
+    },
+  };
+}
+
+export function toggleAutoStartFocusBlock(profile: LifeProfile, blockId: string): LifeProfile {
+  const cleanId = blockId.trim();
+  if (!cleanId) return profile;
+  const current = profile.autoStartFocusBlockIds ?? [];
+  const next = current.includes(cleanId)
+    ? current.filter((id) => id !== cleanId)
+    : [...current, cleanId];
+  return { ...profile, autoStartFocusBlockIds: next };
+}
+
+export function buildFocusQuickActions(session: FocusSession | null | undefined): NativeFocusAction[] {
+  if (!session || session.phase === 'finished') return [];
+  const primary: NativeFocusActionKind = session.phase === 'running' ? 'focus_pause' : 'focus_resume';
+  const kinds: readonly NativeFocusActionKind[] = [primary, 'focus_extend_5', 'focus_complete'];
+  return kinds.map((action) => ({
+    action,
+    actionId: `${session.id}:${action}`,
+    sessionId: session.id,
+  }));
+}
+
+export function liveFocusSessionSnapshot(
+  pomodoro: PomodoroState,
+  remainingSeconds: number
+): FocusSession | null {
+  const session = pomodoro.focusSession;
+  if (!session || session.phase === 'finished') return null;
+  const elapsedMinutes = computeElapsedMinutes(session, remainingSeconds, pomodoro.totalSeconds, false);
+  return {
+    ...session,
+    elapsedMinutes,
+    phase: pomodoro.isRunning ? 'running' : 'paused',
+    endsAtMs: pomodoro.isRunning ? session.endsAtMs : null,
+  };
+}

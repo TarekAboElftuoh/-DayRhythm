@@ -1,6 +1,7 @@
 import type {
   CapsuleOrientation,
   CapsuleSize,
+  FocusSession,
   PhoneBatteryTelemetry,
 } from '../../types/dayrhythm';
 
@@ -87,6 +88,7 @@ export interface FloatingPiPCapsuleProps {
   calendarTrack?: CapsuleTrackInfo | null;
   taskTrack?: CapsuleTrackInfo | null;
   upcomingQueue?: CapsuleTrackInfo[];
+  focusSession?: FocusSession | null;
   phoneBattery?: PhoneBatteryTelemetry | null;
   capsulePrefs?: CapsulePrefs;
   onChangeCapsulePrefs?: (next: CapsulePrefs) => void;

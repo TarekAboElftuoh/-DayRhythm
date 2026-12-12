@@ -6,6 +6,7 @@ import type {
   HydrationDayLog,
   LifeProfile,
   MedicationItem,
+  PomodoroState,
   PrayerTimeItem,
   ScheduleBlock,
 } from '../types/dayrhythm';
@@ -17,6 +18,9 @@ import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/api/bloc
 import { cleanCompactNote, formatCompactTimeRange, sanitizeEmojis } from './capsuleTextHelpers';
 import { resolveFluentEmojiString } from '../utils/fluentEmojiResolver';
 import { findNextScheduleBlock, isCalmDaySuppressedBlock } from './capsuleCandidates';
+import { getPomodoroTickRemaining } from './pomodoroTickStore';
+import { liveFocusSessionSnapshot } from '../engines/focus/focusNativeActions';
+import { buildAndroidLiveStatusPayload, buildLiveStatusDedupKey } from './liveStatusPayload';
 
 export interface UseNativeLiveStatusEffectParams {
   capsuleTimerState: ReturnType<typeof buildCapsuleTimerState>;
@@ -32,6 +36,7 @@ export interface UseNativeLiveStatusEffectParams {
   habitBlocks?: ScheduleBlock[];
   sunlightSessions: ComputedSunlightSession[];
   lifeProfile: LifeProfile;
+  pomodoro?: PomodoroState;
   acknowledgedBlockIdsRef: React.MutableRefObject<Set<string>>;
   lastPushedLiveStatusRef: React.MutableRefObject<string>;
 }
@@ -116,33 +121,46 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     const scheduleTargetEpochMs =
       upcomingSchedRemSec > 0 ? nowMs - (nowMs % 1000) + upcomingSchedRemSec * 1000 : 0;
 
-    const dedupKey = [
-      capsuleEmoji, cleanTitle, cleanStatusLabel, p.capsuleTimerState.sourceKind,
-      p.capsuleTimerState.targetEpochMs || 0, p.deviceSettings.liveAlertsEnabled, p.deviceSettings.liveAlertsLeadMinutes,
-      p.deviceSettings.liveAlertsAlwaysOn ?? false, p.deviceSettings.liveAlertsShowCharging ?? true,
-      p.deviceSettings.persistentCountdownNotif ?? true, clockLabel, nextUpSummary, description,
-      scheduleEmoji, scheduleTitle, scheduleStatusLabel, scheduleClockLabel, scheduleTargetEpochMs, '', '',
-    ].join('|');
+    const focusSession = p.pomodoro
+      ? liveFocusSessionSnapshot(
+          p.pomodoro,
+          p.pomodoro.isRunning ? getPomodoroTickRemaining(p.pomodoro.remainingSeconds) : p.pomodoro.remainingSeconds
+        )
+      : null;
+
+    const payload = buildAndroidLiveStatusPayload({
+      emoji: capsuleEmoji,
+      title: cleanTitle,
+      countdown: p.capsuleTimerState.countdownText,
+      statusLabel: cleanStatusLabel,
+      kind: p.capsuleTimerState.sourceKind,
+      targetEpochMs: p.capsuleTimerState.targetEpochMs || 0,
+      liveAlertsEnabled: p.deviceSettings.liveAlertsEnabled,
+      liveAlertsLeadMinutes: p.deviceSettings.liveAlertsLeadMinutes,
+      liveAlertsAlwaysOn: p.deviceSettings.liveAlertsAlwaysOn ?? false,
+      liveAlertsShowCharging: p.deviceSettings.liveAlertsShowCharging ?? true,
+      persistentCountdownNotif: p.deviceSettings.persistentCountdownNotif ?? true,
+      description,
+      clockLabel,
+      nextUpSummary,
+      hydrationProgress: '',
+      scheduleEmoji,
+      scheduleTitle,
+      scheduleStatusLabel,
+      scheduleDescription: '',
+      scheduleClockLabel,
+      scheduleTargetEpochMs,
+      scheduleNextUpSummary: '',
+      focusSession,
+    });
+
+    const dedupKey = buildLiveStatusDedupKey(payload);
     if (p.lastPushedLiveStatusRef.current === dedupKey) return;
     p.lastPushedLiveStatusRef.current = dedupKey;
 
     try {
       if (androidBridge.updateLiveStatus) {
-        androidBridge.updateLiveStatus(
-          JSON.stringify({
-            emoji: capsuleEmoji, title: cleanTitle, countdown: p.capsuleTimerState.countdownText,
-            statusLabel: cleanStatusLabel, kind: p.capsuleTimerState.sourceKind,
-            targetEpochMs: p.capsuleTimerState.targetEpochMs || 0,
-            liveAlertsEnabled: p.deviceSettings.liveAlertsEnabled,
-            liveAlertsLeadMinutes: p.deviceSettings.liveAlertsLeadMinutes,
-            liveAlertsAlwaysOn: p.deviceSettings.liveAlertsAlwaysOn ?? false,
-            liveAlertsShowCharging: p.deviceSettings.liveAlertsShowCharging ?? true,
-            persistentCountdownNotif: p.deviceSettings.persistentCountdownNotif ?? true,
-            description, clockLabel, nextUpSummary, hydrationProgress: '',
-            scheduleEmoji, scheduleTitle, scheduleStatusLabel, scheduleDescription: '',
-            scheduleClockLabel, scheduleTargetEpochMs, scheduleNextUpSummary: '',
-          })
-        );
+        androidBridge.updateLiveStatus(JSON.stringify(payload));
       } else if (androidBridge.updateCapsule) {
         androidBridge.updateCapsule(capsuleEmoji, cleanTitle, p.capsuleTimerState.countdownText, cleanStatusLabel);
       }
@@ -157,5 +175,6 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     p.hydrationToday?.cupsLogged, p.targetCups, p.dailyRhythmPlan.cupSizeMl, p.medications,
     p.nextActiveBlock?.description, p.nextActiveBlock?.emojiPair, p.nextActiveBlock?.deleted,
     p.nextActiveBlock?.completed, p.lifeProfile.lowEnergyDateKey, p.prayers, p.habitBlocks,
+    p.pomodoro,
   ]);
 }

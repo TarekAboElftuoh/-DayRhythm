@@ -34,6 +34,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
   calendarTrack,
   taskTrack,
   upcomingQueue = [],
+  focusSession = null,
   phoneBattery,
   capsulePrefs,
   onChangeCapsulePrefs,
@@ -106,6 +107,7 @@ export const FloatingPiPCapsule: React.FC<FloatingPiPCapsuleProps> = ({
     phoneBattery,
     prefs,
     upcomingQueue,
+    focusSession,
   });
 
   const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());

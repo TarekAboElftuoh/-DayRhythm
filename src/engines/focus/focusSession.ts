@@ -1,0 +1,210 @@
+import type { FocusBlockRef, FocusBlockResult, FocusOutcome, FocusSession, PomodoroState } from '../../types/dayrhythm';
+import { focusResultKey } from './focusBlocks';
+
+export const FREE_FOCUS_TITLE_AR = 'تركيز حر';
+
+export interface FocusCompletionTransition {
+  next: PomodoroState;
+  writeBack: { block: FocusBlockRef; key: string; result: FocusBlockResult } | null;
+}
+
+function safeNow(nowMs: number, floorMs = 1): number {
+  const base = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+  return Math.max(floorMs, base);
+}
+
+export function createFocusSession(params: {
+  title: string;
+  plannedMinutes: number;
+  block?: FocusBlockRef;
+  nowMs: number;
+  id?: string;
+}): FocusSession {
+  const startedAtMs = safeNow(params.nowMs);
+  const plannedMinutes = Math.max(1, Math.round(params.plannedMinutes));
+  const title = params.title.trim() || FREE_FOCUS_TITLE_AR;
+  const id = params.id?.trim() || `focus_${startedAtMs}_${params.block?.blockId ?? 'free'}`;
+  return {
+    id,
+    ...(params.block ? { block: { blockId: params.block.blockId, dateKey: params.block.dateKey } } : {}),
+    title,
+    plannedMinutes,
+    elapsedMinutes: 0,
+    startedAtMs,
+    updatedAtMs: startedAtMs,
+    endsAtMs: startedAtMs + plannedMinutes * 60_000,
+    phase: 'running',
+  };
+}
+
+export function computeElapsedMinutes(
+  session: FocusSession | null | undefined,
+  remainingSeconds: number,
+  totalSeconds: number,
+  isFinal = false
+): number {
+  const spentSec = Math.max(0, totalSeconds - Math.max(0, remainingSeconds));
+  if (isFinal && remainingSeconds <= 0 && session) {
+    return Math.max(session.plannedMinutes, Math.round(spentSec / 60));
+  }
+  const computed = isFinal ? Math.round(spentSec / 60) : Math.floor(spentSec / 60);
+  return Math.max(session?.elapsedMinutes ?? 0, computed);
+}
+
+export function startFocusPomodoro(
+  prev: PomodoroState,
+  params: { title: string; plannedMinutes: number; block?: FocusBlockRef; nowMs: number; id?: string }
+): PomodoroState {
+  const plannedMinutes = Math.max(1, Math.round(params.plannedMinutes));
+  const totalSeconds = plannedMinutes * 60;
+  return {
+    ...prev,
+    phase: 'focus',
+    presetMinutes: plannedMinutes === 50 ? 50 : 25,
+    remainingSeconds: totalSeconds,
+    totalSeconds,
+    isRunning: true,
+    focusSession: createFocusSession({ ...params, plannedMinutes }),
+  };
+}
+
+export function pauseFocusPomodoro(prev: PomodoroState, remainingSeconds: number, nowMs: number): PomodoroState {
+  const rem = Math.max(0, Math.round(remainingSeconds));
+  const session = prev.focusSession;
+  if (!session || session.phase === 'finished') return { ...prev, remainingSeconds: rem, isRunning: false };
+  const ts = safeNow(nowMs, session.startedAtMs);
+  return {
+    ...prev,
+    remainingSeconds: rem,
+    isRunning: false,
+    focusSession: {
+      ...session,
+      phase: 'paused',
+      endsAtMs: null,
+      elapsedMinutes: computeElapsedMinutes(session, rem, prev.totalSeconds, false),
+      updatedAtMs: ts,
+    },
+  };
+}
+
+export function resumeFocusPomodoro(
+  prev: PomodoroState,
+  remainingSeconds: number,
+  nowMs: number,
+  fallbackBinding?: { title: string; block?: FocusBlockRef }
+): PomodoroState {
+  const rem = Math.max(1, Math.round(remainingSeconds || prev.totalSeconds || prev.presetMinutes * 60));
+  const existing = prev.focusSession;
+  if (prev.phase !== 'focus') return { ...prev, remainingSeconds: rem, isRunning: true };
+  if (!existing || existing.phase === 'finished') {
+    const plannedMinutes = Math.max(1, Math.round((prev.totalSeconds || rem) / 60));
+    const session = createFocusSession({
+      title: fallbackBinding?.title || FREE_FOCUS_TITLE_AR,
+      plannedMinutes,
+      block: fallbackBinding?.block,
+      nowMs,
+    });
+    return {
+      ...prev,
+      phase: 'focus',
+      remainingSeconds: rem,
+      totalSeconds: Math.max(rem, prev.totalSeconds || plannedMinutes * 60),
+      isRunning: true,
+      focusSession: { ...session, endsAtMs: session.startedAtMs + rem * 1000 },
+    };
+  }
+  const ts = safeNow(nowMs, existing.startedAtMs);
+  return {
+    ...prev,
+    remainingSeconds: rem,
+    isRunning: true,
+    focusSession: {
+      ...existing,
+      phase: 'running',
+      endsAtMs: ts + rem * 1000,
+      elapsedMinutes: computeElapsedMinutes(existing, rem, prev.totalSeconds, false),
+      updatedAtMs: ts,
+    },
+  };
+}
+
+export function extendFocusPomodoro(
+  prev: PomodoroState,
+  remainingSeconds: number,
+  deltaMinutes: number,
+  nowMs: number
+): PomodoroState {
+  const delta = Math.max(1, Math.round(deltaMinutes));
+  const deltaSec = delta * 60;
+  const nextRemaining = Math.max(0, Math.round(remainingSeconds)) + deltaSec;
+  const nextTotal = Math.max(nextRemaining, prev.totalSeconds + deltaSec);
+  const session = prev.focusSession;
+  if (!session || session.phase === 'finished') {
+    return { ...prev, remainingSeconds: nextRemaining, totalSeconds: nextTotal };
+  }
+  const ts = safeNow(nowMs, session.startedAtMs);
+  const running = prev.isRunning && session.phase === 'running';
+  return {
+    ...prev,
+    remainingSeconds: nextRemaining,
+    totalSeconds: nextTotal,
+    focusSession: {
+      ...session,
+      plannedMinutes: session.plannedMinutes + delta,
+      updatedAtMs: ts,
+      endsAtMs: running ? ts + nextRemaining * 1000 : null,
+    },
+  };
+}
+
+export function completeFocusPomodoro(
+  prev: PomodoroState,
+  remainingSeconds: number,
+  outcome: FocusOutcome,
+  nowMs: number,
+  opts?: { transitionToBreak?: boolean }
+): FocusCompletionTransition {
+  const rem = Math.max(0, Math.round(remainingSeconds));
+  const session = prev.focusSession;
+  const ts = safeNow(nowMs, session?.startedAtMs ?? 1);
+  const actualMinutes = computeElapsedMinutes(session, rem, prev.totalSeconds, true);
+  const finishedSession: FocusSession | null = session
+    ? { ...session, phase: 'finished', outcome, elapsedMinutes: actualMinutes, updatedAtMs: ts, endsAtMs: ts }
+    : null;
+  const writeBack = finishedSession?.block
+    ? {
+        block: finishedSession.block,
+        key: focusResultKey(finishedSession.block.dateKey, finishedSession.block.blockId),
+        result: { sessionId: finishedSession.id, actualMinutes, outcome, completedAtMs: ts } satisfies FocusBlockResult,
+      }
+    : null;
+  const completedCycles = outcome === 'completed' ? prev.completedCycles + 1 : prev.completedCycles;
+  const next: PomodoroState = opts?.transitionToBreak
+    ? { ...prev, phase: 'break', remainingSeconds: 300, totalSeconds: 300, isRunning: true, completedCycles, focusSession: finishedSession }
+    : { ...prev, phase: 'focus', remainingSeconds: 0, isRunning: false, completedCycles, focusSession: finishedSession };
+  return { next, writeBack };
+}
+
+export function updateFinishedFocusOutcome(
+  prev: PomodoroState,
+  outcome: FocusOutcome,
+  nowMs: number
+): FocusCompletionTransition {
+  const session = prev.focusSession;
+  if (!session || session.phase !== 'finished') return { next: prev, writeBack: null };
+  const ts = safeNow(nowMs, session.startedAtMs);
+  const updated: FocusSession = { ...session, outcome, updatedAtMs: ts };
+  const writeBack = updated.block
+    ? {
+        block: updated.block,
+        key: focusResultKey(updated.block.dateKey, updated.block.blockId),
+        result: {
+          sessionId: updated.id,
+          actualMinutes: updated.elapsedMinutes,
+          outcome,
+          completedAtMs: updated.endsAtMs ?? ts,
+        } satisfies FocusBlockResult,
+      }
+    : null;
+  return { next: { ...prev, focusSession: updated }, writeBack };
+}

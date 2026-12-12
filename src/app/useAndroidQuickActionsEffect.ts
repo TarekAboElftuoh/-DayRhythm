@@ -22,9 +22,9 @@ import { DAYTASK_COMPLETE_EVENT } from './completeAlertItem';
 import { confirmDateFor, pickDoseKey } from '../hooks/medications/doseMath';
 import { loadSavedMedications } from '../hooks/medications/storage';
 import { storedCompleted, completedKey } from '../utils/completedStore';
-
+import { NATIVE_FOCUS_ACTION_EVENT, parseNativeFocusAction } from '../engines/focus/focusNativeActions';
 interface QuickAction {
-  kind: string;
+  kind?: string; action?: string; sessionId?: string;
   actionId?: string; alarmId?: string; occurrenceKey?: string; habitId?: string; medicationId?: string;
   doseTime24?: string; waterOpId?: string; hydrationDateKey?: string; timestampMs?: number; zoneKnown?: boolean;
   dayTaskId?: string; taskId?: string; taskListId?: string; blockId?: string;
@@ -38,8 +38,10 @@ function readReceipts(): string[] {
   return Array.isArray(data) ? data.filter((id): id is string => typeof id === 'string') : [];
 }
 function isQuickAction(x: unknown): x is QuickAction {
-  if (!x || typeof x !== 'object' || !('kind' in x) || typeof x.kind !== 'string') return false;
-  return Object.entries(x).every(([k, v]) => k === 'timestampMs' ? Number.isFinite(v)
+  if (!x || typeof x !== 'object') return false;
+  const o = x as Record<string, unknown>;
+  if (typeof o.kind !== 'string' && typeof o.action !== 'string') return false;
+  return Object.entries(o).every(([k, v]) => k === 'timestampMs' ? Number.isFinite(v)
     : k === 'zoneKnown' ? typeof v === 'boolean' : typeof v === 'string');
 }
 
@@ -71,6 +73,11 @@ export interface UseAndroidQuickActionsEffectParams {
 
 export async function persistQuickAction(item: QuickAction, p: UseAndroidQuickActionsEffectParams): Promise<boolean> {
   if (item.kind === 'snooze_dismiss') return true; // SnoozeStore already scheduled the re-ring.
+  const focusAction = parseNativeFocusAction(item);
+  if (focusAction) {
+    window.dispatchEvent(new CustomEvent(NATIVE_FOCUS_ACTION_EVENT, { detail: focusAction }));
+    return true;
+  }
   const at = new Date(item.timestampMs ?? Date.now());
   const date = getDateIsoInTimeZone(p.activeTimeZone, at);
   const habit = item.habitId || (item.blockId?.startsWith('habit_') ? item.blockId.slice(6) : '');
@@ -157,21 +164,17 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
         try {
           if (!id || !readReceipts().includes(id)) {
             if (!await persistQuickAction(item, latest.current)) { if (id) retry(); continue; }
-            const key = item.kind === 'snooze_dismiss' ? undefined : item.occurrenceKey;
-            const uid = p.firebaseUser?.uid || p.authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
-            const ref = { occurrenceKey: key, alertId: item.kind === 'water' ? 'water' : item.medicationId || item.alarmId,
-              doseTime24: item.doseTime24, medicationId: item.medicationId };
-            commitAlertDone({ occurrenceKey: key, alertId: ref.alertId, effectiveUid: key ? uid : '',
-              clientId: p.clientIdRef.current, closeUi: () => {
+            if (!parseNativeFocusAction(item)) {
+              const key = item.kind === 'snooze_dismiss' ? undefined : item.occurrenceKey;
+              const uid = p.firebaseUser?.uid || p.authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
+              const ref = { occurrenceKey: key, alertId: item.kind === 'water' ? 'water' : item.medicationId || item.alarmId, doseTime24: item.doseTime24, medicationId: item.medicationId };
+              commitAlertDone({ occurrenceKey: key, alertId: ref.alertId, effectiveUid: key ? uid : '', clientId: p.clientIdRef.current, closeUi: () => {
                 if (!shouldCloseActive(p.persistentAlertRef.current, { ...ref, occurrenceKey: item.occurrenceKey })) return;
-                stopContinuousAlert();
-                p.setActiveAudioAlert(null);
-                p.setPersistentAlert(null);
-                p.setAlarmRinging(false);
+                stopContinuousAlert(); p.setActiveAudioAlert(null); p.setPersistentAlert(null); p.setAlarmRinging(false);
               } });
-            if (uid) void dismissActiveAlarmInCloud(uid, item.medicationId || 'all', p.clientIdRef.current,
-              item.medicationId ? { medicationId: item.medicationId, doseTime24: item.doseTime24 } : { skipMedications: true });
-            p.emitCrossDeviceSync('alarm_dismiss', 'native_action', undefined, ref);
+              if (uid) void dismissActiveAlarmInCloud(uid, item.medicationId || 'all', p.clientIdRef.current, item.medicationId ? { medicationId: item.medicationId, doseTime24: item.doseTime24 } : { skipMedications: true });
+              p.emitCrossDeviceSync('alarm_dismiss', 'native_action', undefined, ref);
+            }
             if (id) localStorage.setItem(receiptKey, JSON.stringify([...readReceipts().slice(-255), id]));
           }
           if (id) {
@@ -186,16 +189,12 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     const flushAndroidPendingActions = () => {
       const androidBridge = getAndroidBridge();
       window.DayRhythmQuickActions?.postMessage(JSON.stringify({ timeZone: p.activeTimeZone }));
-      if (p.hydrationLoaded === false) return;
-      if (androidBridge?.consumePendingNativeActions) {
-        try { void processAndroidQuickActions(androidBridge.consumePendingNativeActions()).catch(() => {}); } catch { /* ignore */ }
-      }
+      if (p.hydrationLoaded === false || !androidBridge?.consumePendingNativeActions) return;
+      try { void processAndroidQuickActions(androidBridge.consumePendingNativeActions()).catch(() => {}); } catch { /* ignore */ }
     };
     flushAndroidPendingActions();
-
     const onWaterConfirmed = () => p.handleLogWaterCup();
     const onQuickMedConfirm = () => {
-      // Quick confirm is about today's list.
       if (p.nextMedicationQuick) p.handleToggleMedication(p.nextMedicationQuick.id, p.nextMedicationQuick.doseTime24, { ensureTaken: true, dateIso: getDateIsoInTimeZone(p.activeTimeZone) });
       else p.showToast('✓ لا توجد جرعات علاج متبقية اليوم', 'success');
     };

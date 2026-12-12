@@ -1,0 +1,160 @@
+import { useCallback, useMemo } from 'react';
+import type React from 'react';
+import type {
+  ActiveSanctuaryState,
+  FocusBlockRef,
+  FocusBlockResult,
+  FocusOutcome,
+  LifeProfile,
+  PomodoroState,
+  PrayerTimeItem,
+} from '../types/dayrhythm';
+import { sendEntity } from '../services/spircClient';
+import { getPomodoroTickRemaining } from './pomodoroTickStore';
+import type { FocusBlockOption } from '../engines/focus/focusBlocks';
+import { isBlockingFocusSanctuary } from '../engines/focus/focusSanctuary';
+import {
+  completeFocusPomodoro,
+  extendFocusPomodoro,
+  FREE_FOCUS_TITLE_AR,
+  pauseFocusPomodoro,
+  resumeFocusPomodoro,
+  startFocusPomodoro,
+  updateFinishedFocusOutcome,
+} from '../engines/focus/focusSession';
+import { toggleAutoStartFocusBlock } from '../engines/focus/focusNativeActions';
+
+export interface FocusController {
+  blocks: FocusBlockOption[];
+  nowMin: number;
+  dateKey: string;
+  prayers: PrayerTimeItem[];
+  lifeProfile: LifeProfile;
+  bedtimeMin: number;
+  wakeMin: number;
+  activeSanctuary: ActiveSanctuaryState;
+  startFocus: (block: FocusBlockOption | null, plannedMinutes: number) => void;
+  toggleRun: (selectedBlock: FocusBlockOption | null) => void;
+  extend5: () => void;
+  completeFocus: (outcome?: FocusOutcome) => void;
+  setFinishedOutcome: (outcome: FocusOutcome) => void;
+  resetFocus: () => void;
+  selectPreset: (minutes: 25 | 50 | 5) => void;
+  toggleAutoStart: (blockId: string) => void;
+}
+
+export interface UseFocusActionsParams {
+  blocks: FocusBlockOption[];
+  nowMin: number;
+  dateKey: string;
+  prayers: PrayerTimeItem[];
+  lifeProfile: LifeProfile;
+  bedtimeMin: number;
+  wakeMin: number;
+  activeSanctuary: ActiveSanctuaryState;
+  pomodoroRef: React.MutableRefObject<PomodoroState>;
+  sanctuaryRef: React.MutableRefObject<ActiveSanctuaryState>;
+  setPomodoro: React.Dispatch<React.SetStateAction<PomodoroState>>;
+  syncPomodoro: (next: PomodoroState) => void;
+  recordFocusWriteBack: (block: FocusBlockRef, result: FocusBlockResult) => void;
+  updateLifeProfileLocal: (updater: (prev: LifeProfile) => LifeProfile) => LifeProfile;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
+}
+
+export function useFocusActions(p: UseFocusActionsParams): FocusController {
+  const { setPomodoro, syncPomodoro, recordFocusWriteBack, updateLifeProfileLocal, showToast } = p;
+
+  const startFocus = useCallback((block: FocusBlockOption | null, plannedMinutes: number) => {
+    const next = startFocusPomodoro(p.pomodoroRef.current, {
+      title: block ? block.title : FREE_FOCUS_TITLE_AR,
+      plannedMinutes,
+      block: block ? { blockId: block.blockId, dateKey: block.dateKey } : undefined,
+      nowMs: Date.now(),
+    });
+    setPomodoro(next);
+    syncPomodoro(next);
+  }, [p.pomodoroRef, setPomodoro, syncPomodoro]);
+
+  const toggleRun = useCallback((selectedBlock: FocusBlockOption | null) => {
+    const cur = p.pomodoroRef.current;
+    const rem = cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds;
+    if (cur.isRunning) {
+      const next = pauseFocusPomodoro(cur, rem, Date.now());
+      setPomodoro(next);
+      syncPomodoro(next);
+      return;
+    }
+    if (cur.phase === 'focus' && isBlockingFocusSanctuary(p.sanctuaryRef.current.type)) {
+      showToast(`وقت ${p.sanctuaryRef.current.labelAr} نشط الآن`, 'warning');
+      return;
+    }
+    const next = resumeFocusPomodoro(cur, rem, Date.now(), selectedBlock
+      ? { title: selectedBlock.title, block: { blockId: selectedBlock.blockId, dateKey: selectedBlock.dateKey } }
+      : { title: FREE_FOCUS_TITLE_AR });
+    setPomodoro(next);
+    syncPomodoro(next);
+  }, [p.pomodoroRef, p.sanctuaryRef, setPomodoro, syncPomodoro, showToast]);
+
+  const extend5 = useCallback(() => {
+    const cur = p.pomodoroRef.current;
+    const rem = cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds;
+    const next = extendFocusPomodoro(cur, rem, 5, Date.now());
+    setPomodoro(next);
+    syncPomodoro(next);
+  }, [p.pomodoroRef, setPomodoro, syncPomodoro]);
+
+  const completeFocus = useCallback((outcome?: FocusOutcome) => {
+    const cur = p.pomodoroRef.current;
+    const rem = cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds;
+    const res = completeFocusPomodoro(cur, rem, outcome ?? (rem <= 0 ? 'completed' : 'partial'), Date.now());
+    setPomodoro(res.next);
+    syncPomodoro(res.next);
+    if (res.writeBack) recordFocusWriteBack(res.writeBack.block, res.writeBack.result);
+  }, [p.pomodoroRef, setPomodoro, syncPomodoro, recordFocusWriteBack]);
+
+  const setFinishedOutcome = useCallback((outcome: FocusOutcome) => {
+    const res = updateFinishedFocusOutcome(p.pomodoroRef.current, outcome, Date.now());
+    setPomodoro(res.next);
+    syncPomodoro(res.next);
+    if (res.writeBack) recordFocusWriteBack(res.writeBack.block, res.writeBack.result);
+  }, [p.pomodoroRef, setPomodoro, syncPomodoro, recordFocusWriteBack]);
+
+  const resetFocus = useCallback(() => {
+    const cur = p.pomodoroRef.current;
+    const focusMin = cur.presetMinutes === 50 ? 50 : 25;
+    const sec = cur.phase === 'break' ? 300 : focusMin * 60;
+    const next: PomodoroState = { ...cur, presetMinutes: focusMin, remainingSeconds: sec, totalSeconds: sec, isRunning: false, focusSession: null };
+    setPomodoro(next);
+    syncPomodoro(next);
+  }, [p.pomodoroRef, setPomodoro, syncPomodoro]);
+
+  const selectPreset = useCallback((minutes: 25 | 50 | 5) => {
+    const cur = p.pomodoroRef.current;
+    const next: PomodoroState = {
+      ...cur,
+      phase: minutes === 5 ? 'break' : 'focus',
+      presetMinutes: minutes === 5 ? (cur.presetMinutes === 50 ? 50 : 25) : minutes,
+      remainingSeconds: minutes * 60,
+      totalSeconds: minutes * 60,
+      isRunning: false,
+      focusSession: null,
+    };
+    setPomodoro(next);
+    syncPomodoro(next);
+  }, [p.pomodoroRef, setPomodoro, syncPomodoro]);
+
+  const toggleAutoStart = useCallback((blockId: string) => {
+    const nextProfile = updateLifeProfileLocal((prev) => toggleAutoStartFocusBlock(prev, blockId));
+    sendEntity('setting', 'lifeProfile', { value: nextProfile });
+  }, [updateLifeProfileLocal]);
+
+  return useMemo(
+    () => ({
+      blocks: p.blocks, nowMin: p.nowMin, dateKey: p.dateKey, prayers: p.prayers,
+      lifeProfile: p.lifeProfile, bedtimeMin: p.bedtimeMin, wakeMin: p.wakeMin,
+      activeSanctuary: p.activeSanctuary, startFocus, toggleRun, extend5,
+      completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart,
+    }),
+    [p.blocks, p.nowMin, p.dateKey, p.prayers, p.lifeProfile, p.bedtimeMin, p.wakeMin, p.activeSanctuary, startFocus, toggleRun, extend5, completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart]
+  );
+}

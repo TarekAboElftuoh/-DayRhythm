@@ -20,6 +20,7 @@ import type { CapsulePrefs } from '../FloatingPiPCapsule';
 import { PersistentAlertOverlay } from '../PersistentAlertOverlay';
 import type { SyncedRhythmPayload } from '../../firebase';
 import type { UpdateCheckResult } from '../../services/updateCheckService';
+import type { FocusController } from '../../app/useFocusActions';
 
 export const FloatingPiPCapsule = lazy(() =>
   import('../FloatingPiPCapsule').then((m) => ({ default: m.FloatingPiPCapsule }))
@@ -112,6 +113,7 @@ export interface AppModalsProps {
   persistentAlert: PersistentAlertProps['alert'];
   phoneBattery: PhoneBatteryTelemetry | null;
   pomodoro: PomodoroState;
+  focusController?: FocusController;
   prayers: LifeProfileProps['prayers'];
   pushFullCloudBackupImmediately: () => Promise<boolean>;
   pushToTasksVaultImmediately: (overrides?: Partial<SyncedRhythmPayload>) => Promise<void>;

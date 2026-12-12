@@ -193,21 +193,9 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
 
   const lastPushedLiveStatusRef = useRef<string>('');
   useNativeLiveStatusEffect({
-    capsuleTimerState,
-    deviceSettings,
-    hydrationToday,
-    targetCups,
-    dailyRhythmPlan,
-    medications,
-    prayers,
-    nextActiveBlock,
-    activeTimeZone,
-    liveBlocks,
-    habitBlocks,
-    sunlightSessions,
-    lifeProfile,
-    acknowledgedBlockIdsRef,
-    lastPushedLiveStatusRef,
+    capsuleTimerState, deviceSettings, hydrationToday, targetCups, dailyRhythmPlan,
+    medications, prayers, nextActiveBlock, activeTimeZone, liveBlocks, habitBlocks,
+    sunlightSessions, lifeProfile, pomodoro: b.pomodoro, acknowledgedBlockIdsRef, lastPushedLiveStatusRef,
   });
 
   useAlarmSchedulerEffect({

@@ -1,13 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { getDesktopVolume } from '../../engines/audio/tones';
-import type { PhoneBatteryTelemetry } from '../../types/dayrhythm';
-import {
-  CAPSULE_RADIUS,
-  resolveDigitalClock,
-  type CapsulePrefs,
-  type CapsuleTrackInfo,
-  type WebView2Bridge,
-} from './types';
+import type { FocusSession, PhoneBatteryTelemetry } from '../../types/dayrhythm';
+import type { CapsulePrefs, CapsuleTrackInfo, WebView2Bridge } from './types';
+import { buildWindowsCapsuleStatePayload } from './capsuleStatePayload';
 
 interface UseNativeWindowsCapsuleArgs {
   isNativeWindowsExe: boolean;
@@ -27,6 +22,7 @@ interface UseNativeWindowsCapsuleArgs {
   phoneBattery?: PhoneBatteryTelemetry | null;
   prefs: CapsulePrefs;
   upcomingQueue: CapsuleTrackInfo[];
+  focusSession?: FocusSession | null;
 }
 
 export function useNativeWindowsCapsule({
@@ -47,60 +43,34 @@ export function useNativeWindowsCapsule({
   phoneBattery,
   prefs,
   upcomingQueue,
+  focusSession,
 }: UseNativeWindowsCapsuleArgs): void {
   const lastPostedCapsuleJsonRef = useRef<string>('');
 
   useEffect(() => {
     if (!isNativeWindowsExe || !webviewBridge?.postMessage) return;
     try {
-      const primary = calendarTrack ?? {
-        emoji: nextEmoji,
-        title: nextTitle,
+      const payload = buildWindowsCapsuleStatePayload({
+        nextEmoji,
+        nextTitle,
         statusLabel,
+        sourceKind,
         countdownText,
         isNow,
         isUrgent,
         targetEpochMs,
         durationSeconds,
-      };
-      const nowMs = Date.now();
-      const payloadJson = JSON.stringify({
-        type: 'capsule-state',
-        emoji: primary.emoji,
-        title: primary.title,
-        statusLabel: primary.statusLabel,
-        sourceKind: calendarTrack ? 'calendar' : sourceKind,
-        countdownText: resolveDigitalClock(primary.targetEpochMs, primary.countdownText, nowMs),
-        isNow: primary.isNow,
-        isUrgent: primary.isUrgent,
-        targetEpochMs: primary.targetEpochMs,
-        durationSeconds: primary.durationSeconds,
-        hasSecondaryTimer: Boolean(calendarTrack && taskTrack),
-        secondaryEmoji: taskTrack?.emoji ?? '💧',
-        secondaryTitle: taskTrack?.title ?? '',
-        secondaryCountdownText: taskTrack
-          ? resolveDigitalClock(taskTrack.targetEpochMs, taskTrack.countdownText, nowMs)
-          : '',
-        secondaryTargetEpochMs: taskTrack?.targetEpochMs ?? 0,
-        secondaryIsNow: taskTrack?.isNow ?? false,
-        secondaryIsUrgent: taskTrack?.isUrgent ?? false,
-        phoneBatteryPct: showPhoneChargingBadge && phoneBattery ? phoneBattery.levelPct : -1,
-        phoneCharging: showPhoneChargingBadge,
-        phoneChargeLimitPct: phoneBattery?.chargeLimitPct ?? 90,
-        phoneChargeEtaMin:
-          showPhoneChargingBadge && typeof phoneBattery?.chargeTimeRemainingMin === 'number'
-            ? phoneBattery.chargeTimeRemainingMin
-            : -1,
-        upcomingQueue: upcomingQueue.slice(0, 4).map((item) => ({
-          ...item,
-          countdownText: resolveDigitalClock(item.targetEpochMs, item.countdownText, nowMs),
-        })),
-        orientation: prefs.orientation,
-        size: prefs.size,
-        radius: CAPSULE_RADIUS,
-        soundKey: prefs.soundKey ?? 'default',
+        calendarTrack,
+        taskTrack,
+        showPhoneChargingBadge,
+        phoneBattery,
+        prefs,
+        upcomingQueue,
+        focusSession,
         desktopVolume: getDesktopVolume(),
+        nowMs: Date.now(),
       });
+      const payloadJson = JSON.stringify(payload);
       if (lastPostedCapsuleJsonRef.current === payloadJson) return;
       lastPostedCapsuleJsonRef.current = payloadJson;
       webviewBridge.postMessage(payloadJson);
@@ -127,5 +97,6 @@ export function useNativeWindowsCapsule({
     prefs.size,
     prefs.soundKey,
     upcomingQueue,
+    focusSession,
   ]);
 }

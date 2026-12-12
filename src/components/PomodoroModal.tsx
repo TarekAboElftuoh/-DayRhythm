@@ -6,9 +6,14 @@ import { PcModalFrame } from './ui/PcModalFrame';
 import { GlassButton } from './ui/GlassButton';
 import { EmojiText } from './EmojiText';
 import { FluentEmoji } from './FluentEmoji';
-import { PomodoroState } from '../types/dayrhythm';
+import type { PomodoroState } from '../types/dayrhythm';
 import { usePomodoroRemainingSeconds } from '../app/pomodoroTickStore';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
+import type { FocusController } from '../app/useFocusActions';
+import { checkFocusSanctuaryConflict, type FocusSanctuaryConflict } from '../engines/focus/focusSanctuary';
+import { computeElapsedMinutes } from '../engines/focus/focusSession';
+import { FocusBlockPicker } from './focus/FocusBlockPicker';
+import { FocusActiveStrip, FocusOutcomeStrip, FocusSanctuaryBanner } from './focus/FocusSessionPanels';
 
 function useIsMobileViewport(): boolean {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -24,40 +29,57 @@ function useIsMobileViewport(): boolean {
   }, []);
   return isMobile;
 }
-
 interface PomodoroModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  state: PomodoroState;
-  onToggleRun: () => void;
-  onReset: () => void;
-  onSelectPreset: (minutes: 25 | 50 | 5) => void;
+  isOpen: boolean; onClose: () => void; state: PomodoroState; focus?: FocusController;
+  onToggleRun: () => void; onReset: () => void; onSelectPreset: (minutes: 25 | 50 | 5) => void;
 }
 
 export const PomodoroModal: React.FC<PomodoroModalProps> = ({
-  isOpen,
-  onClose,
-  state,
-  onToggleRun,
-  onReset,
-  onSelectPreset,
+  isOpen, onClose, state, focus, onToggleRun, onReset, onSelectPreset,
 }) => {
   const isMobile = useIsMobileViewport();
   const remainingSeconds = usePomodoroRemainingSeconds(state);
   useBackPressHandler(isOpen && isMobile, onClose);
 
+  const activeSession = state.focusSession && state.focusSession.phase !== 'finished' ? state.focusSession : null;
+  const finishedSession = state.focusSession?.phase === 'finished' ? state.focusSession : null;
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(activeSession?.block?.blockId ?? null);
+  const [pendingConflict, setPendingConflict] = useState<FocusSanctuaryConflict | null>(null);
+
+  useEffect(() => {
+    if (activeSession?.block?.blockId) setSelectedBlockId(activeSession.block.blockId);
+  }, [activeSession?.block?.blockId]);
+
+  const selectedBlock = focus?.blocks.find((b) => b.blockId === selectedBlockId) ?? null;
   const isFocus = state.phase === 'focus';
   const accentHex = isFocus ? 'var(--accent-primary)' : 'var(--status-success)';
   const mins = Math.floor(remainingSeconds / 60);
   const secs = remainingSeconds % 60;
-  const progress =
-    state.totalSeconds > 0
-      ? 1 - remainingSeconds / state.totalSeconds
-      : 0;
-
+  const progress = state.totalSeconds > 0 ? 1 - remainingSeconds / state.totalSeconds : 0;
   const radius = 86;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - Math.min(1, Math.max(0, progress)));
+
+  const handlePrimaryPlayPause = () => {
+    setPendingConflict(null);
+    if (!focus) { onToggleRun(); return; }
+    if (state.isRunning || !isFocus) { focus.toggleRun(selectedBlock); return; }
+
+    const plannedMinutes = activeSession
+      ? Math.max(1, Math.ceil(remainingSeconds / 60))
+      : selectedBlock
+        ? selectedBlock.durationMin
+        : Math.max(1, Math.round(state.totalSeconds / 60));
+
+    const conflict = checkFocusSanctuaryConflict({
+      startMin: focus.nowMin, plannedMinutes, dateKey: focus.dateKey,
+      prayers: focus.prayers, prayerProfile: focus.lifeProfile,
+      bedtimeMin: focus.bedtimeMin, wakeMin: focus.wakeMin,
+    });
+    if (conflict) { setPendingConflict(conflict); return; }
+    if (activeSession) focus.toggleRun(selectedBlock);
+    else focus.startFocus(selectedBlock, plannedMinutes);
+  };
 
   const renderBody = (headerTitle: React.ReactNode) => (
     <>
@@ -65,9 +87,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         <div className="min-w-0">
           {headerTitle}
           <p className="text-xs text-zinc-400 mt-0.5">
-            {isFocus
-              ? 'جلسة تركيز · يتبعها تلقائياً استراحة 5 دقائق'
-              : 'استراحة هادئة · تحول لوني تلقائي للأخضر'}
+            {isFocus ? 'جلسة تركيز · يتبعها تلقائياً استراحة 5 دقائق' : 'استراحة هادئة · تحول لوني تلقائي للأخضر'}
           </p>
         </div>
         <GlassButton variant="ghost" size="icon" onClick={onClose} className="shrink-0" aria-label="إغلاق">
@@ -75,36 +95,18 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         </GlassButton>
       </div>
 
-      {/* Circular Timer */}
-      <div className="my-6 flex flex-col items-center">
-        <div className="relative w-52 h-52 flex items-center justify-center">
+      <div className="my-5 flex flex-col items-center">
+        <div className="relative w-48 h-48 flex items-center justify-center">
           <svg className="w-full h-full -rotate-90" viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r={radius} fill="none" stroke="var(--border-subtle)" strokeWidth="10" />
             <circle
-              cx="100"
-              cy="100"
-              r={radius}
-              fill="none"
-              stroke="var(--border-subtle)"
-              strokeWidth="10"
-            />
-            <circle
-              cx="100"
-              cy="100"
-              r={radius}
-              fill="none"
-              stroke={accentHex}
-              strokeWidth="10"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={dashOffset}
+              cx="100" cy="100" r={radius} fill="none" stroke={accentHex} strokeWidth="10"
+              strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={dashOffset}
               className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-500"
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span
-              className="text-xs font-semibold mb-1"
-              style={{ color: accentHex }}
-            >
+            <span className="text-xs font-semibold mb-1" style={{ color: accentHex }}>
               {isFocus ? 'تركيز عميق' : 'استراحة تلقائية'}
             </span>
             <span className="font-mono-tabular text-4xl font-bold text-white tracking-tight">
@@ -117,49 +119,60 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         </div>
       </div>
 
-      {/* Presets */}
-      <div className="grid grid-cols-3 gap-2 mb-5 p-1 rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)]">
-        {(
-          [
-            { min: 25, label: '25 د ⭐ قياسي' },
-            { min: 50, label: '50 د ممتد' },
-            { min: 5, label: '5 د استراحة' },
-          ] as const
-        ).map((p) => {
+      {focus && activeSession && (
+        <FocusActiveStrip
+          session={activeSession}
+          elapsedMinutes={computeElapsedMinutes(activeSession, remainingSeconds, state.totalSeconds, false)}
+          onExtend5={focus.extend5}
+          onComplete={() => focus.completeFocus()}
+        />
+      )}
+
+      {focus && finishedSession && !activeSession && (
+        <FocusOutcomeStrip session={finishedSession} onSelectOutcome={focus.setFinishedOutcome} />
+      )}
+
+      {focus && pendingConflict && (
+        <FocusSanctuaryBanner
+          conflict={pendingConflict}
+          onShortenToFit={(shortMin) => { setPendingConflict(null); focus.startFocus(selectedBlock, shortMin); }}
+          onStartAfter={() => setPendingConflict(null)}
+        />
+      )}
+      {focus && (
+        <FocusBlockPicker
+          blocks={focus.blocks}
+          selectedBlockId={selectedBlockId}
+          locked={Boolean(activeSession)}
+          onSelectBlock={(id) => { setPendingConflict(null); setSelectedBlockId(id); }}
+          onToggleAutoStart={focus.toggleAutoStart}
+        />
+      )}
+      <div className="grid grid-cols-3 gap-2 mb-4 p-1 rounded-2xl border border-white/[0.06] bg-[var(--bg-surface)]">
+        {([{ min: 25, label: '25 د ⭐ قياسي' }, { min: 50, label: '50 د ممتد' }, { min: 5, label: '5 د استراحة' }] as const).map((p) => {
           const active = p.min === 5 ? !isFocus : state.presetMinutes === p.min && isFocus;
           return (
-            <GlassButton
-              key={p.min}
-              variant={active ? 'pill-active' : 'pill'}
-              size="sm"
-              onClick={() => onSelectPreset(p.min)}
-            >
+            <GlassButton key={p.min} variant={active ? 'pill-active' : 'pill'} size="sm" onClick={() => { setPendingConflict(null); onSelectPreset(p.min); }}>
               <span className="font-mono-tabular"><EmojiText text={p.label} size={13} /></span>
             </GlassButton>
           );
         })}
       </div>
 
-      {/* Controls */}
       <div className="flex items-center justify-center gap-3">
         <GlassButton
           variant="primary"
           className="flex-1 !text-black active:scale-[0.98]"
-          onClick={onToggleRun}
+          onClick={handlePrimaryPlayPause}
           style={{ backgroundColor: accentHex }}
         >
           {state.isRunning ? (
-            <>
-              <Pause className="w-4 h-4" /> إيقاف مؤقت
-            </>
+            <><Pause className="w-4 h-4" /> إيقاف مؤقت</>
           ) : (
-            <>
-              <Play className="w-4 h-4" /> {isFocus ? 'بدء التركيز' : 'بدء الاستراحة'}
-            </>
+            <><Play className="w-4 h-4" /> {isFocus ? 'بدء التركيز' : 'بدء الاستراحة'}</>
           )}
         </GlassButton>
-
-        <GlassButton size="icon" onClick={onReset} title="إعادة ضبط" aria-label="إعادة ضبط">
+        <GlassButton size="icon" onClick={() => { setPendingConflict(null); onReset(); }} title="إعادة ضبط" aria-label="إعادة ضبط">
           <RotateCcw className="w-4 h-4" />
         </GlassButton>
       </div>
@@ -168,19 +181,11 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
 
   if (isMobile) {
     return (
-      <Drawer.Root
-        open={isOpen}
-        onOpenChange={(open) => {
-          if (!open) onClose();
-        }}
-        direction="bottom"
-      >
+      <Drawer.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
         <Drawer.Portal>
           <Drawer.Overlay className="fixed inset-0 z-50 bg-black/[0.82]" />
           <Drawer.Content
-            dir="rtl"
-            aria-describedby={undefined}
-            aria-label="مؤقت بومودورو القياسي"
+            dir="rtl" aria-describedby={undefined} aria-label="مؤقت بومودورو القياسي"
             className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border-t border-x glass-elevated text-zinc-100 outline-none"
           >
             <div className="pt-3 pb-1 flex justify-center shrink-0">
@@ -201,18 +206,15 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
 
   return (
     <PcModalFrame
-      isOpen={isOpen}
-      onClose={onClose}
-      dir="rtl"
-      ariaLabel="مؤقت بومودورو القياسي"
-      focusOnMount
-      onEscape={onClose}
+      isOpen={isOpen} onClose={onClose} dir="rtl" ariaLabel="مؤقت بومودورو القياسي" focusOnMount onEscape={onClose}
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/[0.82] p-4"
-      panelClassName="w-full max-w-md rounded-2xl border glass-elevated p-6 text-zinc-100"
+      panelClassName="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border glass-elevated p-6 text-zinc-100"
     >
       <MotionMaxScope>
         {renderBody(
-          <h2 className="text-base font-bold text-white"><FluentEmoji emoji="⏱️" size={16} className="align-[-2px] me-1" />محرك التركيز (Cirillo 25/5)</h2>
+          <h2 className="text-base font-bold text-white">
+            <FluentEmoji emoji="⏱️" size={16} className="align-[-2px] me-1" />محرك التركيز (Cirillo 25/5)
+          </h2>
         )}
       </MotionMaxScope>
     </PcModalFrame>

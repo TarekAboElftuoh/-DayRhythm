@@ -162,18 +162,13 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
   usePrayerShiftAlert({ prayers, activeTimeZone, todayIso: todayCairoIso, resolvedHabits, showToast });
 
 
-  const { handleTriggerShakeUndo } = usePomodoroAndUndoEffects({
-    shakeUndoSecondsLeft,
-    lastDeletedBlock,
-    pomodoro,
-    quietMode,
-    activeSanctuary,
-    setShakeUndoSecondsLeft,
-    setOfflineBlocks,
-    setLastDeletedBlock,
-    setPomodoro,
-    triggerTaskAlert: p0.triggerTaskAlert,
-    showToast,
+  const { handleTriggerShakeUndo, focusController } = usePomodoroAndUndoEffects({
+    shakeUndoSecondsLeft, lastDeletedBlock, pomodoro, quietMode, activeSanctuary,
+    todayIso: todayCairoIso, nowTickMin, prayers, dailyRhythmPlan, lifeProfile,
+    liveBlocks, timedDayTasks: b.timedDayTasks, resolvedHabits,
+    updateLifeProfileLocal, pushToTasksVaultImmediately,
+    setShakeUndoSecondsLeft, setOfflineBlocks, setLastDeletedBlock, setPomodoro,
+    triggerTaskAlert: p0.triggerTaskAlert, showToast,
   });
 
   const executeCalendarRef = useRef<((actions: import('../types/dayrhythm').CalendarActionProposal[]) => Promise<unknown>) | null>(null);
@@ -262,7 +257,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     handleUpdateSoundRepeat, handleLogSleepQuality, handleOpenAssistantWithPrompt, handleAddMemory, 
     handleDeleteMemory, handleUpdateMemory, handleResetChatMode, handleExecuteMemoryActions, 
     handleDetectGpsLocation, gpsFirstAttemptedRef,
-    freeSlotsToday, creativePlacements, resolvedHabits, liveBlocks, handleTriggerShakeUndo, 
+    freeSlotsToday, creativePlacements, resolvedHabits, liveBlocks, handleTriggerShakeUndo, focusController,
     handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent, 
     handleApplyTravel, handleDisableTravel, handleImportIcsBlocks, handleCompletePeriodicRitual, 
     handleToggleCreativeToday, handleToggleComplete, handleDeleteBlock, handleRestoreBlock, 

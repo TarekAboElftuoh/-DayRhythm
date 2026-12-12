@@ -14,7 +14,7 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
   const {
     isTravelModalOpen, setIsTravelModalOpen, travelState, liveBlocks, medications, habits,
     activeLocation, lifeProfile, todayCairoIso, handleApplyTravel, handleDisableTravel,
-    isPomodoroModalOpen, setIsPomodoroModalOpen, pomodoro, setPomodoro, pushToTasksVaultImmediately,
+    isPomodoroModalOpen, setIsPomodoroModalOpen, pomodoro, focusController, setPomodoro, pushToTasksVaultImmediately,
     isLogoPickerOpen, setIsLogoPickerOpen, selectedLogoId, handleSelectBrandLogo, handleResetBrandLogo,
   } = p;
   const travelOpened = useOpenedOnce(isTravelModalOpen);
@@ -46,46 +46,45 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
             isOpen={isPomodoroModalOpen}
             onClose={() => setIsPomodoroModalOpen(false)}
             state={pomodoro}
-            onToggleRun={() =>
-              setPomodoro((p) => {
-                const rem = p.isRunning ? getPomodoroTickRemaining(p.remainingSeconds) : p.remainingSeconds;
-                const next = { ...p, remainingSeconds: rem, isRunning: !p.isRunning };
+            focus={focusController}
+            onToggleRun={() => {
+              if (focusController) { focusController.toggleRun(null); return; }
+              setPomodoro((prev) => {
+                const rem = prev.isRunning ? getPomodoroTickRemaining(prev.remainingSeconds) : prev.remainingSeconds;
+                const next = { ...prev, remainingSeconds: rem, isRunning: !prev.isRunning };
                 sendEntity('timer', 'pomodoro', next);
                 void pushToTasksVaultImmediately({ pomodoro: next });
                 return next;
-              })
-            }
-            onReset={() =>
-              setPomodoro((p) => {
-                const focusMin = p.presetMinutes === 50 ? 50 : 25;
-                const sec = p.phase === 'break' ? 5 * 60 : focusMin * 60;
-                const next: PomodoroState = {
-                  ...p,
-                  presetMinutes: focusMin,
-                  remainingSeconds: sec,
-                  totalSeconds: sec,
-                  isRunning: false,
-                };
+              });
+            }}
+            onReset={() => {
+              if (focusController) { focusController.resetFocus(); return; }
+              setPomodoro((prev) => {
+                const focusMin = prev.presetMinutes === 50 ? 50 : 25;
+                const sec = prev.phase === 'break' ? 5 * 60 : focusMin * 60;
+                const next: PomodoroState = { ...prev, presetMinutes: focusMin, remainingSeconds: sec, totalSeconds: sec, isRunning: false, focusSession: null };
                 sendEntity('timer', 'pomodoro', next);
                 void pushToTasksVaultImmediately({ pomodoro: next });
                 return next;
-              })
-            }
-            onSelectPreset={(minutes) =>
-              setPomodoro((p) => {
+              });
+            }}
+            onSelectPreset={(minutes) => {
+              if (focusController) { focusController.selectPreset(minutes); return; }
+              setPomodoro((prev) => {
                 const next: PomodoroState = {
-                  ...p,
+                  ...prev,
                   phase: minutes === 5 ? 'break' : 'focus',
-                  presetMinutes: minutes === 5 ? (p.presetMinutes === 50 ? 50 : 25) : minutes,
+                  presetMinutes: minutes === 5 ? (prev.presetMinutes === 50 ? 50 : 25) : minutes,
                   remainingSeconds: minutes * 60,
                   totalSeconds: minutes * 60,
                   isRunning: false,
+                  focusSession: null,
                 };
                 sendEntity('timer', 'pomodoro', next);
                 void pushToTasksVaultImmediately({ pomodoro: next });
                 return next;
-              })
-            }
+              });
+            }}
           />
         </Suspense>
       )}
