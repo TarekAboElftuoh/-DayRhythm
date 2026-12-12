@@ -65,8 +65,9 @@ describe('persistQuickAction taskId-only completion (0A6)', () => {
 });
 
 describe('sanitizeVibrateSoundFamilies (D1)', () => {
-  it('defaults to wake + fajr, deduplicates valid families, and preserves explicit empty list', () => {
-    expect(sanitizeVibrateSoundFamilies(undefined)).toEqual([...DEFAULT_VIBRATE_SOUND_FAMILIES]);
+  it('defaults to empty (vibrate-only), deduplicates valid families, and preserves explicit empty list', () => {
+    expect(DEFAULT_VIBRATE_SOUND_FAMILIES).toEqual([]);
+    expect(sanitizeVibrateSoundFamilies(undefined)).toEqual([]);
     expect(sanitizeVibrateSoundFamilies([])).toEqual([]);
     expect(sanitizeVibrateSoundFamilies(['wake', 'fajr', 'invalid', 'wake', 'medication']))
       .toEqual(['wake', 'fajr', 'medication']);

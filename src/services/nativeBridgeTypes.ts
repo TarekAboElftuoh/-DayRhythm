@@ -70,8 +70,8 @@ export type NativeHapticKind = 'tick' | 'click' | 'heavy' | 'thud';
 /** Alarm families used by Alert Slider Vibrate policy (`fajr` is the Fajr-specific prayer key). */
 export type AlarmFamily = SoundFamily | 'fajr';
 
-/** Default families that still sound when the Alert Slider is in Vibrate mode. */
-export const DEFAULT_VIBRATE_SOUND_FAMILIES: readonly AlarmFamily[] = ['wake', 'fajr'];
+/** Default families that still sound when the Alert Slider is in Vibrate mode (empty = vibrate-only). */
+export const DEFAULT_VIBRATE_SOUND_FAMILIES: readonly AlarmFamily[] = [];
 
 export interface NativeBatterySnapshot {
   levelPct?: number;
