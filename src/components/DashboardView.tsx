@@ -3,6 +3,7 @@ import React, { Suspense, lazy } from 'react';
 import { useDashboardController } from './dashboard/useDashboardController';
 import type { DashboardViewProps } from './dashboard/types';
 import { ContextBar } from './dashboard/ContextBar';
+import { DashboardRituals } from './rituals/DashboardRituals';
 import { DashboardStatusStrip } from './dashboard/DashboardStatusStrip';
 import { PriorityAlertsStrip } from './dashboard/PriorityAlertsStrip';
 import { LowStockAlertBanner } from './dashboard/LowStockAlertBanner';
@@ -28,6 +29,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
       <DashboardStatusStrip d={d} />
       <PriorityAlertsStrip d={d} />
       <LowStockAlertBanner d={d} />
+      <DashboardRituals d={d} />
       <FocalHeroCard
         language={d.language}
         prayers={d.prayers}

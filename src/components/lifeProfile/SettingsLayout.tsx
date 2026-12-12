@@ -16,6 +16,7 @@ import { LocationSection } from './LocationSection';
 import { GeminiMemorySection } from './GeminiMemorySection';
 import { AccountSection } from './AccountSection';
 import { SettingsPanes, type SettingsPane } from './SettingsPanes';
+import { CapacityToggle } from '../rituals/CapacityToggle';
 
 /** Header plus the nine sections, in their fixed order. */
 export const SettingsLayout: React.FC<{
@@ -44,6 +45,7 @@ export const SettingsLayout: React.FC<{
           includeBiweeklyPcCleanup={p.includeBiweeklyPcCleanup ?? true}
           onToggleBiweeklyPcCleanup={p.onToggleBiweeklyPcCleanup}
         />
+        <CapacityToggle draft={draft} updateDraft={updateDraft} />
         <AppearanceAndWidgetsCard prayers={p.prayers} previewPlan={previewPlan} />
       </div>
     ) },
