@@ -64,6 +64,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".MedicationTakenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="app.dayrhythm.mobile.dose"
+            android:theme="@android:style/Theme.Material.Dialog.NoActionBar" />
+
         <!-- Full-screen alert when the phone is locked / screen off -->
         <activity
             android:name=".AlarmActivity"

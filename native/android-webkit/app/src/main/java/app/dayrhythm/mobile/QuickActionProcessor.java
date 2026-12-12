@@ -14,8 +14,7 @@ import org.json.JSONObject;
 
 /** Dismiss / snooze / تم, the fusion payload they carry and the pending queue the page drains. */
 final class QuickActionProcessor {
-    private QuickActionProcessor() {
-    }
+    private QuickActionProcessor() {}
 
     /** Web ids that native "تم" hands back through the pending queue. */
     private static final String[] COMPLETION_IDS = {"dayTaskId", "taskId", "taskListId", "blockId"};
@@ -28,15 +27,12 @@ final class QuickActionProcessor {
         }
     }
 
-    /**
-     * Builds the fusion extra from an alarm JSON item. Carries the resolved soundFamily (one of the 15 dr_<family>
-     * raw sounds) and the habitId so they survive snooze / auto-snooze. "" when the item has nothing to carry.
-     */
+    /** Preserve occurrence, safety and sound fields across explicit and automatic snoozes. */
     static String fusionJsonFrom(JSONObject item) {
         if (item == null) return "";
         String habitId = item.optString("habitId", "");
         String family = item.optString("soundFamily", "");
-        String occKey = item.optString("occurrenceKey", "");
+        String occKey = "medication".equals(item.opt("kind")) ? MedicationDose.key(item) : item.optString("occurrenceKey", "");
         boolean muted = item.optBoolean("muted", false);
         boolean meeting = item.has("meetingUntilMs");
         String source = item.optString("sourceLabel", "");
@@ -47,6 +43,8 @@ final class QuickActionProcessor {
             JSONObject o = new JSONObject();
             o.put("soundFamily", family);
             o.put("occurrenceKey", occKey);
+            long safe = MedicationDose.epoch(item.opt(MedicationDose.SAFE));
+            if (safe > 0) o.put(MedicationDose.SAFE, safe);
             if (muted) o.put("muted", true);
             if (!source.isEmpty()) o.put("sourceLabel", source);
             if (meeting) o.put("meetingUntilMs", item.optLong("meetingUntilMs", 0L));
@@ -129,19 +127,13 @@ final class QuickActionProcessor {
             CloudSignalClient.sendAlarmDismiss(context, "native_snooze", identity, null, null);
         }
         long snoozeAtMs = System.currentTimeMillis() + (long) snoozeMin * 60_000L;
-        SnoozeStore.schedule(
-                context,
-                notifId,
+        SnoozeStore.schedule(context, notifId,
                 alarmId != null ? alarmId : ("snooze_" + notifId),
                 kind != null ? kind : "general",
                 title != null ? title : "تذكير مؤجّل · إيقاع اليوم",
                 body != null ? body : ("مرّت " + snoozeMin + " دقائق — حان وقت التنفيذ"),
-                medId != null ? medId : "",
-                doseTime != null ? doseTime : "",
-                snoozeAtMs,
-                snoozeMin,
-                fusionJson
-        );
+                medId != null ? medId : "", doseTime != null ? doseTime : "",
+                snoozeAtMs, snoozeMin, fusionJson);
         enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null, "", fusionOccurrenceKey(fusionJson), "", System.currentTimeMillis(), null);
         broadcastPendingQueueUpdated(context);
     }
@@ -149,6 +141,7 @@ final class QuickActionProcessor {
     static void onMarkDone(Context context, Intent intent, int notifId, String alarmId, String kind, String medId,
             String doseTime, String fusionJson, AlertIdentity identity) {
         long atMs = System.currentTimeMillis();
+        if ("medication".equals(kind)) return; // Only the guarded recordDose path may log a dose.
         ActiveAlertCloser.closeAlert(context, notifId);
         SnoozeStore.cancel(context, notifId);
         CloudSignalClient.noteDismissed(identity.ref());
@@ -158,7 +151,20 @@ final class QuickActionProcessor {
         String dateKey = water ? waterDate(context, atMs) : null;
         enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId,
                 fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson), fusionJson, atMs, dateKey);
-        CloudSignalClient.sendAlarmDismiss(context, water ? "water_confirmed" : "native_done", identity, dateKey, waterOpId);
+        finishDone(context, identity, dateKey, waterOpId);
+    }
+
+    static boolean recordDose(Context context, AlertIdentity id, String dose, long tap) {
+        if (!enqueuePendingQuickAction(context, id.kind, id.alertId, id.medicationId, dose,
+                null, "", id.occurrenceKey, "", tap, null)) return false;
+        MedicationDose.close(context, id.occurrenceKey);
+        CloudSignalClient.noteDismissed(id.ref());
+        finishDone(context, id, null, null);
+        return true;
+    }
+
+    private static void finishDone(Context context, AlertIdentity id, String dateKey, String waterOpId) {
+        CloudSignalClient.sendAlarmDismiss(context, waterOpId != null ? "water_confirmed" : "native_done", id, dateKey, waterOpId);
         broadcastPendingQueueUpdated(context);
         DayRhythmSyncService.advanceScheduleIfExpired(context);
     }
@@ -174,29 +180,18 @@ final class QuickActionProcessor {
                     .put("alertId", alertId != null ? alertId : "")
                     .put("action", action != null ? action : "");
             activity.evaluateJavascriptInWebView(
-                    "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', { detail: " + detail + " }));"
-            );
+                    "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', { detail: " + detail + " }));");
         } catch (Exception ignored) {
         }
     }
 
     private static void broadcastPendingQueueUpdated(Context context) {
-        Intent notifyIntent = new Intent(ACTION_PENDING_QUEUE_UPDATED);
-        notifyIntent.setPackage(context.getPackageName());
-        context.sendBroadcast(notifyIntent);
+        context.sendBroadcast(new Intent(ACTION_PENDING_QUEUE_UPDATED).setPackage(context.getPackageName()));
     }
 
-    private static synchronized void enqueuePendingQuickAction(
-            Context context,
-            String kind,
-            String alarmId,
-            String medId,
-            String doseTime,
-            String waterOpId,
-            String habitId,
-            String occurrenceKey,
-            String fusionJson, long atMs, String dateKey
-    ) {
+    private static synchronized boolean enqueuePendingQuickAction(Context context, String kind, String alarmId,
+            String medId, String doseTime, String waterOpId, String habitId, String occurrenceKey,
+            String fusionJson, long atMs, String dateKey) {
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
             String existing = prefs.getString(KEY_PENDING_ACTIONS, "[]");
@@ -216,11 +211,15 @@ final class QuickActionProcessor {
                 obj.put("hydrationDateKey", dateKey);
                 obj.put("zoneKnown", prefs.contains("quick_action_zone"));
             }
-            arr.put(obj);
-            if (!prefs.edit().putString(KEY_PENDING_ACTIONS, arr.toString()).commit())
-                android.util.Log.e("QuickActionProcessor", "Could not persist notification action");
-        } catch (Exception ignored) {
-        }
+            SharedPreferences.Editor edit = prefs.edit();
+            if ("medication".equals(kind)) {
+                obj.put("tappedAtMs", atMs);
+                MedicationDose.remember(context, edit, occurrenceKey, atMs);
+            }
+            if (edit.putString(KEY_PENDING_ACTIONS, arr.put(obj).toString()).commit()) return true;
+        } catch (Exception ignored) {}
+        android.util.Log.e("QuickActionProcessor", "Could not persist notification action");
+        return false;
     }
 
     public static synchronized String consumePendingQuickActionsJson(Context context) {

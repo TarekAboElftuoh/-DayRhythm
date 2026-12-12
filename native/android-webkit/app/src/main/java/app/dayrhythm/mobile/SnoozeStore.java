@@ -118,6 +118,18 @@ final class SnoozeStore {
         }
     }
 
+    static synchronized void cancelDose(Context context, String key) {
+        for (Map.Entry<String, ?> entry : prefs(context).getAll().entrySet()) {
+            try {
+                JSONObject item = new JSONObject(String.valueOf(entry.getValue()));
+                if ("medication".equals(item.opt("kind"))
+                        && key.equals(QuickActionProcessor.fusionOccurrenceKey(item.optString("fusion")))) {
+                    cancel(context, Integer.parseInt(entry.getKey()));
+                }
+            } catch (org.json.JSONException | NumberFormatException ignored) {}
+        }
+    }
+
     static synchronized void cancelStaleSlots(Context context, Predicate<String> stale) {
         for (Map.Entry<String, ?> entry : prefs(context).getAll().entrySet()) {
             try {

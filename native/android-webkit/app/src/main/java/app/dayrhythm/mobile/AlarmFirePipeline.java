@@ -99,6 +99,7 @@ final class AlarmFirePipeline {
             final String doseTime = doseTimeIn != null ? doseTimeIn : "";
             final String fusionJson = fusionJsonIn != null ? fusionJsonIn : "";
             String key = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
+            if (MedicationDose.taken(context, kind, key)) return;
             String ref = !key.isEmpty() ? key : alarmIdIn;
             if (!testRing && isDuplicateFire(ref, title)) return;
             try {
@@ -176,6 +177,7 @@ final class AlarmFirePipeline {
             String medId, String doseTime, int snoozeMin, String fusionJson, AlertIdentity identity) {
         boolean snoozed = SnoozeStore.isSnoozeCode(notifId);
         if (snoozed) SnoozeStore.fired(context, notifId);
+        if (MedicationDose.taken(context, kind, identity.occurrenceKey)) return;
         String dedupeTitle = title != null && !title.trim().isEmpty() ? title : alarmId + ":" + kind;
         boolean duplicate = isDuplicateFire(identity.ref(), dedupeTitle);
         if (duplicate && !(snoozed && isSunlightAlert(identity.occurrenceKey, kind,

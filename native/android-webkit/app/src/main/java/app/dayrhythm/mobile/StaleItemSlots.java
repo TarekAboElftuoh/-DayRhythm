@@ -50,8 +50,9 @@ final class StaleItemSlots {
         return wrapper.put("alarms", new JSONArray(alarmsJson)).toString();
     }
 
-    static Predicate<String> stale(JSONArray alarms, int maxItems, JSONObject wrapper) {
+    static Predicate<String> stale(JSONArray alarms, int maxItems, JSONObject wrapper, JSONObject taken) {
         Map<String, String> upcoming = new HashMap<>();
+        Set<String> completed = new HashSet<>();
         Set<String> activeWater = new HashSet<>();
         Set<String> active = new HashSet<>();
         Set<String> replacements = new HashSet<>();
@@ -59,6 +60,10 @@ final class StaleItemSlots {
             JSONObject alarm = alarms.optJSONObject(i);
             if (alarm == null) continue;
             String id = alarm.optString("id");
+            if ("medication".equals(alarm.opt("kind")) && taken.has(MedicationDose.key(alarm))) {
+                completed.add(id);
+                continue;
+            }
             if (id.startsWith("water_")) activeWater.add(id);
             if (REMINDER.matcher(id).matches()) {
                 active.add(id);
@@ -72,6 +77,7 @@ final class StaleItemSlots {
         JSONObject itemSlots = wrapper == null ? null : wrapper.optJSONObject("itemSlots");
         return id -> {
             if (id == null) return false;
+            if (completed.contains(id)) return true;
             if (REMINDER.matcher(id).matches()) return staleReminder(id, active, replacements, date, itemSlots);
             if (id.startsWith("water_")) return !activeWater.contains(id);
             Matcher match = SLOT.matcher(id);

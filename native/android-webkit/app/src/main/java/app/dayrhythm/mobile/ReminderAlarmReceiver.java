@@ -48,6 +48,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        long tap = System.currentTimeMillis();
         if (context == null || intent == null) return;
         String action = intent.getAction();
         if (action == null) return;
@@ -89,6 +90,10 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                             snoozeMin, fusionJson, identity);
                 }
             } else if (ACTION_MARK_DONE.equals(action)) {
+                if ("medication".equals(kind)) {
+                    MedicationTakenActivity.handle(context, intent, tap);
+                    return;
+                }
                 QuickActionProcessor.onMarkDone(context, intent, notifId, alarmId, kind, medId, doseTime, fusionJson, identity);
             } else if (ACTION_FIRE_ALARM.equals(action)) {
                 // A broadcast already queued when the old PendingIntent was canceled can still arrive.

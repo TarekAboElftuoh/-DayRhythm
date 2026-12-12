@@ -106,7 +106,8 @@ final class ExactAlarmScheduler {
             }
             alarmsArrayStr = arr.toString();
             int maxItems = Math.min(arr.length(), MAX_BATCH_ITEMS);
-            Predicate<String> staleSlots = StaleItemSlots.stale(arr, maxItems, wrapper);
+            JSONObject taken = MedicationDose.recent(context);
+            Predicate<String> staleSlots = StaleItemSlots.stale(arr, maxItems, wrapper, taken);
             JSONArray allocation = forceReschedule ? arr
                     : StaleAlarmCleaner.reserveDueAlarms(arr, maxItems, prevMap, nextMap, nowMs, staleSlots);
             Map<String, Integer> codes = AlarmIds.allocate(context, allocation,
@@ -115,6 +116,8 @@ final class ExactAlarmScheduler {
             for (int i = 0; i < maxItems; i++) {
                 JSONObject item = arr.optJSONObject(i);
                 if (item == null) continue;
+                if ("medication".equals(item.opt("kind")) && (taken.has(MedicationDose.key(item))
+                        || MedicationDose.epoch(item.opt("triggerAtMs")) == 0)) continue;
                 long triggerAtMs = item.optLong("triggerAtMs", 0L);
                 if (triggerAtMs <= nowMs + 1_000L) continue;
 
@@ -134,10 +137,7 @@ final class ExactAlarmScheduler {
                 if (forceReschedule || !sig.equals(oldSig)) {
                     anyAlarmChanged = true;
                     replacements.add(() -> scheduleSingleExactAlarm(
-                            context,
-                            reqCode,
-                            alarmId,
-                            kind,
+                            context, reqCode, alarmId, kind,
                             title,
                             body,
                             medId,

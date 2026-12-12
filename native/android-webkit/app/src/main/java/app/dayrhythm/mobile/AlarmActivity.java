@@ -27,9 +27,6 @@ import java.util.Locale;
  * Replicates the exact visual design of the PC desktop alert card (SecondaryScreenAlert):
  * - AMOLED Pure Black canvas
  * - Breathing aqua / coral pulsing ring around the category emoji
- * - Category badge with live 12h time
- * - Clean bold title and description
- * - Live elapsed stopwatch ("بدأ من 00:15")
  * - Big primary action button ("شربت كوب ماء" / "أخذت الجرعة" / "تم")
  * - 3-tier Snooze row (5m, 10m, 15m)
  * - Dismiss-only action
@@ -216,8 +213,11 @@ public class AlarmActivity extends Activity implements SensorEventListener {
         }
     }
 
-    // ReminderAlarmReceiver alone performs the action (sound, cloud signal, page queue), exactly once.
     private void sendDoneAction() {
+        if ("medication".equals(getIntent().getStringExtra(ReminderAlarmReceiver.EXTRA_KIND))) {
+            MedicationTakenActivity.handle(this, getIntent(), System.currentTimeMillis());
+            return;
+        }
         Intent i = actionIntent(ReminderAlarmReceiver.ACTION_MARK_DONE);
         i.putExtra(ReminderAlarmReceiver.EXTRA_WATER_OP_ID, "w_nat_" + Long.toString(System.currentTimeMillis(), 36));
         sendBroadcast(i);

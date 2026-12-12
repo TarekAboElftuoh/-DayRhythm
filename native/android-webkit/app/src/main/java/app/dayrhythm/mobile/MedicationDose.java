@@ -1,0 +1,133 @@
+package app.dayrhythm.mobile;
+
+import android.app.AlarmManager;
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
+/** Occurrence-scoped medication state. Call under the exact scheduler lock. */
+final class MedicationDose {
+    static final String SAFE = "earliestSafeDoseAtMs";
+    private static final String TAKEN = "recent_taken_doses";
+    private static final long RETAIN_MS = 48L * 60 * 60_000;
+
+    private MedicationDose() {}
+
+    static long epoch(Object raw) {
+        if (!(raw instanceof Long || raw instanceof Integer)) return 0;
+        long ms = ((Number) raw).longValue();
+        return ms >= 946684800000L && ms < 253402300800000L ? ms : 0;
+    }
+
+    static boolean validId(Object raw) {
+        if (!(raw instanceof String)) return false;
+        String id = (String) raw;
+        return id.length() <= 512 && !id.trim().isEmpty() && !"null".equals(id)
+                && !id.matches("(?s).*[\\p{Cntrl}].*");
+    }
+
+    static boolean validDoseTime(Object raw) {
+        return raw instanceof String && ("".equals(raw) || ((String) raw).matches("(?:[01]?\\d|2[0-3]):[0-5]\\d"));
+    }
+
+    static String key(JSONObject item) {
+        if (item.has("medicationId") && !"".equals(item.opt("medicationId"))
+                && !validId(item.opt("medicationId"))) return "";
+        if (item.has("doseTime24") && !validDoseTime(item.opt("doseTime24"))) return "";
+        if (!item.isNull("doseFollowUp") && item.optJSONObject("doseFollowUp") == null) return "";
+        JSONObject follow = item.optJSONObject("doseFollowUp");
+        if (follow != null) {
+            long due = epoch(follow.opt("dueAtMs"));
+            if (due == 0) return "";
+            if (due == epoch(item.opt("triggerAtMs")) || !item.has("occurrenceKey")) {
+                return validId(follow.opt("occurrenceKey")) ? follow.optString("occurrenceKey") : "";
+            }
+        }
+        return validId(item.opt("occurrenceKey")) ? item.optString("occurrenceKey") : "";
+    }
+
+    static String actionKey(String fusion) {
+        if (fusion == null) return "";
+        try {
+            JSONObject item = new JSONObject(fusion);
+            return validId(item.opt("occurrenceKey")) ? item.optString("occurrenceKey") : "";
+        } catch (JSONException invalid) {
+            return "";
+        }
+    }
+
+    static long safeTime(String fusion) {
+        if (fusion == null) return 0;
+        try {
+            return epoch(new JSONObject(fusion).opt(SAFE));
+        } catch (JSONException invalid) {
+            return 0;
+        }
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(ReminderAlarmReceiver.PREFS_ALARMS, Context.MODE_PRIVATE);
+    }
+
+    static JSONObject recent(Context context) {
+        try {
+            JSONObject taken = new JSONObject(prefs(context).getString(TAKEN, "{}"));
+            long cutoff = System.currentTimeMillis() - RETAIN_MS;
+            for (Iterator<String> it = taken.keys(); it.hasNext();) {
+                if (epoch(taken.opt(it.next())) < cutoff) it.remove();
+            }
+            return taken;
+        } catch (JSONException invalid) {
+            return new JSONObject();
+        }
+    }
+
+    static boolean taken(Context context, String kind, String key) {
+        return "medication".equals(kind) && validId(key) && recent(context).has(key);
+    }
+
+    static void remember(Context context, SharedPreferences.Editor edit, String key, long tap) throws JSONException {
+        edit.putString(TAKEN, recent(context).put(key, tap).toString());
+    }
+
+    static void close(Context context, String key) {
+        for (ActiveAlertStore.Entry entry : ActiveAlertStore.all(context)) {
+            if ("medication".equals(entry.identity.kind) && key.equals(entry.identity.occurrenceKey)) {
+                ActiveAlertCloser.closeAlert(context, entry.notifId);
+            }
+        }
+        SnoozeStore.cancelDose(context, key);
+        // Cancel only a still-owned batch code. The fire guard covers already queued broadcasts.
+        SharedPreferences prefs = prefs(context);
+        String cached = prefs.getString(ReminderAlarmReceiver.KEY_CACHED_SCHEDULE, "[]");
+        AlarmManager am = context.getSystemService(AlarmManager.class);
+        if (am == null || cached == null) return;
+        try {
+            JSONArray items = new JSONArray(cached);
+            Map<String, Long> matches = new HashMap<>();
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject item = items.optJSONObject(i);
+                if (item != null && "medication".equals(item.opt("kind")) && key.equals(key(item))
+                        && validId(item.opt("id"))) {
+                    matches.put(item.optString("id"), epoch(item.opt("triggerAtMs")));
+                }
+            }
+            StaleAlarmCleaner.readSignatures(prefs, cached).forEach((code, signature) -> {
+                String[] parts = signature.split("\\|", 4);
+                if (parts.length >= 3 && "medication".equals(parts[2]) && AlarmIds.isBatchCode(code)
+                        && parts[1].equals(String.valueOf(matches.get(parts[0])))) {
+                    StaleAlarmCleaner.cancelPending(context, am, code);
+                }
+            });
+        } catch (JSONException | RuntimeException ignored) {
+            // The persisted completion still prevents re-delivery.
+        }
+    }
+}

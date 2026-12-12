@@ -140,12 +140,11 @@ final class AlarmNotifier {
         doneIntent.putExtra(EXTRA_MED_ID, medId);
         doneIntent.putExtra(EXTRA_DOSE_TIME, doseTime);
         doneIntent.putExtra(EXTRA_FUSION, fusion);
-        PendingIntent donePi = PendingIntent.getBroadcast(
-                context,
-                notifId + 100_000,
-                doneIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent donePi = "medication".equals(kind)
+                ? PendingIntent.getActivity(context, notifId + 100_000,
+                        doneIntent.setClass(context, MedicationTakenActivity.class), flags)
+                : PendingIntent.getBroadcast(context, notifId + 100_000, doneIntent, flags);
 
         Intent snoozeIntent = new Intent(context, ReminderAlarmReceiver.class);
         snoozeIntent.setAction(ACTION_SNOOZE);
