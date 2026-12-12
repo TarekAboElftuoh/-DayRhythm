@@ -1,9 +1,12 @@
 package app.dayrhythm.mobile;
 
+import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -35,6 +38,11 @@ public class RemainingDayWidgetProvider extends AppWidgetProvider {
         WidgetBoundaryScheduler.refreshAndRearm(context);
     }
 
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
+        render(context, manager, id);
+    }
+
     static void refresh(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, RemainingDayWidgetProvider.class));
@@ -49,20 +57,26 @@ public class RemainingDayWidgetProvider extends AppWidgetProvider {
     static RemoteViews buildViews(Context context, int widgetId, boolean preview) {
         JSONObject snap = WidgetStore.snapshot(context);
         WidgetThemeBinder theme = new WidgetThemeBinder(WidgetStore.isSun(snap));
-        String sleepLabel = formatSleepCutoff(snap);
-        List<RemainingListFactory.Row> items = RemainingListFactory.select(snap, System.currentTimeMillis());
+        boolean narrow = !preview && WidgetThemeBinder.narrowerThan(AppWidgetManager.getInstance(context), widgetId, 225);
+        boolean stale = snap != null && WidgetStore.isStaleDay(snap);
+        String sleepTime = stale ? "" : formatSleepCutoff(snap);
+        String sleepLabel = narrow || sleepTime.isEmpty() ? sleepTime : "حتى " + sleepTime;
+        List<RemainingListFactory.Row> items = RemainingListFactory.select(snap, System.currentTimeMillis(), stale);
         int open = 0;
         for (RemainingListFactory.Row item : items) if (!item.done) open++;
-        boolean showCount = snap != null && open > 0;
+        boolean showCount = stale || (open > 0 && (!narrow || sleepLabel.isEmpty()));
         String empty = snap == null ? "افتح إيقاع اليوم للمزامنة" : "انتهى جدول اليوم — تصبح على خير";
+        if (stale) empty = "جدول أمس — المس لتحديث يومك";
         boolean showPreviewItems = preview && !items.isEmpty();
         if (showPreviewItems) empty = previewSummary(items);
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_remaining);
         theme.chrome(views);
-        WidgetThemeBinder.text(views, R.id.widget_title, "المتبقي من اليوم", theme.text);
-        WidgetThemeBinder.text(views, R.id.widget_count, "\u2066" + open + "\u2069", theme.accent);
-        WidgetThemeBinder.background(views, R.id.widget_count, theme.aquaPill());
+        WidgetThemeBinder.text(views, R.id.widget_title, narrow ? "المتبقي" : "المتبقي من اليوم", theme.text);
+        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, narrow ? 15.5f : 17);
+        String count = stale ? "أمس" : "\u2066" + open + "\u2069";
+        WidgetThemeBinder.text(views, R.id.widget_count, count, stale ? theme.warnText : theme.accent);
+        WidgetThemeBinder.background(views, R.id.widget_count, stale ? theme.warnPill() : theme.aquaPill());
         views.setViewVisibility(R.id.widget_count, showCount ? View.VISIBLE : View.GONE);
         WidgetThemeBinder.text(views, R.id.widget_sleep, sleepLabel, theme.muted);
         WidgetThemeBinder.background(views, R.id.widget_sleep, theme.pill());
@@ -75,8 +89,10 @@ public class RemainingDayWidgetProvider extends AppWidgetProvider {
             views.setViewVisibility(R.id.widget_empty, View.VISIBLE);
             return views;
         }
-        views.setOnClickPendingIntent(R.id.widget_header, WidgetThemeBinder.openApp(context, "open_schedule"));
-        views.setOnClickPendingIntent(R.id.widget_empty, WidgetThemeBinder.openApp(context, "open_schedule"));
+        PendingIntent openSchedule = WidgetThemeBinder.openApp(context, "open_schedule");
+        views.setOnClickPendingIntent(R.id.widget_root, openSchedule);
+        views.setOnClickPendingIntent(R.id.widget_header, openSchedule);
+        views.setOnClickPendingIntent(R.id.widget_empty, openSchedule);
         views.setRemoteAdapter(R.id.widget_list,
                 WidgetListService.intentFor(context, WidgetListService.KIND_REMAINING, widgetId));
         views.setEmptyView(R.id.widget_list, R.id.widget_empty);
@@ -100,7 +116,7 @@ public class RemainingDayWidgetProvider extends AppWidgetProvider {
         int hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
         String suffix = hour24 >= 12 ? "م" : "ص";
         String clock = String.format(Locale.US, "%d:%02d %s", hour12, zdt.getMinute(), suffix);
-        return "حتى " + WidgetThemeBinder.time(clock);
+        return WidgetThemeBinder.time(clock);
     }
 
     private static String previewSummary(List<RemainingListFactory.Row> items) {

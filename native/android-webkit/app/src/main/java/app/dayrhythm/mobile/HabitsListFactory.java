@@ -47,7 +47,7 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         return open;
     }
 
-    private static boolean held(Context context, String habitId) {
+    static boolean held(Context context, String habitId) {
         return WidgetStore.isHeld(context, WidgetHolds.key("toggle_habit", null, null, habitId));
     }
 
@@ -78,12 +78,13 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_row_habit);
         WidgetThemeBinder.background(views, R.id.row_card, theme.rowCard(row.held));
         views.setImageViewResource(R.id.row_check, theme.checkIcon(row.done));
+        views.setContentDescription(R.id.row_check_hit, WidgetThemeBinder.toggleDescription(row.title, row.done));
         boolean hasEmoji = !row.emoji.isEmpty() || !row.emojiKey.isEmpty();
         views.setViewVisibility(R.id.row_squircle, hasEmoji ? View.VISIBLE : View.GONE);
         if (hasEmoji) {
             WidgetThemeBinder.background(views, R.id.row_squircle, theme.squircle(row.done));
             WidgetEmojiRenderer.bind(context, views, R.id.row_emoji_img, R.id.row_emoji,
-                    row.emojiKey, row.emoji, 22, row.done);
+                    row.emojiKey, row.emoji, 18, row.done);
         }
         WidgetThemeBinder.text(views, R.id.row_title, row.title, row.done ? theme.dim : theme.text);
         WidgetThemeBinder.strike(views, R.id.row_title, row.done);

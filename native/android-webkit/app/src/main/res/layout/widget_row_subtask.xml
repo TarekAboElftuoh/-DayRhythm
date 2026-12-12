@@ -8,7 +8,7 @@
     android:orientation="horizontal">
 
     <FrameLayout
-        android:layout_width="40dp"
+        android:layout_width="26dp"
         android:layout_height="match_parent">
 
         <LinearLayout
@@ -20,7 +20,7 @@
                 android:id="@+id/row_thread_top"
                 android:layout_width="1.5dp"
                 android:layout_height="0dp"
-                android:layout_marginStart="30.5dp"
+                android:layout_marginStart="18dp"
                 android:layout_weight="1"
                 android:importantForAccessibility="no"
                 android:scaleType="fitXY"
@@ -30,7 +30,7 @@
                 android:id="@+id/row_thread_bottom"
                 android:layout_width="1.5dp"
                 android:layout_height="0dp"
-                android:layout_marginStart="30.5dp"
+                android:layout_marginStart="18dp"
                 android:layout_weight="1"
                 android:importantForAccessibility="no"
                 android:scaleType="fitXY"
@@ -39,10 +39,10 @@
 
         <ImageView
             android:id="@+id/row_elbow"
-            android:layout_width="9.5dp"
+            android:layout_width="8dp"
             android:layout_height="1.5dp"
             android:layout_gravity="center_vertical|start"
-            android:layout_marginStart="30.5dp"
+            android:layout_marginStart="18dp"
             android:importantForAccessibility="no"
             android:scaleType="fitXY"
             android:src="@drawable/widget_mask_rail" />
@@ -58,7 +58,7 @@
             android:layout_width="18dp"
             android:layout_height="18dp"
             android:layout_gravity="center"
-            android:contentDescription="تم"
+            android:importantForAccessibility="no"
             android:src="@drawable/ic_widget_check_off_dark" />
     </FrameLayout>
 
@@ -79,6 +79,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
             android:maxLines="1"
             android:textAlignment="viewStart"
             android:textColor="#EEF1F4"

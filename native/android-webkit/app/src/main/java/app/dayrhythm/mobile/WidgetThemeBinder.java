@@ -1,10 +1,12 @@
 package app.dayrhythm.mobile;
 
 import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Paint;
 import android.os.Build;
+import android.view.View;
 import android.widget.RemoteViews;
 
 /** Dark/Sun palette bound at runtime (independent of OS dark mode) plus shared widget helpers. */
@@ -18,6 +20,7 @@ final class WidgetThemeBinder {
     final int dimMuted;
     final int line;
     final int amber;
+    final int warnText;
     final int mint;
     final int node;
 
@@ -31,6 +34,7 @@ final class WidgetThemeBinder {
         dimMuted = sun ? 0x665A6672 : 0x4D8A929A;
         line = sun ? 0xFFCBD5E1 : 0x1FFFFFFF;
         amber = sun ? 0xFFD97706 : 0xFFFBBF24;
+        warnText = sun ? 0xFFB45309 : 0xFFFBBF24;
         mint = sun ? 0xFF059669 : 0xFF6EE7B7;
         node = sun ? 0xFF94A3B8 : 0xFF52525B;
     }
@@ -51,6 +55,10 @@ final class WidgetThemeBinder {
 
     int pill() {
         return sun ? R.drawable.widget_pill_sun : R.drawable.widget_pill_dark;
+    }
+
+    int warnPill() {
+        return sun ? R.drawable.widget_pill_warn_sun : R.drawable.widget_pill_warn_dark;
     }
 
     int aquaPill() {
@@ -104,9 +112,24 @@ final class WidgetThemeBinder {
         return node;
     }
 
-    void chrome(RemoteViews views) {
+    void bindCardAndShimmer(RemoteViews views) {
         background(views, R.id.widget_root, card());
+        views.setViewVisibility(R.id.widget_shimmer_dark, sun ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.widget_shimmer_sun, sun ? View.VISIBLE : View.GONE);
+    }
+
+    void chrome(RemoteViews views) {
+        bindCardAndShimmer(views);
         views.setInt(R.id.widget_accent, "setColorFilter", accent);
+    }
+
+    static boolean narrowerThan(AppWidgetManager manager, int widgetId, int widthDp) {
+        int minWidth = manager.getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+        return minWidth > 0 && minWidth < widthDp;
+    }
+
+    static String toggleDescription(String title, boolean done) {
+        return (done ? "مكتملة — اضغط لإلغاء الإكمال: " : "غير مكتملة — اضغط للإكمال: ") + title;
     }
 
     void progress(RemoteViews views, int viewId, int done, int total) {

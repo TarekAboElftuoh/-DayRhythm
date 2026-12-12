@@ -1,9 +1,12 @@
 package app.dayrhythm.mobile;
 
+import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -31,6 +34,11 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
         WidgetBoundaryScheduler.refreshAndRearm(context);
     }
 
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
+        render(context, manager, id);
+    }
+
     static void refresh(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, HabitsWidgetProvider.class));
@@ -45,12 +53,19 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
     static RemoteViews buildViews(Context context, int widgetId, boolean preview) {
         JSONObject snap = WidgetStore.snapshot(context);
         WidgetThemeBinder theme = new WidgetThemeBinder(WidgetStore.isSun(snap));
+        boolean narrow = !preview && WidgetThemeBinder.narrowerThan(AppWidgetManager.getInstance(context), widgetId, 210);
+        boolean stale = snap != null && WidgetStore.isStaleDay(snap);
         List<JSONObject> habits = HabitsListFactory.select(context, snap);
         int total = habits.size();
         int done = 0;
-        for (JSONObject h : habits) if (h.optBoolean("completed")) done++;
+        for (JSONObject habit : habits) {
+            if (habit.optBoolean("completed") && (!stale || HabitsListFactory.held(context, habit.optString("id")))) {
+                done++;
+            }
+        }
 
         String count = snap != null && total > 0 ? "\u2066" + done + "/" + total + "\u2069" : "";
+        if (stale) count = "أمس";
         String empty = snap == null ? "افتح إيقاع اليوم للمزامنة" : "مفيش عادات النهارده";
         if (preview && total > 0) {
             empty = previewSummary(habits);
@@ -58,9 +73,10 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_habits);
         theme.chrome(views);
-        WidgetThemeBinder.text(views, R.id.widget_title, "العادات اليومية", theme.text);
-        WidgetThemeBinder.text(views, R.id.widget_count, count, theme.accent);
-        WidgetThemeBinder.background(views, R.id.widget_count, theme.aquaPill());
+        WidgetThemeBinder.text(views, R.id.widget_title, narrow ? "العادات" : "العادات اليومية", theme.text);
+        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, narrow ? 15 : 15.5f);
+        WidgetThemeBinder.text(views, R.id.widget_count, count, stale ? theme.warnText : theme.accent);
+        WidgetThemeBinder.background(views, R.id.widget_count, stale ? theme.warnPill() : theme.aquaPill());
         views.setViewVisibility(R.id.widget_count, count.isEmpty() ? View.GONE : View.VISIBLE);
         theme.progress(views, R.id.widget_progress, done, total);
         WidgetThemeBinder.text(views, R.id.widget_empty, empty, preview && total > 0 ? theme.text : theme.muted);
@@ -70,8 +86,10 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
             views.setViewVisibility(R.id.widget_empty, View.VISIBLE);
             return views;
         }
-        views.setOnClickPendingIntent(R.id.widget_header, WidgetThemeBinder.openApp(context, "open_habits"));
-        views.setOnClickPendingIntent(R.id.widget_empty, WidgetThemeBinder.openApp(context, "open_habits"));
+        PendingIntent openHabits = WidgetThemeBinder.openApp(context, "open_habits");
+        views.setOnClickPendingIntent(R.id.widget_root, openHabits);
+        views.setOnClickPendingIntent(R.id.widget_header, openHabits);
+        views.setOnClickPendingIntent(R.id.widget_empty, openHabits);
         views.setRemoteAdapter(R.id.widget_list,
                 WidgetListService.intentFor(context, WidgetListService.KIND_HABITS, widgetId));
         views.setEmptyView(R.id.widget_list, R.id.widget_empty);

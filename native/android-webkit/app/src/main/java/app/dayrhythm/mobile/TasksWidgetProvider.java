@@ -4,6 +4,8 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -30,6 +32,11 @@ public class TasksWidgetProvider extends AppWidgetProvider {
     public void onDeleted(Context context, int[] appWidgetIds) {
         for (int id : appWidgetIds) WidgetStore.clearConfig(context, id);
         WidgetBoundaryScheduler.refreshAndRearm(context);
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
+        render(context, manager, id);
     }
 
     static void refresh(Context context) {
@@ -69,7 +76,7 @@ public class TasksWidgetProvider extends AppWidgetProvider {
             }
         }
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_tasks);
-        bindHeader(views, theme, title, count, done, total);
+        bindHeader(views, theme, title, count, done, total, false, snap != null && WidgetStore.isStaleDay(snap));
         WidgetThemeBinder.text(views, R.id.widget_empty, empty, hasItems ? theme.text : theme.muted);
         views.setViewVisibility(R.id.widget_list, View.GONE);
         views.setViewVisibility(R.id.widget_empty, View.VISIBLE);
@@ -79,6 +86,8 @@ public class TasksWidgetProvider extends AppWidgetProvider {
     static void render(Context context, AppWidgetManager manager, int widgetId) {
         JSONObject snap = WidgetStore.snapshot(context);
         WidgetThemeBinder theme = new WidgetThemeBinder(WidgetStore.isSun(snap));
+        boolean stale = snap != null && WidgetStore.isStaleDay(snap);
+        boolean narrow = WidgetThemeBinder.narrowerThan(manager, widgetId, 210);
         String mode = WidgetStore.mode(context, widgetId);
         List<JSONObject> tasks = TasksListFactory.select(context, snap, widgetId);
 
@@ -113,7 +122,7 @@ public class TasksWidgetProvider extends AppWidgetProvider {
         }
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_tasks);
-        bindHeader(views, theme, title, count, done, total);
+        bindHeader(views, theme, title, count, done, total, narrow, stale);
         WidgetThemeBinder.text(views, R.id.widget_empty, empty, theme.muted);
         views.setOnClickPendingIntent(R.id.widget_title, WidgetThemeBinder.openApp(context, headerLink));
         views.setOnClickPendingIntent(R.id.widget_add, WidgetThemeBinder.openApp(context, "add_task"));
@@ -126,12 +135,14 @@ public class TasksWidgetProvider extends AppWidgetProvider {
     }
 
     private static void bindHeader(RemoteViews views, WidgetThemeBinder theme,
-            String title, String count, int done, int total) {
+            String title, String count, int done, int total, boolean narrow, boolean stale) {
         theme.chrome(views);
         WidgetThemeBinder.text(views, R.id.widget_title, title, theme.text);
-        WidgetThemeBinder.text(views, R.id.widget_count, count, theme.text);
-        WidgetThemeBinder.background(views, R.id.widget_count, theme.pill());
-        views.setViewVisibility(R.id.widget_count, count.isEmpty() ? View.GONE : View.VISIBLE);
+        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, narrow ? 15 : 17);
+        WidgetThemeBinder.text(views, R.id.widget_count, stale ? "أمس" : count, stale ? theme.warnText : theme.text);
+        WidgetThemeBinder.background(views, R.id.widget_count, stale ? theme.warnPill() : theme.pill());
+        boolean showCount = stale || (!narrow && !count.isEmpty());
+        views.setViewVisibility(R.id.widget_count, showCount ? View.VISIBLE : View.GONE);
         WidgetThemeBinder.background(views, R.id.widget_add, theme.primaryBtn());
         views.setImageViewResource(R.id.widget_add, theme.addIcon());
         theme.progress(views, R.id.widget_progress, done, total);

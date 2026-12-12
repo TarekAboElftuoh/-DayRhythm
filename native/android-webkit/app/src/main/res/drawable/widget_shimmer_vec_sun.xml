@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="240dp"
+    android:height="20dp"
+    android:viewportWidth="240"
+    android:viewportHeight="20">
+    <group
+        android:name="rim_glider"
+        android:translateX="260">
+        <!-- 1.5dp top specular rim core -->
+        <path android:pathData="M0,0 L96,0 L96,1.6 L0,1.6 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="96"
+                    android:endY="0"
+                    android:startX="0"
+                    android:startY="0"
+                    android:type="linear">
+                    <item android:color="#000A7A61" android:offset="0.0" />
+                    <item android:color="#4D0D9488" android:offset="0.26" />
+                    <item android:color="#CC0A7A61" android:offset="0.50" />
+                    <item android:color="#4D0D9488" android:offset="0.74" />
+                    <item android:color="#000A7A61" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- Whisper-soft angled subsurface wash -->
+        <path android:pathData="M14,1.6 L86,1.6 L70,20 L-2,20 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="42"
+                    android:endY="20"
+                    android:startX="42"
+                    android:startY="1.6"
+                    android:type="linear">
+                    <item android:color="#1F0D9488" android:offset="0.0" />
+                    <item android:color="#000D9488" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

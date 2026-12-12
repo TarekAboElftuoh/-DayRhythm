@@ -153,3 +153,37 @@ describe('useWidgetBridgeEffect drain-before-push', () => {
     expect(syncWidgetSnapshot).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useWidgetBridgeEffect snapshot retry', () => {
+  function makeDeps() {
+    return {
+      bridge: {}, tasks: [makeTask()], patchTask: vi.fn(), habits: [makeHabit()], toggleHabitToday: vi.fn(),
+      todayIso: TODAY, timeZone: TZ, sunMode: true, autoSun: false, prayers: PRAYERS,
+      dailyRhythmPlan: PLAN, resolvedHabits: [], liveBlocks: [], lastPushedSigRef: { current: '' },
+      nowMs: zonedMinuteToEpochMs(TODAY, 14 * 60, TZ),
+    };
+  }
+
+  it('retries the same snapshot after the native push throws', () => {
+    const syncWidgetSnapshot = vi.fn<(snapshot: string) => void>().mockImplementationOnce(() => {
+      throw new Error('Native bridge unavailable');
+    });
+    const deps = { ...makeDeps(), bridge: { syncWidgetSnapshot } };
+
+    expect(syncWidgetBridgeStep(deps)).toEqual({ drained: 0, applied: 0, pushed: false });
+    expect(deps.lastPushedSigRef.current).toBe('');
+
+    expect(syncWidgetBridgeStep(deps)).toEqual({ drained: 0, applied: 0, pushed: true });
+    expect(deps.lastPushedSigRef.current).not.toBe('');
+    expect(syncWidgetSnapshot).toHaveBeenCalledTimes(2);
+    expect(syncWidgetSnapshot.mock.calls[1]).toEqual(syncWidgetSnapshot.mock.calls[0]);
+    expect(syncWidgetSnapshot.mock.contexts).toEqual([deps.bridge, deps.bridge]);
+  });
+
+  it('leaves the signature empty when the snapshot method is missing', () => {
+    const deps = makeDeps();
+
+    expect(syncWidgetBridgeStep(deps)).toEqual({ drained: 0, applied: 0, pushed: false });
+    expect(deps.lastPushedSigRef.current).toBe('');
+  });
+});

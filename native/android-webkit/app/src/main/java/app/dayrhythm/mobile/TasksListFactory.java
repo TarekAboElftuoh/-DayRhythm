@@ -122,8 +122,10 @@ final class TasksListFactory implements RemoteViewsService.RemoteViewsFactory {
         RemoteViews views = new RemoteViews(context.getPackageName(),
                 sub ? R.layout.widget_row_subtask : R.layout.widget_row_task);
         views.setImageViewResource(R.id.row_check, theme.checkIcon(row.done));
+        views.setContentDescription(R.id.row_check_hit, WidgetThemeBinder.toggleDescription(row.title, row.done));
+        views.setContentDescription(R.id.row_body_hit, (sub ? "فتح المهمة الفرعية: " : "فتح المهمة: ") + row.title);
         boolean image = !sub && WidgetEmojiRenderer.bind(context, views, R.id.row_emoji_img, 0,
-                row.emojiKey, row.emoji, 18, row.done);
+                row.emojiKey, row.emoji, 16, row.done);
         WidgetThemeBinder.text(views, R.id.row_title, WidgetEmojiRenderer.title(image, row.emoji, row.title),
                 row.done ? theme.dim : theme.text);
         WidgetThemeBinder.strike(views, R.id.row_title, row.done);
@@ -138,7 +140,6 @@ final class TasksListFactory implements RemoteViewsService.RemoteViewsFactory {
             views.setInt(R.id.row_rail, "setColorFilter", theme.prio(row.priority));
             views.setInt(R.id.row_rail, "setImageAlpha", row.done ? 77 : 255);
             WidgetThemeBinder.text(views, R.id.row_time, row.time, row.done ? theme.dimMuted : theme.muted);
-            WidgetThemeBinder.background(views, R.id.row_time, theme.pill());
             views.setViewVisibility(R.id.row_time, row.time.isEmpty() ? View.GONE : View.VISIBLE);
         }
         views.setOnClickFillInIntent(R.id.row_check_hit, fill(row, sub ? "toggle_subtask" : "toggle_task"));

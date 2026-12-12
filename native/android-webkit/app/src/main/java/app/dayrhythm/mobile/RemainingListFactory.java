@@ -34,9 +34,10 @@ final class RemainingListFactory implements RemoteViewsService.RemoteViewsFactor
         this.context = context;
     }
 
-    static List<Row> select(JSONObject snap, long nowMs) {
+    static List<Row> select(JSONObject snap, long nowMs, boolean stale) {
         List<Row> out = new ArrayList<>();
-        JSONArray timeline = snap == null ? null : snap.optJSONArray("timeline");
+        if (snap == null || stale) return out;
+        JSONArray timeline = snap.optJSONArray("timeline");
         if (timeline == null) return out;
         long sleepEpochMs = snap.optLong("sleepEpochMs");
         for (int i = 0; i < timeline.length(); i++) {
@@ -75,7 +76,7 @@ final class RemainingListFactory implements RemoteViewsService.RemoteViewsFactor
         JSONObject snap = WidgetStore.snapshot(context);
         theme = new WidgetThemeBinder(WidgetStore.isSun(snap));
         rows.clear();
-        rows.addAll(select(snap, System.currentTimeMillis()));
+        rows.addAll(select(snap, System.currentTimeMillis(), snap != null && WidgetStore.isStaleDay(snap)));
     }
 
     @Override

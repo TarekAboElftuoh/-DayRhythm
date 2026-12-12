@@ -2,10 +2,10 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#A6FFFFFF" />
+            <solid android:color="#E6FFFFFF" />
             <stroke
                 android:width="1dp"
-                android:color="#E2E8F0" />
+                android:color="#DCE3EC" />
             <corners android:radius="16dp" />
         </shape>
     </item>

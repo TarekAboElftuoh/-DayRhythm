@@ -56,23 +56,29 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
     private static void render(Context context, AppWidgetManager manager, int widgetId) {
         int minHeight = manager.getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
         boolean compact = minHeight > 0 && minHeight < COMPACT_BELOW_DP;
-        manager.updateAppWidget(widgetId, buildViews(context, compact));
+        boolean hideTime = compact && WidgetThemeBinder.narrowerThan(manager, widgetId, 275);
+        manager.updateAppWidget(widgetId, buildViews(context, compact, hideTime));
     }
 
     static RemoteViews buildViews(Context context, boolean compact) {
+        return buildViews(context, compact, false);
+    }
+
+    private static RemoteViews buildViews(Context context, boolean compact, boolean hideTime) {
         JSONObject snap = WidgetStore.snapshot(context);
+        boolean stale = snap != null && WidgetStore.isStaleDay(snap);
         WidgetThemeBinder theme = new WidgetThemeBinder(WidgetStore.isSun(snap));
         RemoteViews views = new RemoteViews(context.getPackageName(),
                 compact ? R.layout.widget_now_prayers_compact : R.layout.widget_now_prayers);
-        WidgetThemeBinder.background(views, R.id.widget_root, theme.card());
+        theme.bindCardAndShimmer(views);
         views.setOnClickPendingIntent(R.id.widget_root, WidgetThemeBinder.openApp(context, "open_schedule"));
-        bindNow(context, views, theme, snap);
+        bindNow(context, views, theme, snap, stale, hideTime);
 
         JSONArray prayers = snap == null ? null : snap.optJSONArray("prayers");
         int next = nextPrayer(prayers);
         if (compact) {
-            JSONObject p = next < 0 ? null : prayers.optJSONObject(next);
-            String label = p == null ? "" : p.optString("nameAr") + " " + WidgetThemeBinder.time(p.optString("time12h"));
+            JSONObject p = stale || next < 0 ? null : prayers.optJSONObject(next);
+            String label = p == null ? "" : p.optString("nameAr") + " " + compactTime(p.optString("time12h"));
             WidgetThemeBinder.text(views, R.id.compact_prayer, label, theme.accent);
             WidgetThemeBinder.background(views, R.id.compact_prayer, theme.glowPill());
             views.setViewVisibility(R.id.compact_prayer, label.isEmpty() ? View.GONE : View.VISIBLE);
@@ -80,7 +86,7 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
             WidgetThemeBinder.background(views, R.id.now_hero, theme.hero());
             WidgetThemeBinder.background(views, R.id.prayer_dock, theme.dock());
             WidgetThemeBinder.background(views, R.id.now_hairline, theme.divider());
-            bindStrip(views, theme, snap, prayers, next);
+            bindStrip(views, theme, prayers, next, stale);
         }
         return views;
     }
@@ -102,10 +108,9 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
         return index;
     }
 
-    private static void bindStrip(RemoteViews views, WidgetThemeBinder theme, JSONObject snap,
-                                  JSONArray prayers, int next) {
+    private static void bindStrip(RemoteViews views, WidgetThemeBinder theme, JSONArray prayers,
+                                  int next, boolean stale) {
         long now = System.currentTimeMillis();
-        boolean stale = snap != null && WidgetStore.isStaleDay(snap);
         for (int i = 0; i < CELLS.length; i++) {
             JSONObject p = prayers == null ? null : prayers.optJSONObject(i);
             boolean isNext = i == next;
@@ -115,14 +120,14 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
             String rawName = p == null ? "" : p.optString("nameAr");
             CharSequence nameText = isNext && !rawName.isEmpty() ? bold(rawName) : rawName;
             WidgetThemeBinder.text(views, NAMES[i], nameText, nameColor);
-            WidgetThemeBinder.text(views, TIMES[i], p == null ? "" : WidgetThemeBinder.time(p.optString("time12h")),
-                    timeColor);
+            WidgetThemeBinder.text(views, TIMES[i], p == null ? "" : compactTime(p.optString("time12h")), timeColor);
             WidgetThemeBinder.background(views, CELLS[i], isNext ? theme.glowPill() : 0);
         }
     }
 
     /** The pushed now-card while it is still ahead of us, else the first unfinished timeline item. */
-    private static void bindNow(Context context, RemoteViews views, WidgetThemeBinder theme, JSONObject snap) {
+    private static void bindNow(Context context, RemoteViews views, WidgetThemeBinder theme, JSONObject snap,
+                                boolean stale, boolean hideTime) {
         long now = System.currentTimeMillis();
         JSONObject item = snap == null ? null : snap.optJSONObject("nowCard");
         boolean isNow = item != null && item.optBoolean("isNow");
@@ -145,11 +150,21 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
         String label = item == null ? "اليوم" : isNow ? "الآن" : "التالي";
         String title = item != null ? item.optString("title")
                 : snap == null ? "افتح إيقاع اليوم للمزامنة" : "مفيش حاجة جاية";
-        WidgetThemeBinder.text(views, R.id.now_label, label, theme.accent);
-        WidgetThemeBinder.background(views, R.id.now_label, isNow ? theme.glowPill() : theme.aquaPill());
+        if (stale && item == null) title = "مواقيت أمس — المس للمزامنة";
+        int labelPill = isNow ? theme.glowPill() : theme.aquaPill();
+        WidgetThemeBinder.text(views, R.id.now_label, stale ? "أمس" : label, stale ? theme.warnText : theme.accent);
+        WidgetThemeBinder.background(views, R.id.now_label, stale ? theme.warnPill() : labelPill);
         WidgetThemeBinder.text(views, R.id.now_title, title, theme.text);
-        WidgetThemeBinder.text(views, R.id.now_time,
-                item == null ? "" : WidgetThemeBinder.time(item.optString("time12h")), theme.muted);
+        String time = item == null ? "" : WidgetThemeBinder.time(item.optString("time12h"));
+        WidgetThemeBinder.text(views, R.id.now_time, time, theme.muted);
+        views.setViewVisibility(R.id.now_time, hideTime || time.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private static String compactTime(String time12h) {
+        if (time12h.length() > 2 && time12h.charAt(0) == '0' && time12h.charAt(2) == ':') {
+            time12h = time12h.substring(1);
+        }
+        return WidgetThemeBinder.time(time12h);
     }
 
     private static CharSequence bold(String value) {

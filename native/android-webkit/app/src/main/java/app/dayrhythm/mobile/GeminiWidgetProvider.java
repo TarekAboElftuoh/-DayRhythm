@@ -6,6 +6,9 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.View;
 import android.widget.RemoteViews;
 
 /**
@@ -16,7 +19,7 @@ public class GeminiWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
-        for (int id : appWidgetIds) manager.updateAppWidget(id, buildViews(context));
+        for (int id : appWidgetIds) manager.updateAppWidget(id, buildViews(context, manager, id));
         WidgetBoundaryScheduler.rearm(context);
     }
 
@@ -30,21 +33,30 @@ public class GeminiWidgetProvider extends AppWidgetProvider {
         WidgetBoundaryScheduler.refreshAndRearm(context);
     }
 
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
+        manager.updateAppWidget(id, buildViews(context, manager, id));
+    }
+
     static void refresh(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, GeminiWidgetProvider.class));
-        if (ids.length > 0) manager.updateAppWidget(ids, buildViews(context));
+        for (int id : ids) manager.updateAppWidget(id, buildViews(context, manager, id));
     }
 
-    private static RemoteViews buildViews(Context context) {
+    private static RemoteViews buildViews(Context context, AppWidgetManager manager, int widgetId) {
+        boolean narrow = WidgetThemeBinder.narrowerThan(manager, widgetId, 216);
         WidgetThemeBinder theme = new WidgetThemeBinder(WidgetStore.isSun(WidgetStore.snapshot(context)));
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_gemini);
-        WidgetThemeBinder.background(views, R.id.widget_root, theme.card());
+        theme.bindCardAndShimmer(views);
         WidgetThemeBinder.background(views, R.id.widget_gemini_input, theme.pill());
         WidgetThemeBinder.background(views, R.id.widget_gemini_mic, theme.primaryBtn());
         views.setInt(R.id.widget_gemini_mic, "setColorFilter", theme.sun ? 0xFFFFFFFF : 0xFF000000);
         views.setInt(R.id.widget_gemini_spark, "setColorFilter", theme.accent);
-        WidgetThemeBinder.text(views, R.id.widget_gemini_hint, "اكتب لـ ⁦Gemini⁩…", theme.muted);
+        views.setViewVisibility(R.id.widget_gemini_spark, narrow ? View.GONE : View.VISIBLE);
+        views.setTextViewTextSize(R.id.widget_gemini_hint, TypedValue.COMPLEX_UNIT_SP, narrow ? 13 : 14);
+        WidgetThemeBinder.text(views, R.id.widget_gemini_hint,
+                narrow ? "اسأل يومك…" : "اكتب لـ \u2066Gemini\u2069…", theme.muted);
         views.setOnClickPendingIntent(R.id.widget_gemini_input, overlay(context, "type", 7101));
         views.setOnClickPendingIntent(R.id.widget_gemini_mic, overlay(context, "voice", 7102));
         views.setOnClickPendingIntent(R.id.widget_gemini_spark, overlay(context, "today", 7103));

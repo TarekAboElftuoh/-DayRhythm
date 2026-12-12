@@ -60,13 +60,16 @@ export function syncWidgetBridgeStep(deps: WidgetBridgeStepDeps): { drained: num
   });
   const sig = widgetSnapshotSignature(snapshot);
   if (sig === deps.lastPushedSigRef.current) return { drained, applied, pushed: false };
-  deps.lastPushedSigRef.current = sig;
-  try {
-    deps.bridge.syncWidgetSnapshot?.(JSON.stringify(snapshot));
-  } catch {
-    // non-Android or bridge unavailable
+  if (typeof deps.bridge.syncWidgetSnapshot !== 'function') {
+    return { drained, applied, pushed: false };
   }
-  return { drained, applied, pushed: true };
+  try {
+    deps.bridge.syncWidgetSnapshot(JSON.stringify(snapshot));
+    deps.lastPushedSigRef.current = sig;
+    return { drained, applied, pushed: true };
+  } catch {
+    return { drained, applied, pushed: false };
+  }
 }
 
 export interface UseWidgetBridgeEffectParams {

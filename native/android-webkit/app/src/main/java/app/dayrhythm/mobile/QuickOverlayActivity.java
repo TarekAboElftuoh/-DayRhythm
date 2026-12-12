@@ -45,7 +45,7 @@ public class QuickOverlayActivity extends Activity implements QuickVoiceInput.Si
         sheet.setBackgroundResource(theme.card());
         sheet.setClickable(true);
         FrameLayout.LayoutParams sheetAt = new FrameLayout.LayoutParams(-1, dp(232), Gravity.BOTTOM);
-        sheetAt.setMargins(dp(12), 0, dp(12), dp(12));
+        sheetAt.setMargins(dp(28), 0, dp(28), dp(28));
         stage.addView(sheet, sheetAt);
 
         webView = QuickOverlayWeb.create(this, new QuickOverlayBridge(this), this);
