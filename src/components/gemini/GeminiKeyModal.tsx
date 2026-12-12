@@ -41,7 +41,7 @@ export const GeminiKeyModal: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 cursor-pointer rounded-xl transition-colors"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] cursor-pointer rounded-xl transition-colors"
             aria-label="إغلاق"
           >
             <X strokeWidth={1.75} className="w-5 h-5" />

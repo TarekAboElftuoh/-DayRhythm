@@ -112,7 +112,7 @@ export const ProposalConfirmBlock: React.FC<{
       <p className="text-xs text-[var(--text-muted)]">{proposal.summaryAr}</p>
 
       {hasSettingsInput && (
-        <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-black/[0.03] px-3 py-2.5 space-y-2 text-xs">
+        <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] px-3 py-2.5 space-y-2 text-xs">
           {displayedDiffs.length > 0 ? (
             <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)]">
               {displayedDiffs.map((diff) => (
@@ -191,7 +191,7 @@ export const ProposalConfirmBlock: React.FC<{
           <button
             type="button"
             onClick={() => onCancel(msgId)}
-            className="min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 flex items-center gap-1 cursor-pointer transition-colors"
+            className="min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] flex items-center gap-1 cursor-pointer transition-colors"
           >
             <X strokeWidth={1.75} className="w-4 h-4" />
             <span>إلغاء</span>
@@ -203,7 +203,7 @@ export const ProposalConfirmBlock: React.FC<{
           type="button"
           disabled={correctionSaved}
           onClick={() => setCorrectionSaved(saveCorrectionMemory(proposal.summaryAr) !== null)}
-          className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 cursor-pointer disabled:opacity-60 transition-colors"
+          className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] cursor-pointer disabled:opacity-60 transition-colors"
         >
           {correctionSaved ? 'تم الحفظ ✓' : 'تذكّر هذا التعديل كقاعدة؟'}
         </button>

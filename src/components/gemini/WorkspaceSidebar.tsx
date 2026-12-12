@@ -87,7 +87,7 @@ export const WorkspaceSidebar: React.FC<{
   return (
     <MotionMaxScope>
       <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-xs">
+      <div role="tablist" aria-label="تبويبات مساحة العمل" className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-xs">
         {(
           [
             { id: 'memories', label: `الذاكرة (${memories.length})`, Icon: BookOpen },
@@ -97,23 +97,22 @@ export const WorkspaceSidebar: React.FC<{
         ).map(({ id, label, Icon }) => {
           const active = sidebarTab === id;
           return (
-            <GlassButton
+            <button
               key={id}
-              variant={active ? 'pill-active' : 'pill'}
-              size="sm"
+              type="button" role="tab" aria-selected={active}
               onClick={() => setSidebarTab(id)}
-              className={`relative px-2 ${active ? 'font-bold' : ''}`}
+              className={`relative flex min-h-[44px] sm:min-h-[34px] min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-1 cursor-pointer transition-colors select-none ${active ? 'text-[var(--dr-aqua)] [html.theme-sun_&]:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] [html.theme-sun_&]:hover:bg-[var(--sun-hover)]'}`}
             >
               {active && (
                 <m.span
                   layoutId="gemini-sidebar-tab-pill"
                   transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                  className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]"
+                  className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]"
                 />
               )}
               <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
               <span className="relative z-10 truncate font-mono-tabular">{label}</span>
-            </GlassButton>
+            </button>
           );
         })}
       </div>
@@ -138,7 +137,7 @@ export const WorkspaceSidebar: React.FC<{
               <span aria-hidden="true">·</span>
               <span>الكوب {lifeProfile.cupSizeMl} مل</span>
               <span aria-hidden="true">·</span>
-              <span>النوم {Math.round(lifeProfile.sleepTargetMinutes / 60)} س</span>
+              <span>النوم {(lifeProfile.sleepTargetMinutes / 60).toFixed(1)} س</span>
               <span aria-hidden="true">·</span>
               <span>{firestoreSynced ? 'متزامن سحابياً مع الحساب' : 'محفوظ محلياً'}</span>
             </div>

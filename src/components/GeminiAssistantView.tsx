@@ -48,7 +48,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
   return (
     <MotionMaxScope>
-      <div data-gemini-active={props.isActive || undefined} data-keyboard-open={isKeyboardOpen} className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[1380px] gap-2 lg:gap-4 px-2 sm:px-6 py-2 lg:py-4">
+      <div data-gemini-active={props.isActive || undefined} data-keyboard-open={isKeyboardOpen} className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[1380px] gap-2 lg:gap-4 px-3 sm:px-6 py-2 lg:py-4">
       <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between shrink-0 gap-2 pb-2 lg:gap-3 lg:pb-4 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -66,21 +66,21 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:gap-1.5">
-          <div className="flex-1 sm:flex-none grid grid-cols-3 sm:flex items-center p-1 rounded-2xl glass-card border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] min-w-0">
+          <div role="tablist" aria-label="وضع المساعد" className="flex-1 sm:flex-none grid grid-cols-3 sm:flex items-center p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] min-w-0">
             {([{ id: 'chat', label: 'شات', Icon: MessageSquare }, { id: 'maps', label: 'خرائط', Icon: MapPin }, { id: 'search', label: 'بحث', Icon: Search }] as const).map(({ id, label, Icon }) => {
               const active = mode === id;
               return (
-                <GlassButton key={id} variant={active ? 'pill-active' : 'pill'} size="sm" onClick={() => setMode(id)} className={`relative max-sm:px-1 min-w-0 whitespace-nowrap ${active ? 'font-bold' : ''}`}>
-                  {active && <m.span layoutId="gemini-mode-pill" transition={{ type: 'spring', stiffness: 460, damping: 35 }} className="absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]" />}
+                <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setMode(id)} className={`relative flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-1 sm:px-3 py-1 text-xs cursor-pointer transition-colors whitespace-nowrap select-none min-w-0 ${active ? 'text-[var(--dr-aqua)] [html.theme-sun_&]:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] [html.theme-sun_&]:hover:bg-[var(--sun-hover)]'}`}>
+                  {active && <m.span layoutId="gemini-mode-pill" transition={{ type: 'spring', stiffness: 460, damping: 35 }} className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]" />}
                   <Icon className="relative z-10 w-3.5 h-3.5 shrink-0 max-sm:hidden" /><span className="relative z-10">{label}</span>
-                </GlassButton>
+                </button>
               );
             })}
           </div>
-          <GlassButton variant={mobilePanelOpen ? 'pill-active' : 'default'} size="sm" onClick={() => setMobilePanelOpen((v) => !v)} aria-label="الذاكرة والتقويم" aria-expanded={mobilePanelOpen} className="lg:hidden max-sm:px-2.5 whitespace-nowrap shrink-0">
+          <GlassButton variant={mobilePanelOpen ? 'pill-active' : 'default'} size="sm" onClick={() => setMobilePanelOpen((v) => !v)} aria-label="الذاكرة والتقويم" aria-expanded={mobilePanelOpen} className="lg:hidden max-sm:min-w-[44px] max-sm:px-0 whitespace-nowrap shrink-0">
             <PanelLeftOpen strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" /><span className="max-sm:hidden">الذاكرة والتقويم</span>
           </GlassButton>
-          <GlassButton variant="default" size="sm" onClick={() => { stopGeneration(mode); onResetChat(mode); }} aria-label="محادثة جديدة" className="max-sm:px-2.5 whitespace-nowrap shrink-0">
+          <GlassButton variant="default" size="sm" onClick={() => { stopGeneration(mode); onResetChat(mode); }} aria-label="محادثة جديدة" className="max-sm:min-w-[44px] max-sm:px-0 whitespace-nowrap shrink-0">
             <RotateCcw strokeWidth={1.75} className="w-4 h-4" /><span className="max-sm:hidden">{mode === 'chat' ? 'محادثة جديدة' : mode === 'maps' ? 'مسح الخرائط' : 'مسح البحث'}</span>
           </GlassButton>
         </div>

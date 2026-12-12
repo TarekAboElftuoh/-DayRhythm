@@ -4,8 +4,8 @@ import { haptic } from '../services/hapticBridge';
 import './ChargeLimitControl.css';
 
 const limits = [80, 85, 90, 95, 100];
-const surface = 'border border-[rgba(255,255,255,0.15)] bg-[rgb(24_24_27)] text-[#f4f4f5]';
-const button = `${surface} min-h-[44px] min-w-[44px] rounded-xl text-xs font-bold cursor-pointer hover:border-[rgba(255,255,255,0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]`;
+const surface = 'border border-white/15 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]';
+const button = `${surface} min-h-[44px] min-w-[44px] rounded-xl text-xs font-bold cursor-pointer hover:border-white/40 [html.theme-sun_&]:hover:border-[var(--sun-hairline-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dr-aqua)]`;
 
 type LimitConfirmation = { percent: number; sequence: number };
 
@@ -33,7 +33,7 @@ export function ChargeLimitControl({ value, onChange }: {
           if (getAndroidBridge()) haptic('tick');
         }}
       />
-      <p role="status" className="text-xs text-zinc-400">
+      <p role="status" className="text-xs text-[var(--text-muted)]">
         <span key={value} className="charge-limit-status inline-block">
           تنبيه الشحن عند <bdi dir="ltr">{value}%</bdi>
         </span>
@@ -76,7 +76,7 @@ export function ChargeLimitButtons({ value, confirming, confirmation, setConfirm
                 onChange(pct);
               }
             }}
-            className={`${button} relative px-1 font-mono-tabular aria-pressed:border-[var(--dr-aqua)] aria-pressed:bg-[var(--dr-aqua)] aria-pressed:text-[#18181B] [html.theme-sun_&[aria-pressed=false]]:border-[var(--border-subtle)] [html.theme-sun_&[aria-pressed=false]]:bg-[var(--bg-card-elevated)] [html.theme-sun_&[aria-pressed=false]]:text-[color:var(--text-primary)]`}
+            className={`${button} relative px-1 font-mono-tabular aria-pressed:border-[var(--dr-aqua)] aria-pressed:bg-[var(--dr-aqua)]/15 aria-pressed:text-[var(--dr-aqua)] [html.theme-sun_&[aria-pressed=true]]:text-[var(--sun-accent-ink)]`}
           >
             {value === pct && confirmation?.percent === pct && (
               <span key={confirmation.sequence} aria-hidden="true" className="charge-limit-confirmation pointer-events-none absolute inset-0 rounded-[inherit]" />
@@ -104,7 +104,7 @@ export function ChargeLimitButtons({ value, confirming, confirmation, setConfirm
             <button type="button" className={`${button} px-3`} onClick={() => {
               closeConfirmation();
               onChange(100);
-            }}><span className="text-[rgb(127_255_212)]">تأكيد</span></button>
+            }}><span className="text-[var(--dr-aqua)]">تأكيد</span></button>
           </div>
         </div>
       )}

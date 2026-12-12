@@ -5,7 +5,7 @@ import { SCRUB_BORDER } from './tokens';
 
 const HOLD_DELAY_MS = 400;
 const REPEAT_MS = 80;
-const BTN_CLS = 'h-full w-11 shrink-0 touch-manipulation select-none text-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] active:bg-white/10 [html.theme-sun_&]:active:bg-black/10 disabled:opacity-30 cursor-pointer';
+const BTN_CLS = 'h-full w-11 shrink-0 touch-manipulation select-none text-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] active:bg-white/10 [html.theme-sun_&]:active:bg-[var(--sun-track)] disabled:opacity-30 cursor-pointer';
 
 /** Numeric stepper: tap ±1 step, hold to repeat, tap the number to type it. */
 export const NumberScrub: React.FC<{

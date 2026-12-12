@@ -85,7 +85,7 @@ export const LiveAlertsSection: React.FC<{
             <button
               type="button"
               onClick={openLiveAlertSettings}
-              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 transition-colors cursor-pointer flex items-center gap-1"
+              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] transition-colors cursor-pointer flex items-center gap-1"
             >
               <span>فتح الإعدادات</span>
               <ExternalLink strokeWidth={1.75} className="w-4 h-4" />

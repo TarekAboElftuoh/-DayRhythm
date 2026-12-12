@@ -180,7 +180,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
-          className={`flex min-h-11 min-w-11 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-black/5 transition-colors cursor-pointer ${isVertical ? 'w-full border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]' : ''}`}
+          className={`flex min-h-11 min-w-11 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] transition-colors cursor-pointer ${isVertical ? 'w-full border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]' : ''}`}
           aria-label="خيارات الكبسولة"
           title="خيارات الكبسولة"
         >

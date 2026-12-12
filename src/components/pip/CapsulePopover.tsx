@@ -21,7 +21,7 @@ export const CapsuleShapeControls: React.FC<{
   <div className="space-y-2.5 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] pb-2.5">
     <div className="space-y-1.5">
       <div className="px-0.5 text-xs font-semibold text-[var(--text-muted)]">اتجاه الكبسولة</div>
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-black/[0.03] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
         <GlassButton
           variant={prefs.orientation === 'horizontal' ? 'pill-active' : 'pill'} size="sm"
           onClick={() => onUpdatePrefs({ orientation: 'horizontal' })}
@@ -43,7 +43,7 @@ export const CapsuleShapeControls: React.FC<{
 
     <div className="space-y-1.5">
       <div className="px-0.5 text-xs font-semibold text-[var(--text-muted)]">حجم الكبسولة</div>
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-black/[0.03] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
         {(
           [
             { id: 'sm', label: 'صغير' },
@@ -166,7 +166,7 @@ export const CapsulePopover: React.FC<{
         {upcomingQueue.slice(0, 4).map((item, idx) => (
           <div
             key={`${item.title}-${idx}`}
-            className="flex items-center justify-between gap-2 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-black/[0.03] px-2.5 py-1.5"
+            className="flex items-center justify-between gap-2 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] px-2.5 py-1.5"
           >
             <div className="flex items-center gap-1.5 min-w-0">
               <FluentEmoji emoji={item.emoji} size={15} className="shrink-0" />

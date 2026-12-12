@@ -44,7 +44,7 @@ export const RangeScrub: React.FC<RangeScrubProps> = ({
       aria-valuetext={valueText}
       className={`relative flex h-11 w-full cursor-pointer items-center rounded-full px-2.5 ${className}`}
     >
-      <div className="relative h-1.5 w-full rounded-full bg-white/10 [html.theme-sun_&]:bg-black/10">
+      <div className="relative h-1.5 w-full rounded-full bg-white/10 [html.theme-sun_&]:bg-[var(--sun-track)]">
         <div
           className="absolute inset-y-0 start-0 rounded-full bg-[var(--dr-aqua)]/70"
           style={{ width: `${pct}%` }}
