@@ -54,7 +54,7 @@ export const ScreenShieldSettingsCard: React.FC<{
                   <bdi dir="ltr" className="text-[var(--dr-aqua)]">
                     {s.kelvin}K · {s.brightnessPct}%
                   </bdi>
-                  <bdi dir="ltr" className="text-zinc-400">
+                  <bdi className="text-zinc-400">
                     {formatEpochClock12h(s.startEpochMs, timeZone)}
                   </bdi>
                 </div>
@@ -73,7 +73,7 @@ export const ScreenShieldSettingsCard: React.FC<{
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>
-                إلغاء التجاوز المؤقت (حتى <bdi dir="ltr">{formatEpochClock12h(prefs.snoozeUntilEpochMs, timeZone)}</bdi>)
+                إلغاء التجاوز المؤقت (حتى <bdi>{formatEpochClock12h(prefs.snoozeUntilEpochMs, timeZone)}</bdi>)
               </span>
             </button>
           )}

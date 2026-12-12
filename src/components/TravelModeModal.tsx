@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, Plane, MapPin, RotateCcw } from 'lucide-react';
 import { Drawer } from 'vaul';
 import { TravelDeferrableCategory, TravelDurationMode } from '../types/dayrhythm';
 import { HOME_LOCATION } from '../engines/prayerEngine';
 import { addDaysIso, normalizeDurationMode, useIsMobileViewport, type TravelModeModalProps } from './travel/constants';
 import { TravelSections } from './travel/TravelSections';
+import { TravelModalFooter, TravelModalHeader, TravelStatusBanners } from './travel/TravelModalChrome';
 import { PcModalFrame } from './ui/PcModalFrame';
-import { GlassButton } from './ui/GlassButton';
+import { glassSurface } from './ui/sheetTokens';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 export const TravelModeModal: React.FC<TravelModeModalProps> = ({
@@ -102,94 +102,37 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
     onClose();
   };
 
-  const renderBody = (headerTitle: React.ReactNode) => (
+  const renderContent = (headerTitle: React.ReactNode) => (
     <>
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
-        <div className="flex items-center gap-3 min-w-0">
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
-              travelState.active
-                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
-            }`}
-          >
-            <Plane strokeWidth={1.75} className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            {headerTitle}
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              {travelState.active
-                ? 'مفعّل حالياً — اختر ما يستمر وما يؤجّل مؤقتاً'
-                : 'أدِر تنبيهاتك وعلاجاتك بمرونة أثناء السفر'}
-            </p>
-          </div>
-        </div>
-        <GlassButton variant="ghost" size="icon" onClick={onClose} className="shrink-0" aria-label="إغلاق">
-          <X strokeWidth={1.75} className="w-5 h-5" />
-        </GlassButton>
+      <TravelModalHeader active={travelState.active} headerTitle={headerTitle} onClose={onClose} />
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-5">
+        <TravelStatusBanners
+          travelState={travelState}
+          locationNameAr={activeLoc.nameAr}
+          adhanLeadMinutes={adhanLeadMinutes}
+          onReturnNow={handleReturnNow}
+        />
+        <TravelSections
+          durationMode={durationMode}
+          setDurationMode={setDurationMode}
+          customDate={customDate}
+          setCustomDate={setCustomDate}
+          resolvedTodayIso={resolvedTodayIso}
+          deferredCategories={deferredCategories}
+          toggleCategory={toggleCategory}
+          medications={medications}
+          deferredMedIds={deferredMedIds}
+          toggleMed={toggleMed}
+          habits={habits.filter((h) => h.status === 'active')}
+          deferredHabitIds={deferredHabitIds}
+          toggleHabit={toggleHabit}
+        />
       </div>
-
-      {/* One-Tap Return Banner when active */}
-      {travelState.active && (
-        <div className="mt-4 rounded-2xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs space-y-0.5">
-            <div className="font-semibold text-[var(--dr-aqua)]">أنت الآن في وضع السفر</div>
-            <div className="text-[var(--text-primary)] font-mono-tabular">
-              {travelState.returnDate
-                ? `ينتهي تلقائياً بتاريخ ${travelState.returnDate}`
-                : 'مفتوح حتى تضغط رجعت من السفر'}
-            </div>
-          </div>
-          <GlassButton variant="primary" size="sm" onClick={handleReturnNow}>
-            <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
-            <span>رجعت من السفر</span>
-          </GlassButton>
-        </div>
-      )}
-
-      {/* GPS Auto Prayer Sync Info (no preset cities, no -3m text) */}
-      <div className="mt-4 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
-        <span className="flex items-center gap-2 text-[var(--text-muted)]">
-          <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-          <span>
-            الموقع الحالي:{' '}
-            <strong className="text-[var(--text-primary)] font-semibold">{activeLoc.nameAr}</strong>
-          </span>
-        </span>
-        <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
-          {adhanLeadMinutes > 0
-            ? `مواقيت GPS · تنبيه -${adhanLeadMinutes} د`
-            : 'مواقيت GPS دقيقة'}
-        </span>
-      </div>
-
-      <TravelSections
-        durationMode={durationMode}
-        setDurationMode={setDurationMode}
-        customDate={customDate}
-        setCustomDate={setCustomDate}
-        resolvedTodayIso={resolvedTodayIso}
-        deferredCategories={deferredCategories}
-        toggleCategory={toggleCategory}
-        medications={medications}
-        deferredMedIds={deferredMedIds}
-        toggleMed={toggleMed}
-        habits={habits.filter((h) => h.status === 'active')}
-        deferredHabitIds={deferredHabitIds}
-        toggleHabit={toggleHabit}
-      />
-      {/* Footer CTA */}
-      <div className="mt-6 pt-4 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] flex flex-wrap items-center justify-end gap-2.5">
-        <GlassButton size="sm" onClick={onClose}>
-          إلغاء
-        </GlassButton>
-        <GlassButton variant="primary" size="sm" className="px-6" onClick={handleConfirm}>
-          {travelState.active ? 'حفظ التعديلات' : 'تفعيل وضع السفر'}
-        </GlassButton>
-      </div>
+      <TravelModalFooter active={travelState.active} onConfirm={handleConfirm} onClose={onClose} />
     </>
   );
+
+  const surfaceClass = `${glassSurface} bg-[#000000] [html.theme-sun_&]:bg-[#ffffff] text-[var(--text-primary)]`;
 
   if (isMobile) {
     return (
@@ -200,16 +143,14 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
             dir="rtl"
             aria-describedby={undefined}
             aria-label="وضع السفر"
-            className="glass-card fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border-t border-x border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)] outline-none"
+            className={`${surfaceClass} fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom))] flex-col overflow-hidden rounded-[28px] border outline-none`}
           >
-            <div className="pt-3 pb-1 flex justify-center shrink-0">
-              <Drawer.Handle className="h-1.5 w-11 rounded-full bg-[var(--text-muted)]/40" />
+            <div className="pt-2.5 pb-1 flex justify-center shrink-0">
+              <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
             </div>
-            <div className="overflow-y-auto px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-              {renderBody(
-                <Drawer.Title className="text-base font-bold text-[var(--text-primary)]">وضع السفر</Drawer.Title>
-              )}
-            </div>
+            {renderContent(
+              <Drawer.Title className="text-base font-bold text-[var(--text-primary)]">وضع السفر</Drawer.Title>
+            )}
           </Drawer.Content>
         </Drawer.Portal>
       </Drawer.Root>
@@ -223,9 +164,9 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       dir="rtl"
       ariaLabel="وضع السفر"
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/[0.82] p-4"
-      panelClassName="glass-card w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-5 text-[var(--text-primary)]"
+      panelClassName={`${surfaceClass} flex w-full max-w-xl max-h-[90dvh] flex-col overflow-hidden rounded-2xl border`}
     >
-      {renderBody(<h2 className="text-lg font-bold text-[var(--text-primary)]">وضع السفر</h2>)}
+      {renderContent(<h2 className="text-lg font-bold text-[var(--text-primary)]">وضع السفر</h2>)}
     </PcModalFrame>
   );
 };

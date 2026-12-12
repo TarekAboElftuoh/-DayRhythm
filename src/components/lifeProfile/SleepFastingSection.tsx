@@ -6,6 +6,7 @@ import { ARABIC_WEEKDAYS, formatDurationAr } from '../../engines/lifeRhythmEngin
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { SEASONAL_SLEEP_CONSTANTS, fastingWakeLeadMin } from '../../engines/rhythm/seasonalSleep';
 import { NumberScrub } from '../ui/scrub/NumberScrub';
+import { GlassSwitch } from '../ui/GlassSwitch';
 import { haptic } from '../../services/hapticBridge';
 import { SettingsCard } from './SettingsCard';
 import { SLEEP_HOURS_MAX, SLEEP_HOURS_MIN, applySleepHours, sleepHoursOf } from './draftState';
@@ -67,32 +68,38 @@ export const SleepFastingSection: React.FC<{
         </div>
       </div>
 
-      <label className="glass-card flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 cursor-pointer">
-        <span className="text-zinc-200 font-semibold">منبه الاستيقاظ</span>
-        <input
-          type="checkbox"
+      <div className="glass-card flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3">
+        <span id="enable-wake-alarm-label" className="text-zinc-200 font-semibold">منبه الاستيقاظ</span>
+        <GlassSwitch
+          ariaLabelledBy="enable-wake-alarm-label"
           checked={draft.enableWakeAlarm !== false}
-          onChange={(e) => updateDraft((p) => ({ ...p, enableWakeAlarm: e.target.checked }))}
-          className="h-4 w-4 accent-[var(--dr-aqua)] cursor-pointer"
+          onChange={(checked) => {
+            haptic('tick');
+            updateDraft((p) => ({ ...p, enableWakeAlarm: checked }));
+          }}
         />
-      </label>
+      </div>
 
       <div className="glass-card flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-3">
         <div className="flex items-center gap-2 font-mono-tabular text-zinc-200">
-          <span>{formatMinutes12h(previewPlan.bedtimeMin)} ← {formatMinutes12h(previewPlan.wakeMin)}</span>
+          <span>
+            <bdi>{formatMinutes12h(previewPlan.bedtimeMin)}</bdi> ← <bdi>{formatMinutes12h(previewPlan.wakeMin)}</bdi>
+          </span>
           <span className="text-zinc-400">({formatDurationAr(previewPlan.totalSleepMin)})</span>
         </div>
         <div className="flex items-center gap-2">
           {napDuration > 0 && napStart !== null && (
-            <span className="font-mono-tabular text-amber-300">قيلولة {formatMinutes12h(napStart)} ({napDuration} د)</span>
+            <span className="font-mono-tabular text-amber-300">
+              قيلولة <bdi>{formatMinutes12h(napStart)}</bdi> ({napDuration} د)
+            </span>
           )}
           <span className="rounded-full border border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/10 px-2 py-0.5 font-semibold text-[var(--dr-aqua)]">{modeLabel}</span>
         </div>
       </div>
 
-      <details className="glass-card group rounded-xl border px-3.5 py-3">
-        <summary className="cursor-pointer list-none text-zinc-400 font-semibold select-none">متقدم ▾</summary>
-        <div className="mt-2 space-y-2">
+      <details className="glass-card group rounded-xl border px-3.5 py-2">
+        <summary className="min-h-[44px] flex items-center cursor-pointer list-none text-zinc-400 font-semibold select-none">متقدم ▾</summary>
+        <div className="mt-2 pb-1 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-zinc-200 font-semibold">قيلولة أيام العمل</span>
             <div className="flex gap-1.5">
@@ -102,8 +109,8 @@ export const SleepFastingSection: React.FC<{
                   <button
                     key={id} type="button" aria-pressed={active}
                     onClick={() => { haptic('tick'); updateDraft((p) => ({ ...p, workDayNapPolicy: id })); }}
-                    className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                      active ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-white/10 bg-[var(--bg-surface)] text-zinc-400 hover:text-white'
+                    className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                      active ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-zinc-400 hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {label}
@@ -112,15 +119,17 @@ export const SleepFastingSection: React.FC<{
               })}
             </div>
           </div>
-          <label className="flex items-center justify-between gap-3 cursor-pointer">
-            <span className="text-zinc-200 font-semibold">قيلولة السنة (20 د)</span>
-            <input
-              type="checkbox"
+          <div className="flex items-center justify-between gap-3">
+            <span id="sunnah-nap-label" className="text-zinc-200 font-semibold">قيلولة السنة (20 د)</span>
+            <GlassSwitch
+              ariaLabelledBy="sunnah-nap-label"
               checked={draft.sunnahNapMin === 20}
-              onChange={(e) => updateDraft((p) => ({ ...p, sunnahNapMin: e.target.checked ? 20 : 0 }))}
-              className="h-4 w-4 accent-[var(--dr-aqua)] cursor-pointer"
+              onChange={(checked) => {
+                haptic('tick');
+                updateDraft((p) => ({ ...p, sunnahNapMin: checked ? 20 : 0 }));
+              }}
             />
-          </label>
+          </div>
         </div>
       </details>
 

@@ -89,7 +89,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
       </div>
 
       <p className="text-xs text-zinc-400 leading-relaxed">
-        يتصل شات Gemini وخرائط الأماكن مباشرة بواجهة Google Gemini API الرسمية من جانب العميل بدون الحاجة لأي خادم وسيط. المفتاح الافتراضي يعمل فوراً، ويمكنك تخصيص مفتاحك وحفظه محلياً في <code className="bg-black px-1.5 py-0.5 rounded text-[var(--dr-aqua)]">localStorage</code> على هذا الجهاز.
+        يتصل شات Gemini وخرائط الأماكن مباشرة بواجهة Google Gemini API الرسمية من جانب العميل بدون الحاجة لأي خادم وسيط. المفتاح الافتراضي يعمل فوراً، ويمكنك تخصيص مفتاحك وحفظه محلياً في <code className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded text-[var(--dr-aqua)]"><bdi dir="ltr">localStorage</bdi></code> على هذا الجهاز.
       </p>
 
       <div className="space-y-1.5">
@@ -98,7 +98,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
           <button
             type="button"
             onClick={() => setShowApiKeyPlain((v) => !v)}
-            className="text-xs text-[var(--dr-aqua)] hover:underline flex items-center gap-1 cursor-pointer"
+            className="min-h-[44px] px-2 text-xs text-[var(--dr-aqua)] hover:underline flex items-center gap-1 cursor-pointer"
           >
             {showApiKeyPlain ? <EyeOff strokeWidth={1.75} className="w-4 h-4" /> : <Eye strokeWidth={1.75} className="w-4 h-4" />}
             <span>{showApiKeyPlain ? 'إخفاء' : 'إظهار'}</span>
@@ -111,7 +111,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
             value={apiKeyInput}
             onChange={(e) => setApiKeyInput(e.target.value)}
             placeholder="AQ... أو AIza..."
-            className="w-full rounded-xl border border-white/[0.08] bg-[var(--bg-card)] px-3 py-2 text-white font-mono-tabular text-xs focus:outline-none focus:border-[var(--dr-aqua)]"
+            className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-primary)] font-mono-tabular text-xs focus:outline-none focus:border-[var(--dr-aqua)]"
           />
           <GlassButton
             variant="primary"
@@ -137,12 +137,12 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-xs">
         <button
           type="button"
           onClick={() => void handleResetGeminiKey()}
           disabled={isTestingKey}
-          className="text-zinc-400 hover:text-white cursor-pointer underline text-xs"
+          className="min-h-[44px] px-2 text-zinc-400 hover:text-[var(--text-primary)] cursor-pointer underline text-xs transition-colors"
         >
           استعادة المفتاح الافتراضي الجاهز
         </button>
@@ -150,7 +150,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
           type="button"
           onClick={() => void handleTestGeminiKey()}
           disabled={isTestingKey}
-          className="px-3 py-1 rounded-xl border border-[var(--dr-aqua)]/30 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10 cursor-pointer text-xs"
+          className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--dr-aqua)]/30 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10 cursor-pointer text-xs transition-colors"
         >
           {isTestingKey ? 'جارٍ الفحص...' : 'فحص الاتصال بـ Google'}
         </button>

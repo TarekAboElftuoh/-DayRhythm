@@ -32,7 +32,7 @@ export const GeminiMemorySection: React.FC<{
             value={category}
             onChange={(e) => setCategory(e.target.value as MemoryCategory)}
             aria-label="تصنيف القاعدة"
-            className="rounded-xl border border-white/[0.07] bg-black px-2.5 py-2 text-[var(--dr-aqua)] focus:outline-none focus:border-[var(--dr-aqua)]"
+            className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--dr-aqua)] focus:outline-none focus:border-[var(--dr-aqua)]"
           >
             {(Object.keys(MEMORY_CATEGORY_LABELS) as MemoryCategory[]).map((cat) => (
               <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>
@@ -43,11 +43,11 @@ export const GeminiMemorySection: React.FC<{
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
             placeholder="اكتب أي قاعدة جديدة تريد أن يتذكرها Gemini دائماً..."
-            className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
+            className="flex-1 min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-primary)] placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
           />
           <button
             type="button" onClick={add} disabled={!text.trim()}
-            className="px-3 py-2 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/45 text-[var(--dr-aqua)] font-semibold hover:bg-[var(--dr-aqua)]/25 disabled:opacity-40 flex items-center justify-center gap-1 cursor-pointer shrink-0"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/45 text-[var(--dr-aqua)] font-semibold hover:bg-[var(--dr-aqua)]/25 disabled:opacity-40 flex items-center justify-center gap-1 cursor-pointer shrink-0 transition-colors"
           >
             <Plus strokeWidth={1.75} className="w-4 h-4" />
             <span>حفظ</span>

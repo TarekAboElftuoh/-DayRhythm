@@ -28,9 +28,9 @@ export const AppearanceCard: React.FC<{
         <div className="min-w-0 space-y-1">
           <span className="text-zinc-200 font-semibold block">تبديل تلقائي مع الشمس</span>
           <span className="text-zinc-400 block leading-relaxed">
-            شمس عند <bdi dir="ltr" className="font-mono-tabular text-zinc-300">{sunrise12h}</bdi>
+            شمس عند <bdi className="font-mono-tabular text-zinc-300">{sunrise12h}</bdi>
             {' · '}
-            ليل عند <bdi dir="ltr" className="font-mono-tabular text-zinc-300">{maghrib12h}</bdi>
+            ليل عند <bdi className="font-mono-tabular text-zinc-300">{maghrib12h}</bdi>
           </span>
         </div>
         <GlassSwitch
@@ -66,7 +66,7 @@ export const AppearanceCard: React.FC<{
           <button
             type="button"
             onClick={onOpenLogoPicker}
-            className="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer whitespace-nowrap"
           >
             تغيير اللوجو
           </button>

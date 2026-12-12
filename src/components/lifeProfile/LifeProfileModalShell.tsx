@@ -1,8 +1,11 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Drawer } from 'vaul';
 import { AnimatePresence, m } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { useModalMotion } from '../ui/modalMotion';
+import { floatingGlassSurface } from '../ui/sheetTokens';
+import { useSheetSweep } from '../timeline/useSheetSweep';
 
 export const LifeProfileModalShell: React.FC<{
   isOpen: boolean;
@@ -13,6 +16,8 @@ export const LifeProfileModalShell: React.FC<{
   renderFormContent: (headerTitle: React.ReactNode, isSheet: boolean) => React.ReactNode;
 }> = ({ isOpen, isMobileViewport, dismissible, onClose, renderFormContent }) => {
   const motion = useModalMotion();
+  const desktopPanelRef = useSheetSweep(isOpen && !isMobileViewport);
+
   if (isMobileViewport) {
     return (
       <Drawer.Root open={isOpen} dismissible={dismissible} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
@@ -25,14 +30,14 @@ export const LifeProfileModalShell: React.FC<{
             dir="rtl"
             aria-describedby={undefined}
             aria-label="الدستور الشخصي وذاكرة Gemini الدائمة"
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] md:max-w-2xl md:mx-auto flex-col rounded-t-3xl border-t border-x glass-elevated text-zinc-100 outline-none"
+            className={`${floatingGlassSurface} bg-[#000000] [html.theme-sun_&]:bg-[#ffffff] fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom))] md:max-w-2xl md:mx-auto flex-col overflow-hidden rounded-[28px] border text-[var(--text-primary)] outline-none`}
           >
-            <div className="pt-3 pb-1 flex justify-center shrink-0">
-              <Drawer.Handle className="h-1.5 w-11 rounded-full bg-white/20" />
+            <div className="pt-2.5 pb-1 flex justify-center shrink-0">
+              <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
             </div>
             {renderFormContent(
-              <Drawer.Title className="text-base font-bold text-white flex items-center gap-2">
-                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
+              <Drawer.Title className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
+                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                 <span>الإعدادات والثوابت وذاكرة Gemini</span>
               </Drawer.Title>,
               true
@@ -43,7 +48,9 @@ export const LifeProfileModalShell: React.FC<{
     );
   }
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <m.div
@@ -58,12 +65,14 @@ export const LifeProfileModalShell: React.FC<{
         >
           <m.div
             key="life-profile-panel"
+            ref={desktopPanelRef}
+            data-sweep-scope="modal"
             {...motion.panel}
-            className="w-full flex items-center justify-center"
+            className="w-full max-w-3xl flex items-center justify-center rounded-2xl overflow-hidden"
           >
             {renderFormContent(
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
+              <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                 <span>الإعدادات والثوابت وذاكرة Gemini</span>
               </h2>,
               false
@@ -71,6 +80,7 @@ export const LifeProfileModalShell: React.FC<{
           </m.div>
         </m.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };

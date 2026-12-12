@@ -46,9 +46,9 @@ export const FocusSanctuaryBanner: React.FC<FocusSanctuaryBannerProps> = ({
         <button
           type="button"
           onClick={onStartAfter}
-          className="min-h-[44px] flex-1 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-white/25 [html.theme-sun_&]:hover:border-black/25 cursor-pointer"
+          className="min-h-[44px] flex-1 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-white/25 [html.theme-sun_&]:hover:border-[var(--sun-hairline-strong)] cursor-pointer"
         >
-          البدء بعد {resumeLabel}
+          البدء بعد <bdi>{resumeLabel}</bdi>
         </button>
       </div>
     </div>
@@ -72,7 +72,7 @@ export const FocusActiveStrip: React.FC<FocusActiveStripProps> = ({
     <div className="min-w-0">
       <div className="truncate font-semibold text-[var(--text-primary)]">{session.title}</div>
       <div className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
-        المنقضي {elapsedMinutes} / {session.plannedMinutes} د · {session.phase === 'running' ? 'قيد التشغيل' : 'متوقف مؤقتاً'}
+        المنقضي <bdi dir="ltr">{elapsedMinutes} / {session.plannedMinutes}</bdi> د · {session.phase === 'running' ? 'قيد التشغيل' : 'متوقف مؤقتاً'}
       </div>
     </div>
     <div className="flex shrink-0 items-center gap-1.5">
