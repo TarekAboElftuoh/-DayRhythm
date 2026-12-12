@@ -1,4 +1,5 @@
 import React from 'react';
+import { m } from 'framer-motion';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import { FluentEmoji } from '../FluentEmoji';
@@ -25,22 +26,29 @@ export const ScheduleFilterBar: React.FC<{ d: DashboardController }> = ({ d }) =
           {tabs.map((tab) => {
             const active = timelineFilter === tab.id;
             return (
-              <button
+              <GlassButton
                 key={tab.id}
-                type="button"
+                variant={active ? 'pill-active' : 'pill'}
+                size="sm"
                 onClick={() => setTimelineFilter(tab.id)}
-                className={`flex min-h-[44px] min-w-0 items-center justify-center gap-1 rounded-[10px] px-1 text-xs whitespace-nowrap cursor-pointer transition-colors sm:min-h-[36px] sm:px-3 ${
-                  active ? 'border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-aqua)]' : 'border border-transparent font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
+                className={`relative overflow-visible min-w-0 sm:min-h-[44px]! px-1! sm:px-3! gap-1! whitespace-nowrap border-0 bg-transparent bg-none shadow-none ${active ? 'font-semibold' : ''}`}
               >
-                {tab.label}
-                {tab.count > 0 && <bdi dir="ltr" className="font-mono-tabular text-xs opacity-75">{tab.count}</bdi>}
-                {tab.id === 'today' && unplaced > 0 && (
-                  <bdi dir="ltr" aria-label={`${unplaced} عناصر تحتاج توظيف`} className="px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 [html.theme-sun_&]:text-amber-800 text-xs font-mono-tabular font-bold">
-                    {unplaced}
-                  </bdi>
+                {active && (
+                  <m.span
+                    aria-hidden="true"
+                    layoutId="schedule-filter-pill"
+                    transition={{ type: 'spring', stiffness: 460, damping: 35 }}
+                    className="pointer-events-none absolute inset-0 rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 [html.theme-sun_&]:border-[var(--sun-accent-line)] [html.theme-sun_&]:bg-[var(--sun-accent-wash-strong)]"
+                  />
                 )}
-              </button>
+                <span className="relative z-10">{tab.label}</span>
+                {tab.count > 0 && <bdi dir="ltr" className="relative z-10 font-mono-tabular text-xs opacity-75">{tab.count}</bdi>}
+                {tab.id === 'today' && unplaced > 0 && (
+                  <span aria-label={`${unplaced} عناصر تحتاج توظيف`} className="relative z-10 px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 [html.theme-sun_&]:text-amber-800 text-xs font-mono-tabular font-bold">
+                    {unplaced}
+                  </span>
+                )}
+              </GlassButton>
             );
           })}
         </div>
