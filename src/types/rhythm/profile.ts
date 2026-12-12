@@ -81,8 +81,6 @@ export interface LifeProfile {
   /** Write-back keyed by `${dateKey}:${blockId}`. */
   focusBlockResults?: Record<string, FocusBlockResult>;
   habitPause?: HabitPause | null;
-  dailyCapacityHours?: number | null;
-  hideDailyCapacity?: boolean;
   weightKg: number;
   heightCm: number;
   cupSizeMl: number;

@@ -3,19 +3,17 @@ import type { DayTask } from '../../types/rhythm/dayTask';
 import type { DashboardController } from '../dashboard/useDashboardController';
 import { schedulePatch } from '../dashboard/dayTaskModel';
 import { getDateIsoInTimeZone } from '../../engines/prayer/formatting';
-import { CapacityPill } from './CapacityPill';
 import { IshaRecapCard } from './IshaRecapCard';
 import { MorningCarryCard, type CarryChoice } from './MorningCarryCard';
-import { capacityCeilingHours, plannedMinutes } from './dailyCapacity';
 import {
   ARCHIVE_LIST, carriedTasks, daySummary, loadDismissals, saveDismissals, visibleRitual, type RitualKind,
 } from './ritualWindow';
 
 export type RitualsModel = Pick<DashboardController,
   'dayTasks' | 'prayers' | 'prayersReady' | 'dailyRhythmPlan' | 'nowMinutes' | 'todayCairoIso' | 'tomorrowCairoIso'
-  | 'activeTimeZone' | 'habits' | 'displayedCupsLogged' | 'scheduledTargetCups' | 'todayPlaced' | 'lifeProfile' | 'showToast'>;
+  | 'activeTimeZone' | 'habits' | 'displayedCupsLogged' | 'scheduledTargetCups' | 'showToast'>;
 
-/** Dashboard bookends + capacity line. Renders nothing at all when there is nothing to show. */
+/** Dashboard bookend rituals. Renders nothing at all when there is nothing to show. */
 export const DashboardRituals: React.FC<{ d: RitualsModel }> = ({ d }) => {
   const [dismissed, setDismissed] = useState(loadDismissals);
   const todayIso = d.todayCairoIso;
@@ -24,7 +22,6 @@ export const DashboardRituals: React.FC<{ d: RitualsModel }> = ({ d }) => {
     nowMin: d.nowMinutes, dayStartMin: d.dailyRhythmPlan.dayStartMin, prayers: d.prayers,
     todayIso, carriedCount: carried.length, dismissed,
   });
-  const ceiling = d.lifeProfile.hideDailyCapacity ? null : capacityCeilingHours(d.lifeProfile.dailyCapacityHours);
 
   const dismiss = (kind: RitualKind) => {
     const next = { ...dismissed, [kind]: todayIso };
@@ -54,9 +51,6 @@ export const DashboardRituals: React.FC<{ d: RitualsModel }> = ({ d }) => {
           fajrMin={fajr?.adhanMinutes}
           onDismiss={() => dismiss('night')}
         />
-      )}
-      {ceiling !== null && (
-        <CapacityPill plannedMin={plannedMinutes(d.todayPlaced, d.dayTasks.tasks, todayIso)} ceilingHours={ceiling} />
       )}
     </>
   );

@@ -134,7 +134,6 @@ describe('backupExportHelper DayTask integration', () => {
         sessionId: 'focus_1', actualMinutes: 20, outcome: 'partial', completedAtMs: 1_201_000,
       } },
       habitPause: { kind: 'illness', startDate: day, endDate: day },
-      dailyCapacityHours: 6.5, hideDailyCapacity: false,
     };
     const pomodoro: BackupJsonExportParams['pomodoro'] = {
       phase: 'focus', presetMinutes: 25, remainingSeconds: 0, totalSeconds: 1500,
@@ -159,7 +158,7 @@ describe('backupExportHelper DayTask integration', () => {
     expect(sanitizeImportedPomodoro(parsed.pomodoro)).toEqual(pomodoro);
     expect(sanitizeLifeProfile(lifeProfile)).toMatchObject({
       autoStartFocusBlockIds: lifeProfile.autoStartFocusBlockIds, focusBlockResults: lifeProfile.focusBlockResults,
-      habitPause: lifeProfile.habitPause, dailyCapacityHours: 6.5, hideDailyCapacity: false,
+      habitPause: lifeProfile.habitPause,
     });
     expect(sanitizeMedicationItem(medication)).toMatchObject({
       doseAnchors: medication.doseAnchors, doseLedger: medication.doseLedger, minimumDoseIntervalMinutes: 240,

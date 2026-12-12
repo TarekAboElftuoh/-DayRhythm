@@ -88,32 +88,11 @@ export interface WindowsPresenceEvent {
   timestampMs: number;
 }
 
-export type HotkeySlot = 'capture' | 'water' | 'focus' | 'shieldSnooze';
-export type HotkeyRegistrationState = 'registered' | 'already_in_use' | 'unassigned';
-
 export interface WindowsHotkeyConfig {
   capture: string;
   water?: string;
   focus?: string;
   shieldSnooze?: string;
-}
-
-export interface WindowsHotkeySetMessage {
-  type: 'set-hotkeys';
-  hotkeys: WindowsHotkeyConfig;
-}
-
-export interface WindowsHotkeyStatusEntry {
-  slot: HotkeySlot;
-  combo: string;
-  status: HotkeyRegistrationState;
-  holder?: string;
-}
-
-export interface WindowsHotkeyStatusEvent {
-  type: 'hotkey-status';
-  entries: WindowsHotkeyStatusEntry[];
-  updatedAtMs: number;
 }
 
 export interface DarkRoomAdaptationConfig {

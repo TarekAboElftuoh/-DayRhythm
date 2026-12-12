@@ -175,18 +175,14 @@ function focusResult(raw: unknown, key: string): FocusBlockResult | undefined {
 }
 
 export function profileWaveOneFields(raw: unknown): Pick<LifeProfile,
-  'autoStartFocusBlockIds' | 'focusBlockResults' | 'habitPause' | 'dailyCapacityHours' | 'hideDailyCapacity'> {
+  'autoStartFocusBlockIds' | 'focusBlockResults' | 'habitPause'> {
   const input = record(raw);
   const ids: readonly unknown[] | undefined = Array.isArray(input?.autoStartFocusBlockIds) ? input.autoStartFocusBlockIds : undefined;
   const focusBlockResults = mapFields(input?.focusBlockResults, focusResult);
   const pause = habitPause(input?.habitPause);
-  const ceiling = input?.dailyCapacityHours === null ? null : nonnegative(input?.dailyCapacityHours);
-  const hideDailyCapacity = input?.hideDailyCapacity;
   return {
     ...(ids && { autoStartFocusBlockIds: [...new Set(ids.flatMap((id) => text(id) ?? []))] }),
     ...(focusBlockResults && { focusBlockResults }),
     ...(pause !== undefined ? { habitPause: pause } : {}),
-    ...(ceiling === null || (ceiling !== undefined && ceiling <= 24) ? { dailyCapacityHours: ceiling } : {}),
-    ...(typeof hideDailyCapacity === 'boolean' ? { hideDailyCapacity } : {}),
   };
 }

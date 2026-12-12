@@ -3,9 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PrayerTimeItem } from '../../types/rhythm/core';
 import type { DayTask } from '../../types/rhythm/dayTask';
-import type { DayTimelinePlacedItem } from '../../engines/rhythm/timelineTypes';
 import { DashboardRituals, type RitualsModel } from './DashboardRituals';
-import { capacityCeilingHours, DEFAULT_CAPACITY_HOURS, hoursLabel, plannedMinutes } from './dailyCapacity';
 import { activeRitualWindow, carriedTasks, loadDismissals, saveDismissals, visibleRitual } from './ritualWindow';
 
 const TODAY = '2026-12-12';
@@ -15,10 +13,6 @@ const prayers = [prayer('fajr', 310), prayer('dhuhr', 710), prayer('isha', 1110)
 const task = (over: Partial<DayTask> = {}): DayTask => ({
   id: 't1', title: 'مهمة', completed: false, listId: 'عام', priority: 'medium', subtasks: [], createdAt: 1,
   updatedAtMs: 1, scheduledDate: TODAY, rolledOver: true, ...over,
-});
-const placed = (startMin: number, durationMin: number, over: Partial<DayTimelinePlacedItem> = {}): DayTimelinePlacedItem => ({
-  id: `p${startMin}`, kind: 'event', sourceId: `s${startMin}`, title: 'اجتماع', emoji: '📅', startMin, durationMin,
-  endMin: startMin + durationMin, completed: false, energyCategory: 'deep_focus', ...over,
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -68,36 +62,16 @@ describe('ritual windows', () => {
   });
 });
 
-describe('daily capacity', () => {
-  it('defaults the ceiling and treats null or 0 as none', () => {
-    expect([capacityCeilingHours(undefined), capacityCeilingHours(6), capacityCeilingHours(null), capacityCeilingHours(0)])
-      .toEqual([DEFAULT_CAPACITY_HOURS, 6, null, null]);
-  });
-
-  it('merges overlaps, skips habits and background, adds off-grid tasks once', () => {
-    const items = [placed(600, 60), placed(630, 60), placed(800, 30, { kind: 'habit' }),
-      placed(900, 30, { emoji: '💊' }), placed(1000, 30, { kind: 'task', dayTaskId: 't1' })];
-    const tasks = [task({ durationMin: 30 }), task({ id: 'u', durationMin: 45 }),
-      task({ id: 'x', durationMin: 45, scheduledDate: '2026-12-13' })];
-    expect(plannedMinutes(items, tasks, TODAY)).toBe(90 + 30 + 45);
-  });
-
-  it('labels hours', () => {
-    expect([hoursLabel(0), hoursLabel(45), hoursLabel(120), hoursLabel(150)]).toEqual(['0 س', '45 د', '2 س', '2 س 30 د']);
-  });
-});
-
 describe('DashboardRituals render', () => {
   const model = (over: Partial<RitualsModel> = {}): RitualsModel => ({
     dayTasks: { tasks: [], patch: () => undefined } as unknown as RitualsModel['dayTasks'],
     prayers, prayersReady: true, dailyRhythmPlan: { dayStartMin: 300 } as RitualsModel['dailyRhythmPlan'],
     nowMinutes: 800, todayCairoIso: TODAY, tomorrowCairoIso: '2026-12-13', activeTimeZone: 'Africa/Cairo',
-    habits: [], displayedCupsLogged: 3, scheduledTargetCups: 8, todayPlaced: [],
-    lifeProfile: { hideDailyCapacity: true } as RitualsModel['lifeProfile'], showToast: undefined, ...over,
+    habits: [], displayedCupsLogged: 3, scheduledTargetCups: 8, showToast: undefined, ...over,
   });
   const html = (over?: Partial<RitualsModel>) => renderToStaticMarkup(createElement(DashboardRituals, { d: model(over) }));
 
-  it('renders nothing outside both windows with capacity hidden', () => {
+  it('renders nothing outside both windows', () => {
     expect(html()).toBe('');
     expect(html({ nowMinutes: 400 })).toBe('');
   });
@@ -107,11 +81,5 @@ describe('DashboardRituals render', () => {
     expect(out).toContain('ختام اليوم');
     expect(out).toContain('05:10 ص');
     expect(out).toContain('3/8');
-  });
-
-  it('warns calmly past the ceiling', () => {
-    const out = html({ todayPlaced: [placed(600, 120)], lifeProfile: { dailyCapacityHours: 1 } as RitualsModel['lifeProfile'] });
-    expect(out).toContain('role="meter"');
-    expect(out).toContain('أكثر من سقفك');
   });
 });

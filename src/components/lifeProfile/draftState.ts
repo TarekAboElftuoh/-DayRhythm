@@ -1,6 +1,5 @@
 /** Pure Settings-draft rules: which fields the user touched, merging, dirtiness, sleep goal. */
 import type { LifeProfile } from '../../types/dayrhythm';
-import { DEFAULT_CAPACITY_HOURS } from '../rituals/dailyCapacity';
 
 export type TouchedKeys = ReadonlySet<keyof LifeProfile>;
 
@@ -32,15 +31,4 @@ export const sleepHoursOf = (p: LifeProfile): number => clampSleepHours(p.sleepT
 export const applySleepHours = (p: LifeProfile, hours: number): LifeProfile => ({
   ...p,
   sleepTargetMinutes: clampSleepHours(hours) * 60,
-});
-
-export const CEILING_HOURS_MIN = 2;
-export const CEILING_HOURS_MAX = 16;
-
-/** The daily-ceiling input writes exactly one field, in half hours, 2 to 16. */
-export const applyCeilingHours = (p: LifeProfile, hours: number): LifeProfile => ({
-  ...p,
-  dailyCapacityHours: Number.isFinite(hours)
-    ? Math.min(CEILING_HOURS_MAX, Math.max(CEILING_HOURS_MIN, Math.round(hours * 2) / 2))
-    : DEFAULT_CAPACITY_HOURS,
 });

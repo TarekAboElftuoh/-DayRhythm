@@ -1,6 +1,14 @@
 /** Pure parsing and labels for the Screen Shield capability reports. */
 import type { AndroidNativeBridge, ScreenShieldCapability, WindowsScreenShieldStatus } from '../../services/nativeBridgeTypes';
-import { parseHostMessage } from './hotkeyDraft';
+
+function parseHostMessage(data: unknown): object | null {
+  try {
+    const value: unknown = typeof data === 'string' ? JSON.parse(data) : data;
+    return value && typeof value === 'object' ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface AndroidShieldReport {
   capability: ScreenShieldCapability | null;

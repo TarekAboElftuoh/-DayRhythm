@@ -102,7 +102,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
     else if (calendarConnected) confirmDeleteEvent(placed);
   };
   const { gridHandleRef, externalDrag, trayProps, startExternalDrag } = useUnplacedTrayLayer({
-    model: rawModel, language, dateIso: tomorrowCairoIso, captureTodayIso: d.todayCairoIso, nowMinutes: rawModel.wakeMin, isSyncingAutoPlace, gridMode: viewMode === 'grid',
+    model: rawModel, language, dateIso: tomorrowCairoIso, nowMinutes: rawModel.wakeMin, isSyncingAutoPlace, gridMode: viewMode === 'grid',
     commit: (item, next) => {
       offerHabitEveryDay(item, next);
       return commit(item, next);

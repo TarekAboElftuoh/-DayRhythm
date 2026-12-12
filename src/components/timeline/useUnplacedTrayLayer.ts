@@ -17,8 +17,6 @@ export interface UnplacedTrayLayerInput {
   language: AppLanguage;
   /** Day the tray belongs to (YYYY-MM-DD). */
   dateIso: string;
-  /** Real today ISO for resolving quick-capture date tokens (defaults to dateIso). */
-  captureTodayIso?: string;
   nowMinutes: number;
   isSyncingAutoPlace: boolean;
   /** Dragging a row onto the grid is only offered while the grid is shown. */
@@ -61,7 +59,6 @@ export function useUnplacedTrayLayer(p: UnplacedTrayLayerInput) {
     placeableCount: placeableItems.length,
     language: p.language,
     todayIso: p.dateIso,
-    captureTodayIso: p.captureTodayIso,
     isSyncingAutoPlace: p.isSyncingAutoPlace,
     draggingItemId: externalDrag?.item.id ?? null,
     onStartItemDrag: p.gridMode ? startUnplacedDrag : undefined,

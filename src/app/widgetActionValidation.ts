@@ -2,7 +2,6 @@ import type { DayTask, TaskPriority } from '../types/dayrhythm';
 import type { WaveTwoQuickAction } from '../services/nativeBridgeTypes';
 import { MAX_QUICK_CAPTURE_CHARS } from '../types/rhythm/waveTwo';
 import { DEFAULT_LISTS, newId } from '../components/dashboard/dayTaskModel';
-import { parseQuickCapture } from '../engines/rhythm/quickCaptureParser';
 import { localEventEmoji } from '../utils/emojiRules';
 
 export const WIDGET_ACTION_RECEIPTS_KEY = 'dr.widgetActionReceipts';
@@ -170,7 +169,7 @@ function validDuration(v?: number): number | undefined {
   return rounded >= 1 && rounded <= 480 ? rounded : undefined;
 }
 
-/** Builds an unplaced DayTask, preserving explicit priority/durationMin/durationMinutes and inline cues. */
+/** Builds an unplaced DayTask, preserving explicit priority/durationMin/durationMinutes/dueDate. */
 export function buildQuickDayTask(
   actionId: string,
   rawTitle: string,
@@ -178,18 +177,17 @@ export function buildQuickDayTask(
   todayIso: string,
   opts?: { priority?: TaskPriority; durationMin?: number; durationMinutes?: number; dueDate?: string },
 ): DayTask {
-  const parsed = parseQuickCapture(rawTitle, todayIso);
-  const title = (parsed.title || rawTitle.trim()).slice(0, MAX_QUICK_CAPTURE_CHARS);
+  const title = rawTitle.trim().slice(0, MAX_QUICK_CAPTURE_CHARS);
   const safeSuffix = actionId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
-  const durationMin = validDuration(opts?.durationMin) ?? validDuration(opts?.durationMinutes) ?? parsed.durationMin;
-  const dueDate = opts?.dueDate?.trim() || parsed.dateIso;
+  const durationMin = validDuration(opts?.durationMin) ?? validDuration(opts?.durationMinutes);
+  const dueDate = opts?.dueDate?.trim() || undefined;
   return {
     id: safeSuffix ? `t_w_${safeSuffix}` : newId(),
     title,
     emoji: localEventEmoji(title),
     completed: false,
     listId: DEFAULT_LISTS[0],
-    priority: opts?.priority ?? parsed.priority ?? 'medium',
+    priority: opts?.priority ?? 'medium',
     scheduledDate: dueDate || todayIso,
     ...(dueDate ? { dueDate } : {}),
     ...(typeof durationMin === 'number' ? { durationMin } : {}),
