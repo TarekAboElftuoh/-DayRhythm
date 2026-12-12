@@ -119,18 +119,19 @@ export default defineConfig(() => {
         : []),
     ],
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks(id: string) {
-            if (!id.includes('node_modules')) return undefined;
-            if (/node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'vendor-react';
-            if (/node_modules[\\/](@?firebase)[\\/]/.test(id)) return 'vendor-firebase';
-            if (/node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'vendor-motion';
-            if (/node_modules[\\/]lucide-react[\\/]/.test(id)) return 'vendor-icons';
-            if (/node_modules[\\/]@google[\\/]genai[\\/]/.test(id)) return 'vendor-ai';
-            if (/node_modules[\\/]@sentry[\\/]/.test(id)) return 'vendor-sentry';
-            if (/node_modules[\\/]vaul[\\/]/.test(id)) return 'vendor-ui';
-            return undefined;
+          codeSplitting: {
+            // Match the legacy order for shared transitive dependencies.
+            groups: [
+              { name: 'vendor-ai', test: /node_modules[\\/]@google[\\/]genai[\\/]/ },
+              { name: 'vendor-firebase', test: /node_modules[\\/]@?firebase[\\/]/ },
+              { name: 'vendor-icons', test: /node_modules[\\/]lucide-react[\\/]/ },
+              { name: 'vendor-motion', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/ },
+              { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+              { name: 'vendor-sentry', test: /node_modules[\\/]@sentry[\\/]/ },
+              { name: 'vendor-ui', test: /node_modules[\\/]vaul[\\/]/ },
+            ],
           },
         },
         // capsule.html = the Windows desktop capsule (rendered by DesktopCapsuleForm.cs in WebView2)

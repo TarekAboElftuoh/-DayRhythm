@@ -46,6 +46,14 @@ jobs:
           pnpm run lint
           pnpm test
           pnpm run build:native
+      - name: Upload native web bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayrhythm-native-web
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
       - name: Package lightweight Web OTA bundle (dayrhythm-web-ota.zip)
         run: |
           mkdir -p release-ota
@@ -88,21 +96,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - name: Set up Node.js 24
-        uses: actions/setup-node@v4
+      - name: Download native web bundle
+        uses: actions/download-artifact@v4
         with:
-          node-version: '24'
-          cache: 'pnpm'
-      - name: Build DayRhythm web bundle into APK assets
-        env:
-          VITE_APP_VERSION: v2.0.${{ github.run_number }}
-          VITE_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || vars.GEMINI_API_KEY }}
-          VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
-          VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+          name: dayrhythm-native-web
+          path: dist/
+      - name: Copy DayRhythm web bundle into APK assets
         run: |
-          pnpm install --frozen-lockfile
-          pnpm run build:native
           mkdir -p native/android-webkit/app/src/main/assets/www
           cp -r dist/. native/android-webkit/app/src/main/assets/www/
       - name: Set up JDK 17
@@ -202,23 +202,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-      - name: Set up Node.js 24
+      - name: Download native web bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: dayrhythm-native-web
+          path: dist/
+
+      - name: Set up Node.js 24 for icon generation
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: 'pnpm'
 
-      - name: Build DayRhythm web bundle & Windows icon
+      - name: Copy DayRhythm web bundle & generate Windows icon
         shell: pwsh
-        env:
-          VITE_APP_VERSION: v2.0.${{ github.run_number }}
-          VITE_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || vars.GEMINI_API_KEY }}
-          VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
-          VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
         run: |
-          pnpm install --frozen-lockfile
-          pnpm run build:native
           New-Item -ItemType Directory -Force -Path "native/windows-dotnet/www" | Out-Null
           Copy-Item -Path "dist\*" -Destination "native/windows-dotnet/www" -Recurse -Force
           node scripts/png-to-ico.mjs public/pwa-512x512.png native/windows-dotnet/app.ico
@@ -227,6 +224,13 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-${{ runner.arch }}-nuget-net8-${{ hashFiles('native/windows-dotnet/**/*.csproj') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-nuget-net8-
 
       - name: Inject version, GitHub repo & WebSocket config
         shell: pwsh
