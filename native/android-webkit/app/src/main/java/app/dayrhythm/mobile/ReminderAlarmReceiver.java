@@ -64,7 +64,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             return;
         }
         if (BatteryChargeMonitor.ACTION_CHARGE_LOOP_TICK.equals(action)) {
-            SyncServiceIntents.startAction(context, action);
+            SyncServiceIntents.startChargeTick(context);
             return;
         }
         if (ACTION_SCREEN_SHIELD_STAGE.equals(action)) {

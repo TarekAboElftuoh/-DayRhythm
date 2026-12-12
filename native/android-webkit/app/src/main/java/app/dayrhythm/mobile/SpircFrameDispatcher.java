@@ -63,6 +63,7 @@ final class SpircFrameDispatcher {
                 // Keyless relayed alerts cannot be deduped: only explicit test rings pass.
                 if (!bypassSanctuary && json.optString("occurrenceKey", "").isEmpty()) return;
                 if (MainActivity.isInForeground && MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) {
+                    TestRing.expect(bypassSanctuary, json.optString("occurrenceKey", ""), title);
                     JSONObject detail = new JSONObject()
                             .put("title", title)
                             .put("body", body)

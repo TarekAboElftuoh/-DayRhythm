@@ -44,6 +44,7 @@ final class RemoteSignalPoller {
         CloudSignalClient.MAIN.post(() -> {
             if (MainActivity.isInForeground && MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) {
                 try {
+                    TestRing.expect(testRing, occurrenceKey, title);
                     JSONObject detail = new JSONObject()
                             .put("title", title)
                             .put("body", body)

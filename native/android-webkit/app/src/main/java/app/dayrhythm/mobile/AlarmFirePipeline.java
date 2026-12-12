@@ -100,6 +100,7 @@ final class AlarmFirePipeline {
             final String fusionJson = fusionJsonIn != null ? fusionJsonIn : "";
             String key = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
             if (MedicationDose.taken(context, kind, key)) return;
+            testRing = testRing || TestRing.claim(key, title);
             String ref = !key.isEmpty() ? key : alarmIdIn;
             if (!testRing && isDuplicateFire(ref, title)) return;
             try {
@@ -114,7 +115,7 @@ final class AlarmFirePipeline {
                         fullScreen, fusionJson, silent);
                 if (!posted || silent) return;
                 scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
-                AlarmAudioEngine.ringForAlarm(context, notifId, continuous, kind, fusionJson, alarmId, title);
+                AlarmAudioEngine.ringForAlarm(context, notifId, continuous, kind, fusionJson, alarmId, title, testRing && key.isEmpty());
                 if (fullScreen) {
                     AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind != null ? kind : "general",
                             title != null ? title : "تنبيه إيقاع اليوم", body != null ? body : "", medId, doseTime,
@@ -202,7 +203,7 @@ final class AlarmFirePipeline {
                     medId, doseTime, snoozeMin, fullScreen, fusionJson, false);
             if (posted) {
                 scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
-                AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, fusionJson, alarmId, title);
+                AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, fusionJson, alarmId, title, false);
             }
 
             // Launch desktop-style AlarmActivity card only when screen is off or device is locked

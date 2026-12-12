@@ -56,6 +56,7 @@ public class DayRhythmSyncService extends Service {
     final BatteryChargeMonitor battery = new BatteryChargeMonitor(this);
     private final ShieldWakeWatchdog shieldWatchdog = new ShieldWakeWatchdog();
 
+    static DayRhythmSyncService running() { return isRunning() ? instance : null; }
     public static boolean isRunning() {
         DayRhythmSyncService svc = instance;
         return svc != null && !svc.isDestroyed;

@@ -90,7 +90,7 @@ final class BatteryChargeMonitor {
         nextRepeatMs = SystemClock.elapsedRealtime() + CHARGE_LOOP_CYCLE_MS;
         service.handler.removeCallbacks(chargeLoopRunnable);
         service.handler.postDelayed(chargeLoopRunnable, CHARGE_LOOP_CYCLE_MS);
-        scheduleChargeLoopAlarm(CHARGE_LOOP_CYCLE_MS);
+        scheduleChargeLoopAlarm(service, CHARGE_LOOP_CYCLE_MS);
     }
 
     private void ringChargeLimitAlarm(int pct) {
@@ -104,20 +104,20 @@ final class BatteryChargeMonitor {
         );
     }
 
-    private PendingIntent chargeLoopPendingIntent() {
-        Intent i = new Intent(service, ReminderAlarmReceiver.class);
+    private static PendingIntent chargeLoopPendingIntent(Context context) {
+        Intent i = new Intent(context, ReminderAlarmReceiver.class);
         i.setAction(ACTION_CHARGE_LOOP_TICK);
-        return PendingIntent.getBroadcast(service, 9902, i,
+        return PendingIntent.getBroadcast(context, 9902, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** Doze-proof fallback: Handler freezes with screen off, AlarmManager does not. */
-    private void scheduleChargeLoopAlarm(long delayMs) {
+    static void scheduleChargeLoopAlarm(Context context, long delayMs) {
         try {
-            AlarmManager am = (AlarmManager) service.getSystemService(Context.ALARM_SERVICE);
+            AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             long at = SystemClock.elapsedRealtime() + delayMs;
-            PendingIntent pi = chargeLoopPendingIntent();
+            PendingIntent pi = chargeLoopPendingIntent(context);
             try {
                 am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
             } catch (SecurityException se) {
@@ -131,7 +131,7 @@ final class BatteryChargeMonitor {
     private void cancelChargeLoopAlarm() {
         try {
             AlarmManager am = (AlarmManager) service.getSystemService(Context.ALARM_SERVICE);
-            if (am != null) am.cancel(chargeLoopPendingIntent());
+            if (am != null) am.cancel(chargeLoopPendingIntent(service));
         } catch (Exception e) {
             Log.w(TAG, "cancel charge loop alarm failed", e);
         }
@@ -177,7 +177,7 @@ final class BatteryChargeMonitor {
         if (!enabled || pct < limit) {
             chargeAlertFiredThisSession = false;
             service.handler.removeCallbacks(chargeLoopRunnable);
-            if (enabled) scheduleChargeLoopAlarm(limit - pct <= 3 ? 60_000L : 180_000L);
+            if (enabled) scheduleChargeLoopAlarm(service, limit - pct <= 3 ? 60_000L : 180_000L);
             else cancelChargeLoopAlarm();
         }
         // The Handler and the wakeup broadcast may arrive together. Only one owns each cycle.

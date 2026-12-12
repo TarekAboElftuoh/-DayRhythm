@@ -92,14 +92,14 @@ final class AlarmAudioEngine {
     }
 
     static synchronized void ringForAlarm(Context context, int notifId, boolean continuous, String kind,
-                                          String fusionJson, String alarmId, String title) {
+                                          String fusionJson, String alarmId, String title, boolean testRing) {
         if (context == null) return;
         stopRinging();
         lastAppContext = context.getApplicationContext();
         ringingNotifId = notifId;
         String key = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
         String family = VibrateFamilies.resolve(kind, QuickActionProcessor.soundFamilyFrom(fusionJson), alarmId, key, title);
-        boolean muted = QuickActionProcessor.fusionMuted(fusionJson) || SilencePolicy.vibrateOnly(context, family);
+        boolean muted = QuickActionProcessor.fusionMuted(fusionJson) || (!testRing && SilencePolicy.vibrateOnly(context, family));
         if ("fajr".equals(family)) family = "prayer";
         if (muted) AlarmHaptics.vibrate(context, family);
         else playNativeAlarmSound(lastAppContext, continuous, kind, family, AlarmFirePipeline.isSunlightAlert(key, kind, family));

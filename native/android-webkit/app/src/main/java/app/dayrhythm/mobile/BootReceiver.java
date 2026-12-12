@@ -36,6 +36,10 @@ public class BootReceiver extends BroadcastReceiver {
                 ExactAlarmScheduler.restore(appContext, Intent.ACTION_TIMEZONE_CHANGED.equals(action));
             } catch (Throwable ignored) {
             }
+            // The target epoch may be unchanged: force a repost so the countdown re-reads the clock.
+            if (isTimeOrZoneChange && DayRhythmSyncService.isRunning()) {
+                DayRhythmSyncService.refreshServiceNotification(appContext);
+            }
             try {
                 ScreenShieldScheduler.rearmFromCache(appContext);
             } catch (Throwable ignored) {

@@ -4,6 +4,7 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
@@ -17,26 +18,48 @@ final class SyncServiceIntents {
     private SyncServiceIntents() {
     }
 
-    static void start(Context context, Intent intent) {
+    static boolean start(Context context, Intent intent) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent);
             } else {
                 context.startService(intent);
             }
+            return true;
         } catch (Exception e) {
             Log.w(TAG, "start service failed: " + intent.getAction(), e);
+            return false;
         }
     }
 
-    static void startAction(Context context, String action) {
-        if (context == null) return;
+    static boolean startAction(Context context, String action) {
+        if (context == null) return false;
         try {
             Intent intent = new Intent(context, DayRhythmSyncService.class);
             intent.setAction(action);
-            start(context, intent);
+            return start(context, intent);
         } catch (Exception e) {
             Log.w(TAG, "start action failed: " + action, e);
+            return false;
+        }
+    }
+
+    /** A live service ticks in-process; a denied start (inexact alarm) re-arms instead of ending the loop. */
+    static void startChargeTick(Context context) {
+        DayRhythmSyncService svc = DayRhythmSyncService.running();
+        if (svc != null) {
+            svc.battery.runChargeLoopTick();
+            return;
+        }
+        if (startAction(context, BatteryChargeMonitor.ACTION_CHARGE_LOOP_TICK)) return;
+        try {
+            Intent battery = context.getApplicationContext()
+                    .registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (battery != null && BatteryTelemetry.isCharging(battery)) {
+                BatteryChargeMonitor.scheduleChargeLoopAlarm(context, 180_000L);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "charge tick re-arm failed", e);
         }
     }
 
