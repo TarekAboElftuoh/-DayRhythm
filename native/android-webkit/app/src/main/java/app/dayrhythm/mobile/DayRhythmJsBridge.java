@@ -102,7 +102,7 @@ final class DayRhythmJsBridge {
     }
     @JavascriptInterface
     public void scheduleExactAlarms(String alarmsJson) {
-        PcScheduleGate.markLocalBatch(activity);
+        if (!SilencePolicy.settingsOnly(alarmsJson)) PcScheduleGate.markLocalBatch(activity);
         executor.execute(() -> ReminderAlarmReceiver.scheduleBatchFromJson(activity, alarmsJson));
     }
     @JavascriptInterface

@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /** SoundFamily from soundRegistry.ts plus the Fajr policy key (same audio as prayer). */
 final class VibrateFamilies {
-    /** D1: Vibrate silences every family, wake and Fajr included, unless the user picks it. */
+    /** D1: a linked slider on Vibrate silences every family, wake and Fajr too, unless picked. */
     static final Set<String> DEFAULTS = new HashSet<>();
     private static final Set<String> ALLOWED = new HashSet<>(Arrays.asList(
             "prayer", "water", "medication", "sleep", "wake", "sunrise", "noon_sun", "sunset",

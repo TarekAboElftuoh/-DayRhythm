@@ -89,7 +89,7 @@ final class ExactAlarmScheduler {
             String trimmed = jsonArrayStr.trim();
             JSONObject wrapper = trimmed.startsWith("{") ? new JSONObject(trimmed) : null;
             JSONArray arr = wrapper == null ? new JSONArray(trimmed) : wrapper.optJSONArray("alarms");
-            if (arr == null) return;
+            if (arr == null) { if (wrapper != null && pcUpdatedAtMs == null) SilencePolicy.save(context, wrapper); return; }
             String zoneId = wrapper == null ? "" : wrapper.optString("timeZone");
             if (pcUpdatedAtMs != null) {
                 if (!PcScheduleGate.accept(context, pcUpdatedAtMs)) return;

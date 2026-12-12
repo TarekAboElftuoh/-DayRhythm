@@ -59,13 +59,23 @@ final class SilencePolicy {
         prefs(context).edit().putStringSet(KEY_FAMILIES, VibrateFamilies.parse(familiesJson)).apply();
     }
 
+    /** Linked unless the user turned it off. Off means the slider is never read. */
+    static boolean sliderLinked(Context context) {
+        return prefs(context).getBoolean(KEY_ALERT_SLIDER_LINKED, true);
+    }
+
+    /** A settings-only message carries no schedule, so it must not count as a local batch. */
+    static boolean settingsOnly(String json) {
+        return json != null && json.trim().startsWith("{") && !json.contains("\"alarms\"");
+    }
+
     static boolean vibrateOnly(Context context, String family) {
         SharedPreferences settings = prefs(context);
         if ("vibrate_only".equals(settings.getString(KEY_QUIET_MODE, "normal"))) {
             long until = settings.getLong(KEY_QUIET_UNTIL, 0L);
             if (until <= 0L || System.currentTimeMillis() <= until) return true;
         }
-        return "vibrate_only".equals(readHardwareSliderMode(context))
+        return sliderLinked(context) && "vibrate_only".equals(readHardwareSliderMode(context))
                 && !settings.getStringSet(KEY_FAMILIES, VibrateFamilies.DEFAULTS).contains(family);
     }
 
@@ -123,7 +133,7 @@ final class SilencePolicy {
         String mode = settings.getString(KEY_QUIET_MODE, "normal");
         long until = settings.getLong(KEY_QUIET_UNTIL, 0L);
         boolean meeting = !"normal".equals(mode) && (until <= 0L || now <= until);
-        String sliderMode = settings.getBoolean(KEY_ALERT_SLIDER_LINKED, false) ? readHardwareSliderMode(context) : "";
+        String sliderMode = sliderLinked(context) ? readHardwareSliderMode(context) : "";
         boolean sliderMuted = "mute_audio".equals(sliderMode);
         if ("charge".equals(kind) && meeting) return true;
         boolean fullMute = sliderMuted || (meeting && !"vibrate_only".equals(mode)) || alarmInFullMute(fusionJson, now);
