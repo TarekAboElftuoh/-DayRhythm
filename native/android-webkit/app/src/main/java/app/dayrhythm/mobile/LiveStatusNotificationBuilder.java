@@ -1,12 +1,10 @@
 package app.dayrhythm.mobile;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
@@ -20,7 +18,7 @@ import java.util.Locale;
 
 import static app.dayrhythm.mobile.LiveStatusText.*;
 
-/** Notification channels and the persistent countdown / charging notification (ID 1001). */
+/** Persistent countdown / charging notification (ID 1001). */
 final class LiveStatusNotificationBuilder {
     private static final String TAG = DayRhythmSyncService.TAG;
 
@@ -31,33 +29,6 @@ final class LiveStatusNotificationBuilder {
 
     LiveStatusNotificationBuilder(DayRhythmSyncService service) {
         this.service = service;
-    }
-
-    void createNotificationChannels() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationManager nm = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return;
-
-            try {
-                nm.deleteNotificationChannel("dayrhythm_live_alerts_v1");
-                nm.deleteNotificationChannel("dayrhythm_live_alerts_v2");
-                nm.deleteNotificationChannel(DayRhythmSyncService.CHANNEL_KEEPALIVE);
-            } catch (Exception e) {
-                Log.w(TAG, "delete legacy channels failed", e);
-            }
-
-            NotificationChannel liveAlerts = new NotificationChannel(DayRhythmSyncService.CHANNEL_LIVE_ALERTS,
-                    "العد التنازلي للمهمة القادمة (Live Alert)", NotificationManager.IMPORTANCE_DEFAULT);
-            liveAlerts.setDescription("يعرض اسم المهمة القادمة والعد التنازلي التفاعلي بجوار ثقب الكاميرا (OnePlus 12R)");
-            liveAlerts.setShowBadge(false);
-            liveAlerts.setSound(null, null);
-            liveAlerts.enableVibration(false);
-            liveAlerts.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            nm.createNotificationChannel(liveAlerts);
-
-            // Ensure high-priority audio alarm channel is initialized up-front
-            ReminderAlarmReceiver.ensureAlarmChannel(service);
-        }
     }
 
     private String computeNotifStateKey() {
@@ -81,20 +52,14 @@ final class LiveStatusNotificationBuilder {
         return remainingMs > 0L ? 1L + (remainingMs - 1L) / 60_000L : 0L;
     }
 
-    /** Records the state being posted through startForeground, so refresh() can skip repeats. */
-    void markPosted() {
-        lastNotifStateKey = computeNotifStateKey();
-        lastNotifPostMs = System.currentTimeMillis();
-    }
+    void refresh() { refresh(false); }
 
-    void refresh() {
+    void refresh(boolean force) {
         NotificationManager nm = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         long nowMs = System.currentTimeMillis();
         String nextKey = computeNotifStateKey();
-        if (nextKey.equals(lastNotifStateKey) && nowMs - lastNotifPostMs < 55_000L) {
-            return;
-        }
+        if (!force && nextKey.equals(lastNotifStateKey) && nowMs - lastNotifPostMs < 55_000L) return;
         try {
             Notification notif = build();
             lastNotifStateKey = nextKey;

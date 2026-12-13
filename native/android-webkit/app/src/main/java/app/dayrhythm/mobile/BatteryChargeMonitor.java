@@ -24,6 +24,7 @@ final class BatteryChargeMonitor {
     private static final String KEY_CHARGE_ALERT_ENABLED = "charge_alert_enabled";
     private static final long CHARGE_LOOP_CYCLE_MS = 6L * 60_000L; // 1m ring + 5m wait
     static final String ACTION_CHARGE_LOOP_TICK = "app.dayrhythm.mobile.CHARGE_LOOP_TICK";
+    static final String EXTRA_EXACT_TICK = "exact_charge_tick";
 
     private final DayRhythmSyncService service;
     private BroadcastReceiver chargeLimitReceiver;
@@ -44,9 +45,9 @@ final class BatteryChargeMonitor {
         return context.getSharedPreferences(PREFS_CHARGE, Context.MODE_PRIVATE);
     }
 
-    static int readChargeLimitPct(Context context) {
-        return chargePrefs(context).getInt(KEY_CHARGE_LIMIT, 90);
-    }
+    static int readChargeLimitPct(Context context) { return chargePrefs(context).getInt(KEY_CHARGE_LIMIT, 90); }
+
+    static boolean alertsEnabled(Context context) { return chargePrefs(context).getBoolean(KEY_CHARGE_ALERT_ENABLED, true); }
 
     static void saveSettings(Context context, int limitPct, boolean enabled) {
         int safe = Math.max(60, Math.min(100, limitPct));
@@ -104,9 +105,9 @@ final class BatteryChargeMonitor {
         );
     }
 
-    private static PendingIntent chargeLoopPendingIntent(Context context) {
+    private static PendingIntent chargeLoopPendingIntent(Context context, boolean exact) {
         Intent i = new Intent(context, ReminderAlarmReceiver.class);
-        i.setAction(ACTION_CHARGE_LOOP_TICK);
+        i.setAction(ACTION_CHARGE_LOOP_TICK).putExtra(EXTRA_EXACT_TICK, exact);
         return PendingIntent.getBroadcast(context, 9902, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
@@ -117,11 +118,10 @@ final class BatteryChargeMonitor {
             AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             long at = SystemClock.elapsedRealtime() + delayMs;
-            PendingIntent pi = chargeLoopPendingIntent(context);
             try {
-                am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
+                am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, chargeLoopPendingIntent(context, true));
             } catch (SecurityException se) {
-                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, chargeLoopPendingIntent(context, false));
             }
         } catch (Exception e) {
             Log.w(TAG, "schedule charge loop alarm failed", e);
@@ -131,7 +131,7 @@ final class BatteryChargeMonitor {
     private void cancelChargeLoopAlarm() {
         try {
             AlarmManager am = (AlarmManager) service.getSystemService(Context.ALARM_SERVICE);
-            if (am != null) am.cancel(chargeLoopPendingIntent(service));
+            if (am != null) am.cancel(chargeLoopPendingIntent(service, false));
         } catch (Exception e) {
             Log.w(TAG, "cancel charge loop alarm failed", e);
         }
@@ -150,9 +150,8 @@ final class BatteryChargeMonitor {
             charging = true;
         }
 
-        SharedPreferences sp = chargePrefs(service);
-        int limit = sp.getInt(KEY_CHARGE_LIMIT, 90);
-        boolean enabled = sp.getBoolean(KEY_CHARGE_ALERT_ENABLED, true);
+        int limit = readChargeLimitPct(service);
+        boolean enabled = alertsEnabled(service);
         Integer eta = BatteryTelemetry.readChargeEtaMinutes(service, pct, charging, limit);
         // The broadcaster uses a negative value for an unknown ETA.
         int etaMinutes = eta != null ? eta : -1;

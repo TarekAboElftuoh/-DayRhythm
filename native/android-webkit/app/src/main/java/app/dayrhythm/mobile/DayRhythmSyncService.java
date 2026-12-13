@@ -10,16 +10,9 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.util.Log;
 
-/**
- * 24/7 Special-Use Foreground Service for OnePlus 12R (immune to Android 14/15 6-hour dataSync timeout):
- * 1. Persistent Ongoing Countdown Notification showing next Calendar/Task/Water/Prayer/Medication.
- * 2. Native OnePlus 12R Dynamic Island / OxygenOS Live Alerts capsule activating at T-5m or T-10m
- *    with a system countdown.
- * 3. Automatic self-revival onTaskRemoved + resilient background WebSocket & network recovery relay.
- *
- * This class coordinates the lifecycle and intent routing; the work lives in the helpers it owns.
- */
+/** Special-use foreground service for the live countdown, charge alerts and background sync. */
 public class DayRhythmSyncService extends Service {
     static final String TAG = "DayRhythmSyncService";
     public static final String CHANNEL_KEEPALIVE = "dayrhythm_keepalive_v2";
@@ -42,7 +35,6 @@ public class DayRhythmSyncService extends Service {
 
     final Handler handler = new Handler(Looper.getMainLooper());
     volatile boolean isDestroyed = false;
-    private boolean foregroundPromoted = false;
 
     // Helpers only store the service reference here; none touches the Context before onCreate.
     final LiveState state = new LiveState(this);
@@ -75,15 +67,6 @@ public class DayRhythmSyncService extends Service {
             return (cached != null && !cached.trim().isEmpty()) || FocusAlarm.active(context, System.currentTimeMillis()) != null;
         } catch (Exception ignored) {
             return false;
-        }
-    }
-
-    public static void restartIfActive(Context context) {
-        if (context == null) return;
-        if (isRunning()) {
-            onScheduleUpdated(context);
-        } else if (hasPersistedLiveState(context)) {
-            startServiceCompat(context);
         }
     }
 
@@ -130,24 +113,25 @@ public class DayRhythmSyncService extends Service {
         if (svc != null) svc.handler.post(svc.battery::reevaluate);
     }
 
-    /** Cold-start only: promote once so startForegroundService never times out; warm starts skip. */
-    private void ensureForeground() {
-        if (!foregroundPromoted) startForegroundCompat(notifications.build());
-    }
-
-    private void startForegroundCompat(Notification notif) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIF_KEEPALIVE_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+    private void promote(boolean requested) {
+        // FGS launches preflight the channel. A denied POST_NOTIFICATIONS still requires promotion.
+        if (!requested) SyncServiceIntents.ensureLiveChannel(this);
+        Notification initial = new Notification.Builder(this, CHANNEL_LIVE_ALERTS)
+                .setSmallIcon(R.drawable.ic_notif_default)
+                .setContentTitle(getString(R.string.app_name))
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .build();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                    ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST;
+            startForeground(NOTIF_KEEPALIVE_ID, initial, type);
         } else {
-            startForeground(NOTIF_KEEPALIVE_ID, notif);
+            startForeground(NOTIF_KEEPALIVE_ID, initial);
         }
-        foregroundPromoted = true;
-        notifications.markPosted();
     }
 
-    @Override
-    public void onCreate() {
-        super.onCreate();
+    private void initialize() {
         instance = this;
         state.restore();
         if (state.liveTargetEpochMs <= System.currentTimeMillis() + 1000L) {
@@ -155,7 +139,7 @@ public class DayRhythmSyncService extends Service {
         } else {
             schedule.reconcileStatusPush();
         }
-        notifications.createNotificationChannels();
+        SyncServiceIntents.prepareOtherChannels(this);
         capsule.cancel();
         UpdateCheckWorker.schedulePeriodicCheck(this);
 
@@ -168,7 +152,19 @@ public class DayRhythmSyncService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        ensureForeground();
+        boolean requested = intent != null && intent.getBooleanExtra(SyncServiceIntents.EXTRA_FOREGROUND, false);
+        boolean cold = instance != this;
+        if (cold || requested) {
+            try {
+                promote(requested);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Foreground promotion failed", e);
+                stopSelf(startId);
+                return START_NOT_STICKY;
+            }
+            if (cold) initialize();
+            notifications.refresh(!cold);
+        }
         if (intent != null && BatteryChargeMonitor.ACTION_CHARGE_LOOP_TICK.equals(intent.getAction())) {
             battery.runChargeLoopTick();
             return START_STICKY;
@@ -176,7 +172,7 @@ public class DayRhythmSyncService extends Service {
 
         battery.reevaluate();
         if (intent != null && ACTION_REFRESH_NOTIF.equals(intent.getAction())) {
-            startForegroundCompat(notifications.build());
+            notifications.refresh(true);
             ticker.restart();
             return START_STICKY;
         }

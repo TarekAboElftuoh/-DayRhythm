@@ -22,12 +22,12 @@ public class BootReceiver extends BroadcastReceiver {
             return;
         }
 
-        if (isBootOrUpgrade) {
-            DayRhythmSyncService.startServiceCompat(context);
-            UpdateCheckWorker.schedulePeriodicCheck(context);
-        } else {
-            DayRhythmSyncService.restartIfActive(context);
+        if (isTimeOrZoneChange && DayRhythmSyncService.isRunning()) {
+            DayRhythmSyncService.onScheduleUpdated(context);
+        } else if (isBootOrUpgrade || DayRhythmSyncService.hasPersistedLiveState(context)) {
+            SyncServiceIntents.restoreFromBroadcast(context, action);
         }
+        if (isBootOrUpgrade) UpdateCheckWorker.schedulePeriodicCheck(context);
 
         final Context appContext = context.getApplicationContext();
         final PendingResult pendingResult = goAsync();
