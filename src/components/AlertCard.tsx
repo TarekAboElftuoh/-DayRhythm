@@ -1,6 +1,7 @@
 import React from 'react';
 import { BellOff, Clock, X } from 'lucide-react';
 import { AlertCardLarge } from './AlertCardLarge';
+import { FluentEmoji } from './FluentEmoji';
 import { ALERT_BORDER, alertAccent, AlertMetaRow, ALERT_PRIMARY, isAdhanAlert, snoozeLabel, type AlertCardProps } from './alertCardParts';
 
 export type { AlertCardAction, AlertCardData, AlertCardProps } from './alertCardParts';
@@ -43,6 +44,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
 
       <div className="relative space-y-3 p-4">
         <div className="flex items-start justify-between gap-2">
+          {data.emoji && <FluentEmoji emoji={data.emoji} size={28} className="mt-0.5 shrink-0" />}
           <div className="min-w-0 flex-1">
             <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="text-xs" />
             <p className="mt-1 break-words text-sm font-bold leading-snug text-ink">{data.title || 'تنبيه إيقاع اليوم'}</p>

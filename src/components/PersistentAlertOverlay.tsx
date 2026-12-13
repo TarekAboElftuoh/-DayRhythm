@@ -189,6 +189,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
             <AlertCard
               data={{
                 title: alert.title,
+                emoji: alert.emoji,
                 description: alert.description,
                 sourceLabel: alert.sourceLabel,
                 time12h: alert.time12h,

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Moon, Pin } from 'lucide-react';
 import { splitLeadingEmoji } from '../../../services/api/blockDisplay';
+import { FluentEmoji } from '../../FluentEmoji';
 
 export interface HabitTitleFieldProps {
   habitTitle: string;
@@ -19,14 +20,16 @@ export const HabitTitleField: React.FC<HabitTitleFieldProps> = ({
   skipsFasting,
   onToggleSkipFasting,
 }) => {
-  const leadEmoji = emoji || (isEditing ? splitLeadingEmoji(habitTitle).emoji : '');
+  const typedEmoji = splitLeadingEmoji(habitTitle, '').emoji;
+  // A title that already starts with its emoji shows the pin instead, so the glyph never appears twice.
+  const leadEmoji = typedEmoji ? '' : emoji;
   return (
     <div className="relative lg:col-start-2 lg:row-start-1">
       <span
         aria-hidden="true"
         className="absolute start-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center text-base text-[var(--text-muted)]"
       >
-        {leadEmoji || <Pin size={16} strokeWidth={1.5} aria-hidden="true" />}
+        {leadEmoji ? <FluentEmoji emoji={leadEmoji} size={18} /> : <Pin size={16} strokeWidth={1.5} aria-hidden="true" />}
       </span>
       <input
         type="text"

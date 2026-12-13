@@ -121,7 +121,11 @@ export const ProposalActionLists: React.FC<{
           return (
             <li key={`hab-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
-                <Sparkles strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+                {anchorMeta?.emoji ? (
+                  <FluentEmoji emoji={anchorMeta.emoji} size={14} className="shrink-0" />
+                ) : (
+                  <Sparkles strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+                )}
                 <span className="truncate">
                   <bdi>{hAct.title}</bdi>
                   {anchorMeta ? <span className="text-[var(--text-muted)] font-normal"> · {anchorMeta.labelAr}</span> : null}

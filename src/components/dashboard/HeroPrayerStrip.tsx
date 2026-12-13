@@ -1,4 +1,7 @@
 import React from 'react';
+import { Check } from 'lucide-react';
+import { FluentEmoji } from '../FluentEmoji';
+import { formatDurationAr } from '../../engines/rhythm/constants';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { AppLanguage, PrayerTimeItem } from '../../types/dayrhythm';
 
@@ -23,21 +26,32 @@ export function HeroPrayerStrip({
           .map((p) => {
             const isNextPrayer = showLivePrayer && p.id === nextObligatoryPrayerId;
             const isPassed = showLivePrayer && p.adhanMinutes < nowMinutes && !isNextPrayer;
+            const untilMin = isNextPrayer ? (p.adhanMinutes - Math.floor(nowMinutes) + 1440) % 1440 : 0;
             return (
               <div
                 key={p.id}
                 aria-current={isNextPrayer ? 'true' : undefined}
-                className={`rounded-xl py-2 px-1 sm:px-2 min-w-0 glass-card ${isNextPrayer ? 'glass-pill-active' : ''}`}
+                className={`relative min-w-0 rounded-xl border px-1 py-2 sm:px-2 ${
+                  isNextPrayer
+                    ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
+                    : isPassed ? 'border-hairline/50' : 'glass-card'
+                }`}
               >
+                {isPassed && <Check aria-label="انتهت" strokeWidth={2} className="absolute end-1 top-1 size-3 text-[var(--text-muted)]" />}
+                <FluentEmoji
+                  emoji={p.emojiPair.split(' ')[1] ?? p.emojiPair}
+                  size={22}
+                  className={`mx-auto block size-[18px] sm:size-[22px] ${isPassed ? 'opacity-55' : ''}`}
+                />
                 <div
-                  className={`text-[13px] truncate ${
-                    isNextPrayer ? 'font-semibold text-ink' : isPassed ? 'font-medium text-[var(--text-muted)]' : 'font-medium text-ink'
+                  className={`mt-1 truncate text-[13px] ${
+                    isNextPrayer ? 'font-bold text-ink' : isPassed ? 'font-medium text-[var(--text-muted)]' : 'font-medium text-ink'
                   }`}
                 >
                   {language === 'ar' ? p.nameAr : p.nameEn}
                 </div>
                 <div
-                  className={`font-mono-tabular text-xs sm:text-sm font-semibold mt-1 whitespace-nowrap ${
+                  className={`mt-1 whitespace-nowrap font-mono-tabular text-xs sm:text-sm font-semibold ${
                     showLivePrayer
                       ? isNextPrayer
                         ? 'text-[var(--dr-aqua)]'
@@ -48,9 +62,17 @@ export function HeroPrayerStrip({
                   <bdi>{showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}</bdi>
                 </div>
                 {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
-                  <div className="font-mono-tabular text-[11px] text-[var(--text-muted)] mt-1 whitespace-nowrap">
+                  <div className="mt-1 whitespace-nowrap font-mono-tabular text-[11px] text-[var(--text-muted)]">
                     <bdi>{formatMinutes12h(p.adhanMinutes, language)}</bdi>
                   </div>
+                )}
+                {isNextPrayer && (
+                  <>
+                    <div className="mt-1 text-[11px] font-semibold text-[var(--dr-aqua)] sm:hidden">القادمة</div>
+                    <div className="mt-1 hidden truncate text-[11px] font-semibold text-[var(--dr-aqua)] sm:block">
+                      بعد {formatDurationAr(untilMin)}
+                    </div>
+                  </>
                 )}
               </div>
             );

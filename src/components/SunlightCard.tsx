@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
-import { Cloud, Clock, Sun } from 'lucide-react';
+import { Cloud, Clock } from 'lucide-react';
+import { FluentEmoji } from './FluentEmoji';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { useVisibleTick } from '../hooks/useVisibleTick';
@@ -74,7 +75,7 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <Sun size={18} strokeWidth={1.5} className="shrink-0 text-[var(--dr-warning)]" aria-hidden="true" />
+          <FluentEmoji emoji={currentSession.emoji} size={18} className="shrink-0" />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-sm font-semibold text-[var(--text-primary)] truncate leading-tight">

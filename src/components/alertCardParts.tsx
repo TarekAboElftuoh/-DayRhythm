@@ -4,6 +4,8 @@ import { Bell, Droplets } from 'lucide-react';
 /** Pure-data view of an alert; both the in-app overlay and the Windows WebView2 card map into this. */
 export interface AlertCardData {
   title: string;
+  /** The alerted item's own glyph; absent or empty draws nothing. */
+  emoji?: string;
   description?: string;
   sourceLabel: string;
   time12h: string;

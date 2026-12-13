@@ -147,6 +147,7 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
           size={compact ? 'compact' : 'large'}
           data={{
             title: alert.title,
+            emoji: alert.emoji,
             description: alert.description,
             sourceLabel: alert.sourceLabel,
             time12h: alert.time12h,

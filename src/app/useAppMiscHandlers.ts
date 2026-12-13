@@ -87,8 +87,8 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     const next = !appSettingsRef.current.waterRemindersEnabled;
     showToast(
       next
-        ? '🔔 تم تفعيل تنبيهات كل كوب ماء تلقائياً حسب جدولك العلمي'
-        : '🔕 تم إيقاف تنبيهات أكواب الماء مؤقتاً'
+        ? 'تم تفعيل تنبيهات كل كوب ماء تلقائياً حسب جدولك العلمي'
+        : 'تم إيقاف تنبيهات أكواب الماء مؤقتاً'
     );
     updateAppSettings({ waterRemindersEnabled: next });
   }, [appSettingsRef, showToast, updateAppSettings]);
@@ -104,7 +104,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
       setNotificationPermission(perm);
       if (perm === 'granted') {
         setWaterRemindersEnabled(true);
-        showToast('🔔 تم تفعيل إشعارات النظام لكل كوب ماء وجرعة علاج بنجاح ✓', 'success');
+        showToast('تم تفعيل إشعارات النظام لكل كوب ماء وجرعة علاج بنجاح ✓', 'success');
       } else {
         showToast('تم رفض إشعارات المتصفح — ستظل التنبيهات الصوتية تعمل داخل التطبيق', 'warning');
       }
@@ -122,7 +122,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     setPersistentAlert(null);
     setAlarmRinging(false);
     emitCrossDeviceSync('alarm_dismiss', 'dismiss');
-    showToast('🔕 تم الإيقاف المتزامن على الموبايل والكمبيوتر في نفس اللحظة ✓', 'success');
+    showToast('تم الإيقاف المتزامن على الموبايل والكمبيوتر في نفس اللحظة ✓', 'success');
   }, [emitCrossDeviceSync, setActiveAudioAlert, setAlarmRinging, setPersistentAlert, setSmartChargeAudioActive, showToast]);
 
   const runLaunchAction = useCallback((raw: string | null | undefined) => dispatchLaunchAction(raw, {

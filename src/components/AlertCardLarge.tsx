@@ -1,5 +1,6 @@
 import React from 'react';
 import { ALERT_BORDER, alertAccent, AlertMetaRow, ALERT_PRIMARY, isAdhanAlert, snoozeLabel, type AlertCardProps } from './alertCardParts';
+import { FluentEmoji } from './FluentEmoji';
 
 /** The big secondary-screen card: one centred column, sized by its content. */
 export const AlertCardLarge: React.FC<AlertCardProps> = ({
@@ -25,6 +26,7 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
       className={`glass-card relative isolate overflow-hidden rounded-[36px] border px-10 py-7 text-center font-[Cairo,system-ui,sans-serif] text-ink ${ALERT_BORDER} ${alertAccent(data)} ${className}`}
     >
       <div className="relative flex flex-col items-center gap-3">
+        {data.emoji && <FluentEmoji emoji={data.emoji} size={64} />}
         <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="justify-center text-base" />
         <p className="break-words text-4xl font-bold leading-snug text-ink">{data.title || 'تنبيه إيقاع اليوم'}</p>
         {bodyText && (

@@ -24,6 +24,8 @@ const TARGET_FILES = [
   path.join(ROOT, 'components', 'gemini', 'ChatComposer.tsx'),
   path.join(ROOT, 'components', 'gemini', 'ProposalActionLists.tsx'),
   path.join(ROOT, 'overlay', 'QuickOverlayRoot.tsx'),
+  ...['HeroPrayerStrip.tsx', 'FocalHeroCard.tsx'].map((f) => path.join(ROOT, 'components', 'dashboard', f)),
+  ...['SunlightCard.tsx', 'SpecialFastPrompt.tsx', 'AlertCard.tsx', 'AlertCardLarge.tsx'].map((f) => path.join(ROOT, 'components', f)),
 ];
 
 // Matches raw JSX expression children like `{item.emoji}` or `{task.emoji ? ...}` outside JSX prop assignments `emoji={...}`.
@@ -41,6 +43,11 @@ describe('emojiRenderGuard source scan', () => {
       });
     }
     expect(violations).toEqual([]);
+  });
+
+  it('keeps the prayer strip glyphs on FluentEmoji', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'components', 'dashboard', 'HeroPrayerStrip.tsx'), 'utf8');
+    expect(src).toContain('<FluentEmoji');
   });
 
   it('has zero raw literal 🧲 JSX text in HabitsSection and HabitRow', () => {

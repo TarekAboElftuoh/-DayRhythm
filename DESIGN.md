@@ -18,6 +18,10 @@ rhythm, primary action, and active navigation the clearest visual emphasis.
 Reserve success, caution, and destructive colors for their respective states.
 Maintain at least 4.5:1 contrast for normal text.
 
+## Emoji
+
+Emoji that come from data (prayer, session, habit, task and alert glyphs) render through `FluentEmoji` or `EmojiText`. Fixed decorative glyphs in buttons, labels and toasts stay out; use lucide icons.
+
 ## Arabic RTL, typography, and time
 
 - Design for Arabic RTL first. Use logical CSS properties and zero Arabic letter spacing.

@@ -2,11 +2,14 @@ import React from 'react';
 import { MapPin, BatteryCharging, Smartphone, Circle, Moon, BellOff, Thermometer } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 import { ChargingStatusCard } from './DashboardStatusStrip';
+import { DesktopClock } from './DesktopClock';
+import { useIsMobileViewport } from '../lifeProfile/types';
 
 export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, travelState, phoneBattery, phoneChargeLimitPct, lifeProfile, dailyRhythmPlan, silentNotifications, weatherInfo, todayCalendarMeta, showSilentInbox, setShowSilentInbox,
   } = d;
+  const isMobile = useIsMobileViewport();
   return (
     <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-x-4 gap-y-3 pb-1">
       <div className="space-y-1 min-w-0">
@@ -81,7 +84,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
             </>
           )}
 
-          {phoneBattery && (
+          {phoneBattery && !isMobile && (
             <>
               <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
               <span
@@ -131,7 +134,10 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
           )}
         </div>
       </div>
-      <ChargingStatusCard d={d} />
+      <div className="max-md:contents md:flex md:items-center md:gap-4">
+        {!isMobile && <DesktopClock nowMinutes={d.nowMinutes} prayers={d.prayers} language={language} />}
+        <ChargingStatusCard d={d} />
+      </div>
     </header>
   );
 };
