@@ -1,6 +1,7 @@
 import type { ComponentType, KeyboardEvent, ReactNode } from 'react';
 import { LayoutGroup, m } from 'framer-motion';
 import { SCRUB_BORDER, SCRUB_SPRING } from './scrub/tokens';
+import { nextRovingIndex } from './rovingIndex';
 
 export interface SegmentedTabsProps {
   tabs: { id: string; label: string; Icon?: ComponentType; badge?: ReactNode; ariaLabel?: string }[];
@@ -18,7 +19,7 @@ export function SegmentPill({ layoutId }: { layoutId: string }) {
       aria-hidden="true"
       layoutId={layoutId}
       transition={SCRUB_SPRING}
-      className="pointer-events-none absolute inset-0.5 rounded-full border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15"
+      className="dr-rim pointer-events-none absolute inset-0.5 rounded-full border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15"
     />
   );
 }
@@ -33,24 +34,9 @@ export function SegmentedTabs({
     const index = buttons.findIndex((button) => button === event.target);
     if (index < 0) return;
 
-    let next: number;
-    switch (event.key) {
-      case 'Home':
-        next = 0;
-        break;
-      case 'End':
-        next = buttons.length - 1;
-        break;
-      case 'ArrowLeft':
-      case 'ArrowRight': {
-        const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
-        const step = (event.key === 'ArrowRight') === rtl ? -1 : 1;
-        next = (index + step + buttons.length) % buttons.length;
-        break;
-      }
-      default:
-        return;
-    }
+    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+    const next = nextRovingIndex(event.key, index, buttons.length, rtl);
+    if (next === null) return;
     event.preventDefault();
     buttons[next].focus();
     if (next !== selectedIndex) onChange(tabs[next].id);

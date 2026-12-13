@@ -29,6 +29,8 @@
   --dr-aqua: #7fffd4;
   --dr-ink-on-wash: #7fffd4;
   --dr-hairline: rgba(255, 255, 255, 0.1);
+  /* 1px specular line along the top of buttons and selected pills */
+  --dr-control-rim: color-mix(in srgb, var(--dr-aqua) 42%, transparent);
   --dr-aqua-strong: #66eec2;
   --dr-aqua-secondary: #2dd4bf;
 

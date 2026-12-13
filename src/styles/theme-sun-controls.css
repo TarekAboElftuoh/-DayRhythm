@@ -13,63 +13,70 @@ html.theme-sun *:focus-visible { outline-color: var(--dr-aqua); }
 @layer components {
   html.theme-sun .glass-btn,
   html.theme-sun .glass-pill {
-    background: var(--dr-well);
+    --btn-fill: var(--dr-well);
+    --btn-rim: var(--dr-control-rim);
     border-color: var(--dr-control-boundary);
     box-shadow: 0 1px 2px rgb(24 26 31 / 6%);
     color: inherit;
   }
+  html.theme-sun :is(.glass-btn, .glass-pill):disabled { --btn-rim: transparent; }
 
   html.theme-sun .glass-btn--primary {
-    background: var(--dr-aqua);
+    --btn-fill: var(--dr-aqua);
+    --btn-rim: color-mix(in srgb, var(--dr-on-accent) 45%, transparent);
     color: var(--dr-on-accent);
-    box-shadow: inset 0 1px 0 rgb(253 252 250 / 25%);
+    box-shadow: none;
   }
   html.theme-sun .glass-btn--primary::before {
     background: linear-gradient(105deg, transparent 30%, var(--dr-sweep-tint) 47%, var(--dr-sweep-peak) 53%, transparent 70%);
   }
   html.theme-sun .glass-btn--primary:is([data-sweep="run"], [data-ambient-sweep])::before { visibility: hidden; }
   html.theme-sun .glass-btn--primary:disabled {
-    background: var(--dr-track);
+    --btn-fill: var(--dr-track);
+    --btn-rim: transparent;
     color: var(--text-muted);
     box-shadow: none;
   }
   html.theme-sun .glass-btn--ghost {
-    background: transparent;
+    --btn-fill: transparent;
+    --btn-rim: transparent;
     border-color: transparent;
     box-shadow: none;
     color: var(--text-muted);
   }
   html.theme-sun .glass-btn--danger {
     --tone: var(--dr-danger);
+    --btn-rim: color-mix(in srgb, var(--dr-danger) 40%, transparent);
     color: var(--dr-danger-ink);
   }
   html.theme-sun .glass-btn--success {
     --tone: var(--dr-success);
+    --btn-rim: color-mix(in srgb, var(--dr-success) 40%, transparent);
     color: var(--dr-success-ink);
   }
   html.theme-sun :is(.glass-btn--danger, .glass-btn--success) {
-    background: color-mix(in srgb, var(--tone) 8%, transparent);
+    --btn-fill: color-mix(in srgb, var(--tone) 8%, transparent);
     border-color: color-mix(in srgb, var(--tone) 30%, transparent);
     box-shadow: none;
   }
 
   @media (hover: hover) and (pointer: fine) {
     html.theme-sun .glass-btn--ghost:enabled:hover {
-      background: var(--sun-hover);
+      --btn-fill: var(--sun-hover);
       border-color: var(--dr-hairline);
       color: var(--text-primary);
     }
     html.theme-sun :is(.glass-btn--danger, .glass-btn--success):enabled:hover {
-      background: color-mix(in srgb, var(--tone) 14%, transparent);
+      --btn-fill: color-mix(in srgb, var(--tone) 14%, transparent);
       border-color: color-mix(in srgb, var(--tone) 50%, transparent);
     }
     html.theme-sun .glass-btn--primary:enabled:hover {
-      background: var(--dr-aqua-strong);
+      --btn-fill: var(--dr-aqua-strong);
       color: var(--dr-on-accent);
     }
   }
   html.theme-sun .glass-btn--primary:enabled:active {
-    background: var(--sun-primary-pressed);
+    --btn-fill: var(--sun-primary-pressed);
     color: var(--dr-on-accent);
   }
 
@@ -90,9 +97,9 @@ html.theme-sun *:focus-visible { outline-color: var(--dr-aqua); }
     background: var(--dr-aqua);
   }
   html.theme-sun .glass-pill-active {
-    background: var(--sun-accent-wash-strong);
+    --btn-fill: var(--sun-accent-wash-strong);
+    --btn-rim: var(--dr-control-rim);
     border-color: var(--sun-accent-line);
     color: var(--sun-accent-ink);
-    box-shadow: inset 0 1px 0 rgb(253 252 250 / 45%);
   }
 }

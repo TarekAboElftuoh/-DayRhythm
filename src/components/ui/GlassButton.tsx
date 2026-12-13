@@ -9,6 +9,9 @@ export interface GlassButtonProps extends React.ButtonHTMLAttributes<HTMLButtonE
   size?: GlassButtonSize;
   /** One-shot light sweep on tap. Defaults to true for primary buttons. */
   sweep?: boolean;
+  /** Decorative icon placed on the logical side of the label. */
+  icon?: React.ReactNode;
+  iconPosition?: 'start' | 'end';
 }
 
 const VARIANT_CLASSES: Record<GlassButtonVariant, string> = {
@@ -29,7 +32,7 @@ const SIZE_CLASSES: Record<GlassButtonSize, string> = {
 
 /** Unified frosted-glass button primitive supporting DayRhythm dark & sun themes. */
 export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>(
-  ({ variant = 'default', size = 'md', sweep, type = 'button', className = '', onClick, children, ...rest }, ref) => {
+  ({ variant = 'default', size = 'md', sweep, icon, iconPosition = 'start', type = 'button', className = '', onClick, children, ...rest }, ref) => {
     const innerRef = useRef<HTMLButtonElement | null>(null);
     const shouldSweep = sweep ?? (variant === 'primary');
     const setRefs = useCallback((node: HTMLButtonElement | null) => {
@@ -40,13 +43,15 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
     }, [ref]);
 
     const handleClick: React.MouseEventHandler<HTMLButtonElement> = (e) => {
-      if (shouldSweep) triggerSweep(innerRef.current);
+      if (shouldSweep && !rest['aria-disabled']) triggerSweep(innerRef.current);
       onClick?.(e);
     };
 
     React.useEffect(() => {
       if (rest.disabled || !shouldSweep) cancelSweep(innerRef.current);
     }, [rest.disabled, shouldSweep]);
+
+    const iconNode = icon && <span aria-hidden="true" className="inline-flex shrink-0">{icon}</span>;
 
     return (
       <button
@@ -56,7 +61,9 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
         className={`dr-press inline-flex items-center justify-center gap-1.5 cursor-pointer select-none disabled:cursor-not-allowed ${variant === 'primary' ? 'disabled:opacity-100' : 'disabled:opacity-45'} ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
         {...rest}
       >
+        {iconPosition === 'start' && iconNode}
         {children}
+        {iconPosition === 'end' && iconNode}
       </button>
     );
   },

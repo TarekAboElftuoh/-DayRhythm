@@ -46,6 +46,7 @@ html.theme-sun {
   --dr-danger-soft: var(--dr-danger-ink);
 
   --dr-hairline: rgb(24 26 31 / 10%);
+  --dr-control-rim: color-mix(in srgb, var(--dr-aqua) 28%, transparent);
   --dr-hairline-strong: rgb(24 26 31 / 16%);
   --dr-control-boundary: rgb(24 26 31 / 50%);
   --dr-kind-border: var(--dr-hairline);
