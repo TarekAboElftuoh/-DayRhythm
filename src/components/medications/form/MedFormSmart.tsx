@@ -61,7 +61,7 @@ export function MedFormSmart({ form }: MedFormSmartProps) {
   return (
     <div dir="rtl" className="min-w-0 space-y-3 px-3 [letter-spacing:0] lg:col-start-2 lg:px-0 lg:pb-4">
       <FormSection
-        title="التكرار"
+        title="أيام التكرار"
         summary={draft.daysOfWeek.length ? <><bdi dir="ltr" className="tabular-nums">{draft.daysOfWeek.length}</bdi> أيام</> : 'يومياً'}
       >
         <div className="@container">
@@ -114,8 +114,8 @@ export function MedFormSmart({ form }: MedFormSmartProps) {
             step={5}
             value={draft.minimumDoseIntervalMinutes ?? ''}
             onChange={(e) => form.changeField('minimumDoseIntervalMinutes', e.target.value)}
-            placeholder="اختياري — يُترك فارغاً إذا لم يُحدد"
-            className="min-h-[44px] w-full rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--dr-aqua)] focus:outline-none [html.theme-sun_&]:text-[var(--text-muted)]"
+            placeholder="اختياري"
+            className="min-h-[44px] w-full rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[var(--sun-input-bg)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--dr-aqua)] focus:outline-none"
           />
         </label>
       </FormSection>

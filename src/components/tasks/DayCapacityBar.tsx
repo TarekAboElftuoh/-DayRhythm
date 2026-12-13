@@ -1,7 +1,6 @@
 import React from 'react';
 import { computeDayCapacity, type DayCapacityInput } from './dayCapacity';
-
-const clock = (min: number): string => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+import { formatDurationAr } from '../../engines/rhythm/constants';
 
 /** Today's planned task time against the free time left before bed. */
 export const DayCapacityBar: React.FC<DayCapacityInput> = (input) => {
@@ -23,10 +22,10 @@ export const DayCapacityBar: React.FC<DayCapacityInput> = (input) => {
         />
       </div>
       {over ? (
-        <p className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-700">اليوم مزدحم بـ <bdi className="font-mono-tabular">{clock(overMin)}</bdi></p>
+        <p className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-700">يتجاوز المخطط الوقت المتاح بمقدار <bdi dir="rtl" className="font-mono-tabular">{formatDurationAr(overMin)}</bdi></p>
       ) : (
         <p className="text-xs text-[var(--text-muted)]">
-          فاضي <bdi className="font-mono-tabular">{clock(freeMin)}</bdi> · مخطط <bdi className="font-mono-tabular">{clock(plannedMin)}</bdi>
+          المتاح <bdi dir="rtl" className="font-mono-tabular">{formatDurationAr(freeMin)}</bdi> · المخطط <bdi dir="rtl" className="font-mono-tabular">{formatDurationAr(plannedMin)}</bdi>
         </p>
       )}
     </div>

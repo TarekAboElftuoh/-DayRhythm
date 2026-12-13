@@ -5,7 +5,7 @@ import { ErrorBoundary } from '../ErrorBoundary';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { countDueHabits, orderHabitsForDisplay } from '../../engines/rhythm/habitDisplayOrder';
 import type { AppLanguage, DynamicHabit, ResolvedHabitPlacement } from '../../types/dayrhythm';
-import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
+import { DYNAMIC_HABIT_ANCHOR_LABELS, formatDurationAr } from '../../engines/lifeRhythmEngine';
 import { magnetLabelAr } from '../../engines/rhythm/habitMagnet';
 import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
 import { useCompletionHold } from '../../hooks/useCompletionHold';
@@ -59,13 +59,13 @@ export const HabitsSection = React.memo(function HabitsSection({
   return (
     <ErrorBoundary sectionTitle="عادات" compact>
       <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 transition-colors duration-200 focus-within:border-[var(--border-active)] ${glassSurface}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
-          <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+          <h2 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
             <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
             <span>عادات</span>
             {dueCount.total > 0 && (
               <span className="font-mono-tabular text-xs font-medium text-[var(--text-muted)]">
-                · {dueCount.done}/{dueCount.total}
+                · <bdi dir="ltr">{dueCount.done}/{dueCount.total}</bdi>
               </span>
             )}
           </h2>
@@ -92,7 +92,7 @@ export const HabitsSection = React.memo(function HabitsSection({
         {resolvedHabits.length === 0 ? (
           <EmptyState
             icon={CheckCircle2}
-            title="لا توجد عادات حالية مفعّلة اليوم — أضف عادة لتتكيّف تلقائياً مع أوقاتك الفاضية."
+            title="لا عادات مجدولة اليوم."
           />
         ) : (
           <MotionMaxScope>
@@ -116,7 +116,7 @@ export const HabitsSection = React.memo(function HabitsSection({
         {showPlannedHabits && plannedHabits.length > 0 && (
           <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2">
             <div className="text-xs font-semibold text-[var(--text-muted)]">
-              عادات مستقبلية (مؤجلة حتى تفعيلها)
+              عادات بانتظار التفعيل
             </div>
             <div className="divide-y divide-[var(--border-subtle)]">
               {plannedHabits.map((ph) => {
@@ -136,7 +136,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                           </>
                         ) : (
                           anchorMeta.labelAr
-                        )} · {ph.reminderOnly ? reminderLabelAr() : `${ph.durationMin} د`}
+                        )} · {ph.reminderOnly ? reminderLabelAr() : formatDurationAr(ph.durationMin)}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">

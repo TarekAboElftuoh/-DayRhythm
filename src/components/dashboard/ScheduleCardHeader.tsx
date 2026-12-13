@@ -23,7 +23,7 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onTo
   const isSchedule = isSplit || scheduleCardMode === 'schedule';
   const cue = useMemo(() => taskTabCue(d.dayTasks.tasks, todayCairoIso), [d.dayTasks.tasks, todayCairoIso]);
 
-  const title = { today: 'جدول اليوم', tomorrow: 'جدول غداً', special: 'المميز', done: 'المنتهي' }[timelineFilter];
+  const title = { today: 'جدول اليوم', tomorrow: 'جدول الغد', special: 'المميز', done: 'المنتهي' }[timelineFilter];
   const actions: ('event' | 'task')[] = [];
   if (isSchedule && calendarConnected) actions.push('event');
   if (isSplit || !isSchedule) actions.push('task');
@@ -43,7 +43,7 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onTo
         role="tab"
         aria-selected={active}
         onClick={() => setScheduleCardMode(mode)}
-        className={`px-3 relative flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-xl py-1 text-xs md:text-sm cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-aqua)] font-semibold' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] [html.theme-sun_&]:hover:bg-[var(--sun-hover)]'}`}
+        className={`px-2 sm:px-3 relative flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-xl py-1 text-xs md:text-sm cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-aqua)] font-semibold' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] [html.theme-sun_&]:hover:bg-[var(--sun-hover)]'}`}
       >
         {active && (
           <m.span
@@ -60,7 +60,7 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onTo
   };
 
   return (
-    <div className="flex flex-nowrap items-center justify-between gap-2 min-h-[44px] pb-3 border-b border-[var(--border-subtle)] [html.theme-sun_&]:border-[var(--sun-hairline)]">
+    <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px] pb-3 border-b border-[var(--border-subtle)] [html.theme-sun_&]:border-[var(--sun-hairline)]">
       <h2 className="font-bold text-[var(--text-primary)] flex items-center min-w-0 truncate text-[15px] sm:text-base md:text-lg gap-1.5 sm:gap-2">
         {isSchedule ? (
           <Calendar strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
@@ -100,8 +100,8 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, isSplit, onTo
             variant={isSplit ? 'pill-active' : 'pill'}
             size="sm"
             aria-pressed={isSplit}
-            aria-label="عرض الجدول والمهام معاً"
-            title="عرض الجدول والمهام معاً"
+            aria-label="عرض الجدول والمهام معًا"
+            title="عرض الجدول والمهام معًا"
             onClick={onToggleSplit}
             className="min-h-11 min-w-11"
           >

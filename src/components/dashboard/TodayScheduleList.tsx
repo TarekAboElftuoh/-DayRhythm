@@ -31,14 +31,20 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     if (item.habitId && item.habit?.completedDates.includes(todayCairoIso)) onToggleHabitToday?.(item.habitId);
     if (item.scheduleBlockId && item.scheduleBlock?.completed) onToggleComplete(item.scheduleBlockId, false);
   };
-  const dayDone = timelineFilter === 'today' && dayTimelineModel.unplacedBlocks.length === 0
+  const { wakeMin, bedtimeMin, freeWindows, lockedBlocks } = dayTimelineModel;
+  // Today's timeline starts at wake time. A bedtime after midnight belongs to tomorrow.
+  const hasTimeLeft = ({ startMin, durationMin }: { startMin: number; durationMin: number }) =>
+    (startMin < wakeMin ? startMin + 1440 : startMin) + Math.max(1, durationMin) > nowMinutes;
+  const dayDone = timelineFilter === 'today' && bedtimeMin > wakeMin && nowMinutes >= bedtimeMin
+    && !freeWindows.some(hasTimeLeft)
+    && !lockedBlocks.some((block) => block.kind !== 'sleep' && hasTimeLeft(block))
+    && dayTimelineModel.unplacedBlocks.length === 0
     && dayTimelineModel.placedBlocks.every(isBackgroundTimelineItem);
   return (
     <MedDoseToggleContext.Provider value={d.onToggleMedication}>
     {dayDone && (
-      <div role="status" dir="rtl" className={`mt-3.5 rounded-xl border px-3.5 py-3 text-center text-xs ${glassSurface}`}>
-        <div className="text-sm font-bold text-[var(--text-primary)]">اليوم انتهى</div>
-        <div className="mt-0.5 text-[var(--text-muted)]">مفيش مواعيد متبقية النهارده — تقدر تجهّز بكرة من تبويب «غداً».</div>
+      <div role="status" dir="rtl" className={`mt-3 rounded-xl border px-4 py-3 text-center text-xs ${glassSurface}`}>
+        <span className="text-[var(--text-muted)]">لا مواعيد متبقية اليوم. يمكنك مراجعة جدول الغد.</span>
       </div>
     )}
     <DayTimelineView

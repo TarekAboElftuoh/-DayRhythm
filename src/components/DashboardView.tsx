@@ -24,7 +24,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const split = useScheduleSplit();
 
   return (
-    <div className="mx-auto max-w-[1380px] px-3 sm:px-5 py-3 sm:py-5 space-y-4 md:space-y-6 overflow-x-clip text-sm md:text-base">
+    <div className="mx-auto max-w-[1380px] px-3 sm:px-5 py-4 sm:py-5 space-y-3 sm:space-y-5 overflow-x-clip text-sm md:text-base">
       <ContextBar d={d} />
       <DashboardStatusStrip d={d} />
       <PriorityAlertsStrip d={d} />
@@ -38,7 +38,6 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         calendarConnected={d.calendarConnected}
         prayersReady={d.prayersReady}
         locationResolutionState={d.locationResolutionState}
-        onOpenAssistant={d.onOpenAssistant}
         activeTimeZone={d.activeTimeZone}
         sunlightSessions={d.sunlightSessions}
         sunlightEnabled={d.sunlightEnabled}
@@ -54,9 +53,9 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         heroProgressPct={d.heroProgressPct}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start">
         {/* Phones flatten both columns (contents) so the order-* classes interleave the cards. */}
-        <div className={split.isSplit ? 'contents lg:block lg:col-span-12 lg:space-y-6' : 'contents lg:block lg:col-span-7 lg:space-y-6'}>
+        <div className={split.isSplit ? 'contents lg:block lg:col-span-12 lg:space-y-5' : 'contents lg:block lg:col-span-7 lg:space-y-5'}>
           <div className="order-1 lg:order-none min-w-0 empty:hidden">
             <ScheduleAndTasksCard d={d} split={split} />
           </div>
@@ -64,7 +63,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
             <CreativeAndGmailSection d={d} />
           </div>
         </div>
-        <div className={split.isSplit ? 'contents lg:grid lg:col-span-12 lg:grid-cols-3 lg:items-start lg:gap-6' : 'contents lg:block lg:col-span-5 lg:space-y-6'}>
+        <div className={split.isSplit ? 'contents lg:grid lg:col-span-12 lg:grid-cols-3 lg:items-start lg:gap-5' : 'contents lg:block lg:col-span-5 lg:space-y-5'}>
           <div className="order-2 lg:order-none min-w-0 empty:hidden">
             <HabitsSection
               language={d.language}

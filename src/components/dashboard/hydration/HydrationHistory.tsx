@@ -15,21 +15,23 @@ export const HydrationHistory: React.FC<{
   setShowChart: React.Dispatch<React.SetStateAction<boolean>>;
 }> = ({ language, hydrationHistory, weatherInfo, cupSizeMl, showChart, setShowChart }) => {
   if (hydrationHistory.length === 0) return null;
+  const week = hydrationHistory.slice(-7);
+  const cups = week.reduce((total, day) => total + day.cupsLogged, 0);
+  const goals = week.filter((day) => day.cupsLogged >= Math.max(1, day.targetCups)).length;
   return (
-    <div className="pt-2 border-t border-white/[0.06] space-y-1">
+    <div className="pt-2 border-t border-[var(--border-subtle)] space-y-1">
       <button
         type="button"
         aria-expanded={showChart}
         onClick={() => setShowChart((v) => !v)}
-        className="w-full min-h-[44px] sm:min-h-[32px] flex items-center justify-between gap-2 text-xs text-zinc-400 hover:text-[var(--dr-aqua)] cursor-pointer"
+        className="w-full min-h-[44px] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer"
       >
         <span className="flex items-center gap-1">
           {showChart ? <ChevronUp strokeWidth={1.75} className="w-4 h-4" /> : <BarChart3 strokeWidth={1.75} className="w-4 h-4" />}
-          <span>{showChart ? 'إخفاء التفاصيل' : 'سجل آخر 7 أيام'}</span>
+          <span>{showChart ? 'إخفاء التفاصيل' : 'السجل الأسبوعي'}</span>
         </span>
         <span className="font-mono-tabular text-[var(--dr-aqua)]">
-          {hydrationHistory.reduce((acc, d) => acc + d.cupsLogged, 0)} كوب ·{' '}
-          {hydrationHistory.filter((d) => d.cupsLogged >= Math.max(1, d.targetCups)).length}/7 هدف
+          <bdi dir="ltr">{cups}</bdi> كوب · أيام تحقق الهدف <bdi dir="ltr">{goals}/{week.length}</bdi>
         </span>
       </button>
 
@@ -45,7 +47,7 @@ export const HydrationHistory: React.FC<{
           className="block w-full cursor-pointer"
         >
           <span className="grid grid-cols-7 gap-1 min-w-0">
-            {hydrationHistory.slice(-7).map((day, idx, arr) => {
+            {week.map((day, idx, arr) => {
               const isTodayCell = idx === arr.length - 1;
               const ratio = Math.min(1, day.cupsLogged / Math.max(1, day.targetCups));
               const hitGoal = day.cupsLogged >= Math.max(1, day.targetCups);
@@ -58,17 +60,17 @@ export const HydrationHistory: React.FC<{
                       ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10'
                       : isTodayCell
                         ? 'border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/[0.07]'
-                        : 'border-white/[0.06] bg-white/[0.02]'
+                        : 'border-[var(--border-subtle)] bg-white/[0.02]'
                   }`}
                 >
                   <span
                     className={`block text-xs truncate ${
-                      isTodayCell ? 'text-[var(--dr-aqua)] font-bold' : 'text-zinc-500'
+                      isTodayCell ? 'text-[var(--dr-aqua)] font-bold' : 'text-[var(--text-muted)]'
                     }`}
                   >
                     {isTodayCell ? 'اليوم' : day.labelAr}
                   </span>
-                  <span className="block h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden my-0.5">
+                  <span className="block h-1.5 w-full rounded-full bg-white/[0.08] [html.theme-sun_&]:bg-[var(--sun-track)] overflow-hidden my-0.5">
                     <span
                       className={`block h-full w-full rounded-full transition-transform duration-300 ${
                         language === 'ar' ? 'origin-right' : 'origin-left'
@@ -81,8 +83,8 @@ export const HydrationHistory: React.FC<{
                       hitGoal
                         ? 'text-[var(--dr-success)]'
                         : day.cupsLogged > 0
-                          ? 'text-zinc-200'
-                          : 'text-zinc-500'
+                          ? 'text-[var(--text-primary)]'
+                          : 'text-[var(--text-muted)]'
                     }`}
                   >
                     {day.cupsLogged}

@@ -61,7 +61,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
             <div className="flex items-center gap-2 min-w-0">
               <Pill strokeWidth={1.5} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
-              <h2 className="text-base font-bold text-white truncate">العلاجات والمكملات</h2>
+              <h2 className="text-base font-bold text-[var(--text-primary)] truncate">العلاجات والمكملات</h2>
               {medications.length > 0 && (
                 <AdherenceRing
                   taken={medAdherenceSummary.todayTakenDoses}
@@ -70,16 +70,18 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
                 />
               )}
             </div>
-            <GlassButton size="sm" onClick={openAddMed} aria-haspopup="dialog" className="shrink-0 text-[var(--dr-aqua)]">
-              <Plus strokeWidth={2} className="w-4 h-4" aria-hidden="true" />
-              <span>إضافة</span>
-            </GlassButton>
+            {medications.length > 0 && (
+              <GlassButton size="sm" onClick={openAddMed} aria-haspopup="dialog" className="min-h-11 shrink-0 text-[var(--dr-aqua)]">
+                <Plus strokeWidth={2} className="w-4 h-4" aria-hidden="true" />
+                <span>إضافة</span>
+              </GlassButton>
+            )}
           </div>
 
           {medications.length === 0 ? (
             <EmptyState
               icon={Pill}
-              title="لا توجد علاجات أو مكملات مضافة بعد."
+              title="لا توجد علاجات أو مكملات."
               actionLabel="أضف أول علاج"
               onAction={openAddMed}
             />
@@ -107,10 +109,10 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
                 type="button"
                 onClick={() => setShowMedChart((v) => !v)}
                 aria-expanded={showMedChart}
-                className="min-h-[44px] sm:min-h-0 py-1 text-xs text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="min-h-[44px] py-1 text-xs text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <BarChart3 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-                <span>تحليل <bdi dir="ltr">14</bdi> يوم وتوقع الشراء</span>
+                <span>تحليل <bdi dir="ltr">14</bdi> يومًا وموعد الشراء المتوقع</span>
                 {showMedChart ? <ChevronUp strokeWidth={1.75} className="w-4 h-4" /> : <ChevronDown strokeWidth={1.75} className="w-4 h-4" />}
               </button>
               {showMedChart && (

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2, Calendar, ExternalLink } from 'lucide-react';
+import { Trash2, ExternalLink } from 'lucide-react';
 import { formatIsoTo12h } from '../../engines/prayerEngine';
 import { resolveDisplayEventDescription } from '../../utils/eventDefaultDescription';
 import type { DashboardController } from './useDashboardController';
@@ -13,13 +13,9 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
     <>
       {/* Non-Routine / Special Upcoming Events (7 days) */}
               <div className="mt-4">
-                {!calendarConnected ? (
-                  <div className="py-6 text-center text-xs text-zinc-500">
-                    سجّل الدخول بحساب Google لعرض المواعيد المميزة.
-                  </div>
-                ) : nonRoutineUpcomingEvents.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-zinc-500">
-                    لا توجد مواعيد استثنائية خلال الأيام الـ 7 القادمة.
+                {nonRoutineUpcomingEvents.length === 0 || !calendarConnected ? (
+                  <div className="py-3 text-center text-xs text-[var(--text-muted)]">
+                    {calendarConnected ? 'لا مواعيد مميزة خلال الأيام السبعة المقبلة.' : 'تظهر هنا المواعيد المميزة من التقويم.'}
                   </div>
                 ) : (
                   <div className="divide-y divide-white/[0.06]">
@@ -43,20 +39,20 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 className="w-2 h-2 rounded-full shrink-0"
                                 style={{ backgroundColor: ev.calendarColor || 'var(--dr-aqua)' }}
                               />
-                              <span className="font-semibold text-white break-words">{title}</span>
-                              <span className="text-xs font-medium text-amber-300">
+                              <span className="font-semibold text-[var(--text-primary)] break-words">{title}</span>
+                              <span className="text-xs font-medium text-[var(--text-muted)]">
                                 · {dayLabel}
                               </span>
                               {ev.calendarTitle && ev.calendarTitle !== calendarUserEmail && (
-                                <span className="text-xs text-zinc-500">· {ev.calendarTitle}</span>
+                                <span className="text-xs text-[var(--text-muted)]">· {ev.calendarTitle}</span>
                               )}
                             </div>
-                            <div className="text-xs text-zinc-400 mt-1 leading-relaxed line-clamp-2">
+                            <div className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed line-clamp-2">
                               {resolveDisplayEventDescription(title, detail)}
                             </div>
                             <div className="font-mono-tabular text-xs text-[var(--dr-aqua)] mt-1 whitespace-nowrap">
                               {ev.isAllDay
-                                ? `${dayLabel} · طوال اليوم`
+                                ? 'طوال اليوم'
                                 : `${formatIsoTo12h(ev.start, language, { timeZone: activeTimeZone })}${
                                     ev.end
                                       ? ` – ${formatIsoTo12h(ev.end, language, { includeDate: false, timeZone: activeTimeZone })}`
@@ -70,7 +66,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                                 href={ev.htmlLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-xl text-[var(--dr-success)] hover:bg-white/10"
+                                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--dr-success)] hover:bg-white/10"
                                 title="فتح في Google Calendar"
                               >
                                 <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
@@ -79,7 +75,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteGoogleEv(ev)}
-                              className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                               title="حذف"
                             >
                               <Trash2 strokeWidth={1.75} className="w-4 h-4" />

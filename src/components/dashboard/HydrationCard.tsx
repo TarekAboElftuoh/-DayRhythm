@@ -58,7 +58,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
   }, [waterPct]);
   return (
     <ErrorBoundary sectionTitle="الماء والترطيب" compact>
-      <section className={`relative rounded-2xl border p-3.5 sm:p-4 space-y-2.5 ${cardSurface}`}>
+      <section className={`relative rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
         <Celebrate active={celebrateWater} />
         <HydrationHeader
           language={language}
@@ -70,8 +70,8 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
         />
 
         {weatherInfo && weatherInfo.heatBonusMl > 0 && (
-          <div className="text-xs font-mono-tabular text-amber-300">
-            {weatherInfo.icon} <bdi dir="ltr">+{weatherInfo.heatBonusMl}</bdi> مل إضافية لحرارة اليوم (<bdi dir="ltr">{weatherInfo.maxTempC}°C</bdi>)
+          <div className="text-xs font-mono-tabular text-[var(--text-muted)]">
+            <bdi dir="ltr">+{weatherInfo.heatBonusMl}</bdi> مل إضافية بسبب الحرارة (<bdi dir="ltr">{weatherInfo.maxTempC}°C</bdi>)
           </div>
         )}
 
@@ -86,42 +86,40 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
         />
 
         {/* Clean Next-Cup Reminder Line */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] text-xs">
-          <div className="flex items-center gap-1.5 text-zinc-300 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs">
+          <div className="flex items-center gap-1.5 text-[var(--text-primary)] min-w-0">
             <Bell strokeWidth={1.75}
               className={`w-4 h-4 shrink-0 ${
                 waterRemindersEnabled
-                  ? nextCup.kind === 'next' && nextCup.slot.kind === 'wake_electrolyte'
-                    ? 'text-[#FBBF24]'
-                    : 'text-[var(--dr-aqua)]'
-                  : 'text-zinc-500'
+                  ? 'text-[var(--dr-aqua)]'
+                  : 'text-[var(--text-muted)]'
               }`}
             />
             {nextCup.kind === 'next' ? (
               nextCup.slot.kind === 'wake_electrolyte' ? (
                 <div className="min-w-0">
                   <div className="truncate font-mono-tabular">
-                    <span className="text-[#FBBF24] font-semibold">كوب الاستيقاظ · إلكترولايت</span> ·{' '}
-                    <strong className="text-[#FBBF24]">
+                    <span className="text-[var(--dr-aqua)] font-semibold">{nextCup.slot.silent ? 'كوب الإفطار' : 'كوب الاستيقاظ'} · أملاح</span> ·{' '}
+                    <strong className="text-[var(--dr-aqua)]">
                       {formatMinutes12h(nextCup.slot.timeMinutes, language)}
                     </strong>
                   </div>
                   {nextCup.slot.noteAr ? (
-                    <div className="truncate text-[11px] text-zinc-400 mt-0.5">{nextCup.slot.noteAr}</div>
+                    <div className="truncate text-[11px] text-[var(--text-muted)] mt-0.5">{nextCup.slot.noteAr}</div>
                   ) : null}
                 </div>
               ) : (
                 <span className="truncate font-mono-tabular">
-                  كوب #{nextCup.slot.cupIndex} ·{' '}
+                  الكوب <bdi dir="ltr">{nextCup.slot.cupIndex}</bdi> ·{' '}
                   <strong className="text-[var(--dr-aqua)]">
                     {formatMinutes12h(nextCup.slot.timeMinutes, language)}
                   </strong>
                 </span>
               )
             ) : nextCup.kind === 'remaining' ? (
-              <span className="truncate font-mono-tabular text-zinc-400">أكواب لم تُسجَّل: {nextCup.count}</span>
+              <span className="truncate font-mono-tabular text-[var(--text-muted)]">أكواب غير مسجلة <bdi dir="ltr">{nextCup.count}</bdi></span>
             ) : (
-              <span className="text-[var(--dr-success)] font-semibold">أتممت هدف اليوم ✓</span>
+              <span className="text-[var(--dr-success)] font-semibold">حققت هدف اليوم</span>
             )}
           </div>
 
@@ -136,7 +134,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
               <button
                 type="button"
                 onClick={() => void onRequestNotificationPermission()}
-                className="min-h-[44px] sm:min-h-0 px-3 sm:px-2 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-xs font-medium text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
+                className="min-h-[44px] px-3 sm:px-2 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-xs font-medium text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
               >
                 الإشعارات
               </button>
@@ -154,12 +152,12 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
         />
 
         {/* Read-only cup times */}
-        <div className="pt-1.5 border-t border-white/[0.06] text-xs">
+        <div className="pt-1.5 border-t border-[var(--border-subtle)] text-xs">
           <button
             type="button"
             aria-expanded={showHydrationSchedule}
             onClick={() => setShowHydrationSchedule((v) => !v)}
-            className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+            className="min-h-[44px] min-w-[44px] text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
           >
             <span>مواعيد الأكواب</span>
             {showHydrationSchedule ? (
@@ -171,33 +169,29 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
         </div>
 
         {showHydrationSchedule && (
-          <ul className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pt-1">
+          <ul className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto pt-1">
             {hydrationSlots.map((slot, idx) => {
               const done = hydrationToday.slots[idx];
               const isWake = slot.kind === 'wake_electrolyte';
               return (
                 <li
                   key={slot.cupIndex}
-                  className={`rounded-xl border px-2.5 py-2 text-end text-xs ${
+                  className={`rounded-xl border px-2 py-2 text-start text-xs ${
                     done
-                      ? isWake
-                        ? 'border-[#FBBF24]/50 bg-[#FBBF24]/12 text-[#FBBF24]'
-                        : 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
-                      : isWake
-                        ? 'border-[#FBBF24]/45 bg-[#FBBF24]/[0.06] text-amber-200'
-                        : 'border-white/[0.07] bg-white/[0.02] text-zinc-300'
+                      ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1 font-mono-tabular">
+                  <div className="flex flex-wrap items-center justify-between gap-1 font-mono-tabular">
                     <span className="font-bold truncate">
                       {done ? '✓ ' : ''}
-                      {isWake ? (slot.silent ? 'إلكترولايت الإفطار' : 'كوب الاستيقاظ · إلكترولايت') : `كوب ${slot.cupIndex}`}
+                      {isWake ? (slot.silent ? 'أملاح الإفطار' : 'أملاح الاستيقاظ') : `كوب ${slot.cupIndex}`}
                     </span>
                     <span className="shrink-0">{formatMinutes12h(slot.timeMinutes, language)}</span>
                   </div>
-                  {slot.windowAr ? <div className="text-xs text-zinc-500 truncate mt-0.5">{slot.windowAr}</div> : null}
+                  {slot.windowAr ? <div className="text-xs text-[var(--text-muted)] truncate mt-0.5">{slot.windowAr}</div> : null}
                   {isWake && slot.noteAr ? (
-                    <div className="text-[11px] text-amber-300/80 truncate mt-0.5">{slot.noteAr}</div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">{slot.noteAr}</div>
                   ) : null}
                 </li>
               );

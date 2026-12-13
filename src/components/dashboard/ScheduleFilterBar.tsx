@@ -6,7 +6,7 @@ import { FluentEmoji } from '../FluentEmoji';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
 
-/** Schedule filters, trash button and drawer, and the signed-out prompt. */
+/** Schedule filters, trash button and drawer, and the offline demo. */
 export const ScheduleFilterBar: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, useOfflineDemo, onToggleOfflineDemo, onRestoreBlock, onRestoreAllDeleted, calendarConnected, showTrash,
@@ -21,7 +21,7 @@ export const ScheduleFilterBar: React.FC<{ d: DashboardController }> = ({ d }) =
   ] as const;
   return (
     <>
-      <div className="mt-2.5 flex items-center gap-1.5">
+      <div className="mt-3 flex items-center gap-2">
         <div role="tablist" aria-label="تصفية الجدول" className="grid grid-cols-4 flex-1 min-w-0 p-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] [html.theme-sun_&]:border-[var(--sun-hairline)]">
           {tabs.map((tab) => {
             const active = timelineFilter === tab.id;
@@ -45,7 +45,7 @@ export const ScheduleFilterBar: React.FC<{ d: DashboardController }> = ({ d }) =
                 <span className="relative z-10">{tab.label}</span>
                 {tab.count > 0 && <bdi className="relative z-10 font-mono-tabular text-xs opacity-75">{tab.count}</bdi>}
                 {tab.id === 'today' && unplaced > 0 && (
-                  <span aria-label={`${unplaced} عناصر تحتاج توظيف`} className="relative z-10 px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 [html.theme-sun_&]:text-amber-800 text-xs font-mono-tabular font-bold">
+                  <span aria-label={`${unplaced} عناصر غير مجدولة`} className="relative z-10 px-1 rounded-full bg-amber-400/20 text-amber-300 [html.theme-sun_&]:text-amber-800 text-xs font-mono-tabular font-bold">
                     {unplaced}
                   </span>
                 )}
@@ -82,9 +82,8 @@ export const ScheduleFilterBar: React.FC<{ d: DashboardController }> = ({ d }) =
       )}
 
       {!calendarConnected && !useOfflineDemo && (
-        <div className="mt-4 rounded-xl border border-dashed border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[var(--bg-surface)] p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-[var(--text-primary)]">سجّل الدخول بحساب <bdi dir="ltr">Google</bdi> لعرض جدولك ومهامك الفعلية.</div>
-          <GlassButton size="sm" onClick={onToggleOfflineDemo}>عرض نموذج مؤقت</GlassButton>
+        <div className="mt-2 flex justify-center">
+          <GlassButton size="sm" className="min-h-11" onClick={onToggleOfflineDemo}>عرض جدول تجريبي</GlassButton>
         </div>
       )}
     </>

@@ -12,33 +12,32 @@ export const HydrationCupGrid: React.FC<{
   scheduledSlots: DailyRhythmPlan['hydrationSlots'];
   onToggleWaterSlot: (index: number) => void;
 } & CupRules> = ({ language, slots, scheduledSlots, onToggleWaterSlot, nowMinutes, lowEnergyActive, waterPaused }) => (
-  <div className="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5">
+  <div className="grid grid-cols-[repeat(auto-fit,minmax(48px,1fr))] gap-2">
     {Array.from({ length: cupViewCount(scheduledSlots.length, slots) }, (_, idx) => {
       const filled = Boolean(slots[idx]);
       const plan = scheduledSlots[idx];
       const late = isCupLate(scheduledSlots, slots, idx, { nowMinutes, lowEnergyActive, waterPaused });
       const isWakeElectrolyte = plan?.kind === 'wake_electrolyte';
+      const label = isWakeElectrolyte ? (plan.silent ? 'كوب الإفطار' : 'كوب الاستيقاظ') : `كوب ${idx + 1}`;
+      const description = `${label} · ${plan ? formatMinutes12h(plan.timeMinutes, language) : 'إضافي'}${late ? ' · متأخر' : ''}`;
       return (
         <Pressable
           key={idx}
           type="button"
           onClick={() => onToggleWaterSlot(idx)}
           aria-pressed={filled}
-          title={`${isWakeElectrolyte ? 'كوب الاستيقاظ · إلكترولايت' : `كوب ${idx + 1}`} · ${plan ? formatMinutes12h(plan.timeMinutes, language) : 'إضافي'}${late ? ' · متأخر' : ''}`}
-          className={`min-h-[44px] rounded-xl font-mono-tabular text-xs font-bold flex items-center justify-center gap-0.5 cursor-pointer select-none ${
-            isWakeElectrolyte
-              ? filled
-                ? 'bg-[#FBBF24] text-black hover:bg-[#FCD34D]'
-                : 'bg-[#FBBF24]/10 border border-[#FBBF24]/75 text-[#FBBF24] hover:bg-[#FBBF24]/18'
-              : filled
-                ? 'glass-btn glass-btn--primary'
-                : late
-                  // amber-300 darkens in Day mode on its own
-                  ? 'bg-transparent border border-amber-300/70 text-amber-300 hover:bg-white/[0.06]'
-                  : 'bg-white/[0.04] border border-[var(--border-subtle)] text-zinc-400 hover:bg-white/[0.1] hover:text-white'
+          aria-label={description}
+          title={description}
+          className={`relative min-h-11 rounded-xl border font-mono-tabular text-sm font-semibold cursor-pointer transition-colors ${
+            filled
+              ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-black [html.theme-sun_&]:text-white'
+              : isWakeElectrolyte
+                ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--dr-aqua)]'
           }`}
         >
-          <span>{idx + 1}</span>
+          <bdi dir="ltr">{idx + 1}</bdi>
+          {late && <span aria-hidden="true" className="absolute top-1 end-1 size-2 rounded-full bg-amber-400 [html.theme-sun_&]:bg-amber-700" />}
         </Pressable>
       );
     })}
