@@ -32,7 +32,7 @@ import { useFreeGapPicker } from './useFreeGapPicker';
 export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, activeTimeZone, travelState, lifeProfile, habits, medications, calendarEvents, isSyncingAutoPlace, onDeleteDayTask,
-    calendarConnected, dayTasks, sunlightSettings, tomorrowCairoIso, formatCairoDayHeading, onOpenAssistantWithPrompt,
+    calendarConnected, dayTasks, sunlightSettings, tomorrowCairoIso, formatCairoDayHeading,
     autoPlacedBlockStarts, autoPlacedBlockDurations, localEventDetails, unplacedLocalBlockIds, tomorrowMoves, onToggleHabitLockMerge,
   } = d;
   const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);
@@ -136,13 +136,6 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
           embedded listOnly={false} viewMode={viewMode} language={language} onViewModeChange={setViewMode}
           showBackgroundEvents={showSystem} onToggleBackground={toggleSystem}
         />
-        <button
-          type="button"
-          onClick={() => onOpenAssistantWithPrompt(`راجع مواعيد الغد (${tomorrowCairoIso}) من تقويمي وساعدني في ترتيب الأولويات`)}
-          className="dr-press inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-[var(--dr-aqua)] hover:underline cursor-pointer"
-        >
-          جهّز الغد مع <bdi dir="ltr">Gemini</bdi>
-        </button>
       </ScheduleViewTools>
 
       <p className="mt-4 text-xs text-[var(--text-muted)]">{formatCairoDayHeading(tomorrowCairoIso)}</p>

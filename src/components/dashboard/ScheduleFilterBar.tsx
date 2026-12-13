@@ -55,7 +55,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
         <div className="flex h-11 items-center gap-2">
           <ScheduleToolbarSlot setTarget={setTarget} />
           {deletedBlocks.length > 0 && (
-            <GlassButton size="icon" aria-label={`المحذوفات (${deletedBlocks.length})`} title="المحذوفات" aria-expanded={showTrash} onClick={() => setShowTrash((v) => !v)} className="relative size-11 shrink-0 overflow-visible">
+            <GlassButton variant="pill" size="icon" aria-label={`المحذوفات (${deletedBlocks.length})`} title="المحذوفات" aria-expanded={showTrash} onClick={() => setShowTrash((v) => !v)} className="relative size-11 shrink-0 overflow-visible rounded-full!">
               <Trash2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
               <bdi dir="ltr" aria-hidden="true" className="absolute -top-1 -start-1 min-w-[16px] h-4 px-1 rounded-full bg-well sun:bg-[var(--bg-surface)] border border-hairline text-[11px] leading-4 text-center font-mono-tabular text-ink">
                 {deletedBlocks.length}
