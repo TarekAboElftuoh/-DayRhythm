@@ -45,11 +45,11 @@ export function HeroPrayerStrip({
                       : 'text-[var(--text-muted)]'
                   }`}
                 >
-                  <bdi dir="ltr">{showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}</bdi>
+                  <bdi>{showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}</bdi>
                 </div>
                 {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
                   <div className="font-mono-tabular text-[11px] text-[var(--text-muted)] mt-1 whitespace-nowrap">
-                    <bdi dir="ltr">{formatMinutes12h(p.adhanMinutes, language)}</bdi>
+                    <bdi>{formatMinutes12h(p.adhanMinutes, language)}</bdi>
                   </div>
                 )}
               </div>

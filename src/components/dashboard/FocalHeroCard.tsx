@@ -102,17 +102,17 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                         ? nextAlarmBlock.isAllDay
                           ? 'طوال اليوم'
                           : <>
-                            <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin, language)}</bdi>
+                            <bdi>{formatMinutes12h(nextAlarmBlock.startMin, language)}</bdi>
                             {nextAlarmBlock.durationMin !== 0 && (
-                              <> – <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}</bdi></>
+                              <> – <bdi>{formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}</bdi></>
                             )}
                             {nextAlarmBlock.durationMin > 0 && ` · ${formatDurationAr(nextAlarmBlock.durationMin)}`}
                           </>
                         : guestNextPrayer
                           ? <>
-                            <bdi dir="ltr">{formatMinutes12h(guestNextPrayer.prayer.adhanMinutes, language)}</bdi>
+                            <bdi>{formatMinutes12h(guestNextPrayer.prayer.adhanMinutes, language)}</bdi>
                             {guestNextPrayer.prayer.alarmMinutes !== guestNextPrayer.prayer.adhanMinutes && (
-                              <> · {language === 'ar' ? 'التنبيه' : 'alarm'} <bdi dir="ltr">{formatMinutes12h(guestNextPrayer.prayer.alarmMinutes, language)}</bdi></>
+                              <> · {language === 'ar' ? 'التنبيه' : 'alarm'} <bdi>{formatMinutes12h(guestNextPrayer.prayer.alarmMinutes, language)}</bdi></>
                             )}
                           </>
                           : null}

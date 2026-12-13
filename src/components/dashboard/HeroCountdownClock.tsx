@@ -64,7 +64,7 @@ export const HeroCountdownClock = React.memo(function HeroCountdownClock({
   guestNextPrayer,
 }: HeroCountdownClockProps) {
   const readSecond = useCallback(() => getNowSecInTimeZone(activeTimeZone), [activeTimeZone]);
-  const hasCountdown = Boolean(calendarConnected ? nextAlarmBlock : guestNextPrayer);
+  const hasCountdown = Boolean(nextAlarmBlock ?? guestNextPrayer);
   const nowSecOfDay = useVisibleTick(readSecond, 1000, { enabled: hasCountdown });
 
   if (!hasCountdown) {
@@ -81,14 +81,12 @@ export const HeroCountdownClock = React.memo(function HeroCountdownClock({
   let clock = '';
   let caption = '';
 
-  if (!calendarConnected) {
-    if (guestNextPrayer) {
-      const rem = Math.max(0, guestNextPrayer.targetSec - nowSecOfDay);
-      clock = formatSecClock(rem);
-      caption = language === 'ar'
-        ? `حتى أذان ${guestNextPrayer.prayer.nameAr}`
-        : `Until ${guestNextPrayer.prayer.nameEn} adhan`;
-    }
+  if (!nextAlarmBlock && guestNextPrayer) {
+    const rem = Math.max(0, guestNextPrayer.targetSec - nowSecOfDay);
+    clock = formatSecClock(rem);
+    caption = language === 'ar'
+      ? `حتى أذان ${guestNextPrayer.prayer.nameAr}`
+      : `Until ${guestNextPrayer.prayer.nameEn} adhan`;
   } else if (nextAlarmBlock) {
     if (isNextBlockHappeningNow) {
       const endSec = (nextAlarmBlock.startMin + Math.max(1, nextAlarmBlock.durationMin)) * 60;
