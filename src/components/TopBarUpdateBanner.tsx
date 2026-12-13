@@ -12,7 +12,7 @@ export const TopBarUpdateBanner: React.FC<{
   <div
     data-update-banner
     dir={language === 'ar' ? 'rtl' : 'ltr'}
-    className="border-b border-[var(--dr-aqua)]/25 bg-[#041210]/95"
+    className="border-b border-[var(--dr-aqua)]/25 bg-well"
   >
     <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-2 px-3 sm:px-6 py-1 sm:py-2 text-xs">
       <div className="flex items-center gap-2 min-w-0">

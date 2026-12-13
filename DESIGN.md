@@ -7,10 +7,12 @@ rhythm, primary action, and active navigation the clearest visual emphasis.
 
 | Token | AMOLED | Sun |
 |---|---|---|
-| Canvas | `#000000` | `#eef1f4` |
-| Opaque surfaces | `#000000`, `#09090B`, `#18181B` | `#ffffff` |
+| Canvas | `#000000` | `#F3F1EC` |
+| Opaque surfaces | `#000000`, `#09090B`, `#18181B` | `#FAF9F6` for cards, `#FDFCFA` for elevated surfaces and modals |
+| Tracks and locked surfaces | `--dr-track`, `--bg-locked` | `#EAE7E0` |
+| Primary and muted text | `#FFFFFF`, `#94B8B2` | `#181A1F`, `#4A5058` |
 | Surface boundaries | 1px hairline borders | 1px hairline borders |
-| Accent | `#7FFFD4` | `#0A7A61` for accent text and controls on light surfaces |
+| Accent | `#7FFFD4` | `#0B6E58` for accent text and controls on light surfaces |
 | Surface and interaction tokens | | `--sun-elev-1` for elevation, `--sun-track` for tracks, `--sun-hover` for hover states |
 
 Reserve success, caution, and destructive colors for their respective states.

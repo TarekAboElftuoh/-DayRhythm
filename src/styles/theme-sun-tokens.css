@@ -72,9 +72,6 @@ html.theme-sun {
   --dr-border-active: var(--border-active);
   --dr-border-locked: var(--border-locked);
 
-  /* Wave Z removes these shims after migration to semantic utilities. */
-  --color-black: #FAF9F6;
-  --color-white: #181A1F;
   --color-zinc-50: #181A1F;
   --color-zinc-100: #181A1F;
   --color-zinc-200: #181A1F;

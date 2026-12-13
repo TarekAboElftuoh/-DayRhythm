@@ -28,15 +28,10 @@ const EXTRA_WAVE_FILES = [
 // Pre-existing non-wave files frozen outside the UI polish wave.
 // Never add UI wave files here.
 const LEGACY_LINE_ALLOWLIST = new Set([
-  'components/AndroidPermissionsCard.tsx',
-  'components/MedicationConsumptionChart.tsx',
-  'components/MemoryItemCard.tsx',
   'components/dashboard/useDayTasks.ts',
   'components/dashboard/useTimelineModel.ts',
   'components/dashboard/useTimelineMoves.ts',
   'components/gemini/sendChatTurn.ts',
-  'components/timeline/TimeGrid.tsx',
-  'styles/glass.css',
 ]);
 
 const LEGACY_PATTERN_ALLOWLIST = new Set([
@@ -51,6 +46,10 @@ const LEGACY_DIGIT_ALLOWLIST = new Set([
 const BANNED_PATTERN_RE = /backdrop-filter|backdrop-blur|transition-all|\bsetInterval\b/;
 const ARABIC_INDIC_DIGIT_RE = /[\u0660-\u0669]/;
 const SUB_11PX_TEXT_RE = /text-\[(?:[789]|10)px\]/;
+const RAW_COLOR_RE = /\b(?:(?:bg|text)-(?:black|white)|(?:border|divide)-white)\b/;
+const RAW_BACKGROUND_SELECTOR_RE = /\[\s*class\s*\*=\s*["'](?:bg|from)-\[#/;
+// Stop at the variant's closing bracket so [&>button]:hover: stays valid.
+const RAW_INTERACTION_RE = /active:scale-|\[&(?:[^\s[\]]|\[[^\]]*\])*:hover\b/;
 
 function walkUiFiles(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -73,6 +72,26 @@ const TARGET_FILES = [
 ];
 
 describe('uiHygieneGuard source scan', () => {
+  it('requires semantic colors, shared press and hover utilities, and root motion features', () => {
+    const violations: string[] = [];
+    for (const file of walkUiFiles(SRC_ROOT)) {
+      const rel = toRel(file);
+      const checkColors = rel !== 'components/lifeProfile/PrayerDurationControls.tsx';
+      const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+      lines.forEach((line, idx) => {
+        if (
+          (checkColors && RAW_COLOR_RE.test(line)) ||
+          RAW_BACKGROUND_SELECTOR_RE.test(line) ||
+          RAW_INTERACTION_RE.test(line) ||
+          line.includes('MotionMaxScope')
+        ) {
+          violations.push(`${rel}:${idx + 1}: ${line.trim()}`);
+        }
+      });
+    }
+    expect(violations).toEqual([]);
+  });
+
   it('keeps UI wave files at or below 240 lines', () => {
     const violations: string[] = [];
     for (const file of TARGET_FILES) {

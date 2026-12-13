@@ -26,7 +26,7 @@ export const HabitDialPrayerLayer = React.memo(function HabitDialPrayerLayer({
               strokeWidth="4"
               style={{ opacity: on ? 1 : 0.45, transition: 'opacity 190ms ease-out' }}
             />
-            {dot && <circle cx={dot.x} cy={dot.y} r="2" fill="var(--color-white)" />}
+            {dot && <circle cx={dot.x} cy={dot.y} r="2" fill="var(--text-primary)" />}
           </g>
         );
       })}
