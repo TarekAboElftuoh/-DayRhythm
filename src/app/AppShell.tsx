@@ -15,7 +15,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
     themeWaveDirection, activeTab, handleSelectTab, 
     language, setLanguage, activeBrandLogo, handleCheckAppUpdates, isCheckingUpdates,
-    availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage, toastTone,
+    availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage, toastTone, showToast,
     needsAuth,
     activeLocation, activeTimeZone, capsulePrefs, capsuleTimerState, googleDriveSynced, syncPulseSeq,
     handleAcknowledgeAudioAlert, handleAddMemory, handleApplyTravel, 
@@ -93,7 +93,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
 
       <PullIndicator pullPx={pullPx} refreshing={refreshing} />
 
-      {toastMessage && <Toast message={toastMessage} tone={toastTone} />}
+      {toastMessage && <Toast message={toastMessage} tone={toastTone} onDismiss={() => showToast('')} />}
       <SpecialFastPrompt todayCairoIso={todayCairoIso} activeTimeZone={activeTimeZone} />
 
       <main className={borderless ? `flex-1 min-h-0 overflow-y-auto ${mainPadClass}` : mainPadClass} onScroll={borderless ? onMainScroll : undefined}>

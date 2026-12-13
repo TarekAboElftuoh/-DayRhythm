@@ -5,7 +5,7 @@ import { formatMinutes12h, formatTime24To12h } from '../../engines/prayerEngine'
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
 import { PcModalFrame } from '../ui/PcModalFrame';
-import { GlassButton } from '../ui/GlassButton';
+import { ConfirmFooter } from '../ui/ConfirmFooter';
 import { dashSheetBackdrop } from '../ui/sheetTokens';
 
 const PANEL =
@@ -68,19 +68,12 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                     : <><bdi>{formatMinutes12h(hero.startMin, language)}</bdi> – <bdi>{formatMinutes12h(hero.startMin + hero.durationMin, language)}</bdi></>}
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <GlassButton
-                variant="primary"
-                size="sm"
-                className="flex-1"
-                onClick={completeHero}
-              >
-                <span>نعم، تم الإنجاز</span>
-              </GlassButton>
-              <GlassButton size="sm" onClick={closeHero}>
-                إلغاء
-              </GlassButton>
-            </div>
+            <ConfirmFooter
+              tone="primary"
+              labels={{ idle: 'إنجاز المهمة' }}
+              onCancel={closeHero}
+              onConfirm={completeHero}
+            />
           </>
         )}
       </PcModalFrame>
@@ -101,20 +94,13 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               هل تريد حذف «<bdi>{confirmDeleteGoogleEv.summary}</bdi>» نهائياً من <bdi dir="ltr">Google Calendar</bdi>؟
             </p>
-            <div className="flex items-center gap-2">
-              <GlassButton
-                variant="danger"
-                size="sm"
-                className="flex-1"
-                disabled={syncLoading}
-                onClick={handleConfirmDeleteGoogleEvent}
-              >
-                {syncLoading ? 'جارٍ الحذف' : 'تأكيد الحذف'}
-              </GlassButton>
-              <GlassButton size="sm" onClick={() => setConfirmDeleteGoogleEv(null)}>
-                إلغاء
-              </GlassButton>
-            </div>
+            <ConfirmFooter
+              tone="danger"
+              status={syncLoading ? 'pending' : 'idle'}
+              labels={{ idle: 'حذف الحدث', pending: 'جارٍ الحذف' }}
+              onCancel={() => setConfirmDeleteGoogleEv(null)}
+              onConfirm={handleConfirmDeleteGoogleEvent}
+            />
           </>
         )}
       </PcModalFrame>
@@ -146,20 +132,13 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 {pendingGmailEventConfirm.summaryAr}
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <GlassButton
-                variant="primary"
-                size="sm"
-                className="flex-1"
-                disabled={syncLoading}
-                onClick={handleConfirmAddGmailEvent}
-              >
-                {syncLoading ? 'جارٍ الإضافة' : 'تأكيد الإضافة إلى التقويم'}
-              </GlassButton>
-              <GlassButton size="sm" onClick={() => setPendingGmailEventConfirm(null)}>
-                إلغاء
-              </GlassButton>
-            </div>
+            <ConfirmFooter
+              tone="primary"
+              status={syncLoading ? 'pending' : 'idle'}
+              labels={{ idle: 'إضافة إلى التقويم', pending: 'جارٍ الإضافة' }}
+              onCancel={() => setPendingGmailEventConfirm(null)}
+              onConfirm={handleConfirmAddGmailEvent}
+            />
           </>
         )}
       </PcModalFrame>
@@ -193,20 +172,13 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 اختيرت من أوقات فراغك بعيداً عن الصلوات والنوم ومواعيد التقويم
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <GlassButton
-                variant="primary"
-                size="sm"
-                className="flex-1"
-                disabled={syncLoading}
-                onClick={() => void handleConfirmScheduleCreative()}
-              >
-                {syncLoading ? 'جارٍ التثبيت' : 'تأكيد التثبيت في التقويم'}
-              </GlassButton>
-              <GlassButton size="sm" onClick={() => setPendingCreativeCalendarConfirm(null)}>
-                إلغاء
-              </GlassButton>
-            </div>
+            <ConfirmFooter
+              tone="primary"
+              status={syncLoading ? 'pending' : 'idle'}
+              labels={{ idle: 'تثبيت في التقويم', pending: 'جارٍ التثبيت' }}
+              onCancel={() => setPendingCreativeCalendarConfirm(null)}
+              onConfirm={() => void handleConfirmScheduleCreative()}
+            />
           </>
         )}
       </PcModalFrame>

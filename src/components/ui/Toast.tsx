@@ -1,6 +1,8 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { observeViewportRect } from './useAnchoredPopover';
 import { createPortal } from 'react-dom';
+import { m } from 'framer-motion';
+import { shouldDismiss } from './swipeDismiss';
 import { CheckCircle2, AlertTriangle, XCircle, Info } from 'lucide-react';
 
 export type ToastTone = 'success' | 'error' | 'warning' | 'info';
@@ -12,9 +14,9 @@ const TONE: Record<ToastTone, { Icon: typeof Info; iconClass: string }> = {
   info: { Icon: Info, iconClass: 'text-[var(--dr-aqua)]' },
 };
 
-type ToastProps = { message: string; tone?: ToastTone };
+type ToastProps = { message: string; tone?: ToastTone; onDismiss?: () => void };
 
-function ToastContent({ message, tone = 'info' }: ToastProps) {
+function ToastContent({ message, tone = 'info', onDismiss }: ToastProps) {
   const toastRef = useRef<HTMLDivElement>(null);
   const { Icon, iconClass } = TONE[tone];
 
@@ -55,10 +57,22 @@ function ToastContent({ message, tone = 'info' }: ToastProps) {
     <div
       ref={toastRef}
       role="status"
-      className="pointer-events-none fixed z-[45] inset-x-7 top-[calc(env(safe-area-inset-top)+4rem)] mx-auto w-fit max-w-[min(32rem,calc(100%-3.5rem))] rounded-xl border border-hairline bg-[var(--dr-modal-surface)] px-4 py-3 flex items-center gap-2 text-[13px] font-medium text-ink"
+      className="pointer-events-none fixed z-[45] inset-x-7 top-[calc(env(safe-area-inset-top)+4rem)] mx-auto w-fit max-w-[min(32rem,calc(100%-3.5rem))]"
     >
-      <Icon className={`w-4 h-4 shrink-0 ${iconClass}`} strokeWidth={1.75} aria-hidden="true" />
-      <span dir="auto" className="min-w-0 break-words">{message}</span>
+      {/* Only the card takes pointers; the positioned shell lets taps through. */}
+      <m.div
+        key={message}
+        drag={onDismiss ? 'x' : false}
+        dragSnapToOrigin
+        onDragEnd={(_, info) => {
+          if (shouldDismiss(info.offset.x, info.velocity.x)) onDismiss?.();
+        }}
+        style={{ touchAction: 'pan-y' }}
+        className={`flex items-center gap-2 rounded-xl border border-hairline bg-[var(--dr-modal-surface)] px-4 py-3 text-[13px] font-medium text-ink ${onDismiss ? 'pointer-events-auto' : ''}`}
+      >
+        <Icon className={`w-4 h-4 shrink-0 ${iconClass}`} strokeWidth={1.75} aria-hidden="true" />
+        <span dir="auto" className="min-w-0 break-words">{message}</span>
+      </m.div>
     </div>
   );
 }

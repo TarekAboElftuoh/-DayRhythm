@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { Undo2 } from 'lucide-react';
 import { FluentEmoji } from '../FluentEmoji';
 import { clearUndoOffer, readUndoOffer, subscribeUndoOffer } from './undoStore';
+import { shouldDismiss } from './swipeDismiss';
 
 const UNDO_MS = 8000;
 const DOCK_ID = 'dr-undo-dock';
@@ -22,7 +23,7 @@ function getDock(): HTMLElement {
   return dock;
 }
 
-/** Compact "deleted · undo" pill. A new `id` restarts the 8s window; `null` hides it. */
+/** Compact "deleted · undo" pill. A new `id` restarts the 8s window; `null` or a swipe hides it. */
 export const UndoPill: React.FC<{
   id: string | null;
   label: string;
@@ -32,8 +33,15 @@ export const UndoPill: React.FC<{
 }> = ({ id, label, emoji, onUndo, onExpire }) => {
   const expire = useRef(onExpire);
   expire.current = onExpire;
+  // Local: the shake-undo caller has no onExpire to clear its own id.
+  const [dismissedId, setDismissedId] = useState<string | null>(null);
+  if (dismissedId !== null && id !== dismissedId) setDismissedId(null);
+  const visibleId = id !== dismissedId ? id : null;
+  // A swipe must never count as the tap that undoes.
+  const draggingRef = useRef(false);
+  const suppressTapUntilRef = useRef(0);
   useEffect(() => {
-    if (!id) return undefined;
+    if (!visibleId) return undefined;
     const dock = getDock();
     let remaining = UNDO_MS;
     let started = 0;
@@ -57,14 +65,27 @@ export const UndoPill: React.FC<{
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [id]);
+  }, [visibleId]);
 
   if (typeof document === 'undefined') return null;
   return createPortal(
     <AnimatePresence>
-      {id && (
+      {visibleId && (
         <m.button
-          key={id} type="button" dir="rtl" onClick={onUndo}
+          key={visibleId} type="button" dir="rtl"
+          onClick={() => {
+            if (draggingRef.current || performance.now() < suppressTapUntilRef.current) return;
+            onUndo();
+          }}
+          drag="x" dragSnapToOrigin style={{ touchAction: 'pan-y' }}
+          onDragStart={() => { draggingRef.current = true; }}
+          onDragEnd={(_, info) => {
+            draggingRef.current = false;
+            suppressTapUntilRef.current = performance.now() + 350;
+            if (!shouldDismiss(info.offset.x, info.velocity.x)) return;
+            setDismissedId(visibleId);
+            expire.current?.();
+          }}
           initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 460, damping: 36 }}
           className="dr-press glass-elevated pointer-events-auto flex h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border border-hairline px-4 text-xs font-medium text-ink"

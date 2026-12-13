@@ -6,6 +6,8 @@ import { formatTime24To12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
 import { PcModalFrame } from '../ui/PcModalFrame';
 import { GlassButton } from '../ui/GlassButton';
+import { GlassCheckbox } from '../ui/GlassCheckbox';
+import { ConfirmFooter } from '../ui/ConfirmFooter';
 
 export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -79,14 +81,11 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                 </p>
                 <div className="flex flex-col gap-2">
                   <GlassButton
-                    variant="danger"
-                    onClick={() => {
-                      setDeleteMedStep(2);
-                      setDeleteMedConfirmed(false);
-                    }}
-                    className="w-full text-xs font-bold"
+                    variant="default"
+                    onClick={cancel}
+                    className="w-full text-xs"
                   >
-                    متابعة للحذف
+                    إلغاء — الاحتفاظ بالعلاج
                   </GlassButton>
                   <GlassButton
                     variant="primary"
@@ -104,54 +103,48 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                     اطلب من <bdi dir="ltr">Gemini</bdi> الحذف والمراجعة
                   </GlassButton>
                   <GlassButton
-                    variant="default"
-                    onClick={cancel}
-                    className="w-full text-xs"
+                    variant="danger"
+                    onClick={() => {
+                      setDeleteMedStep(2);
+                      setDeleteMedConfirmed(false);
+                    }}
+                    className="w-full text-xs font-bold"
                   >
-                    إلغاء — الاحتفاظ بالعلاج
+                    متابعة للحذف
                   </GlassButton>
                 </div>
               </div>
             ) : (
               <div className="space-y-3">
-                <label className="flex min-h-11 items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/[0.06] p-3 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
+                <label className="flex min-h-12 items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/[0.06] p-1.5 pe-3 cursor-pointer select-none">
+                  <GlassCheckbox
+                    tone="danger"
                     checked={deleteMedConfirmed}
-                    onChange={(e) => setDeleteMedConfirmed(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-rose-500 cursor-pointer shrink-0"
+                    onChange={setDeleteMedConfirmed}
+                    ariaLabelledBy="delete-med-confirm-label"
                   />
-                  <span className="text-xs text-ink leading-relaxed">
+                  <span id="delete-med-confirm-label" className="text-xs text-ink leading-relaxed">
                     نعم، أؤكد حذف <strong className="text-ink">«<bdi>{pendingDeleteMed.name}</bdi>»</strong> نهائياً من قائمتي والسحابة وإيقاف التذكير به
                   </span>
                 </label>
 
-                <div className="flex items-center gap-2">
-                  <GlassButton
-                    variant="danger"
-                    disabled={!deleteMedConfirmed}
-                    onClick={() => {
-                      const targetId = pendingDeleteMed.id;
-                      setPendingDeleteMed(null);
-                      setDeleteMedStep(1);
-                      setDeleteMedConfirmed(false);
-                      onDeleteMedication(targetId);
-                    }}
-                    className="flex-1 text-xs font-bold"
-                  >
-                    تأكيد الحذف النهائي
-                  </GlassButton>
-                  <GlassButton
-                    variant="default"
-                    onClick={() => {
-                      setDeleteMedStep(1);
-                      setDeleteMedConfirmed(false);
-                    }}
-                    className="text-xs"
-                  >
-                    رجوع
-                  </GlassButton>
-                </div>
+                <ConfirmFooter
+                  tone="danger"
+                  disabled={!deleteMedConfirmed}
+                  labels={{ idle: 'حذف العلاج نهائياً' }}
+                  cancelLabel="رجوع"
+                  onCancel={() => {
+                    setDeleteMedStep(1);
+                    setDeleteMedConfirmed(false);
+                  }}
+                  onConfirm={() => {
+                    const targetId = pendingDeleteMed.id;
+                    setPendingDeleteMed(null);
+                    setDeleteMedStep(1);
+                    setDeleteMedConfirmed(false);
+                    onDeleteMedication(targetId);
+                  }}
+                />
               </div>
             )}
         </>
