@@ -64,8 +64,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 {hero.isAllDay
                   ? 'طوال اليوم'
                   : hero.durationMin === 0
-                    ? <bdi dir="ltr">{formatMinutes12h(hero.startMin, language)}</bdi>
-                    : <><bdi dir="ltr">{formatMinutes12h(hero.startMin, language)}</bdi> – <bdi dir="ltr">{formatMinutes12h(hero.startMin + hero.durationMin, language)}</bdi></>}
+                    ? <bdi>{formatMinutes12h(hero.startMin, language)}</bdi>
+                    : <><bdi>{formatMinutes12h(hero.startMin, language)}</bdi> – <bdi>{formatMinutes12h(hero.startMin + hero.durationMin, language)}</bdi></>}
               </div>
             </div>
             <div className="flex items-center gap-2">

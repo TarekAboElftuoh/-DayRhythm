@@ -151,6 +151,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             <FreeGapSlot
               gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language}
               dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={selectFocusedGap}
+              labelOffsetPx={freeLabelOffset(0, pooledBackgroundSlices.map((b) => b.topPx - focusTopPx), 20, STACKED_CONTENT_PX)}
             />
           )}
           {pooledBackgroundSlices.map((slice) => (
@@ -169,6 +170,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               <TimeBlockCard
                 variant="active" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language}
                 isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
+                nowOffsetPx={clampedNow >= slice.startMin && clampedNow < slice.endMin ? nowTopPx - slice.topPx : undefined}
                 isDragging={Boolean(dragState?.hasMoved && dragState.item.id === slice.data.id)}
                 shiftPx={shiftById && dragState?.item.id !== slice.data.id ? (shiftById.get(slice.data.id) ?? 0) : undefined}
                 dockedSystems={dockedSystemsByKey.get(slice.key)} onSelect={futureDay && !onSelectActiveItem ? undefined : handleSelectActive}

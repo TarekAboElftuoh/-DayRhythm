@@ -64,7 +64,7 @@ export const HydrationHistory: React.FC<{
                   }`}
                 >
                   <span
-                    className={`block text-xs truncate ${
+                    className={`block text-[11px] sm:text-xs truncate ${
                       isTodayCell ? 'text-[var(--dr-aqua)] font-bold' : 'text-[var(--text-muted)]'
                     }`}
                   >

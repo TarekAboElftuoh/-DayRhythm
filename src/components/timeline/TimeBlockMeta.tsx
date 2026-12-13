@@ -36,10 +36,10 @@ export function TimeBlockMeta({ item, language, compact, micro }: MetaProps) {
   );
 }
 
-export function TimeBlockDetails({ item, language }: Pick<MetaProps, 'item' | 'language'>) {
+export function TimeBlockDetails({ item, language, className = '' }: Pick<MetaProps, 'item' | 'language'> & { className?: string }) {
   return (
-    <div className="mt-1 hidden @[120px]:flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-      <span className="font-mono-tabular font-digits truncate">
+    <div className={`mt-1 hidden @[120px]:flex items-center justify-between gap-2 text-xs text-[var(--text-muted)] ${className}`}>
+      <span className="font-mono-tabular truncate">
         <bdi>{formatMinutes12h(item.startMin, language)}</bdi> – <bdi>{formatMinutes12h(item.endMin, language)}</bdi>
       </span>
       {item.subtitleAr && <span className="truncate"><bdi>{item.subtitleAr}</bdi></span>}

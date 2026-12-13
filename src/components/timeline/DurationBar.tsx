@@ -80,7 +80,7 @@ export const DurationBar = React.memo(function DurationBar({
         {formatDurationAr(value)}
       </span>
       <span className="relative z-10 pe-3 font-mono-tabular text-xs text-[var(--text-muted)]">
-        → {formatMinutes12h((startMin + value) % DAY_MIN, language)}
+        {language === 'ar' ? '←' : '→'} {formatMinutes12h((startMin + value) % DAY_MIN, language)}
       </span>
     </div>
   );

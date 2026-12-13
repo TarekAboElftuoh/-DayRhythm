@@ -58,7 +58,7 @@ export const TopBarActions: React.FC<{
         {hasUpdate && (
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute end-1 top-1 size-2 rounded-full bg-[var(--dr-aqua)] ring-2 ${
+            className={`pointer-events-none absolute end-2 top-2 size-2 rounded-full bg-[var(--dr-aqua)] ring-2 ${
               borderless ? 'ring-[var(--chrome-bg)]' : 'ring-[var(--bg-surface)]'
             }`}
           />

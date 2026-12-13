@@ -113,7 +113,7 @@ export const ChatComposer: React.FC<{
                 ? 'ابحث مباشرة على الويب...'
                 : 'اكتب أمرك لـ Gemini…'
         }
-        className="flex-1 min-w-0 min-h-[44px] max-h-[140px] resize-none rounded-2xl border border-hairline bg-[var(--bg-card)] px-4 py-2.5 text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)] leading-relaxed"
+        className="flex-1 min-w-0 min-h-[44px] max-h-[140px] resize-none rounded-2xl border border-hairline bg-[var(--bg-card)] px-4 py-2.5 text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)] leading-5"
       />
 
       {loading ? (

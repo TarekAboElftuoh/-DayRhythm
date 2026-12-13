@@ -67,7 +67,7 @@ export const ListStrip: React.FC<{
           className={`${listPill(on)} select-none`}
         >
           <span>{label}</span>
-          {count > 0 && <bdi dir="ltr" className="font-mono-tabular text-[11px] opacity-60">{count}</bdi>}
+          {count > 0 && <bdi dir="ltr" className="font-mono-tabular text-[11px]">{count}</bdi>}
         </button>
         {on && custom && (
           <button

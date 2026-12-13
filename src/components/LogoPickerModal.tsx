@@ -68,7 +68,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute top-2.5 end-2.5 rounded-xl bg-veil/80 border border-ink/15 sun:border-on-accent/15 px-2 py-0.5 font-digits text-xs font-bold text-[#7FFFD4]">
+                  <span className="absolute top-2.5 end-2.5 rounded-xl bg-veil/80 border border-ink/15 sun:border-on-accent/15 px-2 py-0.5 font-digits text-xs font-bold text-[#7FFFD4] sun:text-on-accent!">
                     <bdi dir="ltr">#{logo.number}</bdi>
                   </span>
                   {isSelected && (
@@ -80,7 +80,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
 
                 <div className="space-y-1">
                   <h3 className="text-sm font-bold text-ink">
-                    <bdi dir="ltr">{logo.number}.</bdi> {logo.titleAr}
+                    <bdi>{logo.number}</bdi>. {logo.titleAr}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                     {logo.descriptionAr}

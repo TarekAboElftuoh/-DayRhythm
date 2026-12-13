@@ -21,7 +21,7 @@ export const TopBarUpdateBanner: React.FC<{
         </span>
         <span className="text-zinc-200 truncate">
           {language === 'ar'
-            ? <>يتوفر تحديث لإيقاع اليوم (الإصدار الحالي <bdi dir="ltr">{availableUpdate.currentVersion}</bdi>)</>
+            ? <><span className="sm:hidden">يتوفر تحديث</span><span className="max-sm:hidden">يتوفر تحديث لإيقاع اليوم (الإصدار الحالي <bdi dir="ltr">{availableUpdate.currentVersion}</bdi>)</span></>
             : `New DayRhythm release available (current ${availableUpdate.currentVersion})`}
         </span>
       </div>

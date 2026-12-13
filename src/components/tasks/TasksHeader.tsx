@@ -60,7 +60,7 @@ export const TasksHeader: React.FC<{
                 }`}
               >
                 {VIEW_LABEL[view]}
-                {count > 0 && <span className="font-mono-tabular text-[11px] opacity-60"><bdi dir="ltr">{count}</bdi></span>}
+                {count > 0 && <span className="font-mono-tabular text-[11px]"><bdi dir="ltr">{count}</bdi></span>}
               </button>
             );
           })}

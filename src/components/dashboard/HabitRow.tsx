@@ -71,7 +71,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
           <div className={`font-medium truncate ${completedToday ? 'line-through text-[var(--text-muted)]' : 'text-ink'}`}>
             <EmojiText text={habit.title} size={14} />
           </div>
-          <div className="text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-1.5 mt-0.5">
+          <div className="text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-0.5">
             <span>
               <FluentEmoji emoji={anchorMeta.emoji} size={13} className="align-[-2px] me-1" />
               {item.labelAr ? (
@@ -85,22 +85,21 @@ export const HabitRow: React.FC<HabitRowProps> = ({
                 anchorMeta.labelAr
               )}
             </span>
-            {!habit.reminderOnly && <span>·</span>}
             {!habit.reminderOnly && (
               <span className="font-mono-tabular">{slot ? slot.endMin - slot.startMin : habit.durationMin} د</span>
             )}
-            {habit.reminderOnly && !slot && <span>· {reminderLabelAr()}</span>}
+            {habit.reminderOnly && !slot && <span>{reminderLabelAr()}</span>}
             {!dueToday && skippedReasonAr ? (
-              <span className="text-[var(--text-muted)]">· {skippedReasonAr}</span>
+              <span className="text-[var(--text-muted)]">{skippedReasonAr}</span>
             ) : slot ? (
               <span className="font-mono-tabular text-[var(--dr-aqua)]">
-                · {habit.reminderOnly
+                {habit.reminderOnly
                   ? reminderLabelAr(slot.startMin)
                   : `${formatMinutes12h(slot.startMin, language)} – ${formatMinutes12h(slot.endMin, language)}`}
                 {isFallbackSlot ? ' (بديل متاح)' : ''}
               </span>
             ) : isFlexibleUnplaced ? (
-              <span className="text-amber-300 sun:text-amber-800">· {skippedReasonAr ?? 'مرنة (حسب التفرغ)'}</span>
+              <span className="text-amber-300 sun:text-amber-800">{skippedReasonAr ?? 'مرنة (حسب التفرغ)'}</span>
             ) : null}
           </div>
         </div>

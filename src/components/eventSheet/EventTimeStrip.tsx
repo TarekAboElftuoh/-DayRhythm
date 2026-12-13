@@ -48,8 +48,8 @@ export const EventTimeStrip: React.FC<EventTimeStripProps> = ({
           <span>الوقت</span>
         </div>
         <div className="flex min-w-0 items-center gap-2 font-mono-tabular text-xs">
-          <bdi dir="ltr" className="font-semibold text-[var(--dr-aqua)]">
-            {durationMin > 0 ? `${startLabel} → ${endLabel}` : startLabel}
+          <bdi className="font-semibold text-[var(--dr-aqua)]">
+            {durationMin > 0 ? `${startLabel} ${language === 'ar' ? '←' : '→'} ${endLabel}` : startLabel}
           </bdi>
           <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
           <span className="shrink-0 text-[var(--text-muted)]">{durationLabel}</span>

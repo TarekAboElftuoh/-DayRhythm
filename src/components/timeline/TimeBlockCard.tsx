@@ -41,6 +41,7 @@ type TimeBlockCardProps =
       heightPx: number;
       language: AppLanguage;
       isNow: boolean;
+      nowOffsetPx?: number;
       isDragging?: boolean;
       shiftPx?: number;
       /** System pills docked inside this card; they take no lane and never shrink the card. */
@@ -94,6 +95,7 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
       heightPx={props.heightPx}
       language={props.language}
       isNow={props.isNow}
+      nowOffsetPx={props.nowOffsetPx}
       isDragging={props.isDragging}
       shiftPx={props.shiftPx}
       dockedSystems={props.dockedSystems}

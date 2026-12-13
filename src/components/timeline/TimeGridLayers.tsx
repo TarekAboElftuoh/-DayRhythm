@@ -191,7 +191,7 @@ export function TimeGridDragPreview({
           topPx < 36 ? 'top-full mt-1.5' : '-top-8'
         } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-[var(--dr-modal-surface)] px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
-        <span className="font-digits">
+        <span>
           <bdi>{formatMinutes12h(dragState.startMin, language)}</bdi>
           {!point && <> – <bdi>{formatMinutes12h(end, language)}</bdi></>}
         </span>

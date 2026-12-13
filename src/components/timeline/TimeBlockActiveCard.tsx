@@ -21,6 +21,8 @@ export interface ActiveTimeBlockCardProps {
   heightPx: number;
   language: AppLanguage;
   isNow: boolean;
+  /** Now line position from the card top; set only on the current card. */
+  nowOffsetPx?: number;
   isDragging?: boolean;
   /** Live displacement preview; defined (0 included) only while a sibling card is being dragged. */
   shiftPx?: number;
@@ -44,6 +46,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   heightPx,
   language,
   isNow,
+  nowOffsetPx,
   isDragging,
   shiftPx,
   dockedSystems,
@@ -59,6 +62,9 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const isMicro = heightPx < 30;
   // Pill tier (the 20px floor of <15-min slices): one fully rounded compact row.
   const isPill = heightPx <= 20;
+  // Tall current card: move the text off the now line when the line would cross it.
+  const crossed = heightPx >= 88 && nowOffsetPx !== undefined && Math.abs(nowOffsetPx - heightPx / 2) < 24;
+  const align = !crossed ? 'justify-center' : nowOffsetPx < heightPx / 2 ? 'justify-end pb-3' : 'justify-start pt-2';
   const movable = Boolean(onMovePointerDown);
   // Side-by-side blocks: on phones tighten chrome and allow 2-line titles when height permits.
   const sideBySide = (slot?.cols ?? 1) >= 2;
@@ -129,7 +135,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         ...(hasDocked ? { paddingInlineEnd: dockedSystems?.some(({ item }) => item.med) ? MED_RESERVE_PX : DOCKED_RESERVE_PX } : {}),
       }}
       aria-label={`${title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-3 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2'} text-start ${sideBySide ? 'max-sm:px-1.5' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} @container ${interactive && heightPx < 44 ? "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:h-11 pointer-coarse:before:content-['']" : ""} ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${borderClass} ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
+      className={`group absolute z-30 flex flex-col ${align} ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-3 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2'} text-start ${sideBySide ? 'max-sm:ps-2.5 max-sm:pe-1.5' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} @container ${interactive && heightPx < 44 ? "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:h-11 pointer-coarse:before:content-['']" : ""} ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${borderClass} ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
     >
       {surface.bar && <span aria-hidden="true" style={surface.bar.style} className={`pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full ${surface.bar.className}`} />}
       <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${sideBySide ? 'max-sm:gap-1' : ''} ${isTiny ? 'h-full' : ''}`}>
@@ -165,7 +171,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           <TimeBlockMeta item={item} language={language} compact={isCompact} micro={isMicro} />
         )}
       </div>
-      {!isCompact && <TimeBlockDetails item={item} language={language} />}
+      {!isCompact && <TimeBlockDetails item={item} language={language} className={showGrip ? (coarse ? 'ps-11' : 'ps-8') : ''} />}
 
       {movable && zones.resizePx > 0 && (!coarse || (heightPx >= 88 && widthPx >= 60)) && (
         <div

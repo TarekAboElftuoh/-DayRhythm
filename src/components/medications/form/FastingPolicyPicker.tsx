@@ -3,7 +3,7 @@ import { PillGroup } from '../../ui/scrub/PillGroup';
 import type { MedicationFastingPolicy } from '../../../types/rhythm/integrations';
 
 const OPTIONS: ReadonlyArray<{ id: MedicationFastingPolicy; label: string }> = [
-  { id: 'auto-nearest', label: 'الأقرب تلقائياً' },
+  { id: 'auto-nearest', label: 'تلقائي' },
   { id: 'before-fajr', label: 'قبل الفجر' },
   { id: 'after-maghrib', label: 'بعد المغرب' },
   { id: 'skip', label: 'تخطي' },
@@ -38,8 +38,8 @@ export function FastingPolicyPicker({ value, onChange, layoutId, preview, classN
       {preview && (
         <p className="text-xs text-[var(--text-primary)]" aria-live="polite">
           {preview.to
-            ? <><bdi dir="ltr">{preview.from}</bdi> ← <bdi dir="ltr">{preview.to}</bdi>{preview.reason ? ` (${preview.reason})` : ''}</>
-            : <><bdi dir="ltr">{preview.from}</bdi> · متخطى اليوم</>}
+            ? <><bdi>{preview.from}</bdi> ← <bdi>{preview.to}</bdi>{preview.reason ? ` (${preview.reason})` : ''}</>
+            : <><bdi>{preview.from}</bdi> · متخطى اليوم</>}
         </p>
       )}
     </div>

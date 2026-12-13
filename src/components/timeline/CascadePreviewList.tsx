@@ -25,7 +25,7 @@ export const CascadePreviewList: React.FC<CascadePreviewListProps> = ({ plan, la
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-muted)]">
-          <span className="font-mono-tabular line-through opacity-75">
+          <span className="font-mono-tabular line-through opacity-75 sun:opacity-100">
             <bdi>{formatMinutes12h(mv.prevStartMin, language)}</bdi>
           </span>
           <ArrowLeft strokeWidth={1.75} className="w-3 h-3 shrink-0" aria-hidden="true" />

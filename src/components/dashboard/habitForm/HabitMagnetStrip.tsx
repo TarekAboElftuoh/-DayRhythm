@@ -60,8 +60,10 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
     if (!row || !chip) return;
     const a = chip.getBoundingClientRect();
     const b = row.getBoundingClientRect();
-    if (a.left < b.left) row.scrollLeft += a.left - b.left;
-    else if (a.right > b.right) row.scrollLeft += a.right - b.right;
+    // Rects are measured while the sheet is still scaled in; scrollLeft is in layout px.
+    const k = row.offsetWidth / b.width || 1;
+    if (a.left < b.left) row.scrollLeft += (a.left - b.left) * k;
+    else if (a.right > b.right) row.scrollLeft += (a.right - b.right) * k;
   }, [picked, anyFree, isDragging]);
 
   const pick = (period: HabitMagnetPeriod) => {

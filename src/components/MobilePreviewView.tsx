@@ -103,7 +103,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   const permissionsMissing = isAndroid && hasMissingAndroidPermission(androidPerms);
 
   return (
-    <div dir="rtl" className="mx-auto max-w-[1040px] px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+    <div dir="rtl" className="mx-auto max-w-[1040px] px-7 sm:px-6 py-4 sm:py-6 space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-locked)]">
         <div>
           <h1 className="text-lg font-semibold text-ink">إعدادات الهاتف</h1>

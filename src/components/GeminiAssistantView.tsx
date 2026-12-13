@@ -41,7 +41,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
     ? 'text-amber-300 sun:text-amber-700'
     : conn.geminiStatus.connected
       ? 'text-[var(--dr-success)]'
-      : 'text-rose-400 sun:text-rose-600';
+      : 'text-rose-400 sun:text-[var(--dr-danger)]';
   const resetLabel = mode === 'chat' ? 'محادثة جديدة' : mode === 'maps' ? 'مسح الخرائط' : 'مسح البحث';
   const gpsCoordsMatch = gpsStatus.match(/^(.*)\((-?\d+\.\d+,\s*-?\d+\.\d+)\)$/);
 
@@ -54,7 +54,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   };
 
   return (
-    <div data-gemini-active={props.isActive || undefined} data-keyboard-open={isKeyboardOpen} className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[1380px] gap-2 lg:gap-4 px-3 sm:px-6 py-2 lg:py-4">
+    <div data-gemini-active={props.isActive || undefined} data-keyboard-open={isKeyboardOpen} className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[1380px] gap-2 lg:gap-4 px-7 sm:px-6 py-2 lg:py-4">
       <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between shrink-0 gap-2 pb-2 lg:gap-3 lg:pb-4 border-b border-hairline">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -69,7 +69,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
               className="whitespace-nowrap"
             >
               {isOffline ? (
-                <WifiOff strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-rose-400 sun:text-rose-600" aria-hidden="true" />
+                <WifiOff strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-rose-400 sun:text-[var(--dr-danger)]" aria-hidden="true" />
               ) : (
                 <span className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`} aria-hidden="true" />
               )}

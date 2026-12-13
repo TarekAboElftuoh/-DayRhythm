@@ -132,7 +132,7 @@ export const LiveAlertsSection: React.FC<{
                   label="وقت ظهور الكبسولة"
                   options={[5, 10, 15, 20, 30, 0].map((m) => ({
                     id: m,
-                    label: m === 0 ? 'دائماً' : formatLeadMinutesAr(m),
+                    label: m === 0 ? 'دائماً' : `${m} د`,
                   }))}
                   value={alwaysOn ? 0 : deviceSettings.liveAlertsLeadMinutes}
                   onChange={(m) =>

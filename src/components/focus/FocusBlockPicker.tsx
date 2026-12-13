@@ -59,7 +59,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
           } ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
         >
           <span>تركيز حر (غير مرتبط بكتلة)</span>
-          <span className="font-mono-tabular text-[11px] opacity-75"><bdi dir="ltr">25 / 50</bdi> د</span>
+          <span className="font-mono-tabular text-[11px] opacity-75 sun:opacity-100"><bdi dir="ltr">25 / 50</bdi> د</span>
         </button>
 
         {blocks.map((block) => {

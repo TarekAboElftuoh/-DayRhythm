@@ -20,7 +20,7 @@ export const TimelineLockedNode: React.FC<{
     <div key={blk.id} className="relative flex items-stretch gap-3">
       <span
         aria-hidden="true"
-        className={`relative z-10 mt-3.5 -me-[19px] sm:-me-[21px] h-2.5 w-2.5 rounded-full border shrink-0 ${
+        className={`relative z-10 mt-3.5 -ms-[14px] sm:-ms-[16px] h-2.5 w-2.5 rounded-full border shrink-0 ${
           isNow
             ? 'bg-[var(--dr-aqua)] border-[var(--dr-aqua)]'
             : 'bg-[var(--bg-canvas)] border-[var(--border-locked)]'
@@ -45,7 +45,7 @@ export const TimelineLockedNode: React.FC<{
                 {!blk.med && <Lock strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />}
                 {isNow && <span className="text-xs font-bold text-[var(--dr-aqua)]">· الآن</span>}
               </div>
-              <div className="font-mono-tabular text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 flex-wrap">
+              <div className="font-mono-tabular text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-x-2.5 gap-y-1 flex-wrap">
                 {blk.durationMin === 0 ? (
                   <span>{formatMinutes12h(blk.startMin, language)}</span>
                 ) : (
@@ -53,10 +53,10 @@ export const TimelineLockedNode: React.FC<{
                     <span>
                       {formatMinutes12h(blk.startMin, language)} – {formatMinutes12h(blk.endMin, language)}
                     </span>
-                    <span>· {formatDurationAr(blk.durationMin)}</span>
+                    <span>{formatDurationAr(blk.durationMin)}</span>
                   </>
                 )}
-                {blk.subtitleAr && <span className={`font-sans ${(blk.med?.doses.length ?? 0) > 1 ? 'text-amber-300 sun:text-amber-800' : 'text-[var(--text-muted)]'}`}>· {blk.subtitleAr}</span>}
+                {blk.subtitleAr && <span className={`font-sans ${(blk.med?.doses.length ?? 0) > 1 ? 'text-amber-300 sun:text-amber-800' : 'text-[var(--text-muted)]'}`}>{blk.subtitleAr}</span>}
               </div>
             </div>
           </div>
