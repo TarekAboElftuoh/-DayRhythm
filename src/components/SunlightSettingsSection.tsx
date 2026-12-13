@@ -1,19 +1,14 @@
 import React, { useState } from 'react';
-import { Pencil, Volume2 } from 'lucide-react';
-import { playSunlightChime } from '../engines/audioEngine';
 import {
   DEFAULT_SUNLIGHT_SETTINGS,
   type SunlightSessionId,
   type SunlightSettings,
 } from '../types/dayrhythm';
 import { NumberScrub } from './ui/scrub/NumberScrub';
-import { ScrubTrack } from './ui/scrub/ScrubTrack';
 import { haptic } from '../services/hapticBridge';
 import { SunlightHeaderControls } from './SunlightHeaderControls';
-import { GlassSwitch } from './ui/GlassSwitch';
-import type { SunlightZoneBounds } from '../engines/sunlightEngine';
+import { SunlightSessionRow } from './SunlightSessionRow';
 import {
-  buildZoneGradient,
   EXPOSURE_OPTIONS,
   SESSION_ORDER,
   SESSION_ZONES,
@@ -48,10 +43,17 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
     });
   };
 
+  const pillClass = (active: boolean) =>
+    `min-h-[44px] py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+      active
+        ? 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
+        : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+    }`;
+
   return (
     <section
       dir="rtl"
-      className="rounded-xl border border-white/10 bg-black/50 p-4 space-y-3.5 text-xs"
+      className="rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] p-4 space-y-3 text-xs text-start"
     >
       <SunlightHeaderControls
         enabled={settings.enabled}
@@ -59,203 +61,71 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
       />
 
       {settings.enabled && (
-        <div className="space-y-3.5 pt-1">
-          {/* Lead Minutes + Skin Tone + Exposure Mode */}
+        <div className="space-y-3 pt-1">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <span className="text-zinc-400 block">إظهار البطاقة قبل (د)</span>
+              <span className="text-[var(--text-muted)] block">التذكير قبل الجلسة (د)</span>
               <NumberScrub
-                label="إظهار البطاقة قبل" value={settings.leadMinutes} min={0} max={15} step={1} unit="د"
-                onChange={(val) => { haptic('tick'); onChange({ ...settings, leadMinutes: val }); }}
+                label="التذكير قبل الجلسة"
+                value={settings.leadMinutes}
+                min={0}
+                max={15}
+                step={1}
+                unit="د"
+                onChange={(val) => {
+                  haptic('tick');
+                  onChange({ ...settings, leadMinutes: val });
+                }}
               />
             </div>
 
             <div className="space-y-1">
-              <span className="text-zinc-400 block">لون البشرة</span>
+              <span className="text-[var(--text-muted)] block">لون البشرة</span>
               <div className="grid grid-cols-3 gap-1">
-                {SKIN_TONE_OPTIONS.map((opt) => {
-                  const active = settings.skinTone === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => onChange({ ...settings, skinTone: opt.value })}
-                      className={`py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-                        active
-                          ? 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                          : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      {opt.labelAr}
-                    </button>
-                  );
-                })}
+                {SKIN_TONE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={settings.skinTone === opt.value}
+                    onClick={() => onChange({ ...settings, skinTone: opt.value })}
+                    className={pillClass(settings.skinTone === opt.value)}
+                  >
+                    {opt.labelAr}
+                  </button>
+                ))}
               </div>
             </div>
 
             <div className="space-y-1">
-              <span className="text-zinc-400 block">نمط التعرّض</span>
+              <span className="text-[var(--text-muted)] block">نمط التعرّض</span>
               <div className="grid grid-cols-3 gap-1">
-                {EXPOSURE_OPTIONS.map((opt) => {
-                  const active = settings.exposureMode === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => onChange({ ...settings, exposureMode: opt.value })}
-                      className={`py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-                        active
-                          ? 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                          : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      {opt.labelAr}
-                    </button>
-                  );
-                })}
+                {EXPOSURE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={settings.exposureMode === opt.value}
+                    onClick={() => onChange({ ...settings, exposureMode: opt.value })}
+                    className={pillClass(settings.exposureMode === opt.value)}
+                  >
+                    {opt.labelAr}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
 
-          {/* Per-session Controls */}
-          <div className="divide-y divide-white/[0.07] rounded-xl border border-white/[0.08] bg-white/[0.015] px-3">
-            {SESSION_ORDER.map((id) => {
-              const cfg = settings.sessions[id] ?? DEFAULT_SUNLIGHT_SETTINGS.sessions[id];
-              const zones = SESSION_ZONES[id];
-              const clampedCustom = Math.max(
-                zones.minUseful,
-                Math.min(zones.maxSafe, Math.round(cfg.customMinutes))
-              );
-              const isEditingText = editingTextId === id;
-
-              return (
-                <div key={id} className="py-3 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-base leading-none" aria-hidden="true">
-                        {cfg.emoji}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="font-semibold text-white truncate">
-                          {cfg.labelAr}
-                        </div>
-                        <div className="text-xs text-zinc-400 truncate">
-                          {cfg.descAr}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => playSunlightChime(id)}
-                        aria-label={`تجربة صوت ${cfg.labelAr}`}
-                        title="تجربة الصوت"
-                        className="px-2 py-1 rounded-xl border border-white/10 bg-white/[0.02] text-zinc-300 hover:text-[var(--dr-aqua)] hover:border-[var(--dr-aqua)]/40 text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
-                      >
-                        <Volume2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-                        <span>تجربة</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setEditingTextId(isEditingText ? null : id)}
-                        aria-label={`تعديل نص ${cfg.labelAr}`}
-                        title="تعديل العنوان والوصف"
-                        className={`p-1.5 rounded-xl border cursor-pointer transition-colors ${
-                          isEditingText
-                            ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/12 text-[var(--dr-aqua)]'
-                            : 'border-white/10 text-zinc-400 hover:text-zinc-200'
-                        }`}
-                      >
-                        <Pencil strokeWidth={1.75} className="w-4 h-4" />
-                      </button>
-
-                      <button
-                        type="button"
-                        aria-pressed={cfg.autoDuration}
-                        disabled={!cfg.enabled}
-                        onClick={() => updateSession(id, { autoDuration: !cfg.autoDuration })}
-                        className={`px-2.5 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-colors disabled:opacity-40 ${
-                          cfg.autoDuration
-                            ? 'border-emerald-400/45 bg-emerald-400/12 text-emerald-300'
-                            : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:text-zinc-200'
-                        }`}
-                      >
-                        تلقائي ذكي (Auto)
-                      </button>
-
-                      <GlassSwitch
-                        checked={cfg.enabled}
-                        onChange={(next) => updateSession(id, { enabled: next })}
-                        size="sm"
-                        ariaLabel={cfg.labelAr}
-                      />
-                    </div>
-                  </div>
-
-                  {isEditingText && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                      <input
-                        type="text"
-                        value={cfg.labelAr}
-                        onChange={(e) => updateSession(id, { labelAr: e.target.value })}
-                        placeholder="العنوان"
-                        className="w-full rounded-xl border border-white/15 bg-black px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-[var(--dr-aqua)]"
-                      />
-                      <input
-                        type="text"
-                        value={cfg.descAr}
-                        onChange={(e) => updateSession(id, { descAr: e.target.value })}
-                        placeholder="الوصف"
-                        className="w-full rounded-xl border border-white/15 bg-black px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-[var(--dr-aqua)]"
-                      />
-                    </div>
-                  )}
-
-                  {cfg.enabled && !cfg.autoDuration && (
-                    <div className="space-y-1.5 pt-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-zinc-400">المدة المخصصة</span>
-                        <span className="font-mono-tabular font-semibold text-[var(--dr-aqua)]">
-                          {clampedCustom} دقيقة
-                        </span>
-                      </div>
-
-                      <div dir="ltr" className="relative flex items-center h-6">
-                        <div
-                          className="w-full h-2 rounded-full border border-white/10"
-                          style={{ background: buildZoneGradient(zones) }}
-                          aria-hidden="true"
-                        />
-                        <ScrubTrack
-                          value={clampedCustom} min={zones.minUseful} max={zones.maxSafe} step={1}
-                          onChange={(m) => { haptic('tick'); updateSession(id, { customMinutes: m }); }}
-                          aria-label={`مدة ${cfg.labelAr} بالدقائق`}
-                          className="absolute inset-0 h-full w-full !border-0 !bg-transparent"
-                        />
-                        <div
-                          className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-[var(--dr-aqua)] border-2 border-black shadow"
-                          style={{
-                            left: `${((clampedCustom - zones.minUseful) / Math.max(1, zones.maxSafe - zones.minUseful)) * 100}%`,
-                          }}
-                          aria-hidden="true"
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between text-xs font-mono-tabular text-zinc-500">
-                        <span className="text-amber-300/75">أدنى {zones.minUseful}د</span>
-                        <span className="text-emerald-300/80">مثالي {zones.optimal}د</span>
-                        <span className="text-sky-300/75">أقصى مفيد {zones.maxUseful}د</span>
-                        <span className="text-zinc-400">آمن {zones.maxSafe}د</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+          <div className="divide-y divide-[var(--dr-hairline)] rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3">
+            {SESSION_ORDER.map((id) => (
+              <SunlightSessionRow
+                key={id}
+                id={id}
+                cfg={settings.sessions[id] ?? DEFAULT_SUNLIGHT_SETTINGS.sessions[id]}
+                zones={SESSION_ZONES[id]}
+                isEditingText={editingTextId === id}
+                onToggleEditText={() => setEditingTextId(editingTextId === id ? null : id)}
+                onUpdate={(patch) => updateSession(id, patch)}
+              />
+            ))}
           </div>
         </div>
       )}

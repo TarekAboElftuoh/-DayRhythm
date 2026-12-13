@@ -58,7 +58,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
   };
 
   return (
-    <div dir="rtl" className="shrink-0 flex flex-wrap items-center gap-2 pt-1 pb-3 sm:pb-0">
+    <div dir="rtl" className="shrink-0 flex flex-wrap items-center gap-2 pt-2 pb-1 sm:pb-0">
       <GlassButton
         variant="primary"
         size="md"
@@ -68,12 +68,12 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
         onPointerLeave={onSaveHoldEnd}
         onPointerCancel={onSaveHoldEnd}
         onClick={onSaveTap}
-        className="relative flex-1 min-w-[140px] min-h-[48px] sm:min-h-0 py-2.5 text-sm sm:text-xs font-bold"
+        className="relative flex-1 min-w-[140px] min-h-[44px] py-2 text-sm sm:text-xs font-semibold"
         style={{ touchAction: 'none' }}
       >
         <span className="inline-flex items-center justify-center gap-2">
           {isEditing ? 'حفظ التعديل' : 'حفظ العادة'}
-          <svg className="w-4 h-4 -rotate-90" viewBox="0 0 24 24" aria-hidden>
+          <svg className="w-4 h-4 -rotate-90" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
             <m.circle
               cx="12"
@@ -93,7 +93,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
         size="md"
         disabled={!canSave}
         onClick={onSaveDeferred}
-        className="min-h-[48px] sm:min-h-0 py-2.5 px-3 text-sm sm:text-xs font-medium"
+        className="min-h-[44px] py-2 px-3 text-sm sm:text-xs font-medium"
       >
         حفظ كمؤجلة
       </GlassButton>
@@ -102,8 +102,8 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
           variant="danger"
           size="md"
           onClick={handleDeleteClick}
-          className={`min-h-[48px] sm:min-h-0 py-2.5 px-3 text-sm sm:text-xs font-medium ${
-            confirmDelete ? 'ring-1 ring-rose-500/60 font-bold' : ''
+          className={`min-h-[44px] py-2 px-3 text-sm sm:text-xs font-medium ${
+            confirmDelete ? 'ring-1 ring-rose-500/60 font-semibold' : ''
           }`}
         >
           {confirmDelete ? 'تأكيد الحذف' : 'حذف'}
@@ -112,7 +112,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
       <button
         type="button"
         onClick={onCancel}
-        className="min-h-[48px] sm:min-h-0 py-2.5 px-4 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black text-sm sm:text-xs text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 cursor-pointer"
+        className="min-h-[44px] py-2 px-4 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-sm sm:text-xs text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
       >
         إلغاء
       </button>

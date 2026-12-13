@@ -33,7 +33,7 @@ export const SettingsLayout: React.FC<{
       id: 'day',
       label: 'اليوم والمظهر',
       node: (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <DayModesSection
             language={p.language}
             onToggleLanguage={p.onToggleLanguage}
@@ -69,7 +69,7 @@ export const SettingsLayout: React.FC<{
       id: 'sleep',
       label: 'النوم والصيام',
       node: (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <SleepFastingSection draft={draft} updateDraft={updateDraft} previewPlan={previewPlan} />
           <ScreenShieldSettingsCard
             bedtimeMin={previewPlan.bedtimeMin}
@@ -83,7 +83,7 @@ export const SettingsLayout: React.FC<{
       id: 'body',
       label: 'الجسم والشمس',
       node: (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <WaterBodySection draft={draft} updateDraft={updateDraft} previewPlan={previewPlan} />
           {p.sunlightSettings && p.onUpdateSunlightSettings && (
             <SunlightSettingsSection settings={p.sunlightSettings} onChange={p.onUpdateSunlightSettings} />
@@ -149,17 +149,17 @@ export const SettingsLayout: React.FC<{
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[var(--border-locked)]">
-        <div className="min-w-0">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)]">
+        <div className="min-w-0 text-start">
           {headerTitle}
-          <p className="text-xs text-zinc-400 mt-0.5">
-            القياسات والمواعيد محفوظة في حسابك، والمظهر واللغة على هذا الجهاز — حدّثها من شات Gemini أو يدوياً من هنا
+          <p className="text-xs text-[var(--text-muted)] mt-1">
+            تُحفظ بياناتك في حسابك، بينما يبقى المظهر واللغة على هذا الجهاز
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer shrink-0"
+          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
           aria-label="إغلاق"
         >
           <X strokeWidth={1.75} className="w-5 h-5" />

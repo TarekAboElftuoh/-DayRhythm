@@ -38,7 +38,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
   return (
         <div>
           <div
-            className="flex items-center justify-between gap-1.5"
+            className="flex items-center justify-between gap-1"
             style={{ touchAction: 'none' }}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -72,10 +72,12 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
                 <div
                   key={chip.id}
                   data-day={chip.id}
-                  className={`w-9 h-9 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors ${
+                  role="button"
+                  aria-pressed={on}
+                  className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors cursor-pointer select-none ${
                     on
                       ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                      : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black text-[var(--text-muted)]'
+                      : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                   }`}
                 >
                   {chip.label}
@@ -83,10 +85,10 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
               );
             })}
           </div>
-          <p className="mt-1.5 text-center text-xs text-[var(--text-muted)]">
+          <p className="mt-2 text-center text-xs text-[var(--text-muted)]">
             {biweekly
-              ? 'بدون اختيار = كل 14 يوماً من البداية'
-              : 'المس يوماً لإيقافه أو تشغيله · السبعة = يومي'}
+              ? 'دون تحديد تتكرر كل 14 يوماً'
+              : 'اختر أيام الأسبوع · اختيار الكل يعني يومياً'}
           </p>
         </div>
   );

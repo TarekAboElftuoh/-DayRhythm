@@ -27,11 +27,11 @@ export const ScreenShieldSettingsCard: React.FC<{
 
   return (
     <SettingsCard title="درع الشاشة قبل النوم" Icon={Shield}>
-      <div className="glass-card flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3">
-        <div className="min-w-0 space-y-0.5">
-          <span className="text-zinc-200 font-semibold block">تفعيل الدرع التلقائي</span>
-          <span className="text-zinc-400 block">
-            تدفئة الألوان وتخفيض السطوع تدريجياً على <bdi dir="ltr">AMOLED</bdi> وشاشة <bdi dir="ltr">OLED</bdi>
+      <div className="glass-card flex items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start">
+        <div className="min-w-0 space-y-1">
+          <span className="text-[var(--text-primary)] font-semibold block">تفعيل الدرع التلقائي</span>
+          <span className="text-[var(--text-muted)] block leading-relaxed">
+            تدفئة الألوان وخفض السطوع تدريجياً قبل النوم
           </span>
         </div>
         <GlassSwitch
@@ -46,15 +46,15 @@ export const ScreenShieldSettingsCard: React.FC<{
 
       {prefs.enabled && (
         <>
-          <div className="glass-card rounded-xl border px-3.5 py-3 space-y-2">
+          <div className="glass-card rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 space-y-2 text-start">
             {payload.stages.map((s) => (
-              <div key={s.stage} className="flex items-center justify-between gap-2 text-zinc-300">
+              <div key={s.stage} className="flex items-center justify-between gap-2 text-[var(--text-primary)]">
                 <span className="truncate">{STAGE_TITLE_AR[s.stage]}</span>
                 <div className="flex items-center gap-2 shrink-0 font-mono-tabular">
                   <bdi dir="ltr" className="text-[var(--dr-aqua)]">
                     {s.kelvin}K · {s.brightnessPct}%
                   </bdi>
-                  <bdi className="text-zinc-400">
+                  <bdi dir="ltr" className="text-[var(--text-muted)]">
                     {formatEpochClock12h(s.startEpochMs, timeZone)}
                   </bdi>
                 </div>
@@ -69,11 +69,11 @@ export const ScreenShieldSettingsCard: React.FC<{
                 haptic('tick');
                 clearSnooze();
               }}
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors hover:bg-[var(--dr-aqua)]/25"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors hover:bg-[var(--dr-aqua)]/25"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>
-                إلغاء التجاوز المؤقت (حتى <bdi>{formatEpochClock12h(prefs.snoozeUntilEpochMs, timeZone)}</bdi>)
+                إلغاء التجاوز المؤقت (حتى <bdi dir="ltr">{formatEpochClock12h(prefs.snoozeUntilEpochMs, timeZone)}</bdi>)
               </span>
             </button>
           )}

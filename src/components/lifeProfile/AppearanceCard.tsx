@@ -24,13 +24,13 @@ export const AppearanceCard: React.FC<{
 
   return (
     <SettingsCard title="المظهر والشعار" Icon={SunMoon}>
-      <div className="glass-card flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3">
+      <div className="glass-card flex items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start">
         <div className="min-w-0 space-y-1">
-          <span className="text-zinc-200 font-semibold block">تبديل تلقائي مع الشمس</span>
-          <span className="text-zinc-400 block leading-relaxed">
-            شمس عند <bdi className="font-mono-tabular text-zinc-300">{sunrise12h}</bdi>
+          <span className="text-[var(--text-primary)] font-semibold block">تبديل تلقائي مع الشمس</span>
+          <span className="text-[var(--text-muted)] block leading-relaxed">
+            النهار عند <bdi dir="ltr" className="font-mono-tabular text-[var(--text-primary)]">{sunrise12h}</bdi>
             {' · '}
-            ليل عند <bdi className="font-mono-tabular text-zinc-300">{maghrib12h}</bdi>
+            الليل عند <bdi dir="ltr" className="font-mono-tabular text-[var(--text-primary)]">{maghrib12h}</bdi>
           </span>
         </div>
         <GlassSwitch
@@ -44,31 +44,29 @@ export const AppearanceCard: React.FC<{
       </div>
 
       {onOpenLogoPicker && (
-        <div className="pt-3 border-t border-[var(--border-locked)] flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="pt-3 border-t border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] flex flex-wrap items-center justify-between gap-3 text-xs text-start">
           <div className="flex items-center gap-3 min-w-0">
             {activeBrandLogo?.src && (
               <img
                 src={activeBrandLogo.src}
                 alt={activeBrandLogo.titleAr}
                 referrerPolicy="no-referrer"
-                className="w-10 h-10 rounded-xl object-cover border border-[var(--border-subtle)] shrink-0"
+                className="w-10 h-10 rounded-xl object-cover border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] shrink-0"
               />
             )}
-            <div className="min-w-0">
-              <div className="font-semibold text-[var(--text-primary)]">
-                شعار البرنامج: {activeBrandLogo?.titleAr ?? 'أفق الشروق الزجاجي'}
-              </div>
-              <p className="text-xs text-[var(--text-muted)]">
-                الشعار الافتراضي «أفق الشروق الزجاجي»، ويمكنك التبديل لبقية التصميمات بأي وقت من هنا.
+            <div className="min-w-0 space-y-1">
+              <div className="font-semibold text-[var(--text-primary)]">الشعار الحالي</div>
+              <p className="text-xs text-[var(--text-muted)] truncate">
+                {activeBrandLogo?.titleAr ?? 'أفق الشروق الزجاجي'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onOpenLogoPicker}
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer whitespace-nowrap"
           >
-            تغيير اللوجو
+            تغيير الشعار
           </button>
         </div>
       )}

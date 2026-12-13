@@ -20,36 +20,38 @@ export const WaterBodySection: React.FC<{
 
   return (
     <SettingsCard title="الماء والجسم" Icon={Droplets}>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-start">
         <div className="space-y-1">
-          <span className="text-zinc-400 block">الوزن (كجم)</span>
+          <span className="text-[var(--text-muted)] block">الوزن (كجم)</span>
           <NumberScrub label="الوزن" value={draft.weightKg} min={weight.min} max={weight.max} step={0.1} typedHint onChange={set('weightKg')} />
         </div>
         <div className="space-y-1">
-          <span className="text-zinc-400 flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 text-[var(--text-muted)]">
             <span>الطول (سم)</span>
             <button
-              type="button" onClick={() => setUnlockHeight((v) => !v)}
-              className="text-zinc-400 hover:text-[var(--dr-aqua)] flex items-center gap-0.5 cursor-pointer"
+              type="button"
+              aria-pressed={unlockHeight}
+              onClick={() => setUnlockHeight((v) => !v)}
+              className="min-h-[44px] -my-2 px-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
             >
-              {unlockHeight ? <Unlock strokeWidth={1.75} className="w-4 h-4" /> : <Lock strokeWidth={1.75} className="w-4 h-4" />}
+              {unlockHeight ? <Unlock strokeWidth={1.75} className="w-4 h-4 shrink-0" /> : <Lock strokeWidth={1.75} className="w-4 h-4 shrink-0" />}
               <span>{unlockHeight ? 'قفل' : 'تعديل'}</span>
             </button>
-          </span>
+          </div>
           <div className={unlockHeight ? '' : 'pointer-events-none opacity-40'}>
             <NumberScrub label="الطول" value={draft.heightCm} min={120} max={230} step={1} onChange={set('heightCm')} />
           </div>
         </div>
         <div className="space-y-1">
-          <span className="text-zinc-400 block">حجم الكوب (100–1000 مل)</span>
+          <span className="text-[var(--text-muted)] block">حجم الكوب (مل)</span>
           <NumberScrub label="حجم الكوب" value={draft.cupSizeMl} min={100} max={1000} step={1} unit="مل" onChange={set('cupSizeMl')} />
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.05] bg-black/30 px-3 py-2">
-        <span className="text-zinc-300 font-semibold">الماء اليومي المحسوب</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-start">
+        <span className="text-[var(--text-primary)] font-semibold">الهدف اليومي للماء</span>
         <span className="font-mono-tabular text-[var(--dr-aqua)]">
-          العادي: {previewPlan.normalTargetCups} كوب ({previewPlan.normalTargetMl} مل) · الصيام: {previewPlan.fastingTargetCups} كوب ({previewPlan.fastingMinTargetMl} مل)
+          العادي {previewPlan.normalTargetCups} كوب ({previewPlan.normalTargetMl} مل) · الصيام {previewPlan.fastingTargetCups} كوب ({previewPlan.fastingMinTargetMl} مل)
         </span>
       </div>
     </SettingsCard>
