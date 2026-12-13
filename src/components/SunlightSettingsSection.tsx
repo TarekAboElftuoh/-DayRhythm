@@ -24,7 +24,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
   settings,
   onChange,
 }) => {
-  const [editingTextId, setEditingTextId] = useState<SunlightSessionId | null>(null);
+  const [expandedId, setExpandedId] = useState<SunlightSessionId | null>(null);
 
   const updateSession = (
     id: SunlightSessionId,
@@ -46,7 +46,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
   const pillClass = (active: boolean) =>
     `min-h-[44px] py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
       active
-        ? 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
+        ? 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
         : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
     }`;
 
@@ -121,8 +121,8 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
                 id={id}
                 cfg={settings.sessions[id] ?? DEFAULT_SUNLIGHT_SETTINGS.sessions[id]}
                 zones={SESSION_ZONES[id]}
-                isEditingText={editingTextId === id}
-                onToggleEditText={() => setEditingTextId(editingTextId === id ? null : id)}
+                isExpanded={expandedId === id}
+                onToggleExpand={() => setExpandedId(expandedId === id ? null : id)}
                 onUpdate={(patch) => updateSession(id, patch)}
               />
             ))}

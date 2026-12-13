@@ -30,8 +30,8 @@ export interface CapsulePrefs {
 }
 
 export const CAPSULE_SOUND_OPTIONS: readonly { key: CapsuleSoundKey; label: string }[] = [
-  { key: 'default', label: '⚙️ تلقائي حسب الحدث' },
-  { key: 'none', label: '🔇 صامت' },
+  { key: 'default', label: 'تلقائي حسب الحدث' },
+  { key: 'none', label: 'صامت' },
 ];
 
 /** Border radius (px) sent to the native Windows capsule. */

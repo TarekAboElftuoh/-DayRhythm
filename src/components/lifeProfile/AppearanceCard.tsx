@@ -24,24 +24,30 @@ export const AppearanceCard: React.FC<{
 
   return (
     <SettingsCard title="المظهر والشعار" Icon={SunMoon}>
-      <div className="glass-card flex items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start">
+      <label
+        htmlFor="auto-sun-theme-switch"
+        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start cursor-pointer"
+      >
         <div className="min-w-0 space-y-1">
-          <span className="text-[var(--text-primary)] font-semibold block">تبديل تلقائي مع الشمس</span>
+          <span id="auto-sun-theme-label" className="text-[var(--text-primary)] font-semibold block">
+            تبديل تلقائي مع الشمس
+          </span>
           <span className="text-[var(--text-muted)] block leading-relaxed">
-            النهار عند <bdi dir="ltr" className="font-mono-tabular text-[var(--text-primary)]">{sunrise12h}</bdi>
+            النهار عند <bdi className="font-mono-tabular text-[var(--text-primary)]">{sunrise12h}</bdi>
             {' · '}
-            الليل عند <bdi dir="ltr" className="font-mono-tabular text-[var(--text-primary)]">{maghrib12h}</bdi>
+            الليل عند <bdi className="font-mono-tabular text-[var(--text-primary)]">{maghrib12h}</bdi>
           </span>
         </div>
         <GlassSwitch
+          id="auto-sun-theme-switch"
           checked={autoSun}
-          ariaLabel="تبديل تلقائي مع الشمس"
+          ariaLabelledBy="auto-sun-theme-label"
           onChange={(checked) => {
             haptic('tick');
             setAutoSunThemeEnabled(checked);
           }}
         />
-      </div>
+      </label>
 
       {onOpenLogoPicker && (
         <div className="pt-3 border-t border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] flex flex-wrap items-center justify-between gap-3 text-xs text-start">

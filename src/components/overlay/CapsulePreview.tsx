@@ -15,9 +15,9 @@ const SIZE_LABELS: Record<CapsuleSize, string> = {
 };
 
 const SIZE_SHELL: Record<CapsuleSize, { h: string; v: string; title: string; clock: string }> = {
-  sm: { h: 'px-3 py-1.5 gap-2.5', v: 'px-3 py-2 w-[112px]', title: 'text-[11px]', clock: 'text-xs' },
-  md: { h: 'px-4 py-2 gap-3', v: 'px-3.5 py-2.5 w-[132px]', title: 'text-xs', clock: 'text-sm' },
-  lg: { h: 'px-5 py-2.5 gap-4', v: 'px-4 py-3 w-[152px]', title: 'text-sm', clock: 'text-base' },
+  sm: { h: 'px-3 py-2 gap-2', v: 'px-3 py-2 w-[112px]', title: 'text-xs', clock: 'text-xs' },
+  md: { h: 'px-4 py-2 gap-3', v: 'px-3 py-3 w-[132px]', title: 'text-xs', clock: 'text-sm' },
+  lg: { h: 'px-5 py-3 gap-4', v: 'px-4 py-3 w-[152px]', title: 'text-sm', clock: 'text-base' },
 };
 
 /** Compact live geometry preview of `dr-capsule-surface` reflecting orientation, size, and shimmer. */
@@ -34,7 +34,7 @@ export const CapsulePreview: React.FC<CapsulePreviewProps> = ({
   return (
     <div
       aria-label={`معاينة الكبسولة (${specLabel})`}
-      className="flex min-h-[96px] w-full items-center justify-center rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] px-3 py-3"
+      className="flex min-h-[96px] w-full items-center justify-center rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-3"
     >
       <div
         dir="rtl"
@@ -45,15 +45,15 @@ export const CapsulePreview: React.FC<CapsulePreviewProps> = ({
         }`}
       >
         <span className="inline-flex h-2 w-2 shrink-0 rounded-full bg-[var(--dr-aqua)]" aria-hidden="true" />
-        <div className={isVertical ? 'space-y-0.5' : 'min-w-0'}>
-          <div className={`font-semibold leading-tight text-[var(--text-primary)] ${tokens.title}`}>
+        <div className={isVertical ? 'space-y-1' : 'min-w-0'}>
+          <div className={`font-semibold leading-snug text-[var(--text-primary)] ${tokens.title}`}>
             معاينة الكبسولة
           </div>
-          <div className="text-[11px] text-[var(--text-muted)]">{specLabel}</div>
+          <div className="text-xs text-[var(--text-muted)]">{specLabel}</div>
         </div>
         <bdi
           dir="ltr"
-          className={`font-mono-tabular font-bold text-[var(--dr-aqua)] ${tokens.clock}`}
+          className={`font-mono-tabular font-semibold text-[var(--dr-aqua)] ${tokens.clock}`}
         >
           --:--
         </bdi>

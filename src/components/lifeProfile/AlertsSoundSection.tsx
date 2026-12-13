@@ -134,7 +134,7 @@ export const AlertsSoundSection: React.FC<{
                               onClick={() => onUpdateSoundRepeat(cat, opt)}
                               className={`min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] px-2 py-1 rounded-xl border text-xs cursor-pointer transition-colors ${
                                 selected
-                                  ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold'
+                                  ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold'
                                   : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                               }`}
                             >

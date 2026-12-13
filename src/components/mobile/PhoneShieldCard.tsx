@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield } from 'lucide-react';
+import { Check, ChevronDown, Shield, X } from 'lucide-react';
 import { useScreenShield } from '../../hooks/useScreenShield';
 import { getAndroidBridge } from '../../services/nativeBridgeTypes';
 import { ShieldCapabilityStatus } from '../lifeProfile/ShieldCapabilityStatus';
@@ -49,37 +49,48 @@ export const PhoneShieldCard: React.FC<PhoneShieldCardProps> = ({
         {nativeStatus && (
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1 font-semibold ${
                 nativeStatus.hasSecureSettings
-                  ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                  : 'border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                  ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
+                  : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
               }`}
             >
               <bdi dir="ltr">WRITE_SECURE_SETTINGS</bdi>
-              <span>{nativeStatus.hasSecureSettings ? '✓' : '✕'}</span>
+              {nativeStatus.hasSecureSettings ? (
+                <Check strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <X strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
             </span>
             <span
-              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1 font-semibold ${
                 nativeStatus.hasWriteSettings
-                  ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                  : 'border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                  ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
+                  : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
               }`}
             >
               <span>تعديل السطوع</span>
-              <span>{nativeStatus.hasWriteSettings ? '✓' : '✕'}</span>
+              {nativeStatus.hasWriteSettings ? (
+                <Check strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <X strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
             </span>
           </div>
         )}
 
         {!nativeStatus?.hasSecureSettings && (
-          <details className="rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] px-3.5 py-3">
-            <summary className="cursor-pointer list-none text-[var(--text-muted)] font-semibold select-none">
-              صلاحية <bdi dir="ltr">ADB</bdi> لأندرويد (مرة واحدة) ▾
+          <details className="group rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-2">
+            <summary className="min-h-[44px] flex items-center justify-between gap-2 cursor-pointer list-none text-[var(--text-muted)] font-semibold select-none">
+              <span>
+                صلاحية <bdi dir="ltr">ADB</bdi> لأندرويد (مرة واحدة)
+              </span>
+              <ChevronDown strokeWidth={1.75} className="w-4 h-4 shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
             </summary>
             <p className="mt-2 text-[var(--text-muted)] leading-relaxed">
-              للسماح بتعديل حرارة الألوان والسطوع تلقائياً على الهاتف، شغّل الأمر التالي عبر <bdi dir="ltr">ADB</bdi>:
+              لتعديل حرارة الألوان والسطوع تلقائياً، نفّذ الأمر عبر <bdi dir="ltr">ADB</bdi>
             </p>
-            <code className="mt-1.5 block rounded-lg border border-[var(--border-locked)] bg-black/50 px-2.5 py-2 text-[11px] text-[var(--dr-aqua)] overflow-x-auto">
+            <code className="mt-2 block rounded-lg border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/50 [html.theme-sun_&]:bg-[var(--sun-input-bg)] px-3 py-2 text-[11px] text-[var(--dr-aqua)] overflow-x-auto">
               <bdi dir="ltr">adb shell pm grant app.dayrhythm.mobile android.permission.WRITE_SECURE_SETTINGS</bdi>
             </code>
           </details>

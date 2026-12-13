@@ -48,7 +48,7 @@ export const SleepFastingSection: React.FC<{
                 key={day.id} type="button" aria-pressed={active} onClick={() => toggleFastingDay(day.id)}
                 className={`min-h-[44px] py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
                   active
-                    ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
+                    ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
                     : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -70,9 +70,13 @@ export const SleepFastingSection: React.FC<{
         </div>
       </div>
 
-      <div className="glass-card flex items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start">
+      <label
+        htmlFor="enable-wake-alarm-switch"
+        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start cursor-pointer"
+      >
         <span id="enable-wake-alarm-label" className="text-[var(--text-primary)] font-semibold">منبه الاستيقاظ</span>
         <GlassSwitch
+          id="enable-wake-alarm-switch"
           ariaLabelledBy="enable-wake-alarm-label"
           checked={draft.enableWakeAlarm !== false}
           onChange={(checked) => {
@@ -80,22 +84,22 @@ export const SleepFastingSection: React.FC<{
             updateDraft((p) => ({ ...p, enableWakeAlarm: checked }));
           }}
         />
-      </div>
+      </label>
 
       <div className="glass-card flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start">
         <div className="flex items-center gap-2 font-mono-tabular text-[var(--text-primary)]">
           <span>
-            <bdi dir="ltr">{formatMinutes12h(previewPlan.bedtimeMin)}</bdi> ← <bdi dir="ltr">{formatMinutes12h(previewPlan.wakeMin)}</bdi>
+            <bdi>{formatMinutes12h(previewPlan.bedtimeMin)}</bdi> ← <bdi>{formatMinutes12h(previewPlan.wakeMin)}</bdi>
           </span>
           <span className="text-[var(--text-muted)]">({formatDurationAr(previewPlan.totalSleepMin)})</span>
         </div>
         <div className="flex items-center gap-2">
           {napDuration > 0 && napStart !== null && (
-            <span className="font-mono-tabular text-amber-300">
-              قيلولة <bdi dir="ltr">{formatMinutes12h(napStart)}</bdi> ({napDuration} د)
+            <span className="font-mono-tabular text-amber-300 [html.theme-sun_&]:text-amber-700">
+              قيلولة <bdi>{formatMinutes12h(napStart)}</bdi> ({napDuration} د)
             </span>
           )}
-          <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-2 py-1 font-semibold text-[var(--dr-aqua)]">{modeLabel}</span>
+          <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-2 py-1 font-semibold text-[var(--dr-ink-on-wash)]">{modeLabel}</span>
         </div>
       </div>
 
@@ -116,7 +120,7 @@ export const SleepFastingSection: React.FC<{
                     onClick={() => { haptic('tick'); updateDraft((p) => ({ ...p, workDayNapPolicy: id })); }}
                     className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
                       active
-                        ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
+                        ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
                         : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -126,9 +130,13 @@ export const SleepFastingSection: React.FC<{
               })}
             </div>
           </div>
-          <div className="flex items-center justify-between gap-3">
+          <label
+            htmlFor="sunnah-nap-switch"
+            className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-start cursor-pointer"
+          >
             <span id="sunnah-nap-label" className="text-[var(--text-primary)] font-semibold">قيلولة السنة (20 د)</span>
             <GlassSwitch
+              id="sunnah-nap-switch"
               ariaLabelledBy="sunnah-nap-label"
               checked={draft.sunnahNapMin === 20}
               onChange={(checked) => {
@@ -136,12 +144,12 @@ export const SleepFastingSection: React.FC<{
                 updateDraft((p) => ({ ...p, sunnahNapMin: checked ? 20 : 0 }));
               }}
             />
-          </div>
+          </label>
         </div>
       </details>
 
       <p className="text-[var(--text-muted)] leading-relaxed text-start">
-        الاستيقاظ تلقائياً قبل الفجر بـ {SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN} د، وفي أيام الصيام قبل الفجر بـ {fastingWakeLeadMin(draft.suhoorLeadMinutes)} د، وتُضاف قيلولة تعويضية عند قصر الليل
+        الاستيقاظ قبل الفجر بـ {SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN} د (و{fastingWakeLeadMin(draft.suhoorLeadMinutes)} د للصيام)، مع قيلولة تعويضية عند قصر الليل
       </p>
     </SettingsCard>
   );

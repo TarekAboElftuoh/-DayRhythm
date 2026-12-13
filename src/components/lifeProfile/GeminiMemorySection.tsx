@@ -39,11 +39,11 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
   const inputId = isSidebar ? 'quick-mem-input' : 'settings-mem-input';
 
   return (
-    <div className={isSidebar ? 'space-y-3' : 'space-y-3'}>
+    <div className="space-y-3">
       <div
         className={
           isSidebar
-            ? 'space-y-2 pb-3 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
+            ? 'space-y-2 pb-3 border-b border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)]'
             : 'flex flex-col sm:flex-row gap-2'
         }
       >
@@ -57,7 +57,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
                 value={category}
                 onChange={(e) => setCategory(e.target.value as MemoryCategory)}
                 aria-label="تصنيف القاعدة"
-                className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--dr-aqua)]"
+                className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--dr-aqua)]"
               >
                 {MEMORY_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>
@@ -72,8 +72,8 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
-                placeholder="أضف قاعدة دائمة ليتذكرها المساعد..."
-                className="flex-1 min-w-0 min-h-[44px] sm:min-h-[38px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]"
+                placeholder="أضف قاعدة دائمة للمساعد"
+                className="flex-1 min-w-0 min-h-[44px] sm:min-h-[38px] rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]"
               />
               <GlassButton
                 type="button"
@@ -84,7 +84,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
                 aria-label="حفظ في الذاكرة الدائمة"
                 className="shrink-0 whitespace-nowrap [html.theme-sun_&]:border-[var(--border-active)] [html.theme-sun_&]:bg-[var(--bg-surface)] [html.theme-sun_&]:text-[color:var(--text-primary)] [html.theme-sun_&]:disabled:bg-[var(--bg-card-elevated)] [html.theme-sun_&]:disabled:opacity-100"
               >
-                <Plus strokeWidth={1.75} className="w-4 h-4" />
+                <Plus strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                 <span>حفظ</span>
               </GlassButton>
             </div>
@@ -95,7 +95,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
               value={category}
               onChange={(e) => setCategory(e.target.value as MemoryCategory)}
               aria-label="تصنيف القاعدة"
-              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--dr-aqua)] focus:outline-none focus:border-[var(--dr-aqua)]"
+              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-[var(--dr-aqua)]"
             >
               {MEMORY_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>
@@ -108,7 +108,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
-              placeholder="أضف قاعدة دائمة ليتذكرها المساعد..."
+              placeholder="أضف قاعدة دائمة للمساعد"
               className="flex-1 min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]"
             />
             <GlassButton
@@ -119,7 +119,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
               disabled={!text.trim()}
               className="shrink-0 whitespace-nowrap text-xs"
             >
-              <Plus strokeWidth={1.75} className="w-4 h-4" />
+              <Plus strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
               <span>حفظ</span>
             </GlassButton>
           </>

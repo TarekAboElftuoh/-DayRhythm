@@ -1,49 +1,49 @@
 import React from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import {
-  Check,
   Columns2,
-  Droplets,
   EyeOff,
   LayoutDashboard,
   PictureInPicture2,
-  Pill,
   Rows2,
 } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import { FluentEmoji } from '../FluentEmoji';
+import { CapsuleQuickActions, type CapsuleQuickActionsProps } from './CapsuleQuickActions';
 import { resolveDigitalClock, type CapsulePrefs, type CapsuleTrackInfo } from './types';
+
+export { CapsuleQuickActions, type CapsuleQuickActionsProps };
 
 export const CapsuleShapeControls: React.FC<{
   prefs: CapsulePrefs;
   onUpdatePrefs: (patch: Partial<CapsulePrefs>) => void;
 }> = ({ prefs, onUpdatePrefs }) => (
-  <div className="space-y-2.5 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] pb-2.5">
-    <div className="space-y-1.5">
-      <div className="px-0.5 text-xs font-semibold text-[var(--text-muted)]">اتجاه الكبسولة</div>
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
+  <div className="space-y-3 border-b border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] pb-3">
+    <div className="space-y-2">
+      <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">اتجاه الكبسولة</div>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
         <GlassButton
           variant={prefs.orientation === 'horizontal' ? 'pill-active' : 'pill'} size="sm"
           onClick={() => onUpdatePrefs({ orientation: 'horizontal' })}
           className="font-semibold"
         >
-          <Columns2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
-          <span>عرضي</span>
+          <Columns2 strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>أفقي</span>
         </GlassButton>
         <GlassButton
           variant={prefs.orientation === 'vertical' ? 'pill-active' : 'pill'} size="sm"
           onClick={() => onUpdatePrefs({ orientation: 'vertical' })}
           className="font-semibold"
         >
-          <Rows2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
-          <span>طولي</span>
+          <Rows2 strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>رأسي</span>
         </GlassButton>
       </div>
     </div>
 
-    <div className="space-y-1.5">
-      <div className="px-0.5 text-xs font-semibold text-[var(--text-muted)]">حجم الكبسولة</div>
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
+    <div className="space-y-2">
+      <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">حجم الكبسولة</div>
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
         {(
           [
             { id: 'sm', label: 'صغير' },
@@ -105,128 +105,88 @@ export const CapsulePopover: React.FC<{
         initial={{ opacity: 0, scale: 0.96, y: 6 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 6 }}
-        transition={{ duration: 0.18, ease: 'easeOut' }}
-        className="glass-elevated max-h-[30dvh] w-64 overflow-y-auto rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-3 text-xs text-[var(--text-primary)] space-y-2.5"
+        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        className="glass-elevated max-h-[30dvh] w-64 overflow-y-auto rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] p-3 text-xs text-[var(--text-primary)] space-y-3"
       >
-    {(onQuickLogWater || (nextMedicationQuick && onQuickTakeMedication)) && (
-      <div className="space-y-1.5 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] pb-2.5">
-        <div className="px-0.5 text-xs font-semibold text-[var(--text-muted)]">تسجيل سريع</div>
-        {quickDoneFlash && (
-          <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
-            <Check strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
-            <span>{quickDoneFlash}</span>
+        <CapsuleQuickActions
+          quickDoneFlash={quickDoneFlash}
+          onFlashQuickDone={onFlashQuickDone}
+          onQuickLogWater={onQuickLogWater}
+          nextMedicationQuick={nextMedicationQuick}
+          onQuickTakeMedication={onQuickTakeMedication}
+        />
+
+        <CapsuleShapeControls prefs={prefs} onUpdatePrefs={onUpdatePrefs} />
+
+        {upcomingQueue.length > 0 && (
+          <div className="border-b border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] pb-3 space-y-2">
+            <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">القادم خلال اليوم</div>
+            {upcomingQueue.slice(0, 4).map((item, idx) => (
+              <div
+                key={`${item.title}-${idx}`}
+                className="flex items-center justify-between gap-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] px-3 py-2"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <FluentEmoji emoji={item.emoji} size={16} className="shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-[var(--text-primary)] truncate">{item.title}</div>
+                    {item.clockLabel && (
+                      <bdi className="block text-xs text-[var(--text-muted)] font-mono-tabular">
+                        {item.clockLabel}
+                      </bdi>
+                    )}
+                  </div>
+                </div>
+                <bdi
+                  dir="ltr"
+                  className={`font-mono-tabular text-xs font-semibold shrink-0 ${
+                    item.isUrgent
+                      ? 'text-[#FF6B6B] [html.theme-sun_&]:text-rose-700'
+                      : item.isNow
+                        ? 'text-[var(--dr-success)] [html.theme-sun_&]:text-emerald-700'
+                        : item.emoji === '💧'
+                          ? 'text-sky-300 [html.theme-sun_&]:text-sky-700'
+                          : 'text-[var(--dr-aqua)]'
+                  }`}
+                >
+                  {resolveDigitalClock(item.targetEpochMs, item.countdownText, nowTickMs)}
+                </bdi>
+              </div>
+            ))}
           </div>
         )}
-        <div className="space-y-1.5">
-          {onQuickLogWater && (
+
+        <div className="space-y-1">
+          {supportsDesktopPopout && (
             <GlassButton
-              variant="default" size="sm"
-              onClick={() => {
-                onQuickLogWater();
-                onFlashQuickDone('تم تسجيل كوب ماء ✓');
-              }}
-              className="w-full !justify-between text-start"
+              variant="primary" size="sm"
+              onClick={onOpenPopout}
+              className="w-full !justify-start text-start"
             >
-              <span className="flex items-center gap-1.5">
-                <Droplets strokeWidth={1.75} className="w-3.5 h-3.5 text-sky-300 shrink-0" />
-                <span>سجّل كوب ماء</span>
-              </span>
-              <span className="font-digits text-xs text-sky-300">+1</span>
+              <PictureInPicture2 strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>فصلها خارج المتصفح</span>
             </GlassButton>
           )}
-          {nextMedicationQuick && onQuickTakeMedication && (
-            <GlassButton
-              variant="default" size="sm"
-              onClick={() => {
-                onQuickTakeMedication(nextMedicationQuick.id, nextMedicationQuick.doseTime24);
-                onFlashQuickDone(`تم تسجيل ${nextMedicationQuick.name} ✓`);
-              }}
-              className="w-full min-w-0 !justify-between text-start"
-            >
-              <span className="flex items-center gap-1.5 min-w-0">
-                <Pill strokeWidth={1.75} className="w-3.5 h-3.5 text-rose-300 shrink-0" />
-                <span className="truncate">أخذت {nextMedicationQuick.name}</span>
-              </span>
-              {nextMedicationQuick.timeLabel && (
-                <span className="font-digits text-xs text-rose-300 shrink-0">
-                  {nextMedicationQuick.timeLabel}
-                </span>
-              )}
-            </GlassButton>
-          )}
-        </div>
-      </div>
-    )}
-
-    <CapsuleShapeControls prefs={prefs} onUpdatePrefs={onUpdatePrefs} />
-
-    {upcomingQueue.length > 0 && (
-      <div className="border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] pb-2.5 space-y-1.5">
-        <div className="px-0.5 text-xs font-semibold text-[var(--text-muted)]">القادم خلال اليوم</div>
-        {upcomingQueue.slice(0, 4).map((item, idx) => (
-          <div
-            key={`${item.title}-${idx}`}
-            className="flex items-center justify-between gap-2 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] px-2.5 py-1.5"
+          <GlassButton
+            variant="default" size="sm"
+            onClick={() => {
+              onOpenDashboard();
+              onCloseMenu();
+            }}
+            className="w-full !justify-start text-start"
           >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <FluentEmoji emoji={item.emoji} size={15} className="shrink-0" />
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-[var(--text-primary)] truncate">{item.title}</div>
-                {item.clockLabel && (
-                  <div className="text-xs text-[var(--text-muted)] font-digits">{item.clockLabel}</div>
-                )}
-              </div>
-            </div>
-            <span
-              dir="ltr"
-              className={`font-digits text-xs font-bold shrink-0 ${
-                item.isUrgent
-                  ? 'text-[#FF6B6B]'
-                  : item.isNow
-                    ? 'text-[var(--dr-success)]'
-                    : item.emoji === '💧'
-                      ? 'text-sky-300'
-                      : 'text-[var(--dr-aqua)]'
-              }`}
-            >
-              {resolveDigitalClock(item.targetEpochMs, item.countdownText, nowTickMs)}
-            </span>
-          </div>
-        ))}
-      </div>
-    )}
-
-    <div className="space-y-1">
-      {supportsDesktopPopout && (
-        <GlassButton
-          variant="primary" size="sm"
-          onClick={onOpenPopout}
-          className="w-full !justify-start text-start"
-        >
-          <PictureInPicture2 strokeWidth={1.75} className="w-3.5 h-3.5" />
-          <span>فصلها خارج المتصفح</span>
-        </GlassButton>
-      )}
-      <GlassButton
-        variant="default" size="sm"
-        onClick={() => {
-          onOpenDashboard();
-          onCloseMenu();
-        }}
-        className="w-full !justify-start text-start"
-      >
-        <LayoutDashboard strokeWidth={1.75} className="w-3.5 h-3.5" />
-        <span>فتح لوحة التحكم</span>
-      </GlassButton>
-      <GlassButton
-        variant="ghost" size="sm"
-        onClick={onHideCapsule}
-        className="w-full !justify-start text-start"
-      >
-        <EyeOff strokeWidth={1.75} className="w-3.5 h-3.5" />
-        <span>إخفاء الكبسولة</span>
-      </GlassButton>
-    </div>
+            <LayoutDashboard strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>فتح لوحة التحكم</span>
+          </GlassButton>
+          <GlassButton
+            variant="ghost" size="sm"
+            onClick={onHideCapsule}
+            className="w-full !justify-start text-start"
+          >
+            <EyeOff strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>إخفاء الكبسولة</span>
+          </GlassButton>
+        </div>
       </m.div>
     )}
   </AnimatePresence>

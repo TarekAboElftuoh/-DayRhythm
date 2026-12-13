@@ -27,22 +27,28 @@ export const ScreenShieldSettingsCard: React.FC<{
 
   return (
     <SettingsCard title="درع الشاشة قبل النوم" Icon={Shield}>
-      <div className="glass-card flex items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start">
+      <label
+        htmlFor="screen-shield-enabled-switch"
+        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start cursor-pointer"
+      >
         <div className="min-w-0 space-y-1">
-          <span className="text-[var(--text-primary)] font-semibold block">تفعيل الدرع التلقائي</span>
+          <span id="screen-shield-enabled-label" className="text-[var(--text-primary)] font-semibold block">
+            تفعيل الدرع التلقائي
+          </span>
           <span className="text-[var(--text-muted)] block leading-relaxed">
             تدفئة الألوان وخفض السطوع تدريجياً قبل النوم
           </span>
         </div>
         <GlassSwitch
+          id="screen-shield-enabled-switch"
           checked={prefs.enabled}
-          ariaLabel="تفعيل درع الشاشة قبل النوم"
+          ariaLabelledBy="screen-shield-enabled-label"
           onChange={(checked) => {
             haptic('tick');
             updatePrefs({ enabled: checked });
           }}
         />
-      </div>
+      </label>
 
       {prefs.enabled && (
         <>
@@ -54,7 +60,7 @@ export const ScreenShieldSettingsCard: React.FC<{
                   <bdi dir="ltr" className="text-[var(--dr-aqua)]">
                     {s.kelvin}K · {s.brightnessPct}%
                   </bdi>
-                  <bdi dir="ltr" className="text-[var(--text-muted)]">
+                  <bdi className="text-[var(--text-muted)]">
                     {formatEpochClock12h(s.startEpochMs, timeZone)}
                   </bdi>
                 </div>
@@ -69,11 +75,11 @@ export const ScreenShieldSettingsCard: React.FC<{
                 haptic('tick');
                 clearSnooze();
               }}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors hover:bg-[var(--dr-aqua)]/25"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors hover:bg-[var(--dr-aqua)]/25"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>
-                إلغاء التجاوز المؤقت (حتى <bdi dir="ltr">{formatEpochClock12h(prefs.snoozeUntilEpochMs, timeZone)}</bdi>)
+                إلغاء التجاوز المؤقت (حتى <bdi>{formatEpochClock12h(prefs.snoozeUntilEpochMs, timeZone)}</bdi>)
               </span>
             </button>
           )}

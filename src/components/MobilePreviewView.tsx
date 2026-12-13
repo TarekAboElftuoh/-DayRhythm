@@ -106,7 +106,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
     <div dir="rtl" className="mx-auto max-w-[1040px] px-3 sm:px-6 py-4 sm:py-6 space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-locked)]">
         <div>
-          <h1 className="text-lg font-bold text-[var(--text-primary)]">إعدادات الهاتف</h1>
+          <h1 className="text-lg font-semibold text-[var(--text-primary)]">إعدادات الهاتف</h1>
           <p className="text-xs text-[var(--text-muted)] mt-1">
             التحكم في <bdi dir="ltr">Live Alerts</bdi>، زر التنبيه، الشحن، الأدوات المصغّرة ومزامنة <bdi dir="ltr">GPS</bdi>
           </p>
@@ -131,17 +131,17 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
             transition={{ duration: 0.2 }}
             className="rounded-2xl border border-[#4ADE80]/35 bg-[#4ADE80]/10 p-4 flex flex-wrap items-center justify-between gap-4"
           >
-            <div className="flex items-center gap-2.5 text-sm font-bold text-[var(--dr-success)]">
-              <BellRing strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--dr-success)] [html.theme-sun_&]:text-emerald-700">
+              <BellRing strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>يوجد تنبيه نشط الآن</span>
             </div>
             <button
               type="button"
               onClick={onDismissTwoWay}
-              className="min-h-[44px] px-4 rounded-xl bg-[var(--dr-success)] text-black text-xs font-bold hover:bg-emerald-300 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--dr-success)] text-black [html.theme-sun_&]:bg-emerald-700 [html.theme-sun_&]:text-white text-xs font-semibold hover:bg-emerald-300 [html.theme-sun_&]:hover:bg-emerald-800 transition-colors flex items-center gap-2 cursor-pointer"
             >
-              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-              <span>إيقاف التنبيه على الهاتف والكمبيوتر معاً</span>
+              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>إيقاف التنبيه على الجهازين</span>
             </button>
           </m.div>
         )}

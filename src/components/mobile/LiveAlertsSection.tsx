@@ -40,53 +40,57 @@ export const LiveAlertsSection: React.FC<{
   const leadMinutesText = formatLeadMinutesAr(deviceSettings.liveAlertsLeadMinutes);
 
   return (
-    <section className="glass-card rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-4 space-y-4 text-[var(--text-primary)]">
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h2 id="live-alerts-label" className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
+    <section className="glass-card rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] p-4 space-y-4 text-[var(--text-primary)]">
+      <label
+        htmlFor="live-alerts-switch"
+        className="flex min-h-[44px] items-start justify-between gap-4 text-start cursor-pointer"
+      >
+        <div className="space-y-1 min-w-0">
+          <h2 id="live-alerts-label" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+            <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
             <span>
               كبسولة شريط الحالة (<bdi dir="ltr">Live Alerts</bdi>)
             </span>
           </h2>
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            تظهر تلقائياً في شريط الحالة قبل الموعد بـ {leadMinutesText} أو طوال اليوم مع العدّاد التنازلي وحالة الشحن.
+            تظهر في شريط الحالة قبل الموعد بـ {leadMinutesText} أو طوال اليوم مع العدّاد وحالة الشحن
           </p>
         </div>
         <GlassSwitch
+          id="live-alerts-switch"
           ariaLabelledBy="live-alerts-label"
           checked={deviceSettings.liveAlertsEnabled}
           onChange={(checked) => onUpdateDeviceSettings({ liveAlertsEnabled: checked })}
           className="shrink-0"
         />
-      </div>
+      </label>
 
       {isAndroid && promotedGranted === false && (
-        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5 min-w-0 flex-1">
-            <AlertTriangle strokeWidth={1.75} className="w-4 h-4 text-amber-300 [html.theme-sun_&]:text-amber-700 shrink-0 mt-0.5" />
+        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <AlertTriangle strokeWidth={1.75} className="w-4 h-4 text-amber-300 [html.theme-sun_&]:text-amber-700 shrink-0 mt-1" aria-hidden="true" />
             <div className="text-xs text-[var(--text-primary)] leading-relaxed">
-              <span className="font-bold block text-amber-300 [html.theme-sun_&]:text-amber-700">
+              <span className="font-semibold block text-amber-300 [html.theme-sun_&]:text-amber-700">
                 إذن النظام مطلوب لإظهار <bdi dir="ltr">Live Alerts</bdi>
               </span>
-              فعّل خيار «التنبيهات المباشرة» (<bdi dir="ltr">Promoted Notifications</bdi>) في إعدادات أندرويد لتظهر الكبسولة أعلى الشاشة.
+              فعّل «التنبيهات المباشرة» (<bdi dir="ltr">Promoted Notifications</bdi>) من إعدادات أندرويد
             </div>
           </div>
           <button
             type="button"
             onClick={openLiveAlertSettings}
-            className="min-h-[44px] px-3.5 rounded-xl bg-amber-400 text-black text-xs font-bold hover:bg-amber-300 transition-colors cursor-pointer shrink-0 flex items-center gap-1.5"
+            className="min-h-[44px] px-4 rounded-xl bg-amber-400 text-black text-xs font-semibold hover:bg-amber-300 transition-colors cursor-pointer shrink-0 flex items-center gap-2"
           >
             <span>تفعيل من النظام</span>
-            <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
+            <ExternalLink strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
       {isAndroid && promotedGranted === true && deviceSettings.liveAlertsEnabled && (
-        <div className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-3.5 py-2.5 flex items-center justify-between gap-3">
-          <span className="text-xs text-[var(--dr-success)] font-semibold flex items-center gap-1.5">
-            <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+        <div className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-4 py-3 flex items-center justify-between gap-3">
+          <span className="text-xs text-[var(--dr-success)] [html.theme-sun_&]:text-emerald-700 font-semibold flex items-center gap-2">
+            <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               إذن <bdi dir="ltr">Live Alerts</bdi> مفعّل في النظام
             </span>
@@ -94,10 +98,10 @@ export const LiveAlertsSection: React.FC<{
           <button
             type="button"
             onClick={openLiveAlertSettings}
-            className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] transition-colors cursor-pointer flex items-center gap-1"
+            className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] transition-colors cursor-pointer flex items-center gap-1"
           >
             <span>فتح الإعدادات</span>
-            <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
+            <ExternalLink strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -114,9 +118,9 @@ export const LiveAlertsSection: React.FC<{
             <div className="space-y-4 pt-1">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                    <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-                    <span>تبدأ الكبسولة بالظهور قبل الموعد بـ</span>
+                  <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                    <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
+                    <span>بداية ظهور الكبسولة قبل الموعد</span>
                   </span>
                   <span className="font-mono-tabular text-xs font-medium text-[var(--dr-aqua)]">
                     {alwaysOn ? 'ظهور مستمر طوال اليوم' : `قبل ${leadMinutesText}`}
@@ -139,23 +143,27 @@ export const LiveAlertsSection: React.FC<{
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] px-4 py-3">
+              <label
+                htmlFor="live-alerts-charging-switch"
+                className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start cursor-pointer"
+              >
                 <div className="min-w-0">
-                  <div id="live-alerts-charging-label" className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                    <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
+                  <div id="live-alerts-charging-label" className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                    <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
                     <span>إظهار كبسولة الشحن المباشرة</span>
                   </div>
-                  <div className="text-xs text-[var(--text-muted)] mt-0.5">
-                    تعرض نسبة البطارية والوقت المتبقي للحد المحدد في شريط الحالة عند توصيل الشاحن
+                  <div className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+                    تعرض نسبة البطارية والوقت المتبقي في شريط الحالة أثناء الشحن
                   </div>
                 </div>
                 <GlassSwitch
+                  id="live-alerts-charging-switch"
                   ariaLabelledBy="live-alerts-charging-label"
                   checked={showChargingPill}
                   onChange={(checked) => onUpdateDeviceSettings({ liveAlertsShowCharging: checked })}
                   className="shrink-0"
                 />
-              </div>
+              </label>
             </div>
           </m.div>
         )}
