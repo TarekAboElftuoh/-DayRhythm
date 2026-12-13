@@ -175,9 +175,9 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
           transition={{ duration: 0.19, ease: 'easeOut' }}
           className={[
             'fixed z-[310] pointer-events-auto overflow-y-auto overscroll-contain',
-            'max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
-            '[body:has([aria-modal=true])_&]:bottom-auto [body:has([aria-modal=true])_&]:top-[calc(1rem+env(safe-area-inset-top))]',
-            'bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-7',
+            'max-h-[calc(100dvh-5.75rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
+            'max-md:[body:has([aria-modal=true])_&]:bottom-[calc(0.75rem+env(safe-area-inset-bottom))]',
+            'max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] inset-x-7',
             'md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
           ].join(' ')}
         >

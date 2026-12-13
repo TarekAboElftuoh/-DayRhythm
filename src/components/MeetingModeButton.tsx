@@ -117,7 +117,7 @@ export const MeetingModeButton: React.FC<{
                     type="button"
                     aria-pressed={mode === value}
                     onClick={() => setMode(value)}
-                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold aria-pressed:bg-[#7FFFD4] aria-pressed:text-[#000000]"
+                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold aria-pressed:bg-[var(--dr-aqua)] aria-pressed:text-[#000000] [html.theme-sun_&]:aria-pressed:text-[#ffffff]"
                   >
                     <Icon aria-hidden="true" strokeWidth={1.75} className="size-4" />
                     {modeLabel}
