@@ -25,8 +25,6 @@ import type { AssistantMode } from './types';
 
 export { ChatEmptyState } from './ChatEmptyState';
 
-const HAIRLINE = 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]';
-
 export const ChatMessageList: React.FC<{
   mode: AssistantMode;
   visibleMessages: PersistedChatMessage[];
@@ -85,10 +83,10 @@ export const ChatMessageList: React.FC<{
           <article
             className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed transition-colors ${
               m.role === 'user'
-                ? 'bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)] text-[var(--text-primary)]'
+                ? 'bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)] text-ink'
                 : m.error
-                  ? 'bg-rose-500/10 border border-rose-500/30 text-rose-200 [html.theme-sun_&]:text-rose-700'
-                  : `border ${HAIRLINE} bg-[var(--dr-modal-surface)] text-[var(--text-primary)]`
+                  ? 'bg-rose-500/10 border border-rose-500/30 text-rose-200 sun:text-rose-700'
+                  : 'border border-hairline bg-[var(--dr-modal-surface)] text-ink'
             }`}
           >
             <div className="flex items-center justify-between gap-3 text-xs text-[var(--text-muted)] mb-1.5">
@@ -124,7 +122,7 @@ export const ChatMessageList: React.FC<{
 
             {m.error && m.retryPrompt && (
               <div className="mt-2.5 pt-2 border-t border-rose-500/20 flex items-center justify-between gap-2">
-                <span className="text-xs text-rose-300/80 [html.theme-sun_&]:text-rose-700">يمكنك إعادة إرسال الرسالة مباشرة</span>
+                <span className="text-xs text-rose-300/80 sun:text-rose-700">يمكنك إعادة إرسال الرسالة مباشرة</span>
                 <GlassButton
                   variant="danger"
                   size="sm"
@@ -139,7 +137,7 @@ export const ChatMessageList: React.FC<{
             )}
 
             {m.role === 'model' && !m.error && !isStreamingThis && m.id !== 'welcome-1' && (m.latencyMs || m.memoriesAppliedCount !== undefined || m.cached) && (
-              <div className={`mt-2 pt-1.5 border-t ${HAIRLINE} flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)] font-mono-tabular`}>
+              <div className="mt-2 pt-1.5 border-t border-hairline flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)] font-mono-tabular">
                 <div className="flex flex-wrap items-center gap-x-2">
                   <span>معتمد على الإعدادات و{m.memoriesAppliedCount ?? memoriesCount} قاعدة ذاكرة</span>
                   {m.cached ? (
@@ -159,7 +157,7 @@ export const ChatMessageList: React.FC<{
                     type="button"
                     disabled={loading}
                     onClick={() => onRetryMessage(m.retryPrompt, m.mode)}
-                    className="inline-flex min-h-[44px] sm:min-h-0 px-2 sm:px-0 items-center gap-1 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40 transition-colors"
+                    className="dr-press dr-press--chip inline-flex min-h-[44px] sm:min-h-0 px-2 sm:px-0 items-center gap-1 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40"
                     title="توليد رد جديد وتجاوز الذاكرة المؤقتة"
                   >
                     <RefreshCw strokeWidth={1.75} className="w-3.5 h-3.5" aria-hidden="true" />
@@ -170,7 +168,7 @@ export const ChatMessageList: React.FC<{
             )}
 
             {m.executionLinks && m.executionLinks.length > 0 && (
-              <div className={`mt-2.5 pt-2 border-t ${HAIRLINE} flex flex-wrap gap-2`}>
+              <div className="mt-2.5 pt-2 border-t border-hairline flex flex-wrap gap-2">
                 {m.executionLinks.map((lnk, i) => (
                   <a key={i} href={lnk.htmlLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 text-xs text-[var(--dr-success)] hover:underline">
                     <span>فتح «<bdi>{lnk.title}</bdi>» في <bdi dir="ltr">Google Calendar</bdi></span>
@@ -202,7 +200,7 @@ export const ChatMessageList: React.FC<{
 
     {loading && !streamingMsgId && (
       <div className="flex justify-end">
-        <div className={`rounded-2xl border ${HAIRLINE} bg-[var(--dr-modal-surface)] px-4 py-3 text-xs text-[var(--text-muted)] flex items-center gap-2.5`}>
+        <div className="rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] px-4 py-3 text-xs text-[var(--text-muted)] flex items-center gap-2.5">
           <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin text-[var(--dr-aqua)]" aria-hidden="true" />
           <span>{streamStatusText || 'جارٍ إعداد الرد'}</span>
         </div>

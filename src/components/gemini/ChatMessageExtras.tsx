@@ -2,8 +2,6 @@ import React from 'react';
 import { ExternalLink, MapPin } from 'lucide-react';
 import type { PersistedChatMessage } from '../../types/dayrhythm';
 
-const HAIRLINE = 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]';
-
 export const ChatMessageExtras: React.FC<{
   message: PersistedChatMessage;
   visibleMessages: PersistedChatMessage[];
@@ -11,7 +9,7 @@ export const ChatMessageExtras: React.FC<{
 }> = ({ message: m, visibleMessages, userCoords }) => (
   <>
     {m.places && m.places.length > 0 && (
-      <div className={`mt-3 pt-3 border-t ${HAIRLINE} space-y-2.5`}>
+      <div className="mt-3 pt-3 border-t border-hairline space-y-2.5">
         <div className="text-xs font-semibold text-[var(--dr-aqua)]">الأماكن على خرائط جوجل:</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {m.places.map((p, idx) => (
@@ -20,9 +18,9 @@ export const ChatMessageExtras: React.FC<{
               href={p.uri}
               target="_blank"
               rel="noopener noreferrer"
-              className={`min-h-[44px] rounded-xl border ${HAIRLINE} bg-black [html.theme-sun_&]:bg-[#ffffff] px-3.5 py-3 hover:border-[var(--dr-aqua)] transition-colors block`}
+              className="min-h-[44px] rounded-xl border border-hairline bg-well px-3.5 py-3 hover:border-[var(--dr-aqua)] transition-colors block"
             >
-              <div className="flex items-center justify-between gap-2 text-[var(--text-primary)] font-semibold text-xs">
+              <div className="flex items-center justify-between gap-2 text-ink font-semibold text-xs">
                 <span className="truncate">{p.title}</span>
                 <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
               </div>
@@ -45,7 +43,7 @@ export const ChatMessageExtras: React.FC<{
         : rawQuery.replace(/(أقرب|اقرب|في|بالقرب|من|موقعي|الحالي|المفتوحة|الآن|الان|طريقي)/g, ' ').replace(/\s+/g, ' ').trim() || 'أماكن قريبة';
       const gmapsUrl = `https://www.google.com/maps/search/${encodeURIComponent(fallbackKeyword)}/@${userCoords.lat.toFixed(6)},${userCoords.lng.toFixed(6)},18z`;
       return (
-        <div className={`mt-2.5 pt-2.5 border-t ${HAIRLINE} flex justify-start`} dir="rtl">
+        <div className="mt-2.5 pt-2.5 border-t border-hairline flex justify-start" dir="rtl">
           <a
             href={gmapsUrl}
             target="_blank"
@@ -61,7 +59,7 @@ export const ChatMessageExtras: React.FC<{
     })()}
 
     {m.sources && m.sources.length > 0 && (
-      <div className={`mt-3 pt-2.5 border-t ${HAIRLINE} space-y-1.5`}>
+      <div className="mt-3 pt-2.5 border-t border-hairline space-y-1.5">
         <div className="text-xs font-semibold text-[var(--dr-aqua)]">مصادر البحث الموثقة:</div>
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           {m.sources.map((s, idx) => (

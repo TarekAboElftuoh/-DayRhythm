@@ -30,7 +30,7 @@ export const MemoryList: React.FC<{
           // Inside the Settings form, Enter must not submit (save) it.
           onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
           placeholder="ابحث في قواعد الذاكرة"
-          className="w-full min-h-[44px] sm:min-h-[34px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]"
+          className="w-full min-h-[44px] sm:min-h-[34px] rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]"
         />
       )}
 
@@ -40,7 +40,7 @@ export const MemoryList: React.FC<{
           title={memories.length === 0 ? 'لا توجد قواعد ذاكرة محفوظة بعد' : 'لا توجد قواعد مطابقة للبحث'}
         />
       ) : (
-        <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] max-h-[340px] overflow-y-auto ps-1">
+        <ul className="divide-y divide-hairline max-h-[340px] overflow-y-auto ps-1">
           {shown.map((mem) => (
             <li key={mem.id}>
               <MemoryItemCard memory={mem} onSave={onSave} onDelete={onDelete} variant={variant} />

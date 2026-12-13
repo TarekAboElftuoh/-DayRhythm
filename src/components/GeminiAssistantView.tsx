@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { MotionMaxScope } from './ui/MotionMaxScope';
 import { MapPin, MessageSquare, PanelLeftOpen, RefreshCw, RotateCcw, Search, WifiOff } from 'lucide-react';
 import { getGeminiApiKey } from '../services/geminiClient';
 import type { GeminiAssistantViewProps, SidebarTab } from './gemini/types';
@@ -39,10 +38,10 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   const statusText = isChecking ? 'جارٍ الفحص' : conn.geminiStatus.connected ? 'متصل' : 'غير متصل';
   const statusDotClass = isChecking ? 'bg-amber-400 animate-pulse' : conn.geminiStatus.connected ? 'bg-[var(--dr-success)]' : 'bg-rose-500';
   const statusTextColor = isChecking
-    ? 'text-amber-300 [html.theme-sun_&]:text-amber-700'
+    ? 'text-amber-300 sun:text-amber-700'
     : conn.geminiStatus.connected
       ? 'text-[var(--dr-success)]'
-      : 'text-rose-400 [html.theme-sun_&]:text-rose-600';
+      : 'text-rose-400 sun:text-rose-600';
   const resetLabel = mode === 'chat' ? 'محادثة جديدة' : mode === 'maps' ? 'مسح الخرائط' : 'مسح البحث';
   const gpsCoordsMatch = gpsStatus.match(/^(.*)\((-?\d+\.\d+,\s*-?\d+\.\d+)\)$/);
 
@@ -55,12 +54,11 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   };
 
   return (
-    <MotionMaxScope>
-      <div data-gemini-active={props.isActive || undefined} data-keyboard-open={isKeyboardOpen} className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[1380px] gap-2 lg:gap-4 px-3 sm:px-6 py-2 lg:py-4">
-      <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between shrink-0 gap-2 pb-2 lg:gap-3 lg:pb-4 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
+    <div data-gemini-active={props.isActive || undefined} data-keyboard-open={isKeyboardOpen} className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[1380px] gap-2 lg:gap-4 px-3 sm:px-6 py-2 lg:py-4">
+      <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between shrink-0 gap-2 pb-2 lg:gap-3 lg:pb-4 border-b border-hairline">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] whitespace-nowrap">
+            <h1 className="text-base sm:text-lg font-bold text-ink whitespace-nowrap">
               مساعد <bdi dir="ltr">Gemini</bdi>
             </h1>
             <GlassButton
@@ -71,7 +69,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
               className="whitespace-nowrap"
             >
               {isOffline ? (
-                <WifiOff strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-rose-400 [html.theme-sun_&]:text-rose-600" aria-hidden="true" />
+                <WifiOff strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-rose-400 sun:text-rose-600" aria-hidden="true" />
               ) : (
                 <span className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`} aria-hidden="true" />
               )}
@@ -91,11 +89,11 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:gap-1.5">
-          <div role="tablist" aria-label="وضع المساعد" className="flex-1 sm:flex-none grid grid-cols-3 sm:flex items-center p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] min-w-0">
+          <div role="tablist" aria-label="وضع المساعد" className="flex-1 sm:flex-none grid grid-cols-3 sm:flex items-center p-1 rounded-2xl bg-[var(--bg-surface)] border border-hairline min-w-0">
             {([{ id: 'chat', label: 'محادثة', Icon: MessageSquare }, { id: 'maps', label: 'خرائط', Icon: MapPin }, { id: 'search', label: 'بحث', Icon: Search }] as const).map(({ id, label, Icon }) => {
               const active = mode === id;
               return (
-                <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setMode(id)} className={`relative flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-1.5 sm:px-3 py-1 text-xs cursor-pointer transition-colors whitespace-nowrap select-none min-w-0 ${active ? 'text-[var(--dr-aqua)] [html.theme-sun_&]:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] [html.theme-sun_&]:hover:bg-[var(--sun-hover)]'}`}>
+                <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setMode(id)} className={`dr-press dr-press--chip relative flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-1.5 sm:px-3 py-1 text-xs cursor-pointer whitespace-nowrap select-none min-w-0 ${active ? 'text-[var(--dr-aqua)] sun:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}>
                   {active && <m.span layoutId="gemini-mode-pill" transition={{ type: 'spring', stiffness: 460, damping: 35 }} className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]" />}
                   <Icon strokeWidth={1.75} className="relative z-10 w-3.5 h-3.5 shrink-0" aria-hidden="true" /><span className="relative z-10">{label}</span>
                 </button>
@@ -124,7 +122,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
       <div className="grid flex-1 min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-12 gap-4">
         <section className="lg:col-span-8 flex min-h-0 min-w-0 flex-col overflow-hidden glass-card rounded-2xl border">
           {mode === 'maps' && (
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-card)] px-4 py-2 text-xs">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline bg-[var(--bg-card)] px-4 py-2 text-xs">
               <div className="flex items-center gap-2 text-[var(--text-muted)] min-w-0">
                 <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
                 <span className="truncate font-mono-tabular">
@@ -167,6 +165,5 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
         </aside>
       </div>
     </div>
-    </MotionMaxScope>
   );
 };

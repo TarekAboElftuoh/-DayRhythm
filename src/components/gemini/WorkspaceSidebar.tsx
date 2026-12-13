@@ -1,6 +1,5 @@
 import React from 'react';
 import { m } from 'framer-motion';
-import { MotionMaxScope } from '../ui/MotionMaxScope';
 import {
   BookOpen,
   Calendar,
@@ -69,24 +68,23 @@ export const WorkspaceSidebar: React.FC<{
   onRefreshWorkspace,
   onGoogleSignOut,
 }) => (
-  <MotionMaxScope>
-    <div className="space-y-4">
-      <div role="tablist" aria-label="أقسام المساعد" className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-xs">
-        {(
-          [
-            { id: 'memories', label: `الذاكرة (${memories.length})`, Icon: BookOpen },
-            { id: 'events', label: `التقويم (${calendarEvents.length})`, Icon: Calendar },
-            { id: 'tasks', label: `المهام (${pendingTasks.length})`, Icon: CheckSquare },
-          ] as const
-        ).map(({ id, label, Icon }) => {
-          const active = sidebarTab === id;
-          return (
-            <button
-              key={id}
-              type="button" role="tab" aria-selected={active}
-              onClick={() => setSidebarTab(id)}
-              className={`relative flex min-h-[44px] sm:min-h-[34px] min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-1 cursor-pointer transition-colors select-none ${active ? 'text-[var(--dr-aqua)] [html.theme-sun_&]:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] [html.theme-sun_&]:hover:bg-[var(--sun-hover)]'}`}
-            >
+  <div className="space-y-4">
+    <div role="tablist" aria-label="أقسام المساعد" className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-surface)] border border-hairline text-xs">
+      {(
+        [
+          { id: 'memories', label: `الذاكرة (${memories.length})`, Icon: BookOpen },
+          { id: 'events', label: `التقويم (${calendarEvents.length})`, Icon: Calendar },
+          { id: 'tasks', label: `المهام (${pendingTasks.length})`, Icon: CheckSquare },
+        ] as const
+      ).map(({ id, label, Icon }) => {
+        const active = sidebarTab === id;
+        return (
+          <button
+            key={id}
+            type="button" role="tab" aria-selected={active}
+            onClick={() => setSidebarTab(id)}
+            className={`dr-press dr-press--chip relative flex min-h-[44px] sm:min-h-[34px] min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-1 cursor-pointer select-none ${active ? 'text-[var(--dr-aqua)] sun:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
+          >
               {active && (
                 <m.span
                   layoutId="gemini-sidebar-tab-pill"
@@ -103,9 +101,9 @@ export const WorkspaceSidebar: React.FC<{
 
       {sidebarTab === 'memories' && (
         <div className="space-y-4">
-          <div className="pb-3.5 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] space-y-2">
+          <div className="pb-3.5 border-b border-hairline space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[var(--text-primary)]">الإعدادات اليومية</span>
+              <span className="text-xs font-bold text-ink">الإعدادات اليومية</span>
               <GlassButton
                 variant="ghost"
                 size="sm"
@@ -163,7 +161,7 @@ export const WorkspaceSidebar: React.FC<{
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between gap-2 text-xs pb-2 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
+              <div className="flex items-center justify-between gap-2 text-xs pb-2 border-b border-hairline">
                 <span className="text-[var(--dr-success)] truncate">
                   {authUser?.email ? <bdi dir="ltr">{authUser.email}</bdi> : <>حساب <bdi dir="ltr">Google</bdi> متصل</>}
                 </span>
@@ -190,5 +188,4 @@ export const WorkspaceSidebar: React.FC<{
         </div>
       )}
     </div>
-  </MotionMaxScope>
 );

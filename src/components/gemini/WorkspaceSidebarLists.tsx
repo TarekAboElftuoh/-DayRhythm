@@ -19,20 +19,20 @@ export const WorkspaceSidebarLists: React.FC<{
       return <EmptyState icon={Calendar} title="لا توجد أحداث في الأيام السبعة القادمة" />;
     }
     return (
-      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] max-h-[420px] overflow-y-auto ps-1">
+      <ul className="divide-y divide-hairline max-h-[420px] overflow-y-auto ps-1">
         {calendarEvents.map((ev) => {
           const descClean = cleanCalendarText(ev.description);
           const tz = activeLocation.timeZone || lifeProfile.currentTimeZone || 'Africa/Cairo';
           return (
             <li key={`${ev.calendarId ?? 'primary'}-${ev.id}`} className="py-2.5 first:pt-0 text-xs space-y-1">
               <div className="flex items-start justify-between gap-2">
-                <span className="font-semibold text-[var(--text-primary)] leading-snug"><bdi>{ev.summary}</bdi></span>
+                <span className="font-semibold text-ink leading-snug"><bdi>{ev.summary}</bdi></span>
                 {ev.htmlLink && (
                   <a
                     href={ev.htmlLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:p-1 items-center justify-center rounded-xl text-[var(--dr-aqua)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] shrink-0 transition-colors"
+                    className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:p-1 items-center justify-center rounded-xl text-[var(--dr-aqua)] hover:text-ink hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] shrink-0 transition-colors"
                     title="فتح في Google Calendar"
                     aria-label="فتح في Google Calendar"
                   >
@@ -62,12 +62,12 @@ export const WorkspaceSidebarLists: React.FC<{
   }
 
   return (
-    <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] max-h-[420px] overflow-y-auto ps-1">
+    <ul className="divide-y divide-hairline max-h-[420px] overflow-y-auto ps-1">
       {dayTasks.map((t) => {
         const date = t.scheduledDate ?? t.dueDate;
         return (
           <li key={t.id} className={`py-2.5 first:pt-0 text-xs ${t.completed ? 'opacity-50' : ''}`}>
-            <div className="flex items-start gap-1.5 font-medium text-[var(--text-primary)]">
+            <div className="flex items-start gap-1.5 font-medium text-ink">
               {t.completed ? (
                 <Check strokeWidth={1.75} className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[var(--dr-success)]" aria-hidden="true" />
               ) : (

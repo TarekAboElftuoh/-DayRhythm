@@ -13,10 +13,10 @@ export const ProposalActionLists: React.FC<{
 }> = ({ proposal, language }) => (
   <>
     {proposal.actions.length > 0 && (
-      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
+      <ul className="divide-y divide-hairline text-xs">
         {proposal.actions.map((act, idx) => (
           <li key={`cal-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)] font-medium min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
               <Calendar strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               <bdi className="truncate">{act.title}</bdi>
             </span>
@@ -42,7 +42,7 @@ export const ProposalActionLists: React.FC<{
     )}
 
     {proposal.medicationActions && proposal.medicationActions.length > 0 && (
-      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
+      <ul className="divide-y divide-hairline text-xs">
         {proposal.medicationActions.map((mAct, idx) => {
           const doseTimes = mAct.times24 && mAct.times24.length > 0 ? mAct.times24 : mAct.time24 ? [mAct.time24] : [];
           const daysLabel =
@@ -51,14 +51,14 @@ export const ProposalActionLists: React.FC<{
               : '';
           return (
             <li key={`med-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)] font-medium min-w-0">
+              <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
                 <Pill strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-[var(--dr-success)]" aria-hidden="true" />
                 <span className="truncate">
                   <bdi>{mAct.name}</bdi>
                   {daysLabel ? <span className="text-xs text-[var(--text-muted)] ms-1">({daysLabel})</span> : null}
                 </span>
               </span>
-              <span className={`font-mono-tabular shrink-0 text-xs ${mAct.operation === 'remove' ? 'text-rose-400 [html.theme-sun_&]:text-rose-600 font-bold' : 'text-[var(--dr-success)]'}`}>
+              <span className={`font-mono-tabular shrink-0 text-xs ${mAct.operation === 'remove' ? 'text-rose-400 sun:text-rose-600 font-bold' : 'text-[var(--dr-success)]'}`}>
                 {mAct.operation === 'remove' ? (
                   'حذف نهائي'
                 ) : mAct.operation === 'mark_taken' ? (
@@ -81,18 +81,18 @@ export const ProposalActionLists: React.FC<{
     )}
 
     {proposal.creativeActions && proposal.creativeActions.length > 0 && (
-      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
+      <ul className="divide-y divide-hairline text-xs">
         {proposal.creativeActions.map((cAct, idx) => (
           <li key={`cr-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)] font-medium min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
               {cAct.emoji ? (
                 <FluentEmoji emoji={cAct.emoji} size={14} className="shrink-0" />
               ) : (
-                <Palette strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-cyan-300 [html.theme-sun_&]:text-cyan-700" aria-hidden="true" />
+                <Palette strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-cyan-300 sun:text-cyan-700" aria-hidden="true" />
               )}
               <bdi className="truncate">{cAct.name}</bdi>
             </span>
-            <span className="font-mono-tabular text-cyan-300 [html.theme-sun_&]:text-cyan-700 shrink-0 text-xs">
+            <span className="font-mono-tabular text-cyan-300 sun:text-cyan-700 shrink-0 text-xs">
               {cAct.operation === 'remove' ? 'حذف نشاط' : `${cAct.goalCount ?? cAct.weeklyGoalSessions ?? 3}× · ${cAct.sessionMinutes ?? 30} د`}
             </span>
           </li>
@@ -101,7 +101,7 @@ export const ProposalActionLists: React.FC<{
     )}
 
     {proposal.habitActions && proposal.habitActions.length > 0 && (
-      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
+      <ul className="divide-y divide-hairline text-xs">
         {proposal.habitActions.map((hAct, idx) => {
           const anchorMeta = hAct.anchor ? DYNAMIC_HABIT_ANCHOR_LABELS[hAct.anchor] : null;
           const opLabel =
@@ -120,7 +120,7 @@ export const ProposalActionLists: React.FC<{
                         : 'إضافة حالية';
           return (
             <li key={`hab-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)] font-medium min-w-0">
+              <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
                 <Sparkles strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
                 <span className="truncate">
                   <bdi>{hAct.title}</bdi>
@@ -137,14 +137,14 @@ export const ProposalActionLists: React.FC<{
     )}
 
     {proposal.taskActions && proposal.taskActions.length > 0 && (
-      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
+      <ul className="divide-y divide-hairline text-xs">
         {proposal.taskActions.map((tAct, idx) => (
           <li key={`task-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)] font-medium min-w-0">
-              <CheckSquare strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-indigo-300 [html.theme-sun_&]:text-indigo-700" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
+              <CheckSquare strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-indigo-300 sun:text-indigo-700" aria-hidden="true" />
               <bdi className="truncate">{tAct.title}</bdi>
             </span>
-            <span className="font-mono-tabular text-indigo-300 [html.theme-sun_&]:text-indigo-700 shrink-0 text-xs">
+            <span className="font-mono-tabular text-indigo-300 sun:text-indigo-700 shrink-0 text-xs">
               {tAct.operation === 'delete' ? 'حذف مهمة' : tAct.operation === 'complete' ? 'تحديد كمكتملة' : tAct.operation === 'reopen' ? 'إعادة فتح' : tAct.operation === 'update' ? 'تعديل مهمة' : 'إضافة مهمة'}
             </span>
           </li>
@@ -153,16 +153,16 @@ export const ProposalActionLists: React.FC<{
     )}
 
     {proposal.memoryActions && proposal.memoryActions.length > 0 && (
-      <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] text-xs">
+      <ul className="divide-y divide-hairline text-xs">
         {proposal.memoryActions.map((memAct, idx) => (
           <li key={`mem-${idx}`} className="py-1.5 space-y-0.5">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-purple-300 [html.theme-sun_&]:text-purple-700">
+              <span className="font-semibold text-purple-300 sun:text-purple-700">
                 {memAct.operation === 'remove' ? 'حذف من الذاكرة الدائمة' : 'حفظ في الذاكرة الدائمة'}
               </span>
               <span className="text-[var(--text-muted)]">{MEMORY_CATEGORY_LABELS[memAct.category] ?? 'قواعد عامة'}</span>
             </div>
-            <div className="text-[var(--text-primary)]">{memAct.ruleText}</div>
+            <div className="text-ink">{memAct.ruleText}</div>
           </li>
         ))}
       </ul>
