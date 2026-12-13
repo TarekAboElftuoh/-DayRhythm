@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Droplets, Sun, Calendar, CheckSquare } from 'lucide-react';
 import type {
   GeoLocation,
@@ -16,20 +16,7 @@ export function keepOpenUnlessOverlayTap(e: CustomEvent<{ originalEvent: Pointer
   if (!(target instanceof Element) || !target.closest('[data-vaul-overlay]')) e.preventDefault();
 }
 
-export function useIsMobileViewport(): boolean {
-  const [isMobile, setIsMobile] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
-  );
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(max-width: 767px)');
-    const onChange = () => setIsMobile(mq.matches);
-    onChange();
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-  return isMobile;
-}
+export { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 
 export interface TravelModeModalProps {
   isOpen: boolean;

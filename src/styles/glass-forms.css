@@ -1,0 +1,73 @@
+@layer components {
+  /* Checkbox: 22px box; the 44px hit area is the button around it */
+  .glass-check { --check-tone: var(--dr-aqua); }
+  .glass-check--success { --check-tone: var(--dr-success); }
+  .glass-check--danger { --check-tone: var(--dr-danger); }
+
+  .glass-check__box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    border: 1.5px solid var(--dr-control-boundary, color-mix(in srgb, var(--dr-text-muted) 55%, transparent));
+    background-color: var(--dr-well);
+    color: var(--dr-on-accent);
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .glass-check__mark {
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 120ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .glass-check[aria-checked="true"] .glass-check__box { background-color: var(--check-tone); border-color: var(--check-tone); }
+  .glass-check[aria-checked="true"] .glass-check__mark { opacity: 1; transform: none; }
+
+  /* Field shell: owns the border and focus ring, the input inside stays bare */
+  .glass-input {
+    background-color: var(--dr-well);
+    border-color: var(--dr-hairline);
+    transition: border-color 160ms ease;
+  }
+
+  .glass-input:focus-within { border-color: var(--dr-aqua); }
+  .glass-input[data-invalid="true"] { border-color: var(--dr-danger); }
+  html.theme-sun .glass-input { border-color: var(--dr-control-boundary); }
+  html.theme-sun .glass-input:focus-within { border-color: var(--dr-aqua); box-shadow: var(--sun-focus-ring); }
+  html.theme-sun .glass-input[data-invalid="true"] { border-color: var(--dr-danger); }
+
+  /* Rolling digits: each column is a 0-9 strip one line tall */
+  .glass-counter__col { display: inline-block; height: 1lh; overflow: clip; }
+
+  .glass-counter__strip {
+    display: flex;
+    flex-direction: column;
+    height: 10lh;
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .glass-counter__strip > span { height: 1lh; }
+
+  /* Accordion: animating the grid track needs no height measurement */
+  .glass-accordion__body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition-property: grid-template-rows;
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .glass-accordion__body[data-open="true"] { grid-template-rows: 1fr; }
+}
+
+/* The sun theme rings bare inputs; here the shell already does. */
+html.theme-sun .glass-input input:focus-visible { box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-check__mark,
+  .glass-counter__strip,
+  .glass-accordion__body { transition: none; }
+}

@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import {
-  absoluteValue, canFineScrub, clampSnap, fineEngaged, fineFrac, fineValue, offTrack, pointerRatio, resolveStep, type Resolve,
+  absoluteValue, canFineScrub, fineEngaged, fineFrac, fineValue, keyValue, offTrack, pointerRatio, resolveStep, type Resolve,
 } from './scrubMath';
 import { SCRUB_TRACK_CLS } from './tokens';
 
@@ -27,7 +27,7 @@ export interface ScrubTrackProps {
   children?: React.ReactNode;
 }
 
-/** Pointer-captured scrub track: 1:1 absolute tap/drag, vertical pull-away = fine scrub, arrows = ±step. */
+/** Pointer-captured scrub track: 1:1 absolute tap/drag, pull-away = fine scrub, arrows = ±step, Home/End. */
 export const ScrubTrack: React.FC<ScrubTrackProps> = ({
   value, min, max, step, span, rtl, toValue, fromValue, resolve, onRelease, onChange, className = '', children, ...aria
 }) => {
@@ -42,7 +42,6 @@ export const ScrubTrack: React.FC<ScrubTrackProps> = ({
     const frac = rtl ? 1 - f : f;
     return toValue ? toValue(frac) : absoluteValue(frac, min, max, step, span);
   };
-  const dir = rtl ? -1 : 1;
   return (
     <div
       role="slider"
@@ -81,10 +80,11 @@ export const ScrubTrack: React.FC<ScrubTrackProps> = ({
       }}
       onPointerCancel={() => { st.current = null; }}
       onKeyDown={(e) => {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        const next = keyValue(e.key, value, min, max, step, rtl);
+        if (next === null) return;
         e.preventDefault();
-        const d = (e.key === 'ArrowRight' ? 1 : -1) * dir;
-        emit(clampSnap(value + d * step, min, max, step), value);
+        // Keys never call onRelease: some callers commit there.
+        emit(next, value);
       }}
     >
       {children}

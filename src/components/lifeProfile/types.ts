@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import type { PreviewAlertOptions } from './AlertExtraPreviews';
 import type {
   AppLanguage,
@@ -12,20 +11,7 @@ import type {
   TaskSoundCategory,
 } from '../../types/dayrhythm';
 
-export function useIsMobileViewport(): boolean {
-  const [isMobile, setIsMobile] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
-  );
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(max-width: 767px)');
-    const onChange = () => setIsMobile(mq.matches);
-    onChange();
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-  return isMobile;
-}
+export { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 
 export interface WaterRemindersControl {
   enabled: boolean;
