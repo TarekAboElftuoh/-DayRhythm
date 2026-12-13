@@ -14,7 +14,7 @@ import { CAPSULE_PREFS_EVENT, CAPSULE_PREFS_KEY, CAPSULE_SOUND_OPTIONS } from '.
 import { GlassButton } from '../ui/GlassButton';
 import { GlassSwitch } from '../ui/GlassSwitch';
 import { PillGroup } from '../ui/scrub/PillGroup';
-import { RangeScrub } from '../ui/scrub/RangeScrub';
+import { GlassSlider } from '../ui/GlassSlider';
 import { SettingsGroup, SettingsRow } from '../ui/SettingsGroup';
 
 interface AlertsSyncCardProps {
@@ -86,25 +86,15 @@ export const AlertsSyncCard: React.FC<AlertsSyncCardProps> = ({
         />
       </SettingsRow>
 
-      <SettingsRow
-        stacked
-        label={
-          <div className="flex items-center justify-between gap-2">
-            <span>مستوى الصوت</span>
-            <bdi dir="ltr" className="font-mono-tabular font-bold text-[var(--dr-aqua)]">
-              {volumePercent}%
-            </bdi>
-          </div>
-        }
-      >
-        <RangeScrub
+      <div className="py-3">
+        <GlassSlider
+          label="مستوى الصوت"
           value={volumePercent}
           min={0}
           max={100}
           step={5}
-          rtl
-          label="مستوى الصوت (سطح المكتب)"
-          valueText={`${volumePercent}%`}
+          format={(pct) => `${pct}%`}
+          showCounter
           onChange={(pct) => {
             haptic('tick');
             const v = pct / 100;
@@ -112,7 +102,7 @@ export const AlertsSyncCard: React.FC<AlertsSyncCardProps> = ({
             setDesktopVolume(v);
           }}
         />
-      </SettingsRow>
+      </div>
 
       <SettingsRow
         id="stealth-audio-label"
