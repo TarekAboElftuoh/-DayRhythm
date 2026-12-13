@@ -12,11 +12,10 @@ import { sheetChip } from './sheet/taskSheetTokens';
 import { buildSleepScale, shortClockAr, sleepSegments } from './sleepScale';
 import { MAX_TIME_MIN, QUICK_DATES, TIME_STEP, dateTrackIndex, minutesToTime, snapTime, timeToMinutes, type BusySpan } from './taskScrub';
 
-const QUICK_DATE_LABELS = ['بلا موعد', 'اليوم', 'غداً', 'بعد غد', 'الأسبوع المقبل'];
+const LAST_DATE_INDEX = QUICK_DATES.length - 1;
 
 /** Horizontal date scrub strip. `dates[i]` is the ISO for QUICK_DATES[i] ('' = no date). RTL: first = right. */
 export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange: (iso: string) => void }> = ({ dates, value, onChange }) => {
-  const len = QUICK_DATES.length;
   const { index, customLabel } = dateTrackIndex(dates, value);
   return (
     <div dir="rtl" className="space-y-1">
@@ -24,18 +23,18 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
       <ScrubTrack
         value={index}
         min={index < 0 ? -1 : 0}
-        max={len - 1}
+        max={LAST_DATE_INDEX}
         step={1}
         rtl
-        toValue={(f) => Math.min(len - 1, Math.floor(f * len))}
+        toValue={(f) => Math.min(LAST_DATE_INDEX, Math.floor(f * (QUICK_DATES.length + 1)))}
         onChange={(i) => { if (dates[i] !== undefined && dates[i] !== value) { onChange(dates[i]); haptic('tick'); } }}
         aria-label="التاريخ"
-        aria-valuetext={customLabel ?? QUICK_DATE_LABELS[index]}
+        aria-valuetext={customLabel ?? QUICK_DATES[index]?.label}
         className="relative flex min-h-11 w-full rounded-xl border-transparent bg-transparent! focus-visible:outline-[var(--dr-aqua)]"
       >
         <MotionMaxScope>
-          {QUICK_DATE_LABELS.map((label, i) => (
-            <div key={label} className="relative flex min-w-0 flex-1 items-center justify-center px-1 text-center">
+          {QUICK_DATES.map(({ label }, i) => (
+            <div key={label} className={`relative flex min-w-0 items-center justify-center text-center ${i === LAST_DATE_INDEX ? 'flex-[2_1_0%]' : 'flex-1'}`}>
               {i === index ? (
                 <m.span
                   layoutId="task-date-scrub-thumb"
@@ -45,7 +44,7 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
               ) : (
                 <span className="absolute inset-y-0 inset-x-0.5 rounded-xl border border-[var(--border-locked)]" />
               )}
-              <span className={`relative text-[11px] font-medium leading-tight ${i === index ? 'text-[var(--sun-accent-ink,var(--dr-aqua))]' : 'text-[var(--text-muted)]'}`}>
+              <span className={`relative whitespace-nowrap text-[11px] font-medium leading-snug ${i === index ? 'text-[var(--sun-accent-ink,var(--dr-aqua))]' : 'text-[var(--text-muted)]'}`}>
                 {label}
               </span>
             </div>
@@ -109,7 +108,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
               className="pointer-events-none absolute bottom-1 text-xs text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.wakeMin) * 100}%`, transform: 'translateX(4px)' }}
             >
-              <bdi dir="ltr">{shortClockAr(scale.wakeMin)}</bdi>
+              <bdi>{shortClockAr(scale.wakeMin)}</bdi>
             </span>
           )}
           {scale.bedMin !== null && (
@@ -117,10 +116,10 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
               className="pointer-events-none absolute bottom-1 text-xs text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.bedMin) * 100}%`, transform: 'translateX(calc(-100% - 4px))' }}
             >
-              <bdi dir="ltr">{shortClockAr(scale.bedMin)}</bdi>
+              <bdi>{shortClockAr(scale.bedMin)}</bdi>
             </span>
           )}
-          <bdi dir="ltr" className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]">
+          <bdi className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]">
             {value ? formatTime24To12h(value, 'ar') : ''}
           </bdi>
         </ScrubTrack>

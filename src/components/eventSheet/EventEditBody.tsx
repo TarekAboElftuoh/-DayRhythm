@@ -111,12 +111,12 @@ export const EventEditBody: React.FC<EventEditBodyProps> = ({
             >
               <FastForward strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               <span>
-                إزاحة ما بعده <bdi dir="ltr">+15د</bdi>
+                تأجيل الأحداث التالية <bdi dir="ltr">+15</bdi> د
               </span>
               {rippleChanges.length > 0 && (
-                <span className="rounded-full bg-[var(--dr-aqua)]/15 px-2 py-1 font-mono-tabular text-xs text-[var(--dr-aqua)]">
+                <bdi dir="ltr" className="rounded-full bg-[var(--dr-aqua)]/15 px-2 py-1 font-mono-tabular text-xs text-[var(--dr-aqua)]">
                   {rippleChanges.length}
-                </span>
+                </bdi>
               )}
             </GlassButton>
           )}

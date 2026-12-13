@@ -1,20 +1,22 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import type { TaskPriority } from '../../types/rhythm/dayTask';
+import { ModalCloseButton } from '../ui/ModalCloseButton';
 import { ListStrip } from './ListStrip';
 import type { TaskFilters, TaskSort } from './taskTypes';
 import { PRIORITY_HEX, PRIORITY_LABEL } from './taskScrub';
 
 const PRIORITIES: ReadonlyArray<TaskPriority | null> = [null, 'high', 'medium', 'low'];
 const SORTS: ReadonlyArray<{ value: TaskSort; label: string }> = [
-  { value: 'due', label: 'الأقرب موعداً' },
+  { value: 'due', label: 'أقرب موعد' },
   { value: 'priority', label: 'الأولوية' },
-  { value: 'created', label: 'الأحدث إضافة' },
+  { value: 'created', label: 'أحدث إضافة' },
 ];
 
-/** Anchored under the header; the parent must be `relative`. */
 export const TaskFilterPopover: React.FC<{
+  panelRef: React.RefObject<HTMLDivElement | null>;
   filters: TaskFilters;
   onChange: (changes: Partial<Omit<TaskFilters, 'query'>>) => void;
   sort: TaskSort;
@@ -27,19 +29,52 @@ export const TaskFilterPopover: React.FC<{
   onAdd: (name: string) => void;
   onRename: (from: string, to: string) => void;
   onRemove: (name: string) => void;
-}> = ({ filters, onChange, sort, onSort, sortDisabled = false, onClose, lists, counts, total, onAdd, onRename, onRemove }) => {
+}> = ({ panelRef, filters, onChange, sort, onSort, sortDisabled = false, onClose, lists, counts, total, onAdd, onRename, onRemove }) => {
   useBackPressHandler(true, onClose, 'sheet');
   useEffect(() => {
-    // A list name being typed owns its own Escape.
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement)) onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    const previousFocus = document.activeElement;
+    panelRef.current?.focus();
+    return () => {
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, [panelRef]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <>
-      <div aria-hidden="true" className="fixed inset-0 z-20" onClick={onClose} />
-      <div role="dialog" aria-label="تصفية وترتيب المهام" className="glass-elevated absolute inset-x-0 top-full z-30 mt-1 space-y-2.5 rounded-2xl border p-3">
+      <div aria-hidden="true" className="fixed inset-0 z-40 bg-[var(--backdrop-scrim)]" onClick={onClose} />
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="task-filter-heading"
+        dir="rtl"
+        tabIndex={-1}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement)) {
+            e.stopPropagation();
+            onClose();
+          }
+          if (e.key !== 'Tab') return;
+          const controls = e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)');
+          const first = controls[0];
+          const last = controls[controls.length - 1];
+          const focused = document.activeElement;
+          if (e.shiftKey && (focused === first || focused === e.currentTarget)) {
+            e.preventDefault();
+            last?.focus();
+          } else if (!e.shiftKey && focused === last) {
+            e.preventDefault();
+            first?.focus();
+          }
+        }}
+        className="fixed z-[41] max-h-[calc(100dvh-56px)] w-[min(24rem,calc(100vw-56px))] space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] p-3 text-[var(--text-primary)] outline-none"
+      >
+        <div className="flex items-center gap-2">
+          <h2 id="task-filter-heading" className="text-sm font-semibold">تصفية المهام وترتيبها</h2>
+          <ModalCloseButton onClose={onClose} />
+        </div>
         <div className="flex gap-1" role="radiogroup" aria-label="الأولوية">
           {PRIORITIES.map((priority) => {
             const on = filters.priority === priority;
@@ -50,8 +85,8 @@ export const TaskFilterPopover: React.FC<{
                 role="radio"
                 aria-checked={on}
                 onClick={() => { haptic('tick'); onChange({ priority }); }}
-                className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border text-xs cursor-pointer transition-colors ${
-                  on ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/12 text-[var(--dr-aqua)]' : 'border-[var(--border-locked)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                className={`flex min-h-11 min-w-11 flex-1 items-center justify-center gap-1 rounded-xl border text-xs cursor-pointer transition-colors ${
+                  on ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {priority && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: PRIORITY_HEX[priority] }} />}
@@ -70,7 +105,7 @@ export const TaskFilterPopover: React.FC<{
           onRename={onRename}
           onRemove={onRemove}
         />
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <p className="text-xs font-medium text-[var(--text-muted)]">الترتيب</p>
           <div className="flex gap-1" role="radiogroup" aria-label="الترتيب">
             {SORTS.map((item) => {
@@ -83,12 +118,12 @@ export const TaskFilterPopover: React.FC<{
                   aria-checked={on}
                   disabled={sortDisabled}
                   onClick={() => { haptic('tick'); onSort(item.value); }}
-                  className={`flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl border px-1.5 text-xs transition-colors ${
+                  className={`flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-xl border px-1 text-xs transition-colors ${
                     sortDisabled
-                      ? 'cursor-not-allowed border-[var(--border-locked)] text-[var(--text-muted)] opacity-40'
+                      ? 'cursor-not-allowed border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] opacity-40'
                       : on
-                        ? 'cursor-pointer border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/12 font-semibold text-[var(--dr-aqua)]'
-                        : 'cursor-pointer border-[var(--border-locked)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        ? 'cursor-pointer border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-aqua)]'
+                        : 'cursor-pointer border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {item.label}
@@ -98,6 +133,7 @@ export const TaskFilterPopover: React.FC<{
           </div>
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 };

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { CheckSquare } from 'lucide-react';
+import { useAnchoredPopover } from '../ui/useAnchoredPopover';
 import { EmptyState } from '../ui/EmptyState';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { useCompletionHold } from '../../hooks/useCompletionHold';
@@ -21,17 +22,10 @@ import type { DashboardController } from './useDashboardController';
 import { countOpenTasks, type DayTask } from './useDayTasks';
 
 const EMPTY: Record<TaskView, string> = {
-  today: 'لا توجد مهام لليوم.', upcoming: 'لا توجد مهام قادمة.', all: 'لا توجد مهام حالياً.', done: 'لا توجد مهام منجزة.',
+  today: 'لا توجد مهام اليوم', upcoming: 'لا توجد مهام قادمة', all: 'لا توجد مهام', done: 'لا توجد مهام منجزة',
 };
 const TASK_LAYOUT_TRANSITION = { layout: { type: 'spring' as const, stiffness: 420, damping: 38, mass: 0.9 } };
 const TASK_EXIT = { opacity: 0, scale: 0.98, transition: { duration: 0.18 } };
-
-const filterPopoverSurface = [
-  '[&_[role=dialog]]:border-[var(--border-locked)] [&_[role=dialog]]:bg-black [&_[role=dialog]]:bg-none [&_[role=dialog]]:shadow-none',
-  '[&_[role=dialog]_[role=radio]]:bg-[var(--bg-surface)]',
-  '[&_[role=dialog]_[role=radio][aria-checked=true]:enabled]:border-[var(--dr-aqua)]',
-  '[&_[role=dialog]_[role=radio][aria-checked=true]:enabled]:bg-[var(--dr-aqua)]/15',
-].join(' ');
 
 export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (task: DayTask) => void }> = ({ d, onDeleteTask }) => {
   const { todayCairoIso: today, tomorrowCairoIso: tomorrow } = d;
@@ -39,6 +33,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
   const { view, sort, filters, activeFilterCount, setView, setSort, setFilters, setQuery, clearFilters } = useTasksView(lists);
   const openEditor = useTaskEditorHost();
   const [filterOpen, setFilterOpen] = useState(false);
+  const { anchorRef, panelRef } = useAnchoredPopover(filterOpen);
   /** Memory-only subtask expand toggles; cleared on view switch and never stored. */
   const [toggledSubtasks, setToggledSubtasks] = useState<Set<string>>(() => new Set());
   const { held, hold, release } = useCompletionHold();
@@ -95,22 +90,20 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
 
   return (
     <div className="space-y-3 [&_.glass-card]:bg-black [&_.glass-card]:bg-none [&_.glass-card]:shadow-none" dir="rtl">
-      <div className={`relative ${filterPopoverSurface}`}>
-        <TasksHeader
-          view={view} counts={counts}
-          onView={(next) => { setToggledSubtasks(new Set()); setView(next); }}
-          query={filters.query} onQuery={setQuery}
-          filterOpen={filterOpen} filterCount={activeFilterCount} onToggleFilter={() => setFilterOpen((v) => !v)}
-          rolloverMode={rolloverMode} onRolloverMode={setRolloverMode}
+      <TasksHeader
+        view={view} counts={counts}
+        onView={(next) => { setToggledSubtasks(new Set()); setView(next); }}
+        query={filters.query} onQuery={setQuery}
+        filterRef={anchorRef} filterOpen={filterOpen} filterCount={activeFilterCount} onToggleFilter={() => setFilterOpen((v) => !v)}
+        rolloverMode={rolloverMode} onRolloverMode={setRolloverMode}
+      />
+      {filterOpen && (
+        <TaskFilterPopover
+          panelRef={panelRef} filters={filters} onChange={setFilters} sort={sort} onSort={setSort} sortDisabled={view === 'done'}
+          onClose={() => setFilterOpen(false)} lists={lists} counts={listCounts} total={countOpenTasks(tasks)}
+          onAdd={addList} onRename={renameList} onRemove={removeList}
         />
-        {filterOpen && (
-          <TaskFilterPopover
-            filters={filters} onChange={setFilters} sort={sort} onSort={setSort} sortDisabled={view === 'done'}
-            onClose={() => setFilterOpen(false)} lists={lists} counts={listCounts} total={countOpenTasks(tasks)}
-            onAdd={addList} onRename={renameList} onRemove={removeList}
-          />
-        )}
-      </div>
+      )}
 
       {view === 'today' && (
         <>
@@ -127,21 +120,12 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
       {matching.length === 0 ? (
         filters.query || activeFilterCount > 0
           ? (
-            <div className="flex flex-col items-center pb-4">
-              <EmptyState icon={CheckSquare} title="لا نتائج مطابقة." />
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-muted)] cursor-pointer transition-colors hover:text-[var(--text-primary)]"
-              >
-                مسح التصفية
-              </button>
-            </div>
+            <EmptyState icon={CheckSquare} title="لا نتائج مطابقة" actionLabel="مسح التصفية" onAction={clearFilters} />
           )
           : <EmptyState icon={CheckSquare} title={EMPTY[view]} />
       ) : (
         <MotionMaxScope>
-          <m.div layoutScroll className="flex max-h-[55dvh] flex-col gap-1.5 overflow-y-auto overflow-x-hidden sm:max-h-[360px]">
+          <m.div layoutScroll className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto overflow-x-hidden sm:max-h-[360px]">
             {view === 'done' ? (
               <DoneTaskList tasks={matching} onReopen={(t) => patch(t.id, { completed: false })} onDelete={deleteTask} />
             ) : groups ? (

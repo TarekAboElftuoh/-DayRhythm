@@ -14,11 +14,11 @@ export function scrubPriority(start: TaskPriority, dy: number): TaskPriority {
 }
 
 export const QUICK_DATES: Array<{ label: string; days: number | null }> = [
-  { label: 'بدون موعد', days: null },
+  { label: 'بلا موعد', days: null },
   { label: 'اليوم', days: 0 },
-  { label: 'بكرة', days: 1 },
-  { label: 'بعد بكرة', days: 2 },
-  { label: 'الأسبوع الجاي', days: 7 },
+  { label: 'غدًا', days: 1 },
+  { label: 'بعد غد', days: 2 },
+  { label: 'الأسبوع المقبل', days: 7 },
 ];
 /** Active quick pill; a date outside the quick set has none (-1) and gets its own MM-DD chip. */
 export function dateTrackIndex(dates: readonly string[], value: string): { index: number; customLabel: string | null } {

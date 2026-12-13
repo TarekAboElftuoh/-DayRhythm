@@ -1,5 +1,4 @@
 import React from 'react';
-import { Plus } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 
 export interface EventSheetFooterProps {
@@ -25,15 +24,14 @@ export const EventSheetFooter: React.FC<EventSheetFooterProps> = ({
       variant="primary"
       disabled={disabled || busy}
       onClick={onPrimary}
-      className="flex-1 min-h-11"
+      className="min-h-11 min-w-0 flex-1"
     >
-      <Plus strokeWidth={2} className="w-4 h-4 shrink-0" aria-hidden="true" />
       <span>{primaryLabel}</span>
     </GlassButton>
     <GlassButton
       disabled={busy}
       onClick={onCancel}
-      className="min-h-11 px-4"
+      className="min-h-11 min-w-11 shrink-0 px-4"
     >
       {cancelLabel}
     </GlassButton>

@@ -33,7 +33,7 @@ describe('applyTaskFilters', () => {
 });
 
 describe('groupUpcoming', () => {
-  it('groups chronologically with بكرة, Arabic weekdays for next 6 days, and short date beyond', () => {
+  it('groups chronologically with غدًا, Arabic weekdays for next 6 days, and short date beyond', () => {
     const tasks = [
       mk('far', { scheduledDate: '2026-12-20' }),
       mk('tmr', { scheduledDate: TOMORROW }),
@@ -43,10 +43,10 @@ describe('groupUpcoming', () => {
     ];
     const groups = groupUpcoming(tasks, TODAY, TOMORROW);
     expect(groups.map((g) => g.dateIso)).toEqual(['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-20']);
-    expect(groups[0].labelAr).toBe('بكرة');
+    expect(groups[0].labelAr).toBe('غدًا');
     expect(groups[1].labelAr).toBe('السبت');
     expect(groups[2].labelAr).toBe('الأحد');
-    expect(groups[3].labelAr).not.toBe('الأحد');
+    expect(groups[3].labelAr).toMatch(/^20\b/);
   });
 });
 

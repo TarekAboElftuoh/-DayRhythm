@@ -12,7 +12,7 @@ export interface ConflictAssistPromptInput {
 export function buildConflictAssistPrompt(input: ConflictAssistPromptInput): string {
   const titleLabel = input.title.trim() || 'حدث جديد';
   const pickedLabel = formatTime24To12h(input.startTime24, 'ar');
-  const durationPart = input.durationMinutes === 0 ? ' بدون مدة' : ` لمدة ${input.durationMinutes} دقيقة`;
-  const conflictList = input.warnings.join('، ');
-  return `عاوز أضيف حدث «${titleLabel}» يوم ${input.dateIso} الساعة ${pickedLabel}${durationPart}، بس النظام نبّهني إن فيه تعارض: ${conflictList}. اقترح عليّ أنسب وقت فاضي بدون تضارب مع الصلاة والنوم وأحداثي.`;
+  const durationPart = input.durationMinutes === 0 ? ' بلا مدة' : ` لمدة ${input.durationMinutes} دقيقة`;
+  const conflictList = input.warnings.join('، ') || 'تعارض في الوقت';
+  return `أريد إضافة حدث «${titleLabel}» يوم ${input.dateIso} الساعة ${pickedLabel}${durationPart}، وظهر التعارض التالي: ${conflictList}. اقترح وقتًا متاحًا يراعي الصلاة والنوم وأحداثي`;
 }

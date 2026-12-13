@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ListTodo, Pin, X } from 'lucide-react';
+import { ListTodo, Pin } from 'lucide-react';
 import type { AnchorLike } from '../../../engines/rhythm/dayTaskTimeline';
 import type { PrayerAnchorContext } from '../../../engines/rhythm/prayerAnchorResolver';
 import { useAutoEmoji } from '../../../hooks/useAutoEmoji';
@@ -8,6 +8,8 @@ import { refineSavedEmoji } from '../../../services/gemini/eventEmoji';
 import { haptic } from '../../../services/hapticBridge';
 import { requestPinAndroidWidget } from '../../../services/widgetDeepLinkBus';
 import type { DayTask } from '../../../types/rhythm/dayTask';
+import { ModalCloseButton } from '../../ui/ModalCloseButton';
+import { sheetPanel } from '../../ui/sheetTokens';
 import { PcModalFrame } from '../../ui/PcModalFrame';
 import { ArmedDeleteButton } from '../ArmedDeleteButton';
 import type { BusySpan } from '../taskScrub';
@@ -86,7 +88,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
     <PcModalFrame
       isOpen={isOpen} dir="rtl" ariaLabel={heading}
       onClose={onClose} onEscape={onClose} onBack={onClose}
-      backdropClassName={taskSheetTokens.backdrop} panelClassName={taskSheetTokens.panel}
+      backdropClassName={taskSheetTokens.backdrop} panelClassName={sheetPanel}
     >
       <div className={`${taskSheetTokens.handle} [html.theme-sun_&]:bg-[var(--sun-track)]`} aria-hidden="true" />
 
@@ -95,9 +97,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
           <ListTodo strokeWidth={1.75} className="size-4 text-[var(--dr-aqua)]" aria-hidden="true" />
           {heading}
         </h2>
-        <button type="button" onClick={onClose} className={taskSheetTokens.ghostPill} aria-label="إغلاق">
-          <X strokeWidth={1.75} className="size-4" aria-hidden="true" />
-        </button>
+        <ModalCloseButton onClose={onClose} />
       </header>
 
       <div className={bodyClassName}>
@@ -172,8 +172,8 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
               requestPinAndroidWidget('tasks', task.id);
             }}
             className={`${taskSheetTokens.chip} [html.theme-sun_&]:hover:bg-[var(--sun-hover)]`}
-            aria-label="تثبيت المهمة كودجت"
-            title="تثبيت المهمة كودجت"
+            aria-label="تثبيت المهمة على الشاشة الرئيسية"
+            title="تثبيت المهمة على الشاشة الرئيسية"
           >
             <Pin strokeWidth={1.75} className="w-4 h-4" />
           </button>

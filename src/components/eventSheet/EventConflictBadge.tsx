@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, MessageSquare, Sparkles } from 'lucide-react';
+import { AlertTriangle, MessageSquare } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { GlassButton } from '../ui/GlassButton';
@@ -45,9 +45,8 @@ export const EventConflictBadge: React.FC<EventConflictBadgeProps> = ({
           </div>
           {conflict.suggestedTime24 && onApplySuggested && (
             <GlassButton variant="pill" size="sm" onClick={onApplySuggested} className="min-h-11 shrink-0">
-              <Sparkles strokeWidth={1.5} className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                تطبيق المقترح (<bdi>{formatTime24To12h(conflict.suggestedTime24, language)}</bdi>)
+                الوقت المقترح <bdi>{formatTime24To12h(conflict.suggestedTime24, language)}</bdi>
               </span>
             </GlassButton>
           )}
@@ -55,15 +54,14 @@ export const EventConflictBadge: React.FC<EventConflictBadgeProps> = ({
             <GlassButton size="sm" onClick={onAskGemini} className="min-h-11 shrink-0">
               <MessageSquare strokeWidth={1.5} className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                رتّبه بـ <bdi dir="ltr">Gemini</bdi>
+                اسأل <bdi dir="ltr">Gemini</bdi>
               </span>
             </GlassButton>
           )}
         </>
       ) : (
         <div className="flex items-center gap-2 text-xs text-[var(--dr-aqua)]">
-          <CheckCircle2 strokeWidth={1.5} className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>الوقت فاضي</span>
+          <span>الوقت متاح</span>
         </div>
       )}
     </div>

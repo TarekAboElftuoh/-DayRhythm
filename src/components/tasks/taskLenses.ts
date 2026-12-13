@@ -12,7 +12,7 @@ const diffDaysUtc = (fromIso: string, toIso: string): number =>
   Math.round((parseIsoUtc(toIso).getTime() - parseIsoUtc(fromIso).getTime()) / MS_PER_DAY);
 
 const formatShortDateAr = (dt: Date): string =>
-  new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(dt);
+  new Intl.DateTimeFormat('ar-EG', { numberingSystem: 'latn', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(dt);
 
 /** Case-folded search across title, notes & subtask titles, plus priority/list filters. */
 export function applyTaskFilters(tasks: readonly DayTask[], filters: TaskFilters): DayTask[] {
@@ -28,14 +28,14 @@ export function applyTaskFilters(tasks: readonly DayTask[], filters: TaskFilters
 }
 
 function upcomingLabelAr(dateIso: string, todayIso: string, tomorrowIso: string): string {
-  if (dateIso === tomorrowIso) return 'بكرة';
+  if (dateIso === tomorrowIso) return 'غدًا';
   const dt = parseIsoUtc(dateIso);
   const diff = diffDaysUtc(todayIso, dateIso);
   if (diff > 1 && diff <= 7) return AR_WEEKDAYS[dt.getUTCDay()] ?? formatShortDateAr(dt);
   return formatShortDateAr(dt);
 }
 
-/** Group upcoming tasks chronologically with Arabic labels ("بكرة", weekday for next 6 days, then short date). */
+/** Group upcoming tasks chronologically with Arabic labels ("غدًا", weekday for next 6 days, then short date). */
 export function groupUpcoming(tasks: readonly DayTask[], todayIso: string, tomorrowIso: string): UpcomingGroup[] {
   const byDate = new Map<string, DayTask[]>();
   for (const t of tasks) {

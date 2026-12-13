@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Calendar, X } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { settleEmoji } from '../../services/gemini/eventEmoji';
 import { useAutoEmoji } from '../../hooks/useAutoEmoji';
@@ -9,7 +9,7 @@ import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { PillSegment } from '../ui/scrub/PillSegment';
 import type { DashboardController } from './useDashboardController';
 import { PcModalFrame } from '../ui/PcModalFrame';
-import { GlassButton } from '../ui/GlassButton';
+import { ModalCloseButton } from '../ui/ModalCloseButton';
 import { AllowOverlapRow } from '../tasks/AllowOverlapRow';
 import { EventSheetLayout } from '../eventSheet/EventSheetLayout';
 import { EventTitleField } from '../eventSheet/EventTitleField';
@@ -75,27 +75,27 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
 
   return (
     <PcModalFrame
-      isOpen={newEventModalOpen} ariaLabel="إضافة حدث" onBack={closeModal}
+      isOpen={newEventModalOpen} ariaLabel="إضافة حدث"
+      onClose={closeModal} onEscape={closeModal} onBack={closeModal}
       backdropClassName={dashSheetBackdrop}
       panelClassName="flex w-full max-w-md max-h-full rounded-[28px] sm:rounded-2xl"
     >
       <EventSheetLayout
         titleId="create-event-sheet-title"
+        className="bg-[var(--dr-modal-surface)]!"
         header={
           <div className="flex items-center justify-between gap-2">
-            <h3 id="create-event-sheet-title" className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
+            <h3 id="create-event-sheet-title" className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Calendar strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               <span>إضافة حدث</span>
             </h3>
-            <GlassButton variant="ghost" size="icon" onClick={closeModal} aria-label="إغلاق">
-              <X strokeWidth={1.5} className="h-4 w-4" />
-            </GlassButton>
+            <ModalCloseButton onClose={closeModal} />
           </div>
         }
         footer={!newEvConfirmStep ? (
           <EventSheetFooter
             primaryLabel={
-              busy ? 'جارٍ الإضافة...' : newEventConflict.hasConflict ? 'تجاوز التعارض ومراجعة' : (
+              busy ? 'جارٍ الإضافة' : newEventConflict.hasConflict ? 'مراجعة التعارض' : (
                 <>إضافة الحدث · <bdi>{formatTime24To12h(newEventTime24, language)}</bdi></>
               )
             }
@@ -108,7 +108,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
           <>
             <EventTitleField
               value={newEvTitle} onChange={setNewEvTitle} emoji={evEmoji} onDismissEmoji={dismiss}
-              autoFocus placeholder="عنوان الحدث (مثال: دكتور أو اجتماع)" ariaLabel="عنوان الحدث"
+              autoFocus placeholder="عنوان الحدث" ariaLabel="عنوان الحدث"
             />
             <EventTimeStrip
               startMin={startMin} durationMin={newEvDuration} language={language}

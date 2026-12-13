@@ -58,7 +58,7 @@ export const WhenTray: React.FC<WhenTrayProps> = ({
   const hasSchedule = Boolean(scheduledTime || prayerAnchor);
 
   return (
-    <div className="space-y-3 py-3">
+    <section aria-label="جدولة المهمة" className="min-w-0 space-y-3 py-3">
       <AnyDateRow
         id={id}
         dates={dates}
@@ -83,6 +83,6 @@ export const WhenTray: React.FC<WhenTrayProps> = ({
       {hasSchedule && gridVisibility !== 'hidden' && (
         <OverlapChip checked={allowOverlap} onChange={onAllowOverlapChange} />
       )}
-    </div>
+    </section>
   );
 };

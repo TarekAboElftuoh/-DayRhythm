@@ -13,20 +13,17 @@ export interface DoneTaskListProps {
   onDelete: (task: DayTask) => void;
 }
 
-/** Wraps numeric/time runs inside Arabic stamps with <bdi dir="ltr"> while preserving RTL Arabic words. */
 function renderStamp(ms: number): React.ReactNode {
   const formatted = formatStampAr(ms);
   if (!formatted) return null;
-  return formatted.split(/(\d+(?::\d+)?)/g).map((part, i) =>
-    /^\d+(?::\d+)?$/.test(part)
-      ? <bdi key={i} dir="ltr" className="font-mono-tabular">{part}</bdi>
-      : <React.Fragment key={i}>{part}</React.Fragment>,
-  );
+  const [date, time] = formatted.split(' · ');
+  const [day, month] = date.split(' ');
+  return <><bdi dir="ltr">{day}</bdi> {month} · <bdi>{time}</bdi></>;
 }
 
 /** Completed tasks view with creation/completion stamps, 44px reopen, 2-step safe delete, and 30d purge note. */
 export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onDelete }) => (
-  <div className="space-y-1.5">
+  <div className="space-y-2">
     {tasks.map((task) => {
       const created = createdAtMs(task);
       const completed = task.completedAt;
@@ -35,12 +32,12 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
           key={task.id}
           className="glass-card flex items-center gap-2 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-2"
         >
-          <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="min-w-0 flex-1 space-y-1">
             <p className="truncate text-sm font-medium text-[var(--text-muted)] line-through">
               {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
               <EmojiText text={task.title} size={15} />
             </p>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-muted)]">
               {created !== null && (
                 <span>أُضيفت {renderStamp(created)}</span>
               )}
@@ -69,7 +66,7 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
     })}
 
     <p className="pt-2 text-center text-[11px] text-[var(--text-muted)]">
-      تُحذف المنجزة تلقائياً بعد ٣٠ يوماً
+      تُحذف المهام المنجزة تلقائيًا بعد <bdi dir="ltr">30</bdi> يومًا
     </p>
   </div>
 );

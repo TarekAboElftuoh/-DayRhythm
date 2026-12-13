@@ -20,7 +20,6 @@ export interface TaskSheetPillBarProps {
   subtasksCount: number;
 }
 
-/** 2-row breathable grid pill bar inside the 28px-safe rail (no horizontal scrolling). */
 export const TaskSheetPillBar: React.FC<TaskSheetPillBarProps> = ({
   tray,
   onToggleTray,
@@ -33,46 +32,41 @@ export const TaskSheetPillBar: React.FC<TaskSheetPillBarProps> = ({
   hasNotes,
   subtasksCount,
 }) => (
-  <div className="space-y-3 py-3">
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <button
-        type="button"
-        aria-expanded={tray === 'duration'}
-        onClick={() => onToggleTray('duration')}
-        className={sheetPill(tray === 'duration' || Boolean(durationMin))}
-      >
-        <Timer strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 truncate">
-          {durationMin ? <><bdi dir="ltr" className="font-mono-tabular">{durationMin}</bdi> د</> : 'مدة'}
-        </span>
-      </button>
+  <div className="grid grid-cols-2 gap-2 py-3">
+    <button
+      type="button"
+      aria-expanded={tray === 'duration'}
+      onClick={() => onToggleTray('duration')}
+      className={sheetPill(tray === 'duration' || Boolean(durationMin))}
+    >
+      <Timer strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 truncate">
+        {durationMin ? <><bdi dir="ltr" className="font-mono-tabular">{durationMin}</bdi> د</> : 'مدة'}
+      </span>
+    </button>
 
-      <button
-        type="button"
-        aria-expanded={tray === 'list'}
-        onClick={() => onToggleTray('list')}
-        className={sheetPill(tray === 'list')}
-      >
-        <List strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 truncate">{listId || 'قائمة'}</span>
-      </button>
+    <button
+      type="button"
+      aria-expanded={tray === 'list'}
+      onClick={() => onToggleTray('list')}
+      className={sheetPill(tray === 'list')}
+    >
+      <List strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 truncate">{listId || 'قائمة'}</span>
+    </button>
 
-      <button
-        type="button"
-        aria-expanded={tray === 'repeat'}
-        onClick={() => onToggleTray('repeat')}
-        className={sheetPill(tray === 'repeat' || hasRecurrence)}
-      >
-        <Repeat strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 truncate">{hasRecurrence ? 'متكررة' : 'تكرار'}</span>
-      </button>
+    <button
+      type="button"
+      aria-expanded={tray === 'repeat'}
+      onClick={() => onToggleTray('repeat')}
+      className={sheetPill(tray === 'repeat' || hasRecurrence)}
+    >
+      <Repeat strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 truncate">{hasRecurrence ? 'متكررة' : 'تكرار'}</span>
+    </button>
 
-      <DeadlinePill value={dueDate} todayIso={todayIso} onChange={onDueDateChange} />
-    </div>
-
-    <div className="grid grid-cols-2 gap-2">
-      <NotesPill hasNotes={hasNotes} open={tray === 'notes'} onToggle={() => onToggleTray('notes')} />
-      <SubtasksPill count={subtasksCount} open={tray === 'subtasks'} onToggle={() => onToggleTray('subtasks')} />
-    </div>
+    <DeadlinePill value={dueDate} todayIso={todayIso} onChange={onDueDateChange} />
+    <NotesPill hasNotes={hasNotes} open={tray === 'notes'} onToggle={() => onToggleTray('notes')} />
+    <SubtasksPill count={subtasksCount} open={tray === 'subtasks'} onToggle={() => onToggleTray('subtasks')} />
   </div>
 );

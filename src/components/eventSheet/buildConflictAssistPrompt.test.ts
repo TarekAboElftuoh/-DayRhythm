@@ -14,11 +14,11 @@ describe('buildConflictAssistPrompt', () => {
 
     const expectedTime = formatTime24To12h('15:30', 'ar');
     expect(prompt).toBe(
-      `عاوز أضيف حدث «موعد الأسنان» يوم 2026-12-11 الساعة ${expectedTime} لمدة 45 دقيقة، بس النظام نبّهني إن فيه تعارض: يتعارض مع صلاة العصر، يتعارض مع اجتماع. اقترح عليّ أنسب وقت فاضي بدون تضارب مع الصلاة والنوم وأحداثي.`
+      `أريد إضافة حدث «موعد الأسنان» يوم 2026-12-11 الساعة ${expectedTime} لمدة 45 دقيقة، وظهر التعارض التالي: يتعارض مع صلاة العصر، يتعارض مع اجتماع. اقترح وقتًا متاحًا يراعي الصلاة والنوم وأحداثي`
     );
   });
 
-  it('uses default title fallback and بدون مدة when duration is 0', () => {
+  it('uses default title fallback and بلا مدة when duration is 0', () => {
     const prompt = buildConflictAssistPrompt({
       title: '   ',
       dateIso: '2026-12-12',
@@ -29,7 +29,7 @@ describe('buildConflictAssistPrompt', () => {
 
     const expectedTime = formatTime24To12h('09:00', 'ar');
     expect(prompt).toContain('«حدث جديد»');
-    expect(prompt).toContain(`الساعة ${expectedTime} بدون مدة،`);
+    expect(prompt).toContain(`الساعة ${expectedTime} بلا مدة،`);
     expect(prompt).toContain('يتعارض مع وقت النوم.');
   });
 });

@@ -51,9 +51,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({
 
   return (
     <div ref={sweepRef} className="relative shrink-0 overflow-hidden rounded-2xl">
-      <div aria-hidden="true" className={`absolute inset-0 flex items-center gap-1.5 px-4 text-xs font-semibold transition-colors ${rtlSwipeRevealSide(stage) === 'end' ? 'justify-end' : 'justify-start'} ${bg}`}>
+      <div aria-hidden="true" className={`absolute inset-0 flex items-center gap-2 px-4 text-xs font-semibold transition-colors ${rtlSwipeRevealSide(stage) === 'end' ? 'justify-end' : 'justify-start'} ${bg}`}>
         {stage === 'done' && <><CheckCircle2 strokeWidth={1.75} className="h-4 w-4" />{task.completed ? 'إعادة فتح' : 'تم'}</>}
-        {stage === 'snooze' && <><CalendarClock strokeWidth={1.75} className="h-4 w-4" />تأجيل لبكرة</>}
+        {stage === 'snooze' && <><CalendarClock strokeWidth={1.75} className="h-4 w-4" />تأجيل إلى الغد</>}
         {stage === 'delete' && <><Trash2 strokeWidth={1.75} className="h-4 w-4" />حذف</>}
       </div>
 
@@ -113,7 +113,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             <button
               type="button"
               onClick={() => { setDeferOpen(false); onOpen(task.id); }}
-              className="min-h-[52px] min-w-0 flex-1 py-1.5 text-start cursor-pointer"
+              className="min-h-[52px] min-w-0 flex-1 py-2 text-start cursor-pointer"
             >
               <span className={`block truncate text-sm font-medium ${task.completed ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text-primary)]'}`}>
                 {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
@@ -129,7 +129,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 aria-label={subtasksOpen ? 'إخفاء المهام الفرعية' : 'عرض المهام الفرعية'}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => { haptic('tick'); onToggleSubtasks(task.id); }}
-                className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-0.5 px-1.5 text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 px-1 text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
               >
                 <bdi dir="ltr" className="font-mono-tabular text-[11px]">{progress.done}/{progress.total}</bdi>
                 <ChevronDown strokeWidth={1.75} className={`h-3.5 w-3.5 transition-transform duration-150 ${subtasksOpen ? 'rotate-180' : ''}`} aria-hidden="true" />

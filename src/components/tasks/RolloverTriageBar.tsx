@@ -40,7 +40,7 @@ export const RolloverTriageBar: React.FC<{
           <ChevronDown strokeWidth={1.75} className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         <button type="button" onClick={() => { haptic('click'); rolled.forEach((t) => move(t, todayIso)); }} className={action}>
-          الكل لليوم
+          نقل الكل إلى اليوم
         </button>
       </div>
 
@@ -57,8 +57,8 @@ export const RolloverTriageBar: React.FC<{
                 <div className="flex flex-wrap items-center gap-1">
                   <span className="me-auto text-xs text-amber-300 [html.theme-sun_&]:text-amber-700">{late > 0 && <OverdueLabel days={late} />}</span>
                   <button type="button" onClick={() => { haptic('tick'); move(task, todayIso); }} className={action}>اليوم</button>
-                  <button type="button" onClick={() => { haptic('tick'); move(task, tomorrowIso); }} className={action}>بكرة</button>
-                  <button type="button" onClick={() => { haptic('tick'); move(task, undefined); }} className={action}>للوارد</button>
+                  <button type="button" onClick={() => { haptic('tick'); move(task, tomorrowIso); }} className={action}>غدًا</button>
+                  <button type="button" onClick={() => { haptic('tick'); move(task, undefined); }} className={action}>إلى الوارد</button>
                 </div>
               </li>
             );
