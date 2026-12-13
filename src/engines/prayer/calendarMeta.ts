@@ -1,5 +1,7 @@
 import { TodayCalendarMeta } from '../../types/dayrhythm';
-import { getDateIsoInTimeZone, getWeekdayInTimeZone } from './formatting';
+import { getDateIsoInTimeZone, getWeekdayInTimeZone, zonedFormatter } from './formatting';
+
+const fastDayFormat = zonedFormatter('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric' });
 
 function parseArabicOrLatinInt(raw: string): number {
   const normalized = raw.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
@@ -29,11 +31,7 @@ export function getSpecialFastDay(
   // Noon UTC keeps the calendar date stable across time zones.
   const date = new Date(`${dateIso}T12:00:00Z`);
   try {
-    const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
-      timeZone: timeZone || 'Africa/Cairo',
-      day: 'numeric',
-      month: 'numeric',
-    }).formatToParts(date);
+    const parts = fastDayFormat(timeZone || 'Africa/Cairo').formatToParts(date);
     const day = Number(parts.find((p) => p.type === 'day')?.value);
     const month = Number(parts.find((p) => p.type === 'month')?.value);
     if (month === 9) return { id: 'ramadan', nameAr: 'شهر رمضان', emoji: '🌙' };

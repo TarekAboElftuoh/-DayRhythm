@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo } from 'react';
 import { HABIT_EDIT_EVENT } from '../../engines/rhythm/habitOverlap';
 import type { DynamicHabit } from '../../types/dayrhythm';
 import {
-  checkHabitYear, currentHabitYearEnv, isHabitTimingChanged, type HabitYearResult,
+  checkHabitYear, currentHabitYearEnv, isHabitTimingChanged, warmHabitYear, type HabitYearResult,
 } from '../../engines/rhythm/habitYearCheck';
 import { DRAFT_HABIT_ID } from '../../engines/rhythm/habitPriority';
 
@@ -21,6 +21,7 @@ export function judgeHabitDraft(
 
 /** Re-judges while the user drags, one render behind so the strip stays smooth. */
 export function useHabitYearForm(draftKey: string, editingId: string | null, habits: DynamicHabit[], open: boolean) {
+  useEffect(() => open ? warmHabitYear() : undefined, [open]);
   const deferredKey = useDeferredValue(draftKey);
   return useMemo(() => {
     if (!open) return { year: null, blocked: false };

@@ -23,17 +23,26 @@ export function formatTime24To12h(
   return formatMinutes12h(h * 60 + m, lang);
 }
 
+// Each hot path owns just its last zone. Always format the supplied instant so DST stays current.
+export function zonedFormatter(locale: string, options: Intl.DateTimeFormatOptions) {
+  let current: { zone: string; formatter: Intl.DateTimeFormat } | undefined;
+  return (zone: string) => {
+    if (!current || current.zone !== zone) {
+      current = { zone, formatter: new Intl.DateTimeFormat(locale, { ...options, timeZone: zone }) };
+    }
+    return current.formatter;
+  };
+}
+
+const dateFormat = zonedFormatter('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
+const minuteFormat = zonedFormatter('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+
 export function getDateIsoInTimeZone(
   timeZone: string = 'Africa/Cairo',
   date: Date = new Date()
 ): string {
   try {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(date);
+    const parts = dateFormat(timeZone).formatToParts(date);
     const y = parts.find((p) => p.type === 'year')?.value ?? '2026';
     const m = parts.find((p) => p.type === 'month')?.value ?? '01';
     const d = parts.find((p) => p.type === 'day')?.value ?? '01';
@@ -72,12 +81,7 @@ export function getNowMinutesInTimeZone(
   date: Date = new Date()
 ): number {
   try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).formatToParts(date);
+    const parts = minuteFormat(timeZone).formatToParts(date);
     const hRaw = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
     const h = hRaw === 24 ? 0 : hRaw;
     const m = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');

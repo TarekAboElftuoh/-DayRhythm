@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import { CalendarCheck, CalendarClock } from 'lucide-react';
 import { EmptyState } from '../ui/EmptyState';
 import type { AppLanguage, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
-import { getNowMinutesInTimeZone } from '../../engines/prayerEngine';
+import { getNowMinutesInTimeZone, zonedFormatter } from '../../engines/prayerEngine';
 import { trueNowMs } from '../../engines/trueClock';
 import { useVisibleTick } from '../../hooks/useVisibleTick';
 import { formatSecClock } from './DashboardShared';
@@ -18,17 +18,14 @@ export function useMinuteClock(activeTimeZone: string): number {
   return useVisibleTick(readMinute, nextMinuteDelay);
 }
 
+const secondFormat = zonedFormatter('en-GB', {
+  numberingSystem: 'latn', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+});
+
 function getNowSecInTimeZone(timeZone: string): number {
   const now = new Date();
   try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      numberingSystem: 'latn',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    }).formatToParts(now);
+    const parts = secondFormat(timeZone).formatToParts(now);
     const hhRaw = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
     const hh = hhRaw === 24 ? 0 : hhRaw;
     const mm = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');

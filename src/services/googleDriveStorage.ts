@@ -16,161 +16,93 @@ export {
   type DriveApiStatus,
 };
 
-/**
- * Searches for the appDataFolder backup file or creates a clean one if not found.
- */
-async function getOrFindAppDataFileId(token: string): Promise<string | null> {
-  if (!token) return null;
-  const knownId = getStoredFileId();
-  if (knownId) {
-    return knownId;
-  }
-
-  try {
-    const query = encodeURIComponent(`name = '${GDRIVE_BACKUP_FILENAME}' and trashed = false`);
-    const res = await fetch(
-      `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${query}&fields=files(id,name,modifiedTime)&pageSize=5`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    if (res.status === 401) {
-      const freshToken = await refreshGoogleCalendarTokenSilently();
-      if (freshToken && freshToken !== token) {
-        return getOrFindAppDataFileId(freshToken);
-      }
-      return null;
-    }
-
-    if (res.status === 403) {
-      const errJson = await res.json().catch(() => ({}));
-      const str = JSON.stringify(errJson);
-      const isServiceDisabled = str.includes('SERVICE_DISABLED') || str.includes('has not been used in project');
-      setDriveApiStatus({
-        status: isServiceDisabled ? 'service_disabled' : 'scope_missing',
-        enableUrl: 'https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=527201435015',
-      });
-      console.warn('[GoogleDriveStorage] Google Drive API 403 on getOrFind:', getDriveApiStatus().status, errJson);
-      return null;
-    }
-
-    if (!res.ok) {
-      console.warn('[GoogleDriveStorage] Failed to list appDataFolder:', res.status, res.statusText);
-      return null;
-    }
-
-    const data = (await res.json()) as { files?: Array<{ id: string; name: string }> };
-    if (Array.isArray(data.files) && data.files.length > 0 && data.files[0]?.id) {
-      const id = data.files[0].id;
-      storeFileId(id);
-      return id;
-    }
-
-    // No existing file found: create empty record in appDataFolder
-    const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
-      method: 'POST',
+// One refresh budget per backup, shared by lookup, creation and transfer.
+// Re-entering the entire save on every 401 would reserialize the payload indefinitely.
+function driveClient(token: string) {
+  let refreshed = false;
+  return async (url: string, method = 'GET', body?: string) => {
+    const send = () => fetch(url, {
+      method,
       headers: {
         Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
-      body: JSON.stringify({
-        name: GDRIVE_BACKUP_FILENAME,
-        parents: ['appDataFolder'],
-        description: 'DayRhythm Full Account Rhythm & Constitution Cloud Backup',
-      }),
+      body,
     });
-
-    if (!createRes.ok) {
-      console.warn('[GoogleDriveStorage] Failed to create appDataFolder file:', createRes.status);
-      return null;
-    }
-
-    const created = (await createRes.json()) as { id?: string };
-    if (created?.id) {
-      storeFileId(created.id);
-      return created.id;
-    }
-  } catch (err) {
-    console.warn('[GoogleDriveStorage] Error finding/creating file:', err);
-  }
-
-  return null;
+    const response = await send();
+    if (response.status !== 401 || refreshed) return response;
+    refreshed = true;
+    const fresh = await refreshGoogleCalendarTokenSilently();
+    if (!fresh || fresh === token) return response;
+    token = fresh;
+    return send();
+  };
 }
 
-/**
- * Loads the full user account state directly from Google Drive appDataFolder.
- * Returns null if no file exists yet or if network/token is unavailable.
- */
-export async function loadFromGoogleDriveAppData(
-  token: string
-): Promise<FullDayRhythmCloudBackup | null> {
+type DriveRequest = ReturnType<typeof driveClient>;
+
+async function reportForbidden(response: Response): Promise<void> {
+  const errJson = await response.json().catch(() => ({}));
+  const str = JSON.stringify(errJson);
+  const isServiceDisabled = str.includes('SERVICE_DISABLED') || str.includes('has not been used in project');
+  setDriveApiStatus({
+    status: isServiceDisabled ? 'service_disabled' : 'scope_missing',
+    enableUrl: 'https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=527201435015',
+  });
+  console.warn('[GoogleDriveStorage] Google Drive API 403:', getDriveApiStatus().status, errJson);
+}
+
+async function getOrFindAppDataFileId(request: DriveRequest, create: boolean): Promise<string | null> {
+  const knownId = getStoredFileId();
+  if (knownId) return knownId;
+
+  const query = encodeURIComponent(`name = '${GDRIVE_BACKUP_FILENAME}' and trashed = false`);
+  const res = await request(
+    `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${query}&fields=files(id,name,modifiedTime)&pageSize=5`
+  );
+  if (res.status === 403) await reportForbidden(res);
+  if (!res.ok) return null;
+
+  const data: { files?: Array<{ id?: string }> } = await res.json();
+  const found = data.files?.[0]?.id;
+  if (found) {
+    storeFileId(found);
+    return found;
+  }
+
+  if (!create) return null;
+  const createRes = await request('https://www.googleapis.com/drive/v3/files', 'POST', JSON.stringify({
+    name: GDRIVE_BACKUP_FILENAME,
+    parents: ['appDataFolder'],
+    description: 'DayRhythm Full Account Rhythm & Constitution Cloud Backup',
+  }));
+  if (!createRes.ok) {
+    console.warn('[GoogleDriveStorage] Failed to create appDataFolder file:', createRes.status);
+    return null;
+  }
+
+  const created: { id?: string } = await createRes.json();
+  if (!created.id) return null;
+  storeFileId(created.id);
+  return created.id;
+}
+
+export async function loadFromGoogleDriveAppData(token: string): Promise<FullDayRhythmCloudBackup | null> {
   if (!token) return null;
 
   try {
-    let fileId = getStoredFileId();
+    const request = driveClient(token);
+    const fileId = await getOrFindAppDataFileId(request, false);
+    if (!fileId) return null;
 
-    if (!fileId) {
-      const query = encodeURIComponent(`name = '${GDRIVE_BACKUP_FILENAME}' and trashed = false`);
-      const searchRes = await fetch(
-        `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${query}&fields=files(id,name,modifiedTime)&pageSize=5`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (searchRes.status === 401) {
-        const freshToken = await refreshGoogleCalendarTokenSilently();
-        if (freshToken && freshToken !== token) {
-          return loadFromGoogleDriveAppData(freshToken);
-        }
-        return null;
-      }
-      if (searchRes.status === 403) {
-        const errJson = await searchRes.json().catch(() => ({}));
-        const str = JSON.stringify(errJson);
-        const isServiceDisabled = str.includes('SERVICE_DISABLED') || str.includes('has not been used in project');
-        setDriveApiStatus({
-          status: isServiceDisabled ? 'service_disabled' : 'scope_missing',
-          enableUrl: 'https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=527201435015',
-        });
-        console.warn('[GoogleDriveStorage] Google Drive API 403 on search:', getDriveApiStatus().status, errJson);
-        return null;
-      }
-      if (!searchRes.ok) return null;
-
-      const searchJson = (await searchRes.json()) as { files?: Array<{ id: string; name: string }> };
-      if (Array.isArray(searchJson.files) && searchJson.files.length > 0 && searchJson.files[0]?.id) {
-        fileId = searchJson.files[0].id;
-        storeFileId(fileId);
-      } else {
-        // First time ever: no backup in Drive yet
-        return null;
-      }
-    }
-
-    const downloadRes = await fetch(
-      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      }
+    const downloadRes = await request(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`
     );
-
     if (downloadRes.status === 404) {
-      // Stale cached ID: clear and let next run re-search
       storeFileId(null);
       return null;
     }
-
-    if (downloadRes.status === 401) {
-      const freshToken = await refreshGoogleCalendarTokenSilently();
-      if (freshToken && freshToken !== token) {
-        return loadFromGoogleDriveAppData(freshToken);
-      }
-      return null;
-    }
+    if (downloadRes.status === 401) return null;
     if (!downloadRes.ok) {
       console.warn('[GoogleDriveStorage] Failed to download backup media:', downloadRes.status);
       return null;
@@ -179,7 +111,7 @@ export async function loadFromGoogleDriveAppData(
     const rawText = await downloadRes.text();
     if (!rawText || !rawText.trim()) return null;
 
-    const parsed = JSON.parse(rawText) as FullDayRhythmCloudBackup;
+    const parsed: FullDayRhythmCloudBackup = JSON.parse(rawText);
     if (!parsed || typeof parsed !== 'object') return null;
 
     console.log(
@@ -203,59 +135,27 @@ export async function saveToGoogleDriveAppData(
   if (!token) return false;
 
   try {
-    let fileId = await getOrFindAppDataFileId(token);
+    const request = driveClient(token);
+    let fileId = await getOrFindAppDataFileId(request, true);
     if (!fileId) return false;
 
     const payloadStr = JSON.stringify(backup, null, 2);
-
-    let patchRes = await fetch(
-      `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`,
-      {
-        method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: payloadStr,
-      }
+    const patch = (id: string) => request(
+      `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media`,
+      'PATCH',
+      payloadStr,
     );
 
+    let patchRes = await patch(fileId);
     if (patchRes.status === 404) {
-      // Cached file was deleted or invalid: re-acquire file and retry once
       storeFileId(null);
-      fileId = await getOrFindAppDataFileId(token);
+      fileId = await getOrFindAppDataFileId(request, true);
       if (!fileId) return false;
-
-      patchRes = await fetch(
-        `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`,
-        {
-          method: 'PATCH',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: payloadStr,
-        }
-      );
+      patchRes = await patch(fileId);
     }
-
-    if (patchRes.status === 401) {
-      const freshToken = await refreshGoogleCalendarTokenSilently();
-      if (freshToken && freshToken !== token) {
-        return saveToGoogleDriveAppData(freshToken, backup);
-      }
-      return false;
-    }
-
+    if (patchRes.status === 401) return false;
     if (patchRes.status === 403) {
-      const errJson = await patchRes.json().catch(() => ({}));
-      const str = JSON.stringify(errJson);
-      const isServiceDisabled = str.includes('SERVICE_DISABLED') || str.includes('has not been used in project');
-      setDriveApiStatus({
-        status: isServiceDisabled ? 'service_disabled' : 'scope_missing',
-        enableUrl: 'https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=527201435015',
-      });
-      console.warn('[GoogleDriveStorage] Google Drive API 403 on patch:', getDriveApiStatus().status, errJson);
+      await reportForbidden(patchRes);
       return false;
     }
 

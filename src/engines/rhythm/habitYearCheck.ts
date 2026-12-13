@@ -59,7 +59,6 @@ let env: YearCheckEnv | null = null;
 /** The app registers its active location and profile once; every save path reads it. */
 export const registerHabitYearEnv = (next: YearCheckEnv): void => {
   env = next;
-  warmUp(next);
 };
 export const currentHabitYearEnv = (): YearCheckEnv | null => env;
 
@@ -68,7 +67,7 @@ let cacheKey = '';
 const cache = new Map<string, Day>();
 
 const keyOf = (e: YearCheckEnv): string =>
-  JSON.stringify([e.homeLocation, e.travelState, e.profile, e.sunSettings, e.specialFastDecisions, e.timeZone]);
+  JSON.stringify([e.todayIso, e.homeLocation, e.travelState, e.profile, e.sunSettings, e.specialFastDecisions, e.timeZone]);
 
 /** `key` is keyOf(e), computed once per pass. */
 function dayFor(iso: string, e: YearCheckEnv, key: string): Day {
@@ -89,22 +88,22 @@ function dayFor(iso: string, e: YearCheckEnv, key: string): Day {
   return day;
 }
 
-let warmKey = '';
-/** A cold year takes hundreds of ms: build it in small slices so the first tap in the form does not freeze. */
-function warmUp(e: YearCheckEnv): void {
-  if (typeof window === 'undefined') return;
+// Only precompute while the editor is open. A save always checks its actual due days synchronously.
+export function warmHabitYear(): (() => void) | undefined {
+  const e = env;
+  if (!e || typeof window === 'undefined') return;
   const key = keyOf(e);
-  const pass = `${e.todayIso}|${key}`;
-  if (pass === warmKey) return;
-  warmKey = pass;
   let i = 0;
   const slice = () => {
-    if (pass !== warmKey) return;
-    const stopAt = Date.now() + 12;
-    while (i < 365 && Date.now() < stopAt) dayFor(addDaysToIso(e.todayIso, i++), e, key);
-    if (i < 365) setTimeout(slice, 40);
+    if (!env || key !== keyOf(env)) return;
+    const stopAt = performance.now() + 6;
+    do {
+      dayFor(addDaysToIso(e.todayIso, i++), e, key);
+    } while (i < 365 && performance.now() < stopAt);
+    if (i < 365) timer = window.setTimeout(slice, 40);
   };
-  setTimeout(slice, 1500);
+  let timer = window.setTimeout(slice, 200);
+  return () => window.clearTimeout(timer);
 }
 
 const isHard = (slot: PinnedSlot | undefined): boolean =>
