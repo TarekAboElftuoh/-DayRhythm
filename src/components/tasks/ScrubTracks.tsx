@@ -67,7 +67,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
   // Advisory only: whisper while the selected minute sits inside a prayer/sleep anchor. Never blocks saving.
   const hit = value && anchors ? anchorHit(min, anchors) : null;
   const nudged = hit && anchors ? nudgeAfterAnchor(min, anchors, TIME_STEP) : null;
-  const whisper = hit ? (hit.kind === 'prayer' ? `🕌 وقت صلاة ${hit.labelAr ?? ''}`.trim() : '😴 وقت النوم') : '';
+  const whisper = hit ? (hit.kind === 'prayer' ? `وقت صلاة ${hit.labelAr ?? ''}`.trim() : 'وقت النوم') : '';
   return (
     <div>
       <div className="flex items-center gap-2" dir="ltr">

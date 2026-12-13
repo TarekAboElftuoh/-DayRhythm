@@ -1,24 +1,46 @@
 import React from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'framer-motion';
 
-/** Non-blocking amber anchor hint line; tap to nudge when `onNudge` given. */
-export const AnchorWhisper: React.FC<{ text: string; show: boolean; onNudge?: () => void; nudgeLabel?: string }> = ({ text, show, onNudge, nudgeLabel = ' · انقل بعدها ←' }) => (
-  <AnimatePresence initial={false}>
-    {show && (
-      <m.button
-        key="anchor-whisper"
-        type="button"
-        dir="rtl"
-        initial={{ opacity: 0, height: 0 }}
-        animate={{ opacity: 1, height: 'auto' }}
-        exit={{ opacity: 0, height: 0 }}
-        transition={{ duration: 0.15 }}
-        disabled={!onNudge}
-        onClick={() => onNudge?.()}
-        className="mt-1 block w-full cursor-pointer text-start text-[10px] text-amber-400/80 [html.theme-sun_&]:text-amber-700 disabled:cursor-default"
-      >
-        {text}{onNudge ? nudgeLabel : ''}
-      </m.button>
-    )}
-  </AnimatePresence>
+type AnchorHintProps = { text: string; onNudge?: () => void; nudgeLabel?: string };
+
+const AnchorHint: React.FC<AnchorHintProps> = ({ text, onNudge, nudgeLabel = ' · انقل بعدها ←' }) => {
+  const isPresent = useIsPresent();
+  const reducedMotion = useReducedMotion();
+  const hidden = { opacity: 0, y: reducedMotion ? 0 : -4 };
+  const row = 'flex min-h-11 w-full flex-wrap content-center items-center gap-x-1 text-start text-xs font-medium leading-5';
+
+  return (
+    <m.div
+      aria-hidden={isPresent ? undefined : true}
+      initial={reducedMotion ? false : hidden}
+      animate={{ opacity: 1, y: 0 }}
+      exit={hidden}
+      transition={{ duration: reducedMotion ? 0 : 0.18, ease: 'easeOut' }}
+      className="text-[var(--status-warning)]"
+    >
+      {onNudge ? (
+        <button
+          type="button"
+          disabled={!isPresent}
+          onClick={onNudge}
+          className={`${row} cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]`}
+        >
+          <span>{text}</span>
+          <span className="text-[var(--accent-primary)]">{nudgeLabel}</span>
+        </button>
+      ) : (
+        <p className={row}>{text}</p>
+      )}
+    </m.div>
+  );
+};
+
+/** Reserve the hint row while scrubbing so nearby controls stay in place. */
+export const AnchorWhisper: React.FC<AnchorHintProps & { show: boolean }> = ({ show, ...hint }) => (
+  <div dir="rtl" className="min-h-11">
+    <span role="status" className="sr-only">{show ? hint.text : ''}</span>
+    <AnimatePresence>
+      {show && <AnchorHint key="anchor-whisper" {...hint} />}
+    </AnimatePresence>
+  </div>
 );
