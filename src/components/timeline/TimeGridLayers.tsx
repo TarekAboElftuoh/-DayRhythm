@@ -87,7 +87,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
         <div
           style={{ top: `${nowTopPx}px` }}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 z-40 flex -translate-y-1/2 items-center justify-center sm:px-0.5"
+          className="pointer-events-none absolute inset-x-0 z-[38] flex -translate-y-1/2 items-center justify-center sm:px-0.5"
         >
           <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1 py-0.5 font-mono-tabular font-digits text-[11px] font-bold leading-4 text-[var(--bg-canvas)]">
             <bdi>{formatMinutes12h(clampedNow, language)}</bdi>
@@ -149,7 +149,7 @@ export const TimeGridNowLine = React.memo(function TimeGridNowLine({
       <div
         style={{ top: `${nowTopPx}px` }}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 z-40 flex -translate-y-1/2 items-center"
+        className="pointer-events-none absolute inset-x-0 z-[38] flex -translate-y-1/2 items-center"
       >
         <span className="h-2.5 w-2.5 -ms-[5px] shrink-0 rounded-full bg-[var(--dr-aqua)]" />
         <div className="h-[1.5px] flex-1 bg-[var(--dr-aqua)]/80" />

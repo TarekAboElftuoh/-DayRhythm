@@ -60,11 +60,12 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   // Pill tier (the 20px floor of <15-min slices): one fully rounded compact row.
   const isPill = heightPx <= 20;
   const movable = Boolean(onMovePointerDown);
-  // Three side by side: on phones only the title stays (two lines when the card is tall enough).
+  // Side-by-side blocks: on phones tighten chrome and allow 2-line titles when height permits.
+  const sideBySide = (slot?.cols ?? 1) >= 2;
   const narrow = (slot?.cols ?? 1) >= 3;
   // Render-time only: an event title often opens with the emoji already drawn beside it.
   const title = item.kind === 'event' ? splitLeadingEmoji(item.title, '').cleanTitle || item.title : item.title;
-  const denseTitle = narrow ? `max-sm:text-[11px] ${isTiny ? '' : 'max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight'}` : '';
+  const denseTitle = sideBySide ? `max-sm:text-[11px] ${isTiny ? '' : 'max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight'}` : '';
   const surface = KIND_SURFACE[item.kind];
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
   const hasDocked = (dockedSystems?.length ?? 0) > 0;
@@ -95,7 +96,6 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   };
   // One border colour at a time: a clash outranks "now", which outranks the kind.
   const borderClass = item.taskClash ? 'border-amber-400/70' : isNow ? 'border-[var(--dr-aqua)]/60' : `${surface.borderClass} hover:border-[var(--dr-aqua)]/50`;
-  const halfPill = isPill && slot?.cols === 2;
   const interactive = movable || Boolean(onSelect);
 
   return (
@@ -129,10 +129,10 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         ...(hasDocked ? { paddingInlineEnd: dockedSystems?.some(({ item }) => item.med) ? MED_RESERVE_PX : DOCKED_RESERVE_PX } : {}),
       }}
       aria-label={`${title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-3 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2'} text-start ${narrow ? 'max-sm:ps-2 max-sm:pe-0.5' : halfPill ? 'max-sm:ps-3 max-sm:pe-1' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} @container ${interactive && heightPx < 44 ? "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:h-11 pointer-coarse:before:content-['']" : ""} ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${borderClass} ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
+      className={`group absolute z-30 flex flex-col justify-center ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-3 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2'} text-start ${sideBySide ? 'max-sm:px-1.5' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} @container ${interactive && heightPx < 44 ? "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:h-11 pointer-coarse:before:content-['']" : ""} ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${borderClass} ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
     >
       {surface.bar && <span aria-hidden="true" style={surface.bar.style} className={`pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full ${surface.bar.className}`} />}
-      <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${halfPill ? 'max-sm:gap-1' : ''} ${isTiny ? 'h-full' : ''}`}>
+      <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${sideBySide ? 'max-sm:gap-1' : ''} ${isTiny ? 'h-full' : ''}`}>
         <div className={`flex items-center gap-1 min-w-0 flex-1 ${
           coarse && showGrip ? 'ps-11 [&>[role=button]]:absolute! [&>[role=button]]:start-2 [&>[role=button]]:top-1/2 [&>[role=button]]:-translate-y-1/2 [&>[role=button]]:size-11!' : ''
         }`}>
@@ -144,7 +144,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           )}
           <KindGlyph kind={item.kind} completed={item.completed} />
           {!isMicro && !narrow && item.emoji && (
-            <FluentEmoji emoji={item.emoji} size={13} className="shrink-0" />
+            <FluentEmoji emoji={item.emoji} size={13} className={`shrink-0 ${sideBySide ? 'max-sm:hidden' : ''}`} />
           )}
           <span
             aria-label={`${KIND_MARKS[item.kind].labelAr}: ${title}`}
@@ -157,7 +157,13 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           {item.habit?.lockMerge && <Lock strokeWidth={1.75} role="img" aria-label="لا يسمح بالتداخل" className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />}
         </div>
 
-        <TimeBlockMeta item={item} language={language} compact={isCompact} micro={isMicro} />
+        {sideBySide ? (
+          <div className="max-sm:hidden contents">
+            <TimeBlockMeta item={item} language={language} compact={isCompact} micro={isMicro} />
+          </div>
+        ) : (
+          <TimeBlockMeta item={item} language={language} compact={isCompact} micro={isMicro} />
+        )}
       </div>
       {!isCompact && <TimeBlockDetails item={item} language={language} />}
 
