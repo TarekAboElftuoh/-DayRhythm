@@ -17,7 +17,7 @@ export const DYNAMIC_HABIT_ANCHOR_LABELS: Record<
   DynamicHabitAnchor,
   { labelAr: string; labelEn: string; emoji: string }
 > = {
-  'after-wake': { labelAr: 'أول ما أصحى', labelEn: 'After Wake', emoji: '⏰' },
+  'after-wake': { labelAr: 'بعد الاستيقاظ', labelEn: 'After Wake', emoji: '⏰' },
   'before-sleep': { labelAr: 'قبل النوم', labelEn: 'Before Sleep', emoji: '😴' },
   'after-fajr': { labelAr: 'بعد الفجر', labelEn: 'After Fajr', emoji: '🌌' },
   'sunrise-light': { labelAr: 'ضوء الشروق', labelEn: 'Sunrise Light', emoji: '🌅' },
@@ -33,7 +33,7 @@ export const DYNAMIC_HABIT_ANCHOR_LABELS: Record<
   'sun-morning-end': { labelAr: `نهاية ${SUN_WINDOW_NAME_AR['sun-morning']}`, labelEn: 'Morning Sun End', emoji: '🌞' },
   'sun-noon-end': { labelAr: `نهاية ${SUN_WINDOW_NAME_AR['sun-noon']}`, labelEn: 'Noon Sun End', emoji: '☀️' },
   'sun-evening-end': { labelAr: `نهاية ${SUN_WINDOW_NAME_AR['sun-evening']}`, labelEn: 'Evening Sun End', emoji: '🌇' },
-  'any-free-slot': { labelAr: 'أي وقت فاضي', labelEn: 'Any Free Slot', emoji: '✨' },
+  'any-free-slot': { labelAr: 'أي وقت متاح', labelEn: 'Any Free Slot', emoji: '✨' },
 };
 
 export interface ResolveHabitsForDayInput {

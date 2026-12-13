@@ -45,8 +45,8 @@ export function computeTomorrowAlert(
 
   const base = analyzeTomorrowAlert(nonRoutineTomorrowEvents, tomorrowIso, tomorrowW);
   if (!specialFastTomorrow || specialFastTomorrow.id === 'ramadan') return base;
-  const headline = `${specialFastTomorrow.emoji} بكرة ${specialFastTomorrow.nameAr} — صيام سُنّة`;
-  const detail = 'السحور ومواعيد المية اتظبطوا تلقائياً على الصيام';
+  const headline = `${specialFastTomorrow.emoji} غدًا ${specialFastTomorrow.nameAr} — صيام سُنّة`;
+  const detail = 'عُدّلت مواعيد السحور وشرب الماء تلقائيًا للصيام';
   if (base) return { ...base, headlineAr: headline, detailAr: `${detail} · ${base.detailAr}` };
   return {
     tomorrowIso,

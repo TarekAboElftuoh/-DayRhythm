@@ -7,7 +7,7 @@ const MAX_MODELS = 2;
 /** Builds a compact Arabic context brief from a WidgetSnapshotV1 without touching app stores. */
 export function buildTodaySnapshotPrompt(question: string, snapshot: WidgetSnapshotV1 | null): string {
   const lines: string[] = [
-    'أنت المساعد السريع لتطبيق «إيقاع اليوم | DayRhythm». أجب بالعربية بوضوح وإيجاز (٢–٤ أسطر) وبتوقيت ١٢ ساعة (ص/م).',
+    'أنت المساعد السريع لتطبيق «إيقاع اليوم | DayRhythm». أجب بالعربية بوضوح وإيجاز (2–4 أسطر) وبتوقيت 12 ساعة (ص/م).',
   ];
 
   if (!snapshot) {
@@ -58,9 +58,9 @@ export async function askTodayFromSnapshot(
   signal?: AbortSignal,
 ): Promise<AskTodayResult> {
   const apiKey = getGeminiApiKey();
-  if (!apiKey) return { ok: false, answer: 'لم يتم إعداد مفتاح Gemini في التطبيق الرئيسي بعد.' };
+  if (!apiKey) return { ok: false, answer: 'أعدّ مفتاح Gemini في التطبيق الرئيسي' };
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return { ok: false, answer: 'لا يوجد اتصال بالإنترنت حالياً.' };
+    return { ok: false, answer: 'لا يوجد اتصال بالإنترنت' };
   }
 
   const prompt = buildTodaySnapshotPrompt(question, snapshot);
@@ -106,5 +106,5 @@ export async function askTodayFromSnapshot(
     }
   }
 
-  return { ok: false, answer: 'تعذر الحصول على رد الآن. حاول مرة أخرى.' };
+  return { ok: false, answer: 'تعذر الحصول على رد، حاول لاحقًا' };
 }

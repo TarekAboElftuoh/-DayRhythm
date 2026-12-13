@@ -91,7 +91,7 @@ export const QuickOverlayRoot: React.FC = () => {
       setCapture({});
       setStatusMsg({ tone: 'ok', text: res.dropped ? 'حُفظت المهمة دون الأولوية والمدة (حدّث التطبيق)' : 'تمت إضافة المهمة إلى يومك' });
     } else {
-      setStatusMsg({ tone: 'err', text: 'تعذر حفظ المهمة عبر الجسر السريع' });
+      setStatusMsg({ tone: 'err', text: 'تعذر حفظ المهمة، أعد المحاولة' });
     }
   };
 
@@ -139,7 +139,7 @@ export const QuickOverlayRoot: React.FC = () => {
               {nowCard && (
                 <div className="text-xs text-[var(--text-muted)] truncate">
                   <EmojiText text={nowCard.title} size={12} />
-                  {nowCard.time12h ? <span className="font-mono-tabular"> · <bdi dir="ltr">{nowCard.time12h}</bdi></span> : null}
+                  {nowCard.time12h ? <span className="font-mono-tabular"> · <bdi>{nowCard.time12h}</bdi></span> : null}
                 </div>
               )}
             </div>
@@ -159,7 +159,7 @@ export const QuickOverlayRoot: React.FC = () => {
             value={input}
             maxLength={200}
             onChange={(e) => { setInput(e.target.value); if (statusMsg) setStatusMsg(null); }}
-            placeholder="أضف مهمة أو اسأل عن يومك..."
+            placeholder="أضف مهمة أو اسأل عن يومك"
             className="flex-1 min-w-0 min-h-[44px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] px-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)] transition-[border-color,box-shadow] duration-150"
           />
           <GlassButton variant="primary" size="icon" type="submit" disabled={!input.trim()} aria-label="إضافة">

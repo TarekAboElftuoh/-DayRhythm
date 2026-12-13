@@ -60,7 +60,7 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
         try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
-      p.showToast(`${act.emoji} تمت إضافة «${act.name}» وسيُوضع تلقائياً في أوقاتك الفاضية ✓`, 'success');
+      p.showToast(`أُضيف نشاط «${act.name}» وسيُجدول تلقائيًا في وقت متاح`, 'success');
       return act;
     },
     [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setCreativeActivities, p.showToast]
@@ -83,7 +83,7 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
   const handleScheduleCreativeInCalendar = useCallback(
     async (placement: CreativeActivityPlacement) => {
       if (!placement.suggestedSlot) {
-        p.showToast('لا توجد فترة فراغ كافية متبقية اليوم — يمكنك جدولته عبر شات Gemini لغدٍ', 'warning');
+        p.showToast('لا يكفي الوقت اليوم، يمكنك جدولة النشاط غدًا عبر محادثة Gemini', 'warning');
         return;
       }
       const action: CalendarActionProposal = {
@@ -93,7 +93,7 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
         dateIso: getDateIsoInTimeZone(p.activeTimeZone),
         startTime24: placement.suggestedSlot.time24,
         durationMinutes: placement.activity.sessionMinutes,
-        description: `نشاط إبداعي مجدول في وقت فراغك · الهدف: ${placement.goalInPeriod} جلسات (${placement.periodLabelAr})`,
+        description: `نشاط إبداعي مجدول في وقت متاح · الهدف: ${placement.goalInPeriod} جلسات (${placement.periodLabelAr})`,
       };
       const res = await p.handleExecuteCalendarActions([action]);
       const createdId = res.results[0]?.id ?? '';

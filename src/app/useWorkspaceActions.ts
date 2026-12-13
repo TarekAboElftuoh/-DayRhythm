@@ -13,6 +13,7 @@ import { getCalendarAccessToken, getOrRefreshCalendarAccessToken } from '../serv
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { applyQueuedCalendarActions, serializeCalendarPatches } from './applyQueuedCalendarActions';
+import { workspaceActionCopy as copy } from './workspaceActionCopy';
 import { toastWriteError } from './googleWriteToken';
 import { useDayTaskActionExecutor } from './useDayTaskActionExecutor';
 import {
@@ -59,11 +60,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
       ];
       writeGoogleOfflineQueue(next);
       setQueuedGoogleOpsCount(next.length);
-      p.showToast(
-        reason === 'auth'
-          ? '🔑 انتهت الجلسة — التعديل اتحفظ وهيتنفذ في Google تلقائياً بعد تجديد الربط'
-          : '📴 مفيش إنترنت — التعديل اتحفظ وهيتنفذ في Google لوحده أول ما النت يرجع'
-      );
+      p.showToast(copy.queued[reason]);
     },
     [p.showToast]
   );
@@ -104,9 +101,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
     const snapshot = result.deletedSnapshots.at(-1);
     if (snapshot) p.setLastDeletedWorkspaceItem(snapshot);
     if (result.results.length > 0) {
-      p.showToast(options?.isUndoRestore ? 'تم استرجاع المهمة ✓'
-        : snapshot ? 'تم حذف المهمة — يمكنك التراجع الآن ✓'
-          : `تم تحديث المهام بنجاح (${result.results.length} عمليات) ✓`);
+      p.showToast(options?.isUndoRestore ? copy.restored : snapshot ? copy.deleted : copy.updated(result.results.length));
     }
     return result;
   }, [executeDayTaskActions, p.setLastDeletedWorkspaceItem, p.showToast]);
@@ -157,7 +152,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
           break;
         }
       }
-      if (done > 0) p.showToast(`✓ رجع النت — اتنفذ ${done} تعديل محفوظ في Google`, 'success');
+      if (done > 0) p.showToast(copy.synced(done), 'success');
     } finally {
       flushingQueueRef.current = false;
     }
@@ -227,7 +222,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
       }
     } catch {
       p.restoredOpIdsRef.current.delete(snap.opId);
-      p.showToast(snap.kind === 'task' ? 'تعذر استرجاع المهمة' : 'تعذر الاسترجاع — تأكد من الاتصال بحساب Google', 'error');
+      p.showToast(snap.kind === 'task' ? copy.restoreFailed.task : copy.restoreFailed.calendar, 'error');
     }
   }, [p.activeTimeZone, handleExecuteCalendarActions, handleExecuteTaskActions, p.lastDeletedWorkspaceItem, p.restoredOpIdsRef, p.setLastDeletedWorkspaceItem, p.showToast]);
 

@@ -79,7 +79,7 @@ export function useQuietSanctuary({
       setQuietUntilTs(null);
       setQuietRemainingSec(0);
       writeStoredQuiet('normal', null);
-      showToast('🔊 انتهى مؤقت الهدوء — عاد النظام للوضع العادي تلقائياً');
+      showToast('انتهى مؤقت الهدوء وعاد الوضع العادي');
     };
 
     const revertTimeoutId = window.setTimeout(revertNow, Math.max(0, targetRevertMs - Date.now()));
@@ -125,17 +125,20 @@ export function useQuietSanctuary({
       setQuietMode(mode);
       setQuietUntilTs(untilTs);
       writeStoredQuiet(mode, untilTs, nowMs);
+      const label = {
+        normal: 'عادي', mute_audio: 'كتم الصوت', vibrate_only: 'اهتزاز فقط', silent_all: 'صامت',
+      }[mode];
       if (mode === 'normal') {
         setQuietRemainingSec(0);
-        showToast('🔊 تم التبديل للوضع العادي الكامل');
+        showToast('فُعّل الوضع العادي');
       } else if (durationMinutes <= 0) {
         setQuietRemainingSec(0);
-        showToast(mode === 'vibrate_only' ? '📳 اهتزاز فقط لحد ما تلغيه' : '🔇 ميوت لحد ما تلغيه');
+        showToast(`${label} حتى الإلغاء`);
       } else {
         setQuietRemainingSec(durationMinutes * 60);
-        showToast(`🔕 تفعيل وضع الهدوء (${mode}) لمدة ${durationMinutes} دقيقة`);
+        showToast(`${label} لمدة ${durationMinutes} دقيقة`);
       }
-      appendChangelog('Web/PC', `ضبط وضع الهدوء إلى ${mode}`, `Set quiet mode to ${mode}`);
+      appendChangelog('Web/PC', `وضع التنبيه: ${label}`, `Set quiet mode to ${mode}`);
 
       const quietPatch = {
         quietMode: mode,

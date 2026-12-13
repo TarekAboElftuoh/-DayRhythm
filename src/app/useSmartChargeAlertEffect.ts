@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import type React from 'react';
 import type { ActiveSanctuaryState, PhoneBatteryTelemetry, QuietModeType } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
@@ -27,8 +27,6 @@ export interface UseSmartChargeAlertEffectParams {
 }
 
 export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): void {
-  const showedSuppressedToastRef = useRef(false);
-
   useEffect(() => {
     if (!p.phoneBattery) return;
     const activeLimitPct = p.phoneChargeLimitPct ?? p.phoneBattery.chargeLimitPct;
@@ -41,7 +39,6 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
         p.setPersistentAlert((prev) => (prev?.id.startsWith('charge_') ? null : prev));
       }
       p.phoneChargeNotifiedCycleRef.current = false;
-      showedSuppressedToastRef.current = false;
       p.setPhoneChargeAlertDismissed(false);
       return;
     }
@@ -61,13 +58,7 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
       !p.phoneChargeNotifiedCycleRef.current
     ) {
       const battery = p.phoneBattery;
-      if (silenced) {
-        if (!showedSuppressedToastRef.current) {
-          showedSuppressedToastRef.current = true;
-          p.showToast(`🔋 اكتمل شحن ${battery.deviceLabel || 'الموبايل'} (${battery.levelPct}%)`);
-        }
-        return;
-      }
+      if (silenced) return;
       p.phoneChargeNotifiedCycleRef.current = true;
       p.setPhoneChargeAlertDismissed(false);
 
@@ -77,7 +68,7 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
         const item: PersistentAlertItem = {
           id: `charge_${Date.now().toString(36)}`,
           emoji: '🔋',
-          title: `وصل شحن ${battery.deviceLabel || 'الموبايل'} إلى ${battery.levelPct}% — افصل الشاحن الآن`,
+          title: `وصل شحن ${battery.deviceLabel || 'الهاتف'} إلى ${battery.levelPct}% — افصل الشاحن الآن`,
           sourceLabel: p.smartChargeKeepUntilUnplugged
             ? 'تنبيه الشحن · يرن دقيقة كل 5 دقائق حتى الفصل'
             : 'التنبيه الذكي لاكتمال الشحن',
@@ -116,10 +107,6 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
       }
 
       showChargePopupAndNotify();
-
-      p.showToast(
-        `🔋 التنبيه الذكي: وصل شحن ${battery.deviceLabel || 'الموبايل'} إلى ${battery.levelPct}% (الحد ${battery.chargeLimitPct}%)`
-      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -131,6 +118,5 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
     p.smartChargeAudioActive,
     p.quietMode,
     p.activeSanctuary,
-    p.showToast,
   ]);
 }

@@ -41,8 +41,8 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
     p.setAlarmRinging(true);
     p.triggerTaskAlert('🔔', 'general', {
       privacyEmoji: '🔔',
-      displayTitle: 'اختبار تنبيه متزامن (الموبايل ↔ الكمبيوتر)',
-      description: 'عند الضغط على تم يتوقف التنبيه فوراً على جميع أجهزتك',
+      displayTitle: 'اختبار تنبيه متزامن (الهاتف ↔ الحاسوب)',
+      description: 'اضغط «تم» لإيقاف التنبيه على جميع أجهزتك',
       sourceLabel: 'مزامنة فورية (Wi-Fi / بيانات الهاتف)',
       bypassSanctuary: true,
     });
@@ -51,19 +51,18 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
 
   const handleSimulateCharge90 = () => {
     if (p.batteryGuard.bypassChargingLimitPct !== null) {
-      p.showToast(`🎮 الشحن التجاوزي (${p.batteryGuard.bypassChargingLimitPct}%) نشط — تم منع تنبيه الامتلاء الوهمي`);
+      p.showToast(`تنبيه الشحن معطّل أثناء الشحن التجاوزي (${p.batteryGuard.bypassChargingLimitPct}%)`);
       return;
     }
     p.setBatteryGuard((prev) => ({
       ...prev, levelPct: 90, cableConnected: true, pcAlertActive: true, autoSilencedByDisconnect: false, bedtimeGuardTriggered: false,
     }));
     playSoftChime('focus_done');
-    p.showToast('⚡ SUPERVOOC وصل 90%: تم إرسال التنبيه إلى الكمبيوتر');
   };
 
   const handleSimulatePowerDisconnect = () => {
     p.setBatteryGuard((prev) => ({ ...prev, cableConnected: false, pcAlertActive: false, autoSilencedByDisconnect: true }));
-    p.showToast('🔌 ACTION_POWER_DISCONNECTED: تم كتم الصوت وإغلاق كارد التنبيه بالكمبيوتر تلقائياً');
+    p.showToast('فُصل الشاحن وتوقف التنبيه على الحاسوب');
   };
 
   const handleSimulateBedtimeLowBattery = () => {
@@ -71,7 +70,7 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
       ...prev, levelPct: 22, cableConnected: false, pcAlertActive: false,
       autoSilencedByDisconnect: false, bedtimeGuardTriggered: true, eveningTimeSimMin: 20 * 60 + 45,
     }));
-    p.showToast('🔋 تنبيه وقائي قبل النوم (08:45 م · 22%): اشحن الهاتف قبل 09:15 م', 'warning');
+    p.showToast('البطارية 22%، اشحن الهاتف قبل 9:15 م', 'warning');
   };
 
   const handleToggleBypassCharging = (limit: number | null) => {
@@ -84,16 +83,16 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
     if (clamped !== null) p.updateAppSettings({ phoneChargeLimitPct: clamped });
     p.showToast(
       clamped === null
-        ? 'تم الرجوع لوضع الشحن العادي'
-        : `🎮 تفعيل الشحن التجاوزي عند ${clamped}% (منع الإنذارات الوهمية)`
+        ? 'عاد الشحن العادي'
+        : `فُعّل الشحن التجاوزي عند ${clamped}%`
     );
   };
 
   const handleSimulateWindowsWake = () => {
     const ts = formatNow12hInTimeZone(p.activeTimeZone, 'ar');
-    p.appendChangelog('Web/PC', `تعافي فوري من Sleep عبر WM_POWERBROADCAST (${ts})`, `Win32 Sleep/Wake recovery (${ts})`);
-    p.showToast('💻 WM_POWERBROADCAST: تمت إعادة جدولة المنبهات والمزامنة فور استيقاظ ويندوز');
-    return `PBT_APMRESUMEAUTOMATIC (${ts}) — تم تحديث المنبهات وجدول اليوم ✓`;
+    p.appendChangelog('Web/PC', `استئناف العمل بعد السكون (${ts})`, `Win32 Sleep/Wake recovery (${ts})`);
+    p.showToast('أُعيدت جدولة المنبهات والمزامنة بعد السكون');
+    return `PBT_APMRESUMEAUTOMATIC (${ts}) — تم تحديث المنبهات وجدول اليوم`;
   };
 
   const handleStopSmartChargeAlert = useCallback(() => {
@@ -104,7 +103,7 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
     removeQueuedAlerts((i) => i.id.startsWith('charge_'));
     p.setPersistentAlert((prev) => (prev?.id.startsWith('charge_') ? null : prev));
     p.emitCrossDeviceSync('alarm_dismiss', 'charge_dismiss', undefined, { alertId: 'charge' });
-    p.showToast('🔕 تم إسكات تنبيه الشحن على كل أجهزتك ✓ (هينبّه تاني في الشحنة الجاية)', 'success');
+    p.showToast('كُتم التنبيه على جميع أجهزتك حتى دورة الشحن التالية', 'success');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.emitCrossDeviceSync, p.showToast]);
 
@@ -112,8 +111,8 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
     const next = !p.appSettingsRef.current.smartChargeKeepUntilUnplugged;
     p.showToast(
       next
-        ? '🔌 سيستمر منبّه الشحن بالرنين حتى فصل الموبايل من الشاحن (أو إيقافه يدوياً)'
-        : '⏱️ سيتوقف منبّه الشحن تلقائياً بعد دقيقتين إذا لم يتم إيقافه'
+        ? 'يستمر التنبيه حتى تفصل الشاحن أو توقفه يدويًا'
+        : 'يتوقف تنبيه الشحن تلقائيًا بعد دقيقتين'
     );
     p.updateAppSettings({ smartChargeKeepUntilUnplugged: next });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,8 +126,8 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
     }
     p.showToast(
       next
-        ? `🔋 تم تفعيل التنبيه الذكي عند اكتمال الشحن (${p.appSettingsRef.current.phoneChargeLimitPct}%)`
-        : '🔕 تم إيقاف التنبيه الصوتي التلقائي لاكتمال الشحن'
+        ? `فُعّل تنبيه الشحن عند ${p.appSettingsRef.current.phoneChargeLimitPct}%`
+        : 'أُوقف تنبيه الشحن الصوتي'
     );
     p.updateAppSettings({ smartChargeAlertEnabled: next });
     p.setPhoneBattery((prev) => {
@@ -150,7 +149,7 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
       return;
     }
     playBatteryFullSignature();
-    p.showToast(`🔊 نغمة التنبيه الذكي عند وصول الموبايل إلى ${p.phoneChargeLimitRef.current}%`);
+    p.showToast(`اختبار نغمة تنبيه الشحن عند ${p.phoneChargeLimitRef.current}%`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.smartChargeAudioActive, handleStopSmartChargeAlert, p.showToast]);
 

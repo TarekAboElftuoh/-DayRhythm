@@ -44,7 +44,7 @@ export function createInitialCapsuleState(search: string, nowMs = Date.now()): C
   return {
     ...EMPTY_STATE,
     emoji: '🕌', title: 'صلاة العصر', targetEpochMs: nowMs + 42 * 60_000,
-    hasSecondaryTimer: true, secondaryEmoji: '💧', secondaryTitle: 'كوب مية', secondaryTargetEpochMs: nowMs + 12 * 60_000,
+    hasSecondaryTimer: true, secondaryEmoji: '💧', secondaryTitle: 'كوب ماء', secondaryTargetEpochMs: nowMs + 12 * 60_000,
     phoneBatteryPct: 82, phoneCharging: true, phoneChargeEtaMin: 18,
   };
 }

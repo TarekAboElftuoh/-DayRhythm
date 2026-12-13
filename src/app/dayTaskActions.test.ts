@@ -81,8 +81,8 @@ describe('resolveDayTaskTargets', () => {
 
   it('reports missing and ambiguous matches in Arabic', () => {
     expect(() => resolveDayTaskTargets([task], { operation: 'delete', title: 'شراء' }))
-      .toThrow('مش لاقي مهمة «شراء» — حدّث المهام واطلبها تاني.');
+      .toThrow('لم أجد مهمة باسم «شراء» — حدّث المهام وأعد المحاولة');
     expect(() => resolveDayTaskTargets([task, duplicate], { operation: 'delete', title: task.title }))
-      .toThrow('فيه أكتر من مهمة باسم «شراء الحليب» — وضّح أنهي واحدة.');
+      .toThrow('توجد عدة مهام باسم «شراء الحليب» — حدّد المهمة المطلوبة');
   });
 });

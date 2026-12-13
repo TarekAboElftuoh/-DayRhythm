@@ -57,8 +57,8 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       scheduleHabitEmojiRefine(created.id, created.title, persistHabitsNext);
       p.showToast(
         created.status === 'active'
-          ? `✓ تمت إضافة العادة «${created.title}» وتسكينها تلقائياً في أوقاتك الفاضية`
-          : `✓ تمت إضافة العادة المستقبلية «${created.title}»`
+          ? `أُضيفت العادة «${created.title}» وجُدولت تلقائيًا في وقت متاح`
+          : `تمت إضافة العادة المستقبلية «${created.title}»`
       );
     },
     [persistHabitsNext, p.habitsRef, p.showToast]
@@ -98,7 +98,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       if (oldTitle !== undefined && patch.title !== oldTitle) {
         scheduleHabitEmojiRefine(id, patch.title, persistHabitsNext);
       }
-      p.showToast('✓ تم تحديث العادة', 'success');
+      p.showToast('تم تحديث العادة', 'success');
     },
     [persistHabitsNext, p.habitsRef, p.showToast, p.activeTimeZone, p.lifeProfileRef, p.updateLifeProfileLocal]
   );
@@ -119,7 +119,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
           return next;
         })
       );
-      if (targetTitle) p.showToast(completedNow ? `✓ تم إنجاز «${targetTitle}» اليوم` : `تم إلغاء إنجاز «${targetTitle}»`);
+      if (targetTitle) p.showToast(completedNow ? `تم إنجاز «${targetTitle}» اليوم` : `تم إلغاء إنجاز «${targetTitle}»`);
     },
     [p.activeTimeZone, p.lifeProfileRef, persistHabitsNext, p.showToast]
   );
@@ -163,7 +163,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       if (targetTitle) {
         p.showToast(
           nextStatus === 'active'
-            ? `✓ تم تفعيل «${targetTitle}» في جدول اليوم`
+            ? `تم تفعيل «${targetTitle}» في جدول اليوم`
             : `تم تأجيل «${targetTitle}» إلى العادات المستقبلية`
         );
       }

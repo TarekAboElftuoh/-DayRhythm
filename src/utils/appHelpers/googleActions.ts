@@ -64,8 +64,8 @@ export function resolveCalendarActionTargets(
     }
     throw new Error(
       candidates.length === 0
-        ? `مش لاقي موعد «${title}» في تقويمك — حدّث الجدول واطلبها تاني.`
-        : `فيه أكتر من موعد باسم «${title}» — قول اليوم والساعة بالظبط.`
+        ? `لم أجد موعدًا باسم «${title}» — حدّث التقويم وأعد المحاولة`
+        : `توجد عدة مواعيد باسم «${title}» — حدّد اليوم والوقت بدقة`
     );
   });
 }
@@ -169,5 +169,5 @@ export function isNetworkFailure(err: unknown): boolean {
 }
 
 export const GOOGLE_SESSION_EXPIRED_AR =
-  'انتهت صلاحية ربط Google — اضغط «تجديد ربط Google الآن» ثم أعد المحاولة.';
+  'انتهت صلاحية ربط Google — اضغط «تجديد ربط Google الآن» ثم أعد المحاولة';
 

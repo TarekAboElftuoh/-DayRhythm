@@ -8,7 +8,7 @@ import { resolveQuickHealth, submitQuickDose, submitQuickWater } from './quickPa
 
 export type QuickStatus = { tone: 'ok' | 'err'; text: string };
 
-const UNSUPPORTED = 'تعذر الحفظ من هنا. سجّلها من التطبيق';
+const UNSUPPORTED = 'تعذر الحفظ هنا، استخدم التطبيق';
 
 /**
  * One-tap water and the next medication dose. The dose card stays unnamed: this overlay can
@@ -58,7 +58,7 @@ export const QuickHealthRow: React.FC<{
     <div className="flex flex-wrap items-stretch gap-2">
       <GlassButton variant="pill" size="md" onClick={addWater} className="min-h-[44px] flex-1">
         <Droplet strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
-        <span><bdi dir="ltr">+1</bdi> مية</span>
+        <span><bdi dir="ltr">+1</bdi> كوب ماء</span>
         {water && (
           <span className="font-mono-tabular text-[var(--text-muted)]">
             <bdi dir="ltr">{water.count + added}/{water.goal}</bdi>
@@ -70,8 +70,8 @@ export const QuickHealthRow: React.FC<{
           <div className="min-w-0 flex items-center gap-2 text-xs">
             <Pill strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
             <div className="min-w-0">
-              <div>الجرعة التالية · <bdi dir="ltr">{nextDose.time12h}</bdi></div>
-              {tooEarly && <div className="text-[var(--text-muted)]">آمنة بعد <bdi dir="ltr">{safeClock}</bdi></div>}
+              <div>الجرعة التالية · <bdi>{nextDose.time12h}</bdi></div>
+              {tooEarly && <div className="text-[var(--text-muted)]">آمنة بعد <bdi>{safeClock}</bdi></div>}
             </div>
           </div>
           {(!nextDose.taken || canUndo) && (
@@ -82,7 +82,7 @@ export const QuickHealthRow: React.FC<{
               disabled={sent || tooEarly}
               className="min-h-[44px] min-w-[44px] shrink-0"
             >
-              {canUndo ? 'تراجع' : 'أخذتها'}
+              {canUndo ? 'تراجع' : 'تناولت الجرعة'}
             </GlassButton>
           )}
         </div>

@@ -2,14 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActiveSanctuaryState } from '../types/dayrhythm';
 import { useSmartChargeAlertEffect, type UseSmartChargeAlertEffectParams } from './useSmartChargeAlertEffect';
 
-const { startAlert, useRef } = vi.hoisted(() => ({
+const { startAlert } = vi.hoisted(() => ({
   startAlert: vi.fn(() => ({ playedAudio: true, suppressedBySanctuary: false })),
-  useRef: vi.fn(),
 }));
 
 vi.mock('react', () => ({
   useEffect: (effect: () => void) => effect(),
-  useRef,
 }));
 vi.mock('../engines/audioEngine', () => ({
   startSmartChargeCompleteAlert: startAlert,
@@ -44,7 +42,6 @@ function makeParams(): UseSmartChargeAlertEffectParams {
 describe('useSmartChargeAlertEffect', () => {
   beforeEach(() => {
     startAlert.mockClear();
-    useRef.mockReturnValue({ current: false });
   });
 
   it('defers the alert through sanctuary and rings once when sanctuary ends', () => {
@@ -55,13 +52,14 @@ describe('useSmartChargeAlertEffect', () => {
     expect(params.phoneChargeNotifiedCycleRef.current).toBe(false);
     expect(startAlert).not.toHaveBeenCalled();
     expect(params.setPersistentAlert).not.toHaveBeenCalled();
-    expect(params.showToast).toHaveBeenCalledTimes(1);
+    expect(params.showToast).not.toHaveBeenCalled();
 
     const afterSanctuary = { ...params, activeSanctuary: awake };
     useSmartChargeAlertEffect(afterSanctuary);
     useSmartChargeAlertEffect(afterSanctuary);
 
     expect(params.phoneChargeNotifiedCycleRef.current).toBe(true);
+    expect(params.showToast).not.toHaveBeenCalled();
     expect(startAlert).toHaveBeenCalledTimes(1);
     expect(params.setPersistentAlert).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ id: expect.stringMatching(/^charge_/) }),

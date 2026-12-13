@@ -7,7 +7,6 @@ import {
   HydrationDayLog,
   MemoryItem,
   PeriodicRitualStatus,
-  PersistedChatMessage,
   ScheduleBlock,
   SharedChangelogEntry,
   SilentNotificationItem,
@@ -26,15 +25,16 @@ import {
   parseIsoToTimeZoneInfo,
 } from '../../engines/prayerEngine';
 import { clearGeminiClientCache } from '../../services/api/cache';
-import { sanitizePersistedChats } from '../../services/api/chatMessages';
+import { CHAT_STORAGE_KEY } from './welcomeMessage';
 import { SCHEMA_VERSION } from '../schemaMigration';
 import { filterDeletedHabits, HABITS_DELETED_IDS_STORAGE_KEY, HABITS_UPDATED_AT_STORAGE_KEY } from '../deletedHabits';
+
+export { CHAT_STORAGE_KEY, WELCOME_MESSAGE, loadSavedChats } from './welcomeMessage';
 
 export const STORAGE_KEY = 'dayrhythm_state_v3';
 export const CREATIVE_STORAGE_KEY = 'dayrhythm_creative_v1';
 export const HABITS_STORAGE_KEY = 'dayrhythm_habits_v1';
 export const MEMORIES_STORAGE_KEY = 'dayrhythm_memories_v1';
-export const CHAT_STORAGE_KEY = 'dayrhythm_gemini_chats_v1';
 export const SILENT_NOTIFS_STORAGE_KEY = 'dayrhythm_silent_notifs_v1';
 export const WATER_REMINDER_STORAGE_KEY = 'dayrhythm_water_reminders_v1';
 export const ACTIVE_UID_STORAGE_KEY = 'dayrhythm_active_uid_v1';
@@ -151,30 +151,6 @@ export function clearAllPersonalLocalStorage(): void {
   } catch {
     // ignore storage cleanup errors
   }
-}
-
-export const WELCOME_MESSAGE: PersistedChatMessage = {
-  id: 'welcome-1',
-  role: 'model',
-  mode: 'chat',
-  text: 'أهلاً بك في شات «إيقاع اليوم | DayRhythm» المربوط بـ Google Calendar و Google Tasks والدستور الشخصي وذاكرة Gemini السحابية الدائمة. سجّل دخولك بحساب Google لسحب بياناتك وخططك وأدويتك من السحابة تلقائياً، وأخبرني بأي معلومة أو قاعدة جديدة وسأحفظها في مخزونك السحابي كمرجع دائم.',
-};
-
-export function loadSavedChats(): PersistedChatMessage[] {
-  try {
-    const raw = localStorage.getItem(CHAT_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return sanitizePersistedChats(parsed, WELCOME_MESSAGE);
-    }
-  } catch {
-    try {
-      localStorage.removeItem(CHAT_STORAGE_KEY);
-    } catch {
-      // ignore storage cleanup error
-    }
-  }
-  return [WELCOME_MESSAGE];
 }
 
 export function loadSavedCreativeActivities(): CreativeActivityItem[] {

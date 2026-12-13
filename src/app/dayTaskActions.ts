@@ -27,8 +27,8 @@ export function resolveDayTaskTargets(tasks: Iterable<DayTask>, action: TaskActi
   if (matches.length === 1) return matches[0];
   throw new Error(
     matches.length === 0
-      ? `مش لاقي مهمة «${title}» — حدّث المهام واطلبها تاني.`
-      : `فيه أكتر من مهمة باسم «${title}» — وضّح أنهي واحدة.`
+      ? `لم أجد مهمة باسم «${title}» — حدّث المهام وأعد المحاولة`
+      : `توجد عدة مهام باسم «${title}» — حدّد المهمة المطلوبة`
   );
 }
 

@@ -56,10 +56,11 @@ describe('red-sun alert', () => {
 });
 
 describe('new habit form', () => {
-  it('defaults to "أي وقت فاضي"', () => {
+  it('defaults to "أي وقت متاح"', () => {
     state.initial.length = 0;
     useHabitFormState({ habits: [], todayCairoIso: '2026-01-01', activeBlocks: [] } as never);
     expect(state.initial).toContain('any-free-slot');
+    expect(DYNAMIC_HABIT_ANCHOR_LABELS['any-free-slot'].labelAr).toBe('أي وقت متاح');
     expect(state.initial).not.toContain('sunrise-light');
   });
 });

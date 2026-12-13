@@ -70,7 +70,7 @@ describe('QuickOverlayRoot Sun theme, edge guard & shimmer', () => {
     expect(resolveQuickOverlaySun(null)).toBe(false);
   });
 
-  it('renders 28px edge guard, Sun-safe tokens, <bdi dir="ltr"> clock, and visibility-gated shimmer', () => {
+  it('renders 28px edge guard, Sun-safe tokens, <bdi> clock, and visibility-gated shimmer', () => {
     const snap = makeSnapshot({ theme: 'sun' });
     vi.stubGlobal('window', {
       DayRhythmQuick: { getSnapshotJson: () => JSON.stringify(snap) },
@@ -83,7 +83,8 @@ describe('QuickOverlayRoot Sun theme, edge guard & shimmer', () => {
     expect(htmlVisible).toContain('pb-[max(28px,env(safe-area-inset-bottom))]');
     expect(htmlVisible).toContain('dr-widget-shimmer');
     expect(htmlVisible).toContain('data-shimmer-paused="false"');
-    expect(htmlVisible).toContain('<bdi dir="ltr">03:30 م</bdi>');
+    expect(htmlVisible).toContain('<bdi>03:30 م</bdi>');
+    expect(htmlVisible).toContain('<bdi dir="ltr">+1</bdi>');
     expect(htmlVisible).toContain('bg-[var(--bg-locked)]');
     expect(htmlVisible).toContain('border-[var(--border-subtle)]');
     expect(htmlVisible).not.toContain('bg-black/');
