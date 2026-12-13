@@ -1,18 +1,16 @@
 /*
- * DayRhythm design tokens: fixed brand/status colors.
+ * DayRhythm design tokens: brand/status colors and AMOLED defaults.
  *
- * These values do NOT change between dark and light themes, so they live
- * outside the theme blocks in index.css (which override --accent-primary,
- * --status-* etc. for light mode). Use these where the dark-mode color is
- * intentionally constant.
- *
- * Theme-aware colors (backgrounds, text, accent in light mode) stay in
- * index.css under :root / the light theme block.
+ * Sun-mode semantic overrides live in theme-sun-tokens.css.
  */
 :root {
   /* AMOLED dark palette (snapshot of the dark :root in index.css; light mode overrides those variables there) */
   --dr-bg-canvas: #000000;
   --dr-bg-surface: rgba(0, 0, 0, 0.75);
+  --dr-modal-surface: #000000;
+  --backdrop-scrim: rgba(0, 0, 0, 0.82);
+  --dr-modal-footer-surface: var(--dr-modal-surface);
+  --dr-modal-footer-border: var(--dr-hairline);
   --dr-bg-card: rgba(5, 20, 20, 0.65);
   --dr-bg-card-elevated: rgba(5, 20, 20, 0.82);
   --dr-bg-locked: rgba(5, 20, 20, 0.5);

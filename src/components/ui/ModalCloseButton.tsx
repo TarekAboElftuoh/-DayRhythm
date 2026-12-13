@@ -1,0 +1,16 @@
+import { X } from 'lucide-react';
+import { GlassButton } from './GlassButton';
+
+export function ModalCloseButton({ onClose }: { onClose: () => void }) {
+  return (
+    <GlassButton
+      variant="ghost"
+      size="icon"
+      className="ms-auto size-11 shrink-0"
+      aria-label="إغلاق"
+      onClick={onClose}
+    >
+      <X className="size-5" strokeWidth={1.75} aria-hidden="true" />
+    </GlassButton>
+  );
+}

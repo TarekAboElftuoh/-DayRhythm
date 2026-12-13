@@ -35,12 +35,18 @@ const AnchorHint: React.FC<AnchorHintProps> = ({ text, onNudge, nudgeLabel = ' Â
   );
 };
 
-/** Reserve the hint row while scrubbing so nearby controls stay in place. */
-export const AnchorWhisper: React.FC<AnchorHintProps & { show: boolean }> = ({ show, ...hint }) => (
-  <div dir="rtl" className="min-h-11">
-    <span role="status" className="sr-only">{show ? hint.text : ''}</span>
-    <AnimatePresence>
-      {show && <AnchorHint key="anchor-whisper" {...hint} />}
-    </AnimatePresence>
-  </div>
-);
+/** Reserve the hint row while scrubbing a selected time. */
+export const AnchorWhisper: React.FC<AnchorHintProps & { show: boolean; reserve?: boolean }> = ({
+  show, reserve = show, ...hint
+}) => {
+  if (!reserve) return null;
+
+  return (
+    <div dir="rtl" className="min-h-11">
+      <span role="status" className="sr-only">{show ? hint.text : ''}</span>
+      <AnimatePresence>
+        {show && <AnchorHint key="anchor-whisper" {...hint} />}
+      </AnimatePresence>
+    </div>
+  );
+};
