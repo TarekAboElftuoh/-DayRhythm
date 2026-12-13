@@ -23,6 +23,11 @@
   .no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 }
 
+/* Room phone bottom sheets leave for a live alert (--dr-alert-h is set by useAlertSpace). */
+@media (max-width: 767px) {
+  :root { --dr-alert-space: var(--dr-alert-h, 0px); }
+}
+
 @layer base {
   :root {
     --font-ar: "Cairo", system-ui, sans-serif;

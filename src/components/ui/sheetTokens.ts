@@ -1,6 +1,6 @@
 /** Global floating mobile sheet tokens (8px side/bottom inset, 28px corner radius, single safe-area owner). */
 export const sheetBackdrop =
-  'fixed inset-0 z-50 flex items-end justify-center bg-[var(--backdrop-scrim)] px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom))] sm:items-center sm:p-4';
+  'fixed inset-0 z-50 flex items-end justify-center bg-[var(--backdrop-scrim)] px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] sm:items-center sm:p-4';
 
 export const dashSheetBackdrop = `${sheetBackdrop} text-sm md:text-base`;
 

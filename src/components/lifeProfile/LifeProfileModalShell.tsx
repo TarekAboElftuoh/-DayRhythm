@@ -37,7 +37,7 @@ export const LifeProfileModalShell: React.FC<{
             aria-modal="true"
             onPointerDownOutside={keepOpenUnlessOverlayTap}
             aria-label="الدستور الشخصي وذاكرة Gemini الدائمة"
-            className={`bg-[var(--dr-modal-surface)] border-hairline fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom))] md:max-w-2xl md:mx-auto flex-col overflow-hidden rounded-[28px] border text-ink outline-none`}
+            className={`bg-[var(--dr-modal-surface)] border-hairline fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom)-var(--dr-alert-space,0px))] md:max-w-2xl md:mx-auto flex-col overflow-hidden rounded-[28px] border text-ink outline-none`}
           >
             <div className="pt-2.5 pb-1 flex justify-center shrink-0">
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />

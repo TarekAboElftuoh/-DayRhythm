@@ -146,7 +146,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
             aria-modal="true"
             onPointerDownOutside={keepOpenUnlessOverlayTap}
             aria-label="وضع السفر"
-            className={`${surfaceClass} fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom))] flex-col overflow-hidden rounded-[28px] border outline-none`}
+            className={`${surfaceClass} fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom)-var(--dr-alert-space,0px))] flex-col overflow-hidden rounded-[28px] border outline-none`}
           >
             <div className="pt-2.5 pb-1 flex justify-center shrink-0">
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />

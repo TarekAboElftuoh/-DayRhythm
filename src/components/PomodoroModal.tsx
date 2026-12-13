@@ -132,7 +132,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         })}
       </div>
 
-      <div className="flex items-center justify-center gap-3">
+      <div className={`flex items-center justify-center gap-3 ${isMobile ? 'sticky -bottom-4 z-10 -mb-4 pt-2 pb-4 bg-[var(--dr-modal-surface)]' : ''}`}>
         <GlassButton
           variant="primary"
           className="flex-1 min-h-[44px] !text-on-accent"
@@ -162,7 +162,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
           <Drawer.Content
             dir="rtl" aria-describedby={undefined} aria-label="مؤقت التركيز" aria-modal="true"
             onPointerDownOutside={keepOpenUnlessOverlayTap}
-            className={`${surfaceClass} fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom))] flex-col overflow-hidden rounded-[28px] border outline-none`}
+            className={`${surfaceClass} fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom)-var(--dr-alert-space,0px))] flex-col overflow-hidden rounded-[28px] border outline-none`}
           >
             <div className="pt-2 pb-1 flex justify-center shrink-0">
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />

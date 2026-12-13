@@ -75,7 +75,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-[var(--backdrop-scrim)] px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom))] lg:p-6"
+          className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-[var(--backdrop-scrim)] px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] lg:p-6"
           onPointerDown={(e) => {
             pressOnBackdropRef.current = e.target === e.currentTarget;
           }}

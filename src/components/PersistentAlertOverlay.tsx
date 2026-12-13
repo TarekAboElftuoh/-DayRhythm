@@ -8,6 +8,7 @@ import { getAndroidBridge, type NativeMedicationSafetyFields } from '../services
 import type { SoundFamily } from '../engines/audio/soundRegistry';
 import { cancelVibration, vibratePattern } from '../services/hapticBridge';
 import { AlertCard } from './AlertCard';
+import { useAlertSpace } from '../hooks/useAlertSpace';
 import { shouldAutoSnooze, type SoundRule } from '../app/alertAudioPolicy';
 import { classifyAlertRole } from '../app/silencePolicy';
 import { isAdhanAlert } from './alertCardParts';
@@ -73,6 +74,8 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   const onAutoSnoozeRef = useRef(onAutoSnooze);
   onAutoSnoozeRef.current = onAutoSnooze;
   const autoSnoozedRef = useRef<string | null>(null);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  useAlertSpace(host);
 
   useEffect(() => {
     if (!alert) {
@@ -166,6 +169,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div
+      ref={setHost}
       className={[
         'fixed z-[310] grid pointer-events-none inset-x-7 bottom-[calc(4.75rem+env(safe-area-inset-bottom))]',
         'transition-[translate] duration-200 ease-out motion-reduce:transition-none max-md:[body:has([aria-modal=true])_&]:translate-y-16',

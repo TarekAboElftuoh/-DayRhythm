@@ -43,7 +43,7 @@ export const FocusIdleReturnPrompt: React.FC<FocusIdleReturnPromptProps> = ({
       aria-modal="false"
       aria-labelledby="dr-focus-idle-title"
       dir="rtl"
-      className={`${floatingGlassSurface} bg-well fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-[75] mx-auto max-w-md rounded-[28px] sm:rounded-2xl border px-5 py-4 text-ink`}
+      className={`${floatingGlassSurface} bg-well fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] z-[75] mx-auto max-w-md rounded-[28px] sm:rounded-2xl border px-5 py-4 text-ink`}
     >
       <div className="min-w-0">
         <div id="dr-focus-idle-title" className="truncate text-sm font-bold">
